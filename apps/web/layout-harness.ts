@@ -111,18 +111,19 @@ export type Replies = Record<string, Reply>
 
 type Seen = { method: string; path: string; search: string; body: string | null }
 
+type OpenOptions = {
+  viewport: Viewport
+  replies: Replies
+  scheme?: 'light' | 'dark'
+  userAgent?: string | undefined
+  /** The browser's language; Portuguese unless a test asks for another. */
+  locale?: string
+}
+
 export type Harness = {
   start(): Promise<void>
   stop(): Promise<void>
-  open(
-    path: string,
-    options: {
-      viewport: Viewport
-      replies: Replies
-      scheme?: 'light' | 'dark'
-      userAgent?: string | undefined
-    },
-  ): Promise<Page & { seen: Seen[]; problems: string[] }>
+  open(path: string, options: OpenOptions): Promise<Page & { seen: Seen[]; problems: string[] }>
   /** The requests no reply was given for, over the whole run. */
   unanswered: string[]
 }
@@ -165,20 +166,13 @@ export function createHarness(
   let browser: Browser | undefined
   const unanswered: string[] = []
 
-  async function open(
-    path: string,
-    options: {
-      viewport: Viewport
-      replies: Replies
-      scheme?: 'light' | 'dark'
-      userAgent?: string | undefined
-    },
-  ) {
+  async function open(path: string, options: OpenOptions) {
     if (!browser) throw new Error('the harness is not started')
     const page = await browser.newPage({
       viewport: options.viewport,
       colorScheme: options.scheme ?? 'light',
       userAgent: options.userAgent,
+      locale: options.locale ?? 'pt-BR',
     })
     const seen: Seen[] = []
     const problems = watchProblems(page)

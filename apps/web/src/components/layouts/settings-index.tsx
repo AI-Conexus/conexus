@@ -3,6 +3,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { SearchIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Empty } from '../states.tsx'
 import { SidebarGroup, SidebarGroupLabel, SidebarInput, SidebarMenu } from '../ui/sidebar.tsx'
 import { FrameLink } from './frame.tsx'
@@ -36,13 +37,14 @@ function folded(text: string): string {
  * order given.
  */
 export function SettingsIndex(props: { sections: readonly SettingsSection[]; groupName: string }) {
+  const { t } = useTranslation('common')
   const [query, setQuery] = useState('')
   const wanted = folded(query.trim())
   const found = props.sections.filter((section) =>
     [section.label, ...(section.keywords ?? [])].some((word) => folded(word).includes(wanted)),
   )
   const groups = [
-    { group: 'you', name: 'Você' },
+    { group: 'you', name: t('settings.you') },
     { group: 'company', name: props.groupName },
   ] as const
   return (
@@ -54,8 +56,8 @@ export function SettingsIndex(props: { sections: readonly SettingsSection[]; gro
         />
         <SidebarInput
           type="search"
-          aria-label="Buscar nas configurações"
-          placeholder="Buscar nas configurações"
+          aria-label={t('settings.search')}
+          placeholder={t('settings.search')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="pl-2xl"
@@ -63,7 +65,7 @@ export function SettingsIndex(props: { sections: readonly SettingsSection[]; gro
       </div>
       {found.length === 0 && (
         <div className="px-md py-sm">
-          <Empty>Nenhuma seção encontrada.</Empty>
+          <Empty>{t('settings.noSection')}</Empty>
         </div>
       )}
       {groups.map(({ group, name }) => {

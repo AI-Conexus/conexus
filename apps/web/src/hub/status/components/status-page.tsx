@@ -1,8 +1,8 @@
 import type { Start } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Fact } from '../../../components/fact.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure } from '../../../platform/hub.ts'
 import { statusQuery } from '../api/queries.ts'
 
@@ -41,7 +41,7 @@ export function StatusPage() {
       <PageHeader title="Estado do Hub" />
       {status.isError ? (
         <p role="alert" className="text-title">
-          {FAILURES[failure].phrase}
+          {failurePhrase(failure)}
         </p>
       ) : (
         <p className="text-title">{PHRASE}</p>

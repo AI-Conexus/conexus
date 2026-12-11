@@ -1,10 +1,17 @@
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach } from 'vitest'
+import { i18n } from './src/platform/i18n.ts'
 
 // The shared self-hosted runners contend for CPU, past the 1 s default wait; testTimeout still catches a hang.
 configure({ asyncUtilTimeout: 5000 })
 
 afterEach(cleanup)
+
+// jsdom says it reads en-US; a test reads the screens in Portuguese unless it asks for English.
+await i18n.changeLanguage('pt-BR')
+beforeEach(async () => {
+  await i18n.changeLanguage('pt-BR')
+})
 
 // jsdom has no matchMedia; the frame reads it for the phone's drawer, and a test screen is wide.
 globalThis.matchMedia ??= (query: string) =>

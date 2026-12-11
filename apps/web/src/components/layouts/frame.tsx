@@ -5,6 +5,7 @@ import { MenuIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { ConexusMark, ConexusWordmark } from '../../brand/mark.tsx'
 import { cn } from '../../platform/cn.ts'
 import { SidebarTrigger } from '../sidebar-trigger.tsx'
@@ -86,6 +87,7 @@ export function FrameLink(
  * route's `staticData.place`, or the section's label for a section of Configurações.
  */
 function PhoneTop(props: { slot: (element: HTMLElement | null) => void; menuNote?: string }) {
+  const { t } = useTranslation('common')
   const place = useMatches({
     select: (matches) => {
       const shown = matches.at(-1)?.staticData
@@ -94,7 +96,7 @@ function PhoneTop(props: { slot: (element: HTMLElement | null) => void; menuNote
   })
   return (
     <header className="flex min-h-[calc(3.25rem+env(safe-area-inset-top))] items-center gap-sm border-b border-line bg-canvas px-md pt-[env(safe-area-inset-top)] md:hidden">
-      <SidebarTrigger label="Abrir navegação" note={props.menuNote}>
+      <SidebarTrigger label={t('frame.openNavigation')} note={props.menuNote}>
         <MenuIcon aria-hidden="true" />
       </SidebarTrigger>
       <span className="max-[22rem]:hidden">
@@ -149,6 +151,7 @@ export function Frame(props: {
   compact: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation('common')
   const [open, setOpen] = useState(opensWide)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const { compact } = props
@@ -165,7 +168,7 @@ export function Frame(props: {
   }
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className={cn(compact && 'h-dvh')}>
-      <Sidebar label="Navegação" rail={rail}>
+      <Sidebar label={t('frame.navigation')} rail={rail}>
         <SidebarHeader>{props.header}</SidebarHeader>
         <SidebarContent>{props.nav}</SidebarContent>
         {props.footer && <SidebarFooter>{props.footer}</SidebarFooter>}

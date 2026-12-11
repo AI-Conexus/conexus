@@ -4,6 +4,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 import type { ComponentProps, ReactNode } from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { useIsMobile } from '../../platform/use-mobile.ts'
 import { Input } from './input.tsx'
@@ -176,8 +177,9 @@ export function Sidebar({
 
 /** The thin edge beside the sidebar that opens and closes it with the mouse. */
 function SidebarRail() {
+  const { t } = useTranslation('common')
   const { toggleSidebar, open } = useSidebar()
-  const label = open ? 'Recolher a barra lateral' : 'Abrir a barra lateral'
+  const label = open ? t('sidebar.collapse') : t('sidebar.expand')
   return (
     <button
       type="button"

@@ -38,17 +38,7 @@
     },
     {
       "files": [
-        "src/brand/mark.tsx",
-        "src/components/layouts/frame.tsx",
-        "src/components/layouts/settings-index.tsx",
-        "src/components/layouts/welcome-frame.tsx",
-        "src/components/speech-input.tsx",
-        "src/components/states.tsx",
         "src/components/step-bar.tsx",
-        "src/components/ui/breadcrumb.tsx",
-        "src/components/ui/code-block.tsx",
-        "src/components/ui/dialog.tsx",
-        "src/components/ui/notice.tsx",
         "src/hub/access/components/access.tsx",
         "src/hub/access/components/choices.tsx",
         "src/hub/apps/components/app-refused.tsx",

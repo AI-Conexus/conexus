@@ -1,4 +1,4 @@
-import { APP_OPEN_PATH, Email, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
+import { APP_OPEN_PATH, Email, PASSWORD_LENGTH } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -13,6 +13,7 @@ import {
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
+import { failureAction, failurePhrase } from '../../../platform/failure-sentence.ts'
 import { sessionQuery, signIn } from '../api/queries.ts'
 
 const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })
@@ -44,7 +45,9 @@ type SignInReason = 'signed-out' | 'session-ended' | 'password-set' | 'password-
 
 const NOTICES: Record<SignInReason, string> = {
   'signed-out': 'Você saiu do Conexus.',
-  'session-ended': `${FAILURES.SESSION_REQUIRED.phrase} ${FAILURES.SESSION_REQUIRED.action}`,
+  get 'session-ended'() {
+    return `${failurePhrase('SESSION_REQUIRED')} ${failureAction('SESSION_REQUIRED')}`
+  },
   'password-set': 'Senha criada. Entre com ela.',
   'password-changed': 'Senha trocada. Entre com a nova senha.',
 }

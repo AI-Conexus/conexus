@@ -1,6 +1,7 @@
 import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/hub-api'
-import { FAILURES, TREATMENT_TESTS_MAX } from '@conexus/hub-api'
+import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
+import { i18n } from '../../platform/i18n.ts'
 import { runText } from './text.ts'
 
 /** The words of the tests of a table, on its row, its page, its Qualidade tab, the form and the Ligar card. */
@@ -41,7 +42,7 @@ export const TOO_MANY_TESTS = `Uma tabela pode ter até ${TREATMENT_TESTS_MAX} t
 /** "Confira o teste <n>: <motivo>.", with the test's number from 1; with no reason to say, the Hub's own phrase. */
 export function testRefusal(number: number, reason: TestReason | null): string {
   if (reason !== null) return `Confira o teste ${number}: ${REASONS[reason]}.`
-  return FAILURES.TREATMENT_TEST_INVALID.phrase.replace('o teste:', `o teste ${number}:`)
+  return i18n.t('failures:TREATMENT_TEST_INVALID.numbered', { number })
 }
 
 /**

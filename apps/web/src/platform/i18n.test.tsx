@@ -1,0 +1,30 @@
+import { afterEach, expect, test, vi } from 'vitest'
+
+afterEach(() => vi.restoreAllMocks())
+
+/** A page opened by a browser that asks for `languages`. */
+async function openedBy(languages: string[]) {
+  vi.resetModules()
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages)
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(languages[0] ?? '')
+  return await import('./i18n.ts')
+}
+
+for (const [asked, shown, retry] of [
+  ['en-US', 'en', 'Try again'],
+  ['pt-PT', 'pt-BR', 'Tentar de novo'],
+  ['fr-FR', 'pt-BR', 'Tentar de novo'],
+] as const) {
+  test(`o navegador em ${asked} vê a página em ${shown}, e nada fica guardado`, async () => {
+    const { i18n, textOf } = await openedBy([asked])
+    expect(i18n.language).toBe(shown)
+    expect(i18n.t('actions.retry')).toBe(retry)
+    expect(textOf({ en: 'Listings', 'pt-BR': 'Anúncios' })).toBe(
+      shown === 'en' ? 'Listings' : 'Anúncios',
+    )
+    expect(document.documentElement.lang).toBe(shown)
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+    expect(document.cookie).toBe('')
+  })
+}

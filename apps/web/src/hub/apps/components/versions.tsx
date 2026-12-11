@@ -1,5 +1,4 @@
 import type { AppVersion, CompanyId, Project, ProjectId } from '@conexus/hub-api'
-import { phraseOf } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { List, Row, rowBody, SectionTitle } from '../../../components/list.tsx'
@@ -7,6 +6,7 @@ import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { dayAndHour } from '../../../platform/dates.ts'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { versionsQuery } from '../api/queries.ts'
 import { Publish } from './publish.tsx'
@@ -21,7 +21,7 @@ type Access = { project: Pick<Project, 'mayPublish'> }
 function State({ version }: { version: AppVersion }) {
   if (version.state === 'sending') return <span className="text-text-2">· Enviando…</span>
   if (version.state === 'failed') {
-    const why = version.failure === null ? undefined : phraseOf(version.failure)
+    const why = version.failure === null ? undefined : failurePhrase(version.failure)
     return (
       <span className="text-danger-text">
         {why === undefined ? '· Falhou' : `· Falhou: ${why}`}

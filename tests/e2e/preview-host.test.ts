@@ -246,7 +246,7 @@ async function scenario(t: TestContext) {
     ],
   })
   closers.unshift(() => closeBrowser(browser))
-  const context = await browser.newContext({ ignoreHTTPSErrors: true })
+  const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: true })
   const page = await context.newPage()
   const problems: string[] = []
   watchConsole(page, problems)

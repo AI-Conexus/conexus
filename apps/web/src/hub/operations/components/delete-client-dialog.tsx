@@ -1,5 +1,4 @@
 import type { Client } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Form, FormAlert, setServerError, TextField } from '../../../components/form.tsx'
@@ -9,6 +8,7 @@ import {
   AlertDialogTrigger,
 } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
 import { sendDeletion } from '../api/queries.ts'
 import { useLeaveClient } from '../utils/leave-client.ts'
@@ -47,7 +47,7 @@ function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void
       else if (error.code === 'NOT_FOUND') await leave('gone')
       else if (error.code === 'CLIENT_NAME_MISMATCH') setServerError(form, error, 'name')
       else if (error.code === 'CLIENT_STALE') {
-        form.setError('root.server', { type: 'server', message: FAILURES.CLIENT_STALE.phrase })
+        form.setError('root.server', { type: 'server', message: failurePhrase('CLIENT_STALE') })
       } else setServerError(form, error)
     }
   }
@@ -59,7 +59,7 @@ function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void
         label="Digite o nome do cliente"
         type="text"
         autoComplete="off"
-        invalid={FAILURES.CLIENT_NAME_MISMATCH.phrase}
+        invalid={failurePhrase('CLIENT_NAME_MISMATCH')}
       />
       <FormAlert />
       <Confirm ready={ready} pending={send.isPending} />

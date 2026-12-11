@@ -1,5 +1,4 @@
 import type { Client, ClientLake } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -14,6 +13,7 @@ import {
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf, dayOf } from '../../../platform/dates.ts'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { clientLakeQuery, sendLakeCreation, sendLakeDeletion } from '../api/queries.ts'
 import { useNameConfirmation } from './client-fields.tsx'
@@ -92,7 +92,7 @@ function DeleteForm({
         label={`Digite ${client.name} para confirmar`}
         type="text"
         autoComplete="off"
-        invalid={FAILURES.CLIENT_NAME_MISMATCH.phrase}
+        invalid={failurePhrase('CLIENT_NAME_MISMATCH')}
       />
       <FormAlert />
       <Button type="submit" variant="danger-confirm" disabled={!ready || send.isPending}>

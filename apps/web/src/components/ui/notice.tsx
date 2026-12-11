@@ -1,6 +1,7 @@
 import { Toast } from '@base-ui/react/toast'
 import { CircleCheckIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { touchArea } from './button.tsx'
 
 export function Notice({ children }: { children: ReactNode }) {
@@ -21,6 +22,7 @@ export type NoticeText = { title: string; description?: string }
 // in the other scheme (the state's colour there, and `on-notice`, which there is this notice's
 // ground), and the close button's focus ring takes the notice's ink.
 function Notices() {
+  const { t } = useTranslation('common')
   const { toasts } = Toast.useToastManager()
   return toasts.map((toast) => (
     <Toast.Root
@@ -39,7 +41,7 @@ function Notices() {
           <Toast.Description className="text-label text-on-notice/75" />
         </div>
         <Toast.Close
-          aria-label="Fechar aviso"
+          aria-label={t('notice.dismiss')}
           className={`${touchArea} -m-0.5 flex size-6 shrink-0 items-center justify-center rounded-control text-on-notice/75 outline-on-notice hover:text-on-notice`}
         >
           <XIcon aria-hidden="true" className="size-3.5" />
@@ -51,12 +53,13 @@ function Notices() {
 
 /** Holds the notices of the whole page; mounted once, round the router. */
 export function NoticeProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('common')
   return (
     <Toast.Provider timeout={5000} limit={3}>
       {children}
       <Toast.Portal>
         <Toast.Viewport
-          aria-label="Avisos"
+          aria-label={t('notice.region')}
           data-slot="notice-viewport"
           className="fixed inset-x-lg bottom-lg z-50 flex flex-col-reverse gap-sm sm:left-auto sm:w-80"
         >

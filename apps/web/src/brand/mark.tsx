@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 const MARK_PIECES = ['M4 4H18V14H10V28H4Z', 'M28 28H14V18H22V4H28Z'] as const
 const ARRIVE_MOTION = ['motion-safe:animate-fit-a', 'motion-safe:animate-fit-b'] as const
 const WORKING_MOTION = ['motion-safe:animate-working-a', 'motion-safe:animate-working-b'] as const
@@ -36,15 +38,17 @@ export function ConexusWordmark({
   arrive = false,
   word = 'always',
 }: Readonly<{ arrive?: boolean; word?: 'always' | 'md' }>) {
+  const { t } = useTranslation('common')
   return (
     <span
       className="inline-flex items-center gap-[.3em] whitespace-nowrap font-display font-semibold leading-none tracking-[-0.03em] text-[32px] text-text"
       role="img"
-      aria-label="Conexus"
+      aria-label={t('brand.name')}
     >
       <ConexusMark arrive={arrive} />
       <span aria-hidden="true" className={word === 'md' ? 'hidden md:inline' : undefined}>
-        Co<em className="not-italic text-mark">nexus</em>
+        {t('brand.wordStart')}
+        <em className="not-italic text-mark">{t('brand.wordEnd')}</em>
       </span>
     </span>
   )

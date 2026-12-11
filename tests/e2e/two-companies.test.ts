@@ -63,7 +63,7 @@ test('o roteiro de duas empresas: a recusa cruzada, apagar B, o dono de B ainda 
   await personWithPassword(database, ANA)
   const problems: string[] = []
   async function window(ip: string) {
-    const context = await browser.newContext()
+    const context = await browser.newContext({ locale: 'pt-BR' })
     await reachHub(context, port, ip)
     const page = await context.newPage()
     watchConsole(page, problems)

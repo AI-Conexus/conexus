@@ -1,5 +1,4 @@
 import type { CompanyId, Project } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -18,6 +17,7 @@ import {
 } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { keepsAttemptKey } from '../../../platform/attempt-key.ts'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
 import { projectQuery, sendProjectDeletion } from '../api/queries.ts'
 
@@ -71,7 +71,7 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
         label="Digite o nome do Projeto"
         type="text"
         autoComplete="off"
-        invalid={FAILURES.PROJECT_NAME_MISMATCH.phrase}
+        invalid={failurePhrase('PROJECT_NAME_MISMATCH')}
       />
       <FormAlert />
       <Confirm ready={ready} pending={send.isPending} />

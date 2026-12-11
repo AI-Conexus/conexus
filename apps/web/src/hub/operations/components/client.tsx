@@ -1,5 +1,5 @@
 import type { Client as ClientRecord } from '@conexus/hub-api'
-import { FAILURES, OPERATOR_INVITES_AS } from '@conexus/hub-api'
+import { OPERATOR_INVITES_AS } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -8,6 +8,7 @@ import { Fact } from '../../../components/fact.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { dayOf } from '../../../platform/dates.ts'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { CompanyPeople } from '../../identity/components/people.tsx'
 import { clientQuery } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
@@ -68,7 +69,7 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
         state.ownerInvitation.id === convite &&
         state.ownerInvitation.state === 'PENDING' && (
           <p role="status" className="text-text">
-            {`Cliente cadastrado. ${FAILURES.MAIL_BOUNCED.phrase} Cancele o convite e use Convidar outro e-mail.`}
+            {`Cliente cadastrado. ${failurePhrase('MAIL_BOUNCED')} Cancele o convite e use Convidar outro e-mail.`}
           </p>
         )}
       {correcting ? (

@@ -2,6 +2,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../../brand/mark.tsx'
 import { cn } from '../../platform/cn.ts'
 import { PageHeader } from '../page-header.tsx'
@@ -19,11 +20,12 @@ export function WelcomeFrame(props: {
   exit: ReactNode
   children: ReactNode
 }) {
+  const { t } = useTranslation('common')
   return (
     <div className="flex min-h-dvh flex-col bg-canvas [--ground:var(--color-canvas)]">
       <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-md border-b border-line bg-surface px-lg pt-[env(safe-area-inset-top)]">
         <ConexusWordmark word="md" />
-        <p className="ml-auto text-label text-text-2">Passo {props.step} de 3</p>
+        <p className="ml-auto text-label text-text-2">{t('welcome.step', { step: props.step })}</p>
         {props.exit}
       </header>
       <main className="flex flex-1 justify-center p-lg md:items-center">
@@ -39,7 +41,7 @@ export function WelcomeFrame(props: {
           {props.back && (
             <Link {...props.back} className="flex w-fit items-center gap-xs text-label text-text-2">
               <ArrowLeftIcon aria-hidden="true" className="size-4" />
-              Voltar
+              {t('actions.back')}
             </Link>
           )}
           <PageHeader level="display" title={props.title} />

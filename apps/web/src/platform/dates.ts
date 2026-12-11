@@ -1,3 +1,5 @@
+import { i18n } from './i18n.ts'
+
 // No `timeZone`: a date on screen reads in the person's own zone, the browser's.
 const DAY_AND_HOUR = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -37,11 +39,14 @@ export function dayMonthAndHour(instant: string): string {
   return `${dayAndMonth(instant)} ${clockOf(instant)}`
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' })
-
 /** A coming time by its weekday, as "domingo, 13/12, às 03:07". */
 export function weekdayAndHour(instant: string): string {
-  return `${WEEKDAY.format(new Date(instant))}, ${dayAndMonth(instant)}, às ${clockOf(instant)}`
+  const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'long' })
+  return i18n.t('dates.weekdayAndHour', {
+    weekday: weekday.format(new Date(instant)),
+    day: dayAndMonth(instant),
+    hour: clockOf(instant),
+  })
 }
 
 export type DayGroup = 'TODAY' | 'YESTERDAY' | 'WEEK' | 'BEFORE'
@@ -67,7 +72,8 @@ export function dayGroupOf(instant: string, now: Date): DayGroup {
 /** "Bom dia, Ana": the part of the day by the browser's clock and the person's first name. */
 export function greetingOf(now: Date, fullName: string): string {
   const hour = now.getHours()
-  const part = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
+  const key = hour < 12 ? 'dates.morning' : hour < 18 ? 'dates.afternoon' : 'dates.evening'
+  const part = i18n.t(key)
   const first = fullName.trim().split(/\s+/)[0] ?? ''
   return first === '' ? part : `${part}, ${first}`
 }

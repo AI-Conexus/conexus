@@ -44,6 +44,7 @@ test('o menu do celular: tocar num lugar do rail abre a página dele, de qualque
   const browser = await chromium.launch()
   t.after(() => closeBrowser(browser))
   const context = await browser.newContext({
+    locale: 'pt-BR',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
