@@ -571,3 +571,19 @@ The code moves later, in the units of #2044 (U6 to U9), #2042's server pull requ
 On 2026-12-11, to the night plan's method pull request that makes testing T4 also name a suite that failed whole, the founder answered "3. Okay" (L20).
 
 Documents only, one sentence of testing T4. `scripts/test-run.ts` already refuses that second run since [PR #2111](https://github.com/AI-Conexus/conexus/pull/2111) (card #1660), whose review listed the missing sentence as a Fechamento.
+
+## Method change: the web and design guides take the d2 shell
+
+The founder approved the d2 shell on 2026-11-30, "Aprovado tudo do prototipo", and its panels on 2026-12-10: "Segue com A, aprovo settings e outras telas". He approved the page of [card #2045](https://github.com/AI-Conexus/conexus/issues/2045) with his answers recorded on the card, on 2026-12-10: "I. A" (Início has no panel while there is nothing to list in it), "Sim Fica com A na II" (the palette uses the Base UI Autocomplete the Hub already has), "III. A" (on touch from 768px, a button always visible below the mark opens and closes the panel) and "IV. A" (the current place's marker slides, the phone drawer's groups enter in steps, and Ctrl+B leaves a text field alone) (L20).
+
+Documents only, the method pull request (M2) of card #2045:
+
+- Web W1: the tree gains `config/`, which holds the Hub's places. The rule's tag stays; the dependency-cruiser change lands in U2.
+- Web W30 is rewritten to the d2 shell: a 72px rail opened by the Conexus mark, the company below it, a 240px panel the area swaps, and the collapse button in the mark's place. A Projeto, Configurações and the Central keep the rail and swap the panel. The collapse choice is not kept in the browser, although W30 asked for that before: the code does not keep it.
+- Web W31: a Projeto keeps the rail, Apps current, and swaps the panel. W32: Configurações keeps the rail, Ajustes current, with no "← Voltar", and Integrações opens there. W36: `places.ts` in `config/` declares the rail's sections and places, read through `placesFor`.
+- Design V19: the frame is light in the light theme and graphite in the dark one. V26: the sidebar's width, the current marker and the drawer's groups move. V56: the 312px drawer with "Fechar navegação". V58: the panel's group titles are 24px on a pointer.
+- The design guide's Overview and V5 follow V19 under the same approval of the d2 shell: the frame is no longer dark in both themes, and the current item takes the fill V19 names.
+
+This W30 replaces the W30 of the R2 entry above (2026-11-26), with its "Nova conversa", "Conversas" and "Recentes" in the Hub's bar.
+
+The code follows in the card's units; until then the guides describe the target.
