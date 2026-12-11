@@ -77,6 +77,16 @@ test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
   )
 })
 
+test('a frase que explica vem antes do tratamento que ela nomeia', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
+  const dialog = await openMove()
+  const lead = await dialog.findByText(
+    'Um tratamento lê esta tabela pelo nome, e o Conexus troca o nome no SQL dele:',
+  )
+  const link = dialog.getByRole('link', { name: 'gold.metas' })
+  expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 test('sem quem leia, não há aviso', async () => {
   openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
   const dialog = await openMove()

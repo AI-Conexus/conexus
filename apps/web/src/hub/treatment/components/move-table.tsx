@@ -73,6 +73,7 @@ function Readers({ readers }: { readers: readonly TableReader[] }) {
   if (readers.length === 0) return null
   return (
     <div className="flex flex-col gap-sm">
+      <p>{i18n.t('treatment:move.readers', { count: readers.length })}</p>
       <ul className="flex flex-col gap-xs">
         {readers.map((reader) => (
           <li key={reader.id}>

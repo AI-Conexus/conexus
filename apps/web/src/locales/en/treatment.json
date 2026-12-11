@@ -141,5 +141,7 @@
   "version.renamedBy": "by {{name}} on {{when}}",
   "version.renamedIn": "in the proposal by {{name}}",
   "approve.renamed": "The Hub changed a table’s name in this proposal, by a move: {{from}} → {{to}}.",
-  "move.whoCan": "Only the owner or an administrator makes folders and moves tables."
+  "move.whoCan": "Only the owner or an administrator makes folders and moves tables.",
+  "move.readers_one": "One treatment reads this table by its name, and Conexus changes the name in its SQL:",
+  "move.readers_other": "{{count}} treatments read this table by its name, and Conexus changes the name in the SQL of each:"
 }
