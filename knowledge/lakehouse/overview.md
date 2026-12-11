@@ -74,7 +74,7 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
 
 1. The clock, or a person's "run now", calls `iniciarRodada`. It inserts the round and answers
    `QUEUED` without waiting.
-2. The Hub builds the task's spec: the connector, the tables, the start date and the credential
+2. The Hub builds the task's spec: the connector, the tables [the source has](missing-tables.md), the start date and the credential
    opened from its seal. It stores the spec as an SSM SecureString under
    `/conexus/copia/<companyId>/<runId>` and calls ECS `RunTask` with `launchType: 'FARGATE'`, the
    company's writer role and the round's id as `startedBy`.

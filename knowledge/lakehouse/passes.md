@@ -30,7 +30,7 @@ code:
 
 ## How it works
 
-A whole round reads every marked table on the 2 vCPU machine: a person's "Ler tudo de novo", or the
+A whole round reads every marked table the source [has](missing-tables.md) on the 2 vCPU machine: a person's "Ler tudo de novo", or the
 weekly one, each Sunday at 03 and the minute the copy was born, in São Paulo, unless the copy turns
 it off or is `MANUAL`. The Hub clears each table's saved place and only then gives the copy its next
 Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole round that does not
@@ -137,7 +137,7 @@ deleted with no entry in a removal list stays until a pass reads its table whole
 page with a row missing before its last one is not noticed, and neither is a cursor list that sends
 an empty page with no cursor by mistake. The order check judges only the key columns before the
 first date, which may keep an hour the page does not read. It does not judge two characters past
-ASCII, and it does not see rows skipped between two pages that are each in order.
+ASCII, nor see rows skipped between two pages that are each in order.
 
 ## Decisions and rules
 
