@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { LIST, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
@@ -88,6 +89,18 @@ test.each([
   await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'))
   const said = document.getElementById(field.getAttribute('aria-describedby') ?? '')
   expect(said?.textContent).toContain(phrase)
+})
+
+test('uma resposta que não chega fecha a janela se a pasta foi criada', async () => {
+  openTreatment(server, {
+    path: `${LIST}?layer=treated`,
+    view: { list: SILVER, made: { silver: ['financeiro'] } },
+    answers: { folder: () => HttpResponse.error() },
+  })
+  const dialog = await openDialog()
+  name(dialog, 'financeiro')
+  create(dialog)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {

@@ -19,6 +19,20 @@ type Props = {
   inside: LakeFolder | null
 }
 
+function unsettled(error: unknown): boolean {
+  return error instanceof HubFailure && error.outcomeUnknown
+}
+
+function refusalOf(error: unknown): string {
+  return writeFailureText(
+    error,
+    unconfirmedText(
+      i18n.t('copies:newFolder.unconfirmedWhat'),
+      i18n.t('copies:newFolder.unconfirmedNext'),
+    ),
+  )
+}
+
 function NewFolderForm(props: Props & { onDone: () => void }) {
   const { companyId, layer } = props
   const { t } = useTranslation('copies')
@@ -45,16 +59,9 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
       props.onDone()
     } catch (error) {
       // An answer that did not settle may have made the folder: the list says whether it is there.
-      if (error instanceof HubFailure && error.outcomeUnknown) {
-        const read = await folders.refetch()
-        if (read.data?.some((folder) => folder.path === path)) return props.onDone()
-      }
-      setRefusal(
-        writeFailureText(
-          error,
-          unconfirmedText(t('newFolder.unconfirmedWhat'), t('newFolder.unconfirmedNext')),
-        ),
-      )
+      const made = unsettled(error) && (await folders.refetch()).data?.some((f) => f.path === path)
+      if (made) return props.onDone()
+      setRefusal(refusalOf(error))
     }
   }
 
