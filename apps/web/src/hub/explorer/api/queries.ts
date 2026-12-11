@@ -12,6 +12,7 @@ import { mutationOptions, queryOptions, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 import { FALLBACK, textOf } from '../../../platform/i18n.ts'
+import { useMay } from '../utils/may.ts'
 
 /** Above the 30 s the Hub gives a screen's query, so the Hub's answer is the one that arrives. */
 const READ_DEADLINE_MS = 40_000
@@ -32,8 +33,13 @@ export function catalogQuery(companyId: CompanyId) {
  */
 export function useShownTables(companyId: CompanyId, tables: readonly CatalogTable[]) {
   const enabled = useTranslation().i18n.language !== FALLBACK
+  const { proposeTreatment } = useMay()
   const copied = useQuery({ ...hubQuery(listLakeTables, { params: { companyId } }), enabled })
-  const treated = useQuery({ ...hubQuery(listTreatedTables, { params: { companyId } }), enabled })
+  const treated = useQuery({
+    ...hubQuery(listTreatedTables, { params: { companyId } }),
+    // The Hub refuses this list to whoever may not propose a treatment.
+    enabled: enabled && proposeTreatment,
+  })
   const names = new Map<string, string>()
   if (enabled) {
     for (const one of copied.data ?? []) names.set(`bronze.${one.name}`, textOf(one.label))
@@ -42,7 +48,9 @@ export function useShownTables(companyId: CompanyId, tables: readonly CatalogTab
     }
   }
   return {
-    naming: copied.isLoading || treated.isLoading,
+    // Only the first answer holds the screen: a failed read goes back to pending when it is asked
+    // again, and holding then would throw away what the person typed.
+    naming: [copied, treated].some((read) => read.isLoading && !read.isFetched),
     tables: tables.map((table) => ({ ...table, label: names.get(table.table) ?? table.label })),
   }
 }
