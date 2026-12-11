@@ -121,12 +121,34 @@ export function defineConnector<A extends Auth>(
 }
 
 function assertTextsDeclared(
-  connector: Pick<Connector, 'category' | 'summary' | 'subjects'> & { id: string },
+  connector: Pick<
+    Connector,
+    'category' | 'summary' | 'subjects' | 'operations' | 'readDoor' | 'writes' | 'tables'
+  > & { id: string },
 ): void {
   assertLocalized(connector.id, 'category', connector.category)
   assertLocalized(connector.id, 'summary', connector.summary)
   for (const [subject, label] of Object.entries(connector.subjects))
     assertLocalized(connector.id, `subjects.${subject}`, label)
+  for (const operation of [...declaredOf(connector), ...tableReadsOf(connector.tables)]) {
+    assertLocalized(`${connector.id}.${operation.id}`, 'label', operation.label)
+    assertLocalized(`${connector.id}.${operation.id}`, 'summary', operation.summary)
+  }
+}
+
+/** The reads only a copy calls, which are none of the connector's `operations`. */
+function tableReadsOf(tables: Connector['tables']) {
+  const parents = (tables?.declared ?? []).flatMap(({ childOf }) =>
+    childOf === undefined ? [] : [childOf.parents.operation, childOf.parents.count],
+  )
+  const own = [
+    tables?.discover?.operation,
+    tables?.months,
+    tables?.ceiling,
+    tables?.readTable?.operation,
+    tables?.readTable?.count,
+  ]
+  return [...own.filter((operation) => operation !== undefined), ...parents]
 }
 
 /** Every operation the connector declares: the door's, the reads and the writes. */

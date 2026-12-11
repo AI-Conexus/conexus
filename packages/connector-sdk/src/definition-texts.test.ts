@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defineConnector } from '@conexus/connector-sdk'
-import { armazem } from './test-connector.ts'
+import { armazem, lojas } from './test-connector.ts'
 
 test('um texto do conector vazio num dos dois idiomas é recusado, dizendo o campo', () => {
   const { category, summary, subjects } = armazem
@@ -20,5 +20,21 @@ test('um texto do conector vazio num dos dois idiomas é recusado, dizendo o cam
         subjects: { ...subjects, vendas: { 'pt-BR': 'Vendas', en: '' } },
       }),
     /armazem: subjects\.vendas\.en$/,
+  )
+})
+
+test('uma leitura ou escrita sem o nome ou o resumo num dos idiomas é recusada, dizendo a operação', () => {
+  const [write] = armazem.writes ?? []
+  assert.ok(write)
+  const unnamed = { ...lojas, label: { ...lojas.label, en: '' } }
+  const reads = armazem.operations.filter((operation) => operation.id !== lojas.id)
+  assert.throws(
+    () => defineConnector({ ...armazem, operations: [unnamed, ...reads], check: unnamed }),
+    /armazem\.lojas: label\.en$/,
+  )
+  const silent = { ...write, summary: { ...write.summary, 'pt-BR': '' } }
+  assert.throws(
+    () => defineConnector({ ...armazem, writes: [silent] }),
+    /armazem\.lancarPedido: summary\.pt-BR$/,
   )
 })

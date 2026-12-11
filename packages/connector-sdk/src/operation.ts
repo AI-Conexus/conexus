@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { LocalizedText } from './text.ts'
 
 /** What an operation does to the provider's data (founder, M1): the read door and the write funnel read it. */
 export const OPERATION_CLASSES = ['read', 'write', 'destructive'] as const
@@ -191,8 +192,8 @@ export type Operation<I, O, C extends OperationClass = OperationClass> = Readonl
   class: C // required, no default
   subject: string // a key of the connector's `subjects`: what the skill groups it under
   idempotent: boolean
-  summary: string // one line, Portuguese: the skill and, later, the tool read it
-  label: string // the read's name ("Pedidos"), what Testar names when its check is refused
+  summary: LocalizedText // one line: the skill and, later, the tool read it
+  label: LocalizedText // the read's name (Pedidos / Orders), what Testar names when its check is refused
   input: z.ZodType<I>
   output: z.ZodType<O>
   // The earlier operations whose answers `probe` reads (pedidos reads empresas), so a caller

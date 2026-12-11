@@ -89,7 +89,7 @@ test('testar: uma leitura só, a das empresas, e o que ela responde', async (t) 
   const refused = Object((await testOf(hub, ana, base, connection.id)).json())
   assert.deepEqual(
     [refused.result, refused.read, refused.native.status, refused.native.code],
-    ['READ_REFUSED', 'Empresas', 403, 'NO_ACCESS'],
+    ['READ_REFUSED', { 'pt-BR': 'Empresas', en: 'Companies' }, 403, 'NO_ACCESS'],
   )
   // The key was taken: the connection stays as the working test left it.
   assert.deepEqual(refused.connection, body.connection)

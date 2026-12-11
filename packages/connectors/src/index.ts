@@ -72,6 +72,7 @@ export {
   type ProviderSend,
   parseExact,
   parseJson,
+  portugueseOf,
   RENEW_BEFORE_MS,
   Rows,
   readGrant,

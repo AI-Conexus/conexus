@@ -253,11 +253,11 @@ test('a leitura que falhou diz o que houve e lê de novo', async () => {
   await waitFor(() => expect(reads).toBe(2))
 })
 
-for (const [language, shown, hidden] of [
-  ['en', 'Sales', 'Vendas'],
-  ['pt-BR', 'Vendas', 'Sales'],
+for (const [language, shown, hidden, tool] of [
+  ['en', 'Sales', 'Vendas', 'Orders'],
+  ['pt-BR', 'Vendas', 'Sales', 'Pedidos'],
 ] as const) {
-  test(`os assuntos de um sistema na língua da tela: ${language}`, async () => {
+  test(`os assuntos e as ferramentas de um sistema na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
     accessHub('admin', [
       {
@@ -273,6 +273,7 @@ for (const [language, shown, hidden] of [
     const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
     expect(matriz.getByRole('group', { name: shown })).toBeTruthy()
     expect(matriz.queryByRole('group', { name: hidden })).toBeNull()
+    expect(matriz.getByRole('checkbox', { name: tool })).toBeTruthy()
     await i18n.changeLanguage('pt-BR')
   })
 }

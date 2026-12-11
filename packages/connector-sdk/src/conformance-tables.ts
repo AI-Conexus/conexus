@@ -22,6 +22,7 @@ import { defineTables } from './tables.ts'
 import type { TableReach } from './tables-call.ts'
 import { discoverTables, readTablePage } from './tables-read.ts'
 import { moldTests } from './tables-treated.ts'
+import { portugueseOf } from './text.ts'
 
 /** The double's sender: the kit's request to its `handle`, the answer read as the connector declares its numbers. */
 export function sendTo(connector: Connector, fake: Fake): ProviderSend<TableSendFailure> {
@@ -96,7 +97,7 @@ function walkDeclaration(
     declared: [
       {
         name: 'walk',
-        label: operation.label,
+        label: portugueseOf(operation.label),
         description: 'A caminhada da conformidade.',
         group: operation.subject,
         source: {

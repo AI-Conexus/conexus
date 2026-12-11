@@ -18,9 +18,12 @@ const ofCompany = { from: [empresas.id], probe: companyProbe(0) }
 export const pedidos = defineRoute({
   id: 'pedidos',
   subject: 'vendas',
-  summary:
-    'Lista os pedidos de venda de uma empresa (nota, cliente, vendedor, valor e itens), uma página por chamada; a página começa em 0.',
-  label: 'Pedidos',
+  summary: {
+    'pt-BR':
+      'Lista os pedidos de venda de uma empresa (nota, cliente, vendedor, valor e itens), uma página por chamada; a página começa em 0.',
+    en: 'Lists the sales orders of a company (invoice, customer, salesperson, amount and items), one page per call; the page starts at 0.',
+  },
+  label: { 'pt-BR': 'Pedidos', en: 'Orders' },
   input: Window.extend({ confirmada: z.boolean().optional(), pendente: z.boolean().optional() }),
   rowsAt: 'pedido',
   ...ofCompany,
@@ -30,9 +33,12 @@ export const pedidos = defineRoute({
 export const notasFiscais = defineRoute({
   id: 'notasFiscais',
   subject: 'vendas',
-  summary:
-    'Lista as notas fiscais de venda de uma empresa (número, cliente, tipo de operação, valor, status da NF-e), sem os itens; a página começa em 0.',
-  label: 'Notas fiscais',
+  summary: {
+    'pt-BR':
+      'Lista as notas fiscais de venda de uma empresa (número, cliente, tipo de operação, valor, status da NF-e), sem os itens; a página começa em 0.',
+    en: 'Lists the sales invoices of a company (number, customer, operation type, amount, NF-e status), without the items; the page starts at 0.',
+  },
+  label: { 'pt-BR': 'Notas fiscais', en: 'Invoices' },
   input: Window.extend({ statusNFe: z.number().int().optional(), codigoNota: Code.optional() }),
   rowsAt: 'nota',
   ...ofCompany,
@@ -42,8 +48,11 @@ export const notasFiscais = defineRoute({
 export const notaFiscal = defineRoute({
   id: 'notaFiscal',
   subject: 'vendas',
-  summary: 'Lê uma nota fiscal de venda inteira pelo código: itens, impostos e parcelas.',
-  label: 'Nota fiscal com itens',
+  summary: {
+    'pt-BR': 'Lê uma nota fiscal de venda inteira pelo código: itens, impostos e parcelas.',
+    en: 'Reads a whole sales invoice by its code: items, taxes and installments.',
+  },
+  label: { 'pt-BR': 'Nota fiscal com itens', en: 'Invoice with items' },
   input: z.strictObject({ codigoNota: Code }),
   rowsAt: 'nota',
   from: [notasFiscais.id],
@@ -57,9 +66,12 @@ export const notaFiscal = defineRoute({
 export const devolucoes = defineRoute({
   id: 'devolucoes',
   subject: 'vendas',
-  summary:
-    'Lista as notas de devolução de venda de uma empresa, sem os itens; a página começa em 0 e as datas vão como dd-mm-aaaa.',
-  label: 'Devoluções',
+  summary: {
+    'pt-BR':
+      'Lista as notas de devolução de venda de uma empresa, sem os itens; a página começa em 0 e as datas vão como dd-mm-aaaa.',
+    en: 'Lists the sales return invoices of a company, without the items; the page starts at 0 and dates go as dd-mm-yyyy.',
+  },
+  label: { 'pt-BR': 'Devoluções', en: 'Returns' },
   input: z.strictObject({
     codigoEmpresa: Code,
     page: Page(0),
@@ -75,9 +87,12 @@ export const devolucoes = defineRoute({
 export const notasCanceladas = defineRoute({
   id: 'notasCanceladas',
   subject: 'vendas',
-  summary:
-    'Lista as notas fiscais canceladas de uma empresa (número, cliente, motivo, data); a página começa em 0 e as datas de cancelamento vão como dd-mm-aaaa.',
-  label: 'Notas canceladas',
+  summary: {
+    'pt-BR':
+      'Lista as notas fiscais canceladas de uma empresa (número, cliente, motivo, data); a página começa em 0 e as datas de cancelamento vão como dd-mm-aaaa.',
+    en: 'Lists the cancelled invoices of a company (number, customer, reason, date); the page starts at 0 and cancellation dates go as dd-mm-yyyy.',
+  },
+  label: { 'pt-BR': 'Notas canceladas', en: 'Cancelled invoices' },
   input: z.strictObject({
     codigoEmpresa: Code,
     page: Page(0),
@@ -151,9 +166,12 @@ export const lancarPedido = defineOperation({
   class: 'write' as const,
   subject: 'vendas',
   idempotent: false,
-  summary:
-    'Lança um pedido de venda no Sankhya, sempre "a confirmar": nota modelo, cliente, itens com o valor unitário e o local de estoque (leia o estoque do produto) e, se quiser, vendedor e observação. Devolve o código do pedido.',
-  label: 'Lançar pedido',
+  summary: {
+    'pt-BR':
+      'Lança um pedido de venda no Sankhya, sempre "a confirmar": nota modelo, cliente, itens com o valor unitário e o local de estoque (leia o estoque do produto) e, se quiser, vendedor e observação. Devolve o código do pedido.',
+    en: 'Places a sales order in Sankhya, always "to be confirmed": template invoice, customer, items with unit price and stock location (read the product\'s stock) and, if wanted, salesperson and note. Returns the order code.',
+  },
+  label: { 'pt-BR': 'Lançar pedido', en: 'Place order' },
   input: LancarPedidoInput,
   fixed: ['notaModelo'],
   output: Placed,

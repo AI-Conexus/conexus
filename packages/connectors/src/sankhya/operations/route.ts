@@ -1,4 +1,4 @@
-import type { OperationId, ProviderRequest } from '@conexus/connector-sdk'
+import type { LocalizedText, OperationId, ProviderRequest } from '@conexus/connector-sdk'
 import { defineOperation, Rows } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { restRows } from '../answers.ts'
@@ -35,8 +35,8 @@ export function firstCode(
 export function defineRoute<I>(route: {
   id: string
   subject: string
-  summary: string
-  label: string
+  summary: LocalizedText
+  label: LocalizedText
   input: z.ZodType<I>
   rowsAt: string
   from?: readonly OperationId[]

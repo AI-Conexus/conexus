@@ -7,8 +7,11 @@ export const mensagensNaoLidas = defineRoute({
   id: 'mensagensNaoLidas',
   subject: 'mensagens',
   docs: 'mensagens-pendentes',
-  summary: 'Conta as mensagens de pós-venda ainda não lidas do vendedor, por pedido ou pacote.',
-  label: 'Mensagens não lidas',
+  summary: {
+    'pt-BR': 'Conta as mensagens de pós-venda ainda não lidas do vendedor, por pedido ou pacote.',
+    en: "Counts the seller's post-sale messages still unread, by order or pack.",
+  },
+  label: { 'pt-BR': 'Mensagens não lidas', en: 'Unread messages' },
   input: z.object({}),
   rowsAt: 'results',
   probe: () => ({}),
@@ -19,9 +22,12 @@ export const mensagensDoPacote = defineRoute({
   id: 'mensagensDoPacote',
   subject: 'mensagens',
   docs: 'mensagens-post-venda',
-  summary:
-    'Lê as mensagens de pós-venda de um pacote. A leitura nunca marca como lida: manda sempre mark_as_read=false.',
-  label: 'Mensagens do pacote',
+  summary: {
+    'pt-BR':
+      'Lê as mensagens de pós-venda de um pacote. A leitura nunca marca como lida: manda sempre mark_as_read=false.',
+    en: 'Reads the post-sale messages of a pack. The read never marks them as read: it always sends mark_as_read=false.',
+  },
+  label: { 'pt-BR': 'Mensagens do pacote', en: 'Pack messages' },
   input: z.object({
     packId: PathId,
     offset: Offset.optional(),

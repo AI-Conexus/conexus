@@ -20,8 +20,13 @@ function titulos(kind: 'receber' | 'pagar') {
   return defineRoute({
     id: receivable ? 'contasAReceber' : 'contasAPagar',
     subject: 'financeiro',
-    summary: `Lista os títulos a ${kind} de uma empresa (parceiro, natureza, vencimento, valor, baixa); a página começa em 1. \`statusFinanceiro\`: 1 aberto, 2 baixado, 3 todos.`,
-    label: receivable ? 'Contas a receber' : 'Contas a pagar',
+    summary: {
+      'pt-BR': `Lista os títulos a ${kind} de uma empresa (parceiro, natureza, vencimento, valor, baixa); a página começa em 1. \`statusFinanceiro\`: 1 aberto, 2 baixado, 3 todos.`,
+      en: `Lists a company's ${receivable ? 'receivables' : 'payables'} (partner, financial category, due date, amount, settlement); the page starts at 1. \`statusFinanceiro\`: 1 open, 2 settled, 3 all.`,
+    },
+    label: receivable
+      ? { 'pt-BR': 'Contas a receber', en: 'Accounts receivable' }
+      : { 'pt-BR': 'Contas a pagar', en: 'Accounts payable' },
     input: Titulos,
     rowsAt: 'financeiros',
     from: [empresas.id],
@@ -37,9 +42,12 @@ export const contasAPagar = titulos('pagar')
 export const tiposPagamento = defineRoute({
   id: 'tiposPagamento',
   subject: 'financeiro',
-  summary:
-    'Lista os tipos de pagamento (código, nome, subtipo); a página começa em 0. `subTipoPagamento` filtra por subtipo.',
-  label: 'Tipos de pagamento',
+  summary: {
+    'pt-BR':
+      'Lista os tipos de pagamento (código, nome, subtipo); a página começa em 0. `subTipoPagamento` filtra por subtipo.',
+    en: 'Lists the payment types (code, name, subtype); the page starts at 0. `subTipoPagamento` filters by subtype.',
+  },
+  label: { 'pt-BR': 'Tipos de pagamento', en: 'Payment types' },
   input: z.strictObject({ page: Page(0), subTipoPagamento: z.number().int().optional() }),
   rowsAt: 'data',
   probe: () => ({ page: 0 }),

@@ -1,5 +1,5 @@
 import type { ListRead, Operation } from '@conexus/connectors'
-import { connectorOf, connectorSkill } from '@conexus/connectors'
+import { connectorOf, connectorSkill, portugueseOf } from '@conexus/connectors'
 import type { CompanyId, OfProject, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { CALL_DEADLINE_MS, ConnectionId } from '@conexus/hub-api'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -171,8 +171,8 @@ function readerOf(
 }
 
 /** What the model is told of each row; a row of a connector the kit no longer has is left out. */
-function listedOf(operation: { id: string; label: string; summary: string }) {
-  return { operation: operation.id, label: operation.label, summary: operation.summary }
+function listedOf({ id, label, summary }: Operation<unknown, unknown>) {
+  return { operation: id, label: portugueseOf(label), summary: portugueseOf(summary) }
 }
 
 function readOfKit(operation: Operation<unknown, unknown>) {

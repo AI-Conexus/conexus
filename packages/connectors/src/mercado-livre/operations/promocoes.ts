@@ -6,9 +6,12 @@ export const promocoes = defineRoute({
   id: 'promocoes',
   subject: 'promocoes',
   docs: 'gerenciar-ofertas',
-  summary:
-    'Lista as promoções e campanhas a que o vendedor pode aderir: tipo, status, nome e datas.',
-  label: 'Promoções',
+  summary: {
+    'pt-BR':
+      'Lista as promoções e campanhas a que o vendedor pode aderir: tipo, status, nome e datas.',
+    en: 'Lists the promotions and campaigns the seller can join: type, status, name and dates.',
+  },
+  label: { 'pt-BR': 'Promoções', en: 'Promotions' },
   input: z.object({}),
   rowsAt: 'results',
   probe: () => ({}),

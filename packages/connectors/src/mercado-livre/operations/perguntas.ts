@@ -15,9 +15,12 @@ export const perguntas = defineRoute({
   id: 'perguntas',
   subject: 'perguntas',
   docs: 'gerenciamento-perguntas-respostas',
-  summary:
-    'Lista as perguntas feitas nos anúncios do vendedor, com a resposta quando há, uma página por chamada (até 50). As sem resposta aparecem por 7 meses. Com `scan` a busca é uma varredura que passa de mil: a primeira página manda `scan`, e a resposta traz o `seguinte` (o `scrollId` da próxima, que vale 5 minutos).',
-  label: 'Perguntas',
+  summary: {
+    'pt-BR':
+      'Lista as perguntas feitas nos anúncios do vendedor, com a resposta quando há, uma página por chamada (até 50). As sem resposta aparecem por 7 meses. Com `scan` a busca é uma varredura que passa de mil: a primeira página manda `scan`, e a resposta traz o `seguinte` (o `scrollId` da próxima, que vale 5 minutos).',
+    en: "Lists the questions asked on the seller's listings, with the answer when there is one, one page per call (up to 50). Unanswered ones show for 7 months. With `scan` the search is a scan that goes past a thousand: the first page sends `scan`, and the answer brings `seguinte` (the `scrollId` of the next one, valid for 5 minutes).",
+  },
+  label: { 'pt-BR': 'Perguntas', en: 'Questions' },
   input: z
     .object({
       status: z
@@ -61,8 +64,11 @@ export const tempoDeResposta = defineRoute({
   id: 'tempoDeResposta',
   subject: 'perguntas',
   docs: 'gerenciamento-perguntas-respostas',
-  summary: 'Mostra o tempo médio, em minutos, que o vendedor leva para responder as perguntas.',
-  label: 'Tempo de resposta',
+  summary: {
+    'pt-BR': 'Mostra o tempo médio, em minutos, que o vendedor leva para responder as perguntas.',
+    en: 'Shows the average time, in minutes, the seller takes to answer questions.',
+  },
+  label: { 'pt-BR': 'Tempo de resposta', en: 'Response time' },
   input: z.object({}),
   rowsAt: null,
   // gerenciamento-perguntas-respostas: a seller with no questions on their items gets this 404

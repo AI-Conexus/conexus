@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@conexus/connector-sdk'
 import { defineOperation, ExactNumber } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { foundAnswer } from './answers.ts'
@@ -92,8 +93,8 @@ export function defineSearch<
 >(search: {
   id: string
   subject: string
-  summary: string
-  label: string
+  summary: LocalizedText
+  label: LocalizedText
   input: z.ZodType<I>
   row: Row
   columns: { readonly [K in keyof z.output<Row>]: string }

@@ -165,8 +165,12 @@ export const descobrirTabelas = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Lê do dicionário do Sankhya (TDDTAB, TDDCAM) a descrição e as colunas de cada tabela.',
-  label: 'Dicionário',
+  summary: {
+    'pt-BR':
+      'Lê do dicionário do Sankhya (TDDTAB, TDDCAM) a descrição e as colunas de cada tabela.',
+    en: 'Reads the description and columns of each table from the Sankhya dictionary (TDDTAB, TDDCAM).',
+  },
+  label: { 'pt-BR': 'Dicionário', en: 'Dictionary' },
   input: DiscoverInput,
   output: z.object({ tables: z.array(DiscoveredTableSchema) }),
   probe: () => ({ tables: [SourceTable.parse('TGFCAB')] }),
@@ -187,8 +191,11 @@ export const contarMeses = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Conta por mês as linhas de uma coluna de data de uma tabela do Sankhya.',
-  label: 'Meses',
+  summary: {
+    'pt-BR': 'Conta por mês as linhas de uma coluna de data de uma tabela do Sankhya.',
+    en: 'Counts by month the rows of a date column of a Sankhya table.',
+  },
+  label: { 'pt-BR': 'Meses', en: 'Months' },
   input: MonthsInput,
   output: z.object({ months: z.array(z.string().regex(MONTH)) }),
   probe: () => ({ table: SourceTable.parse('TCBLAN'), column: 'REFERENCIA' }),
@@ -237,8 +244,11 @@ export const maiorAlteracao = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Lê o maior valor da coluna de alteração de uma tabela do Sankhya.',
-  label: 'Maior alteração',
+  summary: {
+    'pt-BR': 'Lê o maior valor da coluna de alteração de uma tabela do Sankhya.',
+    en: 'Reads the highest value of the change column of a Sankhya table.',
+  },
+  label: { 'pt-BR': 'Maior alteração', en: 'Latest change' },
   input: CeilingInput,
   output: z.object({ value: z.string().nullable() }),
   probe: (): CeilingInputType => ({
@@ -257,8 +267,11 @@ export const lerTabela = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Lê uma página de uma tabela do Sankhya pela chave, com o filtro da cópia.',
-  label: 'Página da tabela',
+  summary: {
+    'pt-BR': 'Lê uma página de uma tabela do Sankhya pela chave, com o filtro da cópia.',
+    en: "Reads a page of a Sankhya table by its key, with the copy's filter.",
+  },
+  label: { 'pt-BR': 'Página da tabela', en: 'Table page' },
   input: TablePageInputSchema,
   output: z.object({ rows: z.array(z.array(z.string().nullable())) }),
   probe: (): TablePageInput => ({

@@ -6,9 +6,12 @@ import { DayAndTime, defineRoute, FirstPage, firstCode, Page } from './route.ts'
 export const empresas = defineRoute({
   id: 'empresas',
   subject: 'cadastros',
-  summary:
-    'Lista as empresas do Sankhya (código e nome), uma página por chamada; a página começa em 0.',
-  label: 'Empresas',
+  summary: {
+    'pt-BR':
+      'Lista as empresas do Sankhya (código e nome), uma página por chamada; a página começa em 0.',
+    en: 'Lists the Sankhya companies (code and name), one page per call; the page starts at 0.',
+  },
+  label: { 'pt-BR': 'Empresas', en: 'Companies' },
   input: FirstPage,
   rowsAt: 'empresas',
   probe: () => ({ page: 0 }),
@@ -26,9 +29,12 @@ export function companyProbe(page: 0 | 1) {
 export const clientes = defineRoute({
   id: 'clientes',
   subject: 'cadastros',
-  summary:
-    'Lista os clientes do Sankhya (documento, nome, endereço e os campos AD_ da empresa), uma página por chamada, em ordem de código; a página começa em 0. Não filtra por nome nem por documento, só por página e data de alteração: para achar por nome, documento ou código, use `buscarParceiros`.',
-  label: 'Clientes',
+  summary: {
+    'pt-BR':
+      'Lista os clientes do Sankhya (documento, nome, endereço e os campos AD_ da empresa), uma página por chamada, em ordem de código; a página começa em 0. Não filtra por nome nem por documento, só por página e data de alteração: para achar por nome, documento ou código, use `buscarParceiros`.',
+    en: "Lists the Sankhya customers (document, name, address and the company's AD_ fields), one page per call, ordered by code; the page starts at 0. It does not filter by name or document, only by page and change date: to find by name, document or code, use `buscarParceiros`.",
+  },
+  label: { 'pt-BR': 'Clientes', en: 'Customers' },
   input: z.strictObject({ page: Page(0), dataHoraAlteracao: DayAndTime.optional() }),
   rowsAt: 'clientes',
   probe: () => ({ page: 0 }),
@@ -39,9 +45,12 @@ export const clientes = defineRoute({
 export const vendedores = defineRoute({
   id: 'vendedores',
   subject: 'cadastros',
-  summary:
-    'Lista os vendedores (nome, gerente, comissões); a página começa em 0. `modifiedSince` traz só o que mudou depois de uma data.',
-  label: 'Vendedores',
+  summary: {
+    'pt-BR':
+      'Lista os vendedores (nome, gerente, comissões); a página começa em 0. `modifiedSince` traz só o que mudou depois de uma data.',
+    en: 'Lists the salespeople (name, manager, commissions); the page starts at 0. `modifiedSince` brings only what changed after a date.',
+  },
+  label: { 'pt-BR': 'Vendedores', en: 'Salespeople' },
   input: z.strictObject({ page: Page(0), modifiedSince: DayAndTime.optional() }),
   rowsAt: 'vendedores',
   probe: () => ({ page: 0 }),
@@ -51,9 +60,12 @@ export const vendedores = defineRoute({
 export const tiposOperacao = defineRoute({
   id: 'tiposOperacao',
   subject: 'cadastros',
-  summary:
-    'Lista os tipos de operação (TOP: código, nome, tipo de movimento); a página começa em 0. `tipoMovimento` filtra por um tipo.',
-  label: 'Tipos de operação',
+  summary: {
+    'pt-BR':
+      'Lista os tipos de operação (TOP: código, nome, tipo de movimento); a página começa em 0. `tipoMovimento` filtra por um tipo.',
+    en: 'Lists the operation types (TOP: code, name, movement type); the page starts at 0. `tipoMovimento` filters by one type.',
+  },
+  label: { 'pt-BR': 'Tipos de operação', en: 'Operation types' },
   input: z.strictObject({ page: Page(0), tipoMovimento: z.number().int().optional() }),
   rowsAt: 'data',
   probe: () => ({ page: 0 }),
@@ -63,8 +75,11 @@ export const tiposOperacao = defineRoute({
 export const naturezas = defineRoute({
   id: 'naturezas',
   subject: 'cadastros',
-  summary: 'Lista as naturezas financeiras (código, nome, natureza pai); a página começa em 0.',
-  label: 'Naturezas',
+  summary: {
+    'pt-BR': 'Lista as naturezas financeiras (código, nome, natureza pai); a página começa em 0.',
+    en: 'Lists the financial categories (code, name, parent category); the page starts at 0.',
+  },
+  label: { 'pt-BR': 'Naturezas', en: 'Financial categories' },
   input: FirstPage,
   rowsAt: 'data',
   probe: () => ({ page: 0 }),
@@ -74,8 +89,11 @@ export const naturezas = defineRoute({
 export const centrosResultado = defineRoute({
   id: 'centrosResultado',
   subject: 'cadastros',
-  summary: 'Lista os centros de resultado (código, nome, centro pai); a página começa em 0.',
-  label: 'Centros de resultado',
+  summary: {
+    'pt-BR': 'Lista os centros de resultado (código, nome, centro pai); a página começa em 0.',
+    en: 'Lists the profit centers (code, name, parent center); the page starts at 0.',
+  },
+  label: { 'pt-BR': 'Centros de resultado', en: 'Profit centers' },
   input: FirstPage,
   rowsAt: 'data',
   probe: () => ({ page: 0 }),

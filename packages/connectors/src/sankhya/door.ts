@@ -54,9 +54,12 @@ const consultar = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary:
-    'Roda uma consulta SQL de leitura (SELECT ou WITH, uma só) no Sankhya (DbExplorerSP.executeQuery).',
-  label: 'Consulta',
+  summary: {
+    'pt-BR':
+      'Roda uma consulta SQL de leitura (SELECT ou WITH, uma só) no Sankhya (DbExplorerSP.executeQuery).',
+    en: 'Runs a read-only SQL query (SELECT or WITH, only one) on Sankhya (DbExplorerSP.executeQuery).',
+  },
+  label: { 'pt-BR': 'Consulta', en: 'Query' },
   input: z.object({ sql: ReadSql }),
   output: z.object({ linhas: z.array(z.record(z.string(), z.unknown())), completo: z.boolean() }),
   probe: () => ({ sql: ReadSql.parse('SELECT COUNT(*) AS N FROM TSIEMP') }),
@@ -114,9 +117,12 @@ const carregar = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary:
-    'Lê registros de uma entidade do dicionário do Sankhya (loadRecords), uma página por chamada.',
-  label: 'Leitura genérica',
+  summary: {
+    'pt-BR':
+      'Lê registros de uma entidade do dicionário do Sankhya (loadRecords), uma página por chamada.',
+    en: 'Reads records of an entity of the Sankhya dictionary (loadRecords), one page per call.',
+  },
+  label: { 'pt-BR': 'Leitura genérica', en: 'Generic read' },
   input: CarregarInput,
   output: z.object({
     linhas: z.array(z.record(z.string(), z.string().nullable())),

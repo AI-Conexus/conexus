@@ -74,7 +74,7 @@ function useAccessData(companyId: CompanyId) {
       subjects: subjects.flatMap((subject) => {
         const tools = subject.operations.flatMap((operation) => {
           const id = OperationIdSchema.safeParse(operation.id)
-          return id.success ? [{ id: id.data, label: operation.label }] : []
+          return id.success ? [{ id: id.data, label: textOf(operation.label) }] : []
         })
         return tools.length === 0 ? [] : [{ id: subject.id, label: textOf(subject.label), tools }]
       }),

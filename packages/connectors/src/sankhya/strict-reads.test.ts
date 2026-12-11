@@ -20,7 +20,7 @@ test('cada leitura pronta recusa o campo que não tem e diz o nome dele, em vez 
 
 test('clientes e produtos dizem o que filtram de verdade: nada por nome, documento, código ou grupo', () => {
   function summary(id: string) {
-    return sankhya.operations.find((operation) => operation.id === id)?.summary
+    return sankhya.operations.find((operation) => operation.id === id)?.summary['pt-BR']
   }
   assert.match(summary('clientes') ?? '', /Não filtra por nome nem por documento/)
   assert.match(summary('produtos') ?? '', /Não filtra por nome, código nem grupo/)

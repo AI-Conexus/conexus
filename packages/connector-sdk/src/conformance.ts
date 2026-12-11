@@ -200,7 +200,11 @@ export function runConformance(connector: Connector, fake: Fake): void {
     it('gives each operation a class, a summary and a probe, and each read idempotent', () => {
       for (const operation of inProbeOrder(connector)) {
         assert.ok(OPERATION_CLASSES.includes(operation.class), operation.id)
-        assert.ok(operation.summary.length > 0 && operation.label.length > 0, operation.id)
+        for (const language of TEXT_LANGUAGES)
+          assert.ok(
+            operation.summary[language].length > 0 && operation.label[language].length > 0,
+            `${operation.id} in ${language}`,
+          )
         assert.equal(typeof operation.probe, 'function', operation.id)
         if (operation.class === 'read') assert.equal(operation.idempotent, true, operation.id)
       }

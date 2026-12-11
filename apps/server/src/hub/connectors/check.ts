@@ -1,5 +1,6 @@
 import type { Native } from '@conexus/connectors'
 import { deniesAccess } from '@conexus/connectors'
+import type { LocalizedText } from '@conexus/hub-api'
 import type { Executor, OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import type { ConnectionSession } from './tokens.ts'
@@ -16,7 +17,7 @@ export type Checked =
   | Readonly<{ result: 'BUSY'; native: Native; waitMs: number | null }>
   | Said<'UNREADABLE'>
   | Said<'APP_REFUSED'>
-  | Readonly<{ result: 'READ_REFUSED'; read: string; native: Native }>
+  | Readonly<{ result: 'READ_REFUSED'; read: LocalizedText; native: Native }>
   | Readonly<{ result: 'UNREACHABLE'; native: Native | null }>
 
 type Deps = { executor: Executor; session: ConnectionSession; callDeadlineMs: number }

@@ -8,15 +8,21 @@ export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
     operations: [
       {
         id: 'consultar',
-        label: 'Consulta',
-        summary: 'Roda uma consulta SQL de leitura no Sankhya.',
+        label: { 'pt-BR': 'Consulta', en: 'Query' },
+        summary: {
+          'pt-BR': 'Roda uma consulta SQL de leitura no Sankhya.',
+          en: 'Runs a read-only SQL query on Sankhya.',
+        },
         effect: 'READ',
         door: true,
       },
       {
         id: 'carregar',
-        label: 'Leitura genérica',
-        summary: 'Carrega registros de uma tabela do Sankhya.',
+        label: { 'pt-BR': 'Leitura genérica', en: 'Generic read' },
+        summary: {
+          'pt-BR': 'Carrega registros de uma tabela do Sankhya.',
+          en: 'Loads records of a Sankhya table.',
+        },
         effect: 'READ',
         door: true,
       },
@@ -28,22 +34,22 @@ export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
     operations: [
       {
         id: 'pedidos',
-        label: 'Pedidos',
-        summary: 'Os pedidos de venda.',
+        label: { 'pt-BR': 'Pedidos', en: 'Orders' },
+        summary: { 'pt-BR': 'Os pedidos de venda.', en: 'The sales orders.' },
         effect: 'READ',
         door: false,
       },
       {
         id: 'lancarPedido',
-        label: 'Lançar pedido',
-        summary: 'Lança um pedido de venda.',
+        label: { 'pt-BR': 'Lançar pedido', en: 'Place order' },
+        summary: { 'pt-BR': 'Lança um pedido de venda.', en: 'Places a sales order.' },
         effect: 'WRITE',
         door: false,
       },
       {
         id: 'cancelarPedido',
-        label: 'Cancelar pedido',
-        summary: 'Cancela um pedido.',
+        label: { 'pt-BR': 'Cancelar pedido', en: 'Cancel order' },
+        summary: { 'pt-BR': 'Cancela um pedido.', en: 'Cancels an order.' },
         effect: 'DESTROY',
         door: false,
       },
@@ -55,8 +61,8 @@ export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
     operations: [
       {
         id: 'contasAReceber',
-        label: 'Contas a receber',
-        summary: 'Os títulos a receber.',
+        label: { 'pt-BR': 'Contas a receber', en: 'Accounts receivable' },
+        summary: { 'pt-BR': 'Os títulos a receber.', en: 'The receivables.' },
         effect: 'READ',
         door: false,
       },

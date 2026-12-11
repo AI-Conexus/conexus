@@ -39,8 +39,8 @@ const ConnectorSubject = z.object({
   operations: z.array(
     z.object({
       id: z.string(),
-      label: z.string(),
-      summary: z.string(),
+      label: LocalizedText,
+      summary: LocalizedText,
       effect: OperationEffect,
       door: z.boolean(),
     }),
@@ -143,7 +143,7 @@ export const TestResult = z.discriminatedUnion('result', [
   // The key was taken and the check read was refused: `read` is its label ("Empresas").
   z.object({
     result: z.literal('READ_REFUSED'),
-    read: z.string(),
+    read: LocalizedText,
     native: Native,
     connection: Connection,
   }),
