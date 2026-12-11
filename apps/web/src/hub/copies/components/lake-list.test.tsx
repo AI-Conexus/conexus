@@ -192,3 +192,40 @@ test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada
     await main.findByText(/^Matriz · Lago · 1 tabela · Rodando · há 6 min 1\d s$/),
   ).toBeTruthy()
 })
+
+const MISSING = [
+  {
+    missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: true },
+    label: 'Notas excluídas',
+    source: 'TGFCAB_EXC',
+    sentence:
+      'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.',
+  },
+  {
+    missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: false },
+    label: 'Notas excluídas',
+    source: 'TGFCAB_EXC',
+    sentence:
+      'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos só sai do lake quando você clicar Ler tudo de novo.',
+  },
+  {
+    missing: { kind: 'TABLE' },
+    label: 'Notas canceladas',
+    source: 'TGFCAN',
+    sentence:
+      'O Conexus não encontrou Notas canceladas (TGFCAN) neste Sankhya. A cópia segue sem ela e volta a lê-la quando ela aparecer.',
+  },
+]
+
+test.each(MISSING)(
+  'a lista de Dados mostra a tabela que falta com o selo e a frase: $missing',
+  async ({ missing, label, source, sentence }) => {
+    openData(server, { tables: [lakeTable({ missing, label, source, lastRun: null })] }, LIST)
+    const main = await list()
+    const row = (await main.findByRole('link', { name: label })).closest('tr')
+    if (row === null) throw new Error('the row of the table')
+    expect(within(row).getByText('Não encontrada')).toBeTruthy()
+    expect(within(row).getByText(sentence)).toBeTruthy()
+    expect(within(row).queryByText('Em dia')).toBeNull()
+  },
+)

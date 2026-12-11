@@ -14,11 +14,11 @@ import {
   WHOLE_HISTORY_ROW,
   WITH_ERROR,
 } from '../lake-text.ts'
-import { labelOf, modeText, runFailureText } from '../lake-words.ts'
+import { labelOf, missingText, modeText, runFailureText } from '../lake-words.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
-import { parentOf, toggled } from '../utils/lake-pick.ts'
+import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
-import { RunningBadge } from './run-badge.tsx'
+import { MissingBadge, RunningBadge } from './run-badge.tsx'
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 /** The lake names of the copied tables, with the labels the texts use for them. */
@@ -37,6 +37,15 @@ function Status(props: {
 }) {
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
+  const missing = missingOf(props.all, props.table, props.weekly)
+  if (missing !== null) {
+    return (
+      <span className="flex flex-col gap-xs">
+        <MissingBadge />
+        <span className="text-text-2">{missingText(missing, props.table, props.system)}</span>
+      </span>
+    )
+  }
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null

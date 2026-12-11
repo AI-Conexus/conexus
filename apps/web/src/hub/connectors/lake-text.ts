@@ -1,6 +1,7 @@
 import type { LakeCopyRunTable, LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
 import { count, lengthText } from '../../platform/dates.ts'
+import { i18n } from '../../platform/i18n.ts'
 import { isoDayText, READ_AGAIN_CONFIRM } from './lake-words.ts'
 
 /** The words of the window "Ligar" and of the section "Tabelas no lago" (U9). */
@@ -131,7 +132,7 @@ export function chooseLeadText(system: string): string {
 }
 export const SAVE = 'Salvar'
 export const RUN_NOW = 'Rodar agora'
-export const READ_AGAIN = 'Ler tudo de novo'
+export const READ_AGAIN = i18n.t('connectors:readEverythingAgain')
 export { READ_AGAIN_CONFIRM }
 export const REALLY_EMPTY = 'Está vazia mesmo'
 export function emptyTitle(label: string): string {

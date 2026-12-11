@@ -5,13 +5,17 @@ import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
-import { RunBadge } from '../../connectors/components/run-badge.tsx'
-import { intervalText, labelOf, runFailureText } from '../../connectors/lake-words.ts'
+import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
+import { intervalText, labelOf, missingText, runFailureText } from '../../connectors/lake-words.ts'
 import { LAKE_LIST_COLUMNS, NO_TABLE_COPIED, NO_VALUE } from '../text.ts'
 import { endedText } from './lake-state.tsx'
 
 function rowsText(rows: number | null): string {
   return rows === null ? NO_VALUE : count(rows)
+}
+
+function State({ table }: { table: LakeTableSummary }) {
+  return table.missing === null ? <RunBadge run={table.lastRun} /> : <MissingBadge />
 }
 
 /** The table's label first, as a link to its page; under it its name in the lake and where it came from. */
@@ -22,16 +26,20 @@ function Label(props: {
 }) {
   const { table, system } = props
   const phone = useIsMobile()
-  const failed = table.lastRun?.outcome === 'ERROR' ? table.lastRun : null
+  const run = table.missing === null ? table.lastRun : null
+  const failed = run?.outcome === 'ERROR' ? run : null
   return (
     <span className="flex min-w-0 flex-col gap-xs">
       <span className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <RowLink className="font-medium">{table.label}</RowLink>
-        {phone && <RunBadge run={table.lastRun} />}
+        {phone && <State table={table} />}
       </span>
       <span className="wrap-anywhere font-mono text-fact text-text-2">
         {table.name} · {system} · {table.source}
       </span>
+      {table.missing !== null && (
+        <span className="text-text-2">{missingText(table.missing, table, system)}</span>
+      )}
       {failed !== null && (
         <span className="text-text-2">
           {runFailureText(failed, system, { label: labelOf(failed, props.tables) })}
@@ -39,7 +47,7 @@ function Label(props: {
       )}
       {phone && (
         <span className="text-text-2 tabular-nums">
-          {table.lastRun?.outcome === 'RUNNING'
+          {table.missing !== null || table.lastRun?.outcome === 'RUNNING'
             ? `${rowsText(table.rows)} linhas no lago`
             : `${endedText(table.lastRun)} · ${rowsText(table.rows)} linhas`}
         </span>
@@ -66,8 +74,8 @@ function columnsOf(
       width: 'lg:w-52',
       cell: (one) => (
         <span className="flex flex-wrap items-center gap-sm">
-          <RunBadge run={one.lastRun} />
-          {one.lastRun?.outcome !== 'RUNNING' && (
+          <State table={one} />
+          {one.missing === null && one.lastRun?.outcome !== 'RUNNING' && (
             <span className="text-text-2 tabular-nums">{endedText(one.lastRun)}</span>
           )}
         </span>

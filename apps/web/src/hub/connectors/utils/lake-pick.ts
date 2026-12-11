@@ -2,6 +2,7 @@ import type {
   ConnectorEntry,
   LakeFullRead,
   LakeInterval,
+  LakeTableMissing,
   LakeTablesOfConnection,
   SetLakeCopy,
 } from '@conexus/hub-api'
@@ -50,6 +51,18 @@ export function parentOf(tables: readonly Table[], table: Table): Table | undefi
   return tables.find(
     ({ copy }) => (copy.kind === 'MARKED' ? copy.name : copy.suggested) === table.comesWith,
   )
+}
+
+/** What Tabelas says of a table the dictionary lacks now, in the shape Dados receives it. */
+export function missingOf(
+  tables: readonly Table[],
+  table: Table,
+  weekly: boolean,
+): LakeTableMissing | null {
+  if (table.dictionary.kind !== 'MISSING') return null
+  if (table.comesWith === null) return { kind: 'TABLE' }
+  const parent = parentOf(tables, table)?.label ?? table.comesWith
+  return { kind: 'LIST', parent, weekly }
 }
 
 /** Marks or unmarks `sources`; a removal list follows its table, and stays marked while it is. */
