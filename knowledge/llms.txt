@@ -23,9 +23,10 @@
 - [Folders, and moving a table](/knowledge/lakehouse/folders.md): How a folder is the start of a lake table's name, who lists and makes folders, what moving a Silver or Gold table renames, and what each failure between the lake and the database leaves.
 - [A table the source does not have](/knowledge/lakehouse/missing-tables.md): What a copy does with a marked table its source's dictionary lacks, how the Hub keeps that state between rounds, and what happens when the table comes back.
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
-- [What a pass keeps](/knowledge/lakehouse/passes.md): What a copy pass removes from the lake's current tables, when a table that came back empty or whose column changed type is kept, and where the tap saves the point the next pass starts from.
+- [What a pass keeps](/knowledge/lakehouse/passes.md): What a copy pass removes from the lake's Bronze tables, when a table that came back empty or whose column changed type is kept, and where the tap saves the point the next pass starts from.
 - [Reading company data](/knowledge/lakehouse/reading.md): What the Hub's screens, a company's apps and the agents' contract read of company data, what comes from the lake and what from Neon, who may read it and what each read records.
 - [A round's parameter](/knowledge/lakehouse/round-parameter.md): How the Hub makes sure the parameter that carries a company's credential to a copy task leaves AWS, and why a copy cannot be removed before it does.
+- [How a treated table swaps](/knowledge/lakehouse/swap.md): How a treatment run builds each Silver or Gold table beside the published one, tests it, and swaps it in only when no blocking test fails; what a held, failed or skipped model leaves.
 
 ## Agents and Mastra
 - [Agents and Mastra](/knowledge/agents/overview.md): The server's one Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the models it hands the Builder, and what @conexus/agents exports.
@@ -128,6 +129,7 @@
 - [0082 The lake holds tables and files](/docs/decisions/lakehouse/0082-the-lake-holds-tables-and-files.md): Accepted
 - [0083 Money takes the dictionary's scale, and rounds at the ninth place without one](/docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md): Accepted
 - [0089 The Hub decides each read; Lake Formation holds only the layers](/docs/decisions/lakehouse/0089-the-hub-decides-each-read.md): Accepted
+- [0090 The lake's layers are Bronze, Silver and Gold](/docs/decisions/lakehouse/0090-the-layers-are-bronze-silver-gold.md): Accepted
 - [0064 The company's Ontologia in Hub tables, grown by approved proposals](/docs/decisions/memory/0064-company-ontology-in-hub-tables-by-approved-proposals.md): Accepted
 - [0065 The Brain on Mastra Knowledge, behind our isolation](/docs/decisions/memory/0065-brain-on-mastra-knowledge-behind-our-isolation.md): Accepted
 - [0067 The Ontologia's metamodel: Palantir's core, roles and named links](/docs/decisions/memory/0067-ontology-metamodel-palantir-core-roles-and-named-links.md): Accepted

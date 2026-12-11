@@ -48,7 +48,7 @@ An operation marked `namesRefusedPath` (the two treatment proposals) says in the
 which part of the body its `REQUEST_MALFORMED` refused, as a JSON Pointer such as
 `/tests/0/column`, never a value, so the form shows the refusal there. Their
 `TREATMENT_TEST_INVALID` carries `path` too, which tells its two rules apart: `/tests/0/id` for a
-repeated id, `/tests/0/control` for a control that reads past `current`.
+repeated id, `/tests/0/control` for a control that reads past `bronze`.
 
 ### The client
 
@@ -80,7 +80,7 @@ the public one for every other.
 
 ## What exists today
 
-114 operations on 90 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
+123 operations on 97 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
 also checks a real Hub's answers against the document for a success and the [platform](../../docs/glossary.md#platform)'s refusals.
 
 ## How to change it

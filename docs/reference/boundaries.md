@@ -1479,7 +1479,7 @@ reference tool checks a read against its documentation.
 - **Accepted debt.** `s3tables:RenameTable` also moves a table across namespaces, and IAM has no
   condition key for the destination (Service Authorization Reference, `S3 Tables`: `s3tables:namespace`
   and `s3tables:tableName` are the source's). So the treater role and the boundary could move a table
-  from `tratado` or `negocio` into `raw` or `current`. No code path sends a new namespace, and no
+  from `silver` or `gold` into `raw` or `bronze`. No code path sends a new namespace, and no
   narrower list exists. Founder, 2026-12-09 ("A"): accepted, recorded on card #1673.
 - **Native way out.** Built: the `RenameTable` swap with wildcard grants on the treated areas, so a
   grant follows the new name.

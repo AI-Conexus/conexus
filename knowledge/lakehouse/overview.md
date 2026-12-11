@@ -25,7 +25,7 @@ code:
 The lakehouse is each company's copy of the systems it connects, kept on AWS as Iceberg tables.
 A copy runs as a task on Fargate: Meltano reads the source through the same connector kit the
 live reads use, and writes the rows into the company's own `S3 Tables` bucket. Athena keeps a
-current table per source table, and dbt builds treated and business tables on top.
+Bronze table per source table, and dbt builds the Silver and Gold tables on top.
 
 [Reading](reading.md) says who reads what; [folders](folders.md), how tables are filed.
 
@@ -36,19 +36,19 @@ the company's Neon project.
 ```mermaid
 flowchart LR
   accTitle: The path of a copy
-  accDescr: The clock or a person opens a round in the Hub. The Hub starts a Fargate task. Meltano's tap reads the company system and the target appends to raw. Athena merges raw into current. The task's end returns through EventBridge and SQS, the Hub closes the round and a dbt task builds tratado and negocio.
+  accDescr: The clock or a person opens a round in the Hub. The Hub starts a Fargate task. Meltano's tap reads the company system and the target appends to raw. Athena merges raw into bronze. The task's end returns through EventBridge and SQS, the Hub closes the round and a dbt task builds silver and gold.
   CL[The Hub's clock or a person] --> H[Hub: opens the round]
   H -->|SSM parameter + ECS RunTask| T[Fargate task]
   T --> TAP[tap-conexus, Node, connector kit]
   TAP -->|reads| SYS[Company system]
   TAP --> TGT[target-conexus, Python]
   TGT -->|appends| RAW[(raw)]
-  RAW -->|Athena MERGE| CUR[(current)]
+  RAW -->|Athena MERGE| BR[(bronze)]
   T -->|STOPPED event| EB[EventBridge] --> Q[SQS] --> H2[Hub: closes the round]
   H2 --> DBT[dbt-athena task]
-  CUR --> DBT
-  DBT --> TR[(tratado)]
-  DBT --> NE[(negocio)]
+  BR --> DBT
+  DBT --> SI[(silver)]
+  DBT --> GO[(gold)]
 ```
 
 ## Where it lives
@@ -59,13 +59,13 @@ flowchart LR
 | Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`hub/copies`](../../apps/server/src/hub/copies/) |
 | Clock | Each non-`MANUAL` copy keeps its next time, [whole read](passes.md) and [retry](passes.md) in its row; one timer waits for the earliest; a missed time gives one late round | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
 | Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts), [`hub/runs`](../../apps/server/src/hub/runs/) |
-| Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `current`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
+| Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `bronze`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
 | Target | A Singer target on singer-sdk that appends to `raw` through PyIceberg and the `S3 Tables` REST catalog | [`target.py`](../../apps/extraction/src/conexus_extraction/target.py) |
-| Updater | Brings `current` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/update.py) |
+| Updater | Brings `bronze` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/update.py) |
 | End of a task | An EventBridge rule sends each `STOPPED` task to an SQS queue; the Hub reads it only while a round is open | [`infra/aws/lib/copy.ts`](../../infra/aws/lib/copy.ts), [`lake-queue.ts`](../../apps/server/src/hub/copies/lake-queue.ts) |
 | Sweep | Closes a round whose task was lost or ran past 48 hours | [`lake-sweep.ts`](../../apps/server/src/hub/copies/lake-sweep.ts) |
-| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task | [`hub/treatment`](../../apps/server/src/hub/treatment/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
+| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task and [swapped in after their tests](swap.md) | [`hub/treatment`](../../apps/server/src/hub/treatment/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
 
 The task image pins Python 3.13, Node 24, Meltano 4.4.1, singer-sdk 0.54.9, PyIceberg 0.12.0
 and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml), [`Dockerfile`](../../apps/extraction/Dockerfile)).
@@ -80,7 +80,7 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
    company's writer role and the round's id as `startedBy`.
 3. In the task, Meltano runs `tap-conexus` into `target-conexus`, which writes every 32 pages, at a
    table's end or past 5 minutes. Before each write it checks that its parameter still exists.
-4. The updater merges each pending round from `raw` into `current`, then writes a result object
+4. The updater merges each pending round from `raw` into `bronze`, then writes a result object
    with counts, never a row's content, to the state bucket. Its
    [progress](../../apps/extraction/src/conexus_extraction/progress.py) goes beside it, for screens.
 5. ECS emits `STOPPED`; the event reaches the Hub's queue:
@@ -105,24 +105,22 @@ the task; only the queue and the sweep end a started round ([0076](../../docs/de
 
 ## The four areas
 
-[`lake-areas.ts`](../../apps/server/src/platform/lake-areas.ts) is the server's one list:
+[`lake-areas.ts`](../../apps/server/src/platform/lake-areas.ts) lists them. The layers are
+Bronze, Silver and Gold (on screen Bronze, Prata, Ouro;
+[0090](../../docs/decisions/lakehouse/0090-the-layers-are-bronze-silver-gold.md)):
 
-| Area | What it holds | Written by |
-| --- | --- | --- |
-| `raw` | Each round's rows as they arrived, tagged `_conexus_rodada` and `_conexus_ordem` | The copy task, append only |
-| `current` | One row per key, the latest | The copy task's Athena `MERGE` |
-| `tratado` | The connector's cleaned view of each copied table | The treatment task |
-| `negocio` | Tables built from a person's approved SQL model | The treatment task |
+| Area | Layer | What it holds | Written by |
+| --- | --- | --- | --- |
+| `raw` | Bronze (landing) | Each round's rows as they arrived, tagged `_conexus_rodada` and `_conexus_ordem` | The copy task, append only |
+| `bronze` | Bronze | One row per key, the latest | The copy task's Athena `MERGE` |
+| `silver` | Silver | The connector's cleaned view of each copied table | The treatment task |
+| `gold` | Gold | Tables built from a person's approved SQL model | The treatment task |
 
-`raw` keeps a row only until `current` takes it, unless the table declares `history: true`.
+A table may sit in a [folder](folders.md); [grants](../access/permissions.md) say who reads it.
+
+`raw` keeps a row only until `bronze` takes it, unless the table declares `history: true`.
 Numbers without a declared precision become `decimal(38,9)`, rounded half up past the ninth place
 ([0083](../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)).
-
-## Layers, folders and tables
-
-A table sits in a layer (`bronze`, `silver` or `gold`, which the diagram and areas table here
-still call `current`, `tratado` and `negocio`) and may sit in a [folder](folders.md). A grant on
-a layer, folder or table says who reads it ([permissions](../access/permissions.md)).
 
 ## Live reads and copied reads
 
@@ -160,15 +158,15 @@ lake data exist by layer, by folder and by table for a group, a person or the wh
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
-that read each connection. The screens' treated and business lists are not filtered. The Explorer reads a
+that read each connection. The screens' Silver and Gold lists are not filtered. The Explorer reads a
 table's rows through the lake read route; no agent reads them yet.
 
 ## How to change it
 
 A new copyable source declares its tables in the connector kit. A new area changes
 `lake-areas.ts`, the lake template and `infra/aws/lib/actions.ts` together; `lake-areas.test.ts`
-checks they agree. A change to the template makes older lakes answer `LAKE_OUTDATED` to the
-treatment until they are updated.
+checks they agree. A template change makes older lakes `LAKE_OUTDATED` to copy and treatment,
+unless [`config-aws.ts`](../../apps/server/src/platform/config-aws.ts) lists their recipe.
 
 ## Decisions and rules
 

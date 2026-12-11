@@ -400,13 +400,13 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 
 #### TD5. Dados, o índice com a árvore (`data.index.tsx`)
 
-- **Para que serve.** Ver o dado da empresa num catálogo. As tabelas são as do lago: as cópias do banco da empresa saíram na etapa 2 do lago. `C2`, e o lugar de `C3` pela pasta Negócio.
-- **Conteúdo obrigatório.** "Dados" e a frase do que é (`locales/pt-BR/copies.json`); Copiado: quem gerencia as cópias vê cada ligação com as tabelas do lago que ela copia (`lake-list.tsx`), ou "Nenhuma tabela copiada. Escolha o que copiar na página da ligação." (`data-page.tsx`); quem não gerencia vê as tabelas que lê, ou que o papel não lê nenhuma (`locales/pt-BR/copies.json`). Tratado: as tabelas tratadas por sistema e ligação, com a última rodada, Tratar agora e Parar (`treated-layer.tsx`). Negócio: os tratamentos, cada um com a versão ligada ou a proposta, Novo tratamento e Ligar, ou "Nenhum tratamento ainda" (`business-layer.tsx`). Apps: por Projeto, só leitura (`apps-layer.tsx`). Árvore com as três camadas (`data-tree.tsx`).
+- **Para que serve.** Ver o dado da empresa num catálogo. As tabelas são as do lago: as cópias do banco da empresa saíram na etapa 2 do lago. `C2`, e o lugar de `C3` pela camada Ouro.
+- **Conteúdo obrigatório.** "Dados" e a frase do que é (`locales/pt-BR/copies.json`); cada camada diz o nome, o que guarda e o nome no SQL (`data-page.tsx`). Bronze: quem gerencia as cópias vê cada ligação com as tabelas do lago que ela copia (`lake-list.tsx`), ou "Nenhuma tabela copiada. Escolha o que copiar na página da ligação." (`data-page.tsx`); quem não gerencia vê as tabelas que lê, ou que o papel não lê nenhuma (`locales/pt-BR/copies.json`). Prata: as tabelas tratadas por sistema e ligação, com a última rodada, Tratar agora e Parar (`treated-layer.tsx`). Ouro: os tratamentos, cada um com a versão ligada ou a proposta, Novo tratamento e Ligar, ou "Nenhum tratamento ainda" (`business-layer.tsx`). Apps: por Projeto, só leitura (`apps-layer.tsx`). Árvore com as três camadas (`data-tree.tsx`).
 - **Ações.** Abrir cada camada, todo membro, no limite do papel.
 - **Ação principal.** Abrir uma tabela do lago (TD6).
 - **Estados.** "Nenhum sistema ligado ainda", com o caminho para Integrações; papel sem tabela (`text.ts`); esqueleto; erro de leitura com tentar de novo (`data-page.tsx`).
 - **Faixa de dados.** Sistemas até 10 (hipótese).
-- **Hoje falta.** A busca sobre as tabelas; "Negócio 0" sem uso (`data-tree.tsx`).
+- **Hoje falta.** A busca sobre as tabelas.
 - **Referência.** Plataformas de dados mostram fixados e recentes, caminho completo e abas.
 - **Princípios.** E3 P. E4 P. E5 P.
 
@@ -460,7 +460,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Ação principal.** Aprovar uma proposta.
 - **Estados.** Todos hipótese. Primeira vez usa "Nenhum conceito aprovado ainda" (`locales/pt-BR/copies.json`).
 - **Faixa de dados.** Hipótese, sem medida.
-- **Hoje falta.** A tela. Hoje há a pasta Negócio vazia e o Caderno de cada ligação (`notes.tsx`), que 0064 manda virar propostas.
+- **Hoje falta.** A tela. Hoje há só o Caderno de cada ligação (`notes.tsx`), que 0064 manda virar propostas.
 - **Referência.** Plataformas de dados aceitam item por item. O Mastra e outras referências mostram um grafo de conhecimento.
 - **Princípios.** E2 é a razão da tela; E1, E3, E4 e E7 se aplicam. Nada se mede hoje.
 
