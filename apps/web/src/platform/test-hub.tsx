@@ -252,6 +252,10 @@ export function hubServer() {
     http.get('*/api/companies/:companyId/connections', () =>
       HttpResponse.json({ connectors: [], connections: [], mayManage: true }),
     ),
+    // Dados' table pages ask the catalog for their Explorar; here the person reads no lake table.
+    http.get('*/api/companies/:companyId/data/catalog', () =>
+      HttpResponse.json({ kind: 'CATALOG', systems: [], tables: [], dialect: 'TRINO' }),
+    ),
   )
   beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
   afterEach(() => server.resetHandlers())

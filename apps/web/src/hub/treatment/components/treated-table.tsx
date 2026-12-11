@@ -52,6 +52,9 @@ const businessRoute = getRouteApi('/_app/companies/$companyId/data/business/$mod
 
 type Layer = 'treated' | 'business'
 
+/** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
+type Explore = (table: string) => ReactNode
+
 /** Dados, the layer and, once it is read, the table. */
 function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undefined }) {
   const { companyId, layer } = props
@@ -108,7 +111,12 @@ function Note(props: { companyId: CompanyId; table: TreatedTable }) {
   return <p className={isBad(props.table) ? 'text-danger-text' : 'text-text-2'}>{note}</p>
 }
 
-function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactNode }) {
+function TreatedBody(props: {
+  companyId: CompanyId
+  table: Treated
+  path: ReactNode
+  explore: Explore
+}) {
   const { companyId, table } = props
   const { tab = 'overview' } = treatedRoute.useSearch()
   const navigate = treatedRoute.useNavigate()
@@ -117,6 +125,7 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactN
       path={props.path}
       header={{
         title: textOf(table.label),
+        actions: props.explore(`silver.${table.name}`),
         description: (
           <>
             <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
@@ -158,7 +167,7 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactN
 }
 
 /** One treated table of a system: its last run and the Colunas, De onde vem and Quem lê tabs. */
-export function TreatedTablePage() {
+export function TreatedTablePage({ explore }: { explore: Explore }) {
   const { companyId, name } = treatedRoute.useParams()
   const may = useMay()
   const treated = useTreatedTables(companyId)
@@ -176,7 +185,7 @@ export function TreatedTablePage() {
         {failed}
       </>
     )
-    return <TreatedBody companyId={companyId} table={table} path={path} />
+    return <TreatedBody companyId={companyId} table={table} path={path} explore={explore} />
   }
   return (
     <ObjectColumn path={way}>
@@ -201,6 +210,7 @@ function headerOf(props: {
   entry: Model | undefined
   /** The Propor mudança button, `false` for who may not propose. */
   propose: ReactNode
+  explore: Explore
 }): PageHeaderProps {
   const { companyId, modelId, data, entry, propose } = props
   const { proposal } = data
@@ -212,8 +222,9 @@ function headerOf(props: {
         {entry !== undefined && <Note companyId={companyId} table={entry} />}
       </>
     ),
-    actions: (propose || proposal !== null) && (
+    actions: (
       <>
+        {props.explore(`gold.${data.name}`)}
         {propose}
         {proposal !== null && (
           <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
@@ -229,6 +240,7 @@ function ModelBody(props: {
   data: TreatmentModel
   entry: Model | undefined
   path: ReactNode
+  explore: Explore
 }) {
   const { companyId, modelId, data, entry } = props
   const may = useMay()
@@ -301,7 +313,7 @@ function ModelBody(props: {
 }
 
 /** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
-export function BusinessModelPage() {
+export function BusinessModelPage({ explore }: { explore: Explore }) {
   const { companyId, modelId } = businessRoute.useParams()
   const model = useQuery(treatmentModelQuery(companyId, modelId))
   const treated = useTreatedTables(companyId)
@@ -329,6 +341,7 @@ export function BusinessModelPage() {
         data={model.data}
         entry={entry}
         path={path}
+        explore={explore}
       />
     )
   }

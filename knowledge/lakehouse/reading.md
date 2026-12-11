@@ -10,6 +10,7 @@ code:
   - apps/server/src/platform/aws-athena.ts
   - apps/server/src/platform/aws-reader.ts
   - apps/web/src/hub/data/
+  - apps/web/src/hub/explorer/
 ---
 
 # Reading company data
@@ -132,6 +133,7 @@ administration record is the owner's.
 | Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
+| The Explorer | [`apps/web/src/hub/explorer`](../../apps/web/src/hub/explorer/) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
@@ -139,9 +141,9 @@ administration record is the owner's.
 ## What exists today
 
 The catalog and lake read routes, app reads from Neon, publication of lake tables to apps, live calls of apps,
-the metadata screens and the Registro run. No screen calls the lake routes, so no screen shows a
-lake table's rows from the lake. Nothing on `main` calls the Builder's door to app data or the
-agents' read of app data, and no agent calls the contract.
+the metadata screens and the Registro run. The Explorer is the one screen that calls the lake routes.
+Nothing on `main` calls the Builder's door to app data or the agents' read of app data, and no agent
+calls the contract.
 
 ## How to change it
 

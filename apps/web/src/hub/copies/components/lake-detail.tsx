@@ -20,6 +20,9 @@ import { Columns, Details, Overview } from './lake-tabs.tsx'
 
 const route = getRouteApi('/_app/companies/$companyId/data/lake/$tableId')
 
+/** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
+type Explore = (table: string) => ReactNode
+
 /** Dados, the layer and, once it is read, the table. */
 function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
   return (
@@ -43,8 +46,9 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
 }
 
 /** The table's label first, then its name in the lake and where it came from, then how its last round ended. */
-function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
+function headerOf(table: LakeTableSummary, system: string, actions: ReactNode): PageHeaderProps {
   return {
+    actions,
     path: <span className="text-text-2">{lakeOfText(table.connection.name)}</span>,
     title: textOf(table.label),
     description: (
@@ -66,6 +70,7 @@ function Page(props: {
   named: readonly LakeTableSummary[]
   system: string
   tables: number | null
+  explore: Explore
 }) {
   const { companyId, table, system } = props
   const { tab = 'overview' } = route.useSearch()
@@ -88,7 +93,7 @@ function Page(props: {
   return (
     <ObjectPage
       path={<Path companyId={companyId} here={textOf(table.label)} />}
-      header={headerOf(table, system)}
+      header={headerOf(table, system, props.explore(`bronze.${table.name}`))}
       tabs={LakeTab.options.map((id) => ({ id, label: TABLE_TABS[id], content: content[id] }))}
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
@@ -97,7 +102,7 @@ function Page(props: {
 }
 
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
-export function LakeDetail() {
+export function LakeDetail({ explore }: { explore: Explore }) {
   const { companyId, tableId } = route.useParams()
   const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
@@ -119,5 +124,14 @@ export function LakeDetail() {
   // The list holds what the person reads: it counts the round's tables only for who reads them all.
   const named = lake.data.filter((one) => one.connection.id === table.connection.id)
   const tables = manageCopies ? named.length : null
-  return <Page companyId={companyId} table={table} named={named} system={system} tables={tables} />
+  return (
+    <Page
+      companyId={companyId}
+      table={table}
+      named={named}
+      system={system}
+      tables={tables}
+      explore={explore}
+    />
+  )
 }

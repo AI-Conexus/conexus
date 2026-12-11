@@ -7,6 +7,7 @@ import { APP_STATES } from './sweep-app-states.ts'
 import { DATA_READS_STATES } from './sweep-data-reads-states.ts'
 import { DATA_STATES } from './sweep-data-states.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
+import { EXPLORER_STATES } from './sweep-explorer-states.ts'
 import { HOUSE_STATES } from './sweep-house-states.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import type { State } from './sweep-kit.ts'
@@ -56,6 +57,7 @@ export const STATES: State[] = [
   ...INTEGRATIONS_STATES,
   ...PROJECT_INTEGRATIONS_STATES,
   ...DATA_STATES,
+  ...EXPLORER_STATES,
   ...LAYER_STATES,
   ...DATA_READS_STATES,
   {

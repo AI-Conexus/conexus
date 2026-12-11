@@ -36,12 +36,13 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
   expect(
     main.getAllByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   ).toHaveLength(2)
-  const body = main.getByRole('heading', { name: 'Dados' }).parentElement?.parentElement
+  const body = main.getByRole('heading', { name: 'Dados' }).closest('.max-w-page')
   if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
   expect(body.textContent).toBe(
     [
       'Dados',
       'O que os agentes e os apps da empresa podem ler: cada tabela, de qual sistema veio, o que guarda e de quando é.',
+      'Explorer',
       'Bronze',
       'O dado como chegou de cada sistema, uma linha por registro.',
       'No SQL: bronze',
@@ -52,13 +53,12 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
     ].join(''),
   )
   expect(within(body).queryAllByRole('button')).toEqual([])
-  expect(within(body).queryAllByRole('link')).toEqual([])
   expect(
     screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => href.startsWith(`${LIST}/`)),
-  ).toEqual([])
+  ).toEqual([`${LIST}/explorer`])
   expect(screen.getByRole('navigation', { name: 'Dados' })).toBeTruthy()
   expect(asked).toEqual([])
 })
