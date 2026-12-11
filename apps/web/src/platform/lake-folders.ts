@@ -46,6 +46,11 @@ export function nameIn(folder: string | null, level: string): string {
   return folder === null ? level : `${folder}${LEVEL}${level}`
 }
 
+/** Whether `name` is one level, with no folder of its own inside it. */
+export function isOneLevel(name: string): boolean {
+  return !name.includes(LEVEL)
+}
+
 /** A table's whole SQL name, `silver.vendas__pedidos`: the one writer of that text. */
 export function sqlNameOf(layer: LakeLayer, name: string): string {
   return `${layer}.${name}`

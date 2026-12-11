@@ -106,5 +106,6 @@
   "newFolder.unconfirmedWhat": "the folder",
   "newFolder.unconfirmedNext": "Check the folders before creating it again.",
   "newFolder.creating": "Creating…",
-  "access": "Access"
+  "access": "Access",
+  "newFolder.oneLevel": "Write one name; choose the folder above in Inside."
 }

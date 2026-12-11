@@ -106,5 +106,6 @@
   "newFolder.unconfirmedWhat": "a pasta",
   "newFolder.unconfirmedNext": "Veja as pastas antes de criar de novo.",
   "newFolder.creating": "Criando…",
-  "access": "Acessos"
+  "access": "Acessos",
+  "newFolder.oneLevel": "Escreva um nome só; a pasta de cima se escolhe em Dentro de."
 }

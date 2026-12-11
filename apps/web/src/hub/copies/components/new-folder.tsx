@@ -19,13 +19,18 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
-import { nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { isOneLevel, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { lakeFoldersQuery, sendLakeFolder } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 
-/** The folder's own name; the Hub judges the whole path, and says why one is no folder. */
-const Named = z.object({ name: createLakeFolder.input.body.shape.path.trim().min(1) })
+/** The folder's own name, one level; the Hub judges the whole path, and says why one is no folder. */
+const Named = z.object({
+  name: createLakeFolder.input.body.shape.path
+    .trim()
+    .min(1, { error: () => i18n.t('copies:newFolder.nameRequired') })
+    .refine(isOneLevel, { error: () => i18n.t('copies:newFolder.oneLevel') }),
+})
 
 const ON_THE_NAME = {
   LAKE_FOLDER_NAME_INVALID: 'name',
@@ -74,13 +79,7 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
     <Form form={form} onSubmit={create} fill>
       <DialogBody>
         <div className="flex flex-col gap-lg">
-          <TextField
-            name="name"
-            label={t('newFolder.name')}
-            type="text"
-            autoComplete="off"
-            invalid={t('newFolder.nameRequired')}
-          />
+          <TextField name="name" label={t('newFolder.name')} type="text" autoComplete="off" />
           <FolderPicker
             label={t('newFolder.inside')}
             choices={choices}

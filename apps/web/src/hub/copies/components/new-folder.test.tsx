@@ -135,6 +135,17 @@ test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {
   expect(sent).toEqual([])
 })
 
+test('um nome com __ é recusado na tela: a pasta de cima se escolhe em Dentro de', async () => {
+  const { sent } = openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const dialog = await openDialog()
+  name(dialog, 'a__b')
+  create(dialog)
+  expect(
+    await dialog.findByText('Escreva um nome só; a pasta de cima se escolhe em Dentro de.'),
+  ).toBeTruthy()
+  expect(sent).toEqual([])
+})
+
 const WHO = 'Só o dono ou um administrador cria pastas e move tabelas.'
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
