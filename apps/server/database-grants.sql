@@ -19,6 +19,7 @@ ALTER SCHEMA notifications OWNER TO test_owner;
 ALTER SCHEMA ontology OWNER TO test_owner;
 ALTER SCHEMA operations OWNER TO test_owner;
 ALTER SCHEMA projects OWNER TO test_owner;
+ALTER SCHEMA saved_queries OWNER TO test_owner;
 ALTER SCHEMA treatment OWNER TO test_owner;
 -- Step 5, provisional until the founder's word (firstmate, 2026-10-17): the operator's administrator
 -- check, one SECURITY DEFINER function owned by a role that cannot log in and reads only the
@@ -116,6 +117,7 @@ ALTER TABLE projects.company_database OWNER TO test_owner;
 ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
 ALTER TABLE projects.project_member OWNER TO test_owner;
+ALTER TABLE saved_queries.saved_query OWNER TO test_owner;
 ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
 ALTER TABLE treatment.run OWNER TO test_owner;
@@ -170,6 +172,7 @@ GRANT USAGE ON SCHEMA projects TO hub_runtime;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 GRANT USAGE ON SCHEMA projects TO hub_invitation;
 GRANT USAGE ON SCHEMA projects TO hub_app_people;
+GRANT USAGE ON SCHEMA saved_queries TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT USAGE ON SCHEMA treatment TO hub_company;
 GRANT USAGE ON SCHEMA treatment TO hub_operator;
@@ -502,6 +505,9 @@ GRANT SELECT(deleting_since) ON TABLE projects.project TO hub_app_people;
 -- granted_at, which no command writes, only for the row lock.
 GRANT SELECT,INSERT,DELETE ON TABLE projects.project_member TO hub_company;
 GRANT UPDATE(granted_at) ON TABLE projects.project_member TO hub_company;
+-- The saved queries (#1703, decision A, D11, founder 2026-12-09, "Sim"): a company's routes list, keep and delete a
+-- person's own saved queries; no route changes one.
+GRANT SELECT,INSERT,DELETE ON TABLE saved_queries.saved_query TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT SELECT,INSERT ON TABLE treatment.model TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;
