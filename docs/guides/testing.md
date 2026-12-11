@@ -22,8 +22,9 @@ choice of test tools.
   run is never given to a test on `scripts/rerun-never.json`, the one list of the classes above:
   the files of isolation, refusal, secrets and access, and the tests listed by name, among them
   those whose name, or its suite's, says another company, another Project, isolation or leak. A new
-  such file or name fails its check until it is listed. A file that failed whole is not rerun
-  either. [CI, review]
+  such file or name fails its check until it is listed. A file or a suite that failed whole gets no
+  second run either ([#1660](https://github.com/AI-Conexus/conexus/issues/1660),
+  [PR #2111](https://github.com/AI-Conexus/conexus/pull/2111)). [CI, review]
 
 ## 2. What a test asserts
 
