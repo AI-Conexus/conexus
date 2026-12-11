@@ -19,6 +19,7 @@ const HOME = `/companies/${COMPANY.id}`
 const NOVO = ProjectSummary.parse({
   id: 'q'.repeat(32),
   name: 'Estoque',
+  addressName: 'estoque',
   createdAt: '2026-10-28T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,
@@ -44,7 +45,6 @@ function hub(answer?: () => Response | Promise<Response>) {
               ...NOVO,
               mayDelete: true,
               mayPublish: true,
-              addressName: 'pedidos',
               address: PEDIDOS_ADDRESS,
               previewAddress: PEDIDOS_PREVIEW_ADDRESS,
               appVersion: null,

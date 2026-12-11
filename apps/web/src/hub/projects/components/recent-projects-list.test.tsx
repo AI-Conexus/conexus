@@ -12,6 +12,7 @@ const PROJECTS = `/companies/${COMPANY.id}/projects`
 const PEDIDOS = ProjectSummary.parse({
   id: '3'.repeat(32),
   name: 'Pedidos',
+  addressName: 'pedidos',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,

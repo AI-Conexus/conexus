@@ -26,7 +26,11 @@ export function summaryOf(
   row: ProjectRow,
   versions: Versions = { appVersion: null, publishedVersion: null },
 ) {
-  return { id: row.id, name: row.name, createdAt: row.createdAt.toISOString(), ...versions }
+  const addressName = row.hostLabel === null ? null : projectAddressNameOf(row.hostLabel)
+  return {
+    ...{ id: row.id, name: row.name, createdAt: row.createdAt.toISOString(), addressName },
+    ...versions,
+  }
 }
 
 /** What the admitted viewer may do to a Project: the Hub's answer, never the screen's (code C26). */
@@ -44,8 +48,6 @@ export function viewOf(
   deps: ViewDeps,
   input: { row: ProjectRow; rights: Rights; versions?: Versions | undefined },
 ): Project {
-  const { hostLabel } = input.row
-  const addresses = addressesOf(hostLabel, deps.appsDomain)
-  const addressName = hostLabel === null ? null : projectAddressNameOf(hostLabel)
-  return { ...summaryOf(input.row, input.versions), ...input.rights, addressName, ...addresses }
+  const addresses = addressesOf(input.row.hostLabel, deps.appsDomain)
+  return { ...summaryOf(input.row, input.versions), ...input.rights, ...addresses }
 }

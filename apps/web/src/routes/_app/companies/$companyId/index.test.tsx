@@ -9,7 +9,12 @@ import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../../platform/
 
 const server = hubServer()
 const ADDRESS = 'pedidos--empresa-teste.apps.example.test'
-const ESTOQUE = ProjectSummary.parse({ ...PEDIDOS, id: 'e'.repeat(32), name: 'Estoque' })
+const ESTOQUE = ProjectSummary.parse({
+  ...PEDIDOS,
+  id: 'e'.repeat(32),
+  name: 'Estoque',
+  addressName: 'estoque',
+})
 
 function open(role: string, answer?: () => Response | Promise<Response>) {
   server.use(...projectsRead({ projects: [PEDIDOS], databaseReady: true, mayDelete: false, role }))

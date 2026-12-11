@@ -15,6 +15,7 @@ function project(letter: string, name: string, versions: [number | null, number 
   return ProjectSummary.parse({
     id: letter.repeat(32),
     name,
+    addressName: name.toLowerCase(),
     createdAt: '2026-10-17T12:00:00.000Z',
     appVersion: versions[0],
     publishedVersion: versions[1],

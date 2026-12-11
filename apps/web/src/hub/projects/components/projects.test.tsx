@@ -100,6 +100,7 @@ test('cada cartão diz o estado do app em palavras, e "Novo projeto" no alto abr
         ...PEDIDOS,
         id: 'q'.repeat(32),
         name: 'Compras',
+        addressName: 'compras',
         publishedVersion: 2,
         appVersion: 3,
       }),

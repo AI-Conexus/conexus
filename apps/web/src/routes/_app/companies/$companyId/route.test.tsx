@@ -17,6 +17,7 @@ const PROJECTS = [1, 2, 3, 4, 5, 6, 7].map((number) =>
   ProjectSummary.parse({
     id: String(number).repeat(32),
     name: `Projeto ${number}`,
+    addressName: `projeto-${number}`,
     createdAt: '2026-10-17T12:00:00.000Z',
     appVersion: null,
     publishedVersion: null,
