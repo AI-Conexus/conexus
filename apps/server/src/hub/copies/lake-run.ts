@@ -18,7 +18,7 @@ import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import { takeRetry } from './lake-retry.ts'
 import type { Started } from './lake-spec.ts'
-import { readCopy, specOf, writeColumns } from './lake-spec.ts'
+import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
@@ -115,19 +115,18 @@ async function startFailed(
   await closeLakeRun(deps, at, { run, end: UNAVAILABLE, tables: [], cause: 'START' })
 }
 
-type Launching = Readonly<{ where: Where; writer: string; spec: string }>
+type Launching = Readonly<{ where: Where; writer: string; spec: string; large: boolean }>
 
 /** A start's turn in the line: the round's parameter written, then its task started. */
 async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Launching) {
-  const { at, connection, copy } = started
+  const { at, connection } = started
   const run = LakeRunId.parse(started.run)
   const fields = { companyId: at.companyId, connectionId: connection, runId: run }
   const parameter = RunParameter.parse(runParameterName(at.companyId, run))
   const spec = { name: parameter, spec: a.spec }
   const put = await tried(line.clock, () => deps.tasks.putRun(a.where, spec), line.writeTurn)
   if (put.kind !== 'DONE') return startFailed(deps, started, 'PutParameter', put)
-  const large = started.whole || copy.tables.some((table) => table.firstLoad)
-  const machine = large ? MACHINES.LARGE : MACHINES.SMALL
+  const machine = a.large ? MACHINES.LARGE : MACHINES.SMALL
   const asked = { startedBy: run, writer: a.writer, parameter, machine }
   const task = await launch({
     ...{ tasks: deps.tasks, log: deps.log, clock: line.clock, where: a.where },
@@ -185,8 +184,13 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   }
   if (copy.lake === null || !copy.lake.ready) return unavailable()
   const { where, lakeId } = copy.lake
-  await writeColumns(deps, started)
-  const asked = await specOf(deps, started, { where, bucket: bucketName(lakeId) })
+  const { tables } = await writeColumns(deps, started)
+  // A round with no table the source has reads nothing and fails nothing: no task.
+  if (tables.length === 0) {
+    if (started.whole) await owesNoWholeRead(deps, started)
+    return closeLakeRun(deps, at, { run, end: { kind: 'COMPLETE' }, tables: [], cause: 'START' })
+  }
+  const asked = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
   if (asked === null) return
   if (asked.kind === 'FAILED') {
     const { code, system } = asked
@@ -210,7 +214,8 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   }
   const writer = writerRoleArn(where.account, lakeId)
   const inTheLake = { ...where, lake: lakeId }
-  await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec }))
+  const large = started.whole || tables.some((table) => table.firstLoad)
+  await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec, large }))
 }
 
 type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
@@ -272,8 +277,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
-    const asked = mayEmpty !== undefined || wholeTable !== undefined
-    const retryable = !asked && !copy.tables.some((table) => table.firstLoad)
+    const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
     const round = await opened(write, row)
     if (round === null) {

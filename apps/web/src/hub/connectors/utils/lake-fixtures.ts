@@ -19,7 +19,7 @@ function declared(fields: Record<string, unknown> & { source: string; label: str
     description: `O que guarda ${fields.label}.`,
     group: 'vendas',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
-    columns: 12,
+    dictionary: { kind: 'FOUND', columns: 12 },
     limited: true,
     comesWith: null,
     copy: { kind: 'UNMARKED', suggested: `sankhya__${fields.source.toLowerCase()}` },

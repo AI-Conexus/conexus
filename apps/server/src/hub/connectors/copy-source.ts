@@ -31,6 +31,8 @@ import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
+import type { CopyColumns } from './copy-columns.ts'
+import { copyColumnsOf } from './copy-columns.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
@@ -58,14 +60,6 @@ type CopyOpened =
       credential: Readonly<Record<string, string>>
     }>
   | Readonly<{ kind: 'GONE' }>
-
-/** A column of the dictionary, as the lake keeps it. */
-export type CopyColumn = Readonly<{ name: string; type: string; description: string | null }>
-
-/** The dictionary's columns of each declared table it answered, by source; a table it did not answer is absent. */
-type CopyColumns =
-  | Readonly<{ kind: 'READ'; columns: ReadonlyMap<string, readonly CopyColumn[]> }>
-  | Readonly<{ kind: 'UNAVAILABLE' }>
 
 /** How a table is read, as the contract shows it. */
 type CopyMode =
@@ -326,7 +320,7 @@ export function createCopySource(deps: Deps): CopySource {
       if (found === null) return { kind: 'UNAVAILABLE' }
       const { connector } = found
       const tables = connector.tables
-      if (tables === undefined) return { kind: 'READ', columns: new Map() }
+      if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
       const calls = readsFor(tables)
       const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, () =>
         discoverTables({
@@ -338,10 +332,7 @@ export function createCopySource(deps: Deps): CopySource {
         }),
       )
       if ('kind' in done) return { kind: 'UNAVAILABLE' }
-      const columns = new Map<string, readonly CopyColumn[]>()
-      for (const { declaration, columns: answered } of done)
-        if (answered !== null) columns.set(sourceOf(declaration), answered)
-      return { kind: 'READ', columns }
+      return copyColumnsOf(done)
     },
   }
 }

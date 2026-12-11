@@ -159,7 +159,7 @@ export function CopiedRow(props: {
           <span className="font-medium">{table.label}</span>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
           <Status
             table={table}

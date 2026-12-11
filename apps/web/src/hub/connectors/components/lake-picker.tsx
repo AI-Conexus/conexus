@@ -95,7 +95,7 @@ function Row(props: {
           </label>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
         </div>
         {table.description !== null && (
@@ -180,7 +180,7 @@ export function LakePicker(props: {
   )
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      {props.tables.length > 0 && props.tables.every((one) => one.columns === null) && (
+      {props.tables.length > 0 && props.tables.every((one) => one.dictionary.kind !== 'FOUND') && (
         <p role="status" className="text-text-2">
           {DICTIONARY_OUT}
         </p>
