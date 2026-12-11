@@ -15,6 +15,7 @@
   "result.seconds": "in {{seconds}} s",
   "result.copied": "Updated {{when}}",
   "result.copyUnknown": "Copy time unknown",
+  "result.saveAsTreatment": "Save as treatment",
   "result.cut": "Showing the first 200 rows",
   "result.empty": "The query returned no rows.",
   "refusal.notInCatalog": "There is no table with that name in the lake you read.",

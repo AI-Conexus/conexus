@@ -9,6 +9,8 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { runQueryMutation } from '../api/queries.ts'
+import { useMay } from '../utils/may.ts'
+import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
 
 const Written = z.object({ sql: z.string().max(QUERY_SQL_MAX) })
@@ -26,10 +28,17 @@ function Run({ running }: { running: boolean }) {
 }
 
 /** The query a person writes, and under it what the lake answered the last time it ran. */
-export function QueryForm({ companyId, start }: { companyId: CompanyId; start: string }) {
+export function QueryForm(props: {
+  companyId: CompanyId
+  start: string
+  treatmentButton: TreatmentButton
+}) {
+  const { companyId } = props
   const { t } = useTranslation('explorer')
+  const may = useMay()
   const run = useMutation(runQueryMutation(companyId))
-  const form = useSchemaForm(Written, { sql: start })
+  const form = useSchemaForm(Written, { sql: props.start })
+  const sql = useWatch({ control: form.control, name: 'sql' })
   return (
     <div className="flex min-w-0 flex-col gap-lg">
       <Form form={form} onSubmit={async ({ sql }) => run.mutate(sql)}>
@@ -40,7 +49,16 @@ export function QueryForm({ companyId, start }: { companyId: CompanyId; start: s
         <ReadFailure text={sentenceOf(run.error)} onRetry={() => run.mutate(run.variables)} />
       )}
       {run.isSuccess && (
-        <Answer answer={run.data.answer} ms={run.data.ms} verb="QUERY" label={t('query.label')} />
+        <Answer
+          answer={run.data.answer}
+          ms={run.data.ms}
+          verb="QUERY"
+          label={t('query.label')}
+          actions={
+            may.proposeTreatment &&
+            props.treatmentButton({ sql, label: t('result.saveAsTreatment') })
+          }
+        />
       )}
     </div>
   )

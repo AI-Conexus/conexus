@@ -1,4 +1,5 @@
 import type { ReadAnswer } from '@conexus/hub-api'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Empty } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -53,7 +54,14 @@ function RowsTable({ label, columns, rows }: Pick<Rows, 'columns' | 'rows'> & { 
  * One answer of the lake: its rows with when they were copied (and, for a query, how many and how
  * long), or the sentence of why there are none.
  */
-export function Answer(props: { answer: ReadAnswer; verb: Verb; label: string; ms?: number }) {
+export function Answer(props: {
+  answer: ReadAnswer
+  verb: Verb
+  label: string
+  ms?: number
+  /** What a person may do with the rows, over them. */
+  actions?: ReactNode
+}) {
   const { answer, ms } = props
   const { t, i18n } = useTranslation('explorer')
   if (answer.kind !== 'ROWS') {
@@ -80,7 +88,12 @@ export function Answer(props: { answer: ReadAnswer; verb: Verb; label: string; m
       {answer.rows.length === 0 ? (
         <Empty>{t('result.empty')}</Empty>
       ) : (
-        <RowsTable label={props.label} columns={answer.columns} rows={answer.rows} />
+        <>
+          {props.actions && (
+            <div className="flex flex-wrap justify-end gap-md">{props.actions}</div>
+          )}
+          <RowsTable label={props.label} columns={answer.columns} rows={answer.rows} />
+        </>
       )}
       {answer.more && <p className="text-text-2">{t('result.cut')}</p>}
     </div>
