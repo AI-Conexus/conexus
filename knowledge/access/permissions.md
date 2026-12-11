@@ -110,7 +110,8 @@ and `gold`, the same whatever the grants say
 ([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts) `policyOf`, at most 2,048 characters).
 When the whole reach does not fit, a table read takes only the table asked, and a query the container
 of each table it names inside the reach; a query still too large is `QUERY_REFUSED`. `readersOf`
-keeps one Athena client per lake and policy, so a removed mark enters a new session at the next read.
+keeps one Athena client per lake, person and policy, so each session names its own reader in AWS's
+record and a removed mark enters a new session at the next read.
 A person whose grants cover nothing is answered without a call to AWS.
 
 ### Who speaks

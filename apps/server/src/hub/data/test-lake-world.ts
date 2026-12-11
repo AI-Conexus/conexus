@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { ReadRequest } from '@conexus/hub-api'
 import { PersonId } from '@conexus/hub-api'
+import type { ReadDeadlines } from '../../platform/aws.ts'
 import { probing } from '../../platform/test-aws-reads.ts'
 import { awsAt } from '../../platform/test-aws-wire.ts'
 import { principalFor } from '../access/public.ts'
@@ -18,9 +19,9 @@ import { OF_NOTAS, treatmentOn } from '../treatment/test-treatment.ts'
  * not copied, the `silver` notes and a `gold` table a run built, a group of Caio's, and the Athena of
  * recorded answers behind the Hub's reads.
  */
-export async function lakeReadingOn(t: TestContext) {
+export async function lakeReadingOn(t: TestContext, readDeadlines?: ReadDeadlines) {
   const probe = probing()
-  const wire = await awsAt(t, probe.reply)
+  const wire = await awsAt(t, probe.reply, undefined, readDeadlines)
   const on = await treatmentOn(t, { lakeReads: wire.reads })
   await on.copyEnded([NOTAS.name, PARCEIROS.name])
   const ids = await on.rows(`select id, name from copies.lake_table`)
