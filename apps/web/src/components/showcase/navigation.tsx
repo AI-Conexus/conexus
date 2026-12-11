@@ -247,7 +247,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
         'default',
         () => (
           <LayerSample
-            rows={LAYER_ROWS}
+            rows={LAYER_ROWS.slice(0, 1)}
             folders={[
               {
                 key: 'vendas',
