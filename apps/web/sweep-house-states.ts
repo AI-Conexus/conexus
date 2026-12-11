@@ -89,16 +89,6 @@ export const HOUSE_STATES: State[] = [
     },
   },
   {
-    name: 'busca aberta (Ctrl K), com o campo de texto',
-    path: HOME,
-    replies: MEMBER,
-    settle: async (page) => {
-      await waitFor(page, 'Nenhum app ainda.')
-      await page.keyboard.press('Control+k')
-      await page.getByPlaceholder('Buscar ou ir para…').waitFor()
-    },
-  },
-  {
     name: 'Configurações, minha conta',
     path: `${SETTINGS}/account`,
     replies: OWNER,

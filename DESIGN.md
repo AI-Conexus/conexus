@@ -506,15 +506,15 @@ whole screen, with no margin and no corner.
   phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
   sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
-  `eyebrow`, the whole 56px tile the target. At the foot, Buscar, Avisos (the bell, its count on the
-  icon's corner), Ajustes, in that order and the same tile, and the account (`avatar`, 40px, no
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. At the foot, Buscar, Avisos (the bell, its count on the
+  icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
   in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
   slides to the next by its top and bottom on the two springs; the current icon is `accent-text` in
   the light theme and the ipê in the dark; no tick (V5).
 - **Panel.** The section's own list, under its title: Início has none; Dados is "Dados da empresa"
   and its tree; Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
-  os projetos" and its groups; Ajustes' panel, titled Configurações, is its index: the search, the company's group,
+  os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
   Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's

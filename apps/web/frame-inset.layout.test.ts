@@ -185,7 +185,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
   assert.equal(await other.getAttribute('aria-current'), null)
   assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE.light.text2)
   const rail = page.getByRole('navigation', { name: 'Navegação' })
-  const ajustes = rail.getByRole('link', { name: 'Ajustes' })
+  const ajustes = rail.getByRole('link', { name: 'Configurações' })
   assert.equal(await ajustes.getAttribute('aria-current'), 'page')
   await page.close()
 })

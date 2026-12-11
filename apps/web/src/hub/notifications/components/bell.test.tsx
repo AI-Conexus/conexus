@@ -194,7 +194,7 @@ test('o sino fica no pé do trilho, antes de Ajustes e da conta, no computador e
   expect(foot.slice(-4)).toEqual([
     'Buscar',
     'Avisos: 1 não lida',
-    'Ajustes',
+    'Configurações',
     expect.stringMatching(/^Conta de /),
   ])
   expect(desktop.closest('header')).toBeNull()

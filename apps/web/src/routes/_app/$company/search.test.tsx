@@ -56,7 +56,7 @@ test('o membro: a busca não tem Apps em "Ir para" nem o grupo Projetos; Ctrl K 
   const field = await screen.findByPlaceholderText('Buscar ou ir para…')
   await waitFor(() => expect(document.activeElement).toBe(field))
   const groups = await groupsOfPalette()
-  expect(groups['Ir para']).toEqual(['Início', 'Dados da empresa', 'Ajustes', 'Integrações'])
+  expect(groups['Ir para']).toEqual(['Início', 'Dados da empresa', 'Configurações', 'Integrações'])
   expect(Object.keys(groups)).toEqual(['Ir para', 'Configurações'])
 })
 

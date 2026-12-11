@@ -64,7 +64,10 @@ export function AppSidebar({
         <SidebarBrand render={home} collapsible={panel !== undefined}>
           <ConexusMark size={24} />
         </SidebarBrand>
-        {head}
+        <div className="flex w-full flex-col items-center gap-sm">
+          {head}
+          <div aria-hidden="true" className="h-px w-10 bg-line" />
+        </div>
         <SidebarSections>{sections}</SidebarSections>
       </>
     ),

@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { useSidebar } from './sidebar.tsx'
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
 
 // The top of the sidebar's rail, beside `sidebar.tsx`, whose length the lint caps: the mark and its
 // collapse button (the approved choice M A, Mastra's `Sidebar.Header`: at rest only the mark; the
@@ -15,21 +16,31 @@ import { useSidebar } from './sidebar.tsx'
 function BrandToggle(props: { sidebar: string; className: string }) {
   const { t } = useTranslation('common')
   const { open, toggleSidebar } = useSidebar()
+  const label = open ? t('frame.collapsePanel') : t('frame.expandPanel')
   return (
-    <button
-      type="button"
-      data-sidebar={props.sidebar}
-      aria-label={open ? t('frame.collapsePanel') : t('frame.expandPanel')}
-      aria-keyshortcuts="Control+B"
-      title={t('frame.collapseShortcut')}
-      onClick={toggleSidebar}
-      className={cn(
-        'size-11 place-items-center rounded-control text-text-2 transition-[opacity,background-color,color] duration-row ease-enter hover:text-text [&_svg]:size-[18px]',
-        props.className,
-      )}
-    >
-      {open ? <PanelLeftCloseIcon aria-hidden="true" /> : <PanelLeftOpenIcon aria-hidden="true" />}
-    </button>
+    <Tooltip>
+      <TooltipTrigger
+        render={<button type="button" />}
+        data-sidebar={props.sidebar}
+        aria-label={label}
+        aria-keyshortcuts="Control+B"
+        onClick={toggleSidebar}
+        className={cn(
+          'size-11 place-items-center rounded-control text-text-2 transition-[opacity,background-color,color] duration-row ease-enter hover:text-text [&_svg]:size-[18px]',
+          props.className,
+        )}
+      >
+        {open ? (
+          <PanelLeftCloseIcon aria-hidden="true" />
+        ) : (
+          <PanelLeftOpenIcon aria-hidden="true" />
+        )}
+      </TooltipTrigger>
+      <TooltipContent side="right" className="flex items-center gap-sm">
+        {label}
+        <kbd className="font-mono text-fact opacity-70">{t('frame.collapseShortcut')}</kbd>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

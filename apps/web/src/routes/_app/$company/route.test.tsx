@@ -80,32 +80,34 @@ function currentPlaces(scope: BoundFunctions<typeof queries>) {
     .map((link) => link.getAttribute('aria-label') ?? link.textContent)
 }
 
-test('o membro: o trilho tem Início, Dados e Ajustes, sem Apps nem a leitura dos Projetos; Início não tem painel (critérios 7 e 8)', async () => {
+test('o membro: o trilho tem Início, Dados e Configurações, sem Apps nem a leitura dos Projetos; Início não tem painel (critérios 7 e 8)', async () => {
   const asked: string[] = []
   server.events.on('request:start', ({ request }) => asked.push(new URL(request.url).pathname))
   open(HOME, PROJECTS, 'member')
   const { rail, panel } = await sidebar()
-  expect(linkNames(rail)).toEqual(['Início', 'Dados', 'Ajustes'])
+  expect(linkNames(rail)).toEqual(['Início', 'Dados', 'Configurações'])
   expect(await screen.findByText(/^Nenhum app ainda\./)).toBeTruthy()
   expect(asked).not.toContain(`/api/companies/${COMPANY.id}/projects`)
   expect(rail.getByRole('button', { name: 'Avisos' })).toBeTruthy()
   expect(rail.getByRole('button', { name: 'Conta de Ana Lima' })).toBeTruthy()
   expect(currentPlaces(rail)).toEqual(['Início'])
-  expect(rail.getByRole('link', { name: 'Ajustes' }).getAttribute('href')).toBe(`${HOME}/settings`)
+  expect(rail.getByRole('link', { name: 'Configurações' }).getAttribute('href')).toBe(
+    `${HOME}/settings`,
+  )
   expect(rail.getByText('Empresa Teste')).toBeTruthy()
   expect(panel).toBeNull()
   expect(screen.queryByRole('button', { name: /o painel$/ })).toBeNull()
   expect(screen.getByRole('main')).toBeTruthy()
 })
 
-test('quem constrói: o trilho tem Início, Dados, Apps e Ajustes, um só deles atual, e no pé Avisos antes de Ajustes (critério 7)', async () => {
+test('quem constrói: o trilho tem Início, Dados, Apps e Configurações, um só deles atual, e no pé Avisos antes de Configurações (critério 7)', async () => {
   for (const role of ['owner', 'developer']) {
     open(HOME, PROJECTS, role)
     const { rail } = await sidebar()
-    expect(linkNames(rail)).toEqual(['Início', 'Dados', 'Apps', 'Ajustes'])
+    expect(linkNames(rail)).toEqual(['Início', 'Dados', 'Apps', 'Configurações'])
     expect(currentPlaces(rail)).toEqual(['Início'])
     const notices = rail.getByRole('button', { name: /^Avisos/ })
-    const settings = rail.getByRole('link', { name: 'Ajustes' })
+    const settings = rail.getByRole('link', { name: 'Configurações' })
     expect(
       notices.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
@@ -113,13 +115,13 @@ test('quem constrói: o trilho tem Início, Dados, Apps e Ajustes, um só deles 
   }
 })
 
-test('cada lugar do trilho mostra o nome embaixo do ícone, do alto ao pé: Início, Dados, Apps, Buscar, Avisos, Ajustes (critério 1 da correção)', async () => {
+test('cada lugar do trilho mostra o nome embaixo do ícone, do alto ao pé: Início, Dados, Apps, Buscar, Avisos, Configurações (critério 1 da correção)', async () => {
   open(HOME, PROJECTS, 'owner')
   const { rail } = await sidebar()
-  const names = ['Início', 'Dados', 'Apps', 'Buscar', 'Avisos', 'Ajustes']
+  const names = ['Início', 'Dados', 'Apps', 'Buscar', 'Avisos', 'Configurações']
   const tiles = names.map((name) =>
     rail.getByRole(
-      name === 'Início' || name === 'Dados' || name === 'Apps' || name === 'Ajustes'
+      name === 'Início' || name === 'Dados' || name === 'Apps' || name === 'Configurações'
         ? 'link'
         : 'button',
       { name },
@@ -220,7 +222,7 @@ test('dentro de um Projeto Apps segue atual, a lista é a do Projeto e Todos os 
   expect((await sidebar()).panel).toBeNull()
 })
 
-test('o lugar atual é um só: em Integrações, Ajustes é o atual do trilho e o painel de Ajustes marca Integrações (critério 12)', async () => {
+test('o lugar atual é um só: em Integrações, Configurações é o atual do trilho e o painel de Configurações marca Integrações (critério 12)', async () => {
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
       HttpResponse.json(
@@ -235,22 +237,21 @@ test('o lugar atual é um só: em Integrações, Ajustes é o atual do trilho e 
   open(`${HOME}/integrations`)
   const { rail, panel } = await sidebar()
   expect(linkNames(rail)).not.toContain('Integrações')
-  expect(currentPlaces(rail)).toEqual(['Ajustes'])
+  expect(currentPlaces(rail)).toEqual(['Configurações'])
   const integrations = await panel?.findByRole('link', { name: 'Integrações' })
   expect(integrations?.getAttribute('aria-current')).toBe('page')
   expect(panel?.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
-  expect(panel?.queryByRole('heading', { name: 'Ajustes' })).toBeNull()
   expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
 })
 
-test('na página de uma ligação, o painel de Ajustes segue marcando Integrações (critério 12)', async () => {
+test('na página de uma ligação, o painel de Configurações segue marcando Integrações (critério 12)', async () => {
   const store = connectionOf({ connector: 'mercado-livre', name: 'Loja A' })
   server.use(
     ...connectionsHub(viewOf({ connections: [store], connectors: [MERCADO_LIVRE] })).handlers,
   )
   open(pageOf(store))
   const { rail, panel } = await sidebar()
-  expect(currentPlaces(rail)).toEqual(['Ajustes'])
+  expect(currentPlaces(rail)).toEqual(['Configurações'])
   const integrations = await panel?.findByRole('link', { name: 'Integrações' })
   expect(integrations?.getAttribute('aria-current')).toBe('page')
 })
