@@ -14,8 +14,8 @@ type Declared = Parameters<typeof defineTables>[0]['declared'][number]
 
 const BASE: Declared = {
   name: 'teste',
-  label: 'Teste',
-  description: 'Uma tabela de teste.',
+  label: { 'pt-BR': 'Teste', en: 'Test' },
+  description: { 'pt-BR': 'Uma tabela de teste.', en: 'A test table.' },
   group: 'vendas',
   source: { kind: 'TABLE', table: 'TESTE' },
   key: ['NUNOTA'],
@@ -217,6 +217,26 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
 test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a boa', () => {
   assert.doesNotThrow(() => withTables([BASE]))
   for (const [what, define, refusal] of REFUSED) assert.throws(define, refusal, what)
+})
+
+test('os textos da tabela: um idioma vazio é recusado com a tabela e o campo', () => {
+  const noEnglish = { ...BASE, description: { 'pt-BR': 'Uma tabela.', en: '' } }
+  assert.throws(() => withTables([noEnglish]), /armazem\.teste: description\.en/)
+  const column = {
+    name: 'NUNOTA',
+    type: 'bigint' as const,
+    description: { 'pt-BR': '', en: 'The number.' },
+    path: 'NUNOTA',
+  }
+  const blank = { ...BASE, columns: { kind: 'DECLARED' as const, columns: [column] } }
+  assert.throws(() => withTables([blank]), /armazem\.teste: columns\.NUNOTA\.description\.pt-BR/)
+  const label = { ...BASE, label: { 'pt-BR': 'Teste', en: ' ' } }
+  assert.throws(() => withTables([label]), /armazem\.teste: label\.en/)
+  const mold = { description: { 'pt-BR': 'Um molde.', en: '' }, columns: [] }
+  assert.throws(
+    () => withTables([{ ...BASE, treated: mold }]),
+    /armazem\.teste: treated\.description\.en/,
+  )
 })
 
 test('a classe da credencial: um login sem a classe é recusado', () => {

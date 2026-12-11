@@ -195,7 +195,11 @@ function treating(
     each.name === table
       ? {
           ...each,
-          treated: { description: 'Um molde.', columns, ...(tests === undefined ? {} : { tests }) },
+          treated: {
+            description: { 'pt-BR': 'Um molde.', en: 'A mold.' },
+            columns,
+            ...(tests === undefined ? {} : { tests }),
+          },
         }
       : each,
   )

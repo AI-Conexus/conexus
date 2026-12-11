@@ -1,5 +1,5 @@
 import type { SkillTable } from '@conexus/connectors'
-import { connectorOf, sourceOf, startDateLimits } from '@conexus/connectors'
+import { connectorOf, portugueseOf, sourceOf, startDateLimits } from '@conexus/connectors'
 import type { CompanyId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -48,7 +48,7 @@ export async function skillTablesOf(
     own.push({
       name: row.name,
       label: row.label,
-      description: declared.description,
+      description: portugueseOf(declared.description),
       source: row.source_table,
       since: startDateLimits(declared.mode) ? row.start_date : null,
     })

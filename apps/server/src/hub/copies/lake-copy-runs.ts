@@ -1,4 +1,10 @@
-import type { CompanyId, ConnectionId, LakeCopyRunTable, PersonId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeCopyRunTable,
+  LocalizedText,
+  PersonId,
+} from '@conexus/hub-api'
 import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/hub-api'
 import { desc, eq, inArray } from 'drizzle-orm'
 import { readsTable } from '../identity/public.ts'
@@ -11,7 +17,7 @@ import { lakeRun, lakeTableRun } from './tables.ts'
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
 /** The connector's declared tables, in the order a round copies them. */
-type Declared = readonly Readonly<{ source: string; label: string }>[]
+type Declared = readonly Readonly<{ source: string; label: LocalizedText }>[]
 
 function storedOf(deps: Deps, at: Asked) {
   const who = { personId: at.person, companyId: at.companyId }

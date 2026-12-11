@@ -32,6 +32,8 @@ function failed(name: string) {
 }
 
 /** A world with the company's four kinds of person and the mail provider's double. */
+const LABEL = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
+
 async function noticing(t: TestContext) {
   const mail = await mailServer(t)
   const on = await treatmentOn(t, { mailUrl: mail.url })
@@ -72,7 +74,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
   const { on, mail, bia, davi, caio } = await noticing(t)
   const table = tableOf(await on.listed(), 'silver', 'sankhya__notas')
   assert.equal(table.layer, 'silver')
-  const label = table.layer === 'silver' ? table.label : ''
+  const label = table.layer === 'silver' ? table.label['pt-BR'] : ''
   const origin = `${String(on.config.publicOrigin)}/companies/${on.companyId}`
 
   await endedByQueue(t, on, [held(NOTAS), built(PARCEIROS)])
@@ -98,7 +100,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
     const bell = await bellOf(on.hub, who, `/api/companies/${on.companyId}`)
     assert.deepEqual(
       bell.notifications.map((each) => [each.kind, each.table, each.read]),
-      [['TREATMENT_HELD', { layer: 'silver', name: 'sankhya__notas', label }, false]],
+      [['TREATMENT_HELD', { layer: 'silver', name: 'sankhya__notas', label: LABEL }, false]],
     )
     assert.equal(bell.unread, 1)
   }

@@ -19,6 +19,7 @@ import {
 } from './tables-call.ts'
 import { operationPage } from './tables-operation.ts'
 import { outOfOrder } from './tables-order.ts'
+import { portugueseOf } from './text.ts'
 
 type Discovered = Readonly<{
   found: ReadonlyMap<string, DiscoveredTable>
@@ -56,7 +57,7 @@ function columnsOf(
     return table.columns.columns.map(({ name, type, description }) => ({
       name,
       type,
-      description,
+      description: description === null ? null : portugueseOf(description),
     }))
   const { exclude } = table.columns
   const discovered = found.get(sourceOf(table))

@@ -14,7 +14,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { notificationsQuery, sendNotificationsRead } from '../api/queries.ts'
 
 const EVERY_MINUTE = 60_000
@@ -52,9 +52,9 @@ function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
 }
 
 /** What a notice says: the table by its label in Tratado and its name in Negócio, or that it left. */
-function textOf({ kind, table }: TreatmentNotice): string {
+function noticeText({ kind, table }: TreatmentNotice): string {
   if (table === null) return i18n.t('notifications:tableGone')
-  const name = table.layer === 'silver' ? table.label : table.name
+  const name = table.layer === 'silver' ? textOf(table.label) : table.name
   return kind === 'TREATMENT_HELD'
     ? i18n.t('notifications:held', { name })
     : i18n.t('notifications:back', { name })
@@ -83,7 +83,7 @@ function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () 
             className={cn('break-words', notice.read ? 'text-text-2' : 'font-medium text-text')}
           >
             {!notice.read && <span className="sr-only">{t('unreadPrefix')}</span>}
-            {textOf(notice)}
+            {noticeText(notice)}
           </span>
           <span className="text-label text-text-2">{dayAndHour(notice.createdAt)}</span>
         </span>

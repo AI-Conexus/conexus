@@ -18,6 +18,7 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { isBad, noteOf, swapFailed } from '../tests-text.ts'
 import {
@@ -116,11 +117,11 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactN
     <ObjectPage
       path={props.path}
       header={{
-        title: table.label,
+        title: textOf(table.label),
         description: (
           <>
             <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
-            {table.description !== '' && <p className="text-text-2">{table.description}</p>}
+            <p className="text-text-2">{textOf(table.description)}</p>
             <Note companyId={companyId} table={table} />
           </>
         ),
@@ -165,7 +166,7 @@ export function TreatedTablePage() {
   const table = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
-  const way = <Path companyId={companyId} layer="treated" here={table?.label} />
+  const way = <Path companyId={companyId} layer="treated" here={table && textOf(table.label)} />
   const failed = treated.isError && (
     <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
   )

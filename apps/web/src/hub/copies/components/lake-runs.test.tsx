@@ -12,7 +12,7 @@ type Held = Parameters<typeof openData>[1]
 
 async function page(held: Held) {
   openData(server, { tables: [TABLE], ...held }, `${LIST}/lake/${TABLE.id}`)
-  await screen.findByRole('heading', { name: TABLE.label })
+  await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
   return within(screen.getByRole('main'))
 }
 

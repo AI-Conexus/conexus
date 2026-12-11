@@ -83,11 +83,11 @@ function useAccessData(companyId: CompanyId) {
   // A treated table is granted by the copied table it treats.
   const copiedByName = new Map(copied.map((table) => [table.name, table.id]))
   const lake: Lake = {
-    bronze: copied.map((table) => ({ id: table.id, label: table.label })),
+    bronze: copied.map((table) => ({ id: table.id, label: textOf(table.label) })),
     silver: treated.tables.flatMap((table) => {
       if (table.layer !== 'silver') return []
       const id = copiedByName.get(table.name)
-      return id === undefined ? [] : [{ id, label: table.label }]
+      return id === undefined ? [] : [{ id, label: textOf(table.label) }]
     }),
     gold: treated.tables.flatMap((table) =>
       table.layer === 'gold' ? [{ id: table.id, label: table.name }] : [],

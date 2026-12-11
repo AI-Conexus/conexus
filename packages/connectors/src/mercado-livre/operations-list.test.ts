@@ -124,8 +124,8 @@ function tableOf(
     declared: [
       {
         name: 'teste',
-        label: operation.label['pt-BR'],
-        description: 'Teste.',
+        label: operation.label,
+        description: { 'pt-BR': 'Teste.', en: 'Test.' },
         group: operation.subject,
         source: { kind: 'OPERATION', operation: operation.id, input: {} },
         key: [columns[0]?.name ?? ''],

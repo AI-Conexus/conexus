@@ -6,9 +6,11 @@ import type {
   LakeRun,
   LakeTablesOfConnection,
   LakeTableTotals,
+  LocalizedText,
 } from '@conexus/hub-api'
 import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
+import { textOf } from '../../platform/i18n.ts'
 
 const INTERVAL_LABELS = {
   '15m': '15 min',
@@ -116,9 +118,10 @@ export type Said = Readonly<{ weekly?: boolean; label?: string | null }>
 /** The label of the table the round stopped on, among the tables a screen shows. */
 export function labelOf(
   run: Failed,
-  tables: readonly Readonly<{ name: string; label: string }>[],
+  tables: readonly Readonly<{ name: string; label: LocalizedText }>[],
 ): string | null {
-  return tables.find((table) => table.name === run.failedTable)?.label ?? null
+  const stopped = tables.find((table) => table.name === run.failedTable)
+  return stopped === undefined ? null : textOf(stopped.label)
 }
 
 function whereOf(run: Failed, said: Said): string | null {

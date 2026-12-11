@@ -37,6 +37,7 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
   )
   assert.equal(table?.name, 'sankhya__notas')
   assert.equal(table?.source_table, 'TGFCAB')
+  assert.equal(table?.label, 'Notas e pedidos', 'the lake keeps the Portuguese label')
   assert.equal(table?.columns, 450, 'the dictionary gave the columns')
 
   assert.ok((await nextDueOf(on, connection)) instanceof Date, 'the next round has its time')

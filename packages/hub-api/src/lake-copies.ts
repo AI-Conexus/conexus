@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
 import { ChangedColumn } from './lake-columns.ts'
+import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
 export { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN }
@@ -154,7 +155,7 @@ export type LakeTableTotals = z.infer<typeof LakeTableTotals>
 export const LakeCopyRunTable = z.object({
   id: LakeTableId,
   name: LakeTableName,
-  label: z.string(),
+  label: LocalizedText,
   /** Null: not known, in an open round the Hub cannot read and in a closed one with no times. */
   state: z.enum([...LakeTableProgress.shape.state.options, 'STOPPED', 'NOT_REACHED']).nullable(),
   /** Rows read; null when the round has not come to the table. */
@@ -183,10 +184,7 @@ export const LakeTablesOfConnection = z.object({
   lake: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('READY') }),
     z.object({ kind: z.literal('NOT_READY') }),
-    z.object({
-      kind: z.literal('UNAVAILABLE'),
-      reason: LakeUnavailable,
-    }),
+    z.object({ kind: z.literal('UNAVAILABLE'), reason: LakeUnavailable }),
   ]),
   interval: LakeInterval.nullable(),
   /** The copy's; null: the whole history. */
@@ -197,8 +195,8 @@ export const LakeTablesOfConnection = z.object({
   tables: z.array(
     z.object({
       source: SourceTableId,
-      label: z.string(),
-      description: z.string().nullable(),
+      label: LocalizedText,
+      description: LocalizedText.nullable(),
       group: z.string(),
       mode: LakeMode,
       columns: z.int().min(0).nullable(),
@@ -270,7 +268,7 @@ export const LakeTableSummary = z.object({
   id: LakeTableId,
   connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }),
   name: LakeTableName,
-  label: z.string(),
+  label: LocalizedText,
   source: SourceTableId,
   mode: LakeMode,
   interval: LakeInterval,
@@ -278,7 +276,7 @@ export const LakeTableSummary = z.object({
   startDate: z.iso.date().nullable(),
   rows: z.int().min(0).nullable(),
   columns: z.array(
-    z.object({ name: z.string(), type: z.string(), description: z.string().nullable() }),
+    z.object({ name: z.string(), type: z.string(), description: LocalizedText.nullable() }),
   ),
   lastRun: LakeRun.nullable(),
   next: z.iso.datetime().nullable(),

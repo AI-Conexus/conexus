@@ -13,6 +13,7 @@ import { answer, serve } from '../../platform/http.ts'
 import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
+import { StoredColumns } from './lake-marked.ts'
 import type { ProgressOf } from './lake-run-view.ts'
 import { progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
@@ -105,7 +106,10 @@ function summaryOf(
     interval: row.interval,
     startDate: declaration.limited ? row.startDate : null,
     rows: row.rows,
-    columns: row.columns,
+    columns: StoredColumns.parse(row.columns).map((column) => ({
+      ...column,
+      description: declaration.columnDescription(column),
+    })),
     lastRun:
       run === undefined
         ? null

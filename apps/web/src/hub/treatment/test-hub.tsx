@@ -61,12 +61,16 @@ export function notas(fields: Record<string, unknown> = {}): TreatedTable {
   return TreatedTable.parse({
     layer: 'silver',
     name: 'sankhya__notas',
-    label: 'Notas e pedidos',
+    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
     connectionId: connection().id,
-    description: 'Notas fiscais do Sankhya',
+    description: { 'pt-BR': 'Notas fiscais do Sankhya', en: 'Sankhya invoices' },
     columns: [
-      { name: 'nunota', type: 'número', description: 'Chave da nota' },
-      { name: 'dtalter', type: 'data e hora', description: null },
+      {
+        name: 'nunota',
+        type: { 'pt-BR': 'número', en: 'number' },
+        description: { 'pt-BR': 'Chave da nota', en: 'Invoice key' },
+      },
+      { name: 'dtalter', type: { 'pt-BR': 'data e hora', en: 'date and time' }, description: null },
     ],
     readBy: [],
     lastRun: null,

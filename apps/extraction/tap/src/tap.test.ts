@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { tablePrefixOf } from '@conexus/connectors'
+import { CONNECTORS, tablePrefixOf } from '@conexus/connectors'
 import type { ExpectedTable } from '@conexus/connectors/testing'
 import { HUBSPOT_DISCOVERY, SANKHYA_DISCOVERY, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
@@ -109,6 +109,19 @@ test('o catálogo é a descoberta: a lista esperada do kit que o dicionário tem
     'negocios',
     'a origem de uma tabela por operação é o id da operação',
   )
+})
+
+test('o lake fica em português: o catálogo leva o rótulo, a descrição da tabela e a da coluna declarada no texto pt-BR do kit', async () => {
+  const hubspot = CONNECTORS.find(({ id }) => id === 'hubspot')
+  const negocios = hubspot?.tables?.declared.find(({ name }) => name === 'negocios')
+  const columns = negocios?.columns.kind === 'DECLARED' ? negocios.columns.columns : []
+  const id = columns.find(({ name }) => name === 'id')
+  const { streams } = await catalogOf(await hubspotDouble())
+  const entry = streams.find(({ table_name }) => table_name === 'negocios') ?? assert.fail()
+  const top = entry.metadata.find(({ breadcrumb }) => breadcrumb.length === 0)?.metadata
+  assert.equal(top?.['conexus-label'], negocios?.label['pt-BR'] ?? assert.fail())
+  assert.equal(top?.['conexus-description'], negocios?.description['pt-BR'])
+  assert.equal(entry.schema.properties.id?.description, id?.description?.['pt-BR'] ?? assert.fail())
 })
 
 test('a descoberta recusada: o dicionário que a fonte recusa para o tap com o código dela, nunca um catálogo sem colunas', async () => {

@@ -280,7 +280,7 @@ export async function treatedTablesOf(
             return {
               name: as,
               type: treatedColumnType(cast, copied?.type ?? null),
-              description: copied?.description ?? null,
+              description: copied === undefined ? null : treated.columnDescription(copied),
             }
           }),
           ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),

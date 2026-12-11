@@ -58,7 +58,11 @@ export async function walkTable(
 ): Promise<readonly Readonly<Record<string, string | null>>[]> {
   const columns =
     table.columns.kind === 'DECLARED'
-      ? table.columns.columns.map(({ name, type, description }) => ({ name, type, description }))
+      ? table.columns.columns.map(({ name, type, description }) => ({
+          name,
+          type,
+          description: description === null ? null : portugueseOf(description),
+        }))
       : (discovered ?? assert.fail(`${table.name} declares its columns for the walk`))
   const rows: Readonly<Record<string, string | null>>[] = []
   let after: TablePosition | null = null
@@ -97,8 +101,8 @@ function walkDeclaration(
     declared: [
       {
         name: 'walk',
-        label: portugueseOf(operation.label),
-        description: 'A caminhada da conformidade.',
+        label: operation.label,
+        description: { 'pt-BR': 'A caminhada da conformidade.', en: 'The conformance walk.' },
         group: operation.subject,
         source: {
           kind: 'OPERATION',

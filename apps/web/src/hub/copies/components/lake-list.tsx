@@ -4,6 +4,7 @@ import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { intervalText, labelOf, runFailureText } from '../../connectors/lake-words.ts'
@@ -26,7 +27,7 @@ function Label(props: {
   return (
     <span className="flex min-w-0 flex-col gap-xs">
       <span className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <RowLink className="font-medium">{table.label}</RowLink>
+        <RowLink className="font-medium">{textOf(table.label)}</RowLink>
         {phone && <RunBadge run={table.lastRun} />}
       </span>
       <span className="wrap-anywhere font-mono text-fact text-text-2">

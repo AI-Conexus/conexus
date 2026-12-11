@@ -202,14 +202,14 @@ const tables = defineTables({
     {
       ...KEPT,
       name: 'notas',
-      label: 'Notas',
-      description: 'O cabeçalho de cada nota.',
+      label: { 'pt-BR': 'Notas', en: 'Invoices' },
+      description: { 'pt-BR': 'O cabeçalho de cada nota.', en: 'The header of each invoice.' },
       group: 'vendas',
       source: { kind: 'TABLE', table: 'NOTAS' },
       key: ['NUNOTA'],
       mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
       treated: {
-        description: 'Notas.',
+        description: { 'pt-BR': 'Notas.', en: 'The invoices.' },
         columns: [{ column: 'nunota', as: 'nota', cast: 'KEEP' }],
       },
     },
@@ -217,8 +217,8 @@ const tables = defineTables({
       // The double's dictionary has no such table: a company may lack one the connector declares.
       ...KEPT,
       name: 'financeiro',
-      label: 'Financeiro',
-      description: 'Os títulos.',
+      label: { 'pt-BR': 'Financeiro', en: 'Financials' },
+      description: { 'pt-BR': 'Os títulos.', en: 'The bills.' },
       group: 'vendas',
       source: { kind: 'TABLE', table: 'TITULOS' },
       key: ['NUFIN'],

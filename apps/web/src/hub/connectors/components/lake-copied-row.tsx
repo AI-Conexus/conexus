@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import {
   columnsText,
   comesWithText,
@@ -85,7 +86,7 @@ function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }
       </Button>
       <EmptyDialog
         open={asking}
-        label={table.label}
+        label={textOf(table.label)}
         pending={asks.pending}
         onConfirm={async () => {
           await asks.empty(table.source)
@@ -149,14 +150,14 @@ export function CopiedRow(props: {
   return (
     <li className="flex gap-md border-b border-line py-md last:border-b-0">
       <Checkbox
-        aria-label={table.label}
+        aria-label={textOf(table.label)}
         checked={withIt !== undefined || picks.marked.has(table.source)}
         disabled={!props.editable || withIt !== undefined}
         onCheckedChange={(next) => props.onPicks(toggled(props.all, picks, [table.source], next))}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
-          <span className="font-medium">{table.label}</span>
+          <span className="font-medium">{textOf(table.label)}</span>
           <span className="font-mono text-fact text-text-2">
             {table.source}
             {table.columns !== null && ` · ${columnsText(table.columns)}`}
@@ -178,7 +179,9 @@ export function CopiedRow(props: {
           )}
         </p>
         {withIt !== undefined && (
-          <p className="max-w-message text-text-2">{comesWithText(withIt.label, props.system)}</p>
+          <p className="max-w-message text-text-2">
+            {comesWithText(textOf(withIt.label), props.system)}
+          </p>
         )}
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
