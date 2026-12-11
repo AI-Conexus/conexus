@@ -49,6 +49,11 @@ answer it reads as proof; a refusal proves nothing, and without proof the answer
 Sankhya's [probes](../../packages/connectors/src/sankhya/copy-engine.ts) name SQL Server and an Oracle
 older than 12c.
 
+On a source it does not serve, the Hub
+[lists only the tables marked before](../../apps/server/src/hub/copies/lake-view.ts), with the
+reason, refuses a new mark with `COPY_SOURCE_NOT_SERVED` before it touches the database or AWS, and
+closes a round with that code, with no task and no retry. Unmarking every table ends the rounds.
+
 For pasted keys, someone outside the screen can also give them: a connection link, made in the Hub,
 lets whoever opens it answer with the keys, with no session (`connection-links.ts`).
 

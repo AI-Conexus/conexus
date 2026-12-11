@@ -40,12 +40,17 @@ function probed(sql: string, { engine, oracleVersion }: EngineSwitches) {
 
 const Query = z.object({ sql: z.string() })
 
-/** What an engine probe answers; null for any other statement, which the double's tables run. */
-export function engineAnswer(
+/** What the database answers by itself, a counted refusal or an engine probe; null for any other statement, which the double's tables run. */
+export function databaseAnswer(
   service: string,
   requestBody: unknown,
   switches: EngineSwitches,
+  refusal: () => Response,
 ): Response | null {
+  if (switches.refusedReads > 0) {
+    switches.refusedReads -= 1
+    return refusal()
+  }
   const answered = probed(Query.parse(requestBody).sql, switches)
   if (answered === undefined) return null
   if (answered === null) return envelope(service, '0', undefined, ENGINE_REFUSAL)

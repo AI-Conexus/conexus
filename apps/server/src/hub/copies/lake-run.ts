@@ -41,6 +41,12 @@ const UNAVAILABLE: RunEnd = {
   table: null,
   system: null,
 }
+const NOT_SERVED: RunEnd = {
+  kind: 'ERROR',
+  code: 'COPY_SOURCE_NOT_SERVED',
+  table: null,
+  system: null,
+}
 
 export type StartAnswer =
   | Readonly<{ kind: 'QUEUED'; run: LakeRunId }>
@@ -179,29 +185,30 @@ async function owesNoWholeRead(deps: LakeRunDeps, { at, connection }: Started) {
 async function start(deps: LakeRunDeps, line: Line, started: Started) {
   const { at, copy } = started
   const run = LakeRunId.parse(started.run)
-  function unavailable() {
-    return closeLakeRun(deps, at, { run, end: UNAVAILABLE, tables: [], cause: 'START' })
+  function ended(end: RunEnd) {
+    return closeLakeRun(deps, at, { run, end, tables: [], cause: 'START' })
   }
-  if (copy.lake === null || !copy.lake.ready) return unavailable()
+  if (copy.lake === null || !copy.lake.ready) return ended(UNAVAILABLE)
   const { where, lakeId } = copy.lake
-  const { tables } = await writeColumns(deps, started)
+  const plan = await writeColumns(deps, started)
+  if (plan === 'NOT_SERVED') return ended(NOT_SERVED)
+  const { tables } = plan
   // A round with no table the source has reads nothing and fails nothing: no task.
   if (tables.length === 0) {
     if (started.whole) await owesNoWholeRead(deps, started)
-    return closeLakeRun(deps, at, { run, end: { kind: 'COMPLETE' }, tables: [], cause: 'START' })
+    return ended({ kind: 'COMPLETE' })
   }
   const asked = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
   if (asked === null) return
   if (asked.kind === 'FAILED') {
     const { code, system } = asked
-    const end: RunEnd = { kind: 'ERROR', code, table: null, system }
-    return closeLakeRun(deps, at, { run, end, tables: [], cause: 'START' })
+    return ended({ kind: 'ERROR', code, table: null, system })
   }
   const { spec, reread, publish } = asked
   const bytes = Buffer.byteLength(spec)
   if (bytes > PARAMETER_MAX_BYTES) {
     deps.log.error({ companyId: at.companyId, runId: run, bytes }, 'COPY_LAKE_START_FAILED')
-    return unavailable()
+    return ended(UNAVAILABLE)
   }
   if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
   if (started.whole) await owesNoWholeRead(deps, started)

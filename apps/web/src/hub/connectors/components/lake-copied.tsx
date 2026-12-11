@@ -18,7 +18,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendLakeCopy, sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
 import {
   dateEffectText,
@@ -27,6 +29,7 @@ import {
   otherTablesText,
   SECTION_LEAD,
 } from '../lake-text.ts'
+import { notServedText } from '../lake-words.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from '../utils/lake-pick.ts'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
@@ -187,11 +190,21 @@ function CopiedList(props: {
   ))
 }
 
-function Heading(props: { editable: boolean }) {
+/** The title and what the section does; on a source the copy cannot read, why, and what to do with the marks. */
+function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
   return (
     <div className="flex flex-col gap-xs">
       <SectionTitle>{LAKE_TABLES}</SectionTitle>
-      <p className="max-w-message text-text-2">{SECTION_LEAD}</p>
+      {props.lake.kind === 'NOT_SERVED' ? (
+        <>
+          <div className="max-w-message">
+            <Notice>{notServedText(props.lake.reason)}</Notice>
+          </div>
+          <p className="max-w-message text-text-2">{i18n.t('connectors:notServedMarked')}</p>
+        </>
+      ) : (
+        <p className="max-w-message text-text-2">{SECTION_LEAD}</p>
+      )}
       {!props.editable && <p className="max-w-message text-text-2">{ONLY_COPY_MANAGER}</p>}
     </div>
   )
@@ -275,6 +288,7 @@ function Confirmations(props: {
  * of the system, the interval, "Desde" and "Leitura inteira", "Salvar", "Rodar agora" and
  * "Ler tudo de novo".
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
+ * On a source the copy cannot read there is only the boxes and "Salvar", to unmark.
  */
 export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
   const edit = useCopyEdit(props)
@@ -283,9 +297,10 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const { copied, others, dirty, setReading, leaving, setConfirming } = edit
   const { note, failure, nameRefusal, running, submit, start } = writes
   const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
+  const served = props.lake.lake.kind !== 'NOT_SERVED'
   return (
     <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
-      <Heading editable={props.editable} />
+      <Heading editable={props.editable} lake={props.lake.lake} />
       <CopiedList
         tables={copied}
         {...shared}
@@ -299,6 +314,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         <OtherTables {...shared} others={others} refusal={nameRefusal} />
       )}
       <Controls
+        served={served}
         editable={props.editable}
         interval={interval}
         since={since}
@@ -313,16 +329,18 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         onSave={() => (leaving.length > 0 ? setConfirming(true) : void submit())}
       />
       <Outcome note={dirty ? null : note} failure={failure} />
-      <RunBar
-        lake={props.lake}
-        readAt={props.readAt}
-        editable={props.editable}
-        running={running}
-        stale={since !== savedSince}
-        stop={writes.stop}
-        onRun={() => void start({ whole: false })}
-        onReadAgain={() => setReading(true)}
-      />
+      {served && (
+        <RunBar
+          lake={props.lake}
+          readAt={props.readAt}
+          editable={props.editable}
+          running={running}
+          stale={since !== savedSince}
+          stop={writes.stop}
+          onRun={() => void start({ whole: false })}
+          onReadAgain={() => setReading(true)}
+        />
+      )}
       <Confirmations system={props.entry.name} edit={edit} writes={writes} />
     </section>
   )

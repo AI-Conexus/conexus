@@ -2,6 +2,7 @@ import { LakeCopyRun } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, assert, beforeEach, expect, test, vi } from 'vitest'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
@@ -300,3 +301,20 @@ test('os totais da leitura inteira: entre as duas contagens é neutro, fora dela
   expect(warned.className).toContain('text-warning-text')
   expect(screen.getByText(/de 402\.110 a/).className).not.toContain('warning')
 })
+
+test.each([
+  ['pt-BR', 'A cópia para o lake ainda não serve a este Sankhya. Veja a aba Tabelas.'],
+  ['en', 'The lake copy does not serve this Sankhya yet. See the Tables tab.'],
+])(
+  'a rodada que fechou porque a cópia não lê a fonte diz isso (%s)',
+  async (language, sentence) => {
+    await openRuns({
+      rounds: [ended('c1', 6, { outcome: 'ERROR', code: 'COPY_SOURCE_NOT_SERVED' }, [])],
+    })
+    await screen.findByRole('table', { name: 'Rodadas da cópia' })
+    await i18n.changeLanguage(language)
+    fireEvent.click(roundButton(6))
+    expect(await screen.findByText(sentence)).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  },
+)

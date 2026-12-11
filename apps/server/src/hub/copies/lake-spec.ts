@@ -122,14 +122,20 @@ export function mayRetry(
 /**
  * The start's read of the dictionary, written in one transaction: the columns for the screen (the
  * kept ones stay when it does not answer), each table's `source_state`, and whether the round is
- * tried again, by the tables it carries. Answers the round's plan.
+ * tried again, by the tables it carries. Answers the round's plan, or `NOT_SERVED`, nothing
+ * written, when the copy cannot read the source.
  */
 export async function writeColumns(
   deps: { database: Database; source: CopySource; log: FailureLog },
   started: Started,
-): Promise<RoundPlan> {
+): Promise<RoundPlan | 'NOT_SERVED'> {
   const { at, connection, copy } = started
   const read = await deps.source.columns({ companyId: at.companyId, connectionId: connection })
+  if (read.kind === 'NOT_SERVED') {
+    const said = { companyId: at.companyId, connectionId: connection, reason: read.reason }
+    deps.log.info(said, 'COPY_SOURCE_NOT_SERVED')
+    return 'NOT_SERVED'
+  }
   const said = copy.tables.map((table) => ({
     table,
     answer: dictionaryAnswer(read, table.source),

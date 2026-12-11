@@ -15,7 +15,7 @@ import {
   SERVICE_PATH,
 } from './fake-data.ts'
 import type { EngineSwitches } from './fake-engine.ts'
-import { engineAnswer, ORACLE_19 } from './fake-engine.ts'
+import { databaseAnswer, ORACLE_19 } from './fake-engine.ts'
 import type { OrderSwitches, StoredOrder } from './fake-orders.ts'
 import { ORDERS_PATH, orderBook } from './fake-orders.ts'
 import type { PageSwitches } from './fake-pages.ts'
@@ -177,12 +177,8 @@ async function serveCall(
   if (service === 'CRUDServiceProvider.loadRecords') return loadRecords(requestBody)
   if (service !== 'DbExplorerSP.executeQuery') return envelope(service, '0')
   if (refusedDictionary(requestBody, switches)) return doorRefusal(service, switches)
-  if (switches.refusedReads > 0) {
-    switches.refusedReads -= 1
-    return doorRefusal(service, switches)
-  }
   return (
-    engineAnswer(service, requestBody, switches) ??
+    databaseAnswer(service, requestBody, switches, () => doorRefusal(service, switches)) ??
     executeQuery(requestBody, paged(query, switches))
   )
 }

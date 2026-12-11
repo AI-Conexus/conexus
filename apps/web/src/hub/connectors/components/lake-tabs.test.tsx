@@ -6,7 +6,8 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
 import { connectionOf, MERCADO_LIVRE } from '../utils/fixtures.ts'
-import { copiedLake, NO_LAKE } from '../utils/lake-fixtures.ts'
+import { copiedLake, NO_LAKE, readyLake } from '../utils/lake-fixtures.ts'
+import { NOT_SERVED } from '../utils/lake-not-served-fixtures.ts'
 
 const server = hubServer()
 
@@ -46,4 +47,16 @@ test('uma ligação de outro sistema não tem abas nem a seção', async () => {
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Visão geral' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Tabelas no lago' })).toBeNull()
+})
+
+test('a ligação que a cópia não lê continua com as três abas', async () => {
+  const view = viewOf({
+    connections: [MATRIZ],
+    lake: readyLake({ lake: NOT_SERVED, tables: [] }),
+  })
+  server.use(...connectionsHub(view).handlers)
+  mount(pageOf(MATRIZ))
+  expect(await screen.findByRole('tab', { name: 'Tabelas' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Visão geral' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Rodadas' })).toBeTruthy()
 })

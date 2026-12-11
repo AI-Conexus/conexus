@@ -154,7 +154,7 @@ function comesWith(names: Names, removesFrom: string | null) {
  * column count, that it has no such table, or no answer), the company's names for each suggestion, and the copy's marks with the
  * last round. Read in the company's own login; the caller has admitted the person and says which
  * tables they read. Who does not read every table gets only the copied ones they read, and a last
- * round that counts only those.
+ * round that counts only those. A source the copy cannot read lists only the copied ones too.
  */
 export async function lakeTablesOf(
   deps: ViewDeps,
@@ -165,13 +165,11 @@ export async function lakeTablesOf(
 ): Promise<LakeTablesOfConnection> {
   const { unavailable } = found
   const row = await stored(deps.database, scope, at)
-  const lake = unavailable
-    ? ({ kind: 'UNAVAILABLE', reason: unavailable } as const)
-    : row.lake?.ready === true
-      ? ({ kind: 'READY' } as const)
-      : ({ kind: 'NOT_READY' } as const)
   const empty = { ...settingsOf(row.copy), lastRun: null }
-  if (unavailable) return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
+  if (unavailable) {
+    const lake = { kind: 'UNAVAILABLE', reason: unavailable }
+    return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
+  }
   const [dictionary, progress] = await Promise.all([
     deps.source.columns(at),
     row.run === undefined
@@ -183,8 +181,8 @@ export async function lakeTablesOf(
       .filter((table) => readsTable(read, LakeTableId.parse(table.id)))
       .map((table) => [table.source, table]),
   )
-  const declared =
-    read.kind === 'ALL' ? found.tables : found.tables.filter((each) => marked.has(each.source))
+  const offered = read.kind === 'ALL' && dictionary.kind !== 'NOT_SERVED'
+  const declared = offered ? found.tables : found.tables.filter((each) => marked.has(each.source))
   const taken = new Set(row.taken)
   const last = { row, read, progress }
   const names = { deps, found, taken, marked, declared }
@@ -211,6 +209,10 @@ export async function lakeTablesOf(
             },
     }
   })
+  const lake =
+    dictionary.kind === 'NOT_SERVED'
+      ? { kind: dictionary.kind, reason: dictionary.text }
+      : { kind: row.lake?.ready === true ? 'READY' : 'NOT_READY' }
   return LakeTablesOfConnection.parse({
     lake,
     ...empty,

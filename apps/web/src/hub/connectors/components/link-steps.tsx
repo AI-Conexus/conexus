@@ -36,7 +36,7 @@ import {
   TESTING_LINE,
   WEEKLY_HELP,
 } from '../lake-text.ts'
-import { intervalText } from '../lake-words.ts'
+import { intervalText, notServedText } from '../lake-words.ts'
 import { WORKING_TEXT } from '../text.ts'
 import type { Picks } from '../utils/lake-pick.ts'
 import { isFuture, limitedCount, nameOf, prefixOf } from '../utils/lake-pick.ts'
@@ -209,6 +209,9 @@ export function LinkedStep(props: {
             <p className="text-text-2">{startedText(stage.tables, props.system)}</p>
           )}
           {stage.outcome === 'NOT_ALLOWED' && <p className="text-text-2">{ASK_COPY_MANAGER}</p>}
+          {stage.outcome === 'NOT_SERVED' && (
+            <p className="text-text-2">{notServedText(stage.reason)}</p>
+          )}
         </div>
       </DialogBody>
       <DialogFooter>

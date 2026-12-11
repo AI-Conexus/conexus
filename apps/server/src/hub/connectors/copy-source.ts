@@ -12,6 +12,7 @@ import {
   LakeTableName as KitLakeTableName,
   moldTests,
   sourceOf,
+  sourceServed,
   suggestedLakeName,
   TableName,
   tablePrefixOf,
@@ -109,8 +110,9 @@ export type CopySource = {
 
 function readsFor(tables: NonNullable<Connector['tables']>): number {
   const login = 1
+  const probes = tables.served?.probes.length ?? 0
   const batches = Math.ceil(tables.declared.length / (tables.discover?.tables ?? 1))
-  return login + batches
+  return login + probes + batches
 }
 
 /** Why the lake is not offered for a connector, or null: the one rule, read by the catalog and by the copy. */
@@ -281,17 +283,20 @@ export function createCopySource(deps: Deps): CopySource {
       const tables = connector.tables
       if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
       const calls = readsFor(tables)
-      const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, () =>
-        discoverTables({
+      const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, async () => {
+        const reach = {
           connector,
           session: sessionFor(deps, scopeOf(at), found),
           send: deps.executor.tableSend(found),
           account: { ref: found.accountRef },
           signal: AbortSignal.timeout(deps.callDeadlineMs * calls),
-        }),
-      )
+        }
+        const served = await sourceServed(reach)
+        if (served.kind === 'NOT_SERVED') return { columns: served }
+        return { columns: copyColumnsOf(await discoverTables(reach)) }
+      })
       if ('kind' in done) return { kind: 'UNAVAILABLE' }
-      return copyColumnsOf(done)
+      return done.columns
     },
   }
 }

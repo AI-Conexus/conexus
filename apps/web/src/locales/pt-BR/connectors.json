@@ -3,5 +3,10 @@
   "missingListWeekly": "O Conexus não encontrou {{table}} ({{source}}) neste {{system}}. O que for excluído de {{parent}} sai do lake na leitura inteira de domingo.",
   "missingListByHand": "O Conexus não encontrou {{table}} ({{source}}) neste {{system}}. O que for excluído de {{parent}} só sai do lake quando você clicar {{button}}.",
   "missingTable": "O Conexus não encontrou {{table}} ({{source}}) neste {{system}}. A cópia segue sem ela e volta a lê-la quando ela aparecer.",
-  "readEverythingAgain": "Ler tudo de novo"
+  "readEverythingAgain": "Ler tudo de novo",
+  "notServed": "A cópia para o lake ainda não serve a esta ligação.",
+  "liveReadsUnchanged": "As leituras ao vivo não mudam.",
+  "notServedMarked": "As tabelas marcadas antes não são copiadas. Desmarque-as para parar as rodadas.",
+  "runNotServed": "A cópia para o lake ainda não serve a este {{system}}. Veja a aba {{tab}}.",
+  "tablesTab": "Tabelas"
 }

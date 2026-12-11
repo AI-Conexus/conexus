@@ -206,7 +206,8 @@
                   "COPY_LAKE_WRITE_FAILED",
                   "COPY_PUBLISH_FAILED",
                   "COPY_SOURCE_EMPTIED",
-                  "COPY_COLUMN_TYPE_CHANGED"
+                  "COPY_COLUMN_TYPE_CHANGED",
+                  "COPY_SOURCE_NOT_SERVED"
                 ]
               },
               "table": {
