@@ -2,6 +2,7 @@ import { getInvitation } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, libraryFailure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
+import { ACCESS_STATES } from './sweep-access-states.ts'
 import { ACCOUNT_STATES } from './sweep-accounts-states.ts'
 import { APP_STATES } from './sweep-app-states.ts'
 import { DATA_READS_STATES } from './sweep-data-reads-states.ts'
@@ -60,6 +61,7 @@ export const STATES: State[] = [
   ...EXPLORER_STATES,
   ...LAYER_STATES,
   ...DATA_READS_STATES,
+  ...ACCESS_STATES,
   {
     name: 'Central sem clientes',
     path: '/operations/clients',

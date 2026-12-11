@@ -95,6 +95,7 @@ const PROPOSAL = {
 
 const NOTAS = {
   layer: 'silver',
+  id: '11111111-1111-4111-8111-111111111111',
   name: 'sankhya__notas',
   label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
   connectionId: MATRIZ.id,

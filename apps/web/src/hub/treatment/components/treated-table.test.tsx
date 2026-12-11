@@ -99,6 +99,19 @@ test('a aba De onde vem lista a tabela copiada, com o link para ela', async () =
   )
 })
 
+test('uma tabela movida continua dizendo de onde vem', async () => {
+  openTreatment(server, {
+    path: `${LIST}/treated/vendas__notas`,
+    view: { list: listOf({ tables: [notas({ name: 'vendas__notas', lastRun: built() })] }) },
+  })
+  const page = await main()
+  fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
+  const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
+  expect(link.getAttribute('href')).toBe(
+    `/companies/${COMPANY.id}/data/lake/11111111-1111-4111-8111-111111111111`,
+  )
+})
+
 test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um', async () => {
   openTreatment(server, {
     path: NOTAS,

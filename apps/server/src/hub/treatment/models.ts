@@ -268,9 +268,10 @@ export async function treatedTablesOf(
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
       ...templates.map((template) => {
-        const { silverName: name, connectionId, columns, treated } = template
+        const { id, silverName: name, connectionId, columns, treated } = template
         return {
           layer: 'silver' as const,
+          id,
           name,
           connectionId,
           label: treated.label,

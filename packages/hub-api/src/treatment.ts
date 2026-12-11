@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
-import { LAKE_TABLE_NAME_PATTERN, LakeTableName } from './lake-copies.ts'
+import { LAKE_TABLE_NAME_PATTERN, LakeTableId, LakeTableName } from './lake-copies.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
@@ -91,6 +91,8 @@ export type RunView = z.infer<typeof RunView>
 export const TreatedTable = z.discriminatedUnion('layer', [
   z.object({
     layer: z.literal('silver'),
+    /** The copied table this one treats: its grants name this id, whatever its name after a move. */
+    id: LakeTableId,
     name: LakeTableName,
     /** The kit's label of the copied table this one belongs to. */
     label: LocalizedText,

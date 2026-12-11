@@ -100,6 +100,21 @@ async function copiedColumn(on: TreatmentOn, table: string, name: string) {
   return { type: String(column.type), description: String(column.description) }
 }
 
+async function copyIdOf(on: TreatmentOn, name: string) {
+  const [copy] = await on.rows(`select id from copies.lake_table where name = $1`, [name])
+  return String(copy?.id)
+}
+
+test('a tabela movida mantém o id da cópia', async (t) => {
+  const on = await treatmentOn(t)
+  await on.rows(
+    `update copies.lake_table set silver_name = 'vendas__notas' where name = 'sankhya__notas'`,
+  )
+  const moved = tableOf(await on.listed(), 'silver', 'vendas__notas')
+  assert.ok(moved.layer === 'silver')
+  assert.equal(moved.id, await copyIdOf(on, 'sankhya__notas'))
+})
+
 test('lista: uma tabela por cópia com molde, com a descrição da coluna copiada, e quem a lê', async (t) => {
   const on = await treatmentOn(t)
   await plantHubSpot(on)
@@ -112,6 +127,7 @@ test('lista: uma tabela por cópia com molde, com a descrição da coluna copiad
   )
   const partners = tableOf(view, 'silver', 'sankhya__parceiros')
   assert.ok(partners.layer === 'silver')
+  assert.equal(partners.id, await copyIdOf(on, 'sankhya__parceiros'))
   assert.deepEqual(
     partners.columns.find((column) => column.name === 'nomeparc'),
     { name: 'nomeparc', type: TEXT, description: both(description) },

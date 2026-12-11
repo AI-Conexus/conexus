@@ -37,7 +37,7 @@ export function connection(fields: Partial<Connection> = {}): Connection {
   })
 }
 
-const LAKE_TABLE_ID = '11111111-1111-4111-8111-111111111111'
+export const LAKE_TABLE_ID = '11111111-1111-4111-8111-111111111111'
 
 /** A table of the lake as the Hub lists it: the Notas e pedidos of the Matriz, copied every 24 h, last round complete. */
 export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummary {

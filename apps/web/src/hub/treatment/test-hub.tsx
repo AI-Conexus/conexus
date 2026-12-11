@@ -20,7 +20,7 @@ import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { pickOption } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
-import { connection, foldersOf, lakeTable } from '../copies/test-hub.tsx'
+import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
 import { moveHandlers } from './test-hub-moves.tsx'
@@ -65,6 +65,7 @@ export function failed(failure: string, line: number | null = 3) {
 export function notas(fields: Record<string, unknown> = {}): TreatedTable {
   return TreatedTable.parse({
     layer: 'silver',
+    id: LAKE_TABLE_ID,
     name: 'sankhya__notas',
     label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
     connectionId: connection().id,

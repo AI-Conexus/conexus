@@ -20,7 +20,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
+import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
 import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
@@ -106,6 +106,8 @@ function TreatedBody(props: {
   const { companyId, table } = props
   const { tab = 'overview' } = treatedRoute.useSearch()
   const navigate = treatedRoute.useNavigate()
+  // The copy keeps its name when the table moves: it is found by the id the entry carries.
+  const copy = useQuery(copiedTablesQuery(companyId)).data?.find((one) => one.id === table.id)
   return (
     <ObjectPage
       path={props.path}
@@ -151,7 +153,7 @@ function TreatedBody(props: {
         from: (
           <Refs
             companyId={companyId}
-            refs={[{ layer: 'bronze', table: table.name }]}
+            refs={copy === undefined ? [] : [{ layer: 'bronze', table: copy.name }]}
             none={i18n.t('treatment:nothingRead')}
           />
         ),
