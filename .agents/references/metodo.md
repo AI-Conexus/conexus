@@ -595,3 +595,9 @@ On the two choices the independent review of [PR #2122](https://github.com/AI-Co
 Documents only, one sentence of web W30, in the form PR #2122 builds: on a fine pointer the collapse button sits beside the mark while the panel is open, and replaces the mark on hover only when the panel is collapsed. The touch button below the mark from 768px and Ctrl+B do not change.
 
 This replaces "the collapse button in the mark's place" in the d2 shell entry above ([PR #2119](https://github.com/AI-Conexus/conexus/pull/2119)).
+
+## Method change: web W29 carries the addresses #2136 gave the screens
+
+[PR #2149](https://github.com/AI-Conexus/conexus/pull/2149) (#2136, U6) moved a company to the root of the address by its nickname, a Projeto to its name and a connection to its slug, and made the addresses by id redirect. The check that keeps the method apart from code refused `docs/guides/web.md` in that pull request, so the guide was left out of it. Asked to open the documents-only pull request that brings W29 and the pages that quote the old addresses up to date, the founder answered on 2026-12-11: "Aprovado" (L20).
+
+Documents only, no rule changes meaning: W29 writes Primeira entrada as `/welcome/<id>/<step>`, Empresa as `/<c>`, Projeto as `/<c>/projects/<p>` and Configurações as `/<c>/settings/<section>`, says `<c>` is the nickname and `<p>` the Projeto's name, and adds that a nickname never takes the first word of another address (`RESERVED_NICKNAMES`). `docs/product/telas.md` takes the route file names `$project` and `$connection` and the first entry's address; the how-to on a conversation's trace says where the company id is now found.

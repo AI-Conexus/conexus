@@ -53,7 +53,8 @@ list with `*` and click the cell.
 
 ## The conversations of a company
 
-The company id is the part after `/companies/` in the Hub address.
+The Hub address starts with the company's nickname, not its id. The id is the last part of the
+company's page in the Central, `/operations/clients/<id>`.
 
 ```sql
 SELECT "threadId", min("startedAt") AS inicio, count(*) AS passos,

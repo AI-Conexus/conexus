@@ -107,7 +107,7 @@ Como ler uma ficha:
 
 A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Início (`hub/identity/utils/enter-company.ts`). A moldura é `components/layouts/welcome-layout.tsx`: "Passo n de 4", barra de progresso, "Voltar" nos passos 3 e 4, "Sair do Conexus".
 
-#### TB7. Índice da primeira entrada (`/companies/$c/welcome`)
+#### TB7. Índice da primeira entrada (`/welcome/$companyId`)
 
 - **Para que serve.** Abrir a pessoa no passo que falta. Não tem tela, só redireciona (`welcome/$companyId/index.tsx`).
 - **Conteúdo obrigatório.** Nenhum.
@@ -362,7 +362,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Referência.** Referências mostram coluna de capacidades e atividade, cinco estados com filtro e os registros por ligação.
 - **Princípios.** E1 em parte. E5 P, salvo a ligação nova. E6 em parte (o botão some, `integrations.tsx`). E7 F (sistema em duas seções; "Ligar" com dois sentidos).
 
-#### TD2. Integração, a página de uma ligação (`integrations.$connectionId.tsx`)
+#### TD2. Integração, a página de uma ligação (`integrations.$connection.tsx`)
 
 - **Para que serve.** Ver, testar e desligar uma ligação. `C1`.
 - **Conteúdo obrigatório.** Voltar; logo, conector, categoria; nome; estado; quem ligou e quando, e conta (`hub/connectors/components/connection-page.tsx`); último teste e quem testou; conector e versão; Caderno com conceito, mapeamento e "provado em dia por quem, com N linhas" (`notes.tsx`); o porquê e o botão de conectar de novo.
@@ -426,7 +426,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Referência.** Nenhuma; a união é da resposta E1a (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`).
 - **Princípios.** E7 P.
 
-#### TD9. Integrações do Projeto (`projects/$projectId_.integrations.tsx`)
+#### TD9. Integrações do Projeto (`projects/$project_.integrations.tsx`)
 
 - **Para que serve.** Dizer de quais ligações da empresa o app, o Builder e os agentes do Projeto podem ler. `C1`, A5, G4.
 - **Conteúdo obrigatório.** "Integrações deste Projeto" (`text.ts`); por ligação, nome, estado, o que o Projeto faz com ela e conta (`hub/projects/components/project-integrations.tsx`); o remédio quando não funciona (`text.ts`).
@@ -438,11 +438,11 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Referência.** Uma plataforma de agentes deixa a organização ligar e o projeto usar, com coluna de capacidades. Uma plataforma de dados faz o mesmo com os apps.
 - **Princípios.** E1 em parte. E4 P. E5 P. E6 em parte (`project-integrations.tsx`). E7 F.
 
-#### TD10. Dados do Projeto (`projects/$projectId_.data*.tsx`)
+#### TD10. Dados do Projeto (`projects/$project_.data*.tsx`)
 
 - **Para que serve.** Ver o que o app guarda, só para ler. `C2`, A5.
 - **Conteúdo obrigatório.** "Dados"; "Tabelas do app" com contagem; ao abrir, colunas e linhas por página, "…" no texto cortado e "sem valor" no vazio (`hub/apps/components/data-rows.tsx`); contagem exata, "mais de 10.000" ou "indisponível" (`hub/apps/components/data.tsx`).
-- **Ações.** Abrir e paginar, quem o Hub deixa ler (`projects/$projectId_.data.tsx`). Nenhuma escreve.
+- **Ações.** Abrir e paginar, quem o Hub deixa ler (`projects/$project_.data.tsx`). Nenhuma escreve.
 - **Ação principal.** Abrir uma tabela.
 - **Estados.** Sem app (`data.tsx`); app sem tabela (`data.tsx`); tabela vazia (`data-rows.tsx`); erro, e tabela larga demais; no celular, uma coisa por vez (`data-rows.tsx`).
 - **Faixa de dados.** Linhas de 0 a "mais de 10.000". Tabelas do app de 0 a dezenas (hipótese).
@@ -502,7 +502,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Referência.** Referências têm seção de detalhe do app com menu lateral; a organização liga e o projeto usa.
 - **Princípios.** E6 F no celular e no Projeto inexistente. E7 F.
 
-#### TA4. Construir (`projects/$projectId.tsx`)
+#### TA4. Construir (`projects/$project.tsx`)
 
 - **Para que serve.** Pedir o app em conversa, ver o que o Builder montou e publicar. A1; A2, A3 e A8 vão aqui; A7 pelas abas.
 - **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje só a Prévia, sem abas, `hub/projects/components/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
@@ -554,7 +554,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 - **Referência.** Uma plataforma de aplicativos mostra o texto das alterações. Uma plataforma de agentes mostra o código por deploy.
 - **Princípios.** E1, E4, E7 (Alterações e Versões mostram o histórico por dois ângulos).
 
-#### TA9. Sobre (`$projectId_.about.tsx`)
+#### TA9. Sobre (`$project_.about.tsx`)
 
 - **Para que serve.** Dizer o que é o Projeto e, para quem pode, apagá-lo. A6 em parte, E4.
 - **Conteúdo obrigatório.** "Criado em"; "Endereço do app" (`hub/projects/components/project.tsx`); "Apagar Projeto" ou a frase de quem pode; abas Sobre e Versões (`about.tsx`). Falta com fonte: título com o nome do Projeto; quem criou (a API não traz, `packages/hub-api/src/projects.ts`); versão publicada e desde quando.
@@ -578,7 +578,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 - **Referência.** Uma plataforma de agentes mostra Status, Source, Trigger e Time por deploy. Uma plataforma de aplicativos tem as mensagens de versão.
 - **Princípios.** E1 P. E4 em parte. E5 P. E7 P.
 
-#### TA11. Quem usa o app (`$projectId_.access.tsx`)
+#### TA11. Quem usa o app (`$project_.access.tsx`)
 
 - **Para que serve.** Decidir quem usa o app e com qual papel. A6.
 - **Conteúdo obrigatório.** "Quem usa o app"; por pessoa, nome, e-mail, "desde" (`hub/projects/components/access.tsx`) e papel (`packages/hub-api/src/app-access.ts`; `access.tsx`); convites com validade; "Dar acesso"; "Publique o app para dar acesso a alguém."; "Pessoa" e "Papel" para pôr quem é da empresa.
