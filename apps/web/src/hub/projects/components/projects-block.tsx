@@ -33,8 +33,9 @@ function ProjectRows({ companyId }: { companyId: CompanyId }) {
         return (
           <li key={project.id}>
             <Link
-              to="/companies/$companyId/projects/$projectId"
-              params={{ companyId, projectId: project.id }}
+              from="/$company"
+              to="/$company/projects/$project"
+              params={{ project: project.addressName ?? project.id }}
               className={`${blockRow} hover:bg-surface-3`}
             >
               <span className="min-w-0 flex-1 truncate">{project.name}</span>
@@ -46,8 +47,8 @@ function ProjectRows({ companyId }: { companyId: CompanyId }) {
       {(hidden > 0 || next.kind === 'MORE') && (
         <li>
           <Link
-            to="/companies/$companyId/projects"
-            params={{ companyId }}
+            from="/$company"
+            to="/$company/projects"
             className={`${blockRow} text-text-2 hover:bg-surface-3`}
           >
             {more}
@@ -72,8 +73,8 @@ export function ProjectsBlock(props: { companyId: CompanyId; creates?: boolean }
         <span className="flex items-center gap-md">
           {props.creates && <NewProjectDialog companyId={companyId} />}
           <Link
-            to="/companies/$companyId/projects"
-            params={{ companyId }}
+            from="/$company"
+            to="/$company/projects"
             className="text-label text-text-2 hover:text-text"
           >
             {t('block.all')}

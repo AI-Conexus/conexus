@@ -45,13 +45,13 @@ import { Notebook } from './notes.tsx'
 import { TestRefusal } from './said.tsx'
 import { UnlinkDialog } from './unlink-dialog.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/integrations/$connectionId')
+const route = getRouteApi('/_app/$company/integrations/$connection')
 
 function BackLink(props: { companyId: CompanyId }) {
   return (
     <Link
-      to="/companies/$companyId/integrations"
-      params={{ companyId: props.companyId }}
+      from="/$company"
+      to="/$company/integrations"
       className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
@@ -66,7 +66,7 @@ function isGone(error: unknown) {
 
 /** The page's `errorComponent`: a connection that is gone says so and leads back to the list. */
 export function ConnectionReadFailure(props: { error: unknown; reset: () => void }) {
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   if (isGone(props.error)) {
     return (
       <div className="flex flex-col items-start gap-md">
@@ -306,7 +306,7 @@ function Details(props: {
  * connection of the same connector has its own.
  */
 export function ConnectionPage() {
-  const { companyId, connectionId } = route.useParams()
+  const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const detail = useSuspenseQuery(connectionQuery(companyId, connectionId)).data

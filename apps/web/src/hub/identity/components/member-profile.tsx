@@ -22,7 +22,7 @@ import { everyMemberQuery, sessionQuery, writeMemberProfile } from '../api/queri
 import { fieldsOf, ProfileFields, TOO_LONG } from '../utils/member-fields.ts'
 import { ActionDialog, isGone } from './member-actions.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/account')
+const route = getRouteApi('/_app/$company/settings/account')
 
 const ID = 'job-profile'
 const READ_FAILED = i18n.t('identity:profile.unreadable')
@@ -82,7 +82,7 @@ function Editor({ companyId, mine }: { companyId: CompanyId; mine: Member }) {
 /** "Cargo e área" in Sua conta: the person writes their own job title and department for the Assistant. */
 export function MyProfile() {
   const { t } = useTranslation('identity')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const session = useQuery(sessionQuery)
   const read = useQuery(everyMemberQuery(companyId))
   const me = session.data?.state === 'SIGNED_IN' ? session.data.person.id : undefined

@@ -23,7 +23,7 @@ import { copiedTablesQuery, dataGrantsQuery, treatedTablesQuery } from '../api/q
 import type { Lake, System, Target } from './choices.tsx'
 import { LakeChoice, SystemChoice } from './choices.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/access')
+const route = getRouteApi('/_app/$company/settings/access')
 
 const NO_LAKE: LakeAccess = {
   bronze: { kind: 'NONE' },
@@ -239,7 +239,7 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
  * tables each group, the whole company or a person uses. What is new starts closed (B1).
  */
 export function Access() {
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   return (
     <Tabs defaultValue="target">
       <TabsList>

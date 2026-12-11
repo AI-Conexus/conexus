@@ -6,7 +6,7 @@ import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/my-defaults')
+const route = getRouteApi('/_app/$company/settings/my-defaults')
 
 type Start = ConversationStart | null
 
@@ -17,11 +17,7 @@ function StartLine(props: { start: Start; companyId: CompanyId }) {
     return (
       <p>
         {t('mine.noStart')}
-        <Link
-          to="/companies/$companyId/settings/model-accounts"
-          params={{ companyId: props.companyId }}
-          className="underline"
-        >
+        <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
           {t('mine.modelAccounts')}
         </Link>
       </p>
@@ -63,7 +59,7 @@ function SkippedLine(props: {
  */
 export function MyDefaults() {
   const { t } = useTranslation('model-accounts')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { defaults, choices, providers } = useAccountsView(companyId)
   return (
     <div className="flex flex-col gap-2xl">
@@ -90,11 +86,7 @@ export function MyDefaults() {
                 account: defaults.start.account,
               })}
             </span>
-            <Link
-              to="/companies/$companyId/settings/model-accounts"
-              params={{ companyId }}
-              className="underline"
-            >
+            <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
               {t('mine.changeOrder')}
             </Link>
           </p>

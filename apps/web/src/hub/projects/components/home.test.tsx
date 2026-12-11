@@ -9,7 +9,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const PROJECTS = `${HOME}/projects`
 const SONNET = 'anthropic/claude-sonnet-4'
 const { providers: PROVIDERS } = listModelProviders.success.body.parse({

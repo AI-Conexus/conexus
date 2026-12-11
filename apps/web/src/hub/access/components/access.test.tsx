@@ -75,7 +75,7 @@ function accessHub(
 }
 
 function open() {
-  const path = `/companies/${COMPANY.id}/settings/access`
+  const path = `/${COMPANY.nickname}/settings/access`
   return render(
     <Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />,
   )

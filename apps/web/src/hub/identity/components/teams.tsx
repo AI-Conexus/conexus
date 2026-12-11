@@ -41,7 +41,7 @@ export const TEAMS_TEXT = {
   onlyManager: i18n.t('identity:teams.adminOnly'),
 } as const
 
-const route = getRouteApi('/_app/companies/$companyId/settings/teams')
+const route = getRouteApi('/_app/$company/settings/teams')
 
 const Name = z.object({ name: z.string().trim().min(1) })
 
@@ -259,7 +259,7 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
  */
 export function Teams() {
   const { t } = useTranslation('identity')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { may } = useSuspenseQuery(companyQuery(companyId)).data
   const { teams } = useSuspenseQuery(teamsQuery(companyId)).data
   const create = useMutation(createGroup)

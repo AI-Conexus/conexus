@@ -18,7 +18,7 @@ import { sentenceOfCode } from '../../../platform/hub.ts'
 import { companyRead, hubServer, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/network`
+const PAGE = `/${COMPANY.nickname}/settings/network`
 const DOMAINS = `*/api/companies/${COMPANY.id}/network/domains`
 const OPEN_ALL = `*/api/companies/${COMPANY.id}/network/open-all`
 const NOTE = 'Com a internet toda ligada, esta lista não limita as máquinas.'

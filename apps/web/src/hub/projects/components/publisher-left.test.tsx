@@ -32,7 +32,7 @@ test('o Projeto de um app cujo publicador saiu abre sem alerta', async () => {
     <Conexus
       conexus={createConexus(
         createMemoryHistory({
-          initialEntries: [`/companies/${COMPANY.id}/projects/${PEDIDOS.id}`],
+          initialEntries: [`/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`],
         }),
       )}
     />,

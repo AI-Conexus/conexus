@@ -78,7 +78,7 @@ test('uma ligação desligada por outra pessoa: o Testar leva à página relida,
   fireEvent.click(await screen.findByRole('button', { name: 'Testar' }))
   expect((await screen.findByRole('alert')).textContent).toBe('Essa integração foi desligada.')
   await screen.findByRole('alert')
-  expect(back().getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations`)
+  expect(back().getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations`)
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull())
 })
 
@@ -89,7 +89,7 @@ test('a página de uma ligação que não existe (desligada ou de outra empresa)
 })
 
 test('o endereço com um id que não existe no contrato não é uma página', async () => {
-  openIntegrations(server, viewOf(), {}, `/companies/${COMPANY.id}/integrations/nao-e-um-id`)
+  openIntegrations(server, viewOf(), {}, `/${COMPANY.nickname}/integrations/nao-e-um-id`)
   expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
 })
 

@@ -66,7 +66,7 @@ export function timesOf(runs: Record<string, Run>) {
 export async function atHome(more: Replies = {}, viewport: Viewport = DESKTOP) {
   const state = INTEGRATIONS_STATES.find((one) => one.name === 'Integrações vazia do dono')
   if (state === undefined) throw new Error('the empty Integrações state is gone')
-  const page = await harness.open(`/companies/${COMPANY.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}`, {
     viewport,
     replies: {
       ...OWNER,

@@ -88,14 +88,14 @@ for (const { area, path, replies, heading, button } of [
   },
   {
     area: 'as Configurações',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: OWNER,
     heading: 'People and invitations',
     button: 'Send invitation',
   },
   {
     area: 'a primeira entrada',
-    path: `/companies/${COMPANY.id}/welcome/company`,
+    path: `/welcome/${COMPANY.id}/company`,
     replies: FIRST_ENTRY,
     heading: 'Your company',
     button: 'Save and continue',
@@ -109,7 +109,7 @@ for (const { area, path, replies, heading, button } of [
   },
   {
     area: 'os Projetos',
-    path: `/companies/${COMPANY.id}/projects`,
+    path: `/${COMPANY.nickname}/projects`,
     replies: { ...OWNER, ...projectsPage(COMPANY.id, { empty: true }) },
     heading: 'All projects',
     button: 'New project',
@@ -136,7 +136,7 @@ const LINKED_HUB: Replies = {
 }
 
 test('em inglês, Integrações: o título, o botão e o nome que o conector declara', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/integrations`, {
+  const page = await harness.open(`/${COMPANY.nickname}/integrations`, {
     viewport: DESKTOP,
     replies: LINKED_HUB,
     locale: 'en-US',
@@ -148,7 +148,7 @@ test('em inglês, Integrações: o título, o botão e o nome que o conector dec
 })
 
 test('em inglês, uma ligação: o título, o botão e o nome de uma tabela que ela lê', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/integrations/${LINKED.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/integrations/${LINKED.id}`, {
     viewport: DESKTOP,
     replies: LINKED_HUB,
     locale: 'en-US',
@@ -161,7 +161,7 @@ test('em inglês, uma ligação: o título, o botão e o nome de uma tabela que 
 })
 
 test('em inglês, Acessos: o título, o botão e o nome de uma ferramenta do conector', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/settings/access`, {
+  const page = await harness.open(`/${COMPANY.nickname}/settings/access`, {
     viewport: DESKTOP,
     replies: {
       ...LINKED_HUB,
@@ -224,7 +224,7 @@ const DATA_HUB: Replies = {
 }
 
 test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/data`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data`, {
     viewport: DESKTOP,
     replies: DATA_HUB,
     locale: 'en-US',
@@ -236,7 +236,7 @@ test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
 })
 
 test('em inglês, uma tabela copiada: o título, o grupo e a aba das rodadas', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/data/lake/${COPIED.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/lake/${COPIED.id}`, {
     viewport: DESKTOP,
     replies: DATA_HUB,
     locale: 'en-US',

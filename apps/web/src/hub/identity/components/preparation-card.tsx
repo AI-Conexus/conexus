@@ -52,8 +52,8 @@ export function PreparationCard(props: { companyId: CompanyId; companyAccounts: 
   const done = preparationOf({ companyAccounts: props.companyAccounts, ...team })
   if (done.modelAccount && done.team) return null
   const missing = done.modelAccount
-    ? ('/companies/$companyId/settings/people' as const)
-    : ('/companies/$companyId/settings/model-accounts' as const)
+    ? ('/$company/settings/people' as const)
+    : ('/$company/settings/model-accounts' as const)
   return (
     <Card
       role="region"

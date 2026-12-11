@@ -38,8 +38,8 @@ function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: num
             className={`${ICON} font-semibold text-text`}
             render={
               <Link
-                to="/companies/$companyId/data"
-                params={{ companyId }}
+                from="/$company"
+                to="/$company/data"
                 search={raw ? {} : { layer }}
                 activeOptions={raw ? { exact: true } : undefined}
               />

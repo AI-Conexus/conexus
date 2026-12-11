@@ -6,7 +6,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 
 afterEach(() => vi.restoreAllMocks())
 

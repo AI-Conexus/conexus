@@ -102,7 +102,7 @@ test('Apps: Abrir o Projeto leva à página Dados do Projeto', async () => {
   answering({ [CRM.id]: tablesOf(table('clientes', { kind: 'EXACT', rows: 3 })) })
   openData(server, {}, APPS, 'owner', [CRM])
   const link = await screen.findByRole('link', { name: 'Abrir o Projeto' })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/projects/${CRM.id}/data`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/projects/${CRM.addressName}/data`)
 })
 
 test('Apps: o grupo Apps abre a camada Apps', async () => {

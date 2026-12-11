@@ -16,7 +16,7 @@ import { MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/companies/${COMPANY.id}/data`
+const PAGE = `/${COMPANY.nickname}/data`
 
 const MATRIZ = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

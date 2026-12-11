@@ -27,6 +27,7 @@
     "release-note": "node scripts/release-note.ts",
     "cochange": "node scripts/cochange.ts",
     "codemod:web": "node scripts/codemod-web.ts",
+    "codemod:company-address": "node scripts/codemod-company-address.ts",
     "codemod:server": "node scripts/codemod-server.ts",
     "record-provider": "node scripts/record-provider.ts",
     "new-connector": "node packages/connectors/scripts/new-connector.ts",

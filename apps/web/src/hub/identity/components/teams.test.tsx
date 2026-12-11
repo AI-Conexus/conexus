@@ -36,7 +36,7 @@ function groupsHub(role: string, answer: Groups | (() => Response), write?: () =
 }
 
 function open(page: 'teams' | 'people' = 'teams') {
-  const path = `/companies/${COMPANY.id}/settings/${page}`
+  const path = `/${COMPANY.nickname}/settings/${page}`
   return render(
     <Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />,
   )

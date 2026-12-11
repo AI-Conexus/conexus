@@ -18,7 +18,7 @@ import {
 import { previewChanged } from './queries.ts'
 
 const server = hubServer()
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 const APP = `https://${PEDIDOS_ADDRESS}`
 const PREVIEW = `https://${PEDIDOS_PREVIEW_ADDRESS}`
 const NO_PREVIEW = 'Ainda não há uma prévia disponível. Descreva o aplicativo para começar.'

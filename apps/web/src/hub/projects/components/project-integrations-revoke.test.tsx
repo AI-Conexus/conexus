@@ -65,7 +65,7 @@ function opened(revoked: () => Response) {
     <Conexus
       conexus={createConexus(
         createMemoryHistory({
-          initialEntries: [`/companies/${COMPANY.id}/projects/${PEDIDOS.id}/integrations`],
+          initialEntries: [`/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/integrations`],
         }),
       )}
     />,

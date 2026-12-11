@@ -12,7 +12,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { DEVELOPER, MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
-const PAGE = `/companies/${COMPANY.id}/projects/${PROJECT_ID}/integrations`
+const PAGE = `/${COMPANY.nickname}/projects/${PROJECT_ID}/integrations`
 const GRANT = { by: 'Ana Lima', at: '2026-10-30T12:00:00.000Z' }
 const NOT_RELEASED = { kind: 'NOT_RELEASED' }
 const READS = { kind: 'READS', grant: GRANT }
@@ -180,13 +180,13 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
   },
   {
     name: 'A ligação com o Caderno da dona',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
     settle: (p) => waitFor(p, 'Vendedor do pedido'),
   },
   {
     name: 'A ligação com a confirmação de Apagar',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
     settle: async (p) => {
       await p.getByRole('button', { name: 'Apagar: Vendedor do pedido' }).click()
@@ -195,13 +195,13 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
   },
   {
     name: 'A ligação com o Caderno vazio',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, []),
     settle: (p) => waitFor(p, 'Nada anotado nesta ligação ainda.'),
   },
   {
     name: 'A ligação com o Caderno do membro',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(MEMBER, false, [NOTE]),
     settle: (p) => waitFor(p, 'Vendedor do pedido'),
   },

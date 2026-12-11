@@ -39,7 +39,7 @@ test('dentro da moldura da empresa, um endereço que não existe mais fica no co
     ...projectsRead({ projects: [], databaseReady: true, mayDelete: false, role: 'member' }),
   )
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/people`] }),
+    createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/people`] }),
   )
   render(<Conexus conexus={conexus} />)
   expect(

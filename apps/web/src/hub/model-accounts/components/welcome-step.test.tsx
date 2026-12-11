@@ -18,7 +18,7 @@ function open(kinds: View['kinds'], answers: Answers = {}) {
     libraryInvitations(() => []),
   )
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/welcome/model-account`] }),
+    createMemoryHistory({ initialEntries: [`/welcome/${COMPANY.id}/model-account`] }),
   )
   render(<Conexus conexus={conexus} />)
   return hub.sent

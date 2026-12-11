@@ -49,7 +49,7 @@ test('quem já está dentro e abre /login vai ao convite, que mostra o próprio 
   expect(screen.queryByLabelText('Senha')).toBeNull()
 })
 
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const PROJECTS_PATH = `*/api/companies/${COMPANY.id}/projects`
 
 function serve() {

@@ -290,7 +290,7 @@ for (const [viewport, width] of [
   [{ width: 1920, height: 1080 }, '80rem, centrada'],
 ] as const) {
   test(`Configurações ocupa a largura: ${width}, numa tela de ${viewport.width}px`, async () => {
-    const page = await open(`/companies/${COMPANY.id}/settings/general`, viewport, OWNER)
+    const page = await open(`/${COMPANY.nickname}/settings/general`, viewport, OWNER)
     await page.getByRole('heading', { name: 'Geral', level: 1 }).waitFor()
     const { content, left, drawn } = await page.getByRole('main').evaluate((main) => {
       const wrapper = main.querySelector('h1')?.parentElement?.parentElement
@@ -316,7 +316,7 @@ for (const [viewport, width] of [
 
 for (const viewport of [PHONE, SMALL_PHONE]) {
   test(`Configurações não rola para o lado numa tela de ${viewport.width}px`, async () => {
-    const page = await open(`/companies/${COMPANY.id}/settings/general`, viewport, OWNER)
+    const page = await open(`/${COMPANY.nickname}/settings/general`, viewport, OWNER)
     await page.getByRole('heading', { name: 'Geral', level: 1 }).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width)
     await page.close()

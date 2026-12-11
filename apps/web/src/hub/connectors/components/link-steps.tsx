@@ -207,12 +207,7 @@ export function LinkedStep(props: {
       <DialogFooter>
         <div className="flex flex-wrap gap-md">
           {stage.outcome === 'STARTED' && (
-            <Button
-              variant="primary"
-              render={
-                <Link to="/companies/$companyId/data" params={{ companyId: props.companyId }} />
-              }
-            >
+            <Button variant="primary" render={<Link from="/$company" to="/$company/data" />}>
               {i18n.t('connectors:started.seeInData')}
             </Button>
           )}

@@ -20,7 +20,7 @@ function open() {
   render(
     <Conexus
       conexus={createConexus(
-        createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/settings/general`] }),
+        createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/general`] }),
       )}
     />,
   )

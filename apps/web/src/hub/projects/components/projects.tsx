@@ -10,7 +10,7 @@ import { PROJECTS_SENTENCE } from '../utils/project-state.ts'
 import { NewProjectDialog } from './new-project-dialog.tsx'
 import { ProjectCards } from './project-cards.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/projects/')
+const route = getRouteApi('/_app/$company/projects/')
 
 /**
  * "Todos os projetos": the company's Projects, 50 a page, the page in the address (web W18), with
@@ -19,7 +19,7 @@ const route = getRouteApi('/_app/companies/$companyId/projects/')
  */
 export function Projects() {
   const { t } = useTranslation('projects')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { page, notice: arrived } = route.useSearch()
   const navigate = route.useNavigate()
   // The notice is for this visit: it leaves the address, so a reload or a copied link does not repeat it.

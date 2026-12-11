@@ -116,8 +116,9 @@ function Connection(
         </span>
         {remedy !== null && props.mayManage && (
           <Link
-            to="/companies/$companyId/integrations/$connectionId"
-            params={{ companyId: props.companyId, connectionId: line.id }}
+            from="/$company"
+            to="/$company/integrations/$connection"
+            params={{ connection: line.slug }}
             className="w-fit text-text-2 underline underline-offset-2"
           >
             {remedy}
@@ -174,8 +175,8 @@ export function ProjectIntegrations(scope: Scope) {
           <Empty>{i18n.t('connectors:project.noCompanyConnections')}</Empty>
           {mayManage && (
             <Link
-              to="/companies/$companyId/integrations"
-              params={{ companyId }}
+              from="/$company"
+              to="/$company/integrations"
               className="text-text-2 underline underline-offset-2"
             >
               {i18n.t('connectors:project.linkInCompany')}

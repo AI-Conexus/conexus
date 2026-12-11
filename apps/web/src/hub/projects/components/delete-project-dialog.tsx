@@ -50,8 +50,8 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
   // The Project is gone, deleted now or before: its page leaves, and the list's loader reads it fresh.
   async function leave(notice?: 'deleted') {
     await router.navigate({
-      to: '/companies/$companyId/projects',
-      params: { companyId },
+      from: '/$company',
+      to: '/$company/projects',
       search: { notice },
     })
     queryClient.removeQueries({ queryKey: projectQuery(companyId, project.id).queryKey })

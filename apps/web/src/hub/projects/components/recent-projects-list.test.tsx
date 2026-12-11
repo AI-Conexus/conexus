@@ -8,7 +8,7 @@ import { ANA, COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PROJECTS = `/companies/${COMPANY.id}/projects`
+const PROJECTS = `/${COMPANY.nickname}/projects`
 const PEDIDOS = ProjectSummary.parse({
   id: '3'.repeat(32),
   name: 'Pedidos',

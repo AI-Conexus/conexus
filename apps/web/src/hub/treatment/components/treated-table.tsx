@@ -32,8 +32,8 @@ import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
 import { Tests } from './treated-tests.tsx'
 
-const treatedRoute = getRouteApi('/_app/companies/$companyId/data/treated/$name')
-const businessRoute = getRouteApi('/_app/companies/$companyId/data/business/$modelId')
+const treatedRoute = getRouteApi('/_app/$company/data/treated/$name')
+const businessRoute = getRouteApi('/_app/$company/data/business/$modelId')
 
 type Layer = 'treated' | 'business'
 
@@ -46,10 +46,10 @@ function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undef
   return (
     <ObjectPath
       links={[
-        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+        <Link key="data" from="/$company" to="/$company/data">
           {i18n.t('treatment:dataPage')}
         </Link>,
-        <Link key="layer" to="/companies/$companyId/data" params={{ companyId }} search={{ layer }}>
+        <Link key="layer" from="/$company" to="/$company/data" search={{ layer }}>
           {layerName(layer === 'treated' ? 'silver' : 'gold')}
         </Link>,
       ]}
@@ -155,7 +155,8 @@ function TreatedBody(props: {
 
 /** One treated table of a system: its last run and the Colunas, De onde vem and Quem lê tabs. */
 export function TreatedTablePage({ explore }: { explore: Explore }) {
-  const { companyId, name } = treatedRoute.useParams()
+  const { companyId } = treatedRoute.useRouteContext()
+  const { name } = treatedRoute.useParams()
   const may = useMay()
   const treated = useTreatedTables(companyId)
   const table = treated.data?.tables.find(
@@ -319,7 +320,8 @@ function ModelBody(props: {
 
 /** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
 export function BusinessModelPage({ explore }: { explore: Explore }) {
-  const { companyId, modelId } = businessRoute.useParams()
+  const { companyId } = businessRoute.useRouteContext()
+  const { modelId } = businessRoute.useParams()
   const model = useQuery(treatmentModelQuery(companyId, modelId))
   const treated = useTreatedTables(companyId)
   const may = useMay()

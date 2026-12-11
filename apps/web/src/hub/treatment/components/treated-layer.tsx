@@ -125,8 +125,9 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
             rowKey={(table) => table.name}
             rowHref={(table) =>
               router.buildLocation({
-                to: '/companies/$companyId/data/treated/$name',
-                params: { companyId, name: table.name },
+                from: '/$company',
+                to: '/$company/data/treated/$name',
+                params: { name: table.name },
               }).href
             }
             // A group is born of its tables: with none, the layer's own notice stands above.

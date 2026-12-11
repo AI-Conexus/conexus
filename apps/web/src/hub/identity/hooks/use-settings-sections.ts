@@ -4,7 +4,7 @@ import { useRouter } from '@tanstack/react-router'
 import type { SectionMeta, SettingsSection } from '../../../components/layouts/settings-index.tsx'
 import { companyQuery } from '../api/queries.ts'
 
-const SETTINGS = '/_app/companies/$companyId/settings'
+const SETTINGS = '/_app/$company/settings'
 
 /**
  * Configurações' sections for this person: each child route of Settings with `staticData.section`,

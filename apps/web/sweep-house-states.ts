@@ -9,7 +9,7 @@ import { waitFor } from './sweep-kit.ts'
 import { networkFilled } from './sweep-network.ts'
 import { central, INVITE_MEMBER, MEMBER, OWNER } from './sweep-replies.ts'
 
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const SETTINGS = `${HOME}/settings`
 const WELCOME = `${HOME}/welcome`
 

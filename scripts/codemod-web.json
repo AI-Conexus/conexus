@@ -3055,6 +3055,190 @@
     {
       "from": "apps/web/src/ui/welcome-frame.tsx",
       "to": "apps/web/src/components/layouts/welcome-frame.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/copies.$copyId.tsx",
+      "to": "apps/web/src/routes/_app/$company/copies.$copyId.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/copies.index.tsx",
+      "to": "apps/web/src/routes/_app/$company/copies.index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.$copyId.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.$copyId.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.business.$modelId.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.business.$modelId.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.explorer.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.explorer.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.index.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.lake.$tableId.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.lake.$tableId.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/data.treated.$name.tsx",
+      "to": "apps/web/src/routes/_app/$company/data.treated.$name.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/index.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/index.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/index.tsx",
+      "to": "apps/web/src/routes/_app/$company/index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/integrations.$connectionId.tsx",
+      "to": "apps/web/src/routes/_app/$company/integrations.$connection.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/integrations.index.tsx",
+      "to": "apps/web/src/routes/_app/$company/integrations.index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/old-copy-addresses.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/old-copy-addresses.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.about.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.about.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.access.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.access.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.data.$table.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.data.$table.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.data.copies.$table.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.data.copies.$table.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.data.index.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.data.index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.data.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.data.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.integrations.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.integrations.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/$projectId_.people.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/$project_.people.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/projects/index.tsx",
+      "to": "apps/web/src/routes/_app/$company/projects/index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/route.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/route.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/route.tsx",
+      "to": "apps/web/src/routes/_app/$company/route.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/search.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/search.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/access.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/access.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/account.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/account.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/data-reads.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/data-reads.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/defaults.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/general.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/general.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/index.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/model-accounts.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/model-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/my-defaults.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/my-defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/network.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/network.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/observational-memory.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/observational-memory.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/people.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/people.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/route.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/route.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/settings.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/settings.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/settings/teams.tsx",
+      "to": "apps/web/src/routes/_app/$company/settings/teams.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId/stale-loaders.test.tsx",
+      "to": "apps/web/src/routes/_app/$company/stale-loaders.test.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId_/welcome/company.tsx",
+      "to": "apps/web/src/routes/_app/welcome/$companyId/company.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId_/welcome/index.tsx",
+      "to": "apps/web/src/routes/_app/welcome/$companyId/index.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId_/welcome/model-account.tsx",
+      "to": "apps/web/src/routes/_app/welcome/$companyId/model-account.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId_/welcome/route.tsx",
+      "to": "apps/web/src/routes/_app/welcome/$companyId/route.tsx"
+    },
+    {
+      "from": "apps/web/src/routes/_app/companies/$companyId_/welcome/team.tsx",
+      "to": "apps/web/src/routes/_app/welcome/$companyId/team.tsx"
     }
   ],
   "doors": {

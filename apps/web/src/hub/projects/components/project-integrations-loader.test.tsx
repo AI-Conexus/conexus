@@ -25,7 +25,7 @@ test('a rota espera as leituras das ligações antes de mostrar a página: a pri
   )
   const conexus = createConexus(
     createMemoryHistory({
-      initialEntries: [`/companies/${COMPANY.id}/projects/${PEDIDOS.id}/integrations`],
+      initialEntries: [`/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/integrations`],
     }),
   )
   await conexus.router.load()

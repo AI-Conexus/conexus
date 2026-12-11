@@ -122,7 +122,7 @@ test('a lista e o filtro no endereço', async () => {
     expect(router.state.location.search).toEqual({ person: BRUNO.personId, outcome: 'REFUSED' }),
   )
   await waitFor(() => expect(asked.at(-1)).toBe(`?person=${BRUNO.personId}&outcome=REFUSED`))
-  router.history.push(`/companies/${COMPANY.id}/settings/data-reads?outcome=NOT_FOUND`)
+  router.history.push(`/${COMPANY.nickname}/settings/data-reads?outcome=NOT_FOUND`)
   await waitFor(() => expect(asked.at(-1)).toBe('?outcome=NOT_FOUND'))
   expect(screen.getByRole('combobox', { name: 'Resultado' }).textContent).toBe('Não encontrada')
 })

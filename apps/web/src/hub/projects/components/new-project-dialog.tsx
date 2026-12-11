@@ -51,8 +51,9 @@ export function NewProjectDialog(props: { companyId: CompanyId; labelled?: boole
             onCreated={async (project) => {
               created.current = true
               await navigate({
-                to: '/companies/$companyId/projects/$projectId',
-                params: { companyId, projectId: project.id },
+                from: '/$company',
+                to: '/$company/projects/$project',
+                params: { project: project.addressName ?? project.id },
               })
               setOpen(false)
             }}

@@ -23,7 +23,7 @@ import { connection, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
 import { accepted, notNull } from './test-tests.ts'
 
-export const LIST = `/companies/${COMPANY.id}/data`
+export const LIST = `/${COMPANY.nickname}/data`
 export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 export const NEW_ID = '44444444-4444-4444-8444-444444444444'
 const HASH = 'a'.repeat(64)

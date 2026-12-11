@@ -22,7 +22,7 @@ import {
 import { HubFailure } from '../../../platform/hub.ts'
 import { chooseNickname, companyQuery } from '../api/queries.ts'
 
-const route = getRouteApi('/_app/companies/$companyId_/welcome/company')
+const route = getRouteApi('/_app/welcome/$companyId/company')
 const ON_THE_FIELD = ['COMPANY_NICKNAME_TAKEN', 'COMPANY_NICKNAME_RESERVED']
 
 /**
@@ -45,7 +45,7 @@ export function WelcomeCompany() {
 
   async function next() {
     await router.navigate({
-      to: '/companies/$companyId/welcome/model-account',
+      to: '/welcome/$companyId/model-account',
       params: { companyId },
     })
   }

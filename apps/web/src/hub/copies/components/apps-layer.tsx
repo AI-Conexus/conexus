@@ -32,8 +32,9 @@ function GroupHead(props: { companyId: CompanyId; project: AppProject; title: st
     <div className="flex flex-wrap items-baseline justify-between gap-md">
       <h2 className="font-medium">{title}</h2>
       <Link
-        to="/companies/$companyId/projects/$projectId/data"
-        params={{ companyId, projectId: project.id }}
+        from="/$company"
+        to="/$company/projects/$project/data"
+        params={{ project: project.addressName ?? project.id }}
         className="text-text-2 underline underline-offset-2"
       >
         {i18n.t('copies:apps.openProject')}
@@ -94,8 +95,9 @@ function ProjectGroup(props: {
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({
-            to: '/companies/$companyId/projects/$projectId/data/$table',
-            params: { companyId, projectId: project.id, table: table.name },
+            from: '/$company',
+            to: '/$company/projects/$project/data/$table',
+            params: { project: project.addressName ?? project.id, table: table.name },
           }).href
         }
         // A Projeto with no table has no group: the layer's own notice speaks for all of them.

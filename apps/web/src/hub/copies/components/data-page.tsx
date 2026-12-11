@@ -29,8 +29,8 @@ function NoSystem({ companyId }: { companyId: CompanyId }) {
       <p className="font-medium">{i18n.t('copies:noSystem')}</p>
       <Empty>{i18n.t('copies:noSystemHint')}</Empty>
       <Link
-        to="/companies/$companyId/integrations"
-        params={{ companyId }}
+        from="/$company"
+        to="/$company/integrations"
         className="text-text-2 underline underline-offset-2"
       >
         {i18n.t('copies:linkSystem')}
@@ -130,11 +130,7 @@ export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
         title={i18n.t('copies:title')}
         description={<p className="max-w-message text-text-2">{i18n.t('copies:intro')}</p>}
         actions={
-          <Link
-            to="/companies/$companyId/data/explorer"
-            params={{ companyId }}
-            className={buttonVariants()}
-          >
+          <Link from="/$company" to="/$company/data/explorer" className={buttonVariants()}>
             {t('title')}
           </Link>
         }

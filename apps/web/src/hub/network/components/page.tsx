@@ -23,7 +23,7 @@ import { AddDomain } from './add-domain.tsx'
 import { Fact, StarCoverage } from './domain-words.tsx'
 import { OpenAll } from './open-all.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/network')
+const route = getRouteApi('/_app/$company/settings/network')
 
 function RemoveDomain({ companyId, row }: { companyId: CompanyId; row: CompanyNetworkDomain }) {
   const { t } = useTranslation('network')
@@ -114,7 +114,7 @@ function CompanyDomains({ companyId, may }: { companyId: CompanyId; may: boolean
 
 export function NetworkSettings() {
   const { t } = useTranslation('network')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { may } = useSuspenseQuery(companyQuery(companyId)).data
   return (
     <div className="flex flex-col gap-2xl">

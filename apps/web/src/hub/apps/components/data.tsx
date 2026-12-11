@@ -58,8 +58,9 @@ function TableLink(props: { companyId: CompanyId; projectId: ProjectId; table: A
         className="h-auto min-h-row justify-between gap-md py-xs pointer-coarse:h-auto"
         render={
           <Link
-            to="/companies/$companyId/projects/$projectId/data/$table"
-            params={{ companyId, projectId, table: table.name }}
+            from="/$company/projects/$project"
+            to="/$company/projects/$project/data/$table"
+            params={{ table: table.name }}
           />
         }
       >

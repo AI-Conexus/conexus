@@ -20,7 +20,7 @@ function open(answers: Answers = {}) {
     <Conexus
       conexus={createConexus(
         createMemoryHistory({
-          initialEntries: [`/companies/${COMPANY.id}/settings/model-accounts`],
+          initialEntries: [`/${COMPANY.nickname}/settings/model-accounts`],
         }),
       )}
     />,

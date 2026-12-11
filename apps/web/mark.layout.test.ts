@@ -18,7 +18,7 @@ after(async () => {
   assert.deepEqual(harness.unanswered, [], 'the page asked the Hub for something no reply covers')
 })
 
-const PROJECT = `/companies/${COMPANY.id}/projects/${PROJECT_ID}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PROJECT_ID}`
 const MARK = 'Conexus, ir ao Início'
 
 function open(path: string, viewport: Viewport, replies: Replies) {

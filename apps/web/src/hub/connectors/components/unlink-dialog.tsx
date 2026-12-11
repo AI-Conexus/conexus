@@ -41,7 +41,7 @@ export function UnlinkDialog(props: {
   }
 
   async function leave() {
-    await navigate({ to: '/companies/$companyId/integrations', params: { companyId } })
+    await navigate({ from: '/$company', to: '/$company/integrations' })
   }
 
   function unlink() {

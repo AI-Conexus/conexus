@@ -5,7 +5,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER } from './sweep-replies.ts'
 
-const PAGE = `/companies/${COMPANY.id}/settings/model-accounts`
+const PAGE = `/${COMPANY.nickname}/settings/model-accounts`
 const LONG_WORD = 'PalavraSemEspacoQuarentaLetrasAquiJaEsta'
 
 function accountOf(n: number, fields: Record<string, unknown>) {

@@ -198,4 +198,4 @@ export function openAt(path: string) {
   return conexus.router
 }
 
-export const COMPANY_PATH = `/companies/${COMPANY.id}`
+export const COMPANY_PATH = `/${COMPANY.nickname}`

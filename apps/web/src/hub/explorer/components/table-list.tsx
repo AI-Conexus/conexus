@@ -37,8 +37,8 @@ export function TableList(props: {
               {tables.map((table) => (
                 <li key={table.table}>
                   <Link
-                    to="/companies/$companyId/data/explorer"
-                    params={{ companyId }}
+                    from="/$company"
+                    to="/$company/data/explorer"
                     search={{ table: table.table }}
                     aria-current={table.table === chosen ? 'true' : undefined}
                     className={cn(

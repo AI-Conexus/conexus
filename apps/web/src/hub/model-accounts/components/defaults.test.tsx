@@ -8,7 +8,7 @@ import type { Answers, View } from '../test-hub.tsx'
 import { choose, modelHub } from '../test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/defaults`
+const PAGE = `/${COMPANY.nickname}/settings/defaults`
 
 function view(fields: Partial<View> = {}): View {
   return {
@@ -89,7 +89,7 @@ test('sem conta da empresa em nenhum degrau: a frase e o caminho a Contas de mod
     await screen.findByText(/Nenhum padrão nem modelo inicial tem conta da empresa disponível\./),
   ).toBeTruthy()
   const link = within(screen.getByRole('main')).getByRole('link', { name: 'Contas de modelo' })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/settings/model-accounts`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/settings/model-accounts`)
 })
 
 test('o membro lê o valor e a frase de quem muda, sem o botão de salvar', async () => {

@@ -7,7 +7,7 @@ import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx
 import { versionsRead } from '../../../platform/test-hub-versions.tsx'
 
 const server = hubServer()
-const HOUSE = `/companies/${COMPANY.id}`
+const HOUSE = `/${COMPANY.nickname}`
 const PROJECT = `${HOUSE}/projects/${PEDIDOS.id}`
 
 beforeEach(() => server.use(versionsRead({ versions: [] })))

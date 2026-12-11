@@ -14,7 +14,7 @@ import { LinkAccount } from './link-account.tsx'
 import { ModelFallbackSection } from './model-fallback.tsx'
 import { Queue } from './queue.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings')
+const route = getRouteApi('/_app/$company/settings')
 
 /** The automatic switch as a member reads it, without a way to change. */
 function ModelSettingsRead(props: { fallback: ModelFallback }) {
@@ -38,7 +38,7 @@ function ModelSettingsRead(props: { fallback: ModelFallback }) {
  */
 export function CompanyAccounts() {
   const { t } = useTranslation('model-accounts')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const { providers } = useSuspenseQuery(providersQuery).data
   const members = useSuspenseQuery(everyMemberQuery(companyId)).data
@@ -92,7 +92,7 @@ export function CompanyAccounts() {
 
 /** The automatic switch, under the company's accounts: an owner or an administrator changes it. */
 export function CompanySwitch() {
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   return accounts.mayManage ? (
     <ModelFallbackSection

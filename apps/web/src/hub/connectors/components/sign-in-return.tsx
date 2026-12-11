@@ -140,7 +140,7 @@ export function SignInReturn() {
         onSuccess: (answer) => {
           if (answer.result !== 'LINKED') return
           void navigate({
-            to: '/companies/$companyId/integrations/$connectionId',
+            to: '/companies/$companyId/integrations/$connection',
             params: { companyId, connectionId: answer.connection.id },
             search: { testar: true },
             replace: true,

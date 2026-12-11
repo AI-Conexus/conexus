@@ -6,7 +6,7 @@ import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/defaults')
+const route = getRouteApi('/_app/$company/settings/defaults')
 
 type Line = {
   companyId: CompanyId
@@ -22,11 +22,7 @@ function StartLine({ companyId, start, defaults, providers }: Line) {
     return (
       <p>
         {t('company.noStart')}
-        <Link
-          to="/companies/$companyId/settings/model-accounts"
-          params={{ companyId }}
-          className="underline"
-        >
+        <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
           {t('modelAccounts')}
         </Link>
       </p>
@@ -58,7 +54,7 @@ function StartLine({ companyId, start, defaults, providers }: Line) {
  */
 export function CompanyDefaults() {
   const { t } = useTranslation('model-accounts')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { defaults, choices, mayManage, providers } = useAccountsView(companyId)
   return (
     <div className="flex flex-col gap-2xl">

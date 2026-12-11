@@ -26,7 +26,7 @@ import { i18n } from '../../../platform/i18n.ts'
 import { projectQuery } from '../api/queries.ts'
 import { ProjectPicker } from './project-picker.tsx'
 
-const company = getRouteApi('/_app/companies/$companyId')
+const company = getRouteApi('/_app/$company')
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 
@@ -58,10 +58,11 @@ export function ProjectRailHead({ companyId, projectId }: Scope) {
           value={projectId}
           onPick={(value) =>
             void (value === ALL
-              ? navigate({ to: '/companies/$companyId/projects', params: { companyId } })
+              ? navigate({ from: '/$company', to: '/$company/projects' })
               : navigate({
-                  to: '/companies/$companyId/projects/$projectId',
-                  params: { companyId, projectId: value },
+                  from: '/$company',
+                  to: '/$company/projects/$project',
+                  params: { project: value },
                 }))
           }
           before={[]}
@@ -89,7 +90,7 @@ const RAIL: readonly {
     group: i18n.t('projects:rail.theApp'),
     items: [
       {
-        to: '/companies/$companyId/projects/$projectId',
+        to: '/$company/projects/$project',
         label: i18n.t('projects:rail.build'),
         icon: HammerIcon,
         exact: true,
@@ -100,12 +101,12 @@ const RAIL: readonly {
     group: i18n.t('projects:rail.data'),
     items: [
       {
-        to: '/companies/$companyId/projects/$projectId/integrations',
+        to: '/$company/projects/$project/integrations',
         label: i18n.t('projects:rail.integrations'),
         icon: PlugIcon,
       },
       {
-        to: '/companies/$companyId/projects/$projectId/data',
+        to: '/$company/projects/$project/data',
         label: i18n.t('projects:rail.data'),
         icon: DatabaseIcon,
         needs: 'viewAppData',
@@ -116,17 +117,17 @@ const RAIL: readonly {
     group: i18n.t('projects:rail.theProject'),
     items: [
       {
-        to: '/companies/$companyId/projects/$projectId/access',
+        to: '/$company/projects/$project/access',
         label: i18n.t('projects:whoUsesApp'),
         icon: UsersIcon,
       },
       {
-        to: '/companies/$companyId/projects/$projectId/people',
+        to: '/$company/projects/$project/people',
         label: i18n.t('projects:people.title'),
         icon: UserPlusIcon,
       },
       {
-        to: '/companies/$companyId/projects/$projectId/about',
+        to: '/$company/projects/$project/about',
         label: i18n.t('projects:about.title'),
         icon: InfoIcon,
       },
@@ -147,8 +148,8 @@ export function ProjectRailNav(scope: Scope) {
       <SidebarGroup>
         <SidebarMenu>
           <NavLink
-            to="/companies/$companyId/projects"
-            params={{ companyId: scope.companyId }}
+            from="/$company"
+            to="/$company/projects"
             activeOptions={{ exact: true }}
             icon={LayoutGridIcon}
             label={t('allProjects')}

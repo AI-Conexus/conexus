@@ -8,7 +8,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PROJECTS = `/companies/${COMPANY.id}/projects`
+const PROJECTS = `/${COMPANY.nickname}/projects`
 
 function hub(projects: (typeof PEDIDOS)[], role: 'member' | 'admin' = 'member') {
   server.use(...projectsRead({ projects, databaseReady: true, mayDelete: true, role }))

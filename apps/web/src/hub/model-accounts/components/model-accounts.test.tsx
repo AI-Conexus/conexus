@@ -10,7 +10,7 @@ import type { Answers, View } from '../test-hub.tsx'
 import { accountOf, modelHub, pickFromMenu } from '../test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/model-accounts`
+const PAGE = `/${COMPANY.nickname}/settings/model-accounts`
 const ORDER = `/api/companies/${COMPANY.id}/model-account-orders/company/anthropic`
 
 function view(fields: Partial<View> = {}): View {

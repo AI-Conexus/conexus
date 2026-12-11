@@ -75,7 +75,7 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
     }
   })
   await apps.click()
-  await page.waitForURL((url) => url.pathname === `/companies/${COMPANY.id}`)
+  await page.waitForURL((url) => url.pathname === `/${COMPANY.nickname}`)
   await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'))
   await atRest(page)
@@ -103,7 +103,7 @@ test('com a gaveta aberta a troca é de uma vez', async () => {
 })
 
 test('com a janela aberta a troca é de uma vez', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}`, {
     viewport: DESKTOP,
     replies: { ...OWNER, ...projectsPage(COMPANY.id), ...startsOn(COMPANY.id), ...CREATED },
   })

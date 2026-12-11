@@ -18,7 +18,7 @@ import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/data/lake/$tableId')
+const route = getRouteApi('/_app/$company/data/lake/$tableId')
 
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
@@ -28,15 +28,10 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
   return (
     <ObjectPath
       links={[
-        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+        <Link key="data" from="/$company" to="/$company/data">
           {i18n.t('copies:title')}
         </Link>,
-        <Link
-          key="layer"
-          to="/companies/$companyId/data"
-          params={{ companyId }}
-          search={{ layer: 'raw' }}
-        >
+        <Link key="layer" from="/$company" to="/$company/data" search={{ layer: 'raw' }}>
           {layerName('bronze')}
         </Link>,
       ]}
@@ -105,7 +100,8 @@ function Page(props: {
 
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
 export function LakeDetail({ explore }: { explore: Explore }) {
-  const { companyId, tableId } = route.useParams()
+  const { companyId } = route.useRouteContext()
+  const { tableId } = route.useParams()
   const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))

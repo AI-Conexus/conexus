@@ -100,7 +100,7 @@ type Held = {
 /** A company whose lake treats and that has nothing treated yet. */
 const NOTHING_TREATED = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [] })
 
-const COMPANY_ROOT = `/companies/${COMPANY.id}`
+const COMPANY_ROOT = `/${COMPANY.nickname}`
 export const LIST = `${COMPANY_ROOT}/data`
 
 /** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */

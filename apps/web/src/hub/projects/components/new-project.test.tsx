@@ -15,7 +15,7 @@ import {
 } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const NOVO = ProjectSummary.parse({
   id: 'q'.repeat(32),
   name: 'Estoque',

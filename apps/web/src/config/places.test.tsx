@@ -13,7 +13,7 @@ import type { Place } from './places.ts'
 import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
 
 const server = hubServer()
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 
 const COUNT = PLACES.length
 
@@ -104,7 +104,7 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
   const network: Place = {
     id: 'network',
     section: 'settings',
-    to: '/companies/$companyId/settings/network',
+    to: '/$company/settings/network',
     label: 'nav.recent',
     icon: NetworkIcon,
   }

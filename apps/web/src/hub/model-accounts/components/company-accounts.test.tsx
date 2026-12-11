@@ -8,7 +8,7 @@ import type { View } from '../test-hub.tsx'
 import { accountOf, modelHub } from '../test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/model-accounts`
+const PAGE = `/${COMPANY.nickname}/settings/model-accounts`
 const SENTENCE = 'Só o dono ou um administrador muda as contas de modelo da empresa.'
 
 function view(fields: Partial<View> = {}): View {

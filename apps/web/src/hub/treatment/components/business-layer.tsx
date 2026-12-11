@@ -108,8 +108,9 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
         rowKey={(model) => model.id}
         rowHref={(model) =>
           router.buildLocation({
-            to: '/companies/$companyId/data/business/$modelId',
-            params: { companyId, modelId: model.id },
+            from: '/$company',
+            to: '/$company/data/business/$modelId',
+            params: { modelId: model.id },
           }).href
         }
         empty={<p className="font-medium">{i18n.t('treatment:noTreatment')}</p>}

@@ -14,7 +14,7 @@ after(async () => {
 
 for (const viewport of [DESKTOP, PHONE]) {
   test(`o diálogo de "Novo projeto", aberto pelo desenvolvedor no bloco Projetos do Início, cabe numa tela de ${viewport.width}px`, async () => {
-    const page = await harness.open(`/companies/${COMPANY.id}`, {
+    const page = await harness.open(`/${COMPANY.nickname}`, {
       viewport,
       replies: { ...DEVELOPER, ...projectsPage(COMPANY.id) },
     })
@@ -43,7 +43,7 @@ for (const viewport of [DESKTOP, PHONE]) {
 }
 
 test('ninguém tem o + na lista: "Novo projeto" fica no cabeçalho do bloco Projetos do Início e abre o diálogo', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}`, {
     viewport: DESKTOP,
     replies: { ...OWNER, ...projectsPage(COMPANY.id) },
   })
@@ -64,7 +64,7 @@ test('ninguém tem o + na lista: "Novo projeto" fica no cabeçalho do bloco Proj
 
 for (const viewport of [DESKTOP, PHONE]) {
   test(`Todos os projetos: o nome comprido do Projeto aparece inteiro no cartão a ${viewport.width}px, em mais de uma linha se for preciso (V18)`, async () => {
-    const page = await harness.open(`/companies/${COMPANY.id}/projects`, {
+    const page = await harness.open(`/${COMPANY.nickname}/projects`, {
       viewport,
       replies: { ...OWNER, ...projectsPage(COMPANY.id) },
     })

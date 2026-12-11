@@ -48,21 +48,21 @@ export const PLACES: readonly Place[] = [
   {
     id: 'home',
     section: 'home',
-    to: '/companies/$companyId',
+    to: '/$company',
     label: 'nav.sectionHome',
     icon: HouseIcon,
   },
   {
     id: 'data',
     section: 'data',
-    to: '/companies/$companyId/data',
+    to: '/$company/data',
     label: 'nav.companyData',
     icon: DatabaseIcon,
   },
   {
     id: 'apps',
     section: 'apps',
-    to: '/companies/$companyId/projects',
+    to: '/$company/projects',
     label: 'nav.sectionApps',
     icon: LayoutGridIcon,
     needs: 'build',
@@ -70,14 +70,14 @@ export const PLACES: readonly Place[] = [
   {
     id: 'settings',
     section: 'settings',
-    to: '/companies/$companyId/settings',
+    to: '/$company/settings',
     label: 'nav.settingsShort',
     icon: SettingsIcon,
   },
   {
     id: 'integrations',
     section: 'settings',
-    to: '/companies/$companyId/integrations',
+    to: '/$company/integrations',
     label: 'nav.integrations',
     icon: PlugIcon,
   },
@@ -108,7 +108,7 @@ export function sectionsFor(may: CompanyMay): readonly Section[] {
   return SECTIONS.filter((section) => reached.some((place) => place.section === section.id))
 }
 
-/** A place's address after `/companies/$companyId`, as path segments. */
+/** A place's address after `/$company`, as path segments. */
 function tailOf(place: Place): readonly string[] {
   return (place.to ?? '').split('/').filter(Boolean).slice(2)
 }

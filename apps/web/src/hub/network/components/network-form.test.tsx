@@ -24,7 +24,7 @@ async function openForm() {
   render(
     <Conexus
       conexus={createConexus(
-        createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/settings/network`] }),
+        createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/network`] }),
       )}
     />,
   )

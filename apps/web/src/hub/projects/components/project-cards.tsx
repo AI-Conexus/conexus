@@ -33,8 +33,9 @@ export function ProjectCards(props: { companyId: CompanyId; page: string | undef
           <li key={project.id} className="min-w-0">
             <Card className="group/card items-stretch gap-0 p-0 hover:border-line-strong">
               <Link
-                to="/companies/$companyId/projects/$projectId"
-                params={{ companyId, projectId: project.id }}
+                from="/$company"
+                to="/$company/projects/$project"
+                params={{ project: project.addressName ?? project.id }}
                 className="flex overflow-hidden rounded-[inherit] sm:flex-col"
               >
                 <span
@@ -67,11 +68,7 @@ function NoProjects(props: { companyId: CompanyId }) {
     <div className="mx-auto flex w-full max-w-message flex-col items-center gap-md py-xl text-center">
       <p className="font-display text-title">{NO_PROJECTS_TITLE}</p>
       <NewProjectDialog companyId={props.companyId} labelled />
-      <Link
-        to="/companies/$companyId"
-        params={{ companyId: props.companyId }}
-        className="text-label text-text-2 hover:text-text"
-      >
+      <Link from="/$company" to="/$company" className="text-label text-text-2 hover:text-text">
         {ASK_ON_HOME}
       </Link>
     </div>

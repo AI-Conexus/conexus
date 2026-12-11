@@ -30,7 +30,7 @@ export async function enterHouse(input: {
   const { company, may, mayInviteAs } = await readCompany(input.context, input.companyId)
   if (company.nickname === null) {
     const params = { companyId: input.companyId }
-    throw redirect({ to: '/companies/$companyId/welcome', params, replace: true })
+    throw redirect({ to: '/welcome/$companyId', params, replace: true })
   }
   return { company, may, mayInvite: mayInviteAs.length > 0 }
 }
@@ -50,10 +50,10 @@ export async function enterWelcome(input: {
   if (role !== 'owner') throw redirect({ to: '/companies/$companyId', params, replace: true })
   const named = company.nickname !== null
   if (!named && !input.atStepOne) {
-    throw redirect({ to: '/companies/$companyId/welcome/company', params, replace: true })
+    throw redirect({ to: '/welcome/$companyId/company', params, replace: true })
   }
   if (named && input.atStepOne) {
-    throw redirect({ to: '/companies/$companyId/welcome/model-account', params, replace: true })
+    throw redirect({ to: '/welcome/$companyId/model-account', params, replace: true })
   }
 }
 

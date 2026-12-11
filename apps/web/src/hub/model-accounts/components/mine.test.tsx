@@ -9,10 +9,10 @@ import type { View } from '../test-hub.tsx'
 import { accountOf, choose, modelHub, pickFromMenu } from '../test-hub.tsx'
 
 const server = hubServer()
-const MINE = `/companies/${COMPANY.id}/settings/model-accounts`
+const MINE = `/${COMPANY.nickname}/settings/model-accounts`
 const OLD = [
-  `/companies/${COMPANY.id}/model-account`,
-  `/companies/${COMPANY.id}/settings/my-model-accounts`,
+  `/${COMPANY.nickname}/model-account`,
+  `/${COMPANY.nickname}/settings/my-model-accounts`,
 ]
 
 function view(fields: Partial<View> = {}): View {

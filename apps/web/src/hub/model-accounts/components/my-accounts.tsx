@@ -11,7 +11,7 @@ import { AccountsTable } from './accounts-table.tsx'
 import { LinkAccount } from './link-account.tsx'
 import { Queue } from './queue.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings')
+const route = getRouteApi('/_app/$company/settings')
 
 /** "Sua ordem para Anthropic: Time 2, Time 1": the person's own, then those given, then the company's. */
 function OrderLine(props: {
@@ -37,7 +37,7 @@ function OrderLine(props: {
  */
 export function MyAccounts() {
   const { t } = useTranslation('model-accounts')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const { providers } = useSuspenseQuery(providersQuery).data
   const section = useRef<HTMLElement>(null)

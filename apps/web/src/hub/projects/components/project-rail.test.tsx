@@ -7,7 +7,7 @@ import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx
 import { versionsRead } from '../../../platform/test-hub-versions.tsx'
 
 const server = hubServer()
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 
 beforeEach(() => server.use(versionsRead({ versions: [] })))
 
@@ -53,6 +53,6 @@ test('dentro de um Projeto, Apps segue atual no trilho e Todos os projetos leva 
   if (rail === null) throw new Error('the sidebar has no rail')
   expect(within(rail).getByRole('link', { name: 'Apps' }).getAttribute('aria-current')).toBe('page')
   const back = within(nav).getByRole('link', { name: 'Todos os projetos' })
-  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/projects`)
+  expect(back.getAttribute('href')).toBe(`/${COMPANY.nickname}/projects`)
   expect(back.getAttribute('aria-current')).toBeNull()
 })

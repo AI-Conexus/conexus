@@ -68,7 +68,7 @@ for (const gone of ['people', 'setup']) {
   test(`/companies/$id/${gone}, que não existe mais: "não encontrado" na área da empresa (critério 17)`, async () => {
     hub({ role: 'owner', mayInviteAs: ['owner', 'admin', 'member'] })
     const conexus = createConexus(
-      createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/${gone}`] }),
+      createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/${gone}`] }),
     )
     render(<Conexus conexus={conexus} />)
     expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
@@ -143,7 +143,7 @@ test('Quem usa os apps: a pessoa de fora com o app e o papel, o app leva à seç
     'Carla Souzacarla@example.testPedidos · GerenteTirar de todos',
   ])
   expect(apps.getByRole('link', { name: 'Pedidos · Gerente' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/projects/${PEDIDOS.id}/access`,
+    `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/access`,
   )
   fireEvent.click(apps.getByRole('button', { name: 'Tirar de todos os apps: Carla Souza' }))
   const dialog = await screen.findByRole('alertdialog')

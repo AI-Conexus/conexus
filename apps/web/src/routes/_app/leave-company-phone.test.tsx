@@ -82,8 +82,8 @@ test('no celular a 390 px, "Sair da empresa" abre a empresa seguinte, não a que
   const { router } = conexus
   render(<Conexus conexus={conexus} />)
   await screen.findByRole('heading', { name: GREETING })
-  expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`)
-  await router.navigate({ href: `/companies/${COMPANY.id}/settings/people` })
+  expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`)
+  await router.navigate({ href: `/${COMPANY.nickname}/settings/people` })
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sair da empresa' }))
   const dialog = await screen.findByRole('alertdialog')

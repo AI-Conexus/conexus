@@ -27,7 +27,7 @@ async function openPicker(path: string, shown: View, heading: string, name: stri
   render(
     <Conexus
       conexus={createConexus(
-        createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/${path}`] }),
+        createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/${path}`] }),
       )}
     />,
   )
