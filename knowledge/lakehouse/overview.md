@@ -118,27 +118,21 @@ the task; only the queue and the sweep end a started round ([0076](../../docs/de
 Numbers without a declared precision become `decimal(38,9)`, rounded half up past the ninth place
 ([0083](../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)).
 
+## Layers, folders and tables
+
+A table sits in a layer (`bronze`, `silver` or `gold`, which the diagram and areas table here
+still call `current`, `tratado` and `negocio`) and may sit in a [folder](folders.md). A grant on
+a layer, folder or table says who reads it ([permissions](../access/permissions.md)).
+
 ## Live reads and copied reads
 
-The access contract `CompanyData` describes both ways to read a company's system, and
-today nothing calls it: `main.ts` leaves out the `data` and `access` subjects.
+The access contract `CompanyData` describes both ways to read a company's system.
 
 - **Live.** The connector executor calls the system at the moment of the read: `kind: 'OPERATION'`,
   through
   [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
-- **From the lake.** A `TABLE` or `QUERY` read is the copy's path, and today the contract answers
-  it with `NOT_IN_CATALOG`
-  ([`company-data.ts`](../../packages/hub-api/src/company-data.ts)):
-
-```ts title="packages/hub-api/src/company-data.ts"
-if (request.kind !== 'OPERATION') return NOT_IN_CATALOG
-```
-
-:::warning
-The Hub does not query the lake yet. The server has no Athena client, and the reader role exists
-in the lake's template but nothing assumes it. Only the copy and treatment tasks run Athena. The
-agents cannot read the rows.
-:::
+- **From the lake.** `TABLE` and `QUERY`, run in Athena as the person who asks, through the Hub's
+  [lake read route](reading.md#reading-the-lake).
 
 Apps may declare lake tables in their manifest's `data`. The Hub checks, at each send and publish,
 that those tables and columns are marked in the company's copies, and a copy round publishes them into
@@ -149,8 +143,8 @@ the app's Neon schema ([reading](reading.md)).
 - **One company per lake.** Each company has its own stack, bucket and roles, tagged
   `conexus-empresa`. The Hub reaches AWS through a role session tagged with the company
   ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).
-- **Each role touches its areas only.** The writer reaches `raw` and `current`; the treater reads
-  `current` and creates tables in `tratado` and `negocio`.
+- **Each role touches its areas only.** The writer reaches `raw` and `bronze`; the treater reads
+  `bronze` and creates tables in `silver` and `gold`; the reader reads `bronze`, `silver` and `gold`.
 - **Which connectors copy.** A connector with an exclusive credential or no declared tables is
   refused (`unavailableFor` in
   [`copy-source.ts`](../../apps/server/src/hub/connectors/copy-source.ts)). Today that leaves
@@ -159,14 +153,15 @@ the app's Neon schema ([reading](reading.md)).
 
 ## What exists today
 
-Marking a copy, the clock, rounds on Fargate, the four areas and the treatment all run. Grants on
-lake data exist by layer and by table for a group, a person or the whole company
+Marking a copy, the clock, rounds on Fargate, the four areas, the treatment and the lake read run.
+Grants on
+lake data exist by layer, by folder and by table for a group, a person or the whole company
 ([`hub/access`](../../apps/server/src/hub/access/)); the copied tables' lists, rounds and a
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
-that read each connection. The treated and business lists are not filtered yet. Reading the lake
-from the Hub does not exist.
+that read each connection. The screens' treated and business lists are not filtered. No screen or
+agent reads a table's rows yet.
 
 ## How to change it
 
@@ -180,5 +175,5 @@ treatment until they are updated.
 - The lake on AWS: [0070](../../docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md); the lab account: [0072](../../docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md).
 - One stack per company: [0073](../../docs/decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md); how the Hub reaches AWS: [0075](../../docs/decisions/lakehouse/0075-how-the-hub-reaches-aws.md).
 - A copy as a Fargate task ending by a queue: [0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md); the credential in the task: [0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md).
-- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) (the agent's side is not built).
+- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), [0089](../../docs/decisions/lakehouse/0089-the-hub-decides-each-read.md), [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) (the agent's tool is not built).
 - The copy declared per table: [0080](../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md).

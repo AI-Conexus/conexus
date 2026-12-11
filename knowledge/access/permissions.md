@@ -82,7 +82,8 @@ what the company granted to them, to one of their groups or to the whole company
 
 A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, which includes `READ`),
 on one operation (a tool), on a layer of the lake, on a folder of a layer (a name prefix of one or
-two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on one treatment model. Screen: Configurações, Acessos, for owners and administrators
+two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on one treatment model
+(its `gold` table). A lake grant has one level, read. Screen: Configurações, Acessos, for owners and administrators
 (`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`). A change replaces one target's rows for one connection, or all its lake rows, writes the
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
@@ -93,11 +94,14 @@ Connection and tool grants are used. The lake grants fold into one `LakeReach`
 where a layer covers its folders and tables, a folder every name under `<folder>__` (now and later,
 not a look-alike such as `vendasx__`), and a table itself; a covered container drops out.
 `mayReadLake` gives it, `ALL` for an owner or an administrator. The reach decides which
-[folders and tables](../lakehouse/folders.md) a person lists in each layer, and, through
-`mayReadTables`, which `bronze` tables they read. Whoever manages data grants makes a folder and moves
-a table; the mark on a moved table names it by id and holds.
+[folders and tables](../lakehouse/folders.md) a person lists in each layer, which tables the
+[lake read](../lakehouse/reading.md) shows and answers, and, through `mayReadTables`, which `bronze`
+tables the copy screens and the apps' data count as theirs. Whoever manages data grants makes a
+folder and moves a `silver` or `gold` table; the mark on a moved table names it by id and holds,
+while a folder mark covers whatever is in the folder at each read.
 
-A lake grant lives only in the Hub's database: changing one makes no AWS call. In Lake Formation the
+A lake grant lives only in the Hub's database: changing one makes no AWS call, and nothing
+reconciles AWS with the grants. In Lake Formation the
 lake's recipe gives the company's reader role `SELECT, DESCRIBE` on every table of `bronze`, `silver`
 and `gold`, the same whatever the grants say
 ([`lake.ts`](../../infra/aws/lib/lake.ts)). The person's fence is an STS session policy:
@@ -107,7 +111,7 @@ and `gold`, the same whatever the grants say
 When the whole reach does not fit, a table read takes only the table asked, and a query the container
 of each table it names inside the reach; a query still too large is `QUERY_REFUSED`. `readersOf`
 keeps one Athena client per lake and policy, so a removed mark enters a new session at the next read.
-No route reads the lake as that role yet.
+A person whose grants cover nothing is answered without a call to AWS.
 
 ### Who speaks
 
@@ -148,6 +152,7 @@ column checks in [`tables.ts`](../../apps/server/src/hub/access/tables.ts) with 
 - Company scope and the row policy:
   [0012](../../docs/decisions/access/0012-company-column-row-policy-later.md),
   [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
-- Who knows who reads the lake:
-  [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md).
+- Who reads the lake:
+  [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), and the Hub deciding
+  each read: [0089](../../docs/decisions/lakehouse/0089-the-hub-decides-each-read.md).
 - Admission, locks and not-found: [security S6 to S13](../../docs/guides/security.md).
