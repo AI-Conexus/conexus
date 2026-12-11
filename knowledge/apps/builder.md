@@ -19,11 +19,11 @@ code:
 
 # The Builder
 
-The Builder is the coding agent that turns what a person describes into a small working web app.
+The [Builder](../../docs/glossary.md#builder) is the coding agent that turns what a person describes into a small working web [app](../../docs/glossary.md#app).
 It is a Mastra agent made by `createCodingAgent`, run by an `AgentController` (`@mastra/core`
 1.86.0), and it lives in [`packages/agents/src/builder`](../../packages/agents/src/builder/).
 It runs inside the server program; the files it writes and the commands it runs live on one E2B
-machine per Projeto.
+machine per [Projeto](../../docs/glossary.md#project).
 
 Conexus configures Mastra's agent and does not rebuild it
 ([0027](../../docs/decisions/apps/0027-mastra-builder-engine.md)). So most behaviour on this page is
@@ -32,7 +32,7 @@ machine.
 
 :::warning
 Today only the Mastra Studio opens the Builder, on a developer's machine, for one configured
-company. No Hub screen or Hub route talks to it yet ([`main.ts`](../../apps/server/src/main.ts),
+[company](../../docs/glossary.md#company). No [Hub](../../docs/glossary.md#hub) screen or Hub route talks to it yet ([`main.ts`](../../apps/server/src/main.ts),
 `studioLabelOf`).
 :::
 
@@ -100,7 +100,7 @@ A conversation runs in one of two modes, both in
 
 | Mode | What it may do | Ends with |
 | --- | --- | --- |
-| `build` | Every tool: read, write, run commands, publish. Its instructions only say so; how to build an approved plan is the `conexus-app-build` skill | A test link |
+| `build` | Every tool: read, write, run commands, publish. Its instructions only say so; how to build an approved plan is the `conexus-app-build` [skill](../../docs/glossary.md#skill) | A test link |
 | `plan` | Read, search, ask, write and edit files. No commands, no delete, no `publish`. Its instructions limit writing to Markdown plans in `.conexus/plans` | `submit_plan` |
 
 Plan mode is a whitelist of tool names; the plan folder is an instruction, not a check. The list is `PLAN_MODE_AVAILABLE_TOOLS` in

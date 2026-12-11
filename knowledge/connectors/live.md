@@ -11,7 +11,7 @@ code:
 
 # The live path
 
-A live call is a read or a write made while someone waits. Every one goes through the kit. A bare
+A [live call](../../docs/glossary.md#live-call) is a read or a write made while someone waits. Every one goes through the [kit](../../docs/glossary.md#kit). A bare
 file name here is in `apps/server/src/hub/connectors/`.
 
 ## How it works
@@ -21,13 +21,13 @@ file name here is in `apps/server/src/hub/connectors/`.
 `testing.ts` (`openedIn`) opens the sealed credential; `executor.ts`, `send.ts` and `wire.ts`
 call the provider with it. For each call:
 
-1. the request is built with the kit's `toRequest`, on the connector's fixed origin, or on a loopback
+1. the request is built with the kit's `toRequest`, on the [connector](../../docs/glossary.md#connector)'s fixed origin, or on a loopback
    double named by `HUB_CONNECTOR_ORIGINS`;
 2. the token comes from a session: `limits.ts` keeps one process session per pasted login, and
    `tokens.ts` makes OAuth a token source with a lease in the database, because a refresh may serve
    once;
 3. the call is sent with a deadline, a 2 MiB cap on the answer and no redirect, one call per
-   connection at a time; a read's 429 is waited once when its wait fits, and a 5xx is `UNREACHABLE` with no
+   [connection](../../docs/glossary.md#connection) at a time; a read's 429 is waited once when its wait fits, and a 5xx is `UNREACHABLE` with no
    new attempt;
 4. secrets are redacted (not in a read's 2xx), the body is read with the kit's `parseJson` and the
    connector's `numbers`, and
@@ -39,19 +39,19 @@ call the provider with it. For each call:
 A read first asks whether the speaker may use the operation
 ([permissions](../access/permissions.md)), then checks the input against the kit's schema. Each live
 read leaves a line in the data record before its answer returns; if the line cannot be written, the
-value does not return. A copy's run leaves none.
+value does not return. A [copy](../../docs/glossary.md#copy)'s run leaves none.
 
 ### Who calls it
 
-| Door | File | Called today by |
+| [Door](../../docs/glossary.md#door) | File | Called today by |
 | --- | --- | --- |
-| An app's call | `app-calls.ts` | published and preview apps, on the Hub's edge listener (`/api/app-connector-calls`) |
-| The Assistant | `assistant-port.ts` | the company data contract of [`hub/data`](../../apps/server/src/hub/data/) and the saved tools' door; nothing reaches either |
-| The Builder | `builder-port.ts` | nothing |
+| An [app](../../docs/glossary.md#app)'s call | `app-calls.ts` | published and [preview](../../docs/glossary.md#preview) apps, on the [Hub](../../docs/glossary.md#hub)'s edge listener (`/api/app-connector-calls`) |
+| The [Assistant](../../docs/glossary.md#assistant) | `assistant-port.ts` | the [company](../../docs/glossary.md#company) data contract of [`hub/data`](../../apps/server/src/hub/data/) and the saved tools' door; nothing reaches either |
+| The [Builder](../../docs/glossary.md#builder) | `builder-port.ts` | nothing |
 | A saved tool | `tool-door.ts` | the edge route `/api/tool-connector-calls` exists; nothing opens a call |
 
-An app's call reads only what its manifest declares. A published version is held to what it declares,
-which publishing checked against who published; the preview is also held to the role of who uses it.
+An app's call reads only what its manifest declares. A published [version](../../docs/glossary.md#version) is held to what it declares,
+which publishing checked against who published; the preview is also held to the [role](../../docs/glossary.md#role) of who uses it.
 Every refusal of admission is the same `NOT_GRANTED`. The app receives the provider's status, code and
 message, never the body of a refusal. The app's types come from
 [`calls.ts`](../../packages/connectors/src/calls.ts), for `sankhya` and `mercado-livre`.
@@ -76,7 +76,7 @@ it, or by `CACSP.incluirNota`, which takes the TOP directly (`conexus-e245-write
 ### Where the operation ids are kept
 
 The operation ids (`pedidos`, `lancarPedido`) are kept outside the kit by an app's manifest, the
-company's grants of data (`access.data_grant.operation_id`), the data record and the connection's
+company's [grants](../../docs/glossary.md#grant) of data (`access.data_grant.operation_id`), the data record and the connection's
 notebook, which follows the read `consultar`. The answer `{ linhas, temMais }` is read by apps,
 `cut.ts` and `notes.ts`. Changing either breaks what was saved. The founder kept this contract on
 2026-11-24.
@@ -86,7 +86,7 @@ notebook, which follows the read `consultar`. The answer `{ linhas, temMais }` i
 | Part | Where |
 | --- | --- |
 | Executor, session, limits | [`hub/connectors`](../../apps/server/src/hub/connectors/) |
-| The release of a connection to a Projeto | `grants.ts` |
+| The release of a connection to a [Projeto](../../docs/glossary.md#project) | `grants.ts` |
 | Publish check | `publish-check.ts` |
 
 ## What exists today
@@ -95,7 +95,7 @@ Apps read live; Testar and the copies run. The agent doors have no caller, as th
 
 ## How to change it
 
-A test of the Hub runs the real executor against the connector's double on loopback. The skill
+A test of the Hub runs the real executor against the connector's double on loopback. The [skill](../../docs/glossary.md#skill)
 [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md) says what a write tool and a
 Hub change follow.
 

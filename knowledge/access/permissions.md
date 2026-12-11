@@ -18,8 +18,8 @@ code:
 
 # Permissions
 
-A person's role and, for data, what the company granted them decide what they do in a company;
-inside Projetos and apps, the lists of their members decide too. Apart from both, the operator is a fact of the installation, not a company role.
+A person's [role](../../docs/glossary.md#role) and, for data, what the [company](../../docs/glossary.md#company) granted them decide what they do in a company;
+inside [Projetos](../../docs/glossary.md#project) and [apps](../../docs/glossary.md#app), the lists of their members decide too. Apart from both, the [operator](../../docs/glossary.md#operator) is a fact of the installation, not a company role.
 
 ## How it works
 
@@ -32,20 +32,20 @@ Auth's access control, and the plugin's own routes read the same table.
 
 | Action | Owner | Admin | Developer | Member |
 | --- | --- | --- | --- | --- |
-| Ask the Assistant, use own model accounts, read members and groups | yes | yes | yes | yes |
+| Ask the [Assistant](../../docs/glossary.md#assistant), use own model accounts, read members and groups | yes | yes | yes | yes |
 | Create and enter Projetos, publish apps, read app data, open a domain for a conversation | yes | yes | yes, only Projetos they created or were given | no |
-| Delete a Projeto, manage the company's model accounts and connections | yes | yes | no | no |
-| Manage copies, data grants, groups, the internet list, treatment; read the data record | yes | yes | no | no |
+| Delete a Projeto, manage the company's model accounts and [connections](../../docs/glossary.md#connection) | yes | yes | no | no |
+| Manage [copies](../../docs/glossary.md#copy), data [grants](../../docs/glossary.md#grant), groups, the internet list, treatment; read the data record | yes | yes | no | no |
 | Invite, remove members, change roles | yes | yes | no | no |
 | Turn the whole internet on or off, read the administration record, choose the nickname | yes | no | no | no |
 
 Giving a role is also limited: among members, only an owner gives, removes or changes the `owner`
-role; the operator, from the Central, may too. A developer
+role; the operator, from the [Central](../../docs/glossary.md#central), may too. A developer
 or member removes only themselves, by leaving.
 
 ### Admission
 
-[`actions.ts`](../../apps/server/src/hub/identity/actions.ts) names each action of the Hub, who takes
+[`actions.ts`](../../apps/server/src/hub/identity/actions.ts) names each action of the [Hub](../../docs/glossary.md#hub), who takes
 it (`MEMBER`, `COMPANY` or `OPERATOR`), the statement the role needs and whether the rows that decided
 stay locked until the commit. [`admission.ts`](../../apps/server/src/hub/identity/admission.ts) reads
 the membership in the work's own transaction and returns a proof (`MemberProof`,
@@ -54,7 +54,7 @@ unknown company, a company being deleted and a role without the action get the s
 department, which answers `NOT_IN_ROLE`.
 
 A `COMPANY` action also admits the operator on that company, without being a member. The operator
-invites only owners. `OPERATOR` actions are the Central's: clients, their lakes and account kinds.
+invites only owners. `OPERATOR` actions are the Central's: clients, their [lakes](../../docs/glossary.md#lake) and account kinds.
 
 ### What the screens read
 
@@ -76,7 +76,7 @@ the owners, so on the only owner a button can still lead to the refusal describe
 
 ### Data: connectors and the lake
 
-An owner or an administrator uses every connector operation and reads every table, by the statement
+An owner or an administrator uses every [connector](../../docs/glossary.md#connector) operation and reads every table, by the statement
 `connector: use` ([`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts)). Anyone else gets only
 what the company granted to them, to one of their groups or to the whole company. A grant only adds.
 
@@ -112,14 +112,14 @@ No route reads the lake as that role yet.
 ### Who speaks
 
 A read carries a `Speaker`: a person (role and grants), an agent (the person's, within what its
-version declares) or a published version (what it declares, checked at publish time).
-[`hub/access`](../../apps/server/src/hub/access/) is the door that says what a principal may use:
+version declares) or a published [version](../../docs/glossary.md#version) (what it declares, checked at publish time).
+[`hub/access`](../../apps/server/src/hub/access/) is the [door](../../docs/glossary.md#door) that says what a principal may use:
 `createAccess().viewOf` lists the company's systems, asks `mayUseEach` and keeps only the allowed
 operations. The data catalog uses it ([reading company data](../lakehouse/reading.md)).
 
 ### The second wall
 
-PostgreSQL row policies bound each scope to its company on the Hub's tables
+PostgreSQL row policies bound each [scope](../../docs/glossary.md#scope) to its company on the Hub's tables
 ([0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md)). Better Auth's
 own tables have no policy, so reads of them filter by the person or company in the query.
 

@@ -14,8 +14,8 @@ code:
 
 # Platform
 
-The platform is what the subjects share: how a request reaches the server and is answered, how the
-screens are built, and what Conexus uses to look after its clients and its own Hub.
+The platform is what the [subjects](../../docs/glossary.md#subject) share: how a request reaches the server and is answered, how the
+screens are built, and what Conexus uses to look after its clients and its own [Hub](../../docs/glossary.md#hub).
 
 ## How it works
 
@@ -25,11 +25,11 @@ The Hub is a Fastify server. Its subjects are folders under
 `ontology`, which holds only tables so far, and [`main.ts`](../../apps/server/src/main.ts) hands each
 one the ports it needs. Shared code with no subject lives in
 [`apps/server/src/platform/`](../../apps/server/src/platform/): the HTTP server and its failures,
-the database scopes, the settings and the clients of outside services.
+the database [scopes](../../docs/glossary.md#scope), the settings and the clients of outside services.
 
 One page each:
 
-- [The Hub's API](hub-api.md): operations, failures, the client and the route.
+- [The Hub's API](hub-api.md): [operations](../../docs/glossary.md#operation), failures, the client and the route.
 - [The screens](screens.md): routes, the pieces in `components/` and the data layer.
 - [The Central](central.md): clients, the bell, the administration record and the Hub's status.
 
@@ -43,7 +43,7 @@ One page each:
 
 ## What exists today
 
-The server opens two listeners: the Hub's, and one for the apps' dispatcher only
+The server opens two listeners: the Hub's, and one for the [apps](../../docs/glossary.md#app)' [dispatcher](../../docs/glossary.md#dispatcher) only
 ([architecture page](../start/index.md)).
 
 ## How to change it

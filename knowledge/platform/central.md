@@ -18,7 +18,7 @@ code:
 
 # The Central
 
-The Operations Central is Conexus's own side of the Hub: its record of the client companies. This
+The Operations [Central](../../docs/glossary.md#central) is Conexus's own side of the [Hub](../../docs/glossary.md#hub): its record of the client [companies](../../docs/glossary.md#company). This
 page also covers three pieces that report what happens: the bell, the administration record and
 the Hub's status.
 
@@ -26,10 +26,10 @@ the Hub's status.
 
 ### Clients
 
-Only the operator, a person the installation marks as its administrator, uses the Central. The
+Only the [operator](../../docs/glossary.md#operator), a person the installation marks as its administrator, uses the Central. The
 screens under `/operations` answer not found to any other signed-in person, and the Hub refuses
 on its own every call about clients
-and about a client's lake in the Central. The Hub's status, below, is public.
+and about a client's [lake](../../docs/glossary.md#lake) in the Central. The Hub's status, below, is public.
 
 A client is a CNPJ and a legal name over a company that identity owns. The operator can:
 
@@ -39,7 +39,7 @@ A client is a CNPJ and a legal name over a company that identity owns. The opera
 - **Correct** it, only while its administrator is awaited, at the revision read.
 - **Delete** it, confirming the name. With nothing outside the Hub's database, that is one
   transaction. With a Neon database or a lake, the company is first marked as deleting, which ends
-  every admission; then its apps' Workers, its conversations, the database and the lake go, and a
+  every admission; then its [apps](../../docs/glossary.md#app)' Workers, its conversations, the database and the lake go, and a
   last transaction removes the rows. If a step fails, the client stays `DELETING` and the same
   request resumes.
 
@@ -73,12 +73,12 @@ lists no automation row; old unread ones only count and can be marked read.
 
 ### The administration record
 
-[`hub/audit`](../../apps/server/src/hub/audit/) keeps who changed people, access, connections and
-publication. A subject calls `recordAdmin` in its own transaction, so the act and its line commit
+[`hub/audit`](../../apps/server/src/hub/audit/) keeps who changed people, access, [connections](../../docs/glossary.md#connection) and
+publication. A [subject](../../docs/glossary.md#subject) calls `recordAdmin` in its own transaction, so the act and its line commit
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
 
-A line holds ids, roles, numbers and fixed codes; the one free text is a group's name, on its
+A line holds ids, [roles](../../docs/glossary.md#role), numbers and fixed codes; the one free text is a group's name, on its
 creation and renaming. Other names are read when the line is shown. Only the
 company's owner reads it, 50 lines a page, newest first, in the **Administração** tab of
 **Registro de dados**.
@@ -101,7 +101,7 @@ version and the last two starts. The Central's **Estado do Hub** shows them in B
 ## What exists today
 
 All four run. The treatment is the bell's one producer. Notifications also have a table of addresses for
-copy failures (`alert_recipient`) that no code reads or writes.
+[copy](../../docs/glossary.md#copy) failures (`alert_recipient`) that no code reads or writes.
 
 ## How to change it
 

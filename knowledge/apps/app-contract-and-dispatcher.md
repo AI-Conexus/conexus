@@ -14,8 +14,8 @@ code:
 
 # The app contract and the dispatcher
 
-A generated app is a Cloudflare Worker with no binding, no secret and no network. Everything it
-can do arrives through three objects the dispatcher (`apps/edge`) hands it on each call, under the
+A generated [app](../../docs/glossary.md#app) is a Cloudflare Worker with no binding, no secret and no network. Everything it
+can do arrives through three objects the [dispatcher](../../docs/glossary.md#dispatcher) (`apps/edge`) hands it on each call, under the
 contract in `packages/app-contract`. Its writing is in
 [the app package](app-package.md); its storage and publishing in [the Hub side](hub-apps.md).
 
@@ -27,7 +27,7 @@ A handler is `handler(input, { db, caller, connectors })`, typed as `AppProps`
 (`packages/app-contract/src/props.ts`):
 
 - `caller` is who is calling: `personId`, `personName`, `projectId`, `projectName` and
-  `access`, never an e-mail or a company. `access` is `BUILDER` for whoever is in the Project or
+  `access`, never an e-mail or a [company](../../docs/glossary.md#company). `access` is `BUILDER` for whoever is in the [Project](../../docs/glossary.md#project) or
   whose row holds every role, or `USER` with one role (or none) for anyone else on the app's list.
 - `db.query(text, values)` runs one statement in a read-only transaction, so PostgreSQL refuses a
   write; `db.batch(statements)` runs all of a call's writes in one transaction. An error comes back
@@ -36,7 +36,7 @@ A handler is `handler(input, { db, caller, connectors })`, typed as `AppProps`
   with data (`OK`, `NOT_GRANTED`, `BUSY`, `DEADLINE`), never the provider's raw reply
   (`packages/app-contract/src/connectors.ts`).
 
-The example app, before the first version, gets only `caller`.
+The example app, before the first [version](../../docs/glossary.md#version), gets only `caller`.
 
 ### Operations, handlers and roles
 
@@ -60,13 +60,13 @@ When the dispatcher redirects because the session ended, the screens' client rel
 the person passes through the Hub again.
 
 The manifest (`packages/app-contract/src/manifest.ts`) declares a version's entry file, assets,
-migrations, roles and connector reads, not its operations: each call is checked by the app's own
+migrations, roles and [connector](../../docs/glossary.md#connector) reads, not its operations: each call is checked by the app's own
 Zod.
 
 ### One request, from the browser to the version
 
 Every host under the apps' domain reaches the dispatcher Worker (`apps/edge/wrangler.jsonc`). It
-holds no table of apps or versions and asks the Hub on every call (`apps/edge/src/dispatch.ts`):
+holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub) on every call (`apps/edge/src/dispatch.ts`):
 
 1. It parses the host into a label and refuses a write from another `Origin`.
 2. It reads the app session cookie `__Host-conexus-app`. Without one, it starts the handoff below.
@@ -78,7 +78,7 @@ holds no table of apps or versions and asks the Hub on every call (`apps/edge/sr
    Project, and the person is still admitted, as in [who uses the app](hub-apps.md). Outside the
    published app, the person must also reach all the app's data (`reachesAppData`,
    `hub/apps/data-reach.ts`).
-5. The host says the environment: `<label>--previa` is the Prévia's, the label alone the
+5. The host says the environment: `<label>--previa` is the [Prévia](../../docs/glossary.md#preview)'s, the label alone the
    published app's (`appOfHost` in `packages/hub-api/src/address.ts`). The Hub answers with that
    environment's version, the run login's address and the `caller` it built (`callTo`).
 6. The dispatcher loads the version's Worker `v-<versionId>` from the Workers for Platforms
@@ -87,7 +87,7 @@ holds no table of apps or versions and asks the Hub on every call (`apps/edge/sr
 7. It strips its own cookies from the request and forces the content security policy,
    `nosniff` and `no-referrer` on the answer (`apps/edge/src/headers.ts`). A throw, a CPU cut or
    a missing Worker gives a 502 page. Static files go up with the version as Workers static assets,
-   `run_worker_first: false`, so the platform answers them first (`platform/cloudflare.ts`).
+   `run_worker_first: false`, so the [platform](../../docs/glossary.md#platform) answers them first (`platform/cloudflare.ts`).
 
 #### The one-use handoff
 
@@ -146,7 +146,7 @@ A call travels from the app to the dispatcher's `Connectors` stub, then to the H
 `POST /api/app-connector-calls` with the app session (`apps/edge/src/connectors.ts`). The Hub
 admits the session again and reads the manifest of the session's version
 (`apps/server/src/hub/connectors/app-calls.ts`). It answers `NOT_GRANTED` when the version did not
-declare that read, the operation is not a read, or the Project has no usable connection of that
+declare that read, the operation is not a read, or the Project has no usable [connection](../../docs/glossary.md#connection) of that
 connector. Otherwise it opens the sealed credential in a short transaction, holds no database
 connection during the call (D22), and reads through `readThrough`
 (`apps/server/src/hub/connectors/read.ts`), which waits for the connection's turn and calls the

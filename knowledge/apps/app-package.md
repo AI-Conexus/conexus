@@ -12,9 +12,9 @@ code:
 
 # The app package
 
-`packages/app` (`@conexus/app`) is the SDK an app's code imports. The starter every app begins from
-lives in another package ([app authoring](app-authoring.md)). The platform side of the same
-contract, which the dispatcher and the Hub read, lives in `packages/app-contract`
+`packages/app` (`@conexus/app`) is the SDK an [app](../../docs/glossary.md#app)'s code imports. The starter every app begins from
+lives in another package ([app authoring](app-authoring.md)). The [platform](../../docs/glossary.md#platform) side of the same
+contract, which the [dispatcher](../../docs/glossary.md#dispatcher) and the [Hub](../../docs/glossary.md#hub) read, lives in `packages/app-contract`
 ([the app contract and the dispatcher](app-contract-and-dispatcher.md)).
 
 ## How it works
@@ -22,7 +22,7 @@ contract, which the dispatcher and the Hub read, lives in `packages/app-contract
 ### Two packages, one contract
 
 `@conexus/app-contract` is what the platform enforces: the `Manifest` schema and
-`versionFiles`, `APP_LIMITS` (1,000 files, 10 MiB a version), `APP_CALL_LIMITS`, the page's
+`versionFiles`, `APP_LIMITS` (1,000 files, 10 MiB a [version](../../docs/glossary.md#version)), `APP_CALL_LIMITS`, the page's
 content security policy and `serveApp`, the Worker entry every app runs
 (`packages/app-contract/src/index.ts`). `@conexus/app` is what the author writes against. Its
 `defineOperations` and `defineRoles` only fix types; `query`, `write` and `defineHandlers` are
@@ -34,7 +34,7 @@ The Hub validates a version with the contract when it receives it (`versionFiles
 
 ### What gates a version
 
-The Builder verifies through its native agent. What reaches the Hub is a `VersionFolder` of the
+The [Builder](../../docs/glossary.md#builder) verifies through its native agent. What reaches the Hub is a `VersionFolder` of the
 manifest and base64 files, which the Hub validates through `hub.apps.sendFromBuilder`. What happens
 to the folder next is in [the Hub side of an app](hub-apps.md).
 
@@ -49,7 +49,7 @@ the publish workflow use it. It bundles with the same Wrangler dry run and check
 
 | Piece | File |
 | --- | --- |
-| The SDK's door | [`packages/app/src/index.ts`](../../packages/app/src/index.ts) |
+| The SDK's [door](../../docs/glossary.md#door) | [`packages/app/src/index.ts`](../../packages/app/src/index.ts) |
 | The contract's door | [`packages/app-contract/src/index.ts`](../../packages/app-contract/src/index.ts) |
 | The packer | [`scripts/app-pack.ts`](../../scripts/app-pack.ts) |
 

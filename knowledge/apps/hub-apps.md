@@ -14,20 +14,20 @@ code:
 
 # The Hub side of an app
 
-A version reaches the Hub through `hub.apps.sendFromBuilder`. From there the Hub owns the app: it
-stores the version, puts it on Cloudflare, migrates the app's database, moves the Prévia to it, and
+A [version](../../docs/glossary.md#version) reaches the [Hub](../../docs/glossary.md#hub) through `hub.apps.sendFromBuilder`. From there the Hub owns the [app](../../docs/glossary.md#app): it
+stores the version, puts it on Cloudflare, migrates the app's database, moves the [Prévia](../../docs/glossary.md#preview) to it, and
 later publishes it. Code is under `apps/server/src/hub/` unless a path says otherwise.
 
 ## How it works
 
 ### A Project and its app
 
-A Project is a row in `projects.project` (`hub/projects/tables.ts`): a name unique in its
-company, a deletion mark and a `host_label`. The label is
+A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`hub/projects/tables.ts`): a name unique in its
+[company](../../docs/glossary.md#company), a deletion mark and a `host_label`. The label is
 `<name part>--<company nickname>`, built once from the name and never rewritten
 (`hostLabelOf` in `packages/hub-api/src/address.ts`). The app's host is that label under the apps'
 domain. A Project deleted and created again with the same name gets a new id and the same label,
-so the dispatcher cuts old sessions with `PROJECT_REPLACED`.
+so the [dispatcher](../../docs/glossary.md#dispatcher) cuts old sessions with `PROJECT_REPLACED`.
 
 The first Project of a company also creates the company's Neon project (region São Paulo,
 PostgreSQL 18), named `<nickname>-<companyId>` (`hub/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
@@ -35,7 +35,7 @@ PostgreSQL 18), named `<nickname>-<companyId>` (`hub/projects/company-database.t
 The app itself has its own tables in schema `apps` (`hub/apps/tables.ts`). The `app` row appears
 on the first send. It holds two pointers, `live_version_id` (the Prévia) and
 `published_version_id`, plus the claim of a send in progress and `database_ready`. Each
-`app_version` keeps the Builder's version number, a state (`sending`, `ready`, `failed` or
+`app_version` keeps the [Builder](../../docs/glossary.md#builder)'s version number, a state (`sending`, `ready`, `failed` or
 `pruning`), the manifest and a digest. Files are stored once per company by SHA-256 as `blob` rows.
 
 ### Sending a version to the Prévia
@@ -59,7 +59,7 @@ attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersio
 5. A last transaction checks the claim is still this send's, marks the version `ready`, moves
    `live_version_id` to it and marks old versions for pruning.
 
-A send is refused unless its sender reaches every lake table the app's versions name, the new one
+A send is refused unless its sender reaches every [lake](../../docs/glossary.md#lake) table the app's versions name, the new one
 included, and every table already in the app's published data (`reachesAppData` in
 `hub/apps/data-reach.ts`), because the app's code reads all of it as one login.
 
@@ -86,7 +86,7 @@ host: the Hub sends `previewAddress: null`.
 
 Publishing moves only `published_version_id` (`publishIn` in `hub/apps/live.ts`). It runs in one
 transaction: lock the app, find a kept `ready` version by number, check that the Project still
-grants every connector read the manifest declares (`ungranted`), check that who publishes reaches
+grants every [connector](../../docs/glossary.md#connector) read the manifest declares (`ungranted`), check that who publishes reaches
 all of the app's data (`reachesAppData`'s rule, against the catalog read before the transaction),
 and move the pointer. The Prévia, the Builder's Git and the data stay as they are, and a send in
 progress neither blocks it nor fails because of it.
@@ -97,7 +97,7 @@ not undone, and a migration that would break the version still running is rolled
 
 ### Who uses the app, with which role
 
-Who is in the Project enters as `BUILDER` and holds every role: an owner and an administrator are
+Who is in the Project enters as `BUILDER` and holds every [role](../../docs/glossary.md#role): an owner and an administrator are
 in every Project, a developer in the ones they created or were given
 (`projects.project_member`), and a member in none. This holds for the Prévia and for the published
 app. Anyone else needs a row in `projects.app_access` and enters only the published app, as `USER`

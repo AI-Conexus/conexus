@@ -14,16 +14,16 @@ code:
 
 # Connectors
 
-A connector is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
-operations, the writes, the tables a copy reads and the written part of the skill of one
-system; its folder also holds the double. It is the one place that holds a provider's facts; the live calls and the lake copy read the same
+A [connector](../../docs/glossary.md#connector) is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
+operations, the writes, the tables a [copy](../../docs/glossary.md#copy) reads and the written part of the [skill](../../docs/glossary.md#skill) of one
+system; its folder also holds the double. It is the one place that holds a provider's facts; the [live calls](../../docs/glossary.md#live-call) and the [lake](../../docs/glossary.md#lake) copy read the same
 definition.
 
 ## How it works
 
-A company links a connection: it pastes the keys, or authorizes at the provider. The Hub seals the
-credential. **Testar** sends only the connector's `check`. A connection is released to a Projeto, and
-what a person may use of it follows the role and the company's grants
+A [company](../../docs/glossary.md#company) links a [connection](../../docs/glossary.md#connection): it pastes the keys, or authorizes at the provider. The [Hub](../../docs/glossary.md#hub) seals the
+credential. **Testar** sends only the connector's `check`. A connection is released to a [Projeto](../../docs/glossary.md#project), and
+what a person may use of it follows the [role](../../docs/glossary.md#role) and the company's [grants](../../docs/glossary.md#grant)
 ([permissions](../access/permissions.md)).
 
 ```mermaid
@@ -39,7 +39,7 @@ flowchart LR
 ```
 
 - **Live.** A call goes through one executor in the Hub ([live](live.md)).
-- **Lake.** A copy task reads the kit's tables with a Singer adapter that names no connector
+- **Lake.** A copy task reads the [kit](../../docs/glossary.md#kit)'s tables with a Singer adapter that names no connector
   ([lakehouse](../lakehouse/overview.md)).
 
 For pasted keys, someone outside the screen can also give them: a connection link, made in the Hub,
@@ -57,7 +57,7 @@ lets whoever opens it answer with the keys, with no session (`connection-links.t
 ## What exists today
 
 The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda`. Connections, Testar, the release to a
-Projeto, the calls of apps and the copies run. The doors for the Assistant, the Builder and saved
+Projeto, the calls of [apps](../../docs/glossary.md#app) and the copies run. The doors for the [Assistant](../../docs/glossary.md#assistant), the [Builder](../../docs/glossary.md#builder) and saved
 tools are built, but nothing on `main` calls them ([live](live.md)).
 
 ## How to change it
