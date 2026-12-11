@@ -499,11 +499,12 @@ its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px th
 whole screen, with no margin and no corner.
 
 - **Rail.** At its top the Conexus mark, a 44px link to Início. With a panel, on a fine pointer, the
-  collapse button ("Recolher o painel", Ctrl B) is hidden: it takes the mark's place, by opacity
-  only, while the pointer is within the mark and the 12px above it or the button has the keyboard's
-  focus (the second Tab); collapsed, the same button in the same place reads "Expandir o painel", so
-  the focus it holds stays on it (V30). On touch it stays visible below the mark from 768px; the
-  phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
+  collapse button ("Recolher o painel", Ctrl B) is hidden, at the end of the panel's top line: it
+  shows, by opacity only, while the pointer is on that line or within the mark and the 12px above
+  it, or the button has the keyboard's focus; open, the mark stays and a click on it goes to Início.
+  Collapsed, the button reads "Expandir o painel" and takes the mark's place (the pointer within the
+  mark or the keyboard on it), and the focus it holds follows it (V30). On touch it stays visible
+  below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
   sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
   `eyebrow`, the whole tile, as wide as the rail (72px), the target. At the foot, Buscar, Avisos (the bell, its count on the
@@ -698,9 +699,10 @@ which shadcn file it was copied from; the front matter holds their values. Their
   sections and foot, and the panel, or none.
 - **App sidebar** (`components/app-sidebar.tsx`, shadcn `sidebar-07`'s `AppSidebar`). The mark, the
   head, the sections and the foot on the rail, the panel beside them.
-- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark and its collapse button, hidden
-  until the pointer or the keyboard is on the mark and in the mark's place, and the rail's sections
-  with the sliding marker, as in Layout.
+- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark; the collapse button, hidden at
+  the end of the open panel's top line until the pointer or the keyboard is near, and, collapsed,
+  the expand button in the mark's place; and the rail's sections with the sliding marker, as in
+  Layout.
 - **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
   `SidebarMenuAction`). The branches under a line of a panel's list: indented by a left hairline,
   each a link of `spacing.control` (44 on touch), current as the list's own; a branch that holds

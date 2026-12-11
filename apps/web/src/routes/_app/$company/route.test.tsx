@@ -40,7 +40,7 @@ function open(path: string, projects = PROJECTS, role = 'developer') {
   return conexus.router
 }
 
-/** The panel's collapse button: every one on the page has the same name (beside the mark, in its place, or the touch one below it). */
+/** The panel's collapse button: every one on the page has the same name (the panel's, the mark's own when collapsed, or the touch one below the mark). */
 function toggle() {
   const [inMark] = screen.getAllByRole('button', { name: /o painel$/ })
   if (inMark === undefined) throw new Error('the rail has no collapse button')
@@ -271,25 +271,37 @@ test('fora do Projeto a barra começa aberta (critério 4)', async () => {
   await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
 })
 
-test('recolher e expandir o painel pelo teclado deixam o foco no mesmo botão, na marca, e o próximo Tab segue no trilho (design V30)', async () => {
+test('aberta, a marca é o link do Início e o botão de recolher está no painel; recolhida, o de expandir toma o lugar da marca, com o foco (design V30)', async () => {
   open(`${HOME}/projects/${PROJECTS[0]?.id}`)
-  const { rail } = await sidebar()
-  const button = toggle()
-  expect(button.closest('[data-slot="sidebar-brand"]')).not.toBeNull()
-  button.focus()
-  fireEvent.click(button)
+  const { rail, panel } = await sidebar()
+  const mark = rail.getByRole('link', { name: 'Conexus, ir ao Início' })
+  expect(mark.getAttribute('href')).toBe(HOME)
+  const collapse = panel?.getByRole('button', { name: 'Recolher o painel' })
+  if (collapse === undefined) throw new Error('the panel has no collapse button')
+  expect(
+    mark.closest('[data-slot="sidebar-brand"]')?.querySelector('[data-sidebar=toggle]'),
+  ).toBeNull()
+  collapse.focus()
+  fireEvent.click(collapse)
   await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
-  expect(document.activeElement).toBe(button)
-  fireEvent.click(button)
+  const expand = document.querySelector<HTMLElement>(
+    '[data-slot="sidebar-brand"] [data-sidebar=toggle]',
+  )
+  if (expand === null) throw new Error('the mark has no expand button')
+  expect(expand.getAttribute('aria-label')).toBe('Expandir o painel')
+  expect(document.activeElement).toBe(expand)
+  fireEvent.click(expand)
   await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
-  expect(document.activeElement).toBe(button)
+  expect(document.querySelector('[data-slot="sidebar-brand"] [data-sidebar=toggle]')).toBeNull()
   expect(rail.getByRole('link', { name: 'Início' })).toBeTruthy()
 })
 
-test('o painel não tem botão de recolher: o único é o da marca (design V30)', async () => {
-  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
-  const { panel } = await sidebar()
-  expect(panel?.queryByRole('button', { name: /o painel$/ })).toBeNull()
+test('aberta, um clique na marca vai ao Início (a decisão do fundador de 2026-12-11)', async () => {
+  const router = open(`${HOME}/projects/${PROJECTS[0]?.id}`)
+  const { rail } = await sidebar()
+  fireEvent.click(rail.getByRole('link', { name: 'Conexus, ir ao Início' }))
+  await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ })
+  expect(router.state.location.pathname).toBe(HOME)
 })
 
 test('Ctrl B num campo de texto não recolhe o painel; fora dele, recolhe (critério 2)', async () => {

@@ -167,7 +167,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'sidebar-brand.tsx',
     'Navegação',
-    'A marca no alto do trilho: leva ao Início; com um painel, o botão de recolher (e, recolhido, o de expandir) toma o lugar dela quando o ponteiro chega perto ou o teclado chega nele.',
+    'A marca no alto do trilho: leva ao Início; com um painel aberto, o botão de recolher espera ao fim da linha do painel até o ponteiro ou o teclado chegar perto; recolhido, o de expandir toma o lugar da marca.',
     () => (
       <Shell>
         <SidebarBrand render={<Link to="/" />} collapsible>
