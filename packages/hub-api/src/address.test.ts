@@ -155,6 +155,8 @@ test('apelido: a sugestão vem do nome da empresa; as palavras do Conexus são r
   }
   // A word other products keep for their own pages.
   assert.equal(isReservedNickname(CompanyNickname.parse('billing')), true)
+  // A word an institutional site at the domain's root may take.
+  assert.equal(isReservedNickname(CompanyNickname.parse('pricing')), true)
   assert.equal(isReservedNickname(CompanyNickname.parse('acme-teste')), false)
   assert.equal(isReservedNickname(NICK), false)
 })

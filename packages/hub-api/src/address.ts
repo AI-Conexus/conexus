@@ -66,6 +66,10 @@ export const RESERVED_NICKNAMES: readonly string[] = [
   'account',
   'billing',
   'dashboard',
+  // An institutional site may live at the domain's root (founder, 2026-12-11, #2136).
+  'about',
+  'blog',
+  'pricing',
 ]
 
 export const CompanyNickname = z
