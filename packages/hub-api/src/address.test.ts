@@ -153,6 +153,8 @@ test('apelido: a sugestão vem do nome da empresa; as palavras do Conexus são r
   for (const word of ['assets', 'settings', 'welcome']) {
     assert.equal(isReservedNickname(CompanyNickname.parse(word)), true, word)
   }
+  // A word other products keep for their own pages.
+  assert.equal(isReservedNickname(CompanyNickname.parse('billing')), true)
   assert.equal(isReservedNickname(CompanyNickname.parse('acme-teste')), false)
   assert.equal(isReservedNickname(NICK), false)
 })
