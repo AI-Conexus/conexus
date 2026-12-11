@@ -60,12 +60,16 @@ function Texts(props: { companyId: CompanyId; named: boolean }) {
   )
 }
 
-function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) => void }) {
+function NewForm(props: {
+  companyId: CompanyId
+  sql: string
+  onSaved: (id: TreatmentModelId) => void
+}) {
   const send = useMutation(sendProposal)
   const form = useSchemaForm(NewProposal, {
     name: '',
     description: '',
-    sql: '',
+    sql: props.sql,
     tests: [],
   })
   return (
@@ -157,14 +161,19 @@ function Opened(props: { label: string; children: (close: () => void) => ReactNo
   )
 }
 
-/** Novo tratamento: the empty form; once saved the person lands on the new treatment, which waits for the yes. */
-export function NewTreatment({ companyId }: { companyId: CompanyId }) {
+/**
+ * Novo tratamento: the form, empty or starting from `sql`, behind a button that says `label`; once
+ * saved the person lands on the new treatment, which waits for the yes.
+ */
+export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?: string }) {
+  const { companyId, sql = '', label = i18n.t('treatment:newTreatment') } = props
   const navigate = useNavigate()
   return (
-    <Opened label={i18n.t('treatment:newTreatment')}>
+    <Opened label={label}>
       {() => (
         <NewForm
           companyId={companyId}
+          sql={sql}
           onSaved={(modelId) =>
             void navigate({
               to: '/companies/$companyId/data/business/$modelId',

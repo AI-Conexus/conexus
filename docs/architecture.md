@@ -146,10 +146,10 @@ and tests, and a `public.ts` with what others may use. The import law is
 [web W1](guides/web.md) [0088]. A new one follows
 [adding a subject](how-to/add-a-subject.md). `conexus-hq` is historic [0003].
 
-**Other subjects.** `hub/copies` runs the copies to the lake [0070];
+**Other subjects.** `hub/copies` copies to the lake [0070];
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds
 ([the lakehouse](../knowledge/lakehouse/overview.md)).
-`hub/ontology` has only tables and a contract. Audit: `hub/audit`. `hub/notifications` sends bell and e-mails,
+`hub/ontology` is tables and a contract. Audit: `hub/audit`; saved queries: `hub/saved-queries`. `hub/notifications` sends bell and e-mails,
 `hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
 

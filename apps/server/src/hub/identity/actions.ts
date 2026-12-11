@@ -100,6 +100,10 @@ export const ACTIONS = {
   manageNetwork: { by: 'MEMBER', statement: MANAGE_NETWORK, locks: true },
   openConversationNetwork: { by: 'MEMBER', statement: OPEN_CONVERSATION_NETWORK, locks: true },
   openAllNetwork: { by: 'MEMBER', statement: OPEN_ALL_NETWORK, locks: true },
+  // Every member keeps their own saved queries; the row policy OWN keeps them theirs (founder,
+  // 2026-12-09, "1A").
+  readSavedQueries: { by: 'MEMBER', statement: undefined, locks: false },
+  keepSavedQueries: { by: 'MEMBER', statement: undefined, locks: true },
   readTreatment: { by: 'MEMBER', statement: PROPOSE_TREATMENT, locks: false },
   proposeTreatment: { by: 'MEMBER', statement: PROPOSE_TREATMENT, locks: true },
   approveTreatment: { by: 'MEMBER', statement: APPROVE_TREATMENT, locks: true },

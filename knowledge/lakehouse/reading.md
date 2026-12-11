@@ -7,6 +7,7 @@ packages:
   - "@conexus/hub-api"
 code:
   - apps/server/src/hub/data/
+  - apps/server/src/hub/saved-queries/
   - apps/server/src/platform/aws-athena.ts
   - apps/server/src/platform/aws-reader.ts
   - apps/web/src/hub/data/
@@ -125,6 +126,10 @@ line.
 Owners and administrators see it in Configurações, **Registro de dados**: 50 reads a page, filtered
 by person, agent and result (the screen offers no table for that filter), and an export of up to 5,000 reads of a period. The tab with the
 administration record is the owner's.
+
+### Saved queries
+
+The Explorer keeps a query by name for one member (`hub/saved-queries`); nobody else reads it.
 
 ## Where it lives
 

@@ -730,6 +730,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   table, the name in mono, then the type and the description; under 768px those two go under the
   name. **Fact** (`components/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` above its
   value on a phone and beside it, 176px wide, from `sm`, over a row hairline.
+- **Chart** (`components/ui/chart.tsx`). Bars in `accent-text`, lying down so a long name reads,
+  axis text in `text-2`, hairline axes, a tooltip on `raised`; one series, in a `raised` frame.
 - **Chat messages.** The person's bubble: the tile's fill, `rounded.object`, right, 80% at most, the time as
   a fact under it. The assistant's turn is plain text on the sheet, headed by its sign (the mark, or
   the agent icon of a saved agent), its name and the model badge, on the axis. The working line

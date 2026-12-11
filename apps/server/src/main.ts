@@ -28,6 +28,7 @@ import { createIdentity } from './hub/identity/public.ts'
 import { notificationsOf } from './hub/notifications/public.ts'
 import { createProjects } from './hub/projects/public.ts'
 import type { StartClock } from './hub/runs/public.ts'
+import { savedQueriesOf } from './hub/saved-queries/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment, lakeNamesOf, treatedNamesOf } from './hub/treatment/public.ts'
@@ -101,6 +102,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
     ...[deps.operations, deps.projects, deps.apps, deps.modelAccounts, deps.notifications],
     ...[deps.connectors, deps.audit, deps.dataGrants],
     ...[deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
+    deps.savedQueries,
   ]) {
     part.routes(app)
   }
@@ -224,11 +226,12 @@ export function subjectsOf(deps: SubjectDeps) {
     lake: dataLakeOf({ config, reads: deps.lakeReads, treatment }),
   })
   const audit = createAudit({ database, identity })
+  const savedQueries = savedQueriesOf({ database, identity })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
     ...{ conversations, notifications, connectors, data, audit, dataGrants },
     ...{ ownedConversations: owned, releaseConversations },
-    ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
+    ...{ lakeRuns, lakeClock, lakeCopies, network, treatment, savedQueries },
   }
 }
 

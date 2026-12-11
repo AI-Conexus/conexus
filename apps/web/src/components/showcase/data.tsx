@@ -1,3 +1,4 @@
+import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
@@ -6,6 +7,7 @@ import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
 import { Button } from '../ui/button.tsx'
 import { Card, CardContent, CardFooter } from '../ui/card.tsx'
+import { ChartContainer, ChartTooltip } from '../ui/chart.tsx'
 import {
   CodeBlock,
   CodeBlockContent,
@@ -18,6 +20,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 
 import { entry, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
+
+const SALES = [
+  { name: 'Maria', total: 12 },
+  { name: 'João', total: 7 },
+]
 
 export const DATA: readonly ShowcaseEntry[] = [
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
@@ -43,6 +50,16 @@ export const DATA: readonly ShowcaseEntry[] = [
         <Button>Abrir</Button>
       </CardFooter>
     </Card>
+  )),
+  entry('chart.tsx', 'Dados', 'Comparar um número entre poucos nomes, em barras.', () => (
+    <ChartContainer config={{ total: { color: 'var(--color-accent-text)' } }} className="h-40">
+      <BarChart data={SALES} layout="vertical">
+        <XAxis type="number" />
+        <YAxis type="category" dataKey="name" />
+        <ChartTooltip />
+        <Bar dataKey="total" fill="var(--color-total)" isAnimationActive={false} />
+      </BarChart>
+    </ChartContainer>
   )),
   entry('table.tsx', 'Dados', 'Linhas com as mesmas colunas, que a pessoa compara.', () => (
     <Table>
