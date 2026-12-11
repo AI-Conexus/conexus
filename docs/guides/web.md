@@ -134,10 +134,10 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 
 - **W29.** Every screen **must** live on one floor, and `docs/reference/screens.md` **must** carry
   its line: Entrada (`/login`, `/set-password`, `/invitations/…`, one centred column); Primeira
-  entrada (`/companies/<e>/welcome/<step>`, the owner, once); Empresa (`/companies/<e>`: Início, its
-  conversations with the Assistant and its Projetos); Projeto (`/companies/<e>/projects/<p>/<tab>`,
-  with its conversations with the Assistant); Configurações
-  (`/companies/<e>/settings/<section>`); Central (`/operations/…`). A person who only uses an app
+  entrada (`/welcome/<id>/<step>`, the owner, once); Empresa (`/<nickname>`: Início, its
+  conversations with the Assistant and its Projetos); Projeto
+  (`/<nickname>/projects/<name>/<tab>`, with its conversations with the Assistant); Configurações
+  (`/<nickname>/settings/<section>`); Central (`/operations/…`). A person who only uses an app
   sees only "Seus apps" at `/` and never enters them. [review]
 - **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
   with the Conexus mark, a link to Início, and the company below it; then the sections that exist
