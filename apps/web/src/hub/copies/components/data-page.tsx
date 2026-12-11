@@ -220,15 +220,22 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   const may = useMay()
   const folders = useLayerFolders(companyId, layer)
   // A folder goes at the layer's top or inside a first-level one; Bronze's folders are its sources.
+  // A folder the address names but the list does not hold gets no action: one made there would make it too.
+  const here =
+    folder === null ||
+    (folders.status === 'ok' && folders.listed.some(({ path }) => path === folder))
   const newFolder = layer !== 'bronze' &&
     may.proposeTreatment &&
+    here &&
     (folder === null || stepsOf(folder).length === 1) && (
       <NewFolder key={folder ?? layer} companyId={companyId} layer={layer} inside={folder} />
     )
   const actions = (
     <>
       {newFolder}
-      {may.manageDataGrants && <AccessLink companyId={companyId} layer={layer} folder={folder} />}
+      {may.manageDataGrants && here && (
+        <AccessLink companyId={companyId} layer={layer} folder={folder} />
+      )}
     </>
   )
   return (

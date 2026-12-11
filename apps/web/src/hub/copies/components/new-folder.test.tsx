@@ -83,6 +83,13 @@ test('uma pasta de segundo nível não tem Nova pasta', async () => {
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
 })
 
+test('uma pasta que não existe não tem Nova pasta', async () => {
+  openTreatment(server, { path: `${LIST}?layer=treated&folder=nada`, view: { list: SILVER } })
+  const page = await main()
+  expect(await page.findByText('Esta pasta não existe ou você não a vê.')).toBeTruthy()
+  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
+})
+
 test.each([
   [
     'LAKE_FOLDER_NAME_INVALID',
