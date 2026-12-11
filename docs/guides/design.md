@@ -74,12 +74,13 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   T23](testing.md) lists the widths looked at. Under `md` a text field's text is 16px, so a phone
   does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `fields.layout.test.ts`, review]
 - **V56.** Narrow navigation **should** retain every destination and the account, with the approved
-  top-bar drawer ("Abrir navegação"), mark and current place; the drawer holds the whole sidebar,
-  its places and groups. Failure: a frame overflows at 320px
+  top-bar drawer ("Abrir navegação"), mark and current place; the drawer, 312px wide, holds the
+  whole sidebar, its places and groups, and closes with "Fechar navegação". Failure: a frame overflows at 320px
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side
-  share the height, so their rules align. Failure: two lists with
+  share the height, so their rules align. A group title in the sidebar's panel is 24px on a
+  pointer. Failure: two lists with
   34 and 40px rows drift apart across the page. [`home.layout.test.ts`, review]
 - **V59.** On Início and in a conversation, every block **should** take the center and width of the
   composer (720px, 880px from 1600px wide); a secondary block is half of it less the gutter.
@@ -88,8 +89,10 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 
 ## Elevation and depth
 
-- **V19.** The screen **should** be two regions, the graphite frame (chrome) and the sheet inset
-  in it with a 16px corner, leaving the frame quiet and the Preview as content. An edge is a
+- **V19.** The screen **should** be two regions, the frame (chrome) and the sheet inset in it with
+  a 16px corner, leaving the frame quiet and the Preview as content. The frame is graphite in the
+  dark theme; in the light one it is `canvas`, with the current place in `surface-4` and its icon
+  in `accent-text`. An edge is a
   shadow, not a hairline: what is white (button, field, row, card) draws no border. What floats
   (menu, popover, composer) casts the higher shadow; resting pieces do not float. Failure: raised shadows on every panel look like overlapping windows
   competing with the Preview. [review]
@@ -146,7 +149,10 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 The brand piece retains Encaixe, the mark's pieces separating and fitting while work runs.
 
 - **V26.** Motion **should** follow [DESIGN.md, Motion](../../DESIGN.md): a short scale,
-  two springs (the press and the change of a switch or checkbox), and no animated width or height.
+  two springs (the press and the change of a switch or checkbox), and no animated width or height,
+  with these exceptions in the frame: the sidebar's width moves in `--duration-move`; the current
+  place's marker slides by `top` and `bottom` on the two springs; the drawer's groups enter 30ms
+  apart, 90ms at most. Nothing else stretches.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
   included, and the final state stays comprehensible. Failure: the drawer still animates
   under reduced-motion preference. Finding a `motion-reduce` class cannot prove transitive library
