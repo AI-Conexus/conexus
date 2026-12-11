@@ -1,4 +1,4 @@
-import { Client, listCompanies } from '@conexus/hub-api'
+import { Client } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -8,7 +8,6 @@ import {
   ACTIVE_CLIENT,
   awaitingClient,
   centralHub,
-  companyRead,
   DELETING_CLIENT,
   homeHub,
   hubServer,
@@ -26,12 +25,18 @@ function open(path: string) {
 
 const DETAIL = `/operations/clients/${'b'.repeat(32)}`
 
+/** The page beside the sidebar, where a page's own texts are read. */
+async function sheet() {
+  return within(await screen.findByRole('main'))
+}
+
 test('lista vazia: "Nenhum cliente cadastrado." e "Cadastrar cliente", que abre o cadastro', async () => {
   server.use(...centralHub([]))
   const router = open('/operations/clients')
-  expect(await screen.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
-  fireEvent.click(screen.getByRole('link', { name: 'Cadastrar cliente' }))
-  expect(await screen.findByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()
+  const page = await sheet()
+  expect(await page.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
+  fireEvent.click(page.getByRole('link', { name: 'Cadastrar cliente' }))
+  expect(await page.findByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()
   expect(router.state.location.pathname).toBe('/operations/clients/new')
 })
 
@@ -45,7 +50,8 @@ test('cada linha: nome, razão social, CNPJ com máscara, "Cadastrado em" e o es
   ]
   server.use(...centralHub(clients))
   open('/operations/clients')
-  expect(await screen.findAllByText('Empresa Teste Ltda · 12.ABC.345/01DE-35')).toHaveLength(5)
+  const page = await sheet()
+  expect(await page.findAllByText('Empresa Teste Ltda · 12.ABC.345/01DE-35')).toHaveLength(5)
   for (const text of [
     'Aguardando o administrador: davi@example.test',
     'Convite vencido: davi@example.test',
@@ -53,9 +59,9 @@ test('cada linha: nome, razão social, CNPJ com máscara, "Cadastrado em" e o es
     'Convite cancelado: davi@example.test',
     'Ativo',
   ]) {
-    expect(screen.getByText(text)).toBeTruthy()
+    expect(page.getByText(text)).toBeTruthy()
   }
-  expect(screen.getAllByText('Cadastrado em 16/10/2026')).toHaveLength(5)
+  expect(page.getAllByText('Cadastrado em 16/10/2026')).toHaveLength(5)
 })
 
 test('banco fora na lista: a página de erro com a frase, nunca a lista vazia', async () => {
@@ -64,7 +70,8 @@ test('banco fora na lista: a página de erro com a frase, nunca a lista vazia', 
     ...centralHub([]),
   )
   open('/operations/clients')
-  expect(await screen.findByRole('alert')).toBeTruthy()
+  const page = await sheet()
+  expect(await page.findByRole('alert')).toBeTruthy()
   expect(screen.queryByText('Nenhum cliente cadastrado.')).toBeNull()
 })
 
@@ -161,62 +168,8 @@ test('cliente que não existe: a página 404', async () => {
   ).toBeTruthy()
 })
 
-test('a Central tem barra própria: Clientes e Estado do Hub, e o nome da Central sem empresa para ir (critério 8)', async () => {
-  server.use(...centralHub([]))
-  open('/operations/clients')
-  const nav = within(await screen.findByRole('navigation', { name: 'Navegação' }))
-  expect(await screen.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
-  expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBe('page')
-  expect(nav.getByRole('link', { name: 'Estado do Hub' }).getAttribute('href')).toBe(
-    '/operations/status',
-  )
-  expect(nav.getByText('Central')).toBeTruthy()
-  expect(nav.queryByRole('button', { name: /Ir para uma empresa/ })).toBeNull()
-})
-
-test('o operador que tem empresas vê "Ir para uma empresa", e escolher abre o Início dela (critério 8)', async () => {
-  const company = { id: 'a'.repeat(32), name: 'Empresa Teste' }
-  server.use(
-    http.get('*/api/companies', () =>
-      HttpResponse.json(
-        listCompanies.success.body.parse({
-          companies: [{ company, role: 'member' }],
-          mayOperate: true,
-          next: { kind: 'END' },
-        }),
-      ),
-    ),
-    ...companyRead({ role: 'member' }),
-    http.get(`*/api/companies/${company.id}/projects`, () =>
-      HttpResponse.json({ projects: [], next: { kind: 'END' }, databaseReady: true }),
-    ),
-    ...centralHub([]),
-  )
-  const router = open('/operations/clients')
-  fireEvent.click(await screen.findByRole('button', { name: /Ir para uma empresa/ }))
-  expect(await screen.findByText('Ir para uma empresa')).toBeTruthy()
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Empresa Teste' }))
-  expect(
-    await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
-  ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${company.id}`)
-})
-
-test('Estado do Hub abre em /operations/status, na Central, e deixa Clientes (critério 8)', async () => {
-  server.use(...centralHub([]))
-  const router = open('/operations/clients')
-  const nav = within(await screen.findByRole('navigation', { name: 'Navegação' }))
-  fireEvent.click(await nav.findByRole('link', { name: 'Estado do Hub' }))
-  expect(await screen.findByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
-  expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
-  expect(await screen.findByText('v0.1.0')).toBeTruthy()
-  expect(router.state.location.pathname).toBe('/operations/status')
-  expect(nav.getByRole('link', { name: 'Estado do Hub' }).getAttribute('aria-current')).toBe('page')
-  expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBeNull()
-})
-
 test('um cliente que está sendo apagado diz "Exclusão em andamento" na lista', async () => {
   server.use(...centralHub([DELETING_CLIENT]))
   open('/operations/clients')
-  expect(await screen.findByText('Exclusão em andamento')).toBeTruthy()
+  expect(await (await sheet()).findByText('Exclusão em andamento')).toBeTruthy()
 })

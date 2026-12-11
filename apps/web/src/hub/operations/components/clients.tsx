@@ -32,7 +32,7 @@ const INVITATION_STATE = {
 } as const
 
 /** What a client's row says of its state: who it awaits, or that it is active. */
-function stateText(state: ClientSummary['state']): string {
+export function stateText(state: ClientSummary['state']): string {
   switch (state.kind) {
     case 'AWAITING_OWNER': {
       const { ownerInvitation } = state

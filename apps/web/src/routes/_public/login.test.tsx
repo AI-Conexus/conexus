@@ -56,7 +56,7 @@ for (const [what, from] of [
   })
 }
 
-test('quem não está dentro vê o formulário de entrada', async () => {
+test('quem não está dentro vê o formulário de entrada, sem barra e com a marca do Conexus (critério 14)', async () => {
   server.use(...homeHub({ signedIn: false }))
   const conexus = createConexus(
     createMemoryHistory({ initialEntries: [`/login?redirect=${encodeURIComponent(COMPANIES)}`] }),
@@ -64,6 +64,8 @@ test('quem não está dentro vê o formulário de entrada', async () => {
   render(<Conexus conexus={conexus} />)
   expect(await screen.findByLabelText('Senha')).toBeTruthy()
   expect(conexus.router.state.location.pathname).toBe('/login')
+  expect(screen.queryByRole('navigation')).toBeNull()
+  expect(screen.getByRole('img', { name: 'Conexus' })).toBeTruthy()
 })
 
 afterEach(() => {

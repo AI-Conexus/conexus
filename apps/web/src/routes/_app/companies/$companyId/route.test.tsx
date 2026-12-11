@@ -231,6 +231,18 @@ test('fora do Projeto a barra começa aberta (critério 4)', async () => {
   await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
 })
 
+test('recolher o painel pelo teclado leva o foco a "Expandir o painel", e o próximo Tab segue no trilho (design V30)', async () => {
+  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
+  const { panel } = await sidebar()
+  const collapse = panel?.getByRole('button', { name: 'Recolher o painel' })
+  collapse?.focus()
+  if (collapse) fireEvent.click(collapse)
+  await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
+  const focused = document.activeElement
+  expect(focused?.getAttribute('aria-label')).toBe('Expandir o painel')
+  expect(focused?.closest('[data-slot="sidebar-brand"]')).not.toBeNull()
+})
+
 test('Ctrl B num campo de texto não recolhe o painel; fora dele, recolhe (critério 2)', async () => {
   open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   await sidebar()

@@ -1,12 +1,12 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { Column } from '../../components/layouts/frame.tsx'
+import { AuthLayout } from '../../components/layouts/auth-layout.tsx'
 
 export const Route = createFileRoute('/_public')({ component: PublicLayout })
 
 function PublicLayout() {
   return (
-    <Column>
+    <AuthLayout>
       <Outlet />
-    </Column>
+    </AuthLayout>
   )
 }

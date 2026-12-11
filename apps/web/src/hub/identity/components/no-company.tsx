@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Column } from '../../../components/layouts/frame.tsx'
+import { AuthLayout } from '../../../components/layouts/auth-layout.tsx'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { myAppsQuery } from '../api/queries.ts'
@@ -14,7 +14,7 @@ export function NoCompany() {
   const { t } = useTranslation('identity')
   const { apps } = useSuspenseQuery(myAppsQuery).data
   return (
-    <Column>
+    <AuthLayout>
       {apps.length === 0 ? (
         <PageHeader className="text-center" title={t('noCompany.title')} />
       ) : (
@@ -37,6 +37,6 @@ export function NoCompany() {
         </>
       )}
       <SignOutButton />
-    </Column>
+    </AuthLayout>
   )
 }

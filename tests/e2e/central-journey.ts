@@ -14,7 +14,7 @@ export async function registerClient(
   adminEmail: string,
 ) {
   await sidebarOf(page).getByRole('link', { name: 'Clientes', exact: true }).click()
-  await page.getByRole('link', { name: 'Cadastrar cliente' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Cadastrar cliente' }).click()
   await page.getByLabel('CNPJ').fill(client.cnpj)
   await page.getByLabel('Razão social').fill(client.legalName)
   await page.getByLabel('Nome de exibição').fill(client.name)
@@ -22,6 +22,21 @@ export async function registerClient(
   await page.getByRole('button', { name: 'Cadastrar cliente' }).click()
   await page.getByRole('heading', { name: client.name, exact: true }).waitFor()
   await page.getByText('Aguardando o administrador').first().waitFor()
+}
+
+/**
+ * The Central's rail, walked by an operator with no company of their own: Clientes, a client from
+ * the panel, Estado do Hub, then the mark, which leads to `/` and so back to the Central's Clientes.
+ */
+export async function walkCentral(page: Page, client: string) {
+  const sidebar = sidebarOf(page)
+  await sidebar.getByRole('link', { name: 'Clientes', exact: true }).click()
+  await sidebar.getByRole('link', { name: new RegExp(`^${client}, `) }).click()
+  await page.getByRole('heading', { name: client, exact: true }).waitFor()
+  await sidebar.getByRole('link', { name: 'Estado do Hub', exact: true }).click()
+  await page.getByRole('main').getByRole('heading', { name: 'Estado do Hub' }).waitFor()
+  await sidebar.getByRole('link', { name: 'Conexus, ir ao Início' }).click()
+  await page.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
 }
 
 /** The first owner's mail: from Conexus, as the first owner of `company`; returns its link. */

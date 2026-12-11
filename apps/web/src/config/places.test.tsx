@@ -1,6 +1,6 @@
 import { ConnectionList } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NetworkIcon } from 'lucide-react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test } from 'vitest'
@@ -52,6 +52,25 @@ async function seen(path: string) {
   return { names, hrefs }
 }
 
+/** The addresses of the palette's "Ir para", opened by Ctrl K, after `typed` when given. */
+async function goTo(path: string, typed?: string) {
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  render(<Conexus conexus={conexus} />)
+  await screen.findByRole('navigation', { name: 'Navegação' })
+  fireEvent.keyDown(globalThis.window, { key: 'k', ctrlKey: true })
+  const field = await screen.findByPlaceholderText('Buscar ou ir para…')
+  if (typed !== undefined) {
+    fireEvent.change(field, { target: { value: typed } })
+    await waitFor(() =>
+      expect(screen.getAllByRole('option').map((one) => one.textContent)).toEqual([typed]),
+    )
+  }
+  const group = within(await screen.findByRole('group', { name: 'Ir para' }))
+  const hrefs = group.getAllByRole('option').map((option) => option.getAttribute('href'))
+  cleanup()
+  return hrefs
+}
+
 /** Where a place's section opens, so its panel is drawn. */
 const OPENS: Record<string, string> = {
   home: HOME,
@@ -65,7 +84,7 @@ function hrefOf(place: Place) {
 }
 
 for (const role of ['owner', 'member']) {
-  test(`${role}: o trilho tem as seções de sectionsFor, e cada lugar de placesFor é um link no trilho ou no painel da sua seção (critério 10)`, async () => {
+  test(`${role}: o trilho tem as seções de sectionsFor, e cada lugar de placesFor é um link no trilho ou no painel da sua seção e está no "Ir para" da busca (critério 10)`, async () => {
     serve(role)
     const may = mayOf(role)
     const top = sectionsFor(may).filter((section) => section.slot === 'top')
@@ -76,10 +95,11 @@ for (const role of ['owner', 'member']) {
       if (opened === undefined) throw new Error(`no address opens ${place.section}`)
       expect((await seen(opened)).hrefs, place.id).toContain(hrefOf(place))
     }
+    expect(await goTo(HOME)).toEqual(placesFor(may).map(hrefOf))
   })
 }
 
-test('um lugar novo em PLACES aparece no painel da sua seção (critério 10)', async () => {
+test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha pelo nome (critério 10)', async () => {
   serve('owner')
   const network: Place = {
     id: 'network',
@@ -90,6 +110,7 @@ test('um lugar novo em PLACES aparece no painel da sua seção (critério 10)', 
   }
   Reflect.apply(Array.prototype.push, PLACES, [network])
   expect((await seen(`${HOME}/integrations`)).hrefs).toContain(hrefOf(network))
+  expect(await goTo(HOME, 'Recentes')).toEqual([hrefOf(network)])
 })
 
 test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo prefixo (critério 12)', () => {

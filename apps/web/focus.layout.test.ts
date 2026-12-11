@@ -67,7 +67,16 @@ test('o contorno não vai ao título focado pelo programa', async () => {
 // button that expands it, the sections, Avisos, Ajustes, the account) and then the panel, none in
 // Início. On a phone the drawer holds the same, without the button, and the bell is in it.
 const MARK = 'Conexus, ir ao Início'
-const RAIL_STOPS = [MARK, 'Início', 'Dados', 'Apps', 'Avisos', 'Ajustes', 'Conta de Ana Lima']
+const RAIL_STOPS = [
+  MARK,
+  'Início',
+  'Dados',
+  'Apps',
+  'Buscar',
+  'Avisos',
+  'Ajustes',
+  'Conta de Ana Lima',
+]
 const NAV = RAIL_STOPS
 const RAIL = NAV.map((name) => `${name} solid 2px`)
 const DRAWER = RAIL

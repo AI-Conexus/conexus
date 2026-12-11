@@ -10,9 +10,10 @@ import { Button } from './button.tsx'
 // V26). A `form` dialog, the default, is a small card in the middle at every width; a `page` dialog,
 // for reading a long text, and a `fields` dialog, for a form of several fields with its help, take
 // the whole screen under `sm`; an `ask` dialog is the `fields` window above `sm` and the `form`
-// card under it, for one field that needs the wider room beside it. Its title is the popup's name, its
-// description (when given) what the screen reader says after it; the close button says "Fechar"
-// (design V31).
+// card under it, for one field that needs the wider room beside it; a `palette` dialog, the search of
+// places, sits high on the screen with its title and close button read only by a screen reader, as
+// the approved palette. Its title is the popup's name, its description (when given) what the screen
+// reader says after it; the close button says "Fechar" (design V31).
 const SHAPE = {
   // A short ask, such as a name: a card in the middle at every width, like AlertDialog.
   form: 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-column -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-object border border-transparent',
@@ -24,6 +25,9 @@ const SHAPE = {
     'inset-0 overflow-hidden sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-wide sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-object sm:border sm:border-transparent',
   // One field with a sentence: the card of `form` under sm, the window of `fields` above it.
   ask: 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-object border border-transparent sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-wide',
+  // The search of places: high on the screen, the field and its list filling the card edge to edge.
+  palette:
+    'top-[12vh] left-1/2 max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-message -translate-x-1/2 gap-0 overflow-hidden rounded-card p-0',
 } as const
 
 export function Dialog(props: DialogPrimitive.Root.Props) {
@@ -63,7 +67,7 @@ export function DialogContent({
         )}
         {...props}
       >
-        <div className="flex items-start gap-sm">
+        <div className={cn('flex items-start gap-sm', size === 'palette' && 'sr-only')}>
           <DialogPrimitive.Title className="min-w-0 flex-1 break-words font-display text-title">
             {title}
           </DialogPrimitive.Title>

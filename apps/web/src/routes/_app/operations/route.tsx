@@ -1,37 +1,93 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { ActivityIcon, UsersIcon } from 'lucide-react'
+import { createFileRoute, Link, Outlet, useLocation } from '@tanstack/react-router'
+import { BuildingIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Frame } from '../../../components/layouts/frame.tsx'
-import { NavLink } from '../../../components/nav-main.tsx'
-import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
+import { PanelTitle } from '../../../components/app-sidebar.tsx'
+import { HubLayout } from '../../../components/layouts/hub-layout.tsx'
+import { NavMain } from '../../../components/nav-main.tsx'
+import type { PaletteGroup } from '../../../components/palette.tsx'
+import type { CentralPlace } from '../../../config/places.ts'
+import { CENTRAL_PLACES } from '../../../config/places.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
+import { useCompanies } from '../../../hub/identity/hooks/use-companies.ts'
 import { CentralHeader } from '../../../hub/operations/components/central-header.tsx'
+import { ClientsPanel } from '../../../hub/operations/components/clients-panel.tsx'
 import { operatorOnly } from '../../../hub/operations/utils/guard.ts'
 
-/** The Central's frame, with its own sidebar; to anyone but the operator it is not found (S11). */
+/** The Central on the d2 shell; to anyone but the operator it is not found (S11). */
 export const Route = createFileRoute('/_app/operations')({
   beforeLoad: operatorOnly,
   component: CentralFrame,
 })
 
+/** The Central's place an address is on: its own address or one below it. */
+function placeOf(pathname: string): CentralPlace | undefined {
+  return CENTRAL_PLACES.find(
+    (place) => pathname === place.to || pathname.startsWith(`${place.to}/`),
+  )
+}
+
+/** The palette's groups in the Central: its places, and the operator's own companies (web W36). */
+function useSearch(): PaletteGroup[] {
+  const { t } = useTranslation('common')
+  const { data } = useCompanies()
+  return [
+    {
+      id: 'places',
+      heading: t('palette.goTo'),
+      entries: CENTRAL_PLACES.map((place) => ({
+        id: place.id,
+        label: t(place.label),
+        icon: place.icon,
+        link: <Link to={place.to} />,
+      })),
+    },
+    {
+      id: 'companies',
+      heading: t('palette.companies'),
+      entries: (data?.companies ?? []).map((row) => ({
+        id: row.company.id,
+        label: row.company.name,
+        icon: BuildingIcon,
+        link: <Link to="/companies/$companyId" params={{ companyId: row.company.id }} />,
+      })),
+    },
+  ]
+}
+
+/**
+ * The Central's frame (web W30): the same rail as a company's, with the Central's plate, its places
+ * and the account; Clientes has its panel, Estado do Hub none. The mark leads to `/`, which opens the
+ * last company or, for an operator with none, the Central.
+ */
 function CentralFrame() {
-  const { t } = useTranslation('operations')
+  const { t } = useTranslation('common')
   const { person } = Route.useRouteContext()
+  const here = placeOf(useLocation({ select: (location) => location.pathname }))
+  const items = CENTRAL_PLACES.map((place) => ({
+    id: place.id,
+    label: t(place.label),
+    icon: place.icon,
+    link: <Link to={place.to} />,
+    current: place === here,
+  }))
+  const panel =
+    here?.id === 'clients'
+      ? { head: <PanelTitle>{t(here.label)}</PanelTitle>, body: <ClientsPanel /> }
+      : undefined
+  const [searching, setSearching] = useState(false)
+  const groups = useSearch()
   return (
-    <Frame
-      header={<CentralHeader />}
-      nav={
-        <SidebarGroup>
-          <SidebarMenu>
-            <NavLink to="/operations/clients" icon={UsersIcon} label={t('list.title')} />
-            <NavLink to="/operations/status" icon={ActivityIcon} label={t('hubStatus')} />
-          </SidebarMenu>
-        </SidebarGroup>
-      }
-      footer={<AccountMenu person={person} />}
+    <HubLayout
+      home={<Link to="/" activeOptions={{ exact: true }} />}
+      head={<CentralHeader />}
+      sections={<NavMain items={items} />}
+      foot={<AccountMenu person={person} compact />}
+      panel={panel}
+      search={{ open: searching, onOpenChange: setSearching, groups }}
       compact={false}
     >
       <Outlet />
-    </Frame>
+    </HubLayout>
   )
 }

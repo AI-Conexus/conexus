@@ -1,7 +1,8 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
-import type { ReactElement, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { useSidebar } from './sidebar.tsx'
@@ -11,7 +12,11 @@ import { useSidebar } from './sidebar.tsx'
 // toggle in the logo's cell, shown on the group's hover and on `focus-visible`) and the sections with
 // the current place's marker (design V26).
 
-function BrandToggle(props: { sidebar: string; className: string }) {
+function BrandToggle(props: {
+  sidebar: string
+  className: string
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+}) {
   const { t } = useTranslation('common')
   const { open, toggleSidebar } = useSidebar()
   return (
@@ -21,7 +26,7 @@ function BrandToggle(props: { sidebar: string; className: string }) {
       aria-label={open ? t('frame.collapsePanel') : t('frame.expandPanel')}
       aria-keyshortcuts="Control+B"
       title={t('frame.collapseShortcut')}
-      onClick={toggleSidebar}
+      onClick={props.onClick ?? toggleSidebar}
       className={cn(
         'size-11 place-items-center rounded-control text-text-2 transition-[opacity,background-color,color] duration-row ease-enter hover:text-text [&_svg]:size-[18px]',
         props.className,
@@ -34,15 +39,22 @@ function BrandToggle(props: { sidebar: string; className: string }) {
 
 /**
  * The collapse button beside the mark, at the right of the open panel's top line, on a fine pointer
- * (on touch the rail's own button below the mark serves). Not in the phone's drawer.
+ * (on touch the rail's own button below the mark serves). Not in the phone's drawer. It leaves with
+ * the panel, so the focus it held goes to "Expandir o painel" in the mark's place (design V30).
  */
 export function PanelCollapse() {
-  const { open, isMobile } = useSidebar()
+  const { open, isMobile, toggleSidebar } = useSidebar()
   if (isMobile || !open) return null
+  function collapse(event: MouseEvent<HTMLButtonElement>) {
+    const sidebar = event.currentTarget.closest('[data-slot="sidebar-container"]')
+    flushSync(toggleSidebar)
+    sidebar?.querySelector<HTMLElement>('[data-slot="sidebar-brand"] button')?.focus()
+  }
   return (
     <BrandToggle
       sidebar="toggle"
       className="grid shrink-0 hover:bg-surface-3 pointer-coarse:hidden"
+      onClick={collapse}
     />
   )
 }

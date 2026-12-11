@@ -12,7 +12,7 @@
     "test:unit": "vitest run",
     "test:browser": "node ../../scripts/test-run.ts --test-concurrency=2 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts 'src/**/*.test.ts' '!(sweep).test.ts'",
     "test:sweep": "node ../../scripts/test-run.ts --test-concurrency=2 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts sweep.test.ts",
-    "lint:design": "oxlint --disable-nested-config --max-warnings 176 src"
+    "lint:design": "oxlint --disable-nested-config --max-warnings 174 src"
   },
   "devDependencies": {
     "@shadcn/lint": "0.2.5",

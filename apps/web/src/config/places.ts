@@ -2,7 +2,15 @@ import type { CompanyMay } from '@conexus/hub-api'
 import type { LinkProps } from '@tanstack/react-router'
 import type { ParseKeys } from 'i18next'
 import type { LucideIcon } from 'lucide-react'
-import { DatabaseIcon, HouseIcon, LayoutGridIcon, PlugIcon, SettingsIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  DatabaseIcon,
+  HouseIcon,
+  LayoutGridIcon,
+  PlugIcon,
+  SettingsIcon,
+  UsersIcon,
+} from 'lucide-react'
 
 // The Hub's places in one list (web W36), as Bulletproof React's `config/` and Mastra's nav items:
 // the rail, the drawer and the palette read them through `placesFor`, the one permission filter
@@ -73,6 +81,20 @@ export const PLACES: readonly Place[] = [
     label: 'nav.integrations',
     icon: PlugIcon,
   },
+]
+
+/** A place of the Operations Central, which only its operator opens (S11). */
+export type CentralPlace = {
+  readonly id: 'clients' | 'status'
+  readonly to: '/operations/clients' | '/operations/status'
+  readonly label: ParseKeys<'common'>
+  readonly icon: LucideIcon
+}
+
+/** The Central's places, in the rail's order; each is current on its address and below it. */
+export const CENTRAL_PLACES: readonly CentralPlace[] = [
+  { id: 'clients', to: '/operations/clients', label: 'nav.clients', icon: UsersIcon },
+  { id: 'status', to: '/operations/status', label: 'nav.hubStatus', icon: ActivityIcon },
 ]
 
 /** The places this person may reach: the one permission filter (web W34, W36). */

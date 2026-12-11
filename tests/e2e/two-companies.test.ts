@@ -89,7 +89,8 @@ test('o roteiro de duas empresas: a recusa cruzada, apagar B, o dono de B ainda 
   await davi.getByRole('heading', { name: NOT_FOUND }).waitFor()
 
   await ana.goto(`${TEST_ORIGIN}/operations/clients`)
-  await ana.getByRole('link', { name: new RegExp(OWNERS.B.company) }).click()
+  const list = ana.getByRole('main')
+  await list.getByRole('link', { name: new RegExp(OWNERS.B.company) }).click()
   await ana.getByRole('button', { name: 'Apagar cliente' }).click()
   const dialog = ana.getByRole('alertdialog')
   const confirm = dialog.getByRole('button', { name: 'Apagar cliente' })
@@ -97,7 +98,7 @@ test('o roteiro de duas empresas: a recusa cruzada, apagar B, o dono de B ainda 
   await dialog.getByLabel('Digite o nome do cliente').fill(OWNERS.B.company)
   await confirm.click()
   await ana.getByText('Cliente apagado.').waitFor()
-  await ana.getByRole('link', { name: new RegExp(OWNERS.A.company) }).waitFor()
+  await list.getByRole('link', { name: new RegExp(OWNERS.A.company) }).waitFor()
   assert.equal(await ana.getByRole('link', { name: new RegExp(OWNERS.B.company) }).count(), 0)
   await register(ana, CNPJ.B, 'Empresa B Nova', 'fabi@example.test')
 

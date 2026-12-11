@@ -8,8 +8,12 @@ import { ConexusWordmark } from '../../brand/mark.tsx'
 import { cn } from '../../platform/cn.ts'
 import type { AppSidebarProps } from '../app-sidebar.tsx'
 import { AppSidebar } from '../app-sidebar.tsx'
-import { SidebarTrigger } from '../sidebar-trigger.tsx'
+import type { PaletteGroup } from '../palette.tsx'
+import { Palette } from '../palette.tsx'
+import { touchArea } from '../ui/button.tsx'
 import { SidebarInset, SidebarProvider, useSidebar } from '../ui/sidebar.tsx'
+
+const PALETTE_SHORTCUT = 'k'
 
 const InFrame = createContext(false)
 
@@ -31,6 +35,32 @@ export function PhoneTopContent({ children }: { children: ReactNode }) {
   return slot === null ? null : createPortal(children, slot)
 }
 
+/** The phone top line's button that opens the drawer; what waits there is a dot and words in its name. */
+function DrawerButton(props: { label: string; note?: string }) {
+  const { toggleSidebar } = useSidebar()
+  return (
+    <button
+      type="button"
+      data-sidebar="trigger"
+      aria-label={props.note === undefined ? props.label : `${props.label}, ${props.note}`}
+      onClick={toggleSidebar}
+      className={cn(
+        touchArea,
+        'relative inline-flex size-control shrink-0 items-center justify-center rounded-control text-text-2 hover:bg-surface-3 hover:text-text [&_svg]:size-3.5',
+      )}
+    >
+      <MenuIcon aria-hidden="true" />
+      {props.note !== undefined && (
+        <span
+          data-slot="sidebar-trigger-dot"
+          aria-hidden="true"
+          className="absolute top-1 right-1 size-2 rounded-pill bg-danger"
+        />
+      )}
+    </button>
+  )
+}
+
 /**
  * The phone's top line: the button that opens the drawer, the mark and the current place (V56), its
  * route's `staticData.place`, or the section's label for a section of Configurações.
@@ -45,9 +75,7 @@ function PhoneTop(props: { slot: (element: HTMLElement | null) => void; menuNote
   })
   return (
     <header className="flex min-h-[calc(3.25rem+env(safe-area-inset-top))] items-center gap-sm border-b border-line bg-canvas px-md pt-[env(safe-area-inset-top)] md:hidden">
-      <SidebarTrigger label={t('frame.openNavigation')} note={props.menuNote}>
-        <MenuIcon aria-hidden="true" />
-      </SidebarTrigger>
+      <DrawerButton label={t('frame.openNavigation')} note={props.menuNote} />
       <span className="max-[22rem]:hidden">
         <ConexusWordmark word="md" />
       </span>
@@ -79,7 +107,7 @@ function CloseOnNavigation() {
 
 // Below Tailwind's `lg` the sidebar opens as its icon rail, so a 768 to 1023px page keeps its width
 // (founder, 2026-11-02); the person can still expand it, and from 1024px it opens as before.
-export function opensWide(): boolean {
+function opensWide(): boolean {
   return !globalThis.matchMedia('(max-width: 1023px)').matches
 }
 
@@ -87,7 +115,7 @@ export function opensWide(): boolean {
  * The sheet beside the sidebar: the phone's top line, then the page, which knows it is in a frame;
  * `compact` means the page fills the rest of the screen edge to edge, for a Projeto's two regions.
  */
-export function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactNode }) {
+function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   return (
     <>
@@ -114,6 +142,11 @@ export function HubSheet(props: { menuNote?: string; compact: boolean; children:
 export type HubLayoutProps = AppSidebarProps & {
   /** Words for what waits in the drawer, shown as a dot on the phone's menu button. */
   menuNote?: string
+  /**
+   * The palette, held by the layout route so that what it reads waits for `open`; Ctrl K or Cmd K
+   * and "Buscar" open it.
+   */
+  search: { open: boolean; onOpenChange: (open: boolean) => void; groups: readonly PaletteGroup[] }
   /** The page fills the rest of the screen edge to edge, for a Projeto's two regions. */
   compact: boolean
   children: ReactNode
@@ -125,8 +158,21 @@ export type HubLayoutProps = AppSidebarProps & {
  * no panel has the rail alone. On a phone the two are a drawer under a top line naming the place
  * (design V56).
  */
-export function HubLayout({ menuNote, compact, children, ...sidebar }: HubLayoutProps) {
+export function HubLayout({ menuNote, compact, search, children, ...sidebar }: HubLayoutProps) {
   const [open, setOpen] = useState(opensWide)
+  const { onOpenChange } = search
+  const openSearch = useCallback(() => onOpenChange(true), [onOpenChange])
+  // Ctrl K or Cmd K opens the palette from anywhere, as shadcn's Ctrl B opens the sidebar.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === PALETTE_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    globalThis.addEventListener('keydown', onKeyDown)
+    return () => globalThis.removeEventListener('keydown', onKeyDown)
+  }, [openSearch])
   const panelled = sidebar.panel !== undefined
   const change = useCallback(
     (next: boolean) => {
@@ -140,10 +186,11 @@ export function HubLayout({ menuNote, compact, children, ...sidebar }: HubLayout
       onOpenChange={change}
       className={cn(compact && 'h-dvh')}
     >
-      <AppSidebar {...sidebar} />
+      <AppSidebar {...sidebar} onSearch={openSearch} />
       <HubSheet menuNote={menuNote} compact={compact}>
         {children}
       </HubSheet>
+      <Palette open={search.open} onOpenChange={onOpenChange} groups={search.groups} />
     </SidebarProvider>
   )
 }

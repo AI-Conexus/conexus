@@ -40,7 +40,10 @@ const CARLA = { name: 'Carla Dias', email: 'carla@example.test' }
 async function openKinds(ana: Page, companyA: string, companyB: string) {
   await ana.goto(`${TEST_ORIGIN}/operations/clients`)
   await signIn(ana, ANA.email, PASSWORD)
-  await ana.getByRole('link', { name: /Empresa A/ }).click()
+  await ana
+    .getByRole('main')
+    .getByRole('link', { name: /Empresa A/ })
+    .click()
   const kinds = ana.getByRole('region', { name: 'Tipos de conta' })
   for (const kind of ['Assinatura Claude', 'Assinatura ChatGPT']) {
     await kinds.getByLabel(kind).click()

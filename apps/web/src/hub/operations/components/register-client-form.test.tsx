@@ -1,6 +1,6 @@
 import { Client, FAILURES, registerClient } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -239,8 +239,9 @@ test('recarregar durante um cadastro que não decidiu: mostra a lista atual e pe
   expect(
     await screen.findByText('O último cadastro ficou sem resposta. O cliente está nesta lista?'),
   ).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Clientes' })).toBeTruthy()
-  expect(screen.getByText('Empresa Teste')).toBeTruthy()
+  const main = within(screen.getByRole('main'))
+  expect(main.getByRole('heading', { name: 'Clientes' })).toBeTruthy()
+  expect(main.getByText('Empresa Teste')).toBeTruthy()
   await waitFor(() => expect(reloaded.state.location.search).toEqual({}))
   expect(sent.length).toBe(1)
   await reloaded.navigate({ to: '/operations/clients/new' })
@@ -257,7 +258,7 @@ test('sair do formulário pelo app depois de uma resposta que não decide: o pr�
   await fill()
   await screen.findByRole('alert')
   await router.navigate({ to: '/operations/clients' })
-  await screen.findByRole('heading', { name: 'Clientes' })
+  await within(await screen.findByRole('main')).findByRole('heading', { name: 'Clientes' })
   expect(
     screen.queryByText('O último cadastro ficou sem resposta. O cliente está nesta lista?'),
   ).toBeNull()

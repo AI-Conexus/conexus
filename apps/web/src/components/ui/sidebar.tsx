@@ -4,7 +4,6 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 import type { ComponentProps, ReactNode } from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { useIsMobile } from '../../platform/use-mobile.ts'
 import { Input } from './input.tsx'
@@ -122,18 +121,15 @@ function RailColumn({ rail, steps = false }: { rail: RailContent; steps?: boolea
  * The sidebar (web W30): from 768px the rail beside the area's panel, both fixed on the frame, and
  * only the rail once closed; on a phone the two go together into the drawer, whose groups enter in
  * steps. A sidebar with a `rail` and no `children` has no panel. A sidebar with no `rail` is the
- * list alone, which closes to icons. `edge` draws the thin edge that opens and closes it, for the
- * frames that have no mark yet.
+ * list alone, which closes to icons.
  */
 export function Sidebar({
   label,
   rail,
-  edge = false,
   children,
 }: {
   label: string
   rail?: RailContent
-  edge?: boolean
   children?: ReactNode
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
@@ -174,10 +170,7 @@ export function Sidebar({
       <nav
         aria-label={label}
         data-slot="sidebar-container"
-        className={cn(
-          'fixed inset-y-0 left-0 z-10 hidden h-dvh w-sidebar text-text transition-[width] duration-move ease-enter motion-reduce:transition-none group-data-[collapsible=icon]:w-sidebar-icon md:flex',
-          !edge && 'overflow-hidden',
-        )}
+        className="fixed inset-y-0 left-0 z-10 hidden h-dvh w-sidebar overflow-hidden text-text transition-[width] duration-move ease-enter motion-reduce:transition-none group-data-[collapsible=icon]:w-sidebar-icon md:flex"
       >
         {rail && <RailColumn rail={rail} />}
         {children !== undefined && (
@@ -191,27 +184,8 @@ export function Sidebar({
             {children}
           </div>
         )}
-        {edge && <SidebarRail />}
       </nav>
     </div>
-  )
-}
-
-/** The thin edge beside the sidebar that opens and closes it with the mouse. */
-function SidebarRail() {
-  const { t } = useTranslation('common')
-  const { toggleSidebar, open } = useSidebar()
-  const label = open ? t('sidebar.collapse') : t('sidebar.expand')
-  return (
-    <button
-      type="button"
-      data-sidebar="rail"
-      aria-label={label}
-      title={label}
-      tabIndex={-1}
-      onClick={toggleSidebar}
-      className="absolute inset-y-0 -right-1.5 z-20 hidden w-3 cursor-w-resize after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-line group-data-[collapsible=icon]:cursor-e-resize md:flex"
-    />
   )
 }
 
@@ -237,16 +211,6 @@ export function SidebarHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="sidebar-header"
-      className={cn('flex flex-col gap-sm p-sm', className)}
-      {...props}
-    />
-  )
-}
-
-export function SidebarFooter({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="sidebar-footer"
       className={cn('flex flex-col gap-sm p-sm', className)}
       {...props}
     />
