@@ -19,6 +19,10 @@ const NAME_MIN_CHARACTERS = 3
 
 export const NICKNAME_MIN_LENGTH = 3
 export const NICKNAME_MAX_LENGTH = 30
+/** The longest part of a label that names a Projeto: what the shortest nickname and the Prévia's mark leave. */
+const PROJECT_ADDRESS_NAME_MAX_LENGTH =
+  LABEL_MAX_LENGTH - SEPARATOR.length - NICKNAME_MIN_LENGTH - PREVIEW_SUFFIX.length
+export const CONNECTION_SLUG_MAX_LENGTH = 40
 
 /** Names a nickname may not take: the Conexus's own hosts and words (founder, 2026-10-17, "A"). */
 export const RESERVED_NICKNAMES: readonly string[] = [
@@ -35,6 +39,18 @@ export const RESERVED_NICKNAMES: readonly string[] = [
   'preview',
   // The test door's route `*--teste` would take a company's host `<name>--teste`, and the door answers 404 there.
   'teste',
+  // The first words of the Hub's addresses: a company's address starts with its nickname (#2136).
+  'assets',
+  'companies',
+  'connection-links',
+  'forgot-password',
+  'integrations',
+  'invitations',
+  'login',
+  'operations',
+  'set-password',
+  'settings',
+  'welcome',
 ]
 
 export const CompanyNickname = z
@@ -54,6 +70,22 @@ export const HostLabel = z
   })
   .brand('HostLabel')
 export type HostLabel = z.infer<typeof HostLabel>
+
+/** A Projeto's name in its company's addresses: the first part of its app's label, `pedidos`. */
+export const ProjectAddressName = z
+  .string()
+  .max(PROJECT_ADDRESS_NAME_MAX_LENGTH)
+  .regex(PART)
+  .brand('ProjectAddressName')
+export type ProjectAddressName = z.infer<typeof ProjectAddressName>
+
+/** A connection's short name in its company's addresses, minted at Ligar and fixed. */
+export const ConnectionSlug = z
+  .string()
+  .max(CONNECTION_SLUG_MAX_LENGTH)
+  .regex(PART)
+  .brand('ConnectionSlug')
+export type ConnectionSlug = z.infer<typeof ConnectionSlug>
 
 /** Where an app runs: the Hub's Prévia or the published app, whose host says which. */
 export const AppEnvironment = z.enum(['preview', 'published'])
@@ -103,6 +135,32 @@ function partOf(text: string, maxLength: number): string {
     .replaceAll(/[^a-z0-9]+/g, '-')
     .slice(0, maxLength)
     .replaceAll(/^-+|-+$/g, '')
+}
+
+export function projectAddressNameOf(label: HostLabel): ProjectAddressName {
+  return ProjectAddressName.parse(label.slice(0, label.indexOf(SEPARATOR)))
+}
+
+/**
+ * The slug of a new connection, the first of these no connection of the company has: its name, the
+ * connector and its name, then that with `-2`, `-3`. A name with no letter or digit gives the
+ * connector's. The migration that named the connections linked before applies this rule in SQL.
+ */
+export function connectionSlugOf(input: {
+  name: string
+  connectorId: string
+  taken: ReadonlySet<string>
+}): ConnectionSlug {
+  const part = partOf(input.name, CONNECTION_SLUG_MAX_LENGTH)
+  const prefixed = partOf(`${input.connectorId} ${part}`, CONNECTION_SLUG_MAX_LENGTH)
+  for (const candidate of [part, prefixed]) {
+    if (candidate !== '' && !input.taken.has(candidate)) return ConnectionSlug.parse(candidate)
+  }
+  for (let number = 2; ; number += 1) {
+    const suffix = `-${number}`
+    const candidate = `${partOf(prefixed, CONNECTION_SLUG_MAX_LENGTH - suffix.length)}${suffix}`
+    if (!input.taken.has(candidate)) return ConnectionSlug.parse(candidate)
+  }
 }
 
 export function isReservedNickname(nickname: CompanyNickname): boolean {
