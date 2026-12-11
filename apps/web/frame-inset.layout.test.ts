@@ -145,9 +145,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await atRest(page)
     assert.equal(await home.getAttribute('aria-current'), 'page')
     assert.deepEqual(await channelsOf(marker, 'backgroundColor'), GRAPHITE[scheme].current)
-    assert.deepEqual(await marker.boundingBox(), await home.boundingBox())
+    assert.deepEqual(
+      await marker.boundingBox(),
+      await home.locator('[data-slot=rail-icon]').boundingBox(),
+    )
     assert.equal(
-      await home.evaluate((element) => getComputedStyle(element).backgroundColor),
+      await home
+        .locator('[data-slot=rail-icon]')
+        .evaluate((element) => getComputedStyle(element).backgroundColor),
       'rgba(0, 0, 0, 0)',
       'the current place paints a fill of its own over the marker',
     )

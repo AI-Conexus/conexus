@@ -72,7 +72,9 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
       return start({
         types: types ?? [],
         update: async () => {
-          const third = document.querySelector<HTMLElement>('nav a[aria-label="Início"]')
+          const third = [...document.querySelectorAll<HTMLElement>('nav a')].find(
+            (link) => link.textContent === 'Início',
+          )
           if (third === null) throw new Error('no Início on the rail')
           third.click()
           await new Promise((done) => setTimeout(done, 200))

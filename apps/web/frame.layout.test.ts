@@ -52,7 +52,7 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho 
   assert.deepEqual([rail?.width, column?.width], [72, 240])
   const places = await nav
     .locator('[data-slot=sidebar-rail-column] a')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
   assert.deepEqual(places, [MARK, 'Início', 'Dados', 'Apps', 'Ajustes'])
   const apps = nav.getByRole('link', { name: 'Apps' })
   assert.equal(await apps.getAttribute('aria-current'), 'page')
@@ -86,7 +86,7 @@ test('a casca em inglês: o trilho diz Home, Data e Settings (critério 17)', as
   await nav.getByRole('link', { name: 'Settings' }).waitFor()
   const places = await nav
     .locator('[data-slot=sidebar-rail-column] a')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
   assert.deepEqual(places, ['Conexus, go to Home', 'Home', 'Data', 'Apps', 'Settings'])
   await page.close()
 })

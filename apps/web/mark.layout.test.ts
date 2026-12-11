@@ -8,9 +8,9 @@ import { createHarness, DESKTOP, PHONE, touching } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
 
-// The Conexus mark at the top of the rail, the link to Início, and its collapse button: beside it
-// while the panel is open, in its place once collapsed (card #2045, criteria 1, 2, 17 and 18), in a
-// real browser.
+// The Conexus mark at the top of the rail, the link to Início, and its collapse button (choice M A):
+// at rest only the mark; the button takes its place near the pointer or on the keyboard, open and
+// collapsed alike (card #2045, criteria 1, 2, 17 and 18), in a real browser.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -67,28 +67,36 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('com o mouse, o clique na marca leva ao Início; o botão de recolher fica ao lado dela e, recolhido, no lugar dela', async () => {
+test('com o mouse, só a marca fica à vista; perto dela o botão de recolher toma o seu lugar, aberto e recolhido', async () => {
   const page = await open(PROJECT, DESKTOP, owner())
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   const mark = nav.getByRole('link', { name: MARK })
   const toggle = nav.locator('[data-sidebar=toggle]')
   await nav.getByRole('link', { name: 'Construir' }).waitFor()
+  await page.mouse.move(683, 450)
   await atRest(page)
-  const [box, beside] = await Promise.all([mark.boundingBox(), toggle.boundingBox()])
-  assert.ok(box && beside, 'the mark or its button is not laid out')
-  assert.ok(beside.x >= box.x + box.width, "the open panel's button is not beside the mark")
-  assert.ok(beside.y < box.y + box.height, "the open panel's button is not on the mark's line")
+  const [box, over] = await Promise.all([mark.boundingBox(), toggle.boundingBox()])
+  assert.ok(box && over, 'the mark or its button is not laid out')
+  assert.deepEqual(over, box, 'the button is not in the mark place')
+  assert.deepEqual(await opacitiesOf(mark, toggle), ['1', '0'], 'open, the pointer far: the mark')
+  assert.equal(await page.getByRole('button', { name: /o painel$/ }).count(), 1)
+  assert.equal(
+    await nav
+      .locator('[data-sidebar=sidebar]')
+      .getByRole('button', { name: /o painel$/ })
+      .count(),
+    0,
+    'the panel keeps a button of its own',
+  )
   const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   await page.mouse.move(centre.x, centre.y)
   await atRest(page)
-  assert.equal(await styleOf(mark, 'opacity'), '1', 'open, the pointer on the mark hides it')
+  assert.deepEqual(await opacitiesOf(mark, toggle), ['0', '1'], 'open, the pointer on the mark')
   assert.equal(await toggle.getAttribute('aria-label'), 'Recolher o painel')
   await toggle.click()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 72)
   assert.equal(await toggle.getAttribute('aria-label'), 'Expandir o painel')
-  await page.mouse.move(centre.x, centre.y)
-  await atRest(page)
   assert.deepEqual(
     await opacitiesOf(mark, toggle),
     ['0', '1'],
@@ -96,11 +104,7 @@ test('com o mouse, o clique na marca leva ao Início; o botão de recolher fica 
   )
   await page.mouse.move(683, 450)
   await atRest(page)
-  assert.deepEqual(
-    await opacitiesOf(mark, toggle),
-    ['1', '0'],
-    'collapsed, the pointer on the sheet',
-  )
+  assert.deepEqual(await opacitiesOf(mark, toggle), ['1', '0'], 'collapsed, the pointer far')
   await page.mouse.move(centre.x, box.y - 8)
   await atRest(page)
   assert.deepEqual(await opacitiesOf(mark, toggle), ['0', '1'], 'collapsed, 8 px above the mark')
@@ -113,7 +117,8 @@ test('com o mouse, o clique na marca leva ao Início; o botão de recolher fica 
   await page.keyboard.press('Control+b')
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 312)
-  await page.mouse.click(centre.x, centre.y)
+  await page.mouse.move(683, 450)
+  await nav.getByRole('link', { name: 'Início', exact: true }).click()
   await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await page.close()
 })

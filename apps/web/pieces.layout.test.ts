@@ -305,7 +305,7 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
   const tile = column.getByRole('link', { name: 'Início', exact: true })
   await tile.waitFor()
   const fineBox = await tile.boundingBox()
-  assert.equal(fineBox?.height, 40, 'the collapsed rail has no 40 px tile with a mouse')
+  assert.equal(fineBox?.height, 50, 'the collapsed rail has no 50 px tile with a mouse')
   assert.equal(
     await rail.locator('[data-sidebar=sidebar]').evaluate((one) => getComputedStyle(one).display),
     'none',
@@ -314,7 +314,7 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
   await touching(rail)
   const reach = await reachOf(tile)
   const touchBox = await tile.boundingBox()
-  assert.equal(touchBox?.height, 40, 'a collapsed rail tile changed size under touch')
+  assert.equal(touchBox?.height, 50, 'a collapsed rail tile changed size under touch')
   assert.ok(
     (touchBox?.height ?? 0) + reach.up + reach.down >= 44 &&
       (touchBox?.width ?? 0) + reach.left + reach.right >= 44,

@@ -77,7 +77,7 @@ function currentPlaces(scope: BoundFunctions<typeof queries>) {
     .getAllByRole('link')
     .slice(1)
     .filter((link) => link.getAttribute('aria-current') === 'page')
-    .map((link) => link.getAttribute('aria-label'))
+    .map((link) => link.getAttribute('aria-label') ?? link.textContent)
 }
 
 test('o membro: o trilho tem Início, Dados e Ajustes, sem Apps nem a leitura dos Projetos; Início não tem painel (critérios 7 e 8)', async () => {
@@ -111,6 +111,26 @@ test('quem constrói: o trilho tem Início, Dados, Apps e Ajustes, um só deles 
     ).toBeTruthy()
     cleanup()
   }
+})
+
+test('cada lugar do trilho mostra o nome embaixo do ícone, do alto ao pé: Início, Dados, Apps, Buscar, Avisos, Ajustes (critério 1 da correção)', async () => {
+  open(HOME, PROJECTS, 'owner')
+  const { rail } = await sidebar()
+  const names = ['Início', 'Dados', 'Apps', 'Buscar', 'Avisos', 'Ajustes']
+  const tiles = names.map((name) =>
+    rail.getByRole(
+      name === 'Início' || name === 'Dados' || name === 'Apps' || name === 'Ajustes'
+        ? 'link'
+        : 'button',
+      { name },
+    ),
+  )
+  for (const [at, tile] of tiles.entries()) {
+    const [icon, label] = [...tile.children]
+    expect(icon?.getAttribute('data-slot'), names[at]).toBe('rail-icon')
+    expect(label?.textContent, names[at]).toBe(names[at])
+  }
+  expect(screen.queryByRole('tooltip')).toBeNull()
 })
 
 test('Apps abre o painel com Todos os projetos e os Recentes; Dados, com Dados da empresa (critério 8)', async () => {
@@ -218,6 +238,8 @@ test('o lugar atual é um só: em Integrações, Ajustes é o atual do trilho e 
   expect(currentPlaces(rail)).toEqual(['Ajustes'])
   const integrations = await panel?.findByRole('link', { name: 'Integrações' })
   expect(integrations?.getAttribute('aria-current')).toBe('page')
+  expect(panel?.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
+  expect(panel?.queryByRole('heading', { name: 'Ajustes' })).toBeNull()
   expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
 })
 
@@ -248,16 +270,25 @@ test('fora do Projeto a barra começa aberta (critério 4)', async () => {
   await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
 })
 
-test('recolher o painel pelo teclado leva o foco a "Expandir o painel", e o próximo Tab segue no trilho (design V30)', async () => {
+test('recolher e expandir o painel pelo teclado deixam o foco no mesmo botão, na marca, e o próximo Tab segue no trilho (design V30)', async () => {
+  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
+  const { rail } = await sidebar()
+  const button = toggle()
+  expect(button.closest('[data-slot="sidebar-brand"]')).not.toBeNull()
+  button.focus()
+  fireEvent.click(button)
+  await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
+  expect(document.activeElement).toBe(button)
+  fireEvent.click(button)
+  await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
+  expect(document.activeElement).toBe(button)
+  expect(rail.getByRole('link', { name: 'Início' })).toBeTruthy()
+})
+
+test('o painel não tem botão de recolher: o único é o da marca (design V30)', async () => {
   open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   const { panel } = await sidebar()
-  const collapse = panel?.getByRole('button', { name: 'Recolher o painel' })
-  collapse?.focus()
-  if (collapse) fireEvent.click(collapse)
-  await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
-  const focused = document.activeElement
-  expect(focused?.getAttribute('aria-label')).toBe('Expandir o painel')
-  expect(focused?.closest('[data-slot="sidebar-brand"]')).not.toBeNull()
+  expect(panel?.queryByRole('button', { name: /o painel$/ })).toBeNull()
 })
 
 test('Ctrl B num campo de texto não recolhe o painel; fora dele, recolhe (critério 2)', async () => {

@@ -145,7 +145,7 @@ function usePanel(props: {
   }
   if (section === 'settings') {
     return {
-      head: <PanelTitle>{t('nav.settingsShort')}</PanelTitle>,
+      head: <PanelTitle>{t('nav.settings')}</PanelTitle>,
       body: (
         <SettingsPanel
           companyId={companyId}

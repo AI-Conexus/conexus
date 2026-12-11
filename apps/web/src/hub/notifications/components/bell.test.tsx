@@ -188,10 +188,11 @@ test('o sino fica no pé do trilho, antes de Ajustes e da conta, no computador e
   const desktop = await screen.findByRole('button', { name: 'Avisos: 1 não lida' })
   const rail = desktop.closest('[data-slot="sidebar-rail-column"]')
   expect(rail).not.toBeNull()
-  const foot = [...(rail?.querySelectorAll('a, button') ?? [])].map((one) =>
-    one.getAttribute('aria-label'),
+  const foot = [...(rail?.querySelectorAll('a, button') ?? [])].map(
+    (one) => one.getAttribute('aria-label') ?? one.textContent,
   )
-  expect(foot.slice(-3)).toEqual([
+  expect(foot.slice(-4)).toEqual([
+    'Buscar',
     'Avisos: 1 não lida',
     'Ajustes',
     expect.stringMatching(/^Conta de /),
