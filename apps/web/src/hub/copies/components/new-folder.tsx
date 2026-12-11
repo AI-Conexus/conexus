@@ -2,7 +2,7 @@ import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { LAKE_FOLDER_MAX } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -121,6 +121,7 @@ export function NewFolder(props: Props): ReactNode {
   const { t } = useTranslation('copies')
   const may = useMay()
   const [open, setOpen] = useState(false)
+  const popup = useRef<HTMLDivElement>(null)
   return (
     <>
       <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
@@ -128,8 +129,15 @@ export function NewFolder(props: Props): ReactNode {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
+          ref={popup}
           size="fields"
           title={t('newFolder.button')}
+          // A finger gets no keyboard over the dialog it just opened; a keyboard starts typing the name.
+          initialFocus={(openedBy) =>
+            openedBy === 'touch'
+              ? popup.current
+              : popup.current?.querySelector<HTMLElement>('input')
+          }
           description={t('newFolder.lead', { layer: layerName(props.layer) })}
         >
           <NewFolderForm {...props} onDone={() => setOpen(false)} />

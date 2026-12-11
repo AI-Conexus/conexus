@@ -65,6 +65,14 @@ test('Nova pasta em Prata, dentro de vendas', async () => {
   expect(await (await main()).findByRole('link', { name: 'financeiro' })).toBeTruthy()
 })
 
+test('Nova pasta abre com o foco no Nome', async () => {
+  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const dialog = await openDialog()
+  await waitFor(() =>
+    expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'Nome' })),
+  )
+})
+
 test('a camada oferece Nova pasta no topo; a pasta de segundo nível não', async () => {
   openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
   const dialog = await openDialog()
