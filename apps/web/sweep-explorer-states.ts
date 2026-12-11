@@ -12,7 +12,7 @@ import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER, projectsPage } from './sweep-replies.ts'
 
 const API = `/api/companies/${COMPANY.id}`
-const PAGE = `/companies/${COMPANY.id}/data/explorer`
+const PAGE = `/${COMPANY.nickname}/data/explorer`
 const AT = '2026-11-02T13:02:00.000Z'
 const NOTAS = 'bronze.sankhya__notas'
 

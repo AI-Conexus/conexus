@@ -26,7 +26,7 @@ import {
   SIGNED_OUT,
 } from './sweep-replies.ts'
 
-const STEP_ONE = `/companies/${COMPANY.id}/welcome/company`
+const STEP_ONE = `/welcome/${COMPANY.id}/company`
 const NICKNAME = `PUT /api/companies/${COMPANY.id}/nickname`
 const OPEN = `/apps/open?host=pedidos--empresa-teste&binding=${'b'.repeat(43)}`
 // The company before its owner chooses the nickname, so its pages lead to step 1 alone.
@@ -40,7 +40,7 @@ const UNSET = {
   }),
 }
 
-const ACCESS = `/companies/${COMPANY.id}/projects/${PROJECT_ID}/access`
+const ACCESS = `/${COMPANY.nickname}/projects/${PROJECT_ID}/access`
 const APP = {
   projectName: 'Encomendas',
   companyName: LONG_NAME,
@@ -110,7 +110,7 @@ export const APP_STATES: State[] = [
   },
   {
     name: 'criar Projeto, nome sem endereço',
-    path: `/companies/${COMPANY.id}/projects`,
+    path: `/${COMPANY.nickname}/projects`,
     replies: {
       ...OWNER,
       ...projectsPage(COMPANY.id, { empty: true }),
@@ -139,7 +139,7 @@ export const APP_STATES: State[] = [
   },
   {
     name: 'Pessoas no Projeto, quem compartilha',
-    path: `/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`,
+    path: `/${COMPANY.nickname}/projects/${PROJECT_ID}/people`,
     replies: {
       ...OWNER,
       ...projectsPage(COMPANY.id),
@@ -156,7 +156,7 @@ export const APP_STATES: State[] = [
   },
   {
     name: 'Pessoas no Projeto, quem recebeu',
-    path: `/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`,
+    path: `/${COMPANY.nickname}/projects/${PROJECT_ID}/people`,
     replies: {
       ...OWNER,
       ...projectsPage(COMPANY.id),
@@ -173,7 +173,7 @@ export const APP_STATES: State[] = [
   },
   {
     name: 'Início do Membro, com os seus apps',
-    path: `/companies/${COMPANY.id}`,
+    path: `/${COMPANY.nickname}`,
     replies: {
       ...MEMBER,
       [`GET /api/companies/${COMPANY.id}/apps`]: ok(listCompanyApps, {

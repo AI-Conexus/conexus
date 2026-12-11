@@ -33,8 +33,8 @@ import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
 import { Tests } from './treated-tests.tsx'
 
-const treatedRoute = getRouteApi('/_app/companies/$companyId/data/treated/$name')
-const businessRoute = getRouteApi('/_app/companies/$companyId/data/business/$modelId')
+const treatedRoute = getRouteApi('/_app/$company/data/treated/$name')
+const businessRoute = getRouteApi('/_app/$company/data/business/$modelId')
 
 type Layer = 'treated' | 'business'
 
@@ -42,15 +42,15 @@ type Layer = 'treated' | 'business'
 type Explore = (table: string) => ReactNode
 
 /** Dados, the layer and, once it is read, the table. */
-function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undefined }) {
-  const { companyId, layer } = props
+function Path(props: { layer: Layer; here?: string | undefined }) {
+  const { layer } = props
   return (
     <ObjectPath
       links={[
-        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+        <Link key="data" from="/$company" to="/$company/data">
           {i18n.t('treatment:dataPage')}
         </Link>,
-        <Link key="layer" to="/companies/$companyId/data" params={{ companyId }} search={{ layer }}>
+        <Link key="layer" from="/$company" to="/$company/data" search={{ layer }}>
           {layerName(layer === 'treated' ? 'silver' : 'gold')}
         </Link>,
       ]}
@@ -118,9 +118,7 @@ function TreatedBody(props: {
               companyId={companyId}
               layer="silver"
               table={table.name}
-              onMoved={(name) =>
-                void navigate({ params: { companyId, name }, search: {}, replace: true })
-              }
+              onMoved={(name) => void navigate({ params: { name }, search: {}, replace: true })}
             />
           </>
         ),
@@ -169,13 +167,14 @@ function TreatedBody(props: {
 
 /** One treated table of a system: its last run and the Colunas, De onde vem and Quem lê tabs. */
 export function TreatedTablePage({ explore }: { explore: Explore }) {
-  const { companyId, name } = treatedRoute.useParams()
+  const { companyId } = treatedRoute.useRouteContext()
+  const { name } = treatedRoute.useParams()
   const may = useMay()
   const treated = useTreatedTables(companyId)
   const table = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
-  const way = <Path companyId={companyId} layer="treated" here={table && textOf(table.label)} />
+  const way = <Path layer="treated" here={table && textOf(table.label)} />
   const failed = treated.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
   )
@@ -338,7 +337,8 @@ function ModelBody(props: {
 
 /** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
 export function BusinessModelPage({ explore }: { explore: Explore }) {
-  const { companyId, modelId } = businessRoute.useParams()
+  const { companyId } = businessRoute.useRouteContext()
+  const { modelId } = businessRoute.useParams()
   const model = useQuery(treatmentModelQuery(companyId, modelId))
   const treated = useTreatedTables(companyId)
   const may = useMay()
@@ -347,7 +347,7 @@ export function BusinessModelPage({ explore }: { explore: Explore }) {
   const entry = treated.data?.tables.find(
     (one): one is Model => one.layer === 'gold' && one.id === modelId,
   )
-  const way = <Path companyId={companyId} layer="business" here={model.data?.name} />
+  const way = <Path layer="business" here={model.data?.name} />
   const failed = model.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />
   )

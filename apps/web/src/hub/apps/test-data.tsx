@@ -8,7 +8,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
 
 export const server = hubServer()
-export const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+export const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 const API = `*/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
 
 export const TABLES: AppTables = TablesShape.parse({

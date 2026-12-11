@@ -279,18 +279,27 @@ export async function openSettings(page: Page, section: string) {
  * need the Projeto alone.
  */
 export async function createProject(page: Page, name: string): Promise<string | undefined> {
-  const companyId = new URL(page.url()).pathname.split('/')[2]
+  // The page is at the company's address by its nickname (#2136), or still at the one by its id
+  // until the screens go on to the nickname's: the id is the address's, or the Hub's read by it.
+  const [first, second] = new URL(page.url()).pathname.split('/').slice(1)
   const answer = await page.evaluate(
     async (sent) => {
-      const response = await globalThis.fetch(sent.path, {
+      async function byNickname(): Promise<{ id: string }> {
+        const answer = await globalThis.fetch(`/api/companies/by-nickname/${sent.nickname}`)
+        const body: { company: { id: string } } = await answer.json()
+        return body.company
+      }
+      const read = sent.byId ?? (await byNickname())
+      const response = await globalThis.fetch(`/api/companies/${read.id}/projects`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', [sent.header]: sent.key },
         body: JSON.stringify({ name: sent.name }),
       })
-      return { status: response.status, body: await response.json() }
+      return { companyId: read.id, status: response.status, body: await response.json() }
     },
     {
-      path: `/api/companies/${companyId}/projects`,
+      byId: first === 'companies' && second !== undefined ? { id: second } : undefined,
+      nickname: first,
       header: ATTEMPT_KEY_HEADER,
       key: randomUUID(),
       name,
@@ -298,7 +307,7 @@ export async function createProject(page: Page, name: string): Promise<string | 
   )
   if (answer.status !== 201) return Problem.parse(answer.body).code
   const { project } = createProjectOperation.success.body.parse(answer.body)
-  await page.goto(`${TEST_ORIGIN}/companies/${companyId}/projects/${project.id}`)
+  await page.goto(`${TEST_ORIGIN}/companies/${answer.companyId}/projects/${project.id}`)
   return undefined
 }
 

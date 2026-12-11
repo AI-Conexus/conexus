@@ -1,10 +1,11 @@
-import type { CompanyId, ConnectionId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, ConnectionSlug, ProjectId } from '@conexus/hub-api'
 import {
   answerConnectionLink,
   completeConnectionSignIn,
   createConnectionLink,
   deleteConnectionNote,
   getConnection,
+  getConnectionBySlug,
   grantProjectConnection,
   linkConnection,
   listConnections,
@@ -31,6 +32,10 @@ export function connectionsQuery(companyId: CompanyId) {
 
 export function connectionQuery(companyId: CompanyId, connectionId: ConnectionId) {
   return hubQuery(getConnection, { params: { companyId, connectionId } })
+}
+
+export function connectionBySlugQuery(companyId: CompanyId, slug: ConnectionSlug) {
+  return hubQuery(getConnectionBySlug, { params: { companyId, slug } })
 }
 
 export const sendLink = hubMutation(linkConnection)

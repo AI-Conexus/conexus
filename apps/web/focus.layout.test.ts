@@ -89,7 +89,7 @@ test('o Tab passa pela barra com contorno de 2px numa tela de 1366px, antes do c
 })
 
 test('num Projeto com o painel recolhido o segundo Tab mostra Expandir o painel no lugar da marca, com contorno de 2px', async () => {
-  const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, owner())
+  const page = await open(`/${COMPANY.nickname}/projects/${PROJECT_ID}`, DESKTOP, owner())
   await page.getByRole('link', { name: 'Construir' }).waitFor()
   await page.keyboard.press('Control+b')
   await atRest(page)
@@ -206,7 +206,7 @@ test('o deslizante focado pelo teclado desenha o contorno do tema na alça', asy
 // Step 13.3, U9: the Card around a Project's link must not clip the link's 2px outline (design V28).
 for (const viewport of [DESKTOP, PHONE]) {
   test(`o cartão de Projeto focado pelo teclado mostra o contorno inteiro, em ${viewport.width}px`, async () => {
-    const page = await open(`/companies/${COMPANY.id}/projects`, viewport, {
+    const page = await open(`/${COMPANY.nickname}/projects`, viewport, {
       ...OWNER,
       ...projectsPage(COMPANY.id),
     })

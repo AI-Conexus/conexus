@@ -17,7 +17,7 @@ import { publishedVersion, versionView } from '../../../platform/test-hub-versio
 import { NO_PROJECTS_TITLE } from '../utils/project-state.ts'
 
 const server = hubServer()
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 const ABOUT = `${PROJECT}/about`
 const UNCONFIRMED = 'Não confirmamos a exclusão. Veja a lista.'
 
@@ -213,7 +213,7 @@ test('um Projeto que o Hub não acha: a página de "não encontrado"', async () 
     <Conexus
       conexus={createConexus(
         createMemoryHistory({
-          initialEntries: [`/companies/${COMPANY.id}/projects/${'z'.repeat(32)}`],
+          initialEntries: [`/${COMPANY.nickname}/projects/${'z'.repeat(32)}`],
         }),
       )}
     />,
@@ -310,7 +310,7 @@ test('404: fecha e vai à lista, sem "Projeto apagado."', async () => {
   expect(await screen.findByRole('heading', { name: 'Todos os projetos' })).toBeTruthy()
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(screen.queryByText('Projeto apagado.')).toBeNull()
-  expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}/projects`)
+  expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}/projects`)
 })
 
 test('o aviso de apagar diz que o app, o banco e as versões vão junto', async () => {

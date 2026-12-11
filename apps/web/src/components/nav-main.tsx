@@ -70,7 +70,7 @@ export function NavAction(props: {
  * goes on a second line, as a client's state under its name.
  */
 export function NavLink(
-  props: Pick<LinkProps, 'to' | 'params' | 'search' | 'activeOptions'> & {
+  props: Pick<LinkProps, 'from' | 'to' | 'params' | 'search' | 'activeOptions'> & {
     icon?: LucideIcon
     label: string
     detail?: string

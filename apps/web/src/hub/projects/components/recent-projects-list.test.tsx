@@ -8,10 +8,11 @@ import { ANA, COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PROJECTS = `/companies/${COMPANY.id}/projects`
+const PROJECTS = `/${COMPANY.nickname}/projects`
 const PEDIDOS = ProjectSummary.parse({
   id: '3'.repeat(32),
   name: 'Pedidos',
+  addressName: 'pedidos',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,
@@ -39,7 +40,7 @@ test('o painel de Apps: Todos os projetos, depois os Recentes que a pessoa abriu
   expect(apps.getByRole('link', { name: 'Todos os projetos' }).getAttribute('href')).toBe(PROJECTS)
   expect(await apps.findByText('Recentes')).toBeTruthy()
   expect(apps.getByRole('link', { name: 'Pedidos' }).getAttribute('href')).toBe(
-    `${PROJECTS}/${PEDIDOS.id}`,
+    `${PROJECTS}/${PEDIDOS.addressName}`,
   )
 })
 

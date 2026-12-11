@@ -7,7 +7,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER } from './sweep-replies.ts'
 
-const SETTINGS = `/companies/${COMPANY.id}/settings`
+const SETTINGS = `/${COMPANY.nickname}/settings`
 const SONNET = 'anthropic/claude-sonnet-4'
 const GPT = 'openai/gpt-5'
 const CLAUDE_DA_EMPRESA = ModelAccount.parse({

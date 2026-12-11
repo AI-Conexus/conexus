@@ -26,7 +26,7 @@ import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
 import { moveHandlers } from './test-hub-moves.tsx'
 import { accepted, notNull } from './test-tests.ts'
 
-export const LIST = `/companies/${COMPANY.id}/data`
+export const LIST = `/${COMPANY.nickname}/data`
 /** The Prata folder of the Sankhya, where `notas` sits. */
 export const SANKHYA_FOLDER = `${LIST}?layer=treated&folder=sankhya`
 export const MODEL_ID = '33333333-3333-4333-8333-333333333333'

@@ -28,19 +28,19 @@ export const ProjectSummary = z.object({
   appVersion: z.int().positive().nullable(),
   /** The number of the published version; null before the first Publicar. */
   publishedVersion: z.int().positive().nullable(),
+  /** The Projeto's name in its company's addresses, `pedidos`; null for one made with no app address. */
+  addressName: ProjectAddressName.nullable(),
 })
 export type ProjectSummary = z.infer<typeof ProjectSummary>
 
 /**
  * `mayDelete` and `mayPublish` are what the viewer's role allows, the Hub's one answer (code C26).
  * `address` is the app's host name, `null` for a Projeto made while the Hub ran step 7's image; `previewAddress` is the Prévia's,
- * `null` also when the label leaves no room for the mark. `addressName` is the Projeto's name in its
- * company's addresses, `null` when `address` is.
+ * `null` also when the label leaves no room for the mark.
  */
 export const Project = ProjectSummary.extend({
   mayDelete: z.boolean(),
   mayPublish: z.boolean(),
-  addressName: ProjectAddressName.nullable(),
   address: z.string().min(1).nullable(),
   previewAddress: z.string().min(1).nullable(),
 })

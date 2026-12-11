@@ -56,11 +56,12 @@ function reachText(from: LakeFolder | null, to: LakeFolder | null): string {
     .join(' ')
 }
 
-function ReaderLink({ companyId, reader }: { companyId: CompanyId; reader: TableReader }) {
+function ReaderLink({ reader }: { reader: TableReader }) {
   return (
     <Link
-      to="/companies/$companyId/data/business/$modelId"
-      params={{ companyId, modelId: reader.id }}
+      from="/$company"
+      to="/$company/data/business/$modelId"
+      params={{ modelId: reader.id }}
       className="break-all font-mono text-fact underline underline-offset-2"
     >
       {sqlNameOf('gold', reader.name)}
@@ -68,20 +69,14 @@ function ReaderLink({ companyId, reader }: { companyId: CompanyId; reader: Table
   )
 }
 
-function Readers({
-  companyId,
-  readers,
-}: {
-  companyId: CompanyId
-  readers: readonly TableReader[]
-}) {
+function Readers({ readers }: { readers: readonly TableReader[] }) {
   if (readers.length === 0) return null
   return (
     <div className="flex flex-col gap-sm">
       <ul className="flex flex-col gap-xs">
         {readers.map((reader) => (
           <li key={reader.id}>
-            <ReaderLink companyId={companyId} reader={reader} />
+            <ReaderLink reader={reader} />
           </li>
         ))}
       </ul>
@@ -91,7 +86,7 @@ function Readers({
 }
 
 /** The Hub's refusal in words; a treatment it cannot rewrite is named and linked. */
-function Refusal(props: { companyId: CompanyId; error: unknown; readers: readonly TableReader[] }) {
+function Refusal(props: { error: unknown; readers: readonly TableReader[] }) {
   const { error } = props
   const named = error instanceof HubFailure ? error.table : undefined
   const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
@@ -102,7 +97,7 @@ function Refusal(props: { companyId: CompanyId; error: unknown; readers: readonl
           {reader === undefined ? (
             <span className="font-mono text-fact">{named}</span>
           ) : (
-            <ReaderLink companyId={props.companyId} reader={reader} />
+            <ReaderLink reader={reader} />
           )}
         </span>
       )}
@@ -171,16 +166,14 @@ function MoveForm(props: Props & { onDone: () => void }) {
             </div>
           )}
           {readers.isPending && <Skeleton className="h-6 w-48" />}
-          {readers.isSuccess && <Readers companyId={companyId} readers={readers.data} />}
+          {readers.isSuccess && <Readers readers={readers.data} />}
           {failed !== null && (
             <ReadFailure text={sentenceOf(failed.error)} onRetry={() => void failed.refetch()} />
           )}
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && (
-          <Refusal companyId={companyId} error={send.error} readers={readers.data ?? []} />
-        )}
+        {send.isError && <Refusal error={send.error} readers={readers.data ?? []} />}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('cancel')}</Button>
           <Button

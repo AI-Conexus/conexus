@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appLogin, ProjectId } from '@conexus/hub-api'
+import { appLogin } from '@conexus/hub-api'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
 import type { DatabaseUrl } from '../../apps/server/src/platform/database.ts'
@@ -11,6 +11,7 @@ import {
   openApp,
   PURPLE,
   pedidosOf,
+  projectIdOf,
   publishVersion,
   RECADO,
   recados,
@@ -27,8 +28,12 @@ import {
 const FAILED_PAGE = /<h1>O app não conseguiu responder agora\.<\/h1>/
 
 /** The recados in the company's database itself, not as the app reports them. */
-async function storedRecados(database: DatabaseUrl, pedidos: string): Promise<string[]> {
-  const id = ProjectId.parse(/\/projects\/([^/?#]+)/.exec(pedidos)?.[1])
+async function storedRecados(
+  s: Scenario,
+  database: DatabaseUrl,
+  pedidos: string,
+): Promise<string[]> {
+  const id = await projectIdOf(s, pedidos)
   const { schema, migrateLogin } = appLogin(id)
   const client = new pg.Client({ connectionString: database.reveal() })
   await client.connect()
@@ -83,7 +88,7 @@ test('o roteiro de Recusar um app: grava errado, trava, e a versão boa fica', a
   assert.equal(refused.status, 500)
   assert.deepEqual(JSON.parse(refused.text), { code: 'HANDLER_FAILED' })
   assert.deepEqual(await recados(pedidos.door, defeito), [RECADO])
-  assert.deepEqual(await storedRecados(pedidos.companyDatabase, pedidos.url), [RECADO])
+  assert.deepEqual(await storedRecados(s, pedidos.companyDatabase, pedidos.url), [RECADO])
   // 3. Travar: the CPU limit cuts it well before the call's deadline, and the Hub goes on.
   await sent(s, pedidos.url, 'recados-laco', 'Versão 4 · Na Prévia')
   await publishVersion(s, pedidos.url, 4)

@@ -36,7 +36,7 @@ const NOTICE_CLOSED = 'conexus-preview-notice-closed'
 
 const storage = pageStorage('session')
 
-const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
+const route = getRouteApi('/_app/$company/projects/$project')
 
 /** A control of the window's bar, named by its tooltip and for a screen reader. */
 function Tip({ label, children }: { label: string; children: ReactElement }) {

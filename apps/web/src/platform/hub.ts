@@ -134,6 +134,19 @@ export function unconfirmedText(what: string | undefined, next: string): string 
 
 const NOT_FOUND_CODES: ReadonlySet<FailureCode> = new Set(['NOT_FOUND', 'CONVERSATION_NOT_FOUND'])
 
+/**
+ * A read the Hub answers 404, as nothing: an address may hold a name or, from before, an id
+ * (#2136), and only a read by both says which.
+ */
+export async function readOrMissing<T>(read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read
+  } catch (error) {
+    if (error instanceof HubFailure && NOT_FOUND_CODES.has(error.code)) return undefined
+    throw error
+  }
+}
+
 /** A read the Hub answers 404 shows the route's not-found, as an id that cannot exist does. */
 export async function readOrNotFound<T>(read: Promise<T>): Promise<T> {
   try {

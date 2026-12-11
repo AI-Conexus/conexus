@@ -1,4 +1,4 @@
-import type { ListedInvitation, Next } from '@conexus/hub-api'
+import type { CompanyNickname, ListedInvitation, Next } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
@@ -10,6 +10,7 @@ import {
   declineInvitation,
   Email,
   getCompany,
+  getCompanyByNickname,
   getInvitation,
   InvitationId,
   listCompanies,
@@ -88,6 +89,9 @@ export function companiesQuery(page: string | undefined) {
 }
 export function companyQuery(companyId: CompanyId) {
   return hubQuery(getCompany, { params: { companyId } })
+}
+export function companyByNicknameQuery(nickname: CompanyNickname) {
+  return hubQuery(getCompanyByNickname, { params: { nickname } })
 }
 export function membersQuery(companyId: CompanyId, page: string | undefined) {
   return hubQuery(listMembers, { params: { companyId }, query: { page } })

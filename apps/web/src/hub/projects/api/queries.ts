@@ -1,10 +1,11 @@
-import type { CompanyId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectAddressName, ProjectId } from '@conexus/hub-api'
 import {
   cancelAppInvitation,
   changeAppAccess,
   createProject,
   deleteProject,
   getProject,
+  getProjectByName,
   inviteToApp,
   listAppAccess,
   listCompanyApps,
@@ -48,6 +49,9 @@ export function allProjectsQueryKey(companyId: CompanyId) {
 }
 export function projectQuery(companyId: CompanyId, projectId: ProjectId) {
   return hubQuery(getProject, { params: { companyId, projectId } })
+}
+export function projectByNameQuery(companyId: CompanyId, project: ProjectAddressName) {
+  return hubQuery(getProjectByName, { params: { companyId, project } })
 }
 
 export const sendProject = hubMutation(createProject)

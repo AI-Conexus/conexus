@@ -118,7 +118,7 @@ export function readsHub(view: View) {
 }
 
 export function openReads(search = '') {
-  const path = `/companies/${COMPANY.id}/settings/data-reads${search}`
+  const path = `/${COMPANY.nickname}/settings/data-reads${search}`
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
   return { ...render(<Conexus conexus={conexus} />), router: conexus.router }
 }

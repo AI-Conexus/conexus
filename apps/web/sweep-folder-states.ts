@@ -7,7 +7,7 @@ import { waitFor } from './sweep-kit.ts'
 import { MODEL_ID, withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/companies/${COMPANY.id}/data`
+const PAGE = `/${COMPANY.nickname}/data`
 const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
 const AT = '2026-12-11T17:05:00.000Z'
 

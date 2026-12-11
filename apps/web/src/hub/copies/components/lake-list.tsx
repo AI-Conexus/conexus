@@ -1,5 +1,5 @@
 import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty } from '../../../components/states.tsx'
@@ -118,6 +118,7 @@ export function LakeList(props: {
   name: string
 }) {
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   return (
     <LayerList
       label={props.name}
@@ -126,8 +127,8 @@ export function LakeList(props: {
       rowKey={(table) => table.id}
       rowHref={(table) =>
         router.buildLocation({
-          to: '/companies/$companyId/data/lake/$tableId',
-          params: { companyId: props.companyId, tableId: table.id },
+          to: '/$company/data/lake/$tableId',
+          params: { company, tableId: table.id },
         }).href
       }
       empty={<Empty>{i18n.t('copies:noTableCopied')}</Empty>}

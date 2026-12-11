@@ -250,9 +250,9 @@ export function connectionsHub(
   return { sent, handlers: [...reads(view), ...writes(view, sent, answers, result)] }
 }
 
-export const PAGE = `/companies/${COMPANY.id}/integrations`
+export const PAGE = `/${COMPANY.nickname}/integrations`
 export function pageOf(connection: Connection) {
-  return `${PAGE}/${connection.id}`
+  return `${PAGE}/${connection.slug}`
 }
 export const SECRETS = {
   'Client ID': 'id-plantado-1',

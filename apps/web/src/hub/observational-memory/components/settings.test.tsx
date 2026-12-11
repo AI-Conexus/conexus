@@ -15,7 +15,7 @@ import { sentenceOfCode } from '../../../platform/hub.ts'
 import { companyRead, hubServer, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/observational-memory`
+const PAGE = `/${COMPANY.nickname}/settings/observational-memory`
 const BASE = `*/api/companies/${COMPANY.id}/observational-memory-models`
 const MODEL = 'openai/gpt-5'
 

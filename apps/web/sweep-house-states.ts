@@ -9,9 +9,9 @@ import { waitFor } from './sweep-kit.ts'
 import { networkFilled } from './sweep-network.ts'
 import { central, INVITE_MEMBER, MEMBER, OWNER } from './sweep-replies.ts'
 
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const SETTINGS = `${HOME}/settings`
-const WELCOME = `${HOME}/welcome`
+const WELCOME = `/welcome/${COMPANY.id}`
 
 const SONNET = 'anthropic/claude-sonnet-4'
 const PROVIDERS: z.input<typeof Provider>[] = [

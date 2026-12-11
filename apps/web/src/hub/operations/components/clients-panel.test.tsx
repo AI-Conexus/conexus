@@ -1,9 +1,10 @@
 import { Client, listCompanies } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import {
   ACTIVE_CLIENT,
@@ -164,7 +165,7 @@ test('o operador que tem empresas abre a placa "Central. Ir para uma empresa", e
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${company.id}`)
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`))
 })
 
 test('Estado do Hub abre em /operations/status, na Central, e deixa Clientes (critério 13)', async () => {

@@ -9,6 +9,8 @@ import { projectQuery } from '../api/queries.ts'
 
 const SHOWN = 5
 
+type Recent = Pick<ProjectSummary, 'id' | 'name' | 'addressName'>
+
 function listOf(companyId: CompanyId): RememberedList<typeof ProjectId> {
   return { name: `projects.${companyId}`, id: ProjectId, keep: SHOWN }
 }
@@ -30,20 +32,20 @@ export function useRecentProjects(
   companyId: CompanyId,
   personId: PersonId,
   loaded: readonly ProjectSummary[] | undefined,
-): readonly { id: ProjectId; name: string }[] {
+): readonly Recent[] {
   const opened = useRecalled({ list: listOf(companyId), personId }).slice(0, SHOWN)
   const known = loaded ?? []
   const outside =
     loaded === undefined ? [] : opened.filter((id) => !known.some((project) => project.id === id))
   const reads = useQueries({ queries: outside.map((id) => projectQuery(companyId, id)) })
-  return opened.flatMap((id) => {
+  return opened.flatMap((id): Recent[] => {
     const listed = known.find((project) => project.id === id)
-    if (listed !== undefined) return [{ id, name: listed.name }]
+    if (listed !== undefined) return [listed]
     const read = reads[outside.indexOf(id)]
     if (read === undefined || read.isPending) return []
-    if (read.isSuccess) return [{ id, name: read.data.project.name }]
+    if (read.isSuccess) return [read.data.project]
     return read.error instanceof HubFailure && read.error.code === 'NOT_FOUND'
       ? []
-      : [{ id, name: i18n.t('projects:fallbackName') }]
+      : [{ id, name: i18n.t('projects:fallbackName'), addressName: null }]
   })
 }

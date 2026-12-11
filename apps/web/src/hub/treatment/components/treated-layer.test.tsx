@@ -122,7 +122,7 @@ test('cada tabela mostra o rótulo como o link e o nome no lago embaixo, com o n
   })
   const main = await layer()
   const link = await main.findByRole('link', { name: 'Notas e pedidos' })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treated/sankhya__notas`)
   expect(link.nextElementSibling?.textContent).toBe('silver.sankhya__notas')
 })
 

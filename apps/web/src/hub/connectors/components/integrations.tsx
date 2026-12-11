@@ -22,7 +22,7 @@ import { LinkDialog } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
 import { ConnectorLogo } from './logo.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/integrations/')
+const route = getRouteApi('/_app/$company/integrations/')
 
 function ConnectionLink(props: {
   companyId: CompanyId
@@ -34,8 +34,9 @@ function ConnectionLink(props: {
   const account = accountText(connection)
   return (
     <Link
-      to="/companies/$companyId/integrations/$connectionId"
-      params={{ companyId: props.companyId, connectionId: connection.id }}
+      from="/$company"
+      to="/$company/integrations/$connection"
+      params={{ connection: connection.slug }}
       className={rowBody({ kind: 'link' })}
     >
       <span className="flex min-w-0 flex-col gap-xs">
@@ -93,7 +94,7 @@ function ConnectorHead(props: {
  * member reads and is told who can (web W34, design V29), the Hub's `mayManage`.
  */
 export function Integrations() {
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { connectors, connections, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const [linking, setLinking] = useState<ConnectorEntry>()
   const groups = connectors

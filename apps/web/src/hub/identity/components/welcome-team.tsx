@@ -6,7 +6,7 @@ import { companyQuery } from '../api/queries.ts'
 import { InviteForm } from './invite-form.tsx'
 import { useTeamDone } from './preparation-card.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/welcome/team')
+const route = getRouteApi('/_app/welcome/$companyId/team')
 
 /**
  * Step 3, "Convide sua equipe": the invitation form with its refusals; "Fazer depois" moves on,

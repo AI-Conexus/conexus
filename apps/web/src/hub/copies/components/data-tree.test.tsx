@@ -21,7 +21,7 @@ test('a árvore: no lugar Dados ela está na lista da barra', async () => {
 })
 
 test('a árvore: fora de Dados, ela não aparece', async () => {
-  openData(server, {}, `/companies/${COMPANY.id}`)
+  openData(server, {}, `/${COMPANY.nickname}`)
   expect(await screen.findByRole('link', { name: 'Início' })).toBeTruthy()
   expect(screen.queryByRole('navigation', { name: 'Dados' })).toBeNull()
 })

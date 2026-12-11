@@ -21,8 +21,8 @@ export function RecentProjectsList(props: { companyId: CompanyId; personId: Pers
       <SidebarGroup>
         <SidebarMenu>
           <NavLink
-            to="/companies/$companyId/projects"
-            params={{ companyId }}
+            from="/$company"
+            to="/$company/projects"
             activeOptions={{ exact: true }}
             icon={LayoutGridIcon}
             label={t('allProjects', { ns: 'projects' })}
@@ -36,8 +36,9 @@ export function RecentProjectsList(props: { companyId: CompanyId; personId: Pers
             {recent.map((project) => (
               <NavLink
                 key={project.id}
-                to="/companies/$companyId/projects/$projectId"
-                params={{ companyId, projectId: project.id }}
+                from="/$company"
+                to="/$company/projects/$project"
+                params={{ project: project.addressName ?? project.id }}
                 icon={FolderIcon}
                 label={project.name}
               />

@@ -18,25 +18,20 @@ import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/data/lake/$tableId')
+const route = getRouteApi('/_app/$company/data/lake/$tableId')
 
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
 
 /** Dados, the layer and, once it is read, the table. */
-function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
+function Path({ here }: { here?: string }) {
   return (
     <ObjectPath
       links={[
-        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+        <Link key="data" from="/$company" to="/$company/data">
           {i18n.t('copies:title')}
         </Link>,
-        <Link
-          key="layer"
-          to="/companies/$companyId/data"
-          params={{ companyId }}
-          search={{ layer: 'raw' }}
-        >
+        <Link key="layer" from="/$company" to="/$company/data" search={{ layer: 'raw' }}>
           {layerName('bronze')}
         </Link>,
       ]}
@@ -94,7 +89,7 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path companyId={companyId} here={textOf(table.label)} />}
+      path={<Path here={textOf(table.label)} />}
       header={headerOf(table, system, props.explore(`bronze.${table.name}`))}
       tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}
       tab={tab}
@@ -105,7 +100,8 @@ function Page(props: {
 
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
 export function LakeDetail({ explore }: { explore: Explore }) {
-  const { companyId, tableId } = route.useParams()
+  const { companyId } = route.useRouteContext()
+  const { tableId } = route.useParams()
   const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))
@@ -119,7 +115,7 @@ export function LakeDetail({ explore }: { explore: Explore }) {
   const table = lake.data.find((one) => one.id === tableId)
   if (table === undefined) {
     return (
-      <ObjectColumn path={<Path companyId={companyId} />}>
+      <ObjectColumn path={<Path />}>
         <Empty>{i18n.t('copies:notCopiedAnymore')}</Empty>
       </ObjectColumn>
     )

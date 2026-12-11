@@ -90,10 +90,10 @@ test('quem não lê tratamento tem o caminho de volta a Dados, na tabela e no mo
   const page = await main()
   expect(await page.findByText(/^Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data`,
+    `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data?layer=treated`,
+    `/${COMPANY.nickname}/data?layer=treated`,
   )
 })
 
@@ -102,10 +102,10 @@ test('quem não lê tratamento tem o caminho de volta a Dados na página do mode
   const page = await main()
   expect(await page.findByText(/^Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data`,
+    `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Ouro' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data?layer=business`,
+    `/${COMPANY.nickname}/data?layer=business`,
   )
 })
 

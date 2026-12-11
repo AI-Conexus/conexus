@@ -15,10 +15,11 @@ import {
 } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const NOVO = ProjectSummary.parse({
   id: 'q'.repeat(32),
   name: 'Estoque',
+  addressName: 'estoque',
   createdAt: '2026-10-28T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,
@@ -44,7 +45,6 @@ function hub(answer?: () => Response | Promise<Response>) {
               ...NOVO,
               mayDelete: true,
               mayPublish: true,
-              addressName: 'pedidos',
               address: PEDIDOS_ADDRESS,
               previewAddress: PEDIDOS_PREVIEW_ADDRESS,
               appVersion: null,
@@ -87,9 +87,12 @@ test('Novo projeto: abre o diálogo, o nome cria o Projeto e a pessoa chega na p
   name(dialog, 'Estoque')
   expect(await dialog.findByText('estoque--empresa-teste.apps.example.test')).toBeTruthy()
   fireEvent.click(dialog.getByRole('button', { name: 'Criar projeto' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe(`${HOME}/projects/${NOVO.id}`), {
-    timeout: 5000,
-  })
+  await waitFor(
+    () => expect(router.state.location.pathname).toBe(`${HOME}/projects/${NOVO.addressName}`),
+    {
+      timeout: 5000,
+    },
+  )
   expect(sent).toEqual([{ name: 'Estoque' }])
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo projeto' })).toBeNull(), {
     timeout: 5000,

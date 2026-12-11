@@ -7,7 +7,7 @@ import { projectQuery } from '../api/queries.ts'
 import { AboutPart } from '../utils/search.ts'
 import { About } from './project.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/projects/$projectId_/about')
+const route = getRouteApi('/_app/$company/projects/$project_/about')
 
 /**
  * The Sobre of a Projeto, a page of its own with its parts as tabs: Sobre and Versões, and
@@ -16,7 +16,7 @@ const route = getRouteApi('/_app/companies/$companyId/projects/$projectId_/about
  */
 export function AboutPage() {
   const { t } = useTranslation('projects')
-  const { companyId, projectId } = route.useParams()
+  const { companyId, projectId } = route.useRouteContext()
   const { part = AboutPart.enum.about } = route.useSearch()
   const navigate = useNavigate()
   const { project } = useSuspenseQuery(projectQuery(companyId, projectId)).data

@@ -34,7 +34,7 @@ async function run(page: Page, sql: string) {
 }
 
 test('as portas: Dados mostra o link Explorer a um membro, e ele abre o Explorer', async () => {
-  const { history } = openExplorer(server, { role: 'member' }, `/companies/${COMPANY.id}/data`)
+  const { history } = openExplorer(server, { role: 'member' }, `/${COMPANY.nickname}/data`)
   const link = await screen.findByRole('link', { name: 'Explorer' })
   expect(link.getAttribute('href')).toBe(EXPLORER)
   fireEvent.click(link)

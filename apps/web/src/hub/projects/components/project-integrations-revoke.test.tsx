@@ -42,7 +42,16 @@ function opened(revoked: () => Response) {
             {
               connector: sankhya,
               perProject: 'one',
-              connections: [{ id: MATRIZ, name: 'Matriz', state: 'ACTIVE', account: null, access }],
+              connections: [
+                {
+                  id: MATRIZ,
+                  slug: 'matriz',
+                  name: 'Matriz',
+                  state: 'ACTIVE',
+                  account: null,
+                  access,
+                },
+              ],
             },
           ],
         }),
@@ -65,7 +74,7 @@ function opened(revoked: () => Response) {
     <Conexus
       conexus={createConexus(
         createMemoryHistory({
-          initialEntries: [`/companies/${COMPANY.id}/projects/${PEDIDOS.id}/integrations`],
+          initialEntries: [`/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/integrations`],
         }),
       )}
     />,

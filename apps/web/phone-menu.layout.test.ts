@@ -24,7 +24,7 @@ for (const viewport of [PHONE, SMALL_PHONE]) {
           next: { kind: 'END' },
         }),
       }
-      const page = await harness.open(`/companies/${COMPANY.id}`, { viewport, replies })
+      const page = await harness.open(`/${COMPANY.nickname}`, { viewport, replies })
       const menu = page.locator('[data-sidebar=trigger]')
       const dot = menu.locator('[data-slot=sidebar-trigger-dot]')
       if (unread === 0) {

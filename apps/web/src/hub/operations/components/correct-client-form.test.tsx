@@ -36,7 +36,8 @@ test('200: envia os valores com a revisão lida e volta aos dados', async () => 
   const corrected = Client.parse({ ...CLIENT, legalName: 'Razão Corrigida', revision: 1 })
   const sent = hub(() => HttpResponse.json({ client: corrected }))
   await correct('Razão Corrigida')
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull())
+  // Back to the data: "Salvar" leaves as soon as the save is pending, before the Hub has answered.
+  expect(await screen.findByRole('button', { name: 'Corrigir dados' })).toBeTruthy()
   expect(sent).toEqual([
     { cnpj: '12ABC34501DE35', legalName: 'Razão Corrigida', name: 'Empresa Teste', revision: 0 },
   ])

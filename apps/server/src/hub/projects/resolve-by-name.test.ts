@@ -62,6 +62,19 @@ test('a Projeto reads by its address name as it reads by its id', async (t) => {
   }
 })
 
+// The Hub's lists link a Projeto by the name its page reads (#2136, U6).
+test('a Projeto in the list carries the address name its read by name takes', async (t) => {
+  const { hub, ana, projects } = await companyWithMember(t)
+  await post(hub, ana, projects, { name: 'Ação & Vendas' })
+  const listed = Object((await call(hub, ana, 'GET', projects)).json()).projects
+  assert.deepEqual(
+    listed.map((row: { addressName: string | null }) => row.addressName),
+    ['acao-vendas'],
+  )
+  const named = await said(hub, ana, `${projects}/by-name/${listed[0].addressName}`)
+  assert.equal(Object(named.body).project.id, listed[0].id)
+})
+
 test('a Projeto by name is not found for who cannot read it by id, and for a name no Projeto has', async (t) => {
   const { hub, ana, bruno, projects } = await companyWithMember(t, 'developer')
   const made = await post(hub, ana, projects, { name: 'Pedidos' })

@@ -40,15 +40,16 @@ function RevokeEverywhere({ companyId, person }: { companyId: CompanyId; person:
   )
 }
 
-function Apps({ companyId, person }: { companyId: CompanyId; person: Person }) {
+function Apps({ person }: { person: Person }) {
   const { t } = useTranslation('identity')
   return (
     <span className="flex flex-col gap-xs">
       {person.apps.map((app) => (
         <Link
           key={app.projectId}
-          to="/companies/$companyId/projects/$projectId/access"
-          params={{ companyId, projectId: app.projectId }}
+          from="/$company"
+          to="/$company/projects/$project/access"
+          params={{ project: app.projectAddressName ?? app.projectId }}
           className="wrap-anywhere underline"
         >
           {app.projectName}
@@ -94,12 +95,12 @@ export function AppUsers(props: { companyId: CompanyId; page: string | undefined
                   <span className="flex flex-col gap-xs">
                     <span className="wrap-anywhere">{person.name}</span>
                     <span className="wrap-anywhere text-label text-text-2">{person.email}</span>
-                    {phone && <Apps companyId={companyId} person={person} />}
+                    {phone && <Apps person={person} />}
                   </span>
                 </TableCell>
                 {!phone && (
                   <TableCell className="whitespace-normal px-sm">
-                    <Apps companyId={companyId} person={person} />
+                    <Apps person={person} />
                   </TableCell>
                 )}
                 <TableCell className="w-px px-sm">

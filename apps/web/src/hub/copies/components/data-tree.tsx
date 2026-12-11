@@ -54,7 +54,6 @@ const NOTE = 'px-sm text-text-2'
 type Listing = Extract<LayerFolders, { status: 'ok' }>
 
 type Branch = {
-  companyId: CompanyId
   layer: LakeLayer
   folders: Listing
   tables: readonly TreeTable[]
@@ -86,7 +85,7 @@ function TableLeaf({ layer, table }: { layer: LakeLayer; table: TreeTable }) {
 
 /** A folder in the tree: its name opens its list, and the arrow beside it shows what it holds. */
 function FolderItem(props: Branch & { folder: LakeFolder }) {
-  const { companyId, layer, folders, tables, current, folder } = props
+  const { layer, folders, tables, current, folder } = props
   const inside = foldersIn(folders.listed, folder)
   const leaves = tablesIn(tables, folder)
   const holds = inside.length > 0 || leaves.length > 0
@@ -103,8 +102,8 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
     <SidebarMenuSubButton
       render={
         <Link
-          to="/companies/$companyId/data"
-          params={{ companyId }}
+          from="/$company"
+          to="/$company/data"
           search={dataSearchOf(layer, folder)}
           activeOptions={{ exact: true }}
         />
@@ -139,7 +138,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
 }
 
 /** The folders of a layer under its line, then the tables at its top. Loading and failure show in the page's content, not here. */
-function LayerBranches({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer }) {
+function LayerBranches({ tree }: { tree: TreeLayer }) {
   const { layer, folders, tables } = tree
   const { pathname, search } = useRouterState({
     select: (state) => ({
@@ -160,7 +159,6 @@ function LayerBranches({ companyId, tree }: { companyId: CompanyId; tree: TreeLa
       {top.map(({ path }) => (
         <FolderItem
           key={path}
-          companyId={companyId}
           layer={layer}
           folders={folders}
           tables={tables}
@@ -176,12 +174,8 @@ function LayerBranches({ companyId, tree }: { companyId: CompanyId; tree: TreeLa
 }
 
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
-function SearchResults(props: {
-  companyId: CompanyId
-  trees: readonly TreeLayer[]
-  query: string
-}) {
-  const { companyId, trees, query } = props
+function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
+  const { trees, query } = props
   const wanted = query.trim().toLocaleLowerCase()
   function has(name: string) {
     return name.toLocaleLowerCase().includes(wanted)
@@ -198,8 +192,8 @@ function SearchResults(props: {
           text: [layerName(layer), ...steps].join(PATH),
           link: (
             <Link
-              to="/companies/$companyId/data"
-              params={{ companyId }}
+              from="/$company"
+              to="/$company/data"
               search={dataSearchOf(layer, path)}
               activeOptions={{ exact: true }}
             />
@@ -247,13 +241,8 @@ function SearchResults(props: {
 }
 
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
-function LayerGroup(props: {
-  companyId: CompanyId
-  layer: DataLayer
-  count?: number
-  tree?: TreeLayer | undefined
-}) {
-  const { companyId, layer, count, tree } = props
+function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer | undefined }) {
+  const { layer, count, tree } = props
   const raw = layer === 'raw'
   const lake = LAKE_LAYER_OF[layer]
   return (
@@ -264,8 +253,8 @@ function LayerGroup(props: {
             className={`${ICON} font-semibold text-text`}
             render={
               <Link
-                to="/companies/$companyId/data"
-                params={{ companyId }}
+                from="/$company"
+                to="/$company/data"
                 search={raw ? {} : { layer }}
                 // A folder's page is the folder's place, not the layer's.
                 activeOptions={{ exact: true }}
@@ -278,7 +267,7 @@ function LayerGroup(props: {
             {SPACE}
             {count !== undefined && <span className={TAIL}>{count}</span>}
           </SidebarMenuButton>
-          {tree !== undefined && <LayerBranches companyId={companyId} tree={tree} />}
+          {tree !== undefined && <LayerBranches tree={tree} />}
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
@@ -289,7 +278,7 @@ function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer |
   const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
-      <LayerGroup companyId={companyId} layer="raw" count={lake.data?.length ?? 0} tree={tree} />
+      <LayerGroup layer="raw" count={lake.data?.length ?? 0} tree={tree} />
       <SidebarGroup className="pt-0">
         <RawNote companyId={companyId} />
       </SidebarGroup>
@@ -353,12 +342,12 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
       {query.trim() === '' ? (
         <>
           <RawGroup companyId={companyId} tree={bronze} />
-          <LayerGroup companyId={companyId} layer="treated" tree={silver} />
-          <LayerGroup companyId={companyId} layer="business" tree={gold} />
-          {may.viewAppData && <LayerGroup companyId={companyId} layer="apps" />}
+          <LayerGroup layer="treated" tree={silver} />
+          <LayerGroup layer="business" tree={gold} />
+          {may.viewAppData && <LayerGroup layer="apps" />}
         </>
       ) : (
-        <SearchResults companyId={companyId} trees={trees} query={query} />
+        <SearchResults trees={trees} query={query} />
       )}
     </nav>
   )

@@ -1,6 +1,6 @@
 import type { CompanyId, LakeLayer, LakeTableName, TreatedTable } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
@@ -19,6 +19,7 @@ export type TreeLayer = {
 /** Bronze, Prata and Ouro as the tree of Dados reads them. */
 export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLayer, TreeLayer] {
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   const may = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   // Prata and Ouro open no table to who may not propose a treatment, so the tree asks for none.
@@ -29,12 +30,12 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
   function hrefOf(table: TreatedTable): string {
     return table.layer === 'silver'
       ? router.buildLocation({
-          to: '/companies/$companyId/data/treated/$name',
-          params: { companyId, name: table.name },
+          to: '/$company/data/treated/$name',
+          params: { company, name: table.name },
         }).href
       : router.buildLocation({
-          to: '/companies/$companyId/data/business/$modelId',
-          params: { companyId, modelId: table.id },
+          to: '/$company/data/business/$modelId',
+          params: { company, modelId: table.id },
         }).href
   }
   function treatedIn(layer: TreatedTable['layer']): TreeTable[] {
@@ -45,8 +46,8 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
   const copied = (lake.data ?? []).map((table) => ({
     name: table.name,
     href: router.buildLocation({
-      to: '/companies/$companyId/data/lake/$tableId',
-      params: { companyId, tableId: table.id },
+      to: '/$company/data/lake/$tableId',
+      params: { company, tableId: table.id },
     }).href,
   }))
   return [

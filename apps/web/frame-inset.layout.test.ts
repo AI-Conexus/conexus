@@ -6,7 +6,7 @@ import { owner } from './frame-replies.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
-import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { OWNER, PROJECT_ADDRESS_NAME, projectsPage } from './sweep-replies.ts'
 
 // The frame in a real browser (design V5, V19): the graphite round the sheet, the sheet
 // inset in it, and the current place of the sidebar.
@@ -55,7 +55,7 @@ const GRAPHITE = {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`a folha encaixada na moldura, no tema ${scheme}`, async () => {
-    const page = await harness.open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, {
+    const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
       viewport: DESKTOP,
       replies: owner(),
       scheme,
@@ -96,7 +96,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px ocupa a tela sem rolagem lateral', async () => {
-  const tablet = await harness.open(`/companies/${COMPANY.id}`, {
+  const tablet = await harness.open(`/${COMPANY.nickname}`, {
     viewport: { width: 768, height: 900 },
     replies: owner(),
   })
@@ -112,7 +112,7 @@ test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px oc
   assert.equal(await inset.evaluate((element) => getComputedStyle(element).borderRadius), '16px')
   await tablet.close()
 
-  const phone = await harness.open(`/companies/${COMPANY.id}`, {
+  const phone = await harness.open(`/${COMPANY.nickname}`, {
     viewport: PHONE,
     replies: owner(),
   })
@@ -132,7 +132,7 @@ test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px oc
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`o lugar atual do trilho: a marca desliza sob ele e o ícone acende, no tema ${scheme}`, async () => {
-    const page = await harness.open(`/companies/${COMPANY.id}`, {
+    const page = await harness.open(`/${COMPANY.nickname}`, {
       viewport: DESKTOP,
       replies: owner(),
       scheme,
@@ -186,7 +186,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
 })
 
 test('no celular, com a versão publicada na Prévia, o alto do Construir não desenha uma faixa vazia', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
     viewport: PHONE,
     replies: { ...OWNER, ...projectsPage(COMPANY.id, { appVersion: 2, publishedVersion: 2 }) },
   })

@@ -204,7 +204,7 @@ test('acceptance is explicit and the library takes it before opening the company
   )
   const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Aceitar convite' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`))
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`))
   await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(sent).toEqual([{ invitationId: ID }])
 })
@@ -225,7 +225,7 @@ test('o membro convidado aceita e cai no Início, sem passos nem cartão; a empr
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`)
+  expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`)
   expect(screen.queryByText(/Passo \d de 3/)).toBeNull()
   expect(screen.queryByText('Termine de preparar a empresa')).toBeNull()
   expect(localStorage.getItem(`conexus-remembered:${DAVI.id}:companies`)).toBe(COMPANY.id)

@@ -8,7 +8,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 export const API = `*/api/companies/${COMPANY.id}`
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>'
@@ -45,6 +45,7 @@ export function line(name: string, fields: Partial<Line> = {}): Line {
   made += 1
   return LineShape.parse({
     id: `00000000-0000-4000-8000-${String(made).padStart(12, '0')}`,
+    slug: `conexao-${made}`,
     name,
     state: 'ACTIVE',
     account: null,

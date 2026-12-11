@@ -7,7 +7,7 @@ import { waitFor } from './sweep-kit.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 const PROJECT = `/api/companies/${COMPANY.id}/projects/${PROJECT_ID}`
-const PAGE = `/companies/${COMPANY.id}/projects/${PROJECT_ID}/data`
+const PAGE = `/${COMPANY.nickname}/projects/${PROJECT_ID}/data`
 
 const LISTED = [
   { name: 'anotacoes', rows: { kind: 'EXACT', rows: 37 } },

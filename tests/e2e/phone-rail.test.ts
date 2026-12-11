@@ -52,10 +52,11 @@ test('o menu do celular: tocar num lugar do rail abre a página dele, de qualque
   await reachHub(context, port, '203.0.113.9')
   const page = await context.newPage()
   watchConsole(page, problems)
-  const home = `/companies/${companyId}`
+  // A company's address is its nickname (#2136).
+  const home = '/acme'
   await page.goto(`${TEST_ORIGIN}/`)
   await signIn(page, OWNER.email, PASSWORD)
-  await page.waitForURL((url) => url.pathname.startsWith('/companies/'))
+  await page.waitForURL((url) => url.pathname === home)
   await page.goto(`${TEST_ORIGIN}${home}`)
   await waitForHome(page)
   await createProject(page, 'Encomendas')

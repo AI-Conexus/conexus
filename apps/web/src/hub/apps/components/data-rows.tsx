@@ -57,8 +57,8 @@ export function DataRows(props: {
     <section aria-label={table} className="flex min-w-0 flex-col gap-md">
       {phone && (
         <Link
-          to="/companies/$companyId/projects/$projectId/data"
-          params={{ companyId, projectId }}
+          from="/$company/projects/$project"
+          to="/$company/projects/$project/data"
           className="text-label"
         >
           {t('rows.backToTables')}

@@ -15,8 +15,8 @@ export function ExploreLink(props: { companyId: CompanyId; table: string }) {
   if (!listed) return null
   return (
     <Link
-      to="/companies/$companyId/data/explorer"
-      params={{ companyId }}
+      from="/$company"
+      to="/$company/data/explorer"
       search={{ table }}
       className={buttonVariants()}
     >

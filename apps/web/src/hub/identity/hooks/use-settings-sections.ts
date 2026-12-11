@@ -4,7 +4,7 @@ import { useRouter } from '@tanstack/react-router'
 import type { SectionMeta, SettingsSection } from '../../../components/layouts/settings-index.tsx'
 import { companyQuery } from '../api/queries.ts'
 
-const SETTINGS = '/_app/companies/$companyId/settings'
+const SETTINGS = '/_app/$company/settings'
 
 /**
  * Configurações' sections for this person: each child route of Settings with `staticData.section`,
@@ -12,7 +12,7 @@ const SETTINGS = '/_app/companies/$companyId/settings'
  * section is one more route file.
  */
 export function useSettingsSections(companyId: CompanyId): readonly SettingsSection[] {
-  const { may } = useSuspenseQuery(companyQuery(companyId)).data
+  const { may, company } = useSuspenseQuery(companyQuery(companyId)).data
   const { routesById } = useRouter()
   return Object.values(routesById)
     .flatMap((route) => {
@@ -24,5 +24,9 @@ export function useSettingsSections(companyId: CompanyId): readonly SettingsSect
       return needs === undefined || may[needs]
     })
     .sort((a, b) => a.section.order - b.section.order)
-    .map(({ route, section }) => ({ to: route.fullPath, params: { companyId }, ...section }))
+    .map(({ route, section }) => ({
+      to: route.fullPath,
+      params: { company: company.nickname },
+      ...section,
+    }))
 }

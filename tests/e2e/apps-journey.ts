@@ -7,7 +7,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { Manifest, mediaTypeOf } from '@conexus/app-contract'
-import { CompanyId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import type { ProjectId } from '@conexus/hub-api'
+import { CompanyId, getProjectByName, PersonId, RunId } from '@conexus/hub-api'
 import type { BrowserContext } from 'playwright-core'
 import { createCompanyDatabase } from '../../apps/server/src/platform/test-company-postgres.ts'
 import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
@@ -104,13 +105,30 @@ function filesOf(folder: string): string[] {
     .map((path) => path.split('\\').join('/'))
 }
 
+/** The owner's session cookie, as the browser sends it to the Hub. */
+async function ownerCookie(s: Scenario): Promise<string> {
+  const cookies = await s.owner.context.cookies(TEST_ORIGIN)
+  return cookies.map(({ name, value }) => `${name}=${value}`).join('; ')
+}
+
+/** The id of the Projeto at `pedidos`, whose address holds its name (#2136): the Hub's read by it. */
+export async function projectIdOf(s: Scenario, pedidos: string): Promise<ProjectId> {
+  const [, name] = new URL(pedidos).pathname.match(/\/projects\/([^/?#]+)/) ?? []
+  const answered = await send(
+    `http://127.0.0.1:${s.hub.port}/api/companies/${s.companyId}/projects/by-name/${name}`,
+    { headers: { origin: TEST_ORIGIN, cookie: await ownerCookie(s) } },
+  )
+  assert.equal(answered.status, 200, await answered.clone().text())
+  return getProjectByName.success.body.parse(await answered.json()).project.id
+}
+
 /**
  * Sends the packed app `folder` (`npm run app:pack`) to Pedidos as Ana, the next number of the
  * Projeto, through the apps' door a Builder turn's end called. Returns once the Prévia has it.
  */
 export async function sendPacked(s: Scenario, pedidos: string, folder: string) {
-  const [, companyId, projectId] =
-    new URL(pedidos).pathname.match(/companies\/(\w+)\/projects\/(\w+)/) ?? []
+  const companyId = s.companyId
+  const projectId = await projectIdOf(s, pedidos)
   const root = join(FOLDERS, folder)
   const manifest = Manifest.parse(JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')))
   const files = filesOf(root)
@@ -127,7 +145,7 @@ export async function sendPacked(s: Scenario, pedidos: string, folder: string) {
   const number = Number(last?.number) + 1
   const sent = await s.hub.apps.sendFromBuilder({
     companyId: CompanyId.parse(companyId),
-    projectId: ProjectId.parse(projectId),
+    projectId,
     personId: PersonId.parse(s.anaId),
     runId: RunId.parse(randomUUID()),
     number,
@@ -151,9 +169,8 @@ async function handoff(s: Scenario, context: BrowserContext, open: URL) {
  * Prévia's versions are no longer what a tab gets (step 17).
  */
 export async function publishVersion(s: Scenario, pedidos: string, number: number) {
-  const [, companyId, projectId] =
-    new URL(pedidos).pathname.match(/companies\/(\w+)\/projects\/(\w+)/) ?? []
-  const cookies = await s.owner.context.cookies(TEST_ORIGIN)
+  const companyId = s.companyId
+  const projectId = await projectIdOf(s, pedidos)
   const answered = await send(
     `http://127.0.0.1:${s.hub.port}/api/companies/${companyId}/projects/${projectId}/published-version`,
     {
@@ -161,7 +178,7 @@ export async function publishVersion(s: Scenario, pedidos: string, number: numbe
       headers: {
         'content-type': 'application/json',
         origin: TEST_ORIGIN,
-        cookie: cookies.map(({ name, value }) => `${name}=${value}`).join('; '),
+        cookie: await ownerCookie(s),
       },
       body: JSON.stringify({ number }),
     },

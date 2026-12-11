@@ -51,6 +51,25 @@ export const RESERVED_NICKNAMES: readonly string[] = [
   'set-password',
   'settings',
   'welcome',
+  // Words other products keep for their own pages (GitLab, GitHub, Twenty), held for the Hub's (#2136).
+  'help',
+  'docs',
+  'status',
+  'support',
+  'new',
+  'logout',
+  'signin',
+  'signup',
+  'register',
+  'auth',
+  'oauth',
+  'account',
+  'billing',
+  'dashboard',
+  // An institutional site may live at the domain's root (founder, 2026-12-11, #2136).
+  'about',
+  'blog',
+  'pricing',
 ]
 
 export const CompanyNickname = z

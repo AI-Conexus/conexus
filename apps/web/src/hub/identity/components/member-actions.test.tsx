@@ -112,7 +112,7 @@ async function confirmLeaving() {
 
 function open() {
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/settings/people`] }),
+    createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/people`] }),
   )
   render(<Conexus conexus={conexus} />)
   return conexus.router

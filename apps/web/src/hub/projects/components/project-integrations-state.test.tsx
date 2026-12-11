@@ -29,7 +29,7 @@ test('uma ligação ainda não testada não tem Liberar: a linha diz para testar
   const item = await row('Loja 1')
   expect(item.queryByRole('button', { name: /Liberar/ })).toBeNull()
   const way = item.getByRole('link', { name: 'Teste a ligação antes de liberar' })
-  expect(way.getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations/${nova.id}`)
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${nova.slug}`)
 })
 
 test('uma ligação que pede para conectar de novo, ainda não liberada, também não tem Liberar', async () => {
@@ -82,7 +82,7 @@ test('uma ligação liberada que deixou de funcionar diz que não lê, leva a te
   expect(item.getByText('liberado, mas não lê até a ligação funcionar')).toBeTruthy()
   expect(item.queryByText('lê')).toBeNull()
   const way = item.getByRole('link', { name: 'Testar em Integrações da empresa' })
-  expect(way.getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations/${matriz.id}`)
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${matriz.slug}`)
   expect(item.getByRole('button', { name: 'Tirar: Matriz' })).toBeTruthy()
   expect(item.queryByRole('button', { name: /Liberar/ })).toBeNull()
 })

@@ -122,7 +122,7 @@ export function treatedOf(tables: TreatedTables['tables']): TreatedTables {
   return TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables })
 }
 
-const COMPANY_ROOT = `/companies/${COMPANY.id}`
+const COMPANY_ROOT = `/${COMPANY.nickname}`
 export const LIST = `${COMPANY_ROOT}/data`
 /** The Bronze folder of the Sankhya, where `lakeTable` sits. */
 export const SANKHYA_FOLDER = `${LIST}?folder=sankhya`

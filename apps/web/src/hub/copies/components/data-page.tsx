@@ -29,14 +29,14 @@ import type { BronzeSources, LayerFolders } from './layer-folders.tsx'
 import { useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import { NewFolder } from './new-folder.tsx'
 
-function NoSystem({ companyId }: { companyId: CompanyId }) {
+function NoSystem() {
   return (
     <div className="flex flex-col items-start gap-sm">
       <p className="font-medium">{i18n.t('copies:noSystem')}</p>
       <Empty>{i18n.t('copies:noSystemHint')}</Empty>
       <Link
-        to="/companies/$companyId/integrations"
-        params={{ companyId }}
+        from="/$company"
+        to="/$company/integrations"
         className="text-text-2 underline underline-offset-2"
       >
         {i18n.t('copies:linkSystem')}
@@ -61,13 +61,13 @@ function EmptyFolder({ layer, folder }: { layer: LakeLayer; folder: LakeFolder }
   )
 }
 
-function FolderNotFound({ companyId, layer }: { companyId: CompanyId; layer: LakeLayer }) {
+function FolderNotFound({ layer }: { layer: LakeLayer }) {
   return (
     <div className="flex flex-col items-start gap-sm">
       <p className="font-medium">{i18n.t('copies:folderNotFound')}</p>
       <Link
-        to="/companies/$companyId/data"
-        params={{ companyId }}
+        from="/$company"
+        to="/$company/data"
         search={dataSearchOf(layer)}
         className="text-text-2 underline underline-offset-2"
       >
@@ -105,7 +105,7 @@ function BronzeLayer(props: {
     if (folders.length > 0) return list
     const linked = connectionsOfData(connections, connectors, sources.tables, manageCopies)
     if (linked.length > 0) return <Empty>{i18n.t('copies:noTableCopied')}</Empty>
-    return manageCopies ? <NoSystem companyId={companyId} /> : <NoTableOfRole />
+    return manageCopies ? <NoSystem /> : <NoTableOfRole />
   }
   const here = sources.tables.filter((table) => folderOf(table.name) === folder)
   const groups = connectionsOfData(connections, connectors, here, false)
@@ -154,7 +154,7 @@ function LakeContent(props: {
   folders: LayerFolders
 }) {
   const { companyId, layer, folder, folders } = props
-  const rows = useFolderRows(companyId, layer, folders, folder)
+  const rows = useFolderRows(layer, folders, folder)
   if (folders.status === 'pending') return <Skeleton className="h-24 w-full" />
   if (folders.status === 'error') {
     const text =
@@ -162,7 +162,7 @@ function LakeContent(props: {
     return <ReadFailure text={text} onRetry={folders.retry} />
   }
   if (folder !== null && !folders.listed.some(({ path }) => path === folder)) {
-    return <FolderNotFound companyId={companyId} layer={layer} />
+    return <FolderNotFound layer={layer} />
   }
   if (folders.sources !== null) {
     return (
@@ -185,20 +185,19 @@ function LakeContent(props: {
 
 /** The path and the name of a folder's page. A Bronze folder has no name until its source is read. */
 function FolderHeader(props: {
-  companyId: CompanyId
   layer: LakeLayer
   folder: LakeFolder
   folders: LayerFolders
   actions: ReactNode
 }) {
-  const { companyId, layer, folder, folders } = props
+  const { layer, folder, folders } = props
   function nameOf(step: LakeFolder) {
     if (folders.status === 'ok') return folders.faceOf(step).name
     return layer === 'bronze' ? undefined : levelName(step)
   }
   function to(key: string, text: string | undefined, search: ReturnType<typeof dataSearchOf>) {
     return (
-      <Link key={key} to="/companies/$companyId/data" params={{ companyId }} search={search}>
+      <Link key={key} from="/$company" to="/$company/data" search={search}>
         {text}
       </Link>
     )
@@ -239,17 +238,11 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
     <>
       {folder === null ? (
         <>
-          <DataHeader companyId={companyId} actions={newFolder} />
+          <DataHeader actions={newFolder} />
           <LayerHeading layer={layer} />
         </>
       ) : (
-        <FolderHeader
-          companyId={companyId}
-          layer={layer}
-          folder={folder}
-          folders={folders}
-          actions={newFolder}
-        />
+        <FolderHeader layer={layer} folder={folder} folders={folders} actions={newFolder} />
       )}
       {layer !== 'bronze' && may.proposeTreatment && <WhoMoves />}
       {layer !== 'bronze' && !may.proposeTreatment ? (
@@ -261,7 +254,7 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   )
 }
 
-function DataHeader({ companyId, actions }: { companyId: CompanyId; actions?: ReactNode }) {
+function DataHeader({ actions }: { actions?: ReactNode }) {
   const { t } = useTranslation('explorer')
   return (
     <PageHeader
@@ -270,11 +263,7 @@ function DataHeader({ companyId, actions }: { companyId: CompanyId; actions?: Re
       actions={
         <>
           {actions}
-          <Link
-            to="/companies/$companyId/data/explorer"
-            params={{ companyId }}
-            className={buttonVariants()}
-          >
+          <Link from="/$company" to="/$company/data/explorer" className={buttonVariants()}>
             {t('title')}
           </Link>
         </>
@@ -316,7 +305,7 @@ export function DataPage(props: {
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       {lake === null ? (
         <>
-          <DataHeader companyId={companyId} />
+          <DataHeader />
           <AppsLayer companyId={companyId} />
         </>
       ) : (

@@ -4,7 +4,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
-const PROJECT = `/companies/${COMPANY.id}/projects/${PROJECT_ID}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PROJECT_ID}`
 const WITH_APP = { ...OWNER, ...projectsPage(COMPANY.id, { appVersion: 3, publishedVersion: 2 }) }
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1'

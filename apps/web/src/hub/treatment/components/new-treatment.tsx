@@ -176,8 +176,9 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
           sql={sql}
           onSaved={(modelId) =>
             void navigate({
-              to: '/companies/$companyId/data/business/$modelId',
-              params: { companyId, modelId },
+              from: '/$company',
+              to: '/$company/data/business/$modelId',
+              params: { modelId },
             })
           }
         />

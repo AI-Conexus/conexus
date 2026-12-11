@@ -92,7 +92,7 @@ test('uma ligação que pede para conectar de novo mostra o selo e o caminho', a
   const item = await row('Matriz')
   expect(item.getByText('Chaves recusadas')).toBeTruthy()
   const way = item.getByRole('link', { name: 'Conectar de novo em Integrações da empresa' })
-  expect(way.getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations/${matriz.id}`)
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${matriz.slug}`)
 })
 
 test('o selo de uma ligação diz o login do conector da própria lista do Projeto', async () => {

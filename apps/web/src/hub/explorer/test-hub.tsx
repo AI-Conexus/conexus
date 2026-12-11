@@ -8,7 +8,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 
-export const EXPLORER = `/companies/${COMPANY.id}/data/explorer`
+export const EXPLORER = `/${COMPANY.nickname}/data/explorer`
 const COPIED_AT = '2026-11-02T13:02:00.000Z'
 
 export function catalogTable(

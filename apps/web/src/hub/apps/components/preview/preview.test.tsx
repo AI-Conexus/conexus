@@ -18,7 +18,7 @@ import {
 import { previewChanged } from './queries.ts'
 
 const server = hubServer()
-const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 const APP = `https://${PEDIDOS_ADDRESS}`
 const PREVIEW = `https://${PEDIDOS_PREVIEW_ADDRESS}`
 const NO_PREVIEW = 'Ainda não há uma prévia disponível. Descreva o aplicativo para começar.'
@@ -133,7 +133,8 @@ test('Celular: a visão fica no endereço e volta com Computador', async () => {
   await waitFor(() =>
     expect(conexus.router.state.location.search).toMatchObject({ view: 'computer' }),
   )
-  expect(iframe().className).not.toContain('w-phone')
+  // The Projeto's guard reads its name on each visit, so the page follows the address a beat later.
+  await waitFor(() => expect(iframe().className).not.toContain('w-phone'))
 })
 
 test('celular de verdade: Recarregar, o endereço da Prévia e Abrir app ao publicado na barra; sem Computador e Celular', async () => {

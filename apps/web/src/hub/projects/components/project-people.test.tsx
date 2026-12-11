@@ -10,7 +10,7 @@ import { pickOption } from '../../../platform/test-hub-access.tsx'
 
 const server = hubServer()
 const PEOPLE = `/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}/people`
-const ADDRESS = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}/people`
+const ADDRESS = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/people`
 
 const DORA = { personId: 'person-dora', name: 'Dora Neves', email: 'dora@example.test' }
 const BIA = { personId: 'person-bia', name: 'Bia Lopes', email: 'bia@example.test' }

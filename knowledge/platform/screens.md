@@ -30,6 +30,16 @@ TanStack Router reads one file per address under
 `loader` ([web W17](../../docs/guides/web.md)); some screens read it themselves. A screen outside
 its route file reads parameters through `getRouteApi` ([web W8](../../docs/guides/web.md)).
 
+A company's screens sit under `_app/$company/`, whose word is the company's nickname. Its
+`beforeLoad` reads the company by the nickname once and puts its id in the route's context, where
+the screens read it; a Projeto's `$project` (its address name) and a connection's `$connection` (its
+slug) resolve the same way, in `hub/projects/utils/params.ts` and `hub/connectors/utils/params.ts`.
+A link inside the company leaves the company out and the router keeps the page's own. Every address
+by id, `/companies/<id>/...`, opens through `_app/companies/$companyId.tsx`, which goes on to the
+nickname's; a Projeto's or a connection's id goes on to its name. The first entry, before the
+company has a nickname, is `_app/welcome/$companyId/`. Which first word is a company's, for the
+rail's place, is `placeOf` in `config/places.ts`.
+
 The server keeps no list of these addresses. A `GET` or `HEAD` with no route, outside `/api/` and
 `/assets/`, gets the screens' page with 200, and the router says when no screen answers the address
 ([security S48](../../docs/guides/security.md)).

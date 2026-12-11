@@ -19,7 +19,7 @@ import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/tes
 
 // O sino: o número de não lidas e o painel (step 24.2, criterion 21).
 const server = hubServer()
-const FRAME = `/companies/${COMPANY.id}/projects`
+const FRAME = `/${COMPANY.nickname}/projects`
 const ROW = listNotifications.success.body.shape.notifications.element
 
 /** An automation's notice, which the panel has no line for. */
@@ -258,11 +258,10 @@ test('o aviso de uma tabela que saiu diz "Esta tabela não existe mais" e abre a
   const gone = treatment(1, 'TREATMENT_HELD', null)
   const { panel, conexus, sent } = await openedPanel([gone], 'Avisos: 1 não lida')
   const link = await within(panel).findByRole('link', { name: /Esta tabela não existe mais/ })
+  // A notice's path is the Hub's, by the company's id: the address goes on to its nickname's (#2136).
   expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}`)
   fireEvent.click(link)
-  await waitFor(() =>
-    expect(conexus.router.state.location.pathname).toBe(`/companies/${COMPANY.id}`),
-  )
+  await waitFor(() => expect(conexus.router.state.location.pathname).toBe(`/${COMPANY.nickname}`))
   await waitFor(() => expect(sent).toEqual([{ body: { ids: [gone.id] } }]))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))

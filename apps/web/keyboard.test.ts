@@ -22,7 +22,7 @@ after(async () => {
 const COMPANIES = '/api/companies'
 /** Opens Início, then reloads it: the company switcher reads the company list on each load. */
 async function menuRead(replies: Replies) {
-  const page = await harness.open(`/companies/${COMPANY.id}`, { viewport: DESKTOP, replies })
+  const page = await harness.open(`/${COMPANY.nickname}`, { viewport: DESKTOP, replies })
   await waitFor(page, /^(Bom dia|Boa tarde|Boa noite)/)
   const read = page.waitForResponse((response) => new URL(response.url()).pathname === COMPANIES)
   await page.reload()
@@ -48,7 +48,7 @@ test('um pedido que ninguém responde continua recusado: 500 e registrado como s
 })
 
 test('a busca dos lugares pelo teclado: Ctrl K, as setas, Enter abre Configurações › Pessoas e Esc fecha, sob a CSP do Hub (critério 16)', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}`, { viewport: DESKTOP, replies: OWNER })
+  const page = await harness.open(`/${COMPANY.nickname}`, { viewport: DESKTOP, replies: OWNER })
   await waitFor(page, /^(Bom dia|Boa tarde|Boa noite)/)
   await page.keyboard.press('Control+k')
   const field = page.getByPlaceholder('Buscar ou ir para…')
@@ -60,7 +60,7 @@ test('a busca dos lugares pelo teclado: Ctrl K, as setas, Enter abre Configuraç
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   await page.getByRole('heading', { name: 'Pessoas e convites' }).waitFor()
-  assert.equal(new URL(page.url()).pathname, `/companies/${COMPANY.id}/settings/people`)
+  assert.equal(new URL(page.url()).pathname, `/${COMPANY.nickname}/settings/people`)
   await page.getByRole('dialog', { name: 'Buscar' }).waitFor({ state: 'detached' })
   await page.keyboard.press('Control+k')
   await field.waitFor()
@@ -71,7 +71,7 @@ test('a busca dos lugares pelo teclado: Ctrl K, as setas, Enter abre Configuraç
 })
 
 test('o popup do papel, aberto pelo teclado, mostra o contorno de 2px inteiro dentro da lista', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}/settings/people`, {
+  const page = await harness.open(`/${COMPANY.nickname}/settings/people`, {
     viewport: DESKTOP,
     replies: OWNER,
   })
@@ -147,7 +147,7 @@ test('as filas, pelo teclado: depois de Subir ou Descer o foco fica na seta ou n
       revision: 0,
     }),
   }
-  const page = await harness.open(`/companies/${COMPANY.id}/settings/model-accounts`, {
+  const page = await harness.open(`/${COMPANY.nickname}/settings/model-accounts`, {
     viewport: DESKTOP,
     replies,
   })

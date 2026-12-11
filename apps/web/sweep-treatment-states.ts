@@ -20,7 +20,7 @@ import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/companies/${COMPANY.id}/data`
+const PAGE = `/${COMPANY.nickname}/data`
 const TREATED = `${COMPANY_API}/data/treated`
 
 const MATRIZ = {

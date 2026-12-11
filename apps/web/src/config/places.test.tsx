@@ -13,7 +13,7 @@ import type { Place } from './places.ts'
 import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
 
 const server = hubServer()
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 
 const COUNT = PLACES.length
 
@@ -86,7 +86,7 @@ const OPENS: Record<string, string> = {
 }
 
 function hrefOf(place: Place) {
-  return (place.to ?? '').replace('$companyId', COMPANY.id)
+  return (place.to ?? '').replace('$company', COMPANY.nickname)
 }
 
 for (const role of ['owner', 'member']) {
@@ -110,7 +110,7 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
   const network: Place = {
     id: 'network',
     section: 'settings',
-    to: '/companies/$companyId/settings/network',
+    to: '/$company/settings/network',
     label: 'nav.recent',
     icon: NetworkIcon,
   }
@@ -120,18 +120,21 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
 })
 
 test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo prefixo (critério 12)', () => {
-  expect(sectionOf('/companies/e')).toBe('home')
-  expect(sectionOf('/companies/e/')).toBe('home')
-  expect(sectionOf('/companies/e/integrations')).toBe('settings')
-  expect(sectionOf('/companies/e/integrations/c')).toBe('settings')
-  expect(sectionOf('/companies/e/data/x')).toBe('data')
-  expect(sectionOf('/companies/e/projects/p/about')).toBe('apps')
-  expect(sectionOf('/companies/e/settings/people')).toBe('settings')
-  expect(sectionOf('/companies/e/welcome')).toBeUndefined()
+  expect(sectionOf('/empresa-a')).toBe('home')
+  expect(sectionOf('/empresa-a/')).toBe('home')
+  expect(sectionOf('/empresa-a/integrations')).toBe('settings')
+  expect(sectionOf('/empresa-a/integrations/c')).toBe('settings')
+  expect(sectionOf('/empresa-a/data/x')).toBe('data')
+  expect(sectionOf('/empresa-a/projects/p/about')).toBe('apps')
+  expect(sectionOf('/empresa-a/settings/people')).toBe('settings')
+  // The first entry and the Hub's own words are not a company's address (#2136).
+  expect(sectionOf(`/welcome/${'a'.repeat(32)}`)).toBeUndefined()
+  expect(sectionOf('/operations')).toBeUndefined()
   expect(sectionOf('/operations/clients')).toBeUndefined()
-  expect(placeOf('/companies/e')?.id).toBe('home')
-  expect(placeOf('/companies/e/integrations/c')?.id).toBe('integrations')
-  expect(placeOf('/companies/e/settings/people')?.id).toBe('settings')
+  expect(sectionOf('/login')).toBeUndefined()
+  expect(placeOf('/empresa-a')?.id).toBe('home')
+  expect(placeOf('/empresa-a/integrations/c')?.id).toBe('integrations')
+  expect(placeOf('/empresa-a/settings/people')?.id).toBe('settings')
 })
 
 test('placesFor é o único filtro: Apps só para quem constrói', () => {

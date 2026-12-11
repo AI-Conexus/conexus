@@ -16,7 +16,7 @@ import {
   startsOn,
 } from './sweep-replies.ts'
 
-const HOME = `/companies/${COMPANY.id}`
+const HOME = `/${COMPANY.nickname}`
 const PROJECTS = `${HOME}/projects`
 const ABOUT = `${PROJECTS}/${PROJECT_ID}/about`
 const VERSIONS = `${ABOUT}?part=versions`

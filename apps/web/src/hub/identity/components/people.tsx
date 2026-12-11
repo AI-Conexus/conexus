@@ -34,7 +34,7 @@ import { MemberActions } from './member-actions.tsx'
 import { EditProfile } from './member-profile.tsx'
 import { RoleBadge } from './role-badge.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/people')
+const route = getRouteApi('/_app/$company/settings/people')
 
 function Lines(props: { main: string; under: string; note?: string | undefined; role: Role }) {
   const { main, under, note, role } = props
@@ -338,7 +338,7 @@ export function CompanyPeople(props: {
 /** "Pessoas e convites": a member reads the people and is told who invites (design V29). */
 export function People() {
   const { t } = useTranslation('identity')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const pages = route.useSearch()
   const { data } = useSuspenseQuery(companyQuery(companyId))
   return (

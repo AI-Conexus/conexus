@@ -14,7 +14,7 @@ import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { Publish } from '../../apps/components/publish.tsx'
 import { projectQuery } from '../api/queries.ts'
 
-const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
+const route = getRouteApi('/_app/$company/projects/$project')
 
 /**
  * The big region of the Construir: the top line with the app's version, **Abrir app** and
@@ -25,7 +25,7 @@ export function ProjectArea(props: {
   preview: (project: Project, reloads: number, reload: () => void) => ReactNode
 }) {
   const { t } = useTranslation('projects')
-  const { companyId, projectId } = route.useParams()
+  const { companyId, projectId } = route.useRouteContext()
   const { project } = useSuspenseQuery(projectQuery(companyId, projectId)).data
   const [reloads, setReloads] = useState(0)
   function reload() {

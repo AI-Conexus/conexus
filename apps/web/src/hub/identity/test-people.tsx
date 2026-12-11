@@ -127,7 +127,7 @@ export function bodyRows(section: ReturnType<typeof within>): HTMLElement[] {
 
 export function open(search = '') {
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/settings/people${search}`] }),
+    createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/people${search}`] }),
   )
   render(<Conexus conexus={conexus} />)
   return conexus.router

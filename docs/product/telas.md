@@ -109,7 +109,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 
 #### TB7. Índice da primeira entrada (`/companies/$c/welcome`)
 
-- **Para que serve.** Abrir a pessoa no passo que falta. Não tem tela, só redireciona (`welcome/index.tsx`).
+- **Para que serve.** Abrir a pessoa no passo que falta. Não tem tela, só redireciona (`welcome/$companyId/index.tsx`).
 - **Conteúdo obrigatório.** Nenhum.
 - **Ações.** Nenhuma.
 - **Ação principal.** Não há.
@@ -134,7 +134,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 #### TB9. Passo 2, Ligue uma conta de modelo (`/welcome/model-account`)
 
 - **Para que serve.** O Dono liga a conta de modelo da empresa. Atende A1, G1 e G4, que não andam sem modelo.
-- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/components/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/model-account.tsx`).
+- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/components/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/$companyId/model-account.tsx`).
 - **Ações.** Ligar conta; Fazer depois ou Continuar; Sair. O Dono.
 - **Ação principal.** Ligar conta (`link-account.tsx`).
 - **Estados.** Primeira vez; "Ligando…"; chave recusada no campo; esperando a assinatura; com conta.

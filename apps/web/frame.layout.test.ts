@@ -38,7 +38,7 @@ async function centreOf(locator: Locator): Promise<number> {
   return (left + right) / 2
 }
 
-const PROJECT = `/companies/${COMPANY.id}/projects/${PROJECT_ID}`
+const PROJECT = `/${COMPANY.nickname}/projects/${PROJECT_ID}`
 const MARK = 'Conexus, ir ao Início'
 
 test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho e o lugar atual tem aria-current', async () => {
@@ -77,7 +77,7 @@ test('o lugar atual é um só: em Integrações o trilho marca Ajustes e o paine
 })
 
 test('a casca em inglês: o trilho diz Home, Data e Settings (critério 17)', async () => {
-  const page = await harness.open(`/companies/${COMPANY.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}`, {
     viewport: DESKTOP,
     replies: owner(),
     locale: 'en-US',
@@ -96,7 +96,7 @@ for (const [viewport, axis] of [
   [{ width: 1920, height: 1080 }, 880],
 ] as const) {
   test(`o eixo: a ${viewport.width}px a saudação e o bloco Projetos têm o mesmo centro, e o bloco tem ${axis}px`, async () => {
-    const page = await open(`/companies/${COMPANY.id}`, viewport, owner())
+    const page = await open(`/${COMPANY.nickname}`, viewport, owner())
     const projetos = page.getByRole('region', { name: 'Projetos' })
     await projetos.waitFor()
     const title = page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ })
@@ -169,7 +169,7 @@ const OUTSIDE = { id: 'o'.repeat(32), name: 'Projeto fora da primeira página' }
 const GONE = 'g'.repeat(32)
 
 test('a barra do Projeto abre a lista com os recentes primeiro: um fora das páginas com o nome lido à parte, um apagado não aparece', async () => {
-  const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, {
+  const page = await open(`/${COMPANY.nickname}/projects/${PROJECT_ID}`, DESKTOP, {
     ...owner(),
     [`GET /api/companies/${COMPANY.id}/projects/${OUTSIDE.id}`]: ok(getProject, {
       project: {

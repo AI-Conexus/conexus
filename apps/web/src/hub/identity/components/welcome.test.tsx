@@ -3,10 +3,12 @@ import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { COMPANY_PATH, companyHub, companyView, openAt, saved } from '../test-hub.tsx'
+import { companyHub, companyView, openAt, saved } from '../test-hub.tsx'
 
 const server = hubServer()
-const WELCOME = `${COMPANY_PATH}/welcome`
+// A company without a nickname has no address of its own: it opens by its id (#2136).
+const BY_ID = `/companies/${COMPANY.id}`
+const WELCOME = `/welcome/${COMPANY.id}`
 
 function save(nickname: string) {
   fireEvent.change(screen.getByLabelText('Apelido'), { target: { value: nickname } })
@@ -15,7 +17,7 @@ function save(nickname: string) {
 
 test('dono, empresa sem apelido: todo endereço dela leva ao Passo 1 de 3, Sua empresa, sem barra e com a marca (critério 14)', async () => {
   server.use(...companyHub(companyView()).handlers)
-  const router = openAt(`${COMPANY_PATH}/projects`)
+  const router = openAt(`${BY_ID}/projects`)
   expect(await screen.findByRole('heading', { name: 'Sua empresa' })).toBeTruthy()
   expect(screen.getByText('Passo 1 de 3')).toBeTruthy()
   expect(router.state.location.pathname).toBe(`${WELCOME}/company`)
@@ -25,7 +27,7 @@ test('dono, empresa sem apelido: todo endereço dela leva ao Passo 1 de 3, Sua e
 
 test('o nome da empresa é só leitura, o apelido vem sugerido e o endereço acompanha o que se digita', async () => {
   server.use(...companyHub(companyView()).handlers)
-  openAt(COMPANY_PATH)
+  openAt(BY_ID)
   const name = await screen.findByRole('definition')
   expect(name.textContent).toBe('Empresa Teste')
   expect(screen.queryByRole('textbox', { name: 'Nome da empresa' })).toBeNull()
@@ -39,7 +41,7 @@ test('o nome da empresa é só leitura, o apelido vem sugerido e o endereço aco
 for (const role of ['admin', 'member'] as const) {
   test(`${role}: uma empresa sem apelido é "não encontrado", em qualquer endereço dela`, async () => {
     server.use(...companyHub(companyView({ role })).handlers)
-    for (const path of [COMPANY_PATH, `${WELCOME}/company`]) {
+    for (const path of [BY_ID, `${WELCOME}/company`]) {
       openAt(path)
       expect(
         await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
@@ -53,7 +55,7 @@ for (const role of ['admin', 'member'] as const) {
 test('Passo 1: um apelido fora da forma recebe a frase no campo, sem pedido ao Hub', async () => {
   const hub = companyHub(companyView())
   server.use(...hub.handlers)
-  openAt(COMPANY_PATH)
+  openAt(BY_ID)
   await screen.findByLabelText('Apelido')
   save('Empresa A')
   expect(
@@ -68,7 +70,7 @@ for (const [code, phrase] of [
 ] as const) {
   test(`Passo 1, ${code}: a frase no campo e o passo segue aberto`, async () => {
     server.use(...companyHub(companyView(), () => refusal(code)).handlers)
-    const router = openAt(COMPANY_PATH)
+    const router = openAt(BY_ID)
     await screen.findByLabelText('Apelido')
     save('conexus')
     expect((await screen.findByText(phrase)).getAttribute('role')).toBe('alert')
@@ -82,7 +84,7 @@ for (const [code, phrase] of [
 test('Passo 1: salvar manda o apelido e abre o Passo 2 de 3', async () => {
   const hub = companyHub(companyView())
   server.use(...hub.handlers)
-  const router = openAt(COMPANY_PATH)
+  const router = openAt(BY_ID)
   await screen.findByLabelText('Apelido')
   save('empresa-a')
   expect(await screen.findByRole('heading', { name: 'Ligue uma conta de modelo' })).toBeTruthy()
@@ -98,7 +100,7 @@ test('Passo 1, 503: a frase da linha, sem "Tentar de novo"; salvar de novo manda
     refuse ? refusal('DATABASE_UNAVAILABLE') : saved(view, nickname),
   )
   server.use(...hub.handlers)
-  openAt(COMPANY_PATH)
+  openAt(BY_ID)
   await screen.findByLabelText('Apelido')
   save('empresa-a')
   expect(
@@ -116,7 +118,7 @@ test('Passo 1, 503: a frase da linha, sem "Tentar de novo"; salvar de novo manda
 test('Passo 1, 404 ao salvar: a empresa deixa de ser achada e a página diz não encontrado', async () => {
   const view = companyView()
   server.use(...companyHub(view, () => refusal('NOT_FOUND')).handlers)
-  openAt(COMPANY_PATH)
+  openAt(BY_ID)
   await screen.findByLabelText('Apelido')
   server.use(http.get(`*/api/companies/${COMPANY.id}`, () => refusal('NOT_FOUND')))
   save('empresa-a')
@@ -133,7 +135,7 @@ test('Passo 1, COMPANY_NICKNAME_SET: outra aba salvou antes; relê a empresa e s
       return refusal('COMPANY_NICKNAME_SET')
     }).handlers,
   )
-  openAt(COMPANY_PATH)
+  openAt(BY_ID)
   await screen.findByLabelText('Apelido')
   save('empresa-b')
   expect(await screen.findByRole('heading', { name: 'Ligue uma conta de modelo' })).toBeTruthy()

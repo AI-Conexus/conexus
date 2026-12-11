@@ -30,7 +30,7 @@ import {
 import { ExportReads } from './export-reads.tsx'
 import { ReadDetail, readTitle } from './read-detail.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/data-reads')
+const route = getRouteApi('/_app/$company/settings/data-reads')
 
 /** What a filter's menu shows for no filter; the select holds no empty value. */
 const ANY = '*'
@@ -255,7 +255,7 @@ function OpenRead(props: {
  * an administrator reaches it (founder, D1 (a)).
  */
 export function DataReads({ lists }: { lists: DataReadsLists }) {
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const search = route.useSearch()
   const filters = filtersOf(search)
   const { data } = useSuspenseQuery(dataReadsQuery(companyId, filters, search.page))

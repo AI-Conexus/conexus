@@ -68,7 +68,7 @@ test('Dados: nenhum sistema ligado', async () => {
     ),
   ).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Ligar um sistema' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/integrations`,
+    `/${COMPANY.nickname}/integrations`,
   )
 })
 

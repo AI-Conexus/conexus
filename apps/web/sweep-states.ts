@@ -164,13 +164,13 @@ export const STATES: State[] = [
   },
   {
     name: 'dono',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: OWNER,
     settle: (p) => waitFor(p, 'Convidar pessoa'),
   },
   {
     name: 'sem convites pendentes',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: {
       ...OWNER,
       'GET /api/auth/organization/list-invitations': { status: 200, json: [] },
@@ -179,7 +179,7 @@ export const STATES: State[] = [
   },
   {
     name: 'tirar uma pessoa, a confirmação',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: OWNER,
     settle: async (page) => {
       await page.getByRole('button', { name: /^Tirar da empresa:/ }).click()
@@ -188,7 +188,7 @@ export const STATES: State[] = [
   },
   {
     name: 'mudar o papel de uma pessoa',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: OWNER,
     settle: async (page) => {
       await page.getByRole('button', { name: /^Mudar papel:/ }).click()
@@ -197,7 +197,7 @@ export const STATES: State[] = [
   },
   {
     name: 'cancelar um convite, a confirmação',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: OWNER,
     settle: async (page) => {
       await page.getByRole('button', { name: /^Cancelar convite para/ }).click()
@@ -206,13 +206,13 @@ export const STATES: State[] = [
   },
   {
     name: 'convite vencido na lista',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: WITH_EXPIRED,
     settle: (p) => waitFor(p, 'Reenviar'),
   },
   {
     name: 'convidar de novo recusado',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: {
       ...WITH_EXPIRED,
       [INVITE_MEMBER]: libraryFailure('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION'),
@@ -227,13 +227,13 @@ export const STATES: State[] = [
   },
   {
     name: 'empresa que o Hub não acha',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: { ...SIGNED_IN, [`GET /api/companies/${COMPANY.id}`]: failure('NOT_FOUND') },
     settle: (p) => waitFor(p, 'Não encontramos o que você procurou.'),
   },
   {
     name: 'membro',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: MEMBER,
     settle: (p) => waitFor(p, 'Só o dono ou um administrador convida pessoas.'),
   },
@@ -266,7 +266,7 @@ export const STATES: State[] = [
   },
   {
     name: 'erro de campo',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: {
       ...OWNER,
       [INVITE_MEMBER]: libraryFailure('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION'),
@@ -281,7 +281,7 @@ export const STATES: State[] = [
   },
   {
     name: '502',
-    path: `/companies/${COMPANY.id}/settings/people`,
+    path: `/${COMPANY.nickname}/settings/people`,
     replies: {
       ...OWNER,
       [INVITE_MEMBER]: failure('MAIL_UNAVAILABLE'),

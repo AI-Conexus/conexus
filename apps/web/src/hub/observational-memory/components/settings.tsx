@@ -19,7 +19,7 @@ import {
   setObservationalMemoryModelMutation,
 } from '../api/queries.ts'
 
-const route = getRouteApi('/_app/companies/$companyId/settings/observational-memory')
+const route = getRouteApi('/_app/$company/settings/observational-memory')
 
 /** The select's value for the role that follows the model of each conversation. */
 const FOLLOW = 'follow'
@@ -29,7 +29,7 @@ const AUTO = 'auto'
 /** The company's Observer and Reflector models: the default is the cheapest model of the account; the two are chosen apart. */
 export function ObservationalMemorySettings() {
   const { t } = useTranslation('observational-memory')
-  const { companyId } = route.useParams()
+  const { companyId } = route.useRouteContext()
   const { observer, reflector } = useSuspenseQuery(observationalMemoryModelsQuery(companyId)).data
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const save = useMutation(setObservationalMemoryModelMutation)

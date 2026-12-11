@@ -8,7 +8,8 @@ import { COMPANY_PATH, companyHub, companyView, openAt } from '../test-hub.tsx'
 
 const server = hubServer()
 const GREETING = /^(Bom dia|Boa tarde|Boa noite)/
-const WELCOME = `${COMPANY_PATH}/welcome`
+// The first entry opens by the company's id (#2136).
+const WELCOME = `/welcome/${COMPANY.id}`
 
 function ready(fields: Parameters<typeof companyView>[0] = {}) {
   return companyView({ nickname: 'empresa-teste', ...fields })
@@ -126,7 +127,7 @@ test('Passo 1 com a barra no fim do endereço: a empresa sem apelido fica no Pas
   server.use(...companyHub(companyView()).handlers)
   const router = openAt(`${WELCOME}/company/`)
   expect(await screen.findByRole('heading', { name: 'Sua empresa' })).toBeTruthy()
-  expect(router.state.location.pathname).toMatch(/\/welcome\/company\/?$/)
+  expect(router.state.location.pathname).toMatch(new RegExp(`^${WELCOME}/company/?$`))
 })
 
 for (const role of ['admin', 'member'] as const) {

@@ -15,7 +15,7 @@ import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER } from './sweep-replies.ts'
 
 const NEVER = new Promise<never>(() => undefined)
-const PAGE = `/companies/${COMPANY.id}/integrations`
+const PAGE = `/${COMPANY.nickname}/integrations`
 const TESTED = '2026-10-29T14:02:00.000Z'
 const WORKING = connectionOf({
   state: 'ACTIVE',

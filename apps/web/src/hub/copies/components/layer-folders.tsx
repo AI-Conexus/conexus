@@ -8,7 +8,7 @@ import type {
   ListedFolder,
 } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import { FolderIcon } from 'lucide-react'
 import type { LayerFolder } from '../../../components/layer-list.tsx'
 import { folderOf, foldersIn, levelName, tableCount } from '../../../platform/lake-folders.ts'
@@ -86,17 +86,14 @@ export function FolderPlate({ face }: { face: FolderFace }) {
 
 /** The rows of a list for the folders directly inside `at`. */
 export function useFolderRows(
-  companyId: CompanyId,
   layer: LakeLayer,
   folders: LayerFolders,
   at: LakeFolder | null,
 ): readonly LayerFolder[] {
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   if (folders.status !== 'ok') return []
-  const to = router.buildLocation({
-    to: '/companies/$companyId/data',
-    params: { companyId },
-  }).pathname
+  const to = router.buildLocation({ to: '/$company/data', params: { company } }).pathname
   return foldersIn(folders.listed, at).map(({ path }) => {
     const face = folders.faceOf(path)
     return {

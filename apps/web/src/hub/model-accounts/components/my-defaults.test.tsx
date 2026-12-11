@@ -10,7 +10,7 @@ import type { Answers, View } from '../test-hub.tsx'
 import { accountOf, choose, modelHub } from '../test-hub.tsx'
 
 const server = hubServer()
-const PAGE = `/companies/${COMPANY.id}/settings/my-defaults`
+const PAGE = `/${COMPANY.nickname}/settings/my-defaults`
 const SONNET = 'anthropic/claude-sonnet-4'
 const GPT = 'openai/gpt-5'
 const COMPANY_DEFAULT = { model: GPT, effort: 'off' }
@@ -113,7 +113,7 @@ test('sem conta usável em nenhum degrau: a frase e o caminho a Minhas contas de
   const link = within(screen.getByRole('main')).getByRole('link', {
     name: 'Minhas contas de modelo',
   })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/settings/model-accounts`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/settings/model-accounts`)
 })
 
 test('o padrão próprio sem conta usável agora: a frase com o fornecedor e o degrau que vale', async () => {
@@ -156,7 +156,7 @@ test('a conta usada primeiro é a que o Hub dá, com Mudar a ordem', async () =>
   ).toBeTruthy()
   expect(screen.queryByText(/Pausada/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Mudar a ordem' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/settings/model-accounts`,
+    `/${COMPANY.nickname}/settings/model-accounts`,
   )
 })
 

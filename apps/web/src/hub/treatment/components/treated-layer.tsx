@@ -1,6 +1,6 @@
 import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import type { LayerColumn, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
@@ -89,6 +89,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
 export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level: LayerLevel }) {
   const may = useMay()
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   const treated = useTreatedTables(companyId)
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
@@ -120,8 +121,8 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({
-            to: '/companies/$companyId/data/treated/$name',
-            params: { companyId, name: table.name },
+            to: '/$company/data/treated/$name',
+            params: { company, name: table.name },
           }).href
         }
         empty={atTop ? <Empty>{i18n.t('treatment:noTreated')}</Empty> : level.emptyFolder}

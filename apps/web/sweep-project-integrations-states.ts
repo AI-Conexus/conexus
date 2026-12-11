@@ -12,7 +12,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { DEVELOPER, MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
-const PAGE = `/companies/${COMPANY.id}/projects/${PROJECT_ID}/integrations`
+const PAGE = `/${COMPANY.nickname}/projects/${PROJECT_ID}/integrations`
 const GRANT = { by: 'Ana Lima', at: '2026-10-30T12:00:00.000Z' }
 const NOT_RELEASED = { kind: 'NOT_RELEASED' }
 const READS = { kind: 'READS', grant: GRANT }
@@ -20,10 +20,16 @@ const CATALOG = [SANKHYA, MERCADO_LIVRE]
 
 const LineShape = ProjectConnections.shape.connectors.element.shape.connections.element
 
+/** A connection's address in the Hub, from its name, as a new connection's is (#2136). */
+function slugOf(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+}
+
 function line(name: string, fields: Record<string, unknown> = {}) {
   const { id } = connectionOf()
   return LineShape.parse({
     id,
+    slug: slugOf(name),
     name,
     state: 'ACTIVE',
     account: null,
@@ -180,13 +186,13 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
   },
   {
     name: 'A ligação com o Caderno da dona',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
     settle: (p) => waitFor(p, 'Vendedor do pedido'),
   },
   {
     name: 'A ligação com a confirmação de Apagar',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
     settle: async (p) => {
       await p.getByRole('button', { name: 'Apagar: Vendedor do pedido' }).click()
@@ -195,13 +201,13 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
   },
   {
     name: 'A ligação com o Caderno vazio',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(OWNER, true, []),
     settle: (p) => waitFor(p, 'Nada anotado nesta ligação ainda.'),
   },
   {
     name: 'A ligação com o Caderno do membro',
-    path: `/companies/${COMPANY.id}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
     replies: notebook(MEMBER, false, [NOTE]),
     settle: (p) => waitFor(p, 'Vendedor do pedido'),
   },

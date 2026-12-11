@@ -72,8 +72,8 @@ function WayBack(props: { companyId: CompanyId | null }) {
     ) : (
       <Link
         key="back"
-        to="/companies/$companyId/integrations"
-        params={{ companyId: props.companyId }}
+        to="/companies/$companyId/$"
+        params={{ companyId: props.companyId, _splat: 'integrations' }}
       >
         {i18n.t('connectors:signIn.back')}
       </Link>
@@ -139,9 +139,10 @@ export function SignInReturn() {
       {
         onSuccess: (answer) => {
           if (answer.result !== 'LINKED') return
+          // Outside the company's frame: its address by id goes to its nickname's.
           void navigate({
-            to: '/companies/$companyId/integrations/$connectionId',
-            params: { companyId, connectionId: answer.connection.id },
+            to: '/companies/$companyId/$',
+            params: { companyId, _splat: `integrations/${answer.connection.slug}` },
             search: { testar: true },
             replace: true,
           })

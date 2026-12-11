@@ -9,7 +9,7 @@ import { companyRead, hubServer, sessionRead } from './test-hub.tsx'
 import { applyChosenTheme, THEME_LABELS } from './theme.ts'
 
 const server = hubServer()
-const SETTINGS = `/companies/${COMPANY.id}/settings/account`
+const SETTINGS = `/${COMPANY.nickname}/settings/account`
 
 afterEach(() => {
   localStorage.clear()

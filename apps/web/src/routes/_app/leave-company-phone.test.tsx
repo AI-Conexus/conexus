@@ -10,7 +10,7 @@ import { mayOf } from '../../platform/test-may.ts'
 
 const server = hubServer()
 const GREETING = /^(Bom dia|Boa tarde|Boa noite)/
-const NEXT = { id: 'b'.repeat(32), name: 'Outra Empresa' }
+const NEXT = { id: 'b'.repeat(32), name: 'Outra Empresa', nickname: 'outra-empresa' }
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -82,8 +82,8 @@ test('no celular a 390 px, "Sair da empresa" abre a empresa seguinte, não a que
   const { router } = conexus
   render(<Conexus conexus={conexus} />)
   await screen.findByRole('heading', { name: GREETING })
-  expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`)
-  await router.navigate({ href: `/companies/${COMPANY.id}/settings/people` })
+  expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`)
+  await router.navigate({ href: `/${COMPANY.nickname}/settings/people` })
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sair da empresa' }))
   const dialog = await screen.findByRole('alertdialog')
@@ -91,7 +91,7 @@ test('no celular a 390 px, "Sair da empresa" abre a empresa seguinte, não a que
 
   await waitFor(() => expect(router.state.location.pathname).not.toMatch(/settings/))
   await waitFor(() => expect(router.state.status).toBe('idle'))
-  expect(router.state.location.pathname).toBe(`/companies/${NEXT.id}`)
+  expect(router.state.location.pathname).toBe(`/${NEXT.nickname}`)
   expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Não encontramos o que você procurou.' })).toBeNull()
 })

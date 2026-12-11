@@ -17,7 +17,7 @@ import {
 
 const server = hubServer()
 const ACCESS = `/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}/access`
-const ADDRESS = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}/access`
+const ADDRESS = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/access`
 
 type Write = { method: string; url: string; key?: string | null; body?: unknown }
 

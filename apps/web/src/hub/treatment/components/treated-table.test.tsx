@@ -95,7 +95,7 @@ test('a aba De onde vem lista a tabela copiada, com o link para ela', async () =
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(link.getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data/lake/11111111-1111-4111-8111-111111111111`,
+    `/${COMPANY.nickname}/data/lake/11111111-1111-4111-8111-111111111111`,
   )
 })
 
@@ -111,7 +111,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
   const link = await page.findByRole('link', { name: 'Ouro › venda' })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/business/${MODEL_ID}`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/business/${MODEL_ID}`)
 })
 
 test('a página da tabela tem o rótulo por título e o nome no lago embaixo', async () => {
@@ -144,7 +144,7 @@ test('a aba De onde vem de um tratamento mostra Prata › com o rótulo da tabel
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const treated = await page.findByRole('link', { name: 'Prata › Notas e pedidos' })
-  expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
+  expect(treated.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treated/sankhya__notas`)
   expect(await page.findByRole('link', { name: 'Bronze › sankhya__notas' })).toBeTruthy()
   expect(await page.findByRole('link', { name: 'Ouro › venda' })).toBeTruthy()
 })
@@ -194,7 +194,7 @@ test('a tabela cuja cópia saiu diz que não existe mais e dá o caminho para Da
   const page = await main()
   expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data?layer=treated`,
+    `/${COMPANY.nickname}/data?layer=treated`,
   )
 })
 

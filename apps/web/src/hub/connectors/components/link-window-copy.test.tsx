@@ -207,7 +207,7 @@ test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir roda
     fullRead: 'WEEKLY',
   })
   const see = within(dialog).getByRole('link', { name: 'Ver em Dados' })
-  expect(see.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data`)
+  expect(see.getAttribute('href')).toBe(`/${COMPANY.nickname}/data`)
   expect(
     within(screen.getByRole('list', { name: 'Passos' }))
       .getAllByRole('listitem')

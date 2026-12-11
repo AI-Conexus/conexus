@@ -8,7 +8,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
-const PROJECTS = `/companies/${COMPANY.id}/projects`
+const PROJECTS = `/${COMPANY.nickname}/projects`
 
 function hub(projects: (typeof PEDIDOS)[], role: 'member' | 'admin' = 'member') {
   server.use(...projectsRead({ projects, databaseReady: true, mayDelete: true, role }))
@@ -39,7 +39,7 @@ test('cada cartão: o nome, "Criado em" e o link para o Projeto', async () => {
   expect(link.textContent).toContain('Criado em 17/10/2026')
   fireEvent.click(link)
   expect(await screen.findByText(/Ainda não há uma prévia disponível/)).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.id}`)
+  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.addressName}`)
 })
 
 test('a página fica no endereço: "Ver mais" pede a que segue', async () => {
@@ -100,6 +100,7 @@ test('cada cartão diz o estado do app em palavras, e "Novo projeto" no alto abr
         ...PEDIDOS,
         id: 'q'.repeat(32),
         name: 'Compras',
+        addressName: 'compras',
         publishedVersion: 2,
         appVersion: 3,
       }),

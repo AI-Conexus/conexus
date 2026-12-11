@@ -161,6 +161,7 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
             {
               projectId: PROJECT.id,
               projectName: PROJECT.name,
+              projectAddressName: PROJECT.addressName,
               role: 'gerente',
               roleLabel: 'Gerente',
             },
@@ -203,6 +204,7 @@ const ADDRESS = 'projeto-com-um-nome-muito-comprido--empresa-teste.apps.example.
 const PROJECT = {
   id: 'r'.repeat(32),
   name: `Projeto com um nome muito comprido que não cabe em uma linha de telefone pequeno`,
+  addressName: 'projeto-com-um-nome-muito-comprido',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,
@@ -231,7 +233,6 @@ export function projectsPage(
       project: {
         ...PROJECT,
         ...{ mayDelete: view.mayDelete ?? true, mayPublish: view.mayDelete ?? true },
-        addressName: 'pedidos',
         address: ADDRESS,
         previewAddress: ADDRESS.replace('.', '--previa.'),
         appVersion: view.appVersion ?? null,
@@ -252,6 +253,7 @@ export function projectsPage(
 
 export const PROJECT_ID = PROJECT.id
 export const PROJECT_NAME = PROJECT.name
+export const PROJECT_ADDRESS_NAME = PROJECT.addressName
 
 export const INVITATION_DETAILS = {
   company: { id: COMPANY.id, name: LONG_NAME },
