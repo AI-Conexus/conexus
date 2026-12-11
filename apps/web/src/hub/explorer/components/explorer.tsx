@@ -8,7 +8,7 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { catalogQuery, firstRowsQuery } from '../api/queries.ts'
+import { catalogQuery, firstRowsQuery, useShownTables } from '../api/queries.ts'
 import { answerSentence } from '../utils/answer-sentence.ts'
 import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
@@ -71,6 +71,8 @@ function Body(props: {
   const { t } = useTranslation('explorer')
   const catalog = useQuery(catalogQuery(companyId))
   const [opened, setOpened] = useState<Opened>()
+  const listed = catalog.data?.kind === 'CATALOG' ? catalog.data.tables : []
+  const { tables, naming } = useShownTables(companyId, listed)
   // Choosing another table leaves the saved query behind.
   if (opened !== undefined && opened.on !== chosen) setOpened(undefined)
   function retry() {
@@ -81,7 +83,7 @@ function Body(props: {
   if (catalog.data.kind === 'CATALOG_UNAVAILABLE') {
     return <ReadFailure text={answerSentence(catalog.data, 'TABLE')} onRetry={retry} />
   }
-  const { tables } = catalog.data
+  if (naming) return <Skeleton className="h-48 w-full" />
   if (tables.length === 0) return <Empty>{t('list.empty')}</Empty>
   return (
     <div className="grid grid-cols-1 gap-xl md:grid-cols-[14rem_minmax(0,1fr)]">

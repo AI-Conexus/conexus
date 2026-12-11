@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { ANA, COMPANY } from '../../../platform/fixtures.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { PEDIDOS, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 import {
   CARLA,
@@ -30,6 +31,14 @@ test('dono: os membros com o papel, os convites pendentes e o formulário "Convi
     'bia@example.testVence em 17/10/2099, 09:00AdministradorReenviarCancelar',
   ])
   expect(screen.getByRole('heading', { name: 'Convidar pessoa' })).toBeTruthy()
+})
+
+test('in English the two lists are named in English for a screen reader', async () => {
+  await i18n.changeLanguage('en')
+  hub({ role: 'owner', mayInviteAs: ['owner', 'admin', 'member'] })
+  open()
+  expect(await screen.findByRole('table', { name: 'People' })).toBeTruthy()
+  expect(await screen.findByRole('table', { name: 'Pending invitations' })).toBeTruthy()
 })
 
 test('membro: só as pessoas; sem convites pendentes, sem formulário e sem pedir a lista de convites', async () => {

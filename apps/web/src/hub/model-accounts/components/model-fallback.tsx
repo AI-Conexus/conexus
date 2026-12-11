@@ -210,7 +210,7 @@ function AddModel(props: {
           id={pickerId}
           providers={props.providers}
           value={picked}
-          name="Modelo da troca"
+          name={t('fallback.model')}
           className="justify-between border-line bg-surface"
           onChange={setPicked}
         />
