@@ -57,3 +57,29 @@ test('Explorer: o gráfico desenha as barras sob a política do Hub', async () =
   assert.deepEqual(page.problems, [])
   await page.close()
 })
+
+// `contrast.layout.test.ts` holds `text-2` on `raised`, the chart's ground, in both themes.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Explorer, ${scheme}: os nomes e os valores dos eixos usam o texto secundário da marca`, async () => {
+    const bars = EXPLORER_STATES.find((one) => one.name === 'Explorer, o resultado em barras')
+    assert.ok(bars)
+    const page = await harness.open(bars.path, { viewport: DESKTOP, scheme, replies: bars.replies })
+    await bars.settle(page)
+    const drawn = await page.locator('figure svg').evaluate((svg) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--color-text-2)'
+      document.body.append(probe)
+      const token = getComputedStyle(probe).color
+      probe.remove()
+      const texts = [...svg.querySelectorAll('text')]
+      return {
+        token,
+        fills: [...new Set(texts.map((text) => getComputedStyle(text).fill))],
+        named: texts.some((text) => text.textContent === 'Caio'),
+      }
+    })
+    assert.equal(drawn.named, true)
+    assert.deepEqual(drawn.fills, [drawn.token])
+    await page.close()
+  })
+}
