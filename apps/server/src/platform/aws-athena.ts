@@ -10,7 +10,7 @@ import type { LakeColumn, PersonId } from '@conexus/hub-api'
 import type { LakeId } from './aws-names.ts'
 import { athenaCatalogName, workgroupName } from './aws-names.ts'
 import type { ReaderAccess, ReaderWhere, readersOf } from './aws-reader.ts'
-import type { AwsCall, ReadDeadlines, ReadVerb, ReadWaiter } from './aws-session.ts'
+import type { AwsCall, ReadDeadlines, ReadScreen, ReadVerb } from './aws-session.ts'
 import { mapped, THROTTLING } from './aws-session.ts'
 import type { FailureLog } from './failure.ts'
 
@@ -204,9 +204,9 @@ async function queryLake(client: AthenaClient, a: LakeQuery): Promise<LakeQueryA
   }
 }
 
-/** One read: who waits and for which verb, which give its deadline; the database an unqualified name reads, and the SQL. */
+/** One read: the screen that waits and the verb, which give its deadline; the database an unqualified name reads, and the SQL. */
 type LakeSql = Readonly<{
-  waiter: ReadWaiter
+  screen: ReadScreen
   verb: ReadVerb
   database: string
   sql: string
@@ -229,8 +229,8 @@ export function lakeReadsOf(deps: {
   log: FailureLog
 }): LakeReads {
   return {
-    read(at, personId, access, { waiter, verb, database, sql, signal }) {
-      const deadline = AbortSignal.timeout(deps.deadlines.callMs[waiter][verb])
+    read(at, personId, access, { screen, verb, database, sql, signal }) {
+      const deadline = AbortSignal.timeout(deps.deadlines.callMs[screen][verb])
       return queryLake(deps.readerOf(at, personId, access), {
         ...{ lake: at.lake, database, sql, log: deps.log },
         signal: signal === undefined ? deadline : AbortSignal.any([deadline, signal]),

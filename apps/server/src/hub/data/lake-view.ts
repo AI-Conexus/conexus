@@ -17,7 +17,7 @@ export type LakeView = Readonly<{
     | Readonly<{ kind: 'NOT_READY' }>
 }>
 
-/** Only the company's Assistant reads the lake until the agents' tool and the screen come (#1691, #1703). */
+/** Only the company's Assistant reads the lake, and the Explorer reads as it does; the agents' tool comes with #1691. */
 export function readsLake(principal: Principal): boolean {
   return principal.consumer === 'assistant' && principal.place.kind === 'COMPANY'
 }

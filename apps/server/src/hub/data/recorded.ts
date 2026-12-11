@@ -8,6 +8,7 @@ import type {
   TableRef,
 } from '@conexus/hub-api'
 import { companyData } from '@conexus/hub-api'
+import type { ReadScreen } from '../../platform/aws.ts'
 import type { Principal } from '../access/public.ts'
 import { catalogOf } from './catalog.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'
@@ -24,7 +25,7 @@ export type DataContext = Readonly<{
   agentId?: AgentId
   turn?: TurnBinding
   /** Set by the screens' routes only: the person asks at the Explorer, not through an agent. */
-  screen?: 'EXPLORER'
+  screen?: Exclude<ReadScreen, 'NONE'>
 }>
 
 type Asked = Readonly<{ request: ReadRequest; answer: ReadAnswer; who: Who; ms: number }>
@@ -127,7 +128,7 @@ export function sourcesFor(
     catalog: () => catalogOf(deps, principal),
     live: async (a) =>
       turn === undefined ? NOT_GRANTED : liveOf(deps, principal, { turn, thread }, a),
-    lake: lakeOf(deps, principal, context.screen ?? 'AGENT'),
+    lake: lakeOf(deps, principal, context.screen ?? 'NONE'),
     funnel: async (a) => (turn === undefined ? NOT_GRANTED : funnelOf(deps, principal, turn, a)),
   }
 }

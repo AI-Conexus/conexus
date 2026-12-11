@@ -140,3 +140,26 @@ test('quando o Hub falha ao guardar ou apagar, a janela mostra a frase da falha'
   fireEvent.click(ask.getByRole('button', { name: 'Apagar' }))
   expect(await ask.findByText(DOWN)).toBeTruthy()
 })
+
+test('apagar uma consulta que já não existe: ao fechar, a lista é lida de novo', async () => {
+  const kept = [savedQuery('Vendedores', SQL)]
+  open(kept)
+  server.use(http.delete(`${ROUTE}/:id`, () => refusal('NOT_FOUND')))
+  fireEvent.click(await screen.findByRole('button', { name: 'Apagar Vendedores' }))
+  const ask = within(await screen.findByRole('alertdialog'))
+  // Another tab deleted it meanwhile.
+  kept.length = 0
+  fireEvent.click(ask.getByRole('button', { name: 'Apagar' }))
+  await ask.findByText(/não/i)
+  fireEvent.click(ask.getByRole('button', { name: 'Cancelar' }))
+  expect(await screen.findByText('Nenhuma consulta salva.')).toBeTruthy()
+})
+
+test('com o campo esvaziado, o resultado não oferece o que salvar', async () => {
+  open()
+  const form = await openSaveForm()
+  fireEvent.click(form.getByRole('button', { name: 'Fechar' }))
+  fireEvent.change(await field(), { target: { value: '  ' } })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar consulta' })).toBeNull())
+  expect(screen.queryByRole('button', { name: 'Salvar como tratamento' })).toBeNull()
+})

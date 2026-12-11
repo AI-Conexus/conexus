@@ -107,21 +107,27 @@ test('o catálogo da tela não gasta o limite das leituras', async (t) => {
   assert.equal(read.statusCode, 200, read.body)
 })
 
-test('o prazo da tela: uma consulta de 6 s responde as linhas na tela e para o agente é DEADLINE; na tela ela só é parada aos 30 s', async (t) => {
-  const on = await lakeReadingOn(t)
+// A tenth of production's times, so the test waits seconds and not the real 6 and 30.
+const TENTH = {
+  requestMs: 2_000,
+  callMs: { NONE: { TABLE: 1_000, QUERY: 500 }, EXPLORER: { TABLE: 1_000, QUERY: 3_000 } },
+}
+
+test('o prazo da tela: uma consulta que o agente não espera responde as linhas na tela, e na tela ela só é parada no prazo da tela', async (t) => {
+  const on = await lakeReadingOn(t, TENTH)
   const url = `/api/companies/${on.companyId}/data/read`
   const query = { kind: 'QUERY', sql: 'select 1' } as const
-  on.probe.finishAfter(6_000)
+  on.probe.finishAfter(1_500)
   const slow = await post(on.hub, on.ana, url, query)
   assert.equal(Object(slow.json()).kind, 'ROWS', slow.body)
-  on.probe.finishAfter(6_000)
+  on.probe.finishAfter(1_500)
   assert.deepEqual(await on.ask(on.ana, query), { kind: 'DEADLINE' })
   on.probe.finishAfter(60_000)
   const started = performance.now()
   const endless = await post(on.hub, on.ana, url, query)
   const waited = performance.now() - started
   assert.deepEqual(endless.json(), { kind: 'DEADLINE' })
-  assert.ok(waited > 29_000 && waited < 40_000, `stopped after ${waited} ms`)
+  assert.ok(waited > 2_500 && waited < 10_000, `stopped after ${waited} ms`)
 })
 
 test('a leitura pela rota entra no Registro como Explorer, a do agente segue como Assistente, e o filtro separa as duas', async (t) => {
