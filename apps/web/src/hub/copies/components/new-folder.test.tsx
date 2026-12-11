@@ -166,6 +166,32 @@ test('um nome comprido demais diz a regra do Hub, não que falta o nome', async 
   expect(sent).toEqual([])
 })
 
+test('trocar a pasta de dentro apaga a recusa do nome', async () => {
+  openTreatment(server, {
+    path: `${LIST}?layer=treated`,
+    view: { list: SILVER },
+    answers: { folder: () => refusal('LAKE_FOLDER_NAME_TAKEN') },
+  })
+  const dialog = await openDialog()
+  name(dialog, 'vendas')
+  create(dialog)
+  const field = dialog.getByRole('textbox', { name: 'Nome' })
+  await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'))
+  fireEvent.click(dialog.getByRole('radio', { name: 'vendas' }))
+  await waitFor(() => expect(field.getAttribute('aria-invalid')).toBeNull())
+})
+
+test('quem não propõe tratamento não tem Nova pasta', async () => {
+  openTreatment(server, {
+    path: `${LIST}?layer=treated`,
+    view: { list: SILVER },
+    may: { proposeTreatment: false },
+  })
+  const page = await main()
+  expect(await page.findByRole('heading', { level: 1, name: 'Dados' })).toBeTruthy()
+  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
+})
+
 const WHO = 'Só o dono ou um administrador cria pastas e move tabelas.'
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
