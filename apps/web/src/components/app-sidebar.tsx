@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConexusMark } from '../brand/mark.tsx'
 import { Sidebar, SidebarContent, SidebarHeader } from './ui/sidebar.tsx'
-import { SidebarBrand, SidebarSections } from './ui/sidebar-brand.tsx'
+import { PanelCollapse, SidebarBrand, SidebarSections } from './ui/sidebar-brand.tsx'
 
 type HubPanel = {
   /** The panel's top line: a title, or a switcher (a Projeto's, the Central's). */
@@ -26,7 +26,8 @@ export type AppSidebarProps = {
 
 /**
  * The sidebar of the d2 shell (shadcn's `sidebar-07` name): on the rail the Conexus mark, the
- * `head` below it, the `sections` and the `foot`; beside it the area's panel, when it has one.
+ * `head` below it, the `sections` and the `foot`; beside it the area's panel, when it has one, with
+ * the collapse button at the right of its top line.
  * Everything inside comes from the layout route (web W5).
  */
 export function AppSidebar({ head, sections, foot, panel, home }: AppSidebarProps) {
@@ -47,7 +48,10 @@ export function AppSidebar({ head, sections, foot, panel, home }: AppSidebarProp
     <Sidebar label={t('frame.navigation')} rail={rail}>
       {panel && (
         <>
-          <SidebarHeader>{panel.head}</SidebarHeader>
+          <SidebarHeader className="flex-row items-center gap-xs">
+            <div className="min-w-0 flex-1">{panel.head}</div>
+            <PanelCollapse />
+          </SidebarHeader>
           <SidebarContent>{panel.body}</SidebarContent>
         </>
       )}

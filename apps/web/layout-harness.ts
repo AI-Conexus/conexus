@@ -118,6 +118,8 @@ type OpenOptions = {
   userAgent?: string | undefined
   /** The browser's language; Portuguese unless a test asks for another. */
   locale?: string
+  /** A touch screen, for a test that taps (`Locator.tap`). */
+  hasTouch?: boolean
 }
 
 export type Harness = {
@@ -173,6 +175,7 @@ export function createHarness(
       colorScheme: options.scheme ?? 'light',
       userAgent: options.userAgent,
       locale: options.locale ?? 'pt-BR',
+      hasTouch: options.hasTouch ?? false,
     })
     const seen: Seen[] = []
     const problems = watchProblems(page)

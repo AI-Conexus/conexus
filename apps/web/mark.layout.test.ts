@@ -8,8 +8,9 @@ import { createHarness, DESKTOP, PHONE, touching } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
 
-// The Conexus mark at the top of the rail and the collapse button that takes its place (card #2045,
-// criteria 1, 2, 17 and 18), in a real browser.
+// The Conexus mark at the top of the rail, the link to Início, and its collapse button: beside it
+// while the panel is open, in its place once collapsed (card #2045, criteria 1, 2, 17 and 18), in a
+// real browser.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -66,32 +67,54 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('o ponteiro perto da marca mostra o botão no lugar dela; o clique e Ctrl B recolhem e expandem', async () => {
+test('com o mouse, o clique na marca leva ao Início; o botão de recolher fica ao lado dela e, recolhido, no lugar dela', async () => {
   const page = await open(PROJECT, DESKTOP, owner())
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   const mark = nav.getByRole('link', { name: MARK })
   const toggle = nav.locator('[data-sidebar=toggle]')
   await nav.getByRole('link', { name: 'Construir' }).waitFor()
   await atRest(page)
-  const box = await mark.boundingBox()
-  assert.ok(box, 'the mark is not laid out')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const [box, beside] = await Promise.all([mark.boundingBox(), toggle.boundingBox()])
+  assert.ok(box && beside, 'the mark or its button is not laid out')
+  assert.ok(beside.x >= box.x + box.width, "the open panel's button is not beside the mark")
+  assert.ok(beside.y < box.y + box.height, "the open panel's button is not on the mark's line")
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await page.mouse.move(centre.x, centre.y)
   await atRest(page)
-  assert.deepEqual(await opacitiesOf(mark, toggle), ['0', '1'], 'the pointer on the mark')
-  await page.mouse.move(683, 450)
-  await atRest(page)
-  assert.deepEqual(await opacitiesOf(mark, toggle), ['1', '0'], 'the pointer on the sheet')
-  await page.mouse.move(box.x + box.width / 2, box.y - 8)
-  await atRest(page)
-  assert.deepEqual(await opacitiesOf(mark, toggle), ['0', '1'], 'the pointer 8 px above the mark')
+  assert.equal(await styleOf(mark, 'opacity'), '1', 'open, the pointer on the mark hides it')
   assert.equal(await toggle.getAttribute('aria-label'), 'Recolher o painel')
   await toggle.click()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 72)
   assert.equal(await toggle.getAttribute('aria-label'), 'Expandir o painel')
+  await page.mouse.move(centre.x, centre.y)
+  await atRest(page)
+  assert.deepEqual(
+    await opacitiesOf(mark, toggle),
+    ['0', '1'],
+    'collapsed, the pointer on the mark',
+  )
+  await page.mouse.move(683, 450)
+  await atRest(page)
+  assert.deepEqual(
+    await opacitiesOf(mark, toggle),
+    ['1', '0'],
+    'collapsed, the pointer on the sheet',
+  )
+  await page.mouse.move(centre.x, box.y - 8)
+  await atRest(page)
+  assert.deepEqual(await opacitiesOf(mark, toggle), ['0', '1'], 'collapsed, 8 px above the mark')
+  await toggle.click()
+  await atRest(page)
+  assert.equal((await nav.boundingBox())?.width, 312)
+  await page.keyboard.press('Control+b')
+  await atRest(page)
+  assert.equal((await nav.boundingBox())?.width, 72)
   await page.keyboard.press('Control+b')
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 312)
+  await page.mouse.click(centre.x, centre.y)
+  await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await page.close()
 })
 
@@ -105,7 +128,11 @@ test('a barra não tem faixa de recolher', async () => {
 })
 
 test('no toque, de 768px, o botão fica visível abaixo da marca', async () => {
-  const page = await open(PROJECT, { width: 800, height: 900 }, owner())
+  const page = await harness.open(PROJECT, {
+    viewport: { width: 800, height: 900 },
+    replies: owner(),
+    hasTouch: true,
+  })
   await touching(page)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   await nav.getByRole('link', { name: 'Início', exact: true }).waitFor()
@@ -117,14 +144,12 @@ test('no toque, de 768px, o botão fica visível abaixo da marca', async () => {
     [nav.getByRole('link', { name: MARK }), button].map((one) => one.boundingBox()),
   )
   assert.ok(mark && below && below.y >= mark.y + mark.height, 'the button is not below the mark')
-  // Under `touching` a pointer press waits on touch events that never settle, and the page has no
-  // touch screen for `tap`: the press is the button's own click event.
-  await button.dispatchEvent('click')
+  await button.tap()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 312)
   const collapse = nav.locator('[data-sidebar=touch-toggle]')
   assert.equal(await collapse.getAttribute('aria-label'), 'Recolher o painel')
-  await collapse.dispatchEvent('click')
+  await collapse.tap()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 72)
   await page.close()

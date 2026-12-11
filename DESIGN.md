@@ -498,7 +498,8 @@ its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px th
 whole screen, with no margin and no corner.
 
 - **Rail.** At its top the Conexus mark, a 44px link to Início; on a fine pointer the collapse
-  button ("Recolher o painel", "Expandir o painel" once collapsed, Ctrl B) takes its place while the
+  button ("Recolher o painel", Ctrl B) sits beside the mark, at the right of the open panel's top
+  line, and once the panel is collapsed ("Expandir o painel") takes the mark's place while the
   pointer is within the mark and the 12px above it or the button has the keyboard's focus, by
   opacity only; on touch it stays visible below the mark. Under the mark, the company's plate (`ink`),
   then the sections, Início, Dados and, for whoever builds, Apps, `rail-tile` with the rail icon size
@@ -692,8 +693,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   sections and foot, and the panel, or none.
 - **App sidebar** (`components/app-sidebar.tsx`, shadcn `sidebar-07`'s `AppSidebar`). The mark, the
   head, the sections and the foot on the rail, the panel beside them.
-- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark that collapses and the rail's
-  sections with the sliding marker, as in Layout.
+- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark and its collapse button, and the
+  rail's sections with the sliding marker, as in Layout.
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's

@@ -63,11 +63,11 @@ test('o contorno não vai ao título focado pelo programa', async () => {
   await page.close()
 })
 
-// The owner's sidebar: the rail from the top (the mark, then in a page with a panel the button that
-// collapses it, the sections, Ajustes, Avisos, the account) and then the panel, none in
+// The owner's sidebar: the rail from the top (the mark, then in a page with a collapsed panel the
+// button that expands it, the sections, Avisos, Ajustes, the account) and then the panel, none in
 // Início. On a phone the drawer holds the same, without the button, and the bell is in it.
 const MARK = 'Conexus, ir ao Início'
-const RAIL_STOPS = [MARK, 'Início', 'Dados', 'Apps', 'Ajustes', 'Avisos', 'Conta de Ana Lima']
+const RAIL_STOPS = [MARK, 'Início', 'Dados', 'Apps', 'Avisos', 'Ajustes', 'Conta de Ana Lima']
 const NAV = RAIL_STOPS
 const RAIL = NAV.map((name) => `${name} solid 2px`)
 const DRAWER = RAIL
@@ -79,12 +79,14 @@ test('o Tab passa pela barra com contorno de 2px numa tela de 1366px, antes do c
   await page.close()
 })
 
-test('num Projeto o segundo Tab mostra Recolher o painel no lugar da marca, com contorno de 2px', async () => {
+test('num Projeto com o painel recolhido o segundo Tab mostra Expandir o painel no lugar da marca, com contorno de 2px', async () => {
   const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, owner())
   await page.getByRole('link', { name: 'Construir' }).waitFor()
+  await page.keyboard.press('Control+b')
+  await atRest(page)
   assert.deepEqual(await presses(page, 'Tab', 3), [
     `${MARK} solid 2px`,
-    'Recolher o painel solid 2px',
+    'Expandir o painel solid 2px',
     'Início solid 2px',
   ])
   await page.keyboard.press('Shift+Tab')

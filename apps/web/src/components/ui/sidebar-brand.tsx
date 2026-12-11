@@ -6,9 +6,10 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { useSidebar } from './sidebar.tsx'
 
-// The top of the sidebar's rail, beside `sidebar.tsx`, whose length the lint caps: the mark that
-// collapses (Mastra's `Sidebar.Header`, logo and toggle in one cell, the toggle shown on the group's
-// hover and on `focus-visible`) and the sections with the current place's marker (design V26).
+// The top of the sidebar's rail, beside `sidebar.tsx`, whose length the lint caps: the mark and its
+// collapse button (Mastra's `Sidebar.Header`: open, the toggle beside the logo; collapsed, the
+// toggle in the logo's cell, shown on the group's hover and on `focus-visible`) and the sections with
+// the current place's marker (design V26).
 
 function BrandToggle(props: { sidebar: string; className: string }) {
   const { t } = useTranslation('common')
@@ -32,10 +33,27 @@ function BrandToggle(props: { sidebar: string; className: string }) {
 }
 
 /**
- * The mark at the rail's top: `render` is the link to Início, `children` the mark. With a panel
- * (`collapsible`), on a fine pointer the collapse button takes the mark's place while the pointer is
- * within the mark and the 12px above it, or while the button has the keyboard's focus; on touch it
- * stays visible below the mark (web W30). The phone's drawer has neither.
+ * The collapse button beside the mark, at the right of the open panel's top line, on a fine pointer
+ * (on touch the rail's own button below the mark serves). Not in the phone's drawer.
+ */
+export function PanelCollapse() {
+  const { open, isMobile } = useSidebar()
+  if (isMobile || !open) return null
+  return (
+    <BrandToggle
+      sidebar="toggle"
+      className="grid shrink-0 hover:bg-surface-3 pointer-coarse:hidden"
+    />
+  )
+}
+
+/**
+ * The mark at the rail's top: `render` is the link to Início, `children` the mark; a click on it
+ * always goes to Início while the panel is open. With a panel (`collapsible`) that is collapsed, on a
+ * fine pointer the expand button takes the mark's place while the pointer is within the mark and the
+ * 12px above it, or while the button has the keyboard's focus (Mastra's collapsed header). On touch
+ * from 768px the button stays visible below the mark, open or collapsed (web W30). The phone's drawer
+ * has neither.
  */
 export function SidebarBrand({
   render,
@@ -47,16 +65,20 @@ export function SidebarBrand({
   collapsible: boolean
 }) {
   const { t } = useTranslation('common')
-  const { isMobile } = useSidebar()
+  const { isMobile, open } = useSidebar()
   const toggles = collapsible && !isMobile
+  const swaps = toggles && !open
   const link = useRender({
     defaultTagName: 'a',
     render,
     props: mergeProps<'a'>(
       {
         'aria-label': t('frame.brandHome'),
-        className:
-          'grid size-11 place-items-center rounded-control transition-[opacity,background-color] duration-row ease-enter hover:bg-surface-3 md:pointer-fine:group-hover/brand:not-focus-visible:opacity-0 md:pointer-fine:group-has-[[data-sidebar=toggle]:focus-visible]/brand:opacity-0',
+        className: cn(
+          'grid size-11 place-items-center rounded-control transition-[opacity,background-color] duration-row ease-enter hover:bg-surface-3',
+          swaps &&
+            'md:pointer-fine:group-hover/brand:not-focus-visible:opacity-0 md:pointer-fine:group-has-[[data-sidebar=toggle]:focus-visible]/brand:opacity-0',
+        ),
       },
       { children },
     ),
@@ -68,7 +90,7 @@ export function SidebarBrand({
         className="group/brand relative -mx-sm -mt-3 grid place-items-center self-stretch pt-3 pb-1"
       >
         {link}
-        {toggles && (
+        {swaps && (
           <BrandToggle
             sidebar="toggle"
             className="pointer-events-none absolute inset-x-0 top-3 mx-auto grid bg-text/7 opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100 pointer-coarse:hidden md:pointer-fine:group-hover/brand:pointer-events-auto md:pointer-fine:group-hover/brand:opacity-100"
