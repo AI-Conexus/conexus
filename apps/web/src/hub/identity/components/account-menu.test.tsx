@@ -1,6 +1,6 @@
 import { listCompanies, listProjects } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -88,7 +88,10 @@ test('"Central" só aparece para o operador, abre a Central e fecha o menu', asy
   const conexus = signedIn({ mayOperate: true })
   await openMenu()
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Central' }))
-  expect(await screen.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
+  // The Central's frame takes the company's place, so its own main is read once it is there.
+  await waitFor(() =>
+    expect(within(screen.getByRole('main')).getByText('Nenhum cliente cadastrado.')).toBeTruthy(),
+  )
   expect(conexus.router.state.location.pathname).toBe('/operations/clients')
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 })

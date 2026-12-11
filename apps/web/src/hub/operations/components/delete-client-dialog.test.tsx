@@ -1,6 +1,6 @@
 import { Client } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -86,7 +86,7 @@ test('204: envia o nome e a revisão lida, vai à lista com "Cliente apagado." e
   const { router } = await open()
   confirm()
   expect(await screen.findByText('Cliente apagado.')).toBeTruthy()
-  expect(screen.getByText('Nenhum cliente cadastrado.')).toBeTruthy()
+  expect(within(screen.getByRole('main')).getByText('Nenhum cliente cadastrado.')).toBeTruthy()
   await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(sent).toEqual([{ name: 'Empresa Teste', revision: 0 }])
 })
@@ -173,12 +173,16 @@ test('503 exclusão em andamento: a página do cliente e a lista da Central leem
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)
-  fireEvent.click(await screen.findByRole('link', { name: /Empresa Teste/ }))
+  fireEvent.click(
+    await within(await screen.findByRole('main')).findByRole('link', { name: /Empresa Teste/ }),
+  )
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   confirm()
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()
   await conexus.router.navigate({ to: '/operations/clients' })
-  expect(await screen.findByText('Exclusão em andamento')).toBeTruthy()
+  expect(
+    await within(await screen.findByRole('main')).findByText('Exclusão em andamento'),
+  ).toBeTruthy()
 })
 
 test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apagado.' (web W12)", async () => {
@@ -199,7 +203,9 @@ test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apag
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)
-  fireEvent.click(await screen.findByRole('link', { name: /Empresa Teste/ }))
+  fireEvent.click(
+    await within(await screen.findByRole('main')).findByRole('link', { name: /Empresa Teste/ }),
+  )
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   confirm()
   await screen.findByText('Cliente apagado.')

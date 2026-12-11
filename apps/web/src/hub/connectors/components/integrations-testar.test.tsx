@@ -161,10 +161,12 @@ test.each([
     server.use(...hub.handlers)
     mount(pageOf(connection))
     fireEvent.click(await screen.findByRole('button', { name: 'Testar' }))
+    // The answer's sentence can show first as the refused connection's state, read again before
+    // the answer is drawn, so the provider's line is awaited before the sentence is counted.
+    if (said !== null) expect(await screen.findByText(said)).toBeTruthy()
     expect(await screen.findByText(sentence)).toBeTruthy()
     expect(screen.getAllByText(sentence)).toHaveLength(1)
     if (said === null) expect(screen.queryByText(/respondeu \d/)).toBeNull()
-    else expect(screen.getByText(said)).toBeTruthy()
     if (answer.result === 'AUTH_REFUSED') {
       expect(screen.getByRole('button', { name: 'Conectar de novo' })).toBeTruthy()
     }
