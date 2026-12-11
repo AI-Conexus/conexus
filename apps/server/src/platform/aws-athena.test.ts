@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/hub-api'
+import { READ_DEADLINES } from './aws-session.ts'
 import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
 import type { Probe, Script } from './test-aws-reads.ts'
 import { OK, PROBES, RUNNING, scripted, withReason } from './test-aws-reads.ts'
@@ -21,14 +22,14 @@ type World = Awaited<ReturnType<typeof awsAt>>
 type LakeReadAnswer = Awaited<ReturnType<World['reads']['read']>>
 type Read = Parameters<World['reads']['read']>[3]
 const READ: Read = {
-  waiter: 'AGENT',
+  screen: 'NONE',
   verb: 'TABLE',
   database: 'bronze',
   sql: 'select * from "concedida" limit 201',
 }
 
 const BRIEF = { TABLE: 600, QUERY: 600 }
-const SHORT = { requestMs: 2_000, callMs: { AGENT: BRIEF, EXPLORER: BRIEF } }
+const SHORT = { requestMs: 2_000, callMs: { NONE: BRIEF, EXPLORER: BRIEF } }
 
 async function asked(t: TestContext, script: Script, read = READ, deadlines?: typeof SHORT) {
   const world = await awsAt(t, scripted(script), undefined, deadlines)
@@ -310,17 +311,24 @@ test('athena: a recusa que não é de nome leva o texto do Athena sem a conta, o
   ])
 })
 
-test('athena: o prazo é o de quem espera e do verbo, e uma consulta parada responde DEADLINE nele', async (t) => {
+test('athena: em produção a consulta tem 5 s sem tela esperando e 30 s no Explorer', () => {
+  assert.deepEqual(READ_DEADLINES.callMs, {
+    NONE: { TABLE: 10_000, QUERY: 5_000 },
+    EXPLORER: { TABLE: 10_000, QUERY: 30_000 },
+  })
+})
+
+test('athena: o prazo é o da tela que espera e do verbo, e uma consulta parada responde DEADLINE nele', async (t) => {
   const held = {
     ...OK,
     GetQueryExecution: ['athena-execucao-andamento'],
     StopQueryExecution: ['athena-parar'],
   }
-  const callMs = { AGENT: { TABLE: 5_000, QUERY: 400 }, EXPLORER: { TABLE: 400, QUERY: 5_000 } }
+  const callMs = { NONE: { TABLE: 5_000, QUERY: 400 }, EXPLORER: { TABLE: 400, QUERY: 5_000 } }
   const deadlines = { requestMs: 2_000, callMs }
   const started = performance.now()
   const query = await asked(t, held, { ...READ, verb: 'QUERY' }, deadlines)
-  const table = await asked(t, held, { ...READ, waiter: 'EXPLORER' }, deadlines)
+  const table = await asked(t, held, { ...READ, screen: 'EXPLORER' }, deadlines)
   assert.deepEqual([query.answer, table.answer], [{ kind: 'DEADLINE' }, { kind: 'DEADLINE' }])
   assert.ok(performance.now() - started < 4_000, 'each stopped at its own deadline')
 })

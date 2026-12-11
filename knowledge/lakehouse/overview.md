@@ -160,8 +160,8 @@ lake data exist by layer, by folder and by table for a group, a person or the wh
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
-that read each connection. The screens' treated and business lists are not filtered. No screen or
-agent reads a table's rows yet.
+that read each connection. The screens' treated and business lists are not filtered. The Explorer reads a
+table's rows through the lake read route; no agent reads them yet.
 
 ## How to change it
 

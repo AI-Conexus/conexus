@@ -1,4 +1,4 @@
-import { QUERY_SQL_MAX } from '@conexus/hub-api'
+import { QUERY_SQL_MAX, SAVED_QUERY_NAME_MAX } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { check, foreignKey, index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
@@ -37,7 +37,7 @@ export const savedQuery = savedQueries.table(
     }).onDelete('cascade'),
     check(
       'saved_query_name',
-      sql`char_length(${table.name}) between 1 and 80 and ${table.name} = btrim(${table.name})`,
+      sql`char_length(${table.name}) between 1 and ${sql.raw(String(SAVED_QUERY_NAME_MAX))} and ${table.name} = btrim(${table.name})`,
     ),
     check(
       'saved_query_sql',

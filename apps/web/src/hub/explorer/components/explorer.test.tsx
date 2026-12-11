@@ -80,6 +80,8 @@ test('as primeiras linhas: escolher uma tabela lê TABLE, com as colunas, a hora
     'Bia',
     '',
   ])
+  // The name a query writes, under the title.
+  expect(page.getByText(NOTAS.table, { exact: true })).toBeTruthy()
   expect(page.getByText(COPIED)).toBeTruthy()
   expect(page.queryByText('Mostrando as primeiras 200 linhas')).toBeNull()
   expect(page.getByRole('textbox', { name: 'Consulta' })).toHaveProperty('value', START)
