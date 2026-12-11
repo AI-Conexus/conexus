@@ -9,6 +9,7 @@ export const AGENT_WORD: Record<DataReadAgent, string> = {
   CONSTRUTOR: 'Conexus em Agentes',
   AGENT: 'Agentes',
   APP: 'App',
+  EXPLORER: 'Explorer',
 }
 
 /** The four words of a read's outcome (founder, P3 (a)). */

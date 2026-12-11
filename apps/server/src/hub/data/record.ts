@@ -39,7 +39,7 @@ const DataReadId = z.uuid().brand('DataReadId')
 export type Who = Readonly<{
   companyId: CompanyId
   personId: PersonId
-  by: Consumer | 'app'
+  by: Consumer | 'app' | 'explorer'
   projectId: ProjectId | null
   agentId: AgentId | null
   threadId: ConversationId | null
@@ -87,7 +87,8 @@ const AGENT_OF = {
   construtor: 'CONSTRUTOR',
   agent: 'AGENT',
   app: 'APP',
-} as const satisfies Record<Consumer | 'app', DataReadAgent>
+  explorer: 'EXPLORER',
+} as const satisfies Record<Who['by'], DataReadAgent>
 
 /**
  * The one writer of data.data_read: one insert in the Hub's database, never in the caller's

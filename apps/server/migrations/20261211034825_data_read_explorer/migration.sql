@@ -1,0 +1,2 @@
+-- contract: the check only widens, taking EXPLORER; every row it held still passes and no data changes (data D6).
+ALTER TABLE "data"."data_read" DROP CONSTRAINT "data_read_agent", ADD CONSTRAINT "data_read_agent" CHECK ("agent" in ('ASSISTANT', 'BUILDER', 'CONSTRUTOR', 'AGENT', 'APP', 'EXPLORER'));

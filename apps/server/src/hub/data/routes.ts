@@ -1,5 +1,10 @@
-import type { CompanyData } from '@conexus/hub-api'
-import { exportDataReads, listDataReads, readCompanyData } from '@conexus/hub-api'
+import type { CompanyData, CompanyId, PersonId } from '@conexus/hub-api'
+import {
+  describeCompanyData,
+  exportDataReads,
+  listDataReads,
+  readCompanyData,
+} from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
@@ -15,7 +20,15 @@ import { exportDataReads as exportReads, listDataReads as listReads } from './re
  */
 const LAKE_READ_LIMIT = { max: 30, timeWindow: '1 minute' } as const
 
-/** The Registro de dados: each route admits the person by `readDataReads` before it reads (S10). */
+/** The person asking at a screen, as the company's Assistant would ask for them. */
+function atTheScreen(companyId: CompanyId, personId: PersonId): Principal {
+  return principalFor({
+    ...{ consumer: 'assistant', companyId, personId },
+    ...{ place: { kind: 'COMPANY' }, choice: { kind: 'ANY' } },
+  })
+}
+
+/** The Registro de dados, each route admitting the person by `readDataReads` before it reads (S10), and the Explorer's two. */
 export function registerDataReadRoutes(
   app: FastifyInstance,
   deps: ReadsDeps,
@@ -29,8 +42,11 @@ export function registerDataReadRoutes(
     const { from, to, ...filters } = query
     return answer(await exportReads(deps, { ...params, personId: person.id, filters, from, to }))
   })
-  // The lake as the person asks it, as the company's Assistant would: the contract's own door, so the
-  // catalog, the record and the engine's marks decide, never this route (S10).
+  // The lake as the person asks it: the contract's own door, so the catalog, the record and the
+  // engine's marks decide, never these routes (S10). The catalog starts no query, so no limit holds it.
+  serve(app, describeCompanyData, async ({ person, params, signal }) =>
+    answer(await data(atTheScreen(params.companyId, person.id)).describe({ signal })),
+  )
   app.register(async (scope) => {
     scope.addHook(
       'onRequest',
@@ -42,10 +58,7 @@ export function registerDataReadRoutes(
       }),
     )
     serve(scope, readCompanyData, async ({ person, params, body, signal }) => {
-      const principal = principalFor({
-        ...{ consumer: 'assistant', companyId: params.companyId, personId: person.id },
-        ...{ place: { kind: 'COMPANY' }, choice: { kind: 'ANY' } },
-      })
+      const principal = atTheScreen(params.companyId, person.id)
       return answer(await data(principal).read({ ...body, signal }))
     })
   })
