@@ -224,7 +224,6 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
     folder === null ||
     (folders.status === 'ok' && folders.listed.some(({ path }) => path === folder))
   const newFolder = layer !== 'bronze' &&
-    may.proposeTreatment &&
     here &&
     (folder === null || stepsOf(folder).length === 1) && (
       <NewFolder key={folder ?? layer} companyId={companyId} layer={layer} inside={folder} />
