@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { HomeIcon, PlusIcon, SettingsIcon } from 'lucide-react'
+import { HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
 import { AppSidebar } from '../app-sidebar.tsx'
-import { Frame, FrameLink } from '../layouts/frame.tsx'
+import { Frame } from '../layouts/frame.tsx'
 import { HubLayout } from '../layouts/hub-layout.tsx'
 import { SettingsIndex } from '../layouts/settings-index.tsx'
 import { WelcomeFrame } from '../layouts/welcome-frame.tsx'
+import { NavLink } from '../nav-main.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { SidebarRailButton } from '../sidebar-rail-button.tsx'
 import { SidebarSelector } from '../sidebar-selector.tsx'
@@ -43,7 +44,7 @@ const SECTIONS = [
   },
 ] as const
 
-function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true)
   return (
     <Boxed>
@@ -79,8 +80,8 @@ function shellSlots() {
 function Places() {
   return (
     <SidebarMenu>
-      <FrameLink to="/" label="Início" icon={HomeIcon} current />
-      <FrameLink to="/" label="Configurações" icon={SettingsIcon} />
+      <NavLink to="/" label="Início" icon={HomeIcon} current />
+      <NavLink to="/" label="Configurações" icon={SettingsIcon} />
     </SidebarMenu>
   )
 }
@@ -244,7 +245,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'frame.tsx',
     'Navegação',
-    'O quadro de Configurações e da Central até irem para a casca: a lista e o conteúdo.',
+    'O quadro da Central até ir para a casca: a lista e o conteúdo.',
     () => (
       <Boxed tall>
         <Frame header="Comercial" nav={<Places />} compact={false}>
@@ -268,10 +269,22 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'settings-index.tsx',
     'Navegação',
-    'O índice de Configurações, com busca, no lugar da lista.',
+    'O índice de Configurações, com busca, no painel de Ajustes.',
     () => (
       <Shell>
-        <SettingsIndex sections={SECTIONS} groupName="Padaria Silva" />
+        <SettingsIndex
+          sections={SECTIONS}
+          groupName="Padaria Silva"
+          loose={[
+            {
+              id: 'integrations',
+              label: 'Integrações',
+              icon: PlugIcon,
+              link: <Link to="/" />,
+              current: false,
+            },
+          ]}
+        />
       </Shell>
     ),
   ),

@@ -157,7 +157,9 @@ export function NotificationBell({ companyId }: { companyId: CompanyId }) {
             size="icon"
             className="relative size-10"
             aria-label={
-              unread === 0 ? t('title') : t('titleWithCount', { unread: unreadText(unread) })
+              unread === 0
+                ? t('nav.notices', { ns: 'common' })
+                : t('noticesWithCount', { unread: unreadText(unread) })
             }
           />
         }

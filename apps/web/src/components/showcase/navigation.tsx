@@ -1,6 +1,9 @@
 import { Link } from '@tanstack/react-router'
+import { DatabaseIcon, HouseIcon } from 'lucide-react'
 import { useState } from 'react'
 import { LayerList, RowLink } from '../layer-list.tsx'
+import { NavLink, NavMain } from '../nav-main.tsx'
+import { NavUser } from '../nav-user.tsx'
 import { ObjectPage, ObjectPath } from '../object-page.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { Pager } from '../pager.tsx'
@@ -8,11 +11,14 @@ import { SettingsSection } from '../settings-section.tsx'
 import { Empty } from '../states.tsx'
 import { StepBar } from '../step-bar.tsx'
 import { Button } from '../ui/button.tsx'
+import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import { Separator } from '../ui/separator.tsx'
+import { SidebarMenu } from '../ui/sidebar.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx'
 
 import { entry } from './kit.tsx'
+import { Shell } from './shell.tsx'
 import type { ShowcaseEntry } from './types.ts'
 
 function ObjectSample() {
@@ -66,6 +72,42 @@ function LayerSample({ rows }: { rows: typeof LAYER_ROWS }) {
 }
 
 export const NAVIGATION: readonly ShowcaseEntry[] = [
+  entry(
+    'nav-main.tsx',
+    'Navegação',
+    'As seções do trilho e um lugar da lista de um painel.',
+    () => (
+      <Shell>
+        <NavMain
+          items={[
+            { id: 'home', label: 'Início', icon: HouseIcon, link: <Link to="/" />, current: true },
+            {
+              id: 'data',
+              label: 'Dados',
+              icon: DatabaseIcon,
+              link: <Link to="/" />,
+              current: false,
+            },
+          ]}
+        />
+        <SidebarMenu>
+          <NavLink to="/" label="Dados da empresa" icon={DatabaseIcon} current />
+        </SidebarMenu>
+      </Shell>
+    ),
+  ),
+  entry(
+    'nav-user.tsx',
+    'Navegação',
+    'A conta no pé do trilho, que abre o seu menu à direita.',
+    () => (
+      <Shell>
+        <NavUser user={{ name: 'Ana Souza', email: 'ana@example.test' }} label="Conta de Ana Souza">
+          <DropdownMenuItem>Sair</DropdownMenuItem>
+        </NavUser>
+      </Shell>
+    ),
+  ),
   entry(
     'tabs.tsx',
     'Navegação',

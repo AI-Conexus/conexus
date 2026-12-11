@@ -120,9 +120,9 @@ test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B rec
   await page.keyboard.press('Control+b')
   await atRest(page)
   const collapsed = await widthOf(nav)
-  const projetos = nav.getByRole('link', { name: 'Projetos' })
-  assert.equal(await projetos.getAttribute('aria-current'), 'page')
-  await projetos.hover()
+  const apps = nav.getByRole('link', { name: 'Apps' })
+  assert.equal(await apps.getAttribute('aria-current'), 'page')
+  await apps.hover()
   // Base UI's tooltip popup carries no role; the trigger names the place by its own label.
   const tip = await page.locator('[data-slot=tooltip-content]').textContent()
   await page.keyboard.press('Control+b')
@@ -132,7 +132,7 @@ test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B rec
   await atRest(page)
   assert.deepEqual(
     { opened, collapsed, tip, after: await widthOf(nav) },
-    { opened: 312, collapsed: 72, tip: 'Projetos', after: 72 },
+    { opened: 312, collapsed: 72, tip: 'Apps', after: 72 },
   )
   await page.close()
 })
@@ -160,7 +160,7 @@ for (const state of DEFAULT_STATES) {
   })
 }
 
-test('a gaveta tem o trilho e a lista juntos: Início, Projetos, Configurações, o sino e a conta, e a empresa', async () => {
+test('a gaveta tem o trilho e a lista juntos: Início, Apps, Ajustes, Avisos e a conta, e a empresa', async () => {
   const page = await open('/', PHONE, HOUSE)
   await page.getByRole('button', { name: 'Abrir navegação' }).click()
   const drawer = page.getByRole('dialog', { name: 'Navegação' })
@@ -168,9 +168,9 @@ test('a gaveta tem o trilho e a lista juntos: Início, Projetos, Configurações
   const names = await Promise.all(
     [
       drawer.getByText('Empresa Teste'),
-      drawer.getByRole('link', { name: 'Projetos' }),
-      drawer.getByRole('link', { name: 'Configurações' }),
-      drawer.getByRole('button', { name: 'Notificações' }),
+      drawer.getByRole('link', { name: 'Apps' }),
+      drawer.getByRole('link', { name: 'Ajustes' }),
+      drawer.getByRole('button', { name: 'Avisos' }),
       drawer.getByRole('button', { name: 'Conta de Ana Lima' }),
     ].map((one) => one.isVisible()),
   )

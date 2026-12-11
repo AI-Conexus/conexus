@@ -1,6 +1,3 @@
-import type { LinkProps } from '@tanstack/react-router'
-import { Link } from '@tanstack/react-router'
-import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,8 +8,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarProvider,
 } from '../ui/sidebar.tsx'
 import { HubSheet, opensWide } from './hub-layout.tsx'
@@ -29,36 +24,8 @@ export function Column({ children }: { children: ReactNode }) {
   )
 }
 
-/** A place in the sidebar; the router marks the current one (design `nav-item`). */
-export function FrameLink(
-  props: Pick<LinkProps, 'to' | 'params' | 'search' | 'activeOptions'> & {
-    icon?: LucideIcon
-    label: string
-    /** The place is current though the address says otherwise. */
-    current?: boolean
-  },
-) {
-  const { icon: Icon, label, current, ...link } = props
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        tooltip={label}
-        render={
-          <Link
-            {...link}
-            inactiveProps={current ? { 'aria-current': 'page', 'data-status': 'active' } : {}}
-          />
-        }
-      >
-        {Icon && <Icon aria-hidden="true" />}
-        <span>{label}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  )
-}
-
 /**
- * The frame of Configurações and the Central until they move to `HubLayout`: the list (`header`,
+ * The frame of the Central until it moves to `HubLayout` (U3): the list (`header`,
  * `nav` and `footer`), open until the person collapses it by its edge to icons; `compact` means the
  * page fills the rest of the screen edge to edge. On a phone it is a drawer under a top line naming
  * the place (design V56).

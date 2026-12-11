@@ -82,7 +82,7 @@ async function welcome(page: Page) {
 async function home(page: Page) {
   const bar = sidebarOf(page)
   await bar.getByText(COMPANY, { exact: true }).waitFor()
-  await bar.getByRole('link', { name: 'Configurações', exact: true }).waitFor()
+  await bar.getByRole('link', { name: 'Ajustes', exact: true }).waitFor()
   await bar.getByRole('button', { name: `Conta de ${OWNER.name}` }).waitFor()
   const card = page.getByRole('region', { name: 'Termine de preparar a empresa' })
   await card.getByText('Conta de modelo: falta').waitFor()
@@ -128,7 +128,7 @@ async function linkAccount(page: Page) {
   await page.getByRole('heading', { name: 'Contas de modelo', exact: true }).waitFor()
   await linkKey(page, 'Conta da padaria', KEY)
   await page.getByText('Conta da padaria', { exact: true }).first().waitFor()
-  await sidebarOf(page).getByRole('link', { name: 'Voltar', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Início', exact: true }).click()
   await waitForHome(page)
   assert.equal(await page.getByRole('region', { name: 'Termine de preparar a empresa' }).count(), 0)
 }
@@ -168,7 +168,7 @@ async function anaAccepts(page: Page, next: () => Promise<Parameters<typeof link
 
 /** Script step 6: the switch to Empresa A is remembered across signing out and in; then a phone. */
 async function anaSwitches(page: Page) {
-  await sidebarOf(page).getByRole('link', { name: 'Voltar', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Início', exact: true }).click()
   await waitForHome(page)
   await page.getByRole('button', { name: `Trocar de empresa. Agora: ${COMPANY}` }).click()
   await page.getByRole('menuitem', { name: 'Empresa A' }).click()

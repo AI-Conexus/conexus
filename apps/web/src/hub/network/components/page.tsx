@@ -23,7 +23,7 @@ import { AddDomain } from './add-domain.tsx'
 import { Fact, StarCoverage } from './domain-words.tsx'
 import { OpenAll } from './open-all.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/network')
+const route = getRouteApi('/_app/companies/$companyId/settings/network')
 
 function RemoveDomain({ companyId, row }: { companyId: CompanyId; row: CompanyNetworkDomain }) {
   const { t } = useTranslation('network')

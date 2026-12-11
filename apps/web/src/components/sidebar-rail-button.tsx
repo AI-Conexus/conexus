@@ -1,6 +1,7 @@
 import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
+import { railTile } from './nav-main.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip.tsx'
 
 /**
@@ -18,15 +19,7 @@ export function SidebarRailButton(
   const { label, icon: Icon, ...link } = props
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={
-          <Link
-            {...link}
-            aria-label={label}
-            className="relative flex size-10 shrink-0 items-center justify-center rounded-control text-text-2 hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-accent-text dark:data-[status=active]:text-accent-to pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-1/2 [&_svg]:size-5 [&_svg]:shrink-0"
-          />
-        }
-      >
+      <TooltipTrigger render={<Link {...link} aria-label={label} className={railTile} />}>
         <Icon aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>

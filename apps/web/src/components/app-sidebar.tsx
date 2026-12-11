@@ -54,3 +54,8 @@ export function AppSidebar({ head, sections, foot, panel, home }: AppSidebarProp
     </Sidebar>
   )
 }
+
+/** A panel's top line when it is a title: the area's name, as Dados' "Dados da empresa". */
+export function PanelTitle({ children }: { children: ReactNode }) {
+  return <h2 className="truncate px-sm text-title leading-8 text-text">{children}</h2>
+}

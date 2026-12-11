@@ -501,13 +501,17 @@ whole screen, with no margin and no corner.
   button ("Recolher o painel", "Expandir o painel" once collapsed, Ctrl B) takes its place while the
   pointer is within the mark and the 12px above it or the button has the keyboard's focus, by
   opacity only; on touch it stays visible below the mark. Under the mark, the company's plate (`ink`),
-  then the place tiles, `rail-tile` with the rail icon size (V34), `xs` apart; at the foot
-  Configurações, the bell just above the account, and the account (`avatar`). One marker in
+  then the sections, Início, Dados and, for whoever builds, Apps, `rail-tile` with the rail icon size
+  (V34), `xs` apart; at the foot Ajustes, Avisos (the bell) just above the account, and the account
+  (`avatar`). The sections and their places are declared once, in `config/places.ts` (web W36). One marker in
   `surface-4` (light) or the frame with 14% of white (dark) stands under the current tile and slides
   to the next by its top and bottom on the two springs; the current icon is `accent-text` in the light
   theme and the ipê in the dark; no tick (V5).
-- **Panel.** The area's own list: a Projeto's switcher and groups, Dados' tree. The current row takes
-  the same fill, its text in `text` and its icon, when it has one, as the rail's.
+- **Panel.** The section's own list, under its title: Início has none; Dados is "Dados da empresa"
+  and its tree; Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
+  os projetos" and its groups; Ajustes is Configurações' index: the search, the company's group,
+  Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
+  its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's
   ground, bottom hairline, the safe-area inset: menu, mark, place title. While a notification is unread the menu
   button carries a small `danger` dot, the colour of the bell's count (ipê marks no attention, it
@@ -694,6 +698,12 @@ which shadcn file it was copied from; the front matter holds their values. Their
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's
   picker too.
+- **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
+  sections, each a `rail-tile` linking to its first place, current by the section the address belongs
+  to. `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`.
+- **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
+  rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
+  subject gives.
 - **Block (Início).** A header row of `spacing.row` with the title in 600 and, on Projetos and
   Ligações, its way out ("Todos →"); Continuar has none, since the list beside it already holds
   every conversation. Then `block-row` rows (44 on touch) with a bottom hairline, the title at the

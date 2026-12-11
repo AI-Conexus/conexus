@@ -7,7 +7,7 @@ import { ModelAccounts } from '../../../../../hub/model-accounts/components/mode
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/model-accounts')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/model-accounts')({
   staticData: {
     section: {
       group: 'you',

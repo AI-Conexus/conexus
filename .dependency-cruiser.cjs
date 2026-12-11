@@ -231,10 +231,10 @@ module.exports = {
     {
       name: 'web-tree-shape',
       comment:
-        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, components, platform, brand, locales.',
+        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, components, platform, brand, config, locales.',
       severity: 'error',
       from: {
-        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|components/|platform/|brand/|locales/))`,
+        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|components/|platform/|brand/|config/|locales/))`,
       },
       to: {},
     },
@@ -266,9 +266,10 @@ module.exports = {
     },
     {
       name: 'web-support-does-not-import-subject',
-      comment: 'W5, W13: components/, platform/ and brand/ import no subject and no route.',
+      comment:
+        'W5, W13: components/, platform/, brand/ and config/ import no subject and no route.',
       severity: 'error',
-      from: { path: `${WEB}/(components|platform|brand)/` },
+      from: { path: `${WEB}/(components|platform|brand|config)/` },
       to: { path: `${WEB}/(hub|routes)/` },
     },
   ],

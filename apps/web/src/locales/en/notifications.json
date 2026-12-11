@@ -4,7 +4,7 @@
   "unreadPrefix": "Unread: ",
   "markAll": "Mark all as read",
   "title": "Notifications",
-  "titleWithCount": "Notifications: {{unread}}",
+  "noticesWithCount": "Notices: {{unread}}",
   "unread_zero": "{{count}} unread",
   "unread_one": "{{count}} unread",
   "unread_other": "{{count}} unread",

@@ -4,7 +4,7 @@ import { MyProfile } from '../../../../../hub/identity/components/member-profile
 import { MyAccount } from '../../../../../hub/identity/components/my-account.tsx'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/account')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/account')({
   staticData: {
     section: {
       group: 'you',

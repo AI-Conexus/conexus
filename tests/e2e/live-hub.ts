@@ -265,9 +265,9 @@ export function sidebarOf(page: Page) {
   return page.getByRole('navigation', { name: 'Navegação' })
 }
 
-/** From any page of a company's frame: Configurações in the sidebar, then the section in its index. */
+/** From any page of a company's frame: Ajustes in the rail, then the section in its panel. */
 export async function openSettings(page: Page, section: string) {
-  await sidebarOf(page).getByRole('link', { name: 'Configurações', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Ajustes', exact: true }).click()
   await sidebarOf(page).getByRole('link', { name: section, exact: true }).click()
   await page.getByRole('heading', { name: section, exact: true }).waitFor()
 }

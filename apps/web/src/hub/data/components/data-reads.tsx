@@ -30,7 +30,7 @@ import {
 import { ExportReads } from './export-reads.tsx'
 import { ReadDetail, readTitle } from './read-detail.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/data-reads')
+const route = getRouteApi('/_app/companies/$companyId/settings/data-reads')
 
 /** What a filter's menu shows for no filter; the select holds no empty value. */
 const ANY = '*'

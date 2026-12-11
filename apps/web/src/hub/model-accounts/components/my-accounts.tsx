@@ -11,7 +11,7 @@ import { AccountsTable } from './accounts-table.tsx'
 import { LinkAccount } from './link-account.tsx'
 import { Queue } from './queue.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings')
+const route = getRouteApi('/_app/companies/$companyId/settings')
 
 /** "Sua ordem para Anthropic: Time 2, Time 1": the person's own, then those given, then the company's. */
 function OrderLine(props: {

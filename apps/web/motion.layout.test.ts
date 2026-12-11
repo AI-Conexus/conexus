@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { PHONE } from './layout-harness.ts'
-import { atHome, curveOf, harness, piece, runsOf, showcase, slowed } from './motion-harness.ts'
+import {
+  atApps,
+  atHome,
+  curveOf,
+  harness,
+  piece,
+  runsOf,
+  showcase,
+  slowed,
+} from './motion-harness.ts'
 
 // Motion in a real browser (design V26, DESIGN.md Motion): which properties of a piece
 // move, for how long and on which curve; jsdom computes no transition.
@@ -165,7 +174,7 @@ test('nada estica: só a largura da barra se move, no tempo de duration-move', a
 })
 
 test('a marca do ativo desliza pelo topo e pela base, nas duas molas', async () => {
-  const { page, integrations } = await atHome()
+  const { page, apps } = await atHome()
   const marker = page.locator('[data-slot=sidebar-marker]')
   const [press, state] = [
     await curveOf(page, '--ease-spring-press'),
@@ -177,13 +186,13 @@ test('a marca do ativo desliza pelo topo e pela base, nas duas molas', async () 
   ])
   const before = await marker.boundingBox()
   await slowed(page)
-  await integrations.click()
+  await apps.click()
   assert.deepEqual(Object.keys(await runsOf(marker)).sort(), ['bottom', 'top'])
   await marker.evaluate((one) => {
     for (const run of one.getAnimations()) run.finish()
   })
   const after = await marker.boundingBox()
-  assert.ok(before && after && after.y > before.y, 'the marker did not move down to Integrações')
+  assert.ok(before && after && after.y > before.y, 'the marker did not move down to Apps')
   assert.equal(after.height, before.height)
   await page.close()
 })
@@ -257,8 +266,8 @@ test('com reduzir, nada anima', async () => {
   const home = await atHome()
   await home.page.emulateMedia({ reducedMotion: 'reduce' })
   await slowed(home.page)
-  await home.integrations.click()
-  await home.page.getByText('Nenhuma integração ligada ainda.').waitFor()
+  await home.apps.click()
+  await atApps(home.page)
   assert.equal(
     await home.page.evaluate(() => document.getAnimations().length),
     0,

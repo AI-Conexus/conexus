@@ -29,7 +29,7 @@ const Search = z.object({
   read: z.uuid().optional().catch(undefined),
 })
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-reads')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/data-reads')({
   staticData: {
     section: {
       group: 'company',
@@ -87,7 +87,7 @@ function DataReadsFailure({ reset }: { reset: () => void }) {
   )
 }
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/data-reads')
+const route = getRouteApi('/_app/companies/$companyId/settings/data-reads')
 
 /** The owner has two tabs, each in the address; whoever else reads the Registro sees only the reads. */
 function RegistroPage() {

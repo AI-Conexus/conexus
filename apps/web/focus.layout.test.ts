@@ -63,19 +63,10 @@ test('o contorno não vai ao título focado pelo programa', async () => {
 })
 
 // The owner's sidebar: the rail from the top (the mark, then in a page with a panel the button that
-// collapses it, the places, Configurações, the bell, the account) and then the panel, none in
+// collapses it, the sections, Ajustes, Avisos, the account) and then the panel, none in
 // Início. On a phone the drawer holds the same, without the button, and the bell is in it.
 const MARK = 'Conexus, ir ao Início'
-const RAIL_STOPS = [
-  MARK,
-  'Início',
-  'Projetos',
-  'Integrações',
-  'Dados',
-  'Configurações',
-  'Notificações',
-  'Conta de Ana Lima',
-]
+const RAIL_STOPS = [MARK, 'Início', 'Dados', 'Apps', 'Ajustes', 'Avisos', 'Conta de Ana Lima']
 const NAV = RAIL_STOPS
 const RAIL = NAV.map((name) => `${name} solid 2px`)
 const DRAWER = RAIL

@@ -17,7 +17,7 @@ const Search = z.object({
   apps: listCompanyAppAccess.input.query.shape.page.catch(undefined),
 })
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/people')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/people')({
   staticData: {
     section: {
       group: 'company',

@@ -95,7 +95,7 @@ async function bell(rows: NotificationRow[], options: { failRead?: boolean } = {
 
 test('sem aviso, o sino não tem número e o painel diz que não há notificação', async () => {
   await bell([])
-  const trigger = await screen.findByRole('button', { name: 'Notificações' })
+  const trigger = await screen.findByRole('button', { name: 'Avisos' })
   fireEvent.click(trigger)
   expect(await screen.findByText('Nenhuma notificação.')).toBeTruthy()
 })
@@ -108,7 +108,7 @@ for (const [language, name] of [
     await i18n.changeLanguage(language)
     await bell([treatment(1, 'TREATMENT_HELD', NOTAS)])
     const unread = i18n.t('notifications:unread', { count: 1 })
-    const trigger = i18n.t('notifications:titleWithCount', { unread })
+    const trigger = i18n.t('notifications:noticesWithCount', { unread })
     fireEvent.click(await screen.findByRole('button', { name: trigger }))
     expect(await screen.findByText(i18n.t('notifications:held', { name }))).toBeTruthy()
     await i18n.changeLanguage('pt-BR')
@@ -117,15 +117,15 @@ for (const [language, name] of [
 
 test('Marcar todas como lidas zera o número', async () => {
   const { sent } = await bell([notification(1), notification(2)])
-  fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 2 não lidas' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Avisos: 2 não lidas' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Marcar todas como lidas' }))
-  expect(await screen.findByRole('button', { name: 'Notificações' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Avisos' })).toBeTruthy()
   expect(sent).toEqual([{ body: { all: true } }])
 })
 
 test('a leitura que falha mostra a frase do código e Tentar de novo no painel', async () => {
   await bell([], { failRead: true })
-  fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Avisos' }))
   expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
 })
 
@@ -152,12 +152,12 @@ test('o número é lido de novo a cada 60 segundos com a janela visível, e abri
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   try {
     const { reads } = await bell([notification(1)])
-    expect(await screen.findByRole('button', { name: 'Notificações: 1 não lida' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Avisos: 1 não lida' })).toBeTruthy()
     const before = reads()
     await vi.advanceTimersByTimeAsync(60_000)
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(before))
     const afterTick = reads()
-    fireEvent.click(screen.getByRole('button', { name: 'Notificações: 1 não lida' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Avisos: 1 não lida' }))
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(afterTick))
   } finally {
     vi.useRealTimers()
@@ -166,17 +166,17 @@ test('o número é lido de novo a cada 60 segundos com a janela visível, e abri
 
 test('o número de não lidas aparece no sino, à vista, e some quando tudo foi lido', async () => {
   await bell([notification(1), notification(2), notification(3, { read: true })])
-  const trigger = await screen.findByRole('button', { name: 'Notificações: 2 não lidas' })
+  const trigger = await screen.findByRole('button', { name: 'Avisos: 2 não lidas' })
   expect(within(trigger).getByText('2')).toBeTruthy()
   fireEvent.click(trigger)
   fireEvent.click(await screen.findByRole('button', { name: 'Marcar todas como lidas' }))
-  const quiet = await screen.findByRole('button', { name: 'Notificações' })
+  const quiet = await screen.findByRole('button', { name: 'Avisos' })
   expect(within(quiet).queryByText('2')).toBeNull()
 })
 
 test('sem não lidas o painel não oferece Marcar todas como lidas e não lista aviso', async () => {
   await bell([notification(1, { read: true })])
-  fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Avisos' }))
   const panel = await screen.findByRole('dialog')
   expect(await within(panel).findByText('Nenhuma notificação.')).toBeTruthy()
   expect(within(panel).queryByRole('link')).toBeNull()
@@ -185,15 +185,15 @@ test('sem não lidas o painel não oferece Marcar todas como lidas e não lista 
 
 test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do celular', async () => {
   await bell([notification(1)])
-  const desktop = await screen.findByRole('button', { name: 'Notificações: 1 não lida' })
+  const desktop = await screen.findByRole('button', { name: 'Avisos: 1 não lida' })
   const rail = desktop.closest('[data-slot="sidebar-rail-column"]')
   expect(rail).not.toBeNull()
   const foot = [...(rail?.querySelectorAll('a, button') ?? [])].map((one) =>
     one.getAttribute('aria-label'),
   )
   expect(foot.slice(-3)).toEqual([
-    'Configurações',
-    'Notificações: 1 não lida',
+    'Ajustes',
+    'Avisos: 1 não lida',
     expect.stringMatching(/^Conta de /),
   ])
   expect(desktop.closest('header')).toBeNull()
@@ -203,8 +203,8 @@ test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do
     fireEvent.click(
       await screen.findByRole('button', { name: 'Abrir navegação, 1 notificação não lida' }),
     )
-    const phone = await screen.findByRole('button', { name: 'Notificações: 1 não lida' })
-    expect(screen.getAllByRole('button', { name: /^Notificações/ })).toHaveLength(1)
+    const phone = await screen.findByRole('button', { name: 'Avisos: 1 não lida' })
+    expect(screen.getAllByRole('button', { name: /^Avisos/ })).toHaveLength(1)
     expect(phone.closest('[data-mobile="true"]')).not.toBeNull()
   })
 })
@@ -241,7 +241,7 @@ test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, 
       notification(2),
       treatment(3, 'TREATMENT_HELD', NOTAS, { read: true }),
     ],
-    'Notificações: 2 não lidas',
+    'Avisos: 2 não lidas',
   )
   const links = await within(panel).findAllByRole('link')
   expect(links.map((link) => link.textContent?.replace(/\d.*$/, ''))).toEqual([
@@ -256,7 +256,7 @@ test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, 
 
 test('o aviso de uma tabela que saiu diz "Esta tabela não existe mais" e abre a página da empresa; tocar marca como lida e fecha', async () => {
   const gone = treatment(1, 'TREATMENT_HELD', null)
-  const { panel, conexus, sent } = await openedPanel([gone], 'Notificações: 1 não lida')
+  const { panel, conexus, sent } = await openedPanel([gone], 'Avisos: 1 não lida')
   const link = await within(panel).findByRole('link', { name: /Esta tabela não existe mais/ })
   expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}`)
   fireEvent.click(link)

@@ -19,7 +19,7 @@ import {
   setObservationalMemoryModelMutation,
 } from '../api/queries.ts'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/observational-memory')
+const route = getRouteApi('/_app/companies/$companyId/settings/observational-memory')
 
 /** The select's value for the role that follows the model of each conversation. */
 const FOLLOW = 'follow'

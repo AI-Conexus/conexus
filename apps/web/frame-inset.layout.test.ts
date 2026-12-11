@@ -139,7 +139,7 @@ for (const scheme of ['light', 'dark'] as const) {
     })
     const nav = page.getByRole('navigation', { name: 'Navegação' })
     const home = nav.getByRole('link', { name: 'Início', exact: true })
-    const other = nav.getByRole('link', { name: 'Projetos' })
+    const other = nav.getByRole('link', { name: 'Apps' })
     const marker = nav.locator('[data-slot=sidebar-marker]')
     await home.waitFor()
     await atRest(page)
@@ -163,22 +163,25 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-// A place in a list with an icon, such as a section of Configurações; "Voltar" leads out and is
-// never the current place.
-test('em Configurações a seção aberta acende o ícone e "Voltar" não é o lugar atual', async () => {
+// A place in a list with an icon, such as a section of Configurações, in the panel beside the rail
+// where Ajustes is the current section.
+test('em Configurações a seção aberta acende o ícone no painel, e Integrações não é o lugar atual', async () => {
   const state = DEFAULT_STATES.find((one) => one.name.endsWith('padrões da empresa do dono'))
   assert.ok(state, 'the sweep lacks the owner at Padrões da empresa')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
   await state.settle(page)
   await atRest(page)
-  const bar = page.locator('[data-slot=sidebar]')
+  const bar = page.locator('[data-sidebar=sidebar]')
   const current = bar.locator('a[aria-current=page]')
-  assert.equal(await current.count(), 1, 'the sidebar marks more than one current place')
+  assert.equal(await current.count(), 1, 'the panel marks more than one current place')
   assert.deepEqual(await channelsOf(current, 'backgroundColor'), GRAPHITE.light.current)
   assert.deepEqual(await channelsOf(current.locator('svg'), 'color'), GRAPHITE.light.icon)
-  const back = bar.getByRole('link', { name: 'Voltar' })
-  assert.equal(await back.getAttribute('aria-current'), null)
-  assert.deepEqual(await channelsOf(back.locator('svg'), 'color'), GRAPHITE.light.text2)
+  const other = bar.getByRole('link', { name: 'Integrações' })
+  assert.equal(await other.getAttribute('aria-current'), null)
+  assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE.light.text2)
+  const rail = page.getByRole('navigation', { name: 'Navegação' })
+  const ajustes = rail.getByRole('link', { name: 'Ajustes' })
+  assert.equal(await ajustes.getAttribute('aria-current'), 'page')
   await page.close()
 })
 

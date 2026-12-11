@@ -34,7 +34,7 @@ import { MemberActions } from './member-actions.tsx'
 import { EditProfile } from './member-profile.tsx'
 import { RoleBadge } from './role-badge.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/people')
+const route = getRouteApi('/_app/companies/$companyId/settings/people')
 
 function Lines(props: { main: string; under: string; note?: string | undefined; role: Role }) {
   const { main, under, note, role } = props

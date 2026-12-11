@@ -22,9 +22,9 @@ const OWNER = { name: 'Davi Costa', email: 'davi@example.test', role: 'admin' }
 const ANA = { name: 'Ana Lima', email: 'ana@example.test' }
 const PLACES = [
   { link: 'Início', path: '' },
-  { link: 'Projetos', path: '/projects' },
-  { link: 'Integrações', path: '/integrations' },
-  { link: 'Configurações', path: '/settings' },
+  { link: 'Dados', path: '/data' },
+  { link: 'Apps', path: '/projects' },
+  { link: 'Ajustes', path: '/settings' },
 ]
 
 /** Opens the drawer and returns its rail, whose tiles the Projeto's own list never repeats. */
@@ -72,7 +72,7 @@ test('o menu do celular: tocar num lugar do rail abre a página dele, de qualque
     }
     await page.goto(`${TEST_ORIGIN}${start}`)
     const rail = await openDrawer(page)
-    await rail.getByRole('button', { name: /^Notificações/ }).tap()
+    await rail.getByRole('button', { name: /^Avisos/ }).tap()
     await page.getByRole('heading', { name: 'Notificações', exact: true }).waitFor()
     await page.goto(`${TEST_ORIGIN}${start}`)
     const foot = await openDrawer(page)

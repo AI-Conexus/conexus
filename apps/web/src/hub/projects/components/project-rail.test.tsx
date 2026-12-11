@@ -28,8 +28,9 @@ async function groups(role: string): Promise<[string, string[]][]> {
   ])
 }
 
-test('o dono vê três grupos com título, os seis itens na ordem do mapa', async () => {
+test('o dono vê Todos os projetos, depois três grupos com título, os seis itens na ordem do mapa', async () => {
   expect(await groups('owner')).toEqual([
+    ['', ['Todos os projetos']],
     ['O app', ['Construir']],
     ['Dados', ['Integrações', 'Dados']],
     ['O Projeto', ['Quem usa o app', 'Pessoas no Projeto', 'Sobre']],
@@ -38,8 +39,20 @@ test('o dono vê três grupos com título, os seis itens na ordem do mapa', asyn
 
 test('o membro vê "Dados" só com Integrações, e nenhum título sem item', async () => {
   expect(await groups('member')).toEqual([
+    ['', ['Todos os projetos']],
     ['O app', ['Construir']],
     ['Dados', ['Integrações']],
     ['O Projeto', ['Quem usa o app', 'Pessoas no Projeto', 'Sobre']],
   ])
+})
+
+test('dentro de um Projeto, Apps segue atual no trilho e Todos os projetos leva de volta à lista (critério 9)', async () => {
+  await groups('owner')
+  const nav = screen.getByRole('navigation', { name: 'Navegação' })
+  const rail = nav.querySelector<HTMLElement>('[data-slot="sidebar-rail-column"]')
+  if (rail === null) throw new Error('the sidebar has no rail')
+  expect(within(rail).getByRole('link', { name: 'Apps' }).getAttribute('aria-current')).toBe('page')
+  const back = within(nav).getByRole('link', { name: 'Todos os projetos' })
+  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/projects`)
+  expect(back.getAttribute('aria-current')).toBeNull()
 })
