@@ -32,7 +32,7 @@ export function removeName(number: number): string {
 const REASONS = {
   REPEATED_NAME: 'outro teste já usa este nome',
   COLUMN: 'o nome da coluna não é válido',
-  CONTROL_READS: 'a conferência só pode ler tabelas copiadas',
+  CONTROL_READS: 'a conferência só pode ler tabelas do Bronze',
   CONTROL_QUERY: 'a conferência precisa ser uma única consulta SELECT',
 } as const
 export type TestReason = keyof typeof REASONS

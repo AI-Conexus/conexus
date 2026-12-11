@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { LAKE_TABLE_NAME_PATTERN, LakeTableName } from './lake-copies.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 import { TestEnd, TestView, TREATMENT_TESTS_MAX, TreatTest } from './treatment-tests.ts'
@@ -20,10 +21,6 @@ export const TREATMENT_RUN_FAILURES = [
 ] as const
 export const TreatmentRunFailure = z.enum(TREATMENT_RUN_FAILURES)
 export type TreatmentRunFailure = z.infer<typeof TreatmentRunFailure>
-
-/** The layers of a company's lake whose tables a person reads (C26). */
-export const LAKE_LAYERS = ['bronze', 'silver', 'gold'] as const
-export type LakeLayer = (typeof LAKE_LAYERS)[number]
 
 /** A treatment's model, `<layer>__<table>`: the layer ends at the first `__`, and the rest, folders included, is the table. */
 export const MODEL_NAME_PATTERN = new RegExp(

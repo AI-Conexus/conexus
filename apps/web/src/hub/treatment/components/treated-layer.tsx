@@ -88,7 +88,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
   )
 }
 
-/** The **Tratado** layer: the tables the Hub writes after each copy, by system, with the last run on top. */
+/** The **Prata** layer: the tables the Hub writes after each copy, by system, with the last run on top. */
 export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const router = useRouter()

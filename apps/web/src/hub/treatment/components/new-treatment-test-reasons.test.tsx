@@ -10,7 +10,7 @@ const server = hubServer()
 
 const COLUMN = 'Confira o teste 2: o nome da coluna não é válido.'
 const NAME = 'Confira o teste 2: outro teste já usa este nome.'
-const READS = 'Confira o teste 2: a conferência só pode ler tabelas copiadas.'
+const READS = 'Confira o teste 2: a conferência só pode ler tabelas do Bronze.'
 const QUERY = 'Confira o teste 2: a conferência precisa ser uma única consulta SELECT.'
 const GENERIC = 'Confira o teste 2: o que ele diz não é aceito.'
 const TOO_MANY = 'Uma tabela pode ter até 30 testes.'
@@ -28,7 +28,7 @@ const MALFORMED = 'REQUEST_MALFORMED'
 
 test.each([
   ['um id repetido', INVALID, '/tests/1/id', NAME],
-  ['um controle fora de current', INVALID, '/tests/1/control', READS],
+  ['um controle fora do Bronze', INVALID, '/tests/1/control', READS],
   ['uma coluna fora do padrão', MALFORMED, '/tests/1/column', COLUMN],
   ['uma das colunas do Único fora do padrão', MALFORMED, '/tests/1/columns/0', COLUMN],
   ['a lista de colunas do Único', MALFORMED, '/tests/1/columns', COLUMN],
@@ -182,7 +182,7 @@ test.each([
   [
     'TREATMENT_INPUT_UNQUALIFIED',
     { table: 'sankhya__notas' },
-    'Escreva cada tabela com a área na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
+    'Escreva cada tabela com a camada na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
   ],
 ] as const)('a recusa %s do controle aparece no campo dele', async (code, extra, said) => {
   openTreatment(server, {

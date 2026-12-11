@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ConnectionId, ConnectorId, Native, OfferedRead, OperationEffect } from './connectors.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
 import { OperationId } from './tools.ts'
-import { LAKE_LAYERS } from './treatment.ts'
 
 /**
  * The access contract between the data track and the agents and apps (founder's decision 2A, catalog

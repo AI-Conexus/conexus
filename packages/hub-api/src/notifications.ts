@@ -25,7 +25,7 @@ const OfAutomation = {
   projectId: ProjectId.nullable(),
 }
 
-/** The table a treatment notice is about, as the screen opens it: the Tratado one by its name, the Negócio one by its id. */
+/** The table a treatment notice is about, as the screen opens it: the Prata one by its name, the Ouro one by its id. */
 const NoticedTable = z.discriminatedUnion('layer', [
   z.object({ layer: z.literal('silver'), name: LakeTableName, label: LocalizedText }),
   z.object({ layer: z.literal('gold'), name: LakeTableName, id: TreatmentModelId }),
@@ -87,7 +87,7 @@ export function automationPath(
     : `/companies/${companyId}/projects/${projectId}/automations/${automationId}`
 }
 
-/** Where a treated table opens in Dados: a Tratado one by its name, a Negócio one by its id (code C26). */
+/** Where a treated table opens in Dados: a Prata one by its name, an Ouro one by its id (code C26). */
 export function noticedTablePath(companyId: CompanyId, table: NoticedTable): string {
   switch (table.layer) {
     case 'silver':

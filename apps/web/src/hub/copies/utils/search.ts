@@ -1,8 +1,17 @@
+import type { LakeLayer } from '@conexus/hub-api'
 import { z } from 'zod'
 
 /** The layer of the Dados page, a value of the address (web W18). */
 export const DataLayer = z.enum(['raw', 'treated', 'business', 'apps'])
 export type DataLayer = z.infer<typeof DataLayer>
+
+/** The lake layer each page of Dados shows; Apps is not one. The address keeps its old words, for the links already sent. */
+export const LAKE_LAYER_OF: Record<DataLayer, LakeLayer | null> = {
+  raw: 'bronze',
+  treated: 'silver',
+  business: 'gold',
+  apps: null,
+}
 
 export const DataSearch = z.object({
   layer: DataLayer.optional().catch(undefined),

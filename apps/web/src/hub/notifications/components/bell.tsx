@@ -51,7 +51,7 @@ function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
   return notice.kind === 'TREATMENT_HELD' || notice.kind === 'TREATMENT_BACK'
 }
 
-/** What a notice says: the table by its label in Tratado and its name in Negócio, or that it left. */
+/** What a notice says: the table by its label in Prata and its name in Ouro, or that it left. */
 function noticeText({ kind, table }: TreatmentNotice): string {
   if (table === null) return i18n.t('notifications:tableGone')
   const name = table.layer === 'silver' ? textOf(table.label) : table.name

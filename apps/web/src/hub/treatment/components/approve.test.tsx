@@ -61,7 +61,7 @@ test('Ligar abre o cartão com o SQL, as tabelas que ele lê e o que acontece de
   expect(card.getByText('select nunota, vlrnota')).toBeTruthy()
   expect(card.getByText("where status <> 'C'")).toBeTruthy()
   expect(card.getByText('Tabelas que o SQL lê')).toBeTruthy()
-  expect(card.getByText('Copiado › sankhya__notas')).toBeTruthy()
+  expect(card.getByText('Bronze › sankhya__notas')).toBeTruthy()
   expect(
     card.getByText('A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.'),
   ).toBeTruthy()
@@ -82,8 +82,8 @@ test('o cartão nomeia a tabela tratada pelo rótulo, como De onde vem', async (
   })
   openTreatment(server, held)
   const card = await openCard()
-  expect(card.getByText('Tratado › Notas e pedidos')).toBeTruthy()
-  expect(card.queryByText('Tratado › sankhya__notas')).toBeNull()
+  expect(card.getByText('Prata › Notas e pedidos')).toBeTruthy()
+  expect(card.queryByText('Prata › sankhya__notas')).toBeNull()
 })
 
 test('Ligar no cartão manda o hash que a tela leu e a versão, e fecha o cartão', async () => {
@@ -106,7 +106,7 @@ test('Cancelar não pede nada ao Hub', async () => {
   expect(sent).toEqual([])
 })
 
-test('a lista de Negócio também liga a proposta, pelo botão da linha', async () => {
+test('a lista de Ouro também liga a proposta, pelo botão da linha', async () => {
   const { sent } = openTreatment(server, { ...waiting(), path: `${LIST}?layer=business` })
   expect(await screen.findByText('Proposta: v2, à espera do sim')).toBeTruthy()
   const card = await openCard()
@@ -140,7 +140,7 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
     ),
   ).toBeTruthy()
   expect(changed.getByText('from silver.sankhya__notas')).toBeTruthy()
-  expect(changed.getByText('Tratado › sankhya__notas')).toBeTruthy()
+  expect(changed.getByText('Prata › sankhya__notas')).toBeTruthy()
   expect(changed.queryByText("where status <> 'C'")).toBeNull()
 
   fireEvent.click(changed.getByRole('button', { name: 'Ligar' }))
@@ -199,7 +199,7 @@ test('sem proposta à espera não há Ligar', async () => {
   expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()
 })
 
-test('quem pode propor mas não ligar não vê Ligar, em Negócio nem na página, e ainda vê Novo tratamento', async () => {
+test('quem pode propor mas não ligar não vê Ligar, em Ouro nem na página, e ainda vê Novo tratamento', async () => {
   const held = { ...waiting(), may: { approveTreatment: false } }
   openTreatment(server, { ...held, path: `${LIST}?layer=business` })
   expect(await screen.findByText('Proposta: v2, à espera do sim')).toBeTruthy()

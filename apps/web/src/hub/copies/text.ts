@@ -18,12 +18,7 @@ export const CATALOG_FAILED =
   'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.'
 export const TREE_LABEL = 'Dados'
 export const LOADING_LABEL = 'Carregando'
-export const DATA_LAYERS = {
-  raw: 'Copiado',
-  treated: 'Tratado',
-  business: 'Negócio',
-  apps: 'Apps',
-} as const
+export const APPS_LAYER = 'Apps'
 
 /** A system's header in the list: its name, the connections' names (not one that repeats the system's) and how many tables it has. */
 export function systemText(system: string, accounts: readonly string[], tables: number): string {

@@ -34,7 +34,7 @@ function fill(form: ReturnType<typeof within>, values: Record<string, string>) {
 
 const TYPED = { Nome: 'venda', 'O que conta como esta tabela': 'Nota que virou venda', SQL }
 
-test('sem tratamento, Negócio diz a frase do vazio e oferece Novo tratamento', async () => {
+test('sem tratamento, Ouro diz a frase do vazio e oferece Novo tratamento', async () => {
   openTreatment(server, { path: BUSINESS })
   expect(await screen.findByText('Nenhum tratamento ainda')).toBeTruthy()
   expect(screen.queryByText(/Nenhum conceito/)).toBeNull()
@@ -56,7 +56,7 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à 
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(screen.getByText('Copiado › sankhya__notas')).toBeTruthy()
+  expect(screen.getByText('Bronze › sankhya__notas')).toBeTruthy()
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
@@ -119,7 +119,7 @@ const ON_THE_SQL = [
   [
     'TREATMENT_INPUT_UNQUALIFIED',
     { table: 'sankhya__notas' },
-    'Escreva cada tabela com a área na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
+    'Escreva cada tabela com a camada na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
   ],
   [
     'TREATMENT_INPUT_UNKNOWN',
