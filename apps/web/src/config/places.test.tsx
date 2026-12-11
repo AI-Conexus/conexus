@@ -10,15 +10,17 @@ import { i18n } from '../platform/i18n.ts'
 import { hubServer, projectsRead } from '../platform/test-hub.tsx'
 import { mayOf } from '../platform/test-may.ts'
 import type { Place } from './places.ts'
-import { PLACES, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
+import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
 
 const server = hubServer()
 const HOME = `/companies/${COMPANY.id}`
 
+const COUNT = PLACES.length
+
 afterEach(() => {
   cleanup()
-  // A test may append a place; the list goes back to the one of `main`.
-  Reflect.apply(Array.prototype.splice, PLACES, [5])
+  // A test may append a place; the list goes back to the one it had before.
+  Reflect.apply(Array.prototype.splice, PLACES, [COUNT])
 })
 
 function serve(role: string) {
@@ -100,6 +102,9 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(sectionOf('/companies/e/settings/people')).toBe('settings')
   expect(sectionOf('/companies/e/welcome')).toBeUndefined()
   expect(sectionOf('/operations/clients')).toBeUndefined()
+  expect(placeOf('/companies/e')?.id).toBe('home')
+  expect(placeOf('/companies/e/integrations/c')?.id).toBe('integrations')
+  expect(placeOf('/companies/e/settings/people')?.id).toBe('settings')
 })
 
 test('placesFor é o único filtro: Apps só para quem constrói', () => {

@@ -92,15 +92,20 @@ function tailOf(place: Place): readonly string[] {
 }
 
 /**
- * The section a company address belongs to: `home` only for `/companies/<e>` itself, every other
+ * The place a company address belongs to: Início only for `/companies/<e>` itself, every other
  * place by its address's prefix; undefined outside the company and for an address no place holds.
  */
-export function sectionOf(pathname: string): SectionId | undefined {
+export function placeOf(pathname: string): Place | undefined {
   const [root, company, ...rest] = pathname.split('/').filter(Boolean)
   if (root !== 'companies' || company === undefined) return undefined
-  if (rest.length === 0) return 'home'
+  if (rest.length === 0) return PLACES.find((place) => tailOf(place).length === 0)
   return PLACES.find((place) => {
     const tail = tailOf(place)
     return tail.length > 0 && tail.every((segment, at) => rest[at] === segment)
-  })?.section
+  })
+}
+
+/** The section a company address belongs to: its place's (`placeOf`). */
+export function sectionOf(pathname: string): SectionId | undefined {
+  return placeOf(pathname)?.section
 }

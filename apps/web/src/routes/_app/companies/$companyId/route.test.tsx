@@ -4,6 +4,8 @@ import type { BoundFunctions, queries } from '@testing-library/react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
+import { connectionsHub, pageOf, viewOf } from '../../../../hub/connectors/test-hub.tsx'
+import { connectionOf, MERCADO_LIVRE } from '../../../../hub/connectors/utils/test-fixtures.ts'
 import { Conexus, createConexus } from '../../../../main.tsx'
 import { ANA, COMPANY } from '../../../../platform/fixtures.ts'
 import { hubServer, projectsRead } from '../../../../platform/test-hub.tsx'
@@ -37,7 +39,7 @@ function open(path: string, projects = PROJECTS, role = 'developer') {
   return conexus.router
 }
 
-/** The button in the mark's place (the touch one below it comes second, with the same name). */
+/** The panel's collapse button: every one on the page has the same name (beside the mark, in its place, or the touch one below it). */
 function toggle() {
   const [inMark] = screen.getAllByRole('button', { name: /o painel$/ })
   if (inMark === undefined) throw new Error('the rail has no collapse button')
@@ -95,12 +97,17 @@ test('o membro: o trilho tem Início, Dados e Ajustes, sem Apps nem a leitura do
   expect(screen.getByRole('main')).toBeTruthy()
 })
 
-test('quem constrói: o trilho tem Início, Dados, Apps e Ajustes, um só deles atual (critério 7)', async () => {
+test('quem constrói: o trilho tem Início, Dados, Apps e Ajustes, um só deles atual, e no pé Avisos antes de Ajustes (critério 7)', async () => {
   for (const role of ['owner', 'developer']) {
     open(HOME, PROJECTS, role)
     const { rail } = await sidebar()
     expect(linkNames(rail)).toEqual(['Início', 'Dados', 'Apps', 'Ajustes'])
     expect(currentPlaces(rail)).toEqual(['Início'])
+    const notices = rail.getByRole('button', { name: /^Avisos/ })
+    const settings = rail.getByRole('link', { name: 'Ajustes' })
+    expect(
+      notices.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     cleanup()
   }
 })
@@ -203,6 +210,18 @@ test('o lugar atual é um só: em Integrações, Ajustes é o atual do trilho e 
   const integrations = await panel?.findByRole('link', { name: 'Integrações' })
   expect(integrations?.getAttribute('aria-current')).toBe('page')
   expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
+})
+
+test('na página de uma ligação, o painel de Ajustes segue marcando Integrações (critério 12)', async () => {
+  const store = connectionOf({ connector: 'mercado-livre', name: 'Loja A' })
+  server.use(
+    ...connectionsHub(viewOf({ connections: [store], connectors: [MERCADO_LIVRE] })).handlers,
+  )
+  open(pageOf(store))
+  const { rail, panel } = await sidebar()
+  expect(currentPlaces(rail)).toEqual(['Ajustes'])
+  const integrations = await panel?.findByRole('link', { name: 'Integrações' })
+  expect(integrations?.getAttribute('aria-current')).toBe('page')
 })
 
 test('fora do Projeto a barra começa aberta (critério 4)', async () => {

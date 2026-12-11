@@ -10,7 +10,7 @@ import { SettingsIndex } from '../../../../components/layouts/settings-index.tsx
 import type { NavMainItem } from '../../../../components/nav-main.tsx'
 import { NavMain } from '../../../../components/nav-main.tsx'
 import type { SectionId } from '../../../../config/places.ts'
-import { placesFor, sectionOf, sectionsFor } from '../../../../config/places.ts'
+import { placeOf, placesFor, sectionOf, sectionsFor } from '../../../../config/places.ts'
 import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
 import { companyQuery } from '../../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
@@ -84,6 +84,7 @@ function SettingsPanel(props: { companyId: CompanyId; may: CompanyMay; pathname:
   const { companyId, may, pathname } = props
   const { company } = useSuspenseQuery(companyQuery(companyId)).data
   const sections = useSettingsSections(companyId)
+  const here = placeOf(pathname)?.id
   const loose = placesFor(may)
     .filter((place) => place.section === 'settings' && place.id !== 'settings')
     .map((place) => ({
@@ -91,7 +92,7 @@ function SettingsPanel(props: { companyId: CompanyId; may: CompanyMay; pathname:
       label: t(place.label),
       icon: place.icon,
       link: placeLink({ to: place.to, params: { companyId } }),
-      current: pathname.startsWith((place.to ?? '').replace('$companyId', companyId)),
+      current: place.id === here,
     }))
   return <SettingsIndex sections={sections} groupName={company.name} loose={loose} />
 }
@@ -164,8 +165,8 @@ function HouseFrame() {
       sections={<NavMain items={top} />}
       foot={
         <>
-          <NavMain items={foot} />
           <NotificationBell companyId={companyId} />
+          <NavMain items={foot} />
           <AccountMenu person={person} compact />
         </>
       }
