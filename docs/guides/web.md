@@ -142,9 +142,9 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 - **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
   with the Conexus mark, a link to Início, and the company below it; then the sections that exist
   (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Ajustes and the
-  account. An empty section has no panel. On a fine pointer the collapse button takes
-  the mark's place; on touch from 768px it is always visible below the mark. Ctrl+B collapses too,
-  never from a text field; the choice is not kept in the browser (a debt). A Projeto,
+  account. An empty section has no panel. On a fine pointer the collapse button sits
+  beside the mark, replacing it on hover when collapsed; on touch from 768px, always below.
+  Ctrl+B collapses too, never from a text field; the choice is not kept in the browser (a debt). A Projeto,
   Configurações and the Central keep the rail and swap the panel (W31, W32); the Central puts its
   plate in the company's place, with Clientes and Estado do Hub. The account menu holds
   name, theme, Central for its operator, Sair and "Suas empresas" for a person with two

@@ -587,3 +587,11 @@ Documents only, the method pull request (M2) of card #2045:
 This W30 replaces the W30 of the R2 entry above (2026-11-26), with its "Nova conversa", "Conversas" and "Recentes" in the Hub's bar.
 
 The code follows in the card's units; until then the guides describe the target.
+
+## Method change: the collapse button leaves the mark in place while the panel is open
+
+On the two choices the independent review of [PR #2122](https://github.com/AI-Conexus/conexus/pull/2122) raised, the founder answered on 2026-12-11: "1 b / 2 A". His "1 b", [recorded on card #2045](https://github.com/AI-Conexus/conexus/issues/2045#issuecomment-7619020801): with a mouse, clicking the Conexus mark goes to Início, and the collapse button sits beside the mark, or shows only when the panel is collapsed, instead of taking the mark's place. Asked whether to open a small method pull request that aligns W30 with it, he answered on 2026-12-11: "Sim" (L20).
+
+Documents only, one sentence of web W30, in the form PR #2122 builds: on a fine pointer the collapse button sits beside the mark while the panel is open, and replaces the mark on hover only when the panel is collapsed. The touch button below the mark from 768px and Ctrl+B do not change.
+
+This replaces "the collapse button in the mark's place" in the d2 shell entry above ([PR #2119](https://github.com/AI-Conexus/conexus/pull/2119)).
