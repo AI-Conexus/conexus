@@ -12,12 +12,14 @@ export { readerAccessOf } from './lake-view.ts'
 export { recordReadOf as recordRead } from './record.ts'
 export type { DataContext } from './recorded.ts'
 
-/** The Registro de dados on the screens' routes (U8). */
+/** The screens' routes over the company's data: the Registro de dados, and the Explorer's catalog and reads. */
 export function createDataReads(deps: DataDeps) {
   const data = createCompanyData(deps)
   return {
     routes: (app: FastifyInstance) =>
-      registerDataReadRoutes(app, deps, (principal) => data(principal, { thread: null })),
+      registerDataReadRoutes(app, deps, (principal) =>
+        data(principal, { thread: null, screen: 'EXPLORER' }),
+      ),
   }
 }
 

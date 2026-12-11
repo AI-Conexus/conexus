@@ -39,7 +39,7 @@ const MACHINE = {
 test('a página mostra o rótulo primeiro, o nome no lago e a origem embaixo, e as quatro abas (critério 55)', async () => {
   const main = await page({})
   const title = main.getByRole('heading', { name: 'Notas e pedidos' })
-  const head = title.parentElement
+  const head = title.closest('[data-slot="page-header"]')
   if (head === null) throw new Error('the head')
   expect(head.textContent).toBe('Matriz · LagoNotas e pedidossankhya__notasSankhya · TGFCABEm dia')
   expect(main.getAllByRole('tab').map((one) => one.textContent)).toEqual([

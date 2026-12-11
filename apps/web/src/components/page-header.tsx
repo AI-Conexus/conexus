@@ -69,7 +69,11 @@ export function PageHeader(props: PageHeaderProps) {
           <div data-slot="page-header-words" className="flex min-w-0 flex-col gap-xs">
             {words}
           </div>
-          <div data-slot="page-header-actions" className="flex flex-wrap items-center gap-md">
+          {/* An action that decides for itself may draw nothing: the row then takes no room. */}
+          <div
+            data-slot="page-header-actions"
+            className="flex flex-wrap items-center gap-md empty:hidden"
+          >
             {actions}
           </div>
         </div>

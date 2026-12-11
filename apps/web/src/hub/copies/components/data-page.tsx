@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -125,6 +126,7 @@ function LayerHeading({ layer }: { layer: LakeLayer }) {
 export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
   const { companyId } = props
   const may = useMay()
+  const { t } = useTranslation('explorer')
   const layer =
     props.layer === DataLayer.enum.apps && !may.viewAppData ? DataLayer.enum.raw : props.layer
   const lake = LAKE_LAYER_OF[layer]
@@ -133,6 +135,15 @@ export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
       <PageHeader
         title={DATA_TITLE}
         description={<p className="max-w-message text-text-2">{DATA_INTRO}</p>}
+        actions={
+          <Link
+            to="/companies/$companyId/data/explorer"
+            params={{ companyId }}
+            className={buttonVariants()}
+          >
+            {t('title')}
+          </Link>
+        }
       />
       {lake !== null && <LayerHeading layer={lake} />}
       {layer === DataLayer.enum.raw && <SystemsLayer companyId={companyId} />}

@@ -10,6 +10,7 @@ code:
   - apps/server/src/platform/aws-athena.ts
   - apps/server/src/platform/aws-reader.ts
   - apps/web/src/hub/data/
+  - apps/web/src/hub/explorer/
 ---
 
 # Reading company data
@@ -36,10 +37,15 @@ The last two rows have no caller on `main`.
 
 ### Reading the lake
 
+`GET /api/companies/{companyId}/data/catalog` lists what the person reads, and
 `POST /api/companies/{companyId}/data/read` takes a `TABLE` (`<layer>.<name>`) or a `QUERY` (Trino
-SQL, where a name with no layer reads `bronze`). The route
-([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) asks the agents' contract as the
-company's Assistant would, for at most 30 reads a minute per person and company.
+SQL, where a name with no layer reads `bronze`). Both routes
+([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) ask the agents' contract as the
+company's Assistant would. A read is held to 30 a minute per person and company; the catalog, which
+starts no query, to none.
+
+A read through the route waits 10 s for a table and 30 s for a query. The contract asked by an agent
+waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).
 
 A table is named by its layer and its name, and its [folder](folders.md) is the start of the name:
 `silver.vendas__pedidos`. The catalog lists the tables of the three layers that the person's reach
@@ -91,7 +97,7 @@ what was published to it, and publishing checked the publisher.
 - `lake.ts` answers a `TABLE` or a `QUERY` as above, only for the Assistant at the company; anyone
   else's catalog lists no table.
 
-`main.ts` hands it to the lake read route and to no agent, so the agent's read of the lake that
+`main.ts` hands it to the screens' two lake routes and to no agent, so the agent's read of the lake that
 [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) decided has
 no tool yet.
 
@@ -105,7 +111,7 @@ a published version to the declaration alone.
 ### The record of reads
 
 One writer, `record.ts`, inserts into `data.data_read` in the Hub's database: who, through which
-agent, the verb (`SAMPLE`, `QUERY`, `LIVE`), the tables, the query, the outcome, the row count and
+agent (`EXPLORER` for a read through the lake read route), the verb (`SAMPLE`, `QUERY`, `LIVE`), the tables, the query, the outcome, the row count and
 the time, never a row. Row policy keeps it to the company.
 
 Rows an agent or the Builder reads from app data, and a contract read, a lake read included, leave
@@ -127,16 +133,17 @@ administration record is the owner's.
 | Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
+| The Explorer | [`apps/web/src/hub/explorer`](../../apps/web/src/hub/explorer/) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
 
 ## What exists today
 
-The lake read route, app reads from Neon, publication of lake tables to apps, live calls of apps,
-the metadata screens and the Registro run. No screen calls the lake read route, so no screen shows a
-lake table's rows from the lake. Nothing on `main` calls the Builder's door to app data or the
-agents' read of app data, and no agent calls the contract.
+The catalog and lake read routes, app reads from Neon, publication of lake tables to apps, live calls of apps,
+the metadata screens and the Registro run. The Explorer is the one screen that calls the lake routes.
+Nothing on `main` calls the Builder's door to app data or the agents' read of app data, and no agent
+calls the contract.
 
 ## How to change it
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
-import { LakeReadRequest, ReadAnswer } from './company-data.ts'
+import { Described, LakeReadRequest, ReadAnswer } from './company-data.ts'
 import { defineOperation } from './operation.ts'
 
 const InCompany = z.object({ companyId: CompanyId })
@@ -18,4 +18,16 @@ export const readCompanyData = defineOperation({
   input: { params: InCompany, body: LakeReadRequest },
   success: { status: 200, body: ReadAnswer },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'LAKE_READS_EXCEEDED', 'DATABASE_UNAVAILABLE'],
+})
+
+export const describeCompanyData = defineOperation({
+  id: 'describeCompanyData',
+  summary:
+    'Answers the catalog of the company data the asking member reads: the systems and the lake tables.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/data/catalog',
+  bodyLimit: 1024,
+  input: { params: InCompany },
+  success: { status: 200, body: Described },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })

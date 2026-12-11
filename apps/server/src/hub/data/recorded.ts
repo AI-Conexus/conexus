@@ -23,6 +23,8 @@ export type DataContext = Readonly<{
   /** Set only for a saved agent. */
   agentId?: AgentId
   turn?: TurnBinding
+  /** Set by the screens' routes only: the person asks at the Explorer, not through an agent. */
+  screen?: 'EXPLORER'
 }>
 
 type Asked = Readonly<{ request: ReadRequest; answer: ReadAnswer; who: Who; ms: number }>
@@ -105,7 +107,8 @@ export function recordedData(
 function whoOf(principal: Principal, context: DataContext): Who {
   const { place } = principal
   return {
-    ...{ companyId: principal.companyId, personId: principal.personId, by: principal.consumer },
+    ...{ companyId: principal.companyId, personId: principal.personId },
+    by: context.screen === undefined ? principal.consumer : 'explorer',
     ...{ projectId: place.kind === 'PROJECT' ? place.projectId : null },
     ...{ agentId: context.agentId ?? null, threadId: context.thread },
   }
@@ -124,7 +127,7 @@ export function sourcesFor(
     catalog: () => catalogOf(deps, principal),
     live: async (a) =>
       turn === undefined ? NOT_GRANTED : liveOf(deps, principal, { turn, thread }, a),
-    lake: lakeOf(deps, principal),
+    lake: lakeOf(deps, principal, context.screen ?? 'AGENT'),
     funnel: async (a) => (turn === undefined ? NOT_GRANTED : funnelOf(deps, principal, turn, a)),
   }
 }

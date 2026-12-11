@@ -151,15 +151,22 @@ export function withReason(recording: string, reason: string) {
  * recorded read of three rows before any is chosen.
  */
 export function probing() {
-  const chosen: { probe: Probe } = { probe: {} }
+  const chosen: { probe: Probe; finishesAt: number } = { probe: {}, finishesAt: 0 }
   return {
     use(probe: Probe) {
       chosen.probe = probe
+    },
+    /** The queries from now on stay running for `ms`, then end as the chosen probe. */
+    finishAfter(ms: number) {
+      chosen.finishesAt = performance.now() + ms
     },
     reply({ action }: Received) {
       const { start, run, result } = chosen.probe
       if (action === 'AssumeRole') return session()
       if (action === 'StartQueryExecution') return awsRecording(start ?? 'athena-inicio')
+      if (action === 'StopQueryExecution') return awsRecording('athena-parar')
+      if (action === 'GetQueryExecution' && performance.now() < chosen.finishesAt)
+        return awsRecording('athena-execucao-andamento')
       if (action === 'GetQueryExecution') return awsRecording(run ?? 'athena-leitura-3-execucao')
       return awsRecording(result ?? 'athena-leitura-3-resultado')
     },

@@ -27,6 +27,7 @@ import { Route as AppCompaniesCompanyIdCopiesIndexRouteImport } from './routes/_
 import { Route as AppCompaniesCompanyIdCopiesCopyIdRouteImport } from './routes/_app/companies/$companyId/copies.$copyId.tsx'
 import { Route as AppCompaniesCompanyIdDataIndexRouteImport } from './routes/_app/companies/$companyId/data.index.tsx'
 import { Route as AppCompaniesCompanyIdDataCopyIdRouteImport } from './routes/_app/companies/$companyId/data.$copyId.tsx'
+import { Route as AppCompaniesCompanyIdDataExplorerRouteImport } from './routes/_app/companies/$companyId/data.explorer.tsx'
 import { Route as AppCompaniesCompanyIdIntegrationsIndexRouteImport } from './routes/_app/companies/$companyId/integrations.index.tsx'
 import { Route as AppCompaniesCompanyIdIntegrationsConnectionIdRouteImport } from './routes/_app/companies/$companyId/integrations.$connectionId.tsx'
 import { Route as AppCompaniesCompanyIdProjectsIndexRouteImport } from './routes/_app/companies/$companyId/projects/index.tsx'
@@ -187,6 +188,12 @@ const AppCompaniesCompanyIdDataCopyIdRoute =
   AppCompaniesCompanyIdDataCopyIdRouteImport.update({
     id: '/data/$copyId',
     path: '/data/$copyId',
+    getParentRoute: () => AppCompaniesCompanyIdRouteRoute,
+  } as any)
+const AppCompaniesCompanyIdDataExplorerRoute =
+  AppCompaniesCompanyIdDataExplorerRouteImport.update({
+    id: '/data/explorer',
+    path: '/data/explorer',
     getParentRoute: () => AppCompaniesCompanyIdRouteRoute,
   } as any)
 const AppCompaniesCompanyIdIntegrationsIndexRoute =
@@ -397,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/companies/$companyId/copies/$copyId': typeof AppCompaniesCompanyIdCopiesCopyIdRoute
   '/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
+  '/companies/$companyId/data/explorer': typeof AppCompaniesCompanyIdDataExplorerRoute
   '/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
   '/companies/$companyId/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
@@ -448,6 +456,7 @@ export interface FileRoutesByTo {
   '/operations/clients': typeof AppOperationsClientsIndexRoute
   '/companies/$companyId/copies/$copyId': typeof AppCompaniesCompanyIdCopiesCopyIdRoute
   '/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
+  '/companies/$companyId/data/explorer': typeof AppCompaniesCompanyIdDataExplorerRoute
   '/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
   '/companies/$companyId/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
@@ -505,6 +514,7 @@ export interface FileRoutesById {
   '/_app/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/_app/companies/$companyId/copies/$copyId': typeof AppCompaniesCompanyIdCopiesCopyIdRoute
   '/_app/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
+  '/_app/companies/$companyId/data/explorer': typeof AppCompaniesCompanyIdDataExplorerRoute
   '/_app/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/_app/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
   '/_app/companies/$companyId_/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/operations/clients/'
     | '/companies/$companyId/copies/$copyId'
     | '/companies/$companyId/data/$copyId'
+    | '/companies/$companyId/data/explorer'
     | '/companies/$companyId/integrations/$connectionId'
     | '/companies/$companyId/projects/$projectId'
     | '/companies/$companyId/settings/access'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/operations/clients'
     | '/companies/$companyId/copies/$copyId'
     | '/companies/$companyId/data/$copyId'
+    | '/companies/$companyId/data/explorer'
     | '/companies/$companyId/integrations/$connectionId'
     | '/companies/$companyId/projects/$projectId'
     | '/companies/$companyId/settings/access'
@@ -669,6 +681,7 @@ export interface FileRouteTypes {
     | '/_app/operations/clients/'
     | '/_app/companies/$companyId/copies/$copyId'
     | '/_app/companies/$companyId/data/$copyId'
+    | '/_app/companies/$companyId/data/explorer'
     | '/_app/companies/$companyId/integrations/$connectionId'
     | '/_app/companies/$companyId/projects/$projectId'
     | '/_app/companies/$companyId_/settings/access'
@@ -877,6 +890,13 @@ declare module '@tanstack/react-router' {
       path: '/data/$copyId'
       fullPath: '/companies/$companyId/data/$copyId'
       preLoaderRoute: typeof AppCompaniesCompanyIdDataCopyIdRouteImport
+      parentRoute: typeof AppCompaniesCompanyIdRouteRoute
+    }
+    '/_app/companies/$companyId/data/explorer': {
+      id: '/_app/companies/$companyId/data/explorer'
+      path: '/data/explorer'
+      fullPath: '/companies/$companyId/data/explorer'
+      preLoaderRoute: typeof AppCompaniesCompanyIdDataExplorerRouteImport
       parentRoute: typeof AppCompaniesCompanyIdRouteRoute
     }
     '/_app/companies/$companyId/integrations/': {
@@ -1143,6 +1163,7 @@ interface AppCompaniesCompanyIdRouteRouteChildren {
   AppCompaniesCompanyIdIndexRoute: typeof AppCompaniesCompanyIdIndexRoute
   AppCompaniesCompanyIdCopiesCopyIdRoute: typeof AppCompaniesCompanyIdCopiesCopyIdRoute
   AppCompaniesCompanyIdDataCopyIdRoute: typeof AppCompaniesCompanyIdDataCopyIdRoute
+  AppCompaniesCompanyIdDataExplorerRoute: typeof AppCompaniesCompanyIdDataExplorerRoute
   AppCompaniesCompanyIdIntegrationsConnectionIdRoute: typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   AppCompaniesCompanyIdProjectsProjectIdRoute: typeof AppCompaniesCompanyIdProjectsProjectIdRoute
   AppCompaniesCompanyIdCopiesIndexRoute: typeof AppCompaniesCompanyIdCopiesIndexRoute
@@ -1165,6 +1186,8 @@ const AppCompaniesCompanyIdRouteRouteChildren: AppCompaniesCompanyIdRouteRouteCh
     AppCompaniesCompanyIdCopiesCopyIdRoute:
       AppCompaniesCompanyIdCopiesCopyIdRoute,
     AppCompaniesCompanyIdDataCopyIdRoute: AppCompaniesCompanyIdDataCopyIdRoute,
+    AppCompaniesCompanyIdDataExplorerRoute:
+      AppCompaniesCompanyIdDataExplorerRoute,
     AppCompaniesCompanyIdIntegrationsConnectionIdRoute:
       AppCompaniesCompanyIdIntegrationsConnectionIdRoute,
     AppCompaniesCompanyIdProjectsProjectIdRoute:
