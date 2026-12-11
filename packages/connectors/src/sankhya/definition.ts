@@ -67,13 +67,16 @@ export const sankhya = defineConnector({
       })),
   }),
   account: { kind: 'none' }, // the documented login answer names no account
-  category: 'ERP',
-  summary: 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+  category: { 'pt-BR': 'ERP', en: 'ERP' },
+  summary: {
+    'pt-BR': 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+    en: 'The company’s management system: orders, inventory, finance and master data.',
+  },
   // The official logo, from Sankhya's brand page ("Nossas Marcas", sankhya.com.br).
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'EXACT', // the DbExplorer answers decimals as JSON numbers past a double's digits
   perProject: 'one', // a Projeto reads one Sankhya (founder, 2026-10-29)
-  subjects: { porta: 'Porta de leitura', ...sankhyaSubjects },
+  subjects: { porta: { 'pt-BR': 'Porta de leitura', en: 'Read door' }, ...sankhyaSubjects },
   operations: sankhyaOperations,
   writes: sankhyaWrites,
   refusals,

@@ -103,6 +103,7 @@ export {
   type TableSource,
   type TableSourceFailure,
   type TableStop,
+  TEXT_LANGUAGES,
   type TokenSource,
   type TreatedCast,
   type TreatedColumn,

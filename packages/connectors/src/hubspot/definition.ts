@@ -83,8 +83,11 @@ export const hubspot = defineConnector({
       })),
     },
   },
-  category: 'CRM',
-  summary: 'O CRM onde a empresa guarda contatos, empresas e negócios.',
+  category: { 'pt-BR': 'CRM', en: 'CRM' },
+  summary: {
+    'pt-BR': 'O CRM onde a empresa guarda contatos, empresas e negócios.',
+    en: 'The CRM where the company keeps contacts, companies and deals.',
+  },
   logo: LOGO,
   numbers: 'DOUBLE',
   perProject: 'many',

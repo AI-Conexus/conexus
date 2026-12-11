@@ -14,6 +14,7 @@ import { Empty, Loading } from '../../../components/states.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { everyMemberQuery } from '../../identity/api/queries.ts'
 import { teamsQuery } from '../../identity/api/team-queries.ts'
@@ -75,7 +76,7 @@ function useAccessData(companyId: CompanyId) {
           const id = OperationIdSchema.safeParse(operation.id)
           return id.success ? [{ id: id.data, label: operation.label }] : []
         })
-        return tools.length === 0 ? [] : [{ id: subject.id, label: subject.label, tools }]
+        return tools.length === 0 ? [] : [{ id: subject.id, label: textOf(subject.label), tools }]
       }),
     }
   })

@@ -48,8 +48,11 @@ export const googleAgenda = defineConnector({
     exclusive: true,
     who: { path: '/oauth2/v3/userinfo', answer: Person },
   },
-  category: 'Agenda',
-  summary: 'A agenda da empresa no Google: os eventos, com datas, local e situação.',
+  category: { 'pt-BR': 'Agenda', en: 'Calendar' },
+  summary: {
+    'pt-BR': 'A agenda da empresa no Google: os eventos, com datas, local e situação.',
+    en: 'The company calendar on Google: events, with dates, location and status.',
+  },
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'DOUBLE',
   perProject: 'many',

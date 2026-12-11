@@ -7,4 +7,4 @@ const ready = readsOf({ eventos })
 export const googleAgendaOperations = Object.values(ready)
 
 /** The subjects and their labels; each has a part of the skill. */
-export const googleAgendaSubjects = { eventos: 'Eventos' } as const
+export const googleAgendaSubjects = { eventos: { 'pt-BR': 'Eventos', en: 'Events' } } as const

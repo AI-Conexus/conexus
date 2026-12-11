@@ -25,6 +25,10 @@ function get(path: `/${string}`, query: Record<string, string> = {}): ProviderRe
   return { method: 'GET', path, query, body: undefined }
 }
 
+function both(text: string) {
+  return { 'pt-BR': text, en: text }
+}
+
 /** A path the types would refuse, to meet the run-time check the Hub relies on. */
 const Unchecked = z.custom<`/${string}`>()
 
@@ -86,21 +90,24 @@ test('o assunto de cada operação é um assunto do conector, e nenhum assunto f
   const op = defineOperation({ ...base, class: 'read' })
   const lone = { ...armazem, operations: [op], check: op, readDoor: undefined }
   assert.throws(
-    () => defineConnector({ ...lone, subjects: { ping: 'Ping', extra: 'Extra' } }),
+    () => defineConnector({ ...lone, subjects: { ping: both('Ping'), extra: both('Extra') } }),
     /without operation: extra/,
   )
   assert.throws(
-    () => defineConnector({ ...lone, subjects: { other: 'Other' } }),
+    () => defineConnector({ ...lone, subjects: { other: both('Other') } }),
     /Unknown subject ping/,
   )
-  assert.equal(defineConnector({ ...lone, subjects: { ping: 'Ping' } }).subjects.ping, 'Ping')
+  assert.deepEqual(
+    defineConnector({ ...lone, subjects: { ping: both('Ping') } }).subjects.ping,
+    both('Ping'),
+  )
   assert.throws(() => defineOperation({ ...base, class: 'read', subject: 'Not a subject' }))
 })
 
 test('cada operação lê só operações anteriores, a porta primeiro', () => {
   const ping = defineOperation({ ...base, class: 'read' })
   const pong = defineOperation({ ...base, id: 'pong', class: 'read', from: ['ping'] })
-  const lone = { ...armazem, subjects: { ping: 'Ping' }, check: ping, readDoor: undefined }
+  const lone = { ...armazem, subjects: { ping: both('Ping') }, check: ping, readDoor: undefined }
   assert.deepEqual(defineConnector({ ...lone, operations: [ping, pong] }).operations[1]?.from, [
     'ping',
   ])
@@ -137,7 +144,7 @@ test('o Testar é uma leitura do próprio conector, que não depende de outra', 
   const ping = defineOperation({ ...base, class: 'read' })
   const pong = defineOperation({ ...base, id: 'pong', class: 'read', from: ['ping'] })
   const nothing = defineOperation({ ...base, id: 'nothing', class: 'read', probe: () => null })
-  const lone = { ...armazem, subjects: { ping: 'Ping' }, readDoor: undefined }
+  const lone = { ...armazem, subjects: { ping: both('Ping') }, readDoor: undefined }
   assert.equal(defineConnector({ ...lone, operations: [ping], check: ping }).check.id, 'ping')
   const outside = { ...lone, operations: [ping], check: pong }
   assert.throws(() => defineConnector(outside), /Check pong is no operation/)

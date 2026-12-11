@@ -4,7 +4,7 @@ import type { ConnectorEntry } from '@conexus/hub-api'
 export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
   {
     id: 'porta',
-    label: 'Porta de leitura',
+    label: { 'pt-BR': 'Porta de leitura', en: 'Read door' },
     operations: [
       {
         id: 'consultar',
@@ -24,7 +24,7 @@ export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
   },
   {
     id: 'vendas',
-    label: 'Vendas',
+    label: { 'pt-BR': 'Vendas', en: 'Sales' },
     operations: [
       {
         id: 'pedidos',
@@ -51,7 +51,7 @@ export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [
   },
   {
     id: 'financeiro',
-    label: 'Financeiro',
+    label: { 'pt-BR': 'Financeiro', en: 'Finance' },
     operations: [
       {
         id: 'contasAReceber',
@@ -69,8 +69,11 @@ export const KIT_SANKHYA: ConnectorEntry = {
   id: 'sankhya',
   name: 'Sankhya',
   version: '1.0.0',
-  category: 'ERP',
-  summary: 'O sistema de gestão da empresa.',
+  category: { 'pt-BR': 'ERP', en: 'Business system' },
+  summary: {
+    'pt-BR': 'O sistema de gestão da empresa.',
+    en: 'The management system of the company.',
+  },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#66CB66"/></svg>',
   auth: 'client_credentials',
   lakeUnavailable: null,

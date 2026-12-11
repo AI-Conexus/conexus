@@ -25,6 +25,7 @@ import type { Account, Operation, OperationId } from './operation.ts'
 import { OPERATION_CLASSES, requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
 import { connectorSkill } from './skill.ts'
+import { TEXT_LANGUAGES } from './text.ts'
 
 /** Every request the probes build, as text: the URL, the headers and the body. */
 async function textOf(request: Request): Promise<string> {
@@ -98,8 +99,11 @@ function assertWrites(connector: Connector): void {
 /** The account, the catalog's facts, the logo and, for pasted fields, where each key comes from. */
 function assertShown(connector: Connector): void {
   assert.ok(connector.account.kind, 'the account')
-  assert.ok(connector.category.length > 0, 'a category')
-  assert.ok(connector.summary.length > 0 && !connector.summary.includes('\n'), 'a summary line')
+  for (const language of TEXT_LANGUAGES) {
+    assert.ok(connector.category[language].length > 0, `a category in ${language}`)
+    const summary = connector.summary[language]
+    assert.ok(summary.length > 0 && !summary.includes('\n'), `a summary line in ${language}`)
+  }
   assert.deepEqual(logoProblems(connector.logo), [], 'the logo')
   if (connector.auth.kind !== 'client_credentials') return
   for (const [name, field] of Object.entries(connector.auth.fields)) {

@@ -214,9 +214,9 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   const entry = list.connectors.find(({ id }: { id: string }) => id === 'sankhya')
   assert.deepEqual(
     [entry.id, entry.name, entry.version, entry.category],
-    ['sankhya', 'Sankhya', '1.0.0', 'ERP'],
+    ['sankhya', 'Sankhya', '1.0.0', { 'pt-BR': 'ERP', en: 'ERP' }],
   )
-  assert.ok(entry.summary.length > 0 && entry.logo.includes('<svg'))
+  assert.ok(entry.summary['pt-BR'].length > 0 && entry.logo.includes('<svg'))
   assert.deepEqual(
     entry.fields.map((field: { name: string; visible: boolean }) => [field.name, field.visible]),
     [

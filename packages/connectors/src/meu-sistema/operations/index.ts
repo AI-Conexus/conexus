@@ -8,4 +8,4 @@ export const meuSistemaOperations = Object.values(ready)
 
 // meu-sistema.invalid: the subjects of this system.
 /** The subjects and their labels; each has a part of the skill. */
-export const meuSistemaSubjects = { registros: 'Registros' } as const
+export const meuSistemaSubjects = { registros: { 'pt-BR': 'Registros', en: 'Records' } } as const

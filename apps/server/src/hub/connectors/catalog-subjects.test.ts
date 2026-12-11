@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CONNECTORS } from '@conexus/connectors'
+import { CONNECTORS, TEXT_LANGUAGES as KIT_LANGUAGES } from '@conexus/connectors'
+import { TEXT_LANGUAGES } from '@conexus/hub-api'
 import { connectorEntryOf, subjectsOf } from './public.ts'
 
 test('o catálogo traz os assuntos do kit com as operações, e marca as da porta de leitura', () => {
@@ -8,7 +9,11 @@ test('o catálogo traz os assuntos do kit com as operações, e marca as da port
   assert.ok(sankhya)
   const subjects = subjectsOf(sankhya)
   const porta = subjects.find(({ id }) => id === 'porta')
-  assert.equal(porta?.label, 'Porta de leitura')
+  assert.deepEqual(porta?.label, { 'pt-BR': 'Porta de leitura', en: 'Read door' })
+  const entry = connectorEntryOf(sankhya)
+  assert.deepEqual(entry.category, { 'pt-BR': 'ERP', en: 'ERP' })
+  assert.deepEqual(entry.summary, sankhya.summary)
+  assert.deepEqual(Object.keys(entry.summary), ['pt-BR', 'en'])
   assert.deepEqual(
     porta?.operations.map(({ id, door, effect }) => [id, door, effect]),
     [
@@ -39,4 +44,8 @@ test('um conector de credencial compartilhável sem tabela declarada não copia 
   const sankhya = CONNECTORS.find(({ id }) => id === 'sankhya')
   assert.ok(sankhya)
   assert.equal(connectorEntryOf({ ...sankhya, tables: undefined }).lakeUnavailable, 'NO_TABLES')
+})
+
+test('o kit e o contrato do Hub carregam a mesma lista de idiomas', () => {
+  assert.deepEqual(KIT_LANGUAGES, TEXT_LANGUAGES)
 })

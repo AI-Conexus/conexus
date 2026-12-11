@@ -129,7 +129,7 @@ function assertCounts(tables: ConnectorTables): void {
 /** The part of a connector its tables' declaration reads. */
 type Declaring = Readonly<{
   id: string
-  subjects: Readonly<Record<string, string>>
+  subjects: Readonly<Record<string, unknown>>
   operations: readonly Operation<unknown, unknown>[]
   tables?: ConnectorTables
 }>
