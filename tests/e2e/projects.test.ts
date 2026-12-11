@@ -120,7 +120,7 @@ async function deleteCompany(w: Windows, neon: Neon) {
   await w.ana.getByRole('button', { name: 'Apagar cliente' }).click()
   const dialog = w.ana.getByRole('alertdialog')
   await dialog
-    .getByText('Os Projetos, o banco e o lago da empresa também serão apagados.')
+    .getByText('Os Projetos, o banco e o lake da empresa também serão apagados.')
     .waitFor()
   await dialog.getByLabel('Digite o nome do cliente').fill(COMPANY)
   await dialog.getByRole('button', { name: 'Apagar cliente' }).click()

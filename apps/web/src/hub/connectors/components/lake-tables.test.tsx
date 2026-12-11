@@ -123,7 +123,7 @@ test('a seção: sem cópia diz que nada é copiado e oferece Escolher o que cop
 test('a seção: sem lago pronto diz a frase da matriz e não oferece escolher', async () => {
   const { section } = await openTables(server, { lake: readyLake({ lake: { kind: 'NOT_READY' } }) })
   expect(
-    within(section).getByText('O lago desta empresa não está pronto. Peça ao operador do Conexus.'),
+    within(section).getByText('O lake desta empresa não está pronto. Peça ao operador do Conexus.'),
   ).toBeTruthy()
   expect(within(section).queryByRole('button', { name: 'Escolher o que copiar' })).toBeNull()
 })

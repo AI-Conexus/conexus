@@ -230,7 +230,7 @@ test('ligado: o lago não pronto mostra a frase do código, a ligação fica fei
   fireEvent.click(await within(dialog).findByRole('button', { name: 'Ligar e copiar agora' }))
   expect(
     await within(dialog).findByText(
-      'O lago desta empresa não está pronto. Peça ao operador do Conexus.',
+      'O lake desta empresa não está pronto. Peça ao operador do Conexus.',
     ),
   ).toBeTruthy()
   expect(within(dialog).queryByText('A primeira carga começou.')).toBeNull()

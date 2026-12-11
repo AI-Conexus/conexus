@@ -38,7 +38,7 @@ test('Tratar agora abre a rodada, sem corpo, e o botão fica desligado enquanto 
 
 test.each([
   ['ALREADY_RUNNING', 'Uma rodada de tratamento já está em curso.'],
-  ['LAKE_NOT_READY', 'Apague e crie o lago de novo na Central.'],
+  ['LAKE_NOT_READY', 'Apague e crie o lake de novo na Central.'],
   ['NOTHING_TO_TREAT', 'A empresa ainda não tem tratamento para rodar.'],
   [
     'TREATMENT_WAITING_COPY',

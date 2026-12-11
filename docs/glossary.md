@@ -127,7 +127,7 @@ system, and it can be a layer over open-source code. Owner: [the connector kit](
 Each company's copy of the systems it connects, kept on AWS as Iceberg tables. The documentation
 also calls it the lakehouse. Owner: [the lakehouse](../knowledge/lakehouse/overview.md).
 
-On screen: "Lago", after the name of a connection.
+On screen: "Lake", after the name of a connection; "Lakehouse", the title of the block on a client's page in the Central.
 
 ## Live call
 

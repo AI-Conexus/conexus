@@ -23,7 +23,7 @@ const READY = {
   outdated: false,
 } as const
 const OUTDATED =
-  'Este lago é de uma receita anterior. Para tratar o dado, apague e crie o lago de novo.'
+  'Este lake é de uma receita anterior. Para tratar o dado, apague e crie o lake de novo.'
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
 afterEach(() => vi.useRealTimers())
@@ -69,17 +69,17 @@ function world(
 }
 
 async function block() {
-  return within(await screen.findByRole('region', { name: 'Lago de dados' }))
+  return within(await screen.findByRole('region', { name: 'Lakehouse' }))
 }
 
 test('lago: do sem lago ao pronto, perguntando de novo a cada 5 s', async () => {
   const held = world({ state: 'NONE' })
   const lake = await block()
-  expect(await lake.findByText('Esta empresa ainda não tem lago.')).toBeTruthy()
+  expect(await lake.findByText('Esta empresa ainda não tem lake.')).toBeTruthy()
   held.lake = { state: 'CREATING', since: AT }
-  fireEvent.click(lake.getByRole('button', { name: 'Criar o lago' }))
+  fireEvent.click(lake.getByRole('button', { name: 'Criar o lake' }))
   expect((await lake.findByRole('status')).textContent).toMatch(
-    /^Criando o lago…Começou às \d\d:\d\d\.$/,
+    /^Criando o lake…Começou às \d\d:\d\d\.$/,
   )
   held.lake = READY
   await tick()
@@ -87,9 +87,9 @@ test('lago: do sem lago ao pronto, perguntando de novo a cada 5 s', async () => 
   const region = await lake.findByText('us-east-2')
   expect(region.className).toContain('whitespace-nowrap')
   expect(region.closest('p')?.textContent).toMatch(
-    /^Pronto\. O lago conexus-k3x9a0b1c2d3 está em us-east-2 desde \d\d\/\d\d\/2026 \d\d:\d\d\.$/,
+    /^Pronto\. O lake conexus-k3x9a0b1c2d3 está em us-east-2 desde \d\d\/\d\d\/2026 \d\d:\d\d\.$/,
   )
-  expect(lake.getByRole('button', { name: 'Apagar o lago' })).toBeTruthy()
+  expect(lake.getByRole('button', { name: 'Apagar o lake' })).toBeTruthy()
   expect(lake.queryByText(OUTDATED)).toBeNull()
   expect(held.created).toBe(1)
 })
@@ -98,18 +98,18 @@ test('lago: o pronto de uma receita anterior diz para apagar e criar de novo', a
   world({ ...READY, outdated: true })
   const lake = await block()
   expect(await lake.findByText(OUTDATED)).toBeTruthy()
-  expect(lake.getByRole('button', { name: 'Apagar o lago' })).toBeTruthy()
+  expect(lake.getByRole('button', { name: 'Apagar o lake' })).toBeTruthy()
 })
 
 test('lago: a falha oferece tentar de novo, que cria outro', async () => {
   const held = world({ state: 'FAILED', code: 'LAKE_CREATE_FAILED', at: AT })
   const lake = await block()
   expect(
-    await lake.findByText('Não deu para criar o lago. A AWS desfez o que tinha começado.'),
+    await lake.findByText('Não deu para criar o lake. A AWS desfez o que tinha começado.'),
   ).toBeTruthy()
   held.lake = { state: 'CREATING', since: AT }
   fireEvent.click(lake.getByRole('button', { name: 'Tentar de novo' }))
-  expect(await lake.findByText('Criando o lago…')).toBeTruthy()
+  expect(await lake.findByText('Criando o lake…')).toBeTruthy()
   expect(held.created).toBe(1)
 })
 
@@ -121,11 +121,11 @@ test('lago: apagar pede o nome exato; o nome recusado fica no campo; confirmado,
         ? refusal('CLIENT_NAME_MISMATCH')
         : HttpResponse.json({ lake: { state: 'DELETING', since: AT } }, { status: 202 }),
   })
-  fireEvent.click(await (await block()).findByRole('button', { name: 'Apagar o lago' }))
+  fireEvent.click(await (await block()).findByRole('button', { name: 'Apagar o lake' }))
   const dialog = within(
-    await screen.findByRole('alertdialog', { name: `Apagar o lago de ${ACTIVE_CLIENT.name}?` }),
+    await screen.findByRole('alertdialog', { name: `Apagar o lake de ${ACTIVE_CLIENT.name}?` }),
   )
-  const confirm = dialog.getByRole('button', { name: 'Apagar o lago' })
+  const confirm = dialog.getByRole('button', { name: 'Apagar o lake' })
   const field = dialog.getByLabelText(`Digite ${ACTIVE_CLIENT.name} para confirmar`)
   expect(confirm).toHaveProperty('disabled', true)
   fireEvent.change(field, { target: { value: `${ACTIVE_CLIENT.name} ` } })
@@ -139,23 +139,23 @@ test('lago: apagar pede o nome exato; o nome recusado fica no campo; confirmado,
   fireEvent.click(confirm)
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   const lake = await block()
-  expect((await lake.findByRole('status')).textContent).toBe('Apagando o lago…')
+  expect((await lake.findByRole('status')).textContent).toBe('Apagando o lake…')
   expect(held.deleted).toEqual([{ name: ACTIVE_CLIENT.name }, { name: ACTIVE_CLIENT.name }])
   held.lake = { state: 'NONE' }
   await tick()
-  await waitFor(() => expect(lake.getByText('Esta empresa ainda não tem lago.')).toBeTruthy())
+  await waitFor(() => expect(lake.getByText('Esta empresa ainda não tem lake.')).toBeTruthy())
 })
 
 test('lago: o apagar que falhou oferece tentar de novo; o lago ocupado mostra a frase do Hub', async () => {
   const held = world({ state: 'DELETE_FAILED', at: AT }, { remove: () => refusal('LAKE_BUSY') })
   const lake = await block()
-  expect(await lake.findByText('Não deu para apagar o lago.')).toBeTruthy()
+  expect(await lake.findByText('Não deu para apagar o lake.')).toBeTruthy()
   // Another tab's deletion went first: a read now says so (QA of PR 1248, finding 2).
   held.lake = { state: 'DELETING', since: AT }
   fireEvent.click(lake.getByRole('button', { name: 'Tentar apagar de novo' }))
   expect((await lake.findByRole('alert')).textContent).toBe(FAILURES.LAKE_BUSY.phrase)
   expect(held.deleted).toEqual([{ name: ACTIVE_CLIENT.name }])
-  expect(lake.getByText('Não deu para apagar o lago.')).toBeTruthy()
+  expect(lake.getByText('Não deu para apagar o lake.')).toBeTruthy()
 })
 
 test('lago: o erro de leitura fica no bloco, e o resto da página fica', async () => {
@@ -168,12 +168,12 @@ test('lago: o erro de leitura fica no bloco, e o resto da página fica', async (
     },
   )
   const lake = await block()
-  expect(await lake.findByText('Não deu para ler o lago agora.')).toBeTruthy()
+  expect(await lake.findByText('Não deu para ler o lake agora.')).toBeTruthy()
   expect(screen.getByRole('heading', { name: ACTIVE_CLIENT.name })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Apagar cliente' })).toBeTruthy()
   down = false
   fireEvent.click(lake.getByRole('button', { name: 'Tentar de novo' }))
-  expect(await lake.findByText('Esta empresa ainda não tem lago.')).toBeTruthy()
+  expect(await lake.findByText('Esta empresa ainda não tem lake.')).toBeTruthy()
 })
 
 test('lago: a página desenha sem esperar o lago; o bloco mostra o esqueleto', async () => {
@@ -181,32 +181,32 @@ test('lago: a página desenha sem esperar o lago; o bloco mostra o esqueleto', a
   expect(await screen.findByRole('heading', { name: ACTIVE_CLIENT.name })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Apagar cliente' })).toBeTruthy()
   const lake = await block()
-  expect(lake.queryByText('Esta empresa ainda não tem lago.')).toBeNull()
-  expect(lake.queryByText('Não deu para ler o lago agora.')).toBeNull()
+  expect(lake.queryByText('Esta empresa ainda não tem lake.')).toBeNull()
+  expect(lake.queryByText('Não deu para ler o lake agora.')).toBeNull()
 })
 
 test('lago: o pedido de criar recusado mostra a frase do Hub, e o estado de antes fica', async () => {
   let code: 'LAKE_BUSY' | 'DATABASE_UNAVAILABLE' = 'LAKE_BUSY'
   const held = world({ state: 'NONE' }, { create: () => refusal(code) })
   const lake = await block()
-  const create = await lake.findByRole('button', { name: 'Criar o lago' })
+  const create = await lake.findByRole('button', { name: 'Criar o lake' })
   // Another tab's lake is being deleted: a read now says so (QA of PR 1248, finding 2).
   held.lake = { state: 'DELETING', since: AT }
   fireEvent.click(create)
   expect((await lake.findByRole('alert')).textContent).toBe(FAILURES.LAKE_BUSY.phrase)
-  expect(lake.getByText('Esta empresa ainda não tem lago.')).toBeTruthy()
+  expect(lake.getByText('Esta empresa ainda não tem lake.')).toBeTruthy()
   code = 'DATABASE_UNAVAILABLE'
-  fireEvent.click(lake.getByRole('button', { name: 'Criar o lago' }))
+  fireEvent.click(lake.getByRole('button', { name: 'Criar o lake' }))
   await waitFor(() =>
     expect(lake.getByRole('alert').textContent).toContain(FAILURES.DATABASE_UNAVAILABLE.phrase),
   )
-  expect(lake.getByText('Esta empresa ainda não tem lago.')).toBeTruthy()
+  expect(lake.getByText('Esta empresa ainda não tem lake.')).toBeTruthy()
 })
 
 test('lago: o cliente em exclusão não mostra o lago', async () => {
   world({ state: 'NONE' }, {}, DELETING_CLIENT)
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()
-  expect(screen.queryByRole('region', { name: 'Lago de dados' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Lakehouse' })).toBeNull()
 })
 
 test('lago: o texto de Apagar cliente nomeia o lago', async () => {
@@ -214,23 +214,23 @@ test('lago: o texto de Apagar cliente nomeia o lago', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   const dialog = await screen.findByRole('alertdialog')
   expect(dialog.textContent).toContain(
-    'Os Projetos, o banco e o lago da empresa também serão apagados.',
+    'Os Projetos, o banco e o lake da empresa também serão apagados.',
   )
 })
 
 test('lago: depois de criar e de apagar, o foco volta ao bloco; Esc o devolve ao botão', async () => {
   const held = world({ state: 'NONE' })
   const lake = await block()
-  const region = screen.getByRole('region', { name: 'Lago de dados' })
-  const create = await lake.findByRole('button', { name: 'Criar o lago' })
+  const region = screen.getByRole('region', { name: 'Lakehouse' })
+  const create = await lake.findByRole('button', { name: 'Criar o lake' })
   create.focus()
   fireEvent.click(create)
   held.lake = { state: 'CREATING', since: AT }
-  await lake.findByText('Criando o lago…')
+  await lake.findByText('Criando o lake…')
   await waitFor(() => expect(document.activeElement).toBe(region))
   held.lake = READY
   await tick()
-  const remove = await lake.findByRole('button', { name: 'Apagar o lago' })
+  const remove = await lake.findByRole('button', { name: 'Apagar o lake' })
   remove.focus()
   fireEvent.click(remove)
   const dialog = within(await screen.findByRole('alertdialog'))
@@ -245,8 +245,8 @@ test('lago: depois de criar e de apagar, o foco volta ao bloco; Esc o devolve ao
     target: { value: ACTIVE_CLIENT.name },
   })
   held.lake = { state: 'DELETING', since: AT }
-  fireEvent.click(again.getByRole('button', { name: 'Apagar o lago' }))
+  fireEvent.click(again.getByRole('button', { name: 'Apagar o lake' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  await lake.findByText('Apagando o lago…')
+  await lake.findByText('Apagando o lake…')
   await waitFor(() => expect(document.activeElement).toBe(region))
 })
