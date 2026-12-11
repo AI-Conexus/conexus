@@ -104,7 +104,8 @@ async function settings(page: Page) {
   await page.getByRole('heading', { name: 'Contas de modelo', exact: true }).waitFor()
   const index = sidebarOf(page)
   await index.getByText('Você', { exact: true }).waitFor()
-  await index.getByText(COMPANY, { exact: true }).waitFor()
+  // The company's name is the rail's switcher too; in the index it is its group's heading.
+  await index.getByRole('heading', { name: COMPANY, exact: true }).waitFor()
   await index.getByLabel('Buscar nas configurações').fill('convite')
   await index.getByRole('link', { name: 'Pessoas e convites', exact: true }).waitFor()
   assert.equal(await index.getByRole('link', { name: 'Geral', exact: true }).count(), 0)
