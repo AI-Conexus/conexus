@@ -264,7 +264,7 @@ test('sem o endereço da Prévia, o palco, mesmo com o endereço do app e uma ve
   const project = {
     ...{ ...PEDIDOS, appVersion: 1, publishedVersion: 1 },
     ...{ mayDelete: true, mayPublish: true },
-    ...{ address: PEDIDOS_ADDRESS, previewAddress: null },
+    ...{ addressName: 'pedidos', address: PEDIDOS_ADDRESS, previewAddress: null },
   }
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}`, () =>

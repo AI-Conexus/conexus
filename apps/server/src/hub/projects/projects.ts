@@ -1,9 +1,17 @@
 import { randomBytes } from 'node:crypto'
-import type { CompanyId, HostLabel, Person, PersonId, Project, ProjectName } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  HostLabel,
+  Person,
+  PersonId,
+  Project,
+  ProjectAddressName,
+  ProjectName,
+} from '@conexus/hub-api'
 import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
-import type { CommandTx, Database } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import {
   databaseFailure,
   memberScope,
@@ -225,16 +233,46 @@ async function remove(deps: Deps, input: OfProject & { name: ProjectName }) {
   await finishMarkedProject(deps, { scope, ...ids })
 }
 
+type Ids = Pick<OfProject, 'companyId' | 'projectId'>
+
+/** The Projeto as its admitted reader reads it; not found when gone or not theirs (S10). */
+async function readIn(deps: Deps, tx: ReadTx, admitted: MemberProof, ids: Ids) {
+  if ((await liveProjectOf(tx, ids, { kind: 'PERSON', proof: admitted })) === undefined)
+    throw new Failure('NOT_FOUND')
+  const [row] = await tx.select(columns).from(project).where(ofProject(ids))
+  if (row === undefined) throw new Failure('NOT_FOUND')
+  const rights = rightsOf(admitted)
+  const versions = await versionsOf(deps, tx, ids.projectId)
+  return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, versions }) }
+}
+
 function get(deps: Deps, input: OfProject) {
   const who = { personId: input.person.id, companyId: input.companyId }
+  return deps.identity.readAs(who, 'readProjects', (tx, admitted) =>
+    readIn(deps, tx, admitted, input),
+  )
+}
+
+/** Every label of a company ends in its one nickname, so the first part names one Projeto there. */
+function getByName(
+  deps: Deps,
+  input: { person: Person; companyId: CompanyId; project: ProjectAddressName },
+) {
+  const { companyId } = input
+  const who = { personId: input.person.id, companyId }
   return deps.identity.readAs(who, 'readProjects', async (tx, admitted) => {
-    if ((await liveProjectOf(tx, input, { kind: 'PERSON', proof: admitted })) === undefined)
-      throw new Failure('NOT_FOUND')
-    const [row] = await tx.select(columns).from(project).where(ofProject(input))
-    if (row === undefined) throw new Failure('NOT_FOUND')
-    const rights = rightsOf(admitted)
-    const versions = await versionsOf(deps, tx, input.projectId)
-    return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, versions }) }
+    const [named] = await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(
+        and(
+          eq(project.companyId, companyId),
+          sql`split_part(${project.hostLabel}, '--', 1) = ${input.project}`,
+        ),
+      )
+    if (named === undefined) throw new Failure('NOT_FOUND')
+    const ids = { companyId, projectId: ProjectId.parse(named.id) }
+    return readIn(deps, tx, admitted, ids)
   })
 }
 
@@ -299,6 +337,7 @@ export function createProjectStore(deps: Deps) {
   return Object.freeze({
     list: (input: Parameters<typeof list>[1]) => list(deps, input),
     get: (input: OfProject) => get(deps, input),
+    getByName: (input: Parameters<typeof getByName>[1]) => getByName(deps, input),
     create: (input: Creation) => create(deps, input),
     remove: (input: OfProject & { name: ProjectName }) => remove(deps, input),
   })

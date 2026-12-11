@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CompanyNickname } from './address.ts'
-import { CompanyDetail, InCompany } from './companies.ts'
+import { CompanyDetail, CompanyRead, InCompany } from './companies.ts'
 import { defineOperation } from './operation.ts'
 
 export const setCompanyNickname = defineOperation({
@@ -19,4 +19,15 @@ export const setCompanyNickname = defineOperation({
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],
+})
+
+export const getCompanyByNickname = defineOperation({
+  id: 'getCompanyByNickname',
+  summary: 'Reads a company the person belongs to by its nickname, as the read by id answers it.',
+  method: 'GET',
+  path: '/api/companies/by-nickname/{nickname}',
+  bodyLimit: 1024,
+  input: { params: z.object({ nickname: CompanyNickname }) },
+  success: { status: 200, body: CompanyRead },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })

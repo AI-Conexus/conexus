@@ -18,6 +18,7 @@ test('criar: o Desenvolvedor cria, só o primeiro Projeto chama o Neon e o banco
     createdAt: project.createdAt,
     mayDelete: false,
     mayPublish: true,
+    addressName: 'pedidos',
     address: `pedidos--empresa-${companyId.slice(0, 8)}.${TEST_APPS_DOMAIN}`,
     previewAddress: `pedidos--empresa-${companyId.slice(0, 8)}--previa.${TEST_APPS_DOMAIN}`,
     appVersion: null,

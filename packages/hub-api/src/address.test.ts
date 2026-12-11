@@ -4,11 +4,15 @@ import {
   AppHost,
   appOfHost,
   CompanyNickname,
+  ConnectionSlug,
+  connectionSlugOf,
   HostLabel,
   hostLabelOf,
   isReservedNickname,
   PreviewHost,
+  ProjectAddressName,
   previewHostOf,
+  projectAddressNameOf,
   suggestedNickname,
   TestHost,
   testAppOf,
@@ -138,13 +142,54 @@ test('teste: a porta só lê um host de três partes com a marca, um nível abai
   assert.equal(AppHost.safeParse('estoque--acme--teste').success, false)
 })
 
-test('apelido: a sugestão vem do nome da empresa; os reservados são os doze da lista', () => {
+test('apelido: a sugestão vem do nome da empresa; as palavras do Conexus são reservadas', () => {
   assert.equal(suggestedNickname('Metal Nobre Ltda.'), 'metal-nobre-ltda')
   assert.equal(suggestedNickname('Empresa A'), 'empresa-a')
   assert.equal(suggestedNickname('AB'), '')
   assert.equal(suggestedNickname('Uma Empresa de Nome Muito Comprido S.A.').length, 30)
   assert.equal(isReservedNickname(CompanyNickname.parse('conexus')), true)
   assert.equal(isReservedNickname(CompanyNickname.parse('teste')), true)
+  // Words #2136 reserves ahead of their screen at the root.
+  for (const word of ['assets', 'settings', 'welcome']) {
+    assert.equal(isReservedNickname(CompanyNickname.parse(word)), true, word)
+  }
   assert.equal(isReservedNickname(CompanyNickname.parse('acme-teste')), false)
   assert.equal(isReservedNickname(NICK), false)
+})
+
+test('the address name of a Projeto is the first part of its label', () => {
+  assert.equal(projectAddressNameOf(HostLabel.parse('acao-vendas--empresa-a')), 'acao-vendas')
+  const longest = hostLabelOf({ name: 'x'.repeat(100), nickname: CompanyNickname.parse('abc') })
+  assert.ok(longest !== undefined)
+  assert.equal(projectAddressNameOf(longest), 'x'.repeat(50))
+  for (const refused of ['', 'a--b', '-a', 'Pedidos', 'x'.repeat(51)]) {
+    assert.equal(ProjectAddressName.safeParse(refused).success, false, refused)
+  }
+})
+
+function slug(name: string, taken: string[] = [], connectorId = 'sankhya') {
+  return connectionSlugOf({ name, connectorId, taken: new Set(taken) })
+}
+
+test('a connection slug is its name, then the connector and its name, then a number', () => {
+  assert.equal(slug('Matriz São Paulo'), 'matriz-sao-paulo')
+  assert.equal(slug('Matriz', ['matriz']), 'sankhya-matriz')
+  assert.equal(slug('Matriz', ['matriz', 'sankhya-matriz']), 'sankhya-matriz-2')
+  assert.equal(slug('Matriz', ['matriz', 'sankhya-matriz', 'sankhya-matriz-2']), 'sankhya-matriz-3')
+})
+
+test('a connection name with no letter or digit takes the connector as its slug', () => {
+  assert.equal(slug('!!!', [], 'google-agenda'), 'google-agenda')
+  assert.equal(slug('!!!', ['google-agenda'], 'google-agenda'), 'google-agenda-2')
+})
+
+test('every slug of a long name fits in 40 characters, with no hyphen at an end', () => {
+  const name = `${'a'.repeat(39)} bcd`
+  const first = slug(name)
+  const second = slug(name, [first])
+  const third = slug(name, [first, second])
+  assert.equal(first, 'a'.repeat(39))
+  assert.equal(second, `sankhya-${'a'.repeat(32)}`)
+  assert.equal(third, `sankhya-${'a'.repeat(30)}-2`)
+  for (const made of [first, second, third]) assert.ok(ConnectionSlug.safeParse(made).success, made)
 })

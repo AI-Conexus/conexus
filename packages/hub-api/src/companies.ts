@@ -119,6 +119,13 @@ export const listCompanies = defineOperation({
   failures: ['SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
+export const CompanyRead = z.object({
+  company: CompanyDetail,
+  role: Role,
+  mayInviteAs: z.array(Role),
+  may: CompanyMay,
+})
+
 export const getCompany = defineOperation({
   id: 'getCompany',
   summary:
@@ -127,15 +134,7 @@ export const getCompany = defineOperation({
   path: '/api/companies/{companyId}',
   bodyLimit: 1024,
   input: { params: InCompany },
-  success: {
-    status: 200,
-    body: z.object({
-      company: CompanyDetail,
-      role: Role,
-      mayInviteAs: z.array(Role),
-      may: CompanyMay,
-    }),
-  },
+  success: { status: 200, body: CompanyRead },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ProjectAddressName } from './address.ts'
 import { CompanyId, Next, Page } from './companies.ts'
 import { Email, PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
@@ -33,11 +34,13 @@ export type ProjectSummary = z.infer<typeof ProjectSummary>
 /**
  * `mayDelete` and `mayPublish` are what the viewer's role allows, the Hub's one answer (code C26).
  * `address` is the app's host name, `null` for a Projeto made while the Hub ran step 7's image; `previewAddress` is the Prévia's,
- * `null` also when the label leaves no room for the mark.
+ * `null` also when the label leaves no room for the mark. `addressName` is the Projeto's name in its
+ * company's addresses, `null` when `address` is.
  */
 export const Project = ProjectSummary.extend({
   mayDelete: z.boolean(),
   mayPublish: z.boolean(),
+  addressName: ProjectAddressName.nullable(),
   address: z.string().min(1).nullable(),
   previewAddress: z.string().min(1).nullable(),
 })
@@ -73,6 +76,17 @@ export const getProject = defineOperation({
   path: '/api/companies/{companyId}/projects/{projectId}',
   bodyLimit: 1024,
   input: { params: OfProject },
+  success: { status: 200, body: z.object({ project: Project }) },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+export const getProjectByName = defineOperation({
+  id: 'getProjectByName',
+  summary: 'Reads a Project by its name in the company’s addresses, as the read by id answers it.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/projects/by-name/{project}',
+  bodyLimit: 1024,
+  input: { params: InCompany.extend({ project: ProjectAddressName }) },
   success: { status: 200, body: z.object({ project: Project }) },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
