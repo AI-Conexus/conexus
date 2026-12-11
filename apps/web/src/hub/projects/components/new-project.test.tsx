@@ -44,6 +44,7 @@ function hub(answer?: () => Response | Promise<Response>) {
               ...NOVO,
               mayDelete: true,
               mayPublish: true,
+              addressName: 'pedidos',
               address: PEDIDOS_ADDRESS,
               previewAddress: PEDIDOS_PREVIEW_ADDRESS,
               appVersion: null,

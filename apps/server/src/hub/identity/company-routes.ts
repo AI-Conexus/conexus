@@ -7,6 +7,7 @@ import {
   createInvitationPassword,
   declineInvitation,
   getCompany,
+  getCompanyByNickname,
   getInvitation,
   listCompanies,
   listInvitations,
@@ -24,7 +25,7 @@ import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
-import { readCompany, readMemberships } from './companies.ts'
+import { readCompany, readCompanyByNickname, readMemberships } from './companies.ts'
 import { createInvitationCommand } from './invitation-create.ts'
 import { deliveredOrRefused, mailInvitation } from './invitation-mail.ts'
 import { cancelInvitationCommand, renewInvitationCommand } from './invitation-management.ts'
@@ -56,6 +57,12 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
   serve(app, getCompany, async ({ person, params }) => {
     const { appsDomain } = deps.config
     return answer(await readCompany(database, { personId: person.id, ...params, appsDomain }))
+  })
+
+  serve(app, getCompanyByNickname, async ({ person, params }) => {
+    const { appsDomain } = deps.config
+    const asked = { personId: person.id, ...params, appsDomain }
+    return answer(await readCompanyByNickname(database, asked))
   })
 
   serve(app, listMembers, async ({ person, params, query }) =>

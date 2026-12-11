@@ -179,6 +179,7 @@ test('a barra do Projeto abre a lista com os recentes primeiro: um fora das pág
         publishedVersion: null,
         mayDelete: true,
         mayPublish: true,
+        addressName: null,
         address: null,
         previewAddress: null,
       },

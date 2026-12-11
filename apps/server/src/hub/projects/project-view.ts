@@ -1,5 +1,5 @@
 import type { Project } from '@conexus/hub-api'
-import { HostLabel, ProjectId } from '@conexus/hub-api'
+import { HostLabel, ProjectId, projectAddressNameOf } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { ReadTx } from '../../platform/database.ts'
@@ -44,6 +44,8 @@ export function viewOf(
   deps: ViewDeps,
   input: { row: ProjectRow; rights: Rights; versions?: Versions | undefined },
 ): Project {
-  const addresses = addressesOf(input.row.hostLabel, deps.appsDomain)
-  return { ...summaryOf(input.row, input.versions), ...input.rights, ...addresses }
+  const { hostLabel } = input.row
+  const addresses = addressesOf(hostLabel, deps.appsDomain)
+  const addressName = hostLabel === null ? null : projectAddressNameOf(hostLabel)
+  return { ...summaryOf(input.row, input.versions), ...input.rights, addressName, ...addresses }
 }

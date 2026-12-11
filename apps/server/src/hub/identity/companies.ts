@@ -1,4 +1,4 @@
-import type { PersonId } from '@conexus/hub-api'
+import type { CompanyNickname, PersonId } from '@conexus/hub-api'
 import { Company, CompanyDetail, CompanyId, Membership, PAGE_SIZE } from '@conexus/hub-api'
 import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -113,4 +113,21 @@ export function readCompany(
       },
     }
   })
+}
+
+/**
+ * `readCompany` of the company that took the nickname. The library's table has no row policy, so the
+ * id is found with no scope, and the admission of `readCompany` decides who sees it: a nickname
+ * nobody took and a company the person cannot open are one not-found (S10).
+ */
+export async function readCompanyByNickname(
+  database: Database,
+  input: { personId: PersonId; nickname: CompanyNickname; appsDomain: AppsDomain },
+) {
+  const { nickname, ...asked } = input
+  const [row] = await database.installationRead((tx) =>
+    tx.select({ id: company.id }).from(company).where(eq(company.nickname, nickname)),
+  )
+  if (row === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'NO_COMPANY' } })
+  return readCompany(database, { ...asked, companyId: CompanyId.parse(row.id) })
 }

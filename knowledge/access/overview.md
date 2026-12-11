@@ -50,6 +50,16 @@ that lasts an hour to set a password. The operator registers a client in the
 [Central](../platform/central.md): a company with no member and the invitation of its first owner.
 The operator is not a member of that company.
 
+### Readable names
+
+The owner chooses the company's nickname once. It may not be a word of the Conexus, the first word
+of a Hub screen included (`RESERVED_NICKNAMES` in `packages/hub-api/src/address.ts`, held to the
+route tree by [`reserved-words.test.tsx`](../../apps/web/src/config/reserved-words.test.tsx)).
+`getCompanyByNickname` reads a company by it, and `getProjectByName` reads a
+[Project](../../docs/glossary.md#project) by the name part of its app's label (`addressName`, `null`
+with no label). Each answers what the read by id answers, not found included. The rest of the API
+takes ids.
+
 ### Invitations
 
 A member with the permission invites through the library's `/organization/invite-member`, and the

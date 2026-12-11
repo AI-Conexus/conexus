@@ -338,9 +338,9 @@ export function projectsRead(view: ProjectsView) {
             getProject.success.body.parse({
               project: {
                 ...project,
-                mayDelete: view.mayDelete,
                 // Who deletes here publishes too: the owner's view, or the member's (step 24.3.4).
-                mayPublish: view.mayPublish ?? view.mayDelete,
+                ...{ mayDelete: view.mayDelete, mayPublish: view.mayPublish ?? view.mayDelete },
+                addressName: view.address === null ? null : 'pedidos',
                 address: view.address === undefined ? PEDIDOS_ADDRESS : view.address,
                 previewAddress: view.address === null ? null : PEDIDOS_PREVIEW_ADDRESS,
                 appVersion: view.appVersion ?? null,

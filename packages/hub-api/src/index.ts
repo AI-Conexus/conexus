@@ -216,7 +216,7 @@ export {
   setMyModelDefault,
 } from './model-defaults.ts'
 export * from './network.ts'
-export { setCompanyNickname } from './nickname.ts'
+export { getCompanyByNickname, setCompanyNickname } from './nickname.ts'
 export {
   ObservationalMemoryModels,
   ObservationalMemoryRole,
@@ -265,6 +265,7 @@ export {
   createProject,
   deleteProject,
   getProject,
+  getProjectByName,
   listProjectPeople,
   listProjects,
   PROJECT_NAME_MAX_LENGTH,

@@ -4,6 +4,7 @@ import {
   createProject,
   deleteProject,
   getProject,
+  getProjectByName,
   inviteToApp,
   listAppAccess,
   listCompanyAppAccess,
@@ -122,6 +123,10 @@ export function registerProjectRoutes(
 
   serve(app, getProject, async ({ person, params }) =>
     answer(await projects.get({ person, ...params })),
+  )
+
+  serve(app, getProjectByName, async ({ person, params }) =>
+    answer(await projects.getByName({ person, ...params })),
   )
 
   serve(app, createProject, async ({ person, params, body, attemptKey, log }) => {
