@@ -72,6 +72,7 @@ test('desligar sem cópia não chama a AWS', async (t) => {
   const on = await lakeCopyOn(t, {
     tables: () => ({
       list: () => Promise.reject(new Error('AWS called')),
+      rename: () => Promise.reject(new Error('AWS called')),
       drop: () => Promise.reject(new Error('AWS called')),
       forget: () => Promise.reject(new Error('AWS called')),
     }),

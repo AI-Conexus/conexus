@@ -79,7 +79,8 @@ export type AccessSources = Readonly<{
 }>
 
 export type LakeNames = Readonly<{
-  tables: ReadonlyMap<LakeTableId, LakeTableName>
+  /** A copied table's name in each area it can be marked in: a move renames only `silver`. */
+  tables: ReadonlyMap<LakeTableId, Readonly<Record<'bronze' | 'silver', LakeTableName>>>
   models: ReadonlyMap<TreatmentModelId, LakeTableName>
 }>
 

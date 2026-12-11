@@ -1,0 +1,11 @@
+{
+  "service": "s3tables",
+  "api": "RenameTable",
+  "sdk": "botocore 1.44.10, boto3 1.44.6",
+  "recordedAt": "2026-12-09",
+  "source": "Copied from apps/extraction/tests/recordings/treat-swap.jsonl, where U1 of #1673 measured RenameTable in the AWS test account; account, lake and ids invented (S40)",
+  "status": 409,
+  "contentType": "application/json",
+  "errorType": "ConflictException:http://internal.amazon.com/coral/com.amazon.s3tablebuckets/",
+  "body": "{\"message\":\"A table with an identical name already exists in the namespace.\"}"
+}

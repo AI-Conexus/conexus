@@ -62,6 +62,13 @@ const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
 
 const NO_NAMES: LakeNames = { tables: new Map(), models: new Map() }
 
+/** A mark on a copied table covers it by the name it has in the mark's area. */
+function copiedContainerOf({ layer, lakeTableId }: Row, names: LakeNames): LakeContainer[] {
+  if (lakeTableId === null || (layer !== 'bronze' && layer !== 'silver')) return []
+  const table = names.tables.get(LakeTableId.parse(lakeTableId))
+  return table === undefined ? [] : [{ kind: 'TABLE', layer, name: table[layer] }]
+}
+
 /** The container a mark covers; a table or model gone meanwhile covers nothing. */
 function containerOf(row: Row, names: LakeNames): LakeContainer[] {
   const { layer } = row
@@ -72,11 +79,8 @@ function containerOf(row: Row, names: LakeNames): LakeContainer[] {
       return layer === null || row.folder === null
         ? []
         : [{ kind: 'FOLDER', layer, folder: LakeFolder.parse(row.folder) }]
-    case 'LAKE_TABLE': {
-      const name =
-        row.lakeTableId === null ? undefined : names.tables.get(LakeTableId.parse(row.lakeTableId))
-      return layer === null || name === undefined ? [] : [{ kind: 'TABLE', layer, name }]
-    }
+    case 'LAKE_TABLE':
+      return copiedContainerOf(row, names)
     case 'TREATMENT_MODEL': {
       const id = row.treatmentModelId
       const name = id === null ? undefined : names.models.get(TreatmentModelId.parse(id))
@@ -105,7 +109,7 @@ export function reachOfOn(deps: DataGrantDeps) {
       },
       lake,
       readsTable(tableId: LakeTableId) {
-        const name = names.tables.get(tableId)
+        const name = names.tables.get(tableId)?.bronze
         return name !== undefined && reachesTable(lake, 'bronze', name)
       },
     }

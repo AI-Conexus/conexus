@@ -51,7 +51,7 @@ export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
 export type { LakeContainer, LakeReach } from './lake-reach.ts'
-export { holding, lakeReachOf, reachesTable } from './lake-reach.ts'
+export { holding, lakeReachOf, reachesFolder, reachesTable } from './lake-reach.ts'
 export type {
   Declared,
   GrantedReach,

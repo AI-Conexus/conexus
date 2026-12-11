@@ -1,0 +1,10 @@
+{
+  "service": "s3tables",
+  "api": "RenameTable",
+  "sdk": "botocore 1.44.10, boto3 1.44.6",
+  "recordedAt": "2026-12-09",
+  "source": "Copied from apps/extraction/tests/recordings/treat-swap.jsonl, where U1 of #1673 measured RenameTable in the AWS test account; account, lake and ids invented (S40)",
+  "status": 204,
+  "contentType": "application/json",
+  "body": ""
+}

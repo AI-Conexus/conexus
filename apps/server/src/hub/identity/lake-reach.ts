@@ -1,4 +1,4 @@
-import type { LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
 import type { LakeContainer } from '../../platform/aws.ts'
 
 export type { LakeContainer }
@@ -58,13 +58,18 @@ export function lakeReachOf(containers: readonly LakeContainer[]): LakeReach {
   }
 }
 
-/** The containers that cover the table of this name in this layer. */
+/** The containers that cover this table, or this folder written with its `__`, in this layer. */
 export function holding(
   containers: readonly LakeContainer[],
   layer: LakeLayer,
-  name: LakeTableName,
+  path: LakeTableName | `${LakeFolder}__`,
 ): LakeContainer[] {
-  return containers.filter((each) => holds(each, layer, name))
+  return containers.filter((each) => holds(each, layer, path))
+}
+
+/** Whether the reach covers the folder whole: every name it holds or could hold, its subfolder's too. */
+export function reachesFolder(reach: LakeReach, layer: LakeLayer, folder: LakeFolder): boolean {
+  return reach.kind === 'ALL' || holding(reach.containers, layer, `${folder}__`).length > 0
 }
 
 /** Whether the reach covers the table of this name in this layer. */

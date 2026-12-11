@@ -1,0 +1,53 @@
+import { z } from 'zod'
+import { CompanyId } from './companies.ts'
+import { LakeFolder } from './data-grants.ts'
+import { LakeTableName } from './lake-copies.ts'
+import { defineOperation } from './operation.ts'
+import { LAKE_LAYERS, TreatmentModelId } from './treatment.ts'
+
+/** A business treatment whose SQL or tests read a table: a move of the table rewrites them. */
+export const TableReader = z.object({ id: TreatmentModelId, name: LakeTableName })
+export type TableReader = z.infer<typeof TableReader>
+
+const OfTable = z.object({
+  companyId: CompanyId,
+  layer: z.enum(LAKE_LAYERS),
+  table: LakeTableName,
+})
+const READ = ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'] as const
+
+export const listTableReaders = defineOperation({
+  id: 'listTableReaders',
+  summary: 'Lists the treatments a move of this table would rewrite, to warn before it.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/readers',
+  bodyLimit: 1024,
+  input: { params: OfTable },
+  success: { status: 200, body: z.array(TableReader) },
+  failures: READ,
+})
+
+export const moveLakeTable = defineOperation({
+  id: 'moveLakeTable',
+  summary:
+    'Moves a Silver or Gold table into a folder, or out of any, renaming it in the lake and in the treatments that read it.',
+  method: 'POST',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/move',
+  bodyLimit: 1024,
+  input: { params: OfTable, body: z.object({ folder: LakeFolder.nullable() }).strict() },
+  success: {
+    status: 200,
+    body: z.object({ name: LakeTableName, rewritten: z.array(TableReader) }),
+  },
+  failures: [
+    ...READ,
+    'REQUEST_MALFORMED',
+    'LAKE_NOT_READY',
+    'LAKE_TABLE_MOVE_BRONZE',
+    'LAKE_TABLE_NAME_TOO_LONG',
+    'LAKE_TABLE_NAME_TAKEN',
+    'LAKE_TABLE_MOVE_UNREWRITABLE',
+    'LAKE_TABLE_MOVE_TREATING',
+    'COPY_AWS_UNAVAILABLE',
+  ],
+})

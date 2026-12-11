@@ -27,7 +27,7 @@ A copy runs as a task on Fargate: Meltano reads the source through the same conn
 live reads use, and writes the rows into the company's own `S3 Tables` bucket. Athena keeps a
 current table per source table, and dbt builds treated and business tables on top.
 
-[Reading company data](reading.md) says who reads what, from the lake or from Neon.
+[Reading](reading.md) says who reads what; [folders](folders.md), how tables are filed.
 
 The lake holds rows, never credentials: the task receives its credential in a parameter that the
 Hub deletes when the round ends. The lake also does not serve apps; a round publishes the tables they declare into

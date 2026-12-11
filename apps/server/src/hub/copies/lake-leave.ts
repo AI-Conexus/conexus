@@ -110,7 +110,7 @@ export function createLakeLeave(deps: LakeCopyDeps) {
           .where(eq(lakeCopy.connectionId, at.connectionId))
         if (copy === undefined) return undefined
         const tables = await tx
-          .select({ name: lakeTable.name })
+          .select({ name: lakeTable.name, silverName: lakeTable.silverName })
           .from(lakeTable)
           .where(eq(lakeTable.connectionId, at.connectionId))
         const rounds = await roundsOf(tx, at.connectionId)

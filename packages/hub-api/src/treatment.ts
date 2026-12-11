@@ -54,6 +54,8 @@ export const VersionView = z.object({
   /** The person's name; null, with `approvedAt`, while no one approved the version. */
   approvedBy: z.string().nullable(),
   approvedAt: At.nullable(),
+  /** On a version a move of a table wrote: the name it read, and the name it reads now. */
+  renamed: z.object({ from: TableRef, to: TableRef }).optional(),
 })
 export type VersionView = z.infer<typeof VersionView>
 

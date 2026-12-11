@@ -8,7 +8,7 @@ import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
 import { dropRetry } from './lake-retry.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
-export type Row = Readonly<{ id: string; source: string; name: string }>
+export type Row = Readonly<{ id: string; source: string; name: string; silverName: string | null }>
 export type Plan = Readonly<{
   add: readonly Added[]
   remove: readonly Row[]
