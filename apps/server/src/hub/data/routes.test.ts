@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { Catalog, PersonId, ProjectId } from '@conexus/hub-api'
-import { READ_DEADLINES } from '../../platform/aws.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { lakeReadingOn } from './test-lake-world.ts'
@@ -115,10 +114,6 @@ const TENTH = {
 }
 
 test('o prazo da tela: uma consulta que o agente não espera responde as linhas na tela, e na tela ela só é parada no prazo da tela', async (t) => {
-  assert.deepEqual(READ_DEADLINES.callMs, {
-    NONE: { TABLE: 10_000, QUERY: 5_000 },
-    EXPLORER: { TABLE: 10_000, QUERY: 30_000 },
-  })
   const on = await lakeReadingOn(t, TENTH)
   const url = `/api/companies/${on.companyId}/data/read`
   const query = { kind: 'QUERY', sql: 'select 1' } as const

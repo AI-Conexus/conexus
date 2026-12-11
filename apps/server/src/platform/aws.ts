@@ -37,7 +37,6 @@ export * from './aws-names.ts'
 export * from './aws-reader.ts'
 export type { AwsAnswer, AwsDeadlines, ReadDeadlines, ReadScreen, Where } from './aws-session.ts'
 export type { StackStatus }
-export { READ_DEADLINES }
 
 export type FirstFailure = Readonly<{ resource: string; type: string }>
 
