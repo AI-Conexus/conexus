@@ -16,7 +16,7 @@ function accountsWrites(view: View, sent: Sent[], answers: Answers): HttpHandler
   return [
     http.post(`${BASE}/model-accounts`, async ({ request }) => {
       const body = await note(request)
-      const replaced = answers.connect?.()
+      const replaced = await answers.connect?.()
       if (replaced) return replaced
       const key = String(body.key)
       const owner = body.owner === 'me' ? 'mine' : 'company'

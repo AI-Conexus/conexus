@@ -47,7 +47,8 @@ export type Answers = Partial<
     | 'start'
     | 'complete'
     | 'kinds',
-    () => Response | undefined
+    // A reply may wait: `connect` holds the write until the test lets it go.
+    () => Response | undefined | Promise<Response | undefined>
   >
 > & {
   /** A wait's answer, which a test may hold back to see the window while the wait is in the air. */
