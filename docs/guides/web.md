@@ -148,7 +148,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   Configurações and the Central keep the rail and swap the panel (W31, W32); the Central puts its
   plate in the company's place, with Clientes and Estado do Hub. The account menu holds
   name, theme, Central for its operator, Sair and "Suas empresas" for a person with two
-  companies, who opens the last one used. The phone drawer (design V56) has none. [review]
+  companies, who opens the last one used. The phone drawer (V56) has none. [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
   Abrir app and Publicar on the right. It keeps the rail, Apps current; its panel opens with "Todos
