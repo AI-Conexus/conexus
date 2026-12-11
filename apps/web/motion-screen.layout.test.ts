@@ -75,7 +75,7 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
           const third = [...document.querySelectorAll<HTMLElement>('nav a')].find(
             (link) => link.textContent === 'Início',
           )
-          if (third === null) throw new Error('no Início on the rail')
+          if (third === undefined) throw new Error('no Início on the rail')
           third.click()
           await new Promise((done) => setTimeout(done, 200))
           await update?.()
