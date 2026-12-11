@@ -105,9 +105,12 @@ function TreatedBody(props: {
         actions: (
           <>
             {props.explore(sqlNameOf('silver', table.name))}
-            {may.manageDataGrants && (
-              <AccessLink companyId={companyId} layer="silver" table={table.name} />
-            )}
+            <AccessLink
+              may={may.manageDataGrants}
+              companyId={companyId}
+              layer="silver"
+              table={table.name}
+            />
             <MoveButton
               companyId={companyId}
               layer="silver"

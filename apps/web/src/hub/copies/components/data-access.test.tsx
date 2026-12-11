@@ -50,6 +50,18 @@ test.each([
   expect(await accessOf(`${LIST}${search}`)).toBe(`${ACCESS}?tab=resource${place}`)
 })
 
-test('só quem dá acesso a dados vê Acessos em Dados', async () => {
-  expect(await accessOf(`${LIST}?folder=sankhya`, 'developer')).toBeUndefined()
+test.each([
+  ['a pasta do Bronze', `${LIST}?folder=sankhya`],
+  ['a camada Prata', `${LIST}?layer=treated`],
+  ['a tabela do Bronze', `${LIST}/lake/${lakeTable().id}`],
+])('um membro sem gerir acessos vê Acessos desligado e quem pode: %s', async (_, address) => {
+  openData(server, { tables: [lakeTable()], treated: TREATED }, address, 'developer')
+  const main = await page()
+  const access = await main.findByRole('button', { name: 'Acessos' })
+  expect(access.hasAttribute('disabled')).toBe(true)
+  expect(
+    main.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
+  ).toBeTruthy()
 })

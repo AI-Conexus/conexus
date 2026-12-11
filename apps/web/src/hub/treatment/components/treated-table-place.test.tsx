@@ -65,11 +65,17 @@ test('Acessos abre Ajustes no lugar da tabela', async () => {
   )
 })
 
-test('quem não dá acesso a dados não vê Acessos', async () => {
+test('um membro sem gerir acessos vê Acessos desligado e quem pode', async () => {
   openMetas({ manageDataGrants: false })
   const page = await main()
   await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
   expect(page.queryByRole('link', { name: 'Acessos' })).toBeNull()
+  expect(page.getByRole('button', { name: 'Acessos' }).hasAttribute('disabled')).toBe(true)
+  expect(
+    page.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
+  ).toBeTruthy()
 })
 
 test('o Ouro tem o nome do SQL no título, o caminho pela pasta e Acessos', async () => {

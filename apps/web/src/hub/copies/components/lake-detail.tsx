@@ -14,6 +14,7 @@ import { folderOf, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
+import { WhoMoves } from '../../treatment/components/move-table.tsx'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { lakeOfText, tableTabName } from '../utils/copied-table-sentences.ts'
 import { useMay } from '../utils/member.ts'
@@ -47,13 +48,16 @@ function headerOf(table: LakeTableSummary, system: string, actions: ReactNode): 
     path: <span className="text-text-2">{lakeOfText(table.connection.name)}</span>,
     title: textOf(table.label),
     description: (
-      <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <SqlName name={sqlNameOf('bronze', table.name)} />
-        <span className="font-mono text-fact text-text-2">
-          {[system, table.source].join(SEPARATOR)}
-        </span>
-        {table.missing === null ? <RunBadge run={table.lastRun} /> : <MissingBadge />}
-      </p>
+      <>
+        <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
+          <SqlName name={sqlNameOf('bronze', table.name)} />
+          <span className="font-mono text-fact text-text-2">
+            {[system, table.source].join(SEPARATOR)}
+          </span>
+          {table.missing === null ? <RunBadge run={table.lastRun} /> : <MissingBadge />}
+        </p>
+        <WhoMoves />
+      </>
     ),
   }
 }
@@ -94,9 +98,12 @@ function Page(props: {
         system,
         <>
           {props.explore(sqlNameOf('bronze', table.name))}
-          {may.manageDataGrants && (
-            <AccessLink companyId={companyId} layer="bronze" table={table.name} />
-          )}
+          <AccessLink
+            may={may.manageDataGrants}
+            companyId={companyId}
+            layer="bronze"
+            table={table.name}
+          />
         </>,
       )}
       tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}

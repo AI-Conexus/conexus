@@ -233,8 +233,13 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   const actions = (
     <>
       {newFolder}
-      {may.manageDataGrants && here && (
-        <AccessLink companyId={companyId} layer={layer} folder={folder} />
+      {here && (
+        <AccessLink
+          may={may.manageDataGrants}
+          companyId={companyId}
+          layer={layer}
+          folder={folder}
+        />
       )}
     </>
   )
@@ -254,7 +259,7 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
           actions={actions}
         />
       )}
-      {layer !== 'bronze' && may.proposeTreatment && <WhoMoves />}
+      <WhoMoves />
       {layer !== 'bronze' && !may.proposeTreatment ? (
         <NoTableOfRole />
       ) : (

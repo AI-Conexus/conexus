@@ -192,7 +192,7 @@ test('quem não propõe tratamento não tem Nova pasta', async () => {
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
 })
 
-const WHO = 'Só o dono ou um administrador cria pastas e move tabelas.'
+const WHO = 'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.'
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
   openTreatment(server, {

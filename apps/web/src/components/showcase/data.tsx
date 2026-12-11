@@ -60,8 +60,14 @@ export const DATA: readonly ShowcaseEntry[] = [
     'Dados',
     'Acessos numa página de Dados: abre Ajustes no lugar da camada, da pasta ou da tabela.',
     () => (
-      <AccessLink companyId={COMPANY} layer="silver" table={LakeTableName.parse('vendas__metas')} />
+      <AccessLink
+        may
+        companyId={COMPANY}
+        layer="silver"
+        table={LakeTableName.parse('vendas__metas')}
+      />
     ),
+    [['disabled', () => <AccessLink may={false} companyId={COMPANY} layer="silver" />]],
   ),
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
     <Avatar>

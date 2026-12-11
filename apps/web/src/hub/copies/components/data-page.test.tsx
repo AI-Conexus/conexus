@@ -143,7 +143,10 @@ test.each([['member'], ['developer']])(
     expect(main.queryByText(/Seu papel ainda não lê/)).toBeNull()
     const body = main.getByRole('heading', { name: 'Sankhya' }).closest('.max-w-page')
     if (!(body instanceof HTMLElement)) throw new Error('the page of the folder')
-    expect(within(body).queryAllByRole('button')).toEqual([])
+    const buttons = within(body).queryAllByRole('button')
+    expect(buttons.map((one) => [one.textContent, one.hasAttribute('disabled')])).toEqual([
+      ['Acessos', true],
+    ])
     const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
     expect(await nav.findByRole('link', { name: 'Bronze 1' })).toBeTruthy()
     expect(nav.getByText('1 tabela no lake')).toBeTruthy()

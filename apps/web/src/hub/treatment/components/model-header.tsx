@@ -53,7 +53,7 @@ export function useModelHeader(props: {
       <>
         {props.explore(sqlNameOf('gold', data.name))}
         {propose}
-        {props.grants && <AccessLink companyId={companyId} layer="gold" table={data.name} />}
+        <AccessLink may={props.grants} companyId={companyId} layer="gold" table={data.name} />
         <MoveButton companyId={companyId} layer="gold" table={data.name} />
         {proposal !== null && (
           <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
