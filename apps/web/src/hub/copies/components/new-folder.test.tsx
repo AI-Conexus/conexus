@@ -181,17 +181,6 @@ test('trocar a pasta de dentro apaga a recusa do nome', async () => {
   await waitFor(() => expect(field.getAttribute('aria-invalid')).toBeNull())
 })
 
-test('quem não propõe tratamento não tem Nova pasta', async () => {
-  openTreatment(server, {
-    path: `${LIST}?layer=treated`,
-    view: { list: SILVER },
-    may: { proposeTreatment: false },
-  })
-  const page = await main()
-  expect(await page.findByRole('heading', { level: 1, name: 'Dados' })).toBeTruthy()
-  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
-})
-
 const WHO = 'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.'
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
@@ -229,6 +218,24 @@ test.each([
   expect(move.disabled).toBe(true)
   expect(page.getByText(WHO)).toBeTruthy()
 })
+
+test.each([
+  ['da Prata', `${LIST}?layer=treated`],
+  ['do Ouro', `${LIST}?layer=business`],
+])(
+  'um membro que não propõe tratamento vê Nova pasta desligada na página %s, e quem pode',
+  async (_, path) => {
+    openTreatment(server, {
+      path,
+      view: { list: SILVER },
+      may: { proposeTreatment: false, manageDataGrants: false },
+    })
+    const page = await main()
+    const newFolder = await page.findByRole<HTMLButtonElement>('button', { name: 'Nova pasta' })
+    expect(newFolder.disabled).toBe(true)
+    expect(page.getByText(WHO)).toBeTruthy()
+  },
+)
 
 test('quem gere acessos não lê a frase de quem pode', async () => {
   openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })

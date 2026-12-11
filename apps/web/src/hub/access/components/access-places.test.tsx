@@ -61,6 +61,41 @@ test('a árvore de lugares', async () => {
   ).toBeTruthy()
 })
 
+test('a tabela do endereço fica na sua camada e pasta, não depois de Ouro', async () => {
+  accessHub(server, 'owner', [], [], vendasWorld())
+  const silver = openAccess('?tab=resource&layer=silver&table=vendas__norte__metas')
+  const prata = within(await screen.findByRole('navigation', { name: 'Onde dar acesso' }))
+  await screen.findByRole('heading', { name: 'Quem lê Prata › vendas › norte › Metas' })
+  expect(prata.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Bronze',
+    'Sankhya',
+    'Prata',
+    'sankhya',
+    'vendas',
+    'norte',
+    'Metas',
+    'Ouro',
+  ])
+  expect(current().map((link) => link.textContent)).toEqual(['Metas'])
+  silver.unmount()
+
+  accessHub(server, 'owner', [], [], vendasWorld())
+  const bronze = openAccess('?tab=resource&layer=bronze&table=sankhya__notas')
+  await screen.findByRole('heading', { name: /^Quem lê Bronze › / })
+  const places = within(screen.getByRole('navigation', { name: 'Onde dar acesso' }))
+  expect(places.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Bronze',
+    'Sankhya',
+    'Notas e pedidos',
+    'Prata',
+    'sankhya',
+    'vendas',
+    'norte',
+    'Ouro',
+  ])
+  bronze.unmount()
+})
+
 test('De onde vem leva ao lugar', async () => {
   accessHub(
     server,

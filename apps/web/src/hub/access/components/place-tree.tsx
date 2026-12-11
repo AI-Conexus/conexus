@@ -3,7 +3,7 @@ import { LAKE_LAYERS } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { i18n } from '../../../platform/i18n.ts'
-import { foldersIn } from '../../../platform/lake-folders.ts'
+import { folderOf, foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import type { Place } from '../utils/reach.ts'
@@ -30,9 +30,15 @@ export function PlaceTree(props: { data: AccessData; place: Place }) {
       </Link>
     )
   }
+  // The table the address names sits in its own folder, or at its layer's top when the layer does not list that folder.
+  const tableAt =
+    place.kind === 'TABLE'
+      ? (data.folders[place.layer].find(({ path }) => path === folderOf(place.name))?.path ?? null)
+      : null
   function Branch({ layer, at }: { layer: LakeLayer; at: LakeFolder | null }): ReactNode {
     const inside = foldersIn(data.folders[layer], at)
-    if (inside.length === 0) return null
+    const table = place.kind === 'TABLE' && place.layer === layer && tableAt === at ? place : null
+    if (inside.length === 0 && table === null) return null
     return (
       <ul className="flex flex-col pl-md">
         {inside.map(({ path }) => (
@@ -41,6 +47,11 @@ export function PlaceTree(props: { data: AccessData; place: Place }) {
             <Branch layer={layer} at={path} />
           </li>
         ))}
+        {table !== null && (
+          <li>
+            <Item at={table}>{data.tableLabel(table)}</Item>
+          </li>
+        )}
       </ul>
     )
   }
@@ -56,11 +67,6 @@ export function PlaceTree(props: { data: AccessData; place: Place }) {
             <Branch layer={layer} at={null} />
           </li>
         ))}
-        {place.kind === 'TABLE' && (
-          <li className="pl-lg">
-            <Item at={place}>{data.tableLabel(place)}</Item>
-          </li>
-        )}
       </ul>
     </nav>
   )
