@@ -23,6 +23,7 @@ import { bearerOf } from './executor.ts'
 import { notesOf } from './notes.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
 import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
+import { newSlug } from './slugs.ts'
 import { connection } from './tables.ts'
 import { opened } from './testing.ts'
 import { sessionFor, statusOf } from './tokens.ts'
@@ -117,12 +118,14 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
     sealContext({ id, companyId: input.companyId, connector }),
     Credential.parse(JSON.stringify(pasted)),
   )
+  const slug = await newSlug(tx, { companyId: input.companyId, connectorId: connector.id, name })
   try {
     await tx.insert(connection).values({
       id,
       companyId: input.companyId,
       connectorId: connector.id,
       name,
+      slug,
       connectorVersion: connector.version,
       state: 'NEW',
       sealed: Buffer.from(sealed.blob),

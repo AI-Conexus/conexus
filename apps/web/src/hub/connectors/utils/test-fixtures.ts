@@ -88,6 +88,7 @@ export function connectionOf(fields: Partial<ConnectionOf> = {}): ConnectionOf {
     id: `00000000-0000-4000-8000-${String(made).padStart(12, '0')}`,
     connector: 'sankhya',
     name: 'Comercial',
+    slug: `conexao-${made}`,
     connectorVersion: '1.0.0',
     state: 'NEW',
     linkedBy: { id: ANA.id, name: 'Ana' },

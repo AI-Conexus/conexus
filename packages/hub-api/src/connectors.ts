@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ConnectionSlug } from './address.ts'
 import { CompanyId } from './companies.ts'
 import { PersonId } from './identity.ts'
 import { LocalizedText } from './localized-text.ts'
@@ -97,6 +98,7 @@ export const Connection = z.object({
   id: ConnectionId,
   connector: z.string(),
   name: z.string(),
+  slug: ConnectionSlug,
   connectorVersion: z.string(),
   state: z.enum(CONNECTION_STATES),
   // null: who linked has left the company, and the connection stays the company's (C1).

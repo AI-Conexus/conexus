@@ -20,6 +20,7 @@ test('ligar: quem pode, e as recusas', async (t) => {
     id: connection.id,
     connector: 'sankhya',
     name: 'Matriz',
+    slug: 'matriz',
     connectorVersion: '1.0.0',
     state: 'NEW',
     linkedBy: { id: bruno.id, name: 'Bruno Reis' },

@@ -6,6 +6,7 @@ import {
   createConnectionLink,
   deleteConnectionNote,
   getConnection,
+  getConnectionBySlug,
   grantProjectConnection,
   linkConnection,
   listAppConnections,
@@ -21,6 +22,7 @@ import {
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import type { AppCalls } from './app-calls.ts'
+import { detailBySlug } from './connection-by-slug.ts'
 import { answerLink, createLink, readLink } from './connection-links.ts'
 import { detail, link, list, reconnect, unlink } from './connections.ts'
 import { grant, list as listGrants, revoke } from './grants.ts'
@@ -44,6 +46,10 @@ export function registerConnectionRoutes(app: FastifyInstance, deps: Deps): void
 
   serve(app, getConnection, async ({ person, params }) =>
     answer(await detail(deps, { person, ...params })),
+  )
+
+  serve(app, getConnectionBySlug, async ({ person, params }) =>
+    answer(await detailBySlug(deps, { person, ...params })),
   )
 
   serve(app, linkConnection, async ({ person, params, body, attemptKey, log }) => {

@@ -7,7 +7,7 @@ import type {
   Person,
   ProjectId,
 } from '@conexus/hub-api'
-import { CONNECTION_STATES, ConnectionId, PersonId } from '@conexus/hub-api'
+import { CONNECTION_STATES, ConnectionId, ConnectionSlug, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
@@ -91,6 +91,7 @@ export const columns = {
   id: connection.id,
   connector: connection.connectorId,
   name: connection.name,
+  slug: connection.slug,
   connectorVersion: connection.connectorVersion,
   state: connection.state,
   linkedById: connection.linkedBy,
@@ -106,6 +107,7 @@ const Row = z.object({
   id: ConnectionId,
   connector: z.string(),
   name: z.string(),
+  slug: ConnectionSlug,
   connectorVersion: z.string(),
   state: z.enum(CONNECTION_STATES),
   linkedById: PersonId,
@@ -123,6 +125,7 @@ export function viewOf(found: unknown): Connection {
     id: row.id,
     connector: row.connector,
     name: row.name,
+    slug: row.slug,
     connectorVersion: row.connectorVersion,
     state: row.state,
     linkedBy: row.linkedByName === null ? null : { id: row.linkedById, name: row.linkedByName },
