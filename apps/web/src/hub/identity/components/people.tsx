@@ -89,7 +89,7 @@ function Cells({
         </TableCell>
       )}
       <TableCell className="w-px px-sm">
-        <span className="flex items-center justify-start gap-sm max-md:flex-col max-md:items-stretch">
+        <span className="flex items-center justify-start gap-sm max-md:flex-col max-md:items-stretch lg:flex-wrap">
           {children}
         </span>
       </TableCell>
@@ -118,7 +118,7 @@ function Members(props: {
   return (
     <section className="flex flex-col gap-lg">
       <SectionTitle>{t('people.title')}</SectionTitle>
-      <PeopleTable name="Pessoas">
+      <PeopleTable name={t('people.title')}>
         {data.members.map((member) => (
           <TableRow key={member.personId}>
             <Cells
@@ -266,7 +266,7 @@ function InvitationRows(props: { companyId: CompanyId; invitations: readonly Lis
   return invitations.length === 0 ? (
     <Empty>{t('people.noPending')}</Empty>
   ) : (
-    <PeopleTable name="Convites pendentes">
+    <PeopleTable name={t('people.pending')}>
       {invitations.map((invitation) => (
         <InvitationRow key={invitation.id} companyId={companyId} invitation={invitation} />
       ))}

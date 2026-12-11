@@ -1,9 +1,10 @@
 import { ProposedTreatment } from '@conexus/hub-api'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
+import { pickOption } from '../../../platform/test-hub-access.tsx'
 import { modelOf, NEW_ID, refused, version } from '../../treatment/test-hub.tsx'
 import { openExplorer, rows } from '../test-hub.tsx'
 
@@ -55,6 +56,28 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, a pági
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
   expect(history.location.pathname).toBe(`/companies/${COMPANY.id}/data/business/${NEW_ID}`)
   expect(sent).toEqual([{ name: 'venda', description: '', sql: SQL, tests: [] }])
+})
+
+test('escolher o teste "existe em" mantém o formulário e a consulta enquanto as tabelas chegam', async () => {
+  openExplorer(server)
+  const held = Promise.withResolvers<void>()
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, async () => {
+      await held.promise
+      return HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] })
+    }),
+  )
+  await run(SQL)
+  const field = screen.getByRole('textbox', { name: 'Consulta' })
+  const form = await openForm()
+  fireEvent.click(form.getByRole('button', { name: 'Acrescentar teste' }))
+  await pickOption('Tipo', 'existe em', form)
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  expect(screen.getByRole('dialog', { name: SAVE_AS })).toBeTruthy()
+  expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', SQL)
+  expect(field.isConnected).toBe(true)
+  expect(field).toHaveProperty('value', SQL)
+  held.resolve()
 })
 
 test('um membro vê o resultado sem Salvar como tratamento', async () => {

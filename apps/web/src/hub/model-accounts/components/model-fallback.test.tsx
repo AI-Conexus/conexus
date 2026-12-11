@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { COMPANY } from '../../../platform/fixtures.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { choose, modelHub } from '../test-hub.tsx'
@@ -42,6 +43,14 @@ async function addModel(label: string) {
 const OPUS = ModelId.parse('anthropic/claude-opus-4')
 const SONNET = ModelId.parse('anthropic/claude-sonnet-4')
 const GPT = ModelId.parse('openai/gpt-5')
+
+test("in English the switch's model picker is named in English for a screen reader", async () => {
+  await i18n.changeLanguage('en')
+  open(view())
+  const section = await screen.findByRole('region', { name: 'Automatic switch' })
+  expect(within(section).getByRole('combobox', { name: /^Switch model/ })).toBeTruthy()
+  expect(within(section).queryByRole('combobox', { name: /Modelo da troca/ })).toBeNull()
+})
 
 test('Troca automática: cada mudança salva uma vez, na revisão lida, e nenhum Salvar', async () => {
   const shown = view()
