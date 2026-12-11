@@ -5,16 +5,17 @@ import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { TEAMS_TEXT, Teams, TeamsPending } from '../../../../../hub/identity/components/teams.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/teams')({
   staticData: {
     section: {
       group: 'company',
-      label: 'Grupos',
+      label: i18n.t('identity:teams.title'),
       icon: NetworkIcon,
-      summary: 'Pessoas juntas por área, para dar acesso de uma vez.',
+      summary: i18n.t('identity:teams.text'),
       order: 21,
-      keywords: ['grupo', 'time', 'equipe', 'área', 'setor'],
+      keywords: ['grupo', 'time', 'equipe', i18n.t('identity:teams.keywordArea'), 'setor'],
     },
   },
   loader: async ({ context, params }) => {

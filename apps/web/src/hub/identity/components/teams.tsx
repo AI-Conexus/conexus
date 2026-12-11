@@ -3,6 +3,7 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -19,6 +20,7 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { companyQuery, everyMemberQuery } from '../api/queries.ts'
 import {
   addToGroup,
@@ -32,12 +34,11 @@ import { ActionDialog } from './member-actions.tsx'
 import { PersonSelect } from './person-select.tsx'
 
 export const TEAMS_TEXT = {
-  empty: 'Nenhum grupo ainda. Crie um para dar acesso a várias pessoas de uma vez.',
-  emptyForReader: 'Nenhum grupo ainda.',
-  nobody: 'Ninguém neste grupo.',
-  failed: 'Não deu para ler os grupos. Tente de novo.',
-  onlyManager:
-    'Só o dono ou um administrador cria, renomeia e apaga grupos, e põe ou tira pessoas.',
+  empty: i18n.t('identity:teams.noneManage'),
+  emptyForReader: i18n.t('identity:teams.none'),
+  nobody: i18n.t('identity:teams.nobody'),
+  failed: i18n.t('identity:teams.unreadable'),
+  onlyManager: i18n.t('identity:teams.adminOnly'),
 } as const
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/teams')
@@ -80,6 +81,7 @@ function NameForm(props: {
   confirm: { idle: string; pending: string }
   onDone: () => void
 }) {
+  const { t } = useTranslation('identity')
   const form = useSchemaForm(Name, { name: props.start })
   async function submit({ name }: z.output<typeof Name>) {
     try {
@@ -93,10 +95,10 @@ function NameForm(props: {
     <Form form={form} onSubmit={submit}>
       <TextField
         name="name"
-        label="Nome do grupo"
+        label={t('teams.name')}
         type="text"
         autoComplete="off"
-        invalid="Escreva um nome."
+        invalid={t('teams.nameMissing')}
       />
       <FormAlert />
       <SubmitButton idle={props.confirm.idle} pending={props.confirm.pending} />
@@ -111,6 +113,7 @@ function Off(props: Omit<ComponentProps<typeof Button>, 'disabled'>) {
 
 /** "Pôr no grupo": the company's people who are not in it yet. */
 function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }) {
+  const { t } = useTranslation('identity')
   const members = useQuery(everyMemberQuery(companyId))
   const add = useMutation(addToGroup)
   const [chosen, setChosen] = useState<PersonId | null>(null)
@@ -121,14 +124,14 @@ function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center gap-sm">
         <PersonSelect
-          label={`Pessoa para ${team.name}`}
+          label={t('teams.personFor', { name: team.name })}
           people={outside}
           value={chosen}
           onChange={setChosen}
         />
         <Button
           size="sm"
-          aria-label={`Pôr no grupo ${team.name}`}
+          aria-label={t('teams.addTo', { name: team.name })}
           disabled={chosen === null || add.isPending}
           onClick={() => {
             if (chosen === null) return
@@ -138,7 +141,7 @@ function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }
             )
           }}
         >
-          {add.isPending ? 'Pondo…' : 'Pôr no grupo'}
+          {add.isPending ? t('teams.adding') : t('teams.add')}
         </Button>
       </div>
       {add.isError && <Alert tone="danger">{sentenceOf(add.error)}</Alert>}
@@ -147,23 +150,24 @@ function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }
 }
 
 function People(props: { companyId: CompanyId; team: TeamView; mayManage: boolean }) {
+  const { t } = useTranslation('identity')
   const { companyId, team, mayManage } = props
   const take = useMutation(takeFromGroup)
   if (team.members.length === 0) return <p className="text-text-2">{TEAMS_TEXT.nobody}</p>
   return (
     <>
-      <ul aria-label={`Pessoas de ${team.name}`} className="flex flex-col gap-xs">
+      <ul aria-label={t('teams.peopleOf', { name: team.name })} className="flex flex-col gap-xs">
         {team.members.map((member) => (
           <li key={member.personId} className="flex min-w-0 items-center justify-between gap-sm">
             <span className="wrap-anywhere">{member.name}</span>
             <Button
               size="sm"
               variant="ghost"
-              aria-label={`Tirar ${member.name} de ${team.name}`}
+              aria-label={t('teams.removeFrom', { name: member.name, name2: team.name })}
               disabled={!mayManage || take.isPending}
               onClick={() => take.mutate({ companyId, teamId: team.id, personId: member.personId })}
             >
-              Tirar
+              {t('teams.remove')}
             </Button>
           </li>
         ))}
@@ -174,16 +178,21 @@ function People(props: { companyId: CompanyId; team: TeamView; mayManage: boolea
 }
 
 function RemoveGroup({ companyId, team }: { companyId: CompanyId; team: TeamView }) {
+  const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
   const remove = useMutation(removeGroup)
   return (
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: 'Apagar', name: `Apagar o grupo ${team.name}`, danger: true }}
-      title={`Apagar o grupo ${team.name}?`}
-      description="As pessoas continuam na empresa."
-      confirm={{ label: 'Apagar grupo', pending: 'Apagando…' }}
+      trigger={{
+        label: t('teams.delete'),
+        name: t('teams.deleteGroup', { name: team.name }),
+        danger: true,
+      }}
+      title={t('teams.deleteTitle', { name: team.name })}
+      description={t('teams.deleteText')}
+      confirm={{ label: t('teams.deleteConfirm'), pending: t('teams.deleting') }}
       write={remove}
       onConfirm={() =>
         remove.mutate({ companyId, teamId: team.id }, { onSuccess: () => setOpen(false) })
@@ -193,6 +202,7 @@ function RemoveGroup({ companyId, team }: { companyId: CompanyId; team: TeamView
 }
 
 function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean }) {
+  const { t } = useTranslation('identity')
   const { companyId, team, mayManage } = props
   const rename = useMutation(renameGroup)
   return (
@@ -206,19 +216,24 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
             {mayManage ? (
               <>
                 <NameDialog
-                  trigger={{ label: 'Renomear', name: `Renomear o grupo ${team.name}` }}
-                  title={`Renomear ${team.name}`}
+                  trigger={{
+                    label: t('teams.rename'),
+                    name: t('teams.renameGroup', { name: team.name }),
+                  }}
+                  title={t('teams.renameTitle', { name: team.name })}
                   start={team.name}
                   send={(name) => rename.mutateAsync({ companyId, teamId: team.id, name })}
-                  confirm={{ idle: 'Salvar', pending: 'Salvando…' }}
+                  confirm={{ idle: t('save'), pending: t('saving') }}
                 />
                 <RemoveGroup companyId={companyId} team={team} />
               </>
             ) : (
               <>
-                <Off aria-label={`Renomear o grupo ${team.name}`}>Renomear</Off>
-                <Off variant="danger" aria-label={`Apagar o grupo ${team.name}`}>
-                  Apagar
+                <Off aria-label={t('teams.renameGroup', { name: team.name })}>
+                  {t('teams.rename')}
+                </Off>
+                <Off variant="danger" aria-label={t('teams.deleteGroup', { name: team.name })}>
+                  {t('teams.delete')}
                 </Off>
               </>
             )}
@@ -228,8 +243,8 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
         {mayManage ? (
           <AddPerson companyId={companyId} team={team} />
         ) : (
-          <Off className="self-start" aria-label={`Pôr no grupo ${team.name}`}>
-            Pôr no grupo
+          <Off className="self-start" aria-label={t('teams.addTo', { name: team.name })}>
+            {t('teams.add')}
           </Off>
         )}
       </section>
@@ -243,6 +258,7 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
  * those actions off, with who can (web W34, design V29).
  */
 export function Teams() {
+  const { t } = useTranslation('identity')
   const { companyId } = route.useParams()
   const { may } = useSuspenseQuery(companyQuery(companyId)).data
   const { teams } = useSuspenseQuery(teamsQuery(companyId)).data
@@ -264,15 +280,15 @@ export function Teams() {
       )}
       {mayManage ? (
         <NameDialog
-          trigger={{ label: 'Criar grupo', name: 'Criar grupo', primary: true }}
-          title="Criar grupo"
+          trigger={{ label: t('teams.create'), name: t('teams.create'), primary: true }}
+          title={t('teams.create')}
           start=""
           send={(name) => create.mutateAsync({ companyId, name })}
-          confirm={{ idle: 'Criar grupo', pending: 'Criando…' }}
+          confirm={{ idle: t('teams.create'), pending: t('creating') }}
         />
       ) : (
         <Off variant="primary" size="default">
-          Criar grupo
+          {t('teams.create')}
         </Off>
       )}
     </div>
@@ -281,8 +297,9 @@ export function Teams() {
 
 /** The page while it loads: the frame stays, and the groups are skeletons (web W17). */
 export function TeamsPending() {
+  const { t } = useTranslation('identity')
   return (
-    <div role="status" aria-label="Carregando" className="flex flex-col gap-md">
+    <div role="status" aria-label={t('loading')} className="flex flex-col gap-md">
       {['a', 'b', 'c'].map((row) => (
         <Skeleton key={row} className="h-16 w-full" />
       ))}

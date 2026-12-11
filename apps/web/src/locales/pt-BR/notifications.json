@@ -1,0 +1,16 @@
+{
+  "none": "Nenhuma notificação.",
+  "tableGone": "Esta tabela não existe mais",
+  "unreadPrefix": "Não lida: ",
+  "markAll": "Marcar todas como lidas",
+  "title": "Notificações",
+  "titleWithCount": "Notificações: {{unread}}",
+  "unread_zero": "{{count}} não lidas",
+  "unread_one": "{{count}} não lida",
+  "unread_other": "{{count}} não lidas",
+  "unreadNote_zero": "{{count}} notificações não lidas",
+  "unreadNote_one": "{{count}} notificação não lida",
+  "unreadNote_other": "{{count}} notificações não lidas",
+  "held": "{{name}} travou",
+  "back": "{{name}} voltou"
+}

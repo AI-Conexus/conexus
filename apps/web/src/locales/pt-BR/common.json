@@ -81,5 +81,22 @@
   "dates.weekdayAndHour": "{{weekday}}, {{day}}, às {{hour}}",
   "dates.morning": "Bom dia",
   "dates.afternoon": "Boa tarde",
-  "dates.evening": "Boa noite"
+  "dates.evening": "Boa noite",
+  "roles.owner": "Dono",
+  "roles.admin": "Administrador",
+  "roles.developer": "Desenvolvedor",
+  "roles.member": "Membro",
+  "nav.home": "Início",
+  "nav.projects": "Projetos",
+  "nav.integrations": "Integrações",
+  "nav.data": "Dados",
+  "nav.settings": "Configurações",
+  "section.access": "Acessos",
+  "section.accessText": "Quais sistemas, ferramentas e dados cada grupo ou pessoa usa.",
+  "section.keyword.permission": "permissão",
+  "section.dataReads": "Registro de dados",
+  "section.dataReadsText": "Cada leitura que um agente ou um app fez, sem o resultado.",
+  "section.reads": "Leituras",
+  "section.administration": "Administração",
+  "stepBar.done": ", {{label}}"
 }

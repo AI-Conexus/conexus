@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../../components/ui/button.tsx'
 import { Separator } from '../../../../components/ui/separator.tsx'
@@ -49,10 +50,11 @@ function Tip({ label, children }: { label: string; children: ReactElement }) {
 
 /** Computador or Celular, kept in the address like the list state of web W18. */
 function ViewSwitch({ view }: { view: FrameView }) {
+  const { t } = useTranslation('apps')
   const navigate = useNavigate()
   return (
     <ToggleGroup
-      aria-label="Tamanho da tela"
+      aria-label={t('preview.screenSize')}
       className="w-auto"
       value={[view]}
       onValueChange={(next) => {
@@ -63,13 +65,13 @@ function ViewSwitch({ view }: { view: FrameView }) {
         }
       }}
     >
-      <Tip label="Computador">
-        <ToggleGroupItem value="computer" size="icon" aria-label="Computador">
+      <Tip label={t('preview.computer')}>
+        <ToggleGroupItem value="computer" size="icon" aria-label={t('preview.computer')}>
           <MonitorIcon aria-hidden="true" />
         </ToggleGroupItem>
       </Tip>
-      <Tip label="Celular">
-        <ToggleGroupItem value="phone" size="icon" aria-label="Celular">
+      <Tip label={t('preview.phone')}>
+        <ToggleGroupItem value="phone" size="icon" aria-label={t('preview.phone')}>
           <SmartphoneIcon aria-hidden="true" />
         </ToggleGroupItem>
       </Tip>
@@ -83,6 +85,7 @@ function ViewSwitch({ view }: { view: FrameView }) {
  * another origin, the published app's included, or from another window is not heard.
  */
 function Frame(props: { previewAddress: string; view: FrameView }) {
+  const { t } = useTranslation('apps')
   const { previewAddress } = props
   const [state, setState] = useState<FrameState>({
     kind: 'framed',
@@ -130,7 +133,7 @@ function Frame(props: { previewAddress: string; view: FrameView }) {
       <iframe
         ref={frame}
         src={state.src}
-        title="Prévia"
+        title={t('preview.title')}
         sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"
         className={cn(
           'h-full border-0 bg-surface',
@@ -155,6 +158,7 @@ export function Preview({
   reloads: number
   onReload: () => void
 }) {
+  const { t } = useTranslation('apps')
   const { view = 'computer' } = route.useSearch()
   const isMobile = useIsMobile()
   const [notice, setNotice] = useState<NoticeState>(() =>
@@ -171,7 +175,7 @@ export function Preview({
       )}
     >
       <section
-        aria-label="Prévia"
+        aria-label={t('preview.title')}
         className={cn(
           'flex min-h-0 flex-1 flex-col bg-surface',
           phone
@@ -185,8 +189,8 @@ export function Preview({
             phone && 'md:w-phone md:self-center md:px-0 md:grid-cols-[auto_minmax(0,1fr)_auto]',
           )}
         >
-          <Tip label="Recarregar">
-            <Button variant="ghost" size="icon" aria-label="Recarregar" onClick={onReload}>
+          <Tip label={t('preview.reload')}>
+            <Button variant="ghost" size="icon" aria-label={t('preview.reload')} onClick={onReload}>
               <RotateCwIcon aria-hidden="true" />
             </Button>
           </Tip>
@@ -194,7 +198,7 @@ export function Preview({
             <LockIcon className="size-3 shrink-0 text-text-2" aria-hidden="true" />
             <span className="min-w-0 truncate font-mono text-fact text-text">{previewAddress}</span>
             <span className="shrink-0 border-l border-line pl-sm text-label text-text-2 max-md:hidden">
-              versão {appVersion}
+              {t('preview.version', { appVersion })}
             </span>
           </div>
           <div className="flex items-center justify-end gap-sm">
@@ -204,7 +208,7 @@ export function Preview({
                   href={`https://${address}/`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Abrir app"
+                  aria-label={t('preview.openApp')}
                   className={buttonVariants({ variant: 'ghost', size: 'icon' })}
                 >
                   <ExternalLinkIcon aria-hidden="true" />
@@ -227,11 +231,11 @@ export function Preview({
               )}
             >
               <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden="true" />
-              <p className="min-w-0 flex-1">O app pode não abrir aqui dentro neste navegador.</p>
+              <p className="min-w-0 flex-1">{t('preview.mayNotOpen')}</p>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Fechar aviso"
+                aria-label={t('preview.dismiss')}
                 onClick={() => {
                   storage.setItem(NOTICE_CLOSED, 'true')
                   setNotice('closed')

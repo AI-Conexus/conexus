@@ -3,10 +3,11 @@ import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
 import { Access } from '../../../../../hub/projects/components/access.tsx'
 import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 // Like Sobre, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute('/_app/companies/$companyId/projects/$projectId_/access')({
-  staticData: { place: 'Quem usa o app' },
+  staticData: { place: i18n.t('projects:whoUsesApp') },
   params: projectParams,
   loader: ({ context, params }) =>
     readOrNotFound(context.queryClient.query(projectQuery(params.companyId, params.projectId))),

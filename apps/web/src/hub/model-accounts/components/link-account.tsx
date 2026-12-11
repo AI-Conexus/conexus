@@ -1,10 +1,11 @@
 import type { CompanyId, ModelAccount, Owner, Provider, SignInKind } from '@conexus/hub-api'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { Sheet, SheetContent, SheetTrigger } from '../../../components/ui/sheet.tsx'
-import { originText, stateText } from '../text.ts'
+import { originText, stateText } from '../utils/accounts.ts'
 import { KeyForm } from './key-form.tsx'
 import { SignInForm } from './sign-in-form.tsx'
 
@@ -20,6 +21,7 @@ function Panel(props: {
   onLinked: (account: ModelAccount) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const [way, setWay] = useState<Way>('key')
   const { waiting } = props
   return (
@@ -27,14 +29,14 @@ function Panel(props: {
       {props.kinds.length > 0 && (
         <div className="flex flex-wrap gap-md">
           <Button aria-pressed={way === 'key'} disabled={waiting} onClick={() => setWay('key')}>
-            Chave de API
+            {t('kind.apiKey')}
           </Button>
           <Button
             aria-pressed={way === 'sign-in'}
             disabled={waiting}
             onClick={() => setWay('sign-in')}
           >
-            Entrar com assinatura
+            {t('link.subscription')}
           </Button>
         </div>
       )}
@@ -56,7 +58,7 @@ function Panel(props: {
       )}
       <div>
         <Button disabled={waiting} onClick={props.onClose}>
-          Cancelar
+          {t('cancel')}
         </Button>
       </div>
     </div>
@@ -78,6 +80,7 @@ export function LinkAccount(props: {
   providers: readonly Provider[]
   kinds: readonly SignInKind[]
 }) {
+  const { t } = useTranslation('model-accounts')
   const { hasAccounts, saysLinked, ...panel } = props
   const [open, setOpen] = useState(false)
   const [waiting, setWaiting] = useState(false)
@@ -96,9 +99,14 @@ export function LinkAccount(props: {
       >
         <SheetTrigger render={<Button variant={hasAccounts ? 'default' : 'primary'} />}>
           <PlusIcon aria-hidden="true" />
-          Ligar conta
+          {t('linkAccount')}
         </SheetTrigger>
-        <SheetContent side="right" title="Ligar conta" closeLabel="Fechar" closeDisabled={waiting}>
+        <SheetContent
+          side="right"
+          title={t('linkAccount')}
+          closeLabel={t('close')}
+          closeDisabled={waiting}
+        >
           <Panel
             {...panel}
             waiting={waiting}

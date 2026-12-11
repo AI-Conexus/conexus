@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react'
 import type { RefObject } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
@@ -13,7 +14,7 @@ import { Switch } from '../../../components/ui/switch.tsx'
 import { sendFallback } from '../api/queries.ts'
 import type { Move } from '../hooks/use-move-feedback.ts'
 import { useMoveFeedback } from '../hooks/use-move-feedback.ts'
-import { refusalText } from '../text.ts'
+import { refusalText } from '../utils/accounts.ts'
 import { modelLabel } from '../utils/model-label.ts'
 import { ModelPicker } from './model-picker.tsx'
 
@@ -38,6 +39,7 @@ export function ModelFallbackSection(props: {
   providers: readonly Provider[]
   fallback: ModelFallback
 }) {
+  const { t } = useTranslation('model-accounts')
   const { fallback } = props
   const switchId = useId()
   const send = useMutation(sendFallback)
@@ -47,7 +49,7 @@ export function ModelFallbackSection(props: {
   const chain = fallback.chain
   const feedback = useMoveFeedback<HTMLOListElement>(
     chain.map((model) => ({ id: model, label: modelLabel(model) })),
-    'da troca',
+    t('fallback.queueName'),
     send.isPending,
   )
 
@@ -79,8 +81,8 @@ export function ModelFallbackSection(props: {
     <SettingsSection
       ref={section}
       id="fallback"
-      title="Troca automática"
-      description="O Conexus e os agentes da empresa tentam as contas nesta ordem; quando as contas de um modelo acabam, a conversa segue com o próximo modelo da fila."
+      title={t('fallback.title')}
+      description={t('fallback.text')}
     >
       <div className="flex items-center gap-sm">
         <Switch
@@ -93,7 +95,7 @@ export function ModelFallbackSection(props: {
             save({ enabled, chain })
           }}
         />
-        <Label htmlFor={switchId}>Trocar para o próximo modelo quando as contas acabarem</Label>
+        <Label htmlFor={switchId}>{t('fallback.toggle')}</Label>
       </div>
       <ChainList
         chain={chain}
@@ -133,8 +135,9 @@ function ChainList(props: {
   onMove: (index: number, direction: Move) => void
   onRemove: (model: ModelId) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const { chain, busy } = props
-  if (chain.length === 0) return <p className="text-text-2">Nenhum modelo na fila</p>
+  if (chain.length === 0) return <p className="text-text-2">{t('fallback.empty')}</p>
   return (
     <Card className="items-stretch gap-0 p-0">
       <ol ref={props.box} className="flex flex-col">
@@ -149,7 +152,7 @@ function ChainList(props: {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Subir ${modelLabel(model)}`}
+                aria-label={t('fallback.up', { model: modelLabel(model) })}
                 data-move={`${model}:up`}
                 disabled={index === 0 || busy}
                 onClick={() => props.onMove(index, 'up')}
@@ -159,7 +162,7 @@ function ChainList(props: {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Descer ${modelLabel(model)}`}
+                aria-label={t('fallback.down', { model: modelLabel(model) })}
                 data-move={`${model}:down`}
                 disabled={index === chain.length - 1 || busy}
                 onClick={() => props.onMove(index, 'down')}
@@ -169,7 +172,7 @@ function ChainList(props: {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Tirar ${modelLabel(model)}`}
+                aria-label={t('fallback.remove', { model: modelLabel(model) })}
                 disabled={busy}
                 onClick={() => props.onRemove(model)}
               >
@@ -190,6 +193,7 @@ function AddModel(props: {
   busy: boolean
   onAdd: (model: ModelId, onSaved: () => void) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const pickerId = useId()
   const [picked, setPicked] = useState<ModelId | null>(null)
   const added =
@@ -201,7 +205,7 @@ function AddModel(props: {
   return (
     <div className="flex flex-wrap items-end gap-md">
       <Field className="min-w-0 max-w-column flex-1">
-        <FieldLabel htmlFor={pickerId}>Modelo da troca</FieldLabel>
+        <FieldLabel htmlFor={pickerId}>{t('fallback.model')}</FieldLabel>
         <ModelPicker
           id={pickerId}
           providers={props.providers}
@@ -215,7 +219,7 @@ function AddModel(props: {
         disabled={added === null || props.busy}
         onClick={() => added !== null && props.onAdd(added, () => setPicked(null))}
       >
-        Adicionar à fila
+        {t('fallback.add')}
       </Button>
     </div>
   )

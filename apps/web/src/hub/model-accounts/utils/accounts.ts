@@ -9,29 +9,46 @@ import type {
   StartSource,
 } from '@conexus/hub-api'
 import { providerOfModel, runningEffort } from '@conexus/hub-api'
-import { hourOf } from '../../platform/dates.ts'
-import { unconfirmedText, writeFailureText } from '../../platform/hub.ts'
-import { modelLabel } from './utils/model-label.ts'
+import { hourOf } from '../../../platform/dates.ts'
+import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { modelLabel } from './model-label.ts'
 
 export const KIND_NAMES = {
-  api_key: 'Chave de API',
-  claude_subscription: 'Assinatura Claude',
-  openai_codex: 'Assinatura ChatGPT',
+  get api_key() {
+    return i18n.t('model-accounts:kind.apiKey')
+  },
+  get claude_subscription() {
+    return i18n.t('model-accounts:kind.claude')
+  },
+  get openai_codex() {
+    return i18n.t('model-accounts:kind.chatgpt')
+  },
 } as const satisfies Record<AccountKind, string>
 
 /** A person of the company as the assignment lists them. */
 export type Person = { personId: PersonId; name: string }
 
-const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
-
 /** What a failed write says: a refusal the Hub settled in its words, any other as one that may have saved. */
 export function refusalText(error: unknown): string {
-  return writeFailureText(error, UNCONFIRMED)
+  return writeFailureText(
+    error,
+    unconfirmedText(
+      i18n.t('model-accounts:unconfirmed.change'),
+      i18n.t('model-accounts:unconfirmed.seeList'),
+    ),
+  )
 }
 
 /** What a failed write of a default says: the screen has no list to look at, so it says try again. */
 export function defaultRefusalText(error: unknown): string {
-  return writeFailureText(error, unconfirmedText('a mudança', 'Tente de novo.'))
+  return writeFailureText(
+    error,
+    unconfirmedText(
+      i18n.t('model-accounts:unconfirmed.change'),
+      i18n.t('model-accounts:unconfirmed.retry'),
+    ),
+  )
 }
 
 /** The provider's name, or its id for one the key list does not hold, such as a subscription's. */
@@ -48,29 +65,35 @@ export function stateTone(account: ModelAccount): 'success' | 'warning' | 'dange
 
 /** "1ª", the place a queue gives the account. */
 export function placeText(position: number): string {
-  return `${position}ª`
+  return i18n.t('model-accounts:place', { position })
 }
 
 /** The state in words (design V35); the Conexus closing the kind is told before the rest. */
 export function stateText(account: ModelAccount): string {
-  if (account.kindOff) return 'desligada pela Conexus'
-  if (account.state === 'refused') return 'recusada · Ligue de novo'
-  if (account.state === 'paused') return 'pausada'
-  return account.limitedUntil === null ? 'ligada' : `No limite até ${hourOf(account.limitedUntil)}`
+  if (account.kindOff) return i18n.t('model-accounts:state.kindOff')
+  if (account.state === 'refused') return i18n.t('model-accounts:state.refused')
+  if (account.state === 'paused') return i18n.t('model-accounts:state.paused')
+  return account.limitedUntil === null
+    ? i18n.t('model-accounts:state.on')
+    : i18n.t('model-accounts:state.limitedUntil', { hour: hourOf(account.limitedUntil) })
 }
 
 /** How the account was linked: the end of its key, or the kind of sign-in. */
 export function originText(account: ModelAccount): string {
-  return account.hint === null ? KIND_NAMES[account.kind] : `chave …${account.hint}`
+  return account.hint === null
+    ? KIND_NAMES[account.kind]
+    : i18n.t('model-accounts:origin.key', { hint: account.hint })
 }
 
 /** "para todos", or whom a company account is kept for. */
 export function audienceText(account: ModelAccount, people: readonly Person[]): string {
-  if (account.assignees.length === 0) return 'para todos'
+  if (account.assignees.length === 0) return i18n.t('model-accounts:audience.everyone')
   const names = account.assignees.map(
-    (id) => people.find((person) => person.personId === id)?.name ?? 'outra pessoa',
+    (id) =>
+      people.find((person) => person.personId === id)?.name ??
+      i18n.t('model-accounts:audience.someoneElse'),
   )
-  return `reservada para ${names.join(', ')}`
+  return i18n.t('model-accounts:audience.reserved', { names: names.join(', ') })
 }
 
 /** The accounts of one provider, in their queue's order. */
@@ -93,12 +116,24 @@ export function plain(text: string): string {
 
 /** What a person reads for each reasoning level a model accepts. */
 export const EFFORT_LABELS = {
-  off: 'Desligado',
-  low: 'Baixo',
-  medium: 'Médio',
-  high: 'Alto',
-  xhigh: 'Muito alto',
-  max: 'Máximo',
+  get off() {
+    return i18n.t('model-accounts:effort.off')
+  },
+  get low() {
+    return i18n.t('model-accounts:effort.low')
+  },
+  get medium() {
+    return i18n.t('model-accounts:effort.medium')
+  },
+  get high() {
+    return i18n.t('model-accounts:effort.high')
+  },
+  get xhigh() {
+    return i18n.t('model-accounts:effort.xhigh')
+  },
+  get max() {
+    return i18n.t('model-accounts:effort.max')
+  },
 } as const satisfies Record<Effort, string>
 
 /** "Claude Sonnet 4.5 · Alto": a model and the level it starts at. */
@@ -116,9 +151,15 @@ export function runningDefault(providers: readonly Provider[], choice: ModelDefa
 
 /** Where a new conversation's start comes from, as the line that names it ends. */
 export const START_SOURCE_TEXT = {
-  mine: 'seu padrão',
-  company: 'padrão da empresa',
-  starter: 'modelo inicial',
+  get mine() {
+    return i18n.t('model-accounts:start.mine')
+  },
+  get company() {
+    return i18n.t('model-accounts:start.company')
+  },
+  get starter() {
+    return i18n.t('model-accounts:start.starter')
+  },
 } as const satisfies Record<StartSource, string>
 
 /** The name of the provider of `provider/model`, or the id when the list does not hold it. */

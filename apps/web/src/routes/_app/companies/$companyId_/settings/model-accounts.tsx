@@ -5,17 +5,24 @@ import { everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/api/queries.ts'
 import { ModelAccounts } from '../../../../../hub/model-accounts/components/model-accounts.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/model-accounts')({
   staticData: {
     section: {
       group: 'you',
-      label: 'Contas de modelo',
+      label: i18n.t('model-accounts:modelAccounts'),
       icon: KeyRoundIcon,
-      summary:
-        'As contas que o Conexus e os agentes da empresa usam, na ordem em que tentam cada uma.',
+      summary: i18n.t('model-accounts:sectionText'),
       order: 20,
-      keywords: ['modelo', 'chave', 'assinatura', 'claude', 'google', 'troca automática'],
+      keywords: [
+        'modelo',
+        'chave',
+        'assinatura',
+        'claude',
+        'google',
+        i18n.t('model-accounts:keyword.fallback'),
+      ],
     },
   },
   loader: async ({ context, params }) => {

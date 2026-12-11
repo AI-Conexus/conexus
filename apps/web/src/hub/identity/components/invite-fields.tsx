@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { DefaultValues, Path } from 'react-hook-form'
 import { Controller, useFormContext } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 import {
   Form,
@@ -27,11 +28,12 @@ import { HubFailure } from '../../../platform/hub.ts'
 export type RoleOption = { value: string; label: string }
 
 function RoleField({ options }: { options: readonly RoleOption[] }) {
+  const { t } = useTranslation('identity')
   const { control } = useFormContext()
   const shown = useFieldError('role')
   return (
     <Field {...shown.field}>
-      <FieldLabel htmlFor={shown.id}>Papel</FieldLabel>
+      <FieldLabel htmlFor={shown.id}>{t('role')}</FieldLabel>
       <Controller
         name="role"
         control={control}
@@ -70,6 +72,7 @@ export function InviteFields<I extends { email: string; role: string | null }, O
   /** A field of the caller's own, outside the form's values, after the role. */
   children?: ReactNode
 }) {
+  const { t } = useTranslation('identity')
   const attempt = useAttemptKey()
   const form = useSchemaForm(props.schema, props.defaults)
   const [sentTo, setSentTo] = useState<string>()
@@ -90,19 +93,19 @@ export function InviteFields<I extends { email: string; role: string | null }, O
     <Form form={form} onSubmit={submit}>
       <TextField
         name="email"
-        label="E-mail"
+        label={t('email')}
         type="email"
         autoComplete="off"
-        invalid="Escreva um e-mail."
+        invalid={t('emailMissing')}
       />
       {props.options.length > 0 && <RoleField options={props.options} />}
       {props.children}
       <FormAlert />
       {/* React Hook Form clears `isSubmitSuccessful` on the next submit, a refused one included. */}
       {form.formState.isSubmitSuccessful && sentTo !== undefined && (
-        <Notice>Convite enviado para {sentTo}.</Notice>
+        <Notice>{t('invite.sentTo', { sentTo })}</Notice>
       )}
-      <SubmitButton idle={props.idle} pending="Enviando…" />
+      <SubmitButton idle={props.idle} pending={t('sending')} />
     </Form>
   )
 }

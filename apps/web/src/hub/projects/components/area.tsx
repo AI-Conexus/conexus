@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
@@ -23,6 +24,7 @@ const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
 export function ProjectArea(props: {
   preview: (project: Project, reloads: number, reload: () => void) => ReactNode
 }) {
+  const { t } = useTranslation('projects')
   const { companyId, projectId } = route.useParams()
   const { project } = useSuspenseQuery(projectQuery(companyId, projectId)).data
   const [reloads, setReloads] = useState(0)
@@ -42,8 +44,9 @@ export function ProjectArea(props: {
               tone={appVersion === publishedVersion ? 'success' : 'neutral'}
               className="max-md:sr-only"
             >
-              Versão {appVersion} ·{' '}
-              {appVersion === publishedVersion ? 'publicada' : 'não publicada'}
+              {appVersion === publishedVersion
+                ? t('area.versionPublished', { appVersion })
+                : t('area.versionUnpublished', { appVersion })}
             </Badge>
             {address !== null && publishedVersion !== null && !isMobile && (
               <a
@@ -52,7 +55,7 @@ export function ProjectArea(props: {
                 rel="noopener noreferrer"
                 className={buttonVariants()}
               >
-                Abrir app
+                {t('openApp')}
               </a>
             )}
             {appVersion !== publishedVersion && (
@@ -60,7 +63,7 @@ export function ProjectArea(props: {
                 companyId={companyId}
                 projectId={projectId}
                 number={appVersion}
-                label="Publicar"
+                place="area"
                 project={project}
                 onChanged={setStale}
               />

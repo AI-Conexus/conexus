@@ -3,6 +3,7 @@ import { listDataReads } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router'
 import { ScrollTextIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { ReadFailure } from '../../../../../components/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../components/ui/tabs.tsx'
@@ -16,6 +17,7 @@ import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { projectsQuery } from '../../../../../hub/projects/api/queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 const filters = listDataReads.input.query.shape
 
@@ -33,9 +35,9 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-
   staticData: {
     section: {
       group: 'company',
-      label: 'Registro de dados',
+      label: i18n.t('common:section.dataReads'),
       icon: ScrollTextIcon,
-      summary: 'Cada leitura que um agente ou um app fez, sem o resultado.',
+      summary: i18n.t('common:section.dataReadsText'),
       order: 27,
       keywords: ['registro', 'leitura', 'auditoria', 'agente', 'consulta', 'exportar'],
       needs: 'readDataReads',
@@ -91,6 +93,7 @@ const route = getRouteApi('/_app/companies/$companyId_/settings/data-reads')
 
 /** The owner has two tabs, each in the address; whoever else reads the Registro sees only the reads. */
 function RegistroPage() {
+  const { t } = useTranslation('common')
   const { companyId } = route.useParams()
   const { tab } = route.useSearch()
   const navigate = route.useNavigate()
@@ -104,8 +107,8 @@ function RegistroPage() {
       }
     >
       <TabsList>
-        <TabsTrigger value="reads">Leituras</TabsTrigger>
-        <TabsTrigger value="admin">Administração</TabsTrigger>
+        <TabsTrigger value="reads">{t('section.reads')}</TabsTrigger>
+        <TabsTrigger value="admin">{t('section.administration')}</TabsTrigger>
       </TabsList>
       <TabsContent value="reads">{tab === undefined && <DataReadsPage />}</TabsContent>
       <TabsContent value="admin">{tab === 'admin' && <AdminPage />}</TabsContent>

@@ -4,6 +4,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { FrameLink } from '../../../components/layouts/frame.tsx'
 import { SidebarSwitch } from '../../../components/sidebar-selector.tsx'
 import {
@@ -13,8 +14,8 @@ import {
   SidebarMenuItem,
 } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { projectQuery } from '../api/queries.ts'
-import { PROJECT_FALLBACK } from '../text.ts'
 import { ProjectPicker } from './project-picker.tsx'
 
 const company = getRouteApi('/_app/companies/$companyId')
@@ -29,16 +30,17 @@ const ALL = 'ALL'
  * skeleton; if the read fails it reads "Projeto" and the entries below still work.
  */
 export function ProjectRailHead({ companyId, projectId }: Scope) {
+  const { t } = useTranslation('projects')
   const { person } = company.useRouteContext()
   const navigate = useNavigate()
   const read = useQuery({ ...projectQuery(companyId, projectId), refetchOnMount: false })
-  const name = read.isError ? PROJECT_FALLBACK : read.data?.project.name
+  const name = read.isError ? i18n.t('projects:fallbackName') : read.data?.project.name
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <ProjectPicker<typeof ALL>
           companyId={companyId}
-          label={`Trocar de Projeto. Agora: ${name ?? 'carregando'}`}
+          label={t('rail.switch', { value: name ?? t('rail.loadingName') })}
           trigger={() => (
             <SidebarSwitch
               icon={(name ?? 'P').trim().charAt(0).toUpperCase()}
@@ -55,7 +57,7 @@ export function ProjectRailHead({ companyId, projectId }: Scope) {
                 }))
           }
           before={[]}
-          after={[{ value: ALL, label: 'Todos os projetos' }]}
+          after={[{ value: ALL, label: t('allProjects') }]}
           recentFor={person.id}
         />
       </SidebarMenuItem>
@@ -72,50 +74,54 @@ type RailItem = {
 }
 
 const RAIL: readonly {
-  group: 'O app' | 'Dados' | 'O Projeto'
+  group: string
   items: readonly RailItem[]
 }[] = [
   {
-    group: 'O app',
+    group: i18n.t('projects:rail.theApp'),
     items: [
       {
         to: '/companies/$companyId/projects/$projectId',
-        label: 'Construir',
+        label: i18n.t('projects:rail.build'),
         icon: HammerIcon,
         exact: true,
       },
     ],
   },
   {
-    group: 'Dados',
+    group: i18n.t('projects:rail.data'),
     items: [
       {
         to: '/companies/$companyId/projects/$projectId/integrations',
-        label: 'Integrações',
+        label: i18n.t('projects:rail.integrations'),
         icon: PlugIcon,
       },
       {
         to: '/companies/$companyId/projects/$projectId/data',
-        label: 'Dados',
+        label: i18n.t('projects:rail.data'),
         icon: DatabaseIcon,
         needs: 'viewAppData',
       },
     ],
   },
   {
-    group: 'O Projeto',
+    group: i18n.t('projects:rail.theProject'),
     items: [
       {
         to: '/companies/$companyId/projects/$projectId/access',
-        label: 'Quem usa o app',
+        label: i18n.t('projects:whoUsesApp'),
         icon: UsersIcon,
       },
       {
         to: '/companies/$companyId/projects/$projectId/people',
-        label: 'Pessoas no Projeto',
+        label: i18n.t('projects:people.title'),
         icon: UserPlusIcon,
       },
-      { to: '/companies/$companyId/projects/$projectId/about', label: 'Sobre', icon: InfoIcon },
+      {
+        to: '/companies/$companyId/projects/$projectId/about',
+        label: i18n.t('projects:about.title'),
+        icon: InfoIcon,
+      },
     ],
   },
 ]

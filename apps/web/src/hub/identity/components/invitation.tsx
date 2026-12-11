@@ -1,10 +1,11 @@
 import type { AppEntry, AppInvitationView, InvitationView } from '@conexus/hub-api'
-import { createInvitationPassword, ROLE_LABELS } from '@conexus/hub-api'
+import { createInvitationPassword } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -21,6 +22,8 @@ import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { roleLabel } from '../../../platform/role-label.ts'
 import {
   acceptCompanyInvitation,
   acceptReceivedInvitation,
@@ -40,7 +43,7 @@ const PasswordForm = createInvitationPassword.input.body
   .extend({ confirm: z.string() })
   .refine((value) => value.password === value.confirm, {
     path: ['confirm'],
-    message: 'As senhas não são iguais.',
+    message: i18n.t('identity:passwordsDiffer'),
   })
 type OpenInvitation = Extract<Shown, { kind: 'NEW' | 'HAS_PASSWORD' | 'INVITED' }>
 
@@ -48,11 +51,18 @@ type OpenInvitation = Extract<Shown, { kind: 'NEW' | 'HAS_PASSWORD' | 'INVITED' 
 function invitationTitle(invitation: OpenInvitation): string {
   const { inviterName, company } = invitation
   if ('app' in invitation)
-    return `${inviterName} convidou você para usar o app ${invitation.app.projectName}, da ${company.name}.`
+    return i18n.t('identity:invitation.toApp', {
+      inviterName,
+      projectName: invitation.app.projectName,
+      name: company.name,
+    })
   if (invitation.firstOwner)
-    return `${inviterName} convidou você para ser o primeiro dono de ${company.name}.`
-  const as = invitation.role === null ? '' : ` como ${ROLE_LABELS[invitation.role]}`
-  return `${inviterName} convidou você para ${company.name}${as}.`
+    return i18n.t('identity:invitation.toOwn', { inviterName, name: company.name })
+  const as =
+    invitation.role === null
+      ? ''
+      : i18n.t('identity:invitation.asRole', { role: roleLabel(invitation.role) })
+  return i18n.t('identity:invitation.toCompany', { inviterName, name: company.name, as })
 }
 
 /** The app is another address, so the browser leaves the Hub for it (step 18). */
@@ -64,6 +74,7 @@ function InvitationPassword(props: {
   invitation: Extract<Shown, { kind: 'NEW' }>
   onCreated: () => void
 }) {
+  const { t } = useTranslation('identity')
   const { invitationId } = entryRoute.useParams()
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -95,36 +106,37 @@ function InvitationPassword(props: {
     <Form form={form} onSubmit={submit}>
       <TextField
         name="name"
-        label="Nome"
+        label={t('name')}
         type="text"
         autoComplete="name"
-        invalid="Escreva o seu nome."
+        invalid={t('invitation.nameMissing')}
       />
       <TextField
         name="password"
-        label="Senha"
+        label={t('password')}
         type={visible ? 'text' : 'password'}
         autoComplete="new-password"
-        invalid="Use de 8 a 128 caracteres."
+        invalid={t('invitation.passwordLength')}
       />
-      <p className="text-text-2">8 caracteres ou mais</p>
+      <p className="text-text-2">{t('invitation.passwordHint')}</p>
       <Button type="button" aria-pressed={visible} onClick={() => setVisible((value) => !value)}>
-        {visible ? 'Ocultar senha' : 'Mostrar senha'}
+        {visible ? t('invitation.hidePassword') : t('invitation.showPassword')}
       </Button>
       <TextField
         name="confirm"
-        label="Confirmar senha"
+        label={t('invitation.confirmPassword')}
         type={visible ? 'text' : 'password'}
         autoComplete="new-password"
-        invalid="As senhas não são iguais."
+        invalid={t('passwordsDiffer')}
       />
       <FormAlert />
-      <SubmitButton idle="Criar senha" pending="Criando…" />
+      <SubmitButton idle={t('invitation.createPassword')} pending={t('creating')} />
     </Form>
   )
 }
 
 function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
+  const { t } = useTranslation('identity')
   const { invitationId } = entryRoute.useParams()
   const router = useRouter()
   const accept = useMutation({
@@ -170,11 +182,15 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
       <div className="flex flex-wrap gap-md">
         {invitation.kind === 'INVITED' && (
           <Button type="submit" variant="primary" disabled={pending}>
-            {accept.isPending || acceptOwn.isPending ? 'Aceitando…' : 'Aceitar convite'}
+            {accept.isPending || acceptOwn.isPending
+              ? t('invitation.accepting')
+              : t('invitation.accept')}
           </Button>
         )}
         <Button type="button" disabled={pending} onClick={() => void submit('DECLINE')}>
-          {decline.isPending || declineOwn.isPending ? 'Recusando…' : 'Recusar convite'}
+          {decline.isPending || declineOwn.isPending
+            ? t('invitation.declining')
+            : t('invitation.decline')}
         </Button>
       </div>
     </Form>
@@ -182,6 +198,7 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
 }
 
 function OtherSession({ signedInAs }: { signedInAs: string }) {
+  const { t } = useTranslation('identity')
   const queryClient = useQueryClient()
   const router = useRouter()
   const send = useMutation({
@@ -193,53 +210,57 @@ function OtherSession({ signedInAs }: { signedInAs: string }) {
   })
   return (
     <>
-      <PageHeader title="Este convite foi enviado para outro e-mail." />
-      <p className="text-text">Você entrou como {signedInAs}.</p>
+      <PageHeader title={t('invitation.otherEmail')} />
+      <p className="text-text">{t('invitation.signedInAs', { signedInAs })}</p>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
       <Button disabled={send.isPending} onClick={() => send.mutate(undefined)}>
-        {send.isPending ? 'Saindo…' : 'Sair e abrir o convite'}
+        {send.isPending ? t('signingOut') : t('invitation.signOutAndOpen')}
       </Button>
     </>
   )
 }
 
 const CLOSED = {
-  EXPIRED: 'Este convite venceu.',
-  ACCEPTED: 'Este convite já foi usado.',
-  DECLINED: 'Este convite foi recusado.',
-  CANCELED: 'Este convite foi cancelado.',
+  EXPIRED: i18n.t('identity:invitation.expired'),
+  ACCEPTED: i18n.t('identity:invitation.used'),
+  DECLINED: i18n.t('identity:invitation.declined'),
+  CANCELED: i18n.t('identity:invitation.canceled'),
 }
 
 /** What a link whose reader already has it shows: the company's, or the app's. */
 function Joined(props: {
   invitation: Extract<InvitationView | AppInvitationView, { kind: 'JOINED' }>
 }) {
+  const { t } = useTranslation('identity')
   const { invitation } = props
   if ('app' in invitation) {
     return (
       <>
-        <PageHeader title={`Você já usa o app ${invitation.app.projectName}.`} />
+        <PageHeader
+          title={t('invitation.alreadyUsesApp', { projectName: invitation.app.projectName })}
+        />
         <a href={`https://${invitation.app.address}/`} className={buttonVariants()}>
-          Abrir app
+          {t('invitation.openApp')}
         </a>
       </>
     )
   }
   return (
     <>
-      <PageHeader title={`Você já faz parte de ${invitation.company.name}.`} />
+      <PageHeader title={t('invitation.alreadyMember', { name: invitation.company.name })} />
       <Link
         to="/companies/$companyId"
         params={{ companyId: invitation.company.id }}
         className={buttonVariants()}
       >
-        Abrir empresa
+        {t('invitation.openCompany')}
       </Link>
     </>
   )
 }
 
 export function InvitationEntry() {
+  const { t } = useTranslation('identity')
   const { invitationId } = entryRoute.useParams()
   const { invitation } = entryRoute.useLoaderData()
   const [createdFor, setCreatedFor] = useState<string>()
@@ -262,7 +283,9 @@ export function InvitationEntry() {
       content = (
         <>
           <PageHeader title={invitationTitle(invitation)} />
-          <p className="text-text-2">Válido até {dayAndHour(invitation.expiresAt)}.</p>
+          <p className="text-text-2">
+            {t('invitation.validUntil', { expiresAt: dayAndHour(invitation.expiresAt) })}
+          </p>
           {invitation.kind === 'NEW' && (
             <InvitationPassword
               invitation={invitation}
@@ -275,7 +298,7 @@ export function InvitationEntry() {
               search={{ redirect: `/invitations/${invitationId}` }}
               className={buttonVariants({ variant: 'primary' })}
             >
-              Entrar
+              {t('signIn')}
             </Link>
           )}
           <InvitationActions invitation={invitation} />
@@ -287,12 +310,13 @@ export function InvitationEntry() {
   }
   return (
     <section className="flex w-full flex-col items-start gap-lg">
-      {created && <Notice>Senha criada. Você já entrou.</Notice>}
+      {created && <Notice>{t('invitation.passwordCreated')}</Notice>}
       {created && invitation.kind === 'NEW' ? null : content}
     </section>
   )
 }
 
 export function InvitationNotFound() {
-  return <NotFound hint="Confira o endereço do convite." />
+  const { t } = useTranslation('identity')
+  return <NotFound hint={t('invitation.checkAddress')} />
 }

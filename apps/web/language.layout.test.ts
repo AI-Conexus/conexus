@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { getCompany } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
-import { createHarness, DESKTOP, sessionReply } from './layout-harness.ts'
+import { createHarness, DESKTOP, ok, sessionReply } from './layout-harness.ts'
+import { COMPANY } from './src/platform/fixtures.ts'
+import { mayOf } from './src/platform/test-may.ts'
+import { central, OWNER, projectsPage } from './sweep-replies.ts'
 
 // The built screens in a real browser, in the language the browser asks for.
 const SIGNED_OUT: Replies = {
@@ -49,5 +53,61 @@ for (const { locale, lang, ended, missing, back } of [
     await lost.getByRole('heading', { name: missing }).waitFor()
     await lost.getByRole('link', { name: back }).waitFor()
     await lost.close()
+  })
+}
+
+// The company before its owner chooses the nickname, so its pages lead to step 1 of the first entry.
+const FIRST_ENTRY: Replies = {
+  ...OWNER,
+  [`GET /api/companies/${COMPANY.id}`]: ok(getCompany, {
+    company: { ...COMPANY, nickname: null },
+    role: 'owner',
+    mayInviteAs: ['owner'],
+    may: mayOf('owner'),
+  }),
+}
+
+for (const { area, path, replies, heading, button } of [
+  {
+    area: 'a entrada',
+    path: '/login',
+    replies: SIGNED_OUT,
+    heading: 'Sign in to Conexus',
+    button: 'Sign in',
+  },
+  {
+    area: 'as Configurações',
+    path: `/companies/${COMPANY.id}/settings/people`,
+    replies: OWNER,
+    heading: 'People and invitations',
+    button: 'Send invitation',
+  },
+  {
+    area: 'a primeira entrada',
+    path: `/companies/${COMPANY.id}/welcome/company`,
+    replies: FIRST_ENTRY,
+    heading: 'Your company',
+    button: 'Save and continue',
+  },
+  {
+    area: 'a Central',
+    path: '/operations/clients/new',
+    replies: central('NONE'),
+    heading: 'Register client',
+    button: 'Register client',
+  },
+  {
+    area: 'os Projetos',
+    path: `/companies/${COMPANY.id}/projects`,
+    replies: { ...OWNER, ...projectsPage(COMPANY.id, { empty: true }) },
+    heading: 'All projects',
+    button: 'New project',
+  },
+]) {
+  test(`em inglês, ${area}: o título e o botão`, async () => {
+    const page = await harness.open(path, { viewport: DESKTOP, replies, locale: 'en-US' })
+    await page.getByRole('heading', { name: heading }).first().waitFor()
+    await page.getByRole('button', { name: button }).first().waitFor()
+    await page.close()
   })
 }

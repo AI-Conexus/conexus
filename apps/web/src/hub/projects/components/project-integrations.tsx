@@ -2,6 +2,7 @@ import type { CompanyId, ProjectConnections, ProjectId } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { List, Row } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
@@ -9,6 +10,7 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import {
   connectionsQuery,
   projectConnectionsQuery,
@@ -37,6 +39,7 @@ type Line = Group['connections'][number]
 
 /** "Tirar": the confirmation says what stops working in the Projeto, as "Liberar" says what it gives. */
 function Revoke(props: Scope & { line: Line; connectorName: string }) {
+  const { t } = useTranslation('projects')
   const { companyId, projectId, line } = props
   const [open, setOpen] = useState(false)
   const revoke = useMutation(sendRevoke)
@@ -45,9 +48,9 @@ function Revoke(props: Scope & { line: Line; connectorName: string }) {
       open={open}
       onOpenChange={setOpen}
       trigger={{ label: REVOKE, name: `${REVOKE}: ${line.name}`, danger: true }}
-      title={`Tirar ${line.name} deste Projeto?`}
+      title={t('integrations.revokeTitle', { name: line.name })}
       description={revokeText(props.connectorName)}
-      confirm={{ label: REVOKE, pending: 'Tirando…' }}
+      confirm={{ label: REVOKE, pending: t('removing') }}
       write={revoke}
       onConfirm={() =>
         revoke.mutate(
@@ -109,7 +112,8 @@ function Connection(
         </span>
         <span className="text-text-2">
           {readingText(line.access)}
-          {line.account !== null && ` · conta ${line.account.label}`}
+          {line.account !== null &&
+            i18n.t('projects:integrations.account', { label: line.account.label })}
         </span>
         {remedy !== null && props.mayManage && (
           <Link

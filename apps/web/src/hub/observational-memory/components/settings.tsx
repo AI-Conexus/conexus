@@ -1,6 +1,7 @@
 import { ModelId } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import {
@@ -27,14 +28,15 @@ const AUTO = 'auto'
 
 /** The company's Observer and Reflector models: the default is the cheapest model of the account; the two are chosen apart. */
 export function ObservationalMemorySettings() {
+  const { t } = useTranslation('observational-memory')
   const { companyId } = route.useParams()
   const { observer, reflector } = useSuspenseQuery(observationalMemoryModelsQuery(companyId)).data
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const save = useMutation(setObservationalMemoryModelMutation)
   const models = accounts.choices.company.flatMap((provider) => provider.models)
   const options = [
-    { value: AUTO, label: 'Automático (o mais barato da conta)' },
-    { value: FOLLOW, label: 'Segue o modelo da conversa' },
+    { value: AUTO, label: t('automatic') },
+    { value: FOLLOW, label: t('followsConversation') },
     ...models.map((model) => ({ value: model.id, label: modelLabel(model.id) })),
   ]
 
@@ -69,10 +71,7 @@ export function ObservationalMemorySettings() {
         </Select>
         <FieldError>
           {save.isError && save.variables?.body.role === role
-            ? writeFailureText(
-                save.error,
-                'Não foi possível confirmar se o modelo foi salvo. Confira e tente de novo.',
-              )
+            ? writeFailureText(save.error, t('saveUnconfirmed'))
             : undefined}
         </FieldError>
       </Field>
@@ -83,18 +82,14 @@ export function ObservationalMemorySettings() {
     <div className="flex flex-col gap-2xl">
       <SettingsSection
         id="observer"
-        title="Observador"
-        description="Sem escolha, o observador e o refletor usam o modelo mais barato da conta. Quem não tem conta no modelo mais barato, ou no escolhido aqui, usa o da conversa."
+        title={t('observer.title')}
+        description={t('observer.description')}
       >
-        {selector('observer', observer, 'Modelo do observador')}
+        {selector('observer', observer, t('observer.model'))}
       </SettingsSection>
-      <SettingsSection id="reflector" title="Refletor">
-        {selector('reflector', reflector, 'Modelo do refletor')}
-        {!accounts.mayManage && (
-          <p className="text-text-2">
-            Só o dono ou um administrador muda as configurações da empresa.
-          </p>
-        )}
+      <SettingsSection id="reflector" title={t('reflector.title')}>
+        {selector('reflector', reflector, t('reflector.model'))}
+        {!accounts.mayManage && <p className="text-text-2">{t('adminOnly')}</p>}
       </SettingsSection>
     </div>
   )

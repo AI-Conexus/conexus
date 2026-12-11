@@ -2,10 +2,10 @@ import type { CompanyId, PersonId, ProjectSummary } from '@conexus/hub-api'
 import { ProjectId } from '@conexus/hub-api'
 import { useQueries } from '@tanstack/react-query'
 import { HubFailure } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import type { RememberedList } from '../../../platform/remembered.ts'
 import { remember, useRecalled } from '../../../platform/remembered.ts'
 import { projectQuery } from '../api/queries.ts'
-import { PROJECT_FALLBACK } from '../text.ts'
 
 const SHOWN = 5
 
@@ -44,6 +44,6 @@ export function useRecentProjects(
     if (read.isSuccess) return [{ id, name: read.data.project.name }]
     return read.error instanceof HubFailure && read.error.code === 'NOT_FOUND'
       ? []
-      : [{ id, name: PROJECT_FALLBACK }]
+      : [{ id, name: i18n.t('projects:fallbackName') }]
   })
 }

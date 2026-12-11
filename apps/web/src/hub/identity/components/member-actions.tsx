@@ -1,9 +1,10 @@
 import type { CompanyId, Member } from '@conexus/hub-api'
-import { FIXED_ROLES, ROLE_LABELS, Role } from '@conexus/hub-api'
+import { FIXED_ROLES, Role } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
   AlertDialog,
@@ -20,6 +21,8 @@ import {
   SelectValue,
 } from '../../../components/ui/select.tsx'
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { roleLabel } from '../../../platform/role-label.ts'
 import {
   changeByOperator,
   changePersonRole,
@@ -29,7 +32,10 @@ import {
   removePerson,
 } from '../api/queries.ts'
 
-const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('identity:unconfirmed.change'),
+  i18n.t('identity:unconfirmed.seeList'),
+)
 
 /** What a failed write says: a refusal the Hub settled in its words, any other as one that may have saved. */
 function refusalText(error: unknown): string {
@@ -43,8 +49,7 @@ export function isGone(error: unknown): boolean {
 
 function invitationsNote(count: number, who: string): string {
   if (count === 0) return ''
-  if (count === 1) return ` O convite que ${who} enviou será cancelado.`
-  return ` Os ${count} convites que ${who} enviou serão cancelados.`
+  return i18n.t('identity:members.invitationsCancelled', { count, who })
 }
 
 type Write = { isPending: boolean; error: unknown; isError: boolean; reset: () => void }
@@ -63,6 +68,7 @@ export function ActionDialog(props: {
   /** A refusal the dialog says in its own words, where the table's would name a tool. */
   ownRefusal?: (error: unknown) => string | undefined
 }) {
+  const { t } = useTranslation('identity')
   const { write, trigger } = props
   function changeOpen(open: boolean) {
     write.reset()
@@ -95,7 +101,7 @@ export function ActionDialog(props: {
             {write.isPending ? props.confirm.pending : props.confirm.label}
           </Button>
           <Button disabled={write.isPending} onClick={() => changeOpen(false)}>
-            Cancelar
+            {t('cancel')}
           </Button>
         </div>
       </AlertDialogContent>
@@ -107,6 +113,7 @@ type Door = 'LIBRARY' | 'OPERATOR'
 type Subject = { companyId: CompanyId; companyName: string; member: Member; door: Door }
 
 function RemoveMember({ companyId, companyName, member, door }: Subject) {
+  const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
   const library = useMutation(removePerson)
   const operator = useMutation(removeByOperator)
@@ -128,13 +135,15 @@ function RemoveMember({ companyId, companyName, member, door }: Subject) {
       open={open}
       onOpenChange={setOpen}
       trigger={{
-        label: 'Tirar da empresa',
-        name: `Tirar da empresa: ${member.name}`,
+        label: t('members.remove'),
+        name: t('members.removeOf', { name: member.name }),
         danger: true,
       }}
-      title={`Tirar ${member.name} de ${companyName}?`}
-      description={`Perde o acesso agora. A conta continua.${invitationsNote(member.invitationsSent, member.name)}`}
-      confirm={{ label: 'Tirar da empresa', pending: 'Tirando…' }}
+      title={t('members.removeTitle', { name: member.name, companyName })}
+      description={t('members.removeText', {
+        invitationsSent: invitationsNote(member.invitationsSent, member.name),
+      })}
+      confirm={{ label: t('members.remove'), pending: t('removing') }}
       write={send}
       onConfirm={remove}
     />
@@ -142,6 +151,7 @@ function RemoveMember({ companyId, companyName, member, door }: Subject) {
 }
 
 function LeaveCompany({ companyId, companyName, member }: Subject) {
+  const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
   const send = useMutation(leaveCompany)
   const router = useRouter()
@@ -161,10 +171,12 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: 'Sair da empresa', name: 'Sair da empresa', danger: true }}
-      title={`Sair de ${companyName}?`}
-      description={`Você perde o acesso agora.${invitationsNote(member.invitationsSent, 'você')}`}
-      confirm={{ label: 'Sair da empresa', pending: 'Saindo…' }}
+      trigger={{ label: t('members.leave'), name: t('members.leave'), danger: true }}
+      title={t('members.leaveTitle', { companyName })}
+      description={t('members.leaveText', {
+        invitationsSent: invitationsNote(member.invitationsSent, 'você'),
+      })}
+      confirm={{ label: t('members.leave'), pending: t('members.leaving') }}
       write={send}
       onConfirm={leave}
     />
@@ -172,6 +184,7 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
 }
 
 function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'member' | 'door'>) {
+  const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Role>(member.role)
   const library = useMutation(changePersonRole)
@@ -198,20 +211,28 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: 'Mudar papel', name: `Mudar papel: ${member.name}`, danger: false }}
-      title={`Mudar o papel de ${member.name}`}
-      description={`Papel atual: ${ROLE_LABELS[member.role]}.`}
-      confirm={{ label: 'Mudar papel', pending: 'Salvando…', disabled: role === member.role }}
+      trigger={{
+        label: t('members.changeRole'),
+        name: t('members.changeRoleOf', { name: member.name }),
+        danger: false,
+      }}
+      title={t('members.changeRoleTitle', { name: member.name })}
+      description={t('members.currentRole', { value: roleLabel(member.role) })}
+      confirm={{
+        label: t('members.changeRole'),
+        pending: t('saving'),
+        disabled: role === member.role,
+      }}
       write={send}
       onConfirm={change}
     >
       <Field>
-        <FieldLabel htmlFor={id}>Papel</FieldLabel>
+        <FieldLabel htmlFor={id}>{t('role')}</FieldLabel>
         <Select
           id={id}
           value={role}
           onValueChange={(next) => setPicked(Role.parse(next))}
-          items={roles.map((one) => ({ value: one, label: ROLE_LABELS[one] }))}
+          items={roles.map((one) => ({ value: one, label: roleLabel(one) }))}
         >
           <SelectTrigger>
             <SelectValue />
@@ -219,7 +240,7 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
           <SelectContent>
             {roles.map((one) => (
               <SelectItem key={one} value={one}>
-                {ROLE_LABELS[one]}
+                {roleLabel(one)}
               </SelectItem>
             ))}
           </SelectContent>

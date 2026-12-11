@@ -3,6 +3,7 @@ import { inviteToApp } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -19,6 +20,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { dayAndHour, dayAndMonth } from '../../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { InviteFields } from '../../identity/components/invite-fields.tsx'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
@@ -34,16 +36,16 @@ import {
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']
 
-const EVERY_ROLE = 'Todos os papéis, como antes'
+const EVERY_ROLE = i18n.t('projects:access.allRoles')
 
 const COLUMNS = [
-  { name: 'Pessoa' },
-  { name: 'Papel', leavesOnPhone: true, width: 'lg:w-52' },
-  { name: 'Ações', leavesOnPhone: true, width: 'lg:w-40' },
+  { name: i18n.t('projects:person') },
+  { name: i18n.t('projects:role'), leavesOnPhone: true, width: 'lg:w-52' },
+  { name: i18n.t('projects:actions'), leavesOnPhone: true, width: 'lg:w-40' },
 ]
 
 function labelOf(roles: Roles, name: string | null): string {
-  if (name === null) return 'Usa o app'
+  if (name === null) return i18n.t('projects:access.usesApp')
   return roles.find((role) => role.name === name)?.label ?? name
 }
 
@@ -80,6 +82,7 @@ function RoleSelect(props: {
   onPick: (role: string) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation('projects')
   return (
     <Select
       id={props.id}
@@ -89,7 +92,7 @@ function RoleSelect(props: {
       disabled={props.disabled}
     >
       <SelectTrigger aria-label={props.label}>
-        <SelectValue placeholder={props.placeholder ?? 'Escolha um papel'} />
+        <SelectValue placeholder={props.placeholder ?? t('access.chooseRole')} />
       </SelectTrigger>
       <SelectContent>
         {props.roles.map((role) => (
@@ -117,6 +120,7 @@ function Refusal({ error }: { error: unknown }) {
 function PersonRow(
   props: Scope & { person: AppAccessList['people'][number]; list: AppAccessList },
 ) {
+  const { t } = useTranslation('projects')
   const { person, list, companyId, projectId } = props
   const [open, setOpen] = useState(false)
   const change = useMutation(sendAppRole)
@@ -127,7 +131,7 @@ function PersonRow(
     role = (
       <span className="flex flex-col gap-xs">
         <RoleSelect
-          label={`Papel de ${person.name}`}
+          label={t('access.roleOf', { name: person.name })}
           placeholder={person.everyRole ? EVERY_ROLE : undefined}
           roles={list.roles}
           value={person.roleDeclared ? person.role : null}
@@ -135,13 +139,11 @@ function PersonRow(
           onPick={(next) => change.mutate({ params, body: { role: next } })}
         />
         {!person.everyRole && !person.roleDeclared && (
-          <span className="text-label text-danger-text">
-            Papel que a versão publicada não tem mais
-          </span>
+          <span className="text-label text-danger-text">{t('access.staleRole')}</span>
         )}
         {change.isSuccess && (
           <span role="status" className="text-label text-fact">
-            Salvo
+            {t('access.saved')}
           </span>
         )}
       </span>
@@ -152,20 +154,23 @@ function PersonRow(
       <TableRow>
         <Cells
           main={person.name}
-          under={`${person.email} · desde ${dayAndMonth(person.grantedAt)}`}
+          under={i18n.t('projects:access.since', {
+            email: person.email,
+            day: dayAndMonth(person.grantedAt),
+          })}
           holds={role}
           actions={
             <ActionDialog
               open={open}
               onOpenChange={setOpen}
               trigger={{
-                label: 'Tirar acesso',
-                name: `Tirar acesso: ${person.name}`,
+                label: t('access.revoke'),
+                name: t('access.revokeOf', { name: person.name }),
                 danger: true,
               }}
-              title={`Tirar o acesso de ${person.name}?`}
-              description="O próximo clique no app é recusado."
-              confirm={{ label: 'Tirar acesso', pending: 'Tirando…' }}
+              title={t('access.revokeTitle', { name: person.name })}
+              description={t('access.revokeText')}
+              confirm={{ label: t('access.revoke'), pending: t('removing') }}
               write={revoke}
               onConfirm={() =>
                 revoke.mutate(
@@ -188,6 +193,7 @@ function PersonRow(
 function InvitationRow(
   props: Scope & { invitation: AppAccessList['invitations'][number]; list: AppAccessList },
 ) {
+  const { t } = useTranslation('projects')
   const { invitation, list, companyId, projectId } = props
   const cancel = useMutation(sendAppInvitationCancel)
   return (
@@ -195,18 +201,18 @@ function InvitationRow(
       <TableRow>
         <Cells
           main={invitation.email}
-          under={`convite pendente · vence ${dayAndHour(invitation.expiresAt)}`}
+          under={t('access.pending', { expiresAt: dayAndHour(invitation.expiresAt) })}
           holds={labelOf(list.roles, invitation.role)}
           actions={
             <Button
               size="sm"
-              aria-label={`Cancelar convite para ${invitation.email}`}
+              aria-label={t('access.cancelInviteTo', { email: invitation.email })}
               disabled={cancel.isPending}
               onClick={() =>
                 cancel.mutate({ params: { companyId, projectId, invitationId: invitation.id } })
               }
             >
-              {cancel.isPending ? 'Cancelando…' : 'Cancelar convite'}
+              {cancel.isPending ? t('access.cancelling') : t('access.cancelInvite')}
             </Button>
           }
         />
@@ -225,6 +231,7 @@ const FIELD_OF: Partial<Record<FailureCode, 'email' | 'role'>> = {
 
 /** "Dar acesso": the e-mail, and the role among the published version's when it declares any. */
 function GiveAccess({ companyId, projectId, roles }: Scope & { roles: Roles }) {
+  const { t } = useTranslation('projects')
   const send = useMutation(sendAppInvitation)
   return (
     <div className="flex w-full max-w-column flex-col gap-lg">
@@ -237,7 +244,7 @@ function GiveAccess({ companyId, projectId, roles }: Scope & { roles: Roles }) {
           (await send.mutateAsync({ params: { companyId, projectId }, body: values, attemptKey }))
             .invitation
         }
-        idle="Dar acesso"
+        idle={t('access.grant')}
       />
     </div>
   )
@@ -245,6 +252,7 @@ function GiveAccess({ companyId, projectId, roles }: Scope & { roles: Roles }) {
 
 /** A member of the company goes on the list by the choice of their name, with no e-mail sent. */
 function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAddMembers'] }) {
+  const { t } = useTranslation('projects')
   const { companyId, projectId, roles, members } = props
   const send = useMutation(sendAppRole)
   const [person, setPerson] = useState<PersonId | null>(null)
@@ -265,7 +273,7 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       }}
     >
       <Field>
-        <FieldLabel htmlFor={personId}>Pessoa</FieldLabel>
+        <FieldLabel htmlFor={personId}>{t('person')}</FieldLabel>
         <PersonSelect
           id={personId}
           people={members}
@@ -276,12 +284,12 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       </Field>
       {roles.length > 0 && (
         <Field>
-          <FieldLabel htmlFor={roleId}>Papel</FieldLabel>
+          <FieldLabel htmlFor={roleId}>{t('role')}</FieldLabel>
           <RoleSelect id={roleId} roles={roles} value={role} onPick={setPicked} disabled={false} />
         </Field>
       )}
       <Button type="submit" disabled={person === null || send.isPending}>
-        Dar acesso
+        {t('access.grant')}
       </Button>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
     </form>
@@ -289,10 +297,11 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
 }
 
 function Loading() {
+  const { t } = useTranslation('projects')
   return (
     <div className="flex flex-col gap-md">
       <span className="sr-only" role="status">
-        Carregando quem usa o app…
+        {t('access.loading')}
       </span>
       <Skeleton className="h-12" />
       <Skeleton className="h-12" />
@@ -302,19 +311,20 @@ function Loading() {
 
 /** Quem usa o app: the people on the app's list with their role, the open invitations and the form. */
 export function Access(scope: Scope) {
+  const { t } = useTranslation('projects')
   const read = useQuery(appAccessQuery(scope.companyId, scope.projectId))
   const list = read.data
   if (read.error instanceof HubFailure && read.error.code === 'NOT_FOUND') return <NotFound />
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
-      <SectionTitle>Quem usa o app</SectionTitle>
+      <SectionTitle>{t('whoUsesApp')}</SectionTitle>
       {read.isPending && <Loading />}
       {read.isError && (
         <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
       )}
       {list !== undefined && (
         <>
-          <FramedTable aria-label="Quem usa o app" columns={COLUMNS}>
+          <FramedTable aria-label={t('whoUsesApp')} columns={COLUMNS}>
             <TableBody>
               {list.people.map((person) => (
                 <PersonRow key={person.personId} {...scope} person={person} list={list} />
@@ -332,7 +342,7 @@ export function Access(scope: Scope) {
               <GiveAccess {...scope} roles={list.roles} />
             </div>
           ) : (
-            <p className="text-text-2">Publique o app para dar acesso a alguém.</p>
+            <p className="text-text-2">{t('access.publishFirst')}</p>
           )}
         </>
       )}

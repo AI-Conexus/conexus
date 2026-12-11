@@ -1,12 +1,14 @@
 import type { Start } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { statusQuery } from '../api/queries.ts'
 
-const PHRASE = 'Hub do Conexus no ar.'
+const PHRASE = i18n.t('status:up')
 const HOUR_IN_BRASILIA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
   day: '2-digit',
@@ -17,7 +19,7 @@ const HOUR_IN_BRASILIA = new Intl.DateTimeFormat('pt-BR', {
 })
 
 function when(start: Start): string {
-  if (start.state === 'NONE') return 'Nenhum início gravado'
+  if (start.state === 'NONE') return i18n.t('status:noStart')
   const part = Object.fromEntries(
     HOUR_IN_BRASILIA.formatToParts(new Date(start.startedAt)).map((p) => [p.type, p.value]),
   )
@@ -34,11 +36,12 @@ function StartRow(props: { label: string; start: Start }) {
 
 /** "Estado do Hub" in the Central: whether it answers, its version and its last two starts. */
 export function StatusPage() {
+  const { t } = useTranslation('status')
   const status = useQuery(statusQuery)
   const failure = status.error instanceof HubFailure ? status.error.code : 'INTERNAL_UNEXPECTED'
   return (
     <section className="flex flex-col gap-lg">
-      <PageHeader title="Estado do Hub" />
+      <PageHeader title={t('title')} />
       {status.isError ? (
         <p role="alert" className="text-title">
           {failurePhrase(failure)}
@@ -50,8 +53,8 @@ export function StatusPage() {
         <>
           <p className="font-mono text-fact tabular-nums text-text-2">{status.data.version}</p>
           <dl className="flex flex-col text-fact text-text-2">
-            <StartRow label="Último início" start={status.data.lastStart} />
-            <StartRow label="Início anterior" start={status.data.previousStart} />
+            <StartRow label={t('lastStart')} start={status.data.lastStart} />
+            <StartRow label={t('previousStart')} start={status.data.previousStart} />
           </dl>
         </>
       )}

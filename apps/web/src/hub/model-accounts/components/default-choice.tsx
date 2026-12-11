@@ -3,11 +3,12 @@ import { runningEffort } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import type { RefObject } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button.tsx'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { sendDefaultModel, sendMyDefault, sendMyDefaultCleared } from '../api/queries.ts'
-import { choiceText, defaultRefusalText, runningDefault } from '../text.ts'
+import { choiceText, defaultRefusalText, runningDefault } from '../utils/accounts.ts'
 import { ModelPicker } from './model-picker.tsx'
 
 /** The levels a model of the list accepts, lowest first. */
@@ -32,11 +33,11 @@ type Props = {
  * in the field and what was chosen stays.
  */
 export function DefaultChoice(props: Props) {
+  const { t } = useTranslation('model-accounts')
   const refocus = useRef(false)
   const saved = props.defaults[props.scope]
   const key = saved === null ? 'none' : `${saved.model} ${saved.effort}`
-  if (!props.mayChange)
-    return <p className="text-text-2">Só o dono ou um administrador muda os padrões da empresa.</p>
+  if (!props.mayChange) return <p className="text-text-2">{t('default.adminOnly')}</p>
   return <Editor key={key} refocus={refocus} {...props} />
 }
 
@@ -71,6 +72,7 @@ function useOneWrite(refocus: RefObject<boolean>, pickerId: string) {
 }
 
 function Editor(props: Props & { refocus: RefObject<boolean> }) {
+  const { t } = useTranslation('model-accounts')
   const saved = props.defaults[props.scope]
   const pickerId = useId()
   const [model, setModel] = useState<ModelId | null>(saved?.model ?? null)
@@ -94,7 +96,7 @@ function Editor(props: Props & { refocus: RefObject<boolean> }) {
         props.scope === 'mine'
           ? mineSend.mutate({ params, body }, callbacks)
           : companySend.mutate({ params, body }, callbacks),
-      () => notice({ title: 'Padrão salvo' }),
+      () => notice({ title: t('default.saved') }),
     )
   }
 
@@ -107,7 +109,7 @@ function Editor(props: Props & { refocus: RefObject<boolean> }) {
       }}
     >
       <Field>
-        <FieldLabel htmlFor={pickerId}>Modelo e raciocínio</FieldLabel>
+        <FieldLabel htmlFor={pickerId}>{t('default.modelAndReasoning')}</FieldLabel>
         <ModelPicker
           id={pickerId}
           providers={props.providers}
@@ -119,7 +121,13 @@ function Editor(props: Props & { refocus: RefObject<boolean> }) {
         />
       </Field>
       {props.scope === 'mine' && props.defaults.company !== null && (
-        <p className="text-label text-text-2">{`Padrão da empresa: ${choiceText(runningDefault(props.allProviders ?? props.providers, props.defaults.company))}`}</p>
+        <p className="text-label text-text-2">
+          {t('default.companyIs', {
+            value: choiceText(
+              runningDefault(props.allProviders ?? props.providers, props.defaults.company),
+            ),
+          })}
+        </p>
       )}
       <FieldError>{send.isError ? defaultRefusalText(send.error) : undefined}</FieldError>
       <FieldError>{clear.isError ? defaultRefusalText(clear.error) : undefined}</FieldError>
@@ -129,14 +137,14 @@ function Editor(props: Props & { refocus: RefObject<boolean> }) {
           variant="primary"
           disabled={send.isPending || model === null || unchanged}
         >
-          {send.isPending ? 'Salvando…' : 'Salvar padrão'}
+          {send.isPending ? t('saving') : t('default.save')}
         </Button>
         {props.scope === 'mine' && saved !== null && (
           <Button
             disabled={clear.isPending || send.isPending}
             onClick={() => write((callbacks) => clear.mutate({ params }, callbacks))}
           >
-            {clear.isPending ? 'Salvando…' : 'Usar o da empresa'}
+            {clear.isPending ? t('saving') : t('default.useCompany')}
           </Button>
         )}
       </div>

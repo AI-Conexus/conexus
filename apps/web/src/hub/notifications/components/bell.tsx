@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { BellIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -13,6 +14,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { notificationsQuery, sendNotificationsRead } from '../api/queries.ts'
 
 const EVERY_MINUTE = 60_000
@@ -25,10 +27,10 @@ function polled(companyId: CompanyId) {
   }
 }
 
-const NO_NOTIFICATIONS = 'Nenhuma notificação.'
+const NO_NOTIFICATIONS = i18n.t('notifications:none')
 
 function unreadText(count: number): string {
-  return count === 1 ? '1 não lida' : `${count} não lidas`
+  return i18n.t('notifications:unread', { count })
 }
 
 /** The count of notifications not yet read, the one reading the bell and the phone's menu button share. */
@@ -39,7 +41,7 @@ export function useUnread(companyId: CompanyId): number {
 /** What the phone's menu button adds to its name while something is unread; nothing when all is read. */
 export function unreadNote(count: number): string | undefined {
   if (count === 0) return undefined
-  return count === 1 ? '1 notificação não lida' : `${count} notificações não lidas`
+  return i18n.t('notifications:unreadNote', { count })
 }
 
 type TreatmentNotice = Extract<NotificationRow, { kind: 'TREATMENT_HELD' | 'TREATMENT_BACK' }>
@@ -51,12 +53,15 @@ function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
 
 /** What a notice says: the table by its label in Tratado and its name in Negócio, or that it left. */
 function textOf({ kind, table }: TreatmentNotice): string {
-  if (table === null) return 'Esta tabela não existe mais'
+  if (table === null) return i18n.t('notifications:tableGone')
   const name = table.layer === 'silver' ? table.label : table.name
-  return kind === 'TREATMENT_HELD' ? `${name} travou` : `${name} voltou`
+  return kind === 'TREATMENT_HELD'
+    ? i18n.t('notifications:held', { name })
+    : i18n.t('notifications:back', { name })
 }
 
 function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () => void }) {
+  const { t } = useTranslation('notifications')
   const { companyId, notice } = props
   return (
     <Row>
@@ -77,7 +82,7 @@ function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () 
           <span
             className={cn('break-words', notice.read ? 'text-text-2' : 'font-medium text-text')}
           >
-            {!notice.read && <span className="sr-only">Não lida: </span>}
+            {!notice.read && <span className="sr-only">{t('unreadPrefix')}</span>}
             {textOf(notice)}
           </span>
           <span className="text-label text-text-2">{dayAndHour(notice.createdAt)}</span>
@@ -89,6 +94,7 @@ function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () 
 
 /** The first page's treatment notices, newest first; tapping one opens its table and marks it read. */
 function Panel(props: { companyId: CompanyId; onTap: () => void }) {
+  const { t } = useTranslation('notifications')
   const { companyId } = props
   const read = useQuery(polled(companyId))
   const mark = useMutation(sendNotificationsRead)
@@ -105,7 +111,7 @@ function Panel(props: { companyId: CompanyId; onTap: () => void }) {
           disabled={mark.isPending}
           onClick={() => mark.mutate({ params: { companyId }, body: { all: true } })}
         >
-          Marcar todas como lidas
+          {t('markAll')}
         </Button>
       )}
       {mark.isError && <Alert tone="danger">{sentenceOf(mark.error)}</Alert>}
@@ -139,6 +145,7 @@ function Panel(props: { companyId: CompanyId; onTap: () => void }) {
  * its table and marks it read.
  */
 export function NotificationBell({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('notifications')
   const [open, setOpen] = useState(false)
   const unread = useUnread(companyId)
   return (
@@ -149,7 +156,9 @@ export function NotificationBell({ companyId }: { companyId: CompanyId }) {
             variant="ghost"
             size="icon"
             className="relative size-10"
-            aria-label={unread === 0 ? 'Notificações' : `Notificações: ${unreadText(unread)}`}
+            aria-label={
+              unread === 0 ? t('title') : t('titleWithCount', { unread: unreadText(unread) })
+            }
           />
         }
       >
@@ -164,7 +173,7 @@ export function NotificationBell({ companyId }: { companyId: CompanyId }) {
         )}
       </PopoverTrigger>
       <PopoverContent align="end" side="right" className="w-80 max-w-[calc(100vw-2rem)]">
-        <h2 className="font-display text-title">Notificações</h2>
+        <h2 className="font-display text-title">{t('title')}</h2>
         <Panel companyId={companyId} onTap={() => setOpen(false)} />
       </PopoverContent>
     </Popover>

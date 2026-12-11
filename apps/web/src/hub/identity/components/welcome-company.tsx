@@ -9,6 +9,7 @@ import {
 } from '@conexus/hub-api'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import {
   Form,
@@ -30,6 +31,7 @@ const ON_THE_FIELD = ['COMPANY_NICKNAME_TAKEN', 'COMPANY_NICKNAME_RESERVED']
  * found saved already, the next step opens.
  */
 export function WelcomeCompany() {
+  const { t } = useTranslation('identity')
   const { companyId } = route.useParams()
   const { company } = useSuspenseQuery(companyQuery(companyId)).data
   const router = useRouter()
@@ -67,30 +69,31 @@ export function WelcomeCompany() {
 
   return (
     <div className="flex flex-col gap-lg">
-      <p className="text-text-2">
-        O apelido vai no endereço dos apps da empresa. Depois de salvo, não dá para trocar.
-      </p>
+      <p className="text-text-2">{t('welcomeCompany.text')}</p>
       <dl className="flex flex-col">
-        <Fact label="Nome da empresa">{company.name}</Fact>
+        <Fact label={t('welcomeCompany.name')}>{company.name}</Fact>
       </dl>
       <Form form={form} onSubmit={submit}>
         <TextField
           name="nickname"
-          label="Apelido"
+          label={t('nickname')}
           type="text"
           autoComplete="off"
-          invalid={`Use de ${NICKNAME_MIN_LENGTH} a ${NICKNAME_MAX_LENGTH} letras minúsculas, números ou hífens.`}
+          invalid={t('welcomeCompany.nicknameRule', {
+            nicknameMinLength: NICKNAME_MIN_LENGTH,
+            nicknameMaxLength: NICKNAME_MAX_LENGTH,
+          })}
         />
         {example && (
           <p className="text-label text-text-2">
-            Exemplo de endereço:{' '}
+            {t('addressExample')}
             <span className="font-mono text-fact">
               {appHostOf({ label: example, appsDomain: company.appsDomain })}
             </span>
           </p>
         )}
         <FormAlert />
-        <SubmitButton idle="Salvar e continuar" pending="Salvando…" />
+        <SubmitButton idle={t('welcomeCompany.saveAndContinue')} pending={t('saving')} />
       </Form>
     </div>
   )

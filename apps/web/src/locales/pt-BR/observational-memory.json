@@ -1,0 +1,13 @@
+{
+  "automatic": "Automático (o mais barato da conta)",
+  "followsConversation": "Segue o modelo da conversa",
+  "saveUnconfirmed": "Não foi possível confirmar se o modelo foi salvo. Confira e tente de novo.",
+  "observer.title": "Observador",
+  "observer.description": "Sem escolha, o observador e o refletor usam o modelo mais barato da conta. Quem não tem conta no modelo mais barato, ou no escolhido aqui, usa o da conversa.",
+  "observer.model": "Modelo do observador",
+  "reflector.title": "Refletor",
+  "reflector.model": "Modelo do refletor",
+  "adminOnly": "Só o dono ou um administrador muda as configurações da empresa.",
+  "title": "Memória observacional",
+  "text": "Os modelos que observam as conversas e guardam o que importa."
+}

@@ -4,9 +4,10 @@ import { z } from 'zod'
 import { clientsQuery } from '../../../../hub/operations/api/queries.ts'
 import { Clients } from '../../../../hub/operations/components/clients.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
+import { i18n } from '../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/operations/clients/')({
-  staticData: { place: 'Clientes' },
+  staticData: { place: i18n.t('operations:list.title') },
   validateSearch: listClients.input.query
     .extend({ notice: z.enum(['deleted', 'gone', 'unconfirmed']).optional().catch(undefined) })
     .catch({}),

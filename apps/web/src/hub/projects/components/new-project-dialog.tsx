@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { companyQuery } from '../../identity/api/queries.ts'
@@ -16,6 +17,7 @@ import { NameStep } from './name-step.tsx'
  * shows on the name field.
  */
 export function NewProjectDialog(props: { companyId: CompanyId; labelled?: boolean }) {
+  const { t } = useTranslation('projects')
   const { companyId } = props
   const [open, setOpen] = useState(false)
   const created = useRef(false)
@@ -36,20 +38,16 @@ export function NewProjectDialog(props: { companyId: CompanyId; labelled?: boole
     >
       <DialogTrigger render={<Button variant="ghost" size="sm" />}>
         <PlusIcon aria-hidden="true" />
-        <span className={props.labelled ? undefined : 'max-[400px]:sr-only'}>Novo projeto</span>
+        <span className={props.labelled ? undefined : 'max-[400px]:sr-only'}>{t('new.title')}</span>
       </DialogTrigger>
-      <DialogContent
-        title="Novo projeto"
-        description="Um Projeto precisa só de um nome, por enquanto."
-        finalFocus={finalFocus}
-      >
+      <DialogContent title={t('new.title')} description={t('new.text')} finalFocus={finalFocus}>
         {company && (
           <NameStep
             company={company}
             databaseReady={databaseReady}
             locked={null}
-            idle="Criar projeto"
-            back="Cancelar"
+            idle={t('new.create')}
+            back={t('cancel')}
             onCreated={async (project) => {
               created.current = true
               await navigate({

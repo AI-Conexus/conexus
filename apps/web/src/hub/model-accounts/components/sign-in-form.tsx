@@ -8,6 +8,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import {
   Form,
   FormAlert,
@@ -21,8 +22,9 @@ import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { HubFailure, sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendSignInCompletion, sendSignInPoll, sendSignInStart } from '../api/queries.ts'
-import { KIND_NAMES } from '../text.ts'
+import { KIND_NAMES } from '../utils/accounts.ts'
 import { Choice } from './choice.tsx'
 
 type Started =
@@ -38,9 +40,9 @@ type Started =
 
 const CODE_FIELDS = {
   claude_subscription: {
-    label: 'Código da Anthropic',
-    help: 'Depois de entrar, a Anthropic mostra um código. Cole-o aqui.',
-    invalid: 'Cole o código.',
+    label: i18n.t('model-accounts:signIn.anthropicCode'),
+    help: i18n.t('model-accounts:signIn.anthropicText'),
+    invalid: i18n.t('model-accounts:signIn.pasteCode'),
   },
 } as const satisfies Record<PasteKind, { label: string; help: string; invalid: string }>
 
@@ -50,15 +52,16 @@ function isSecure(url: string): boolean {
 
 /** The address to open, as a link only when it is a secure web address the vendor's page uses. */
 function OpenAddress({ url }: { url: string }) {
+  const { t } = useTranslation('model-accounts')
   const secure = isSecure(url)
   return (
     <div className="flex flex-col gap-xs">
       {secure ? (
         <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
-          Abrir a página de entrada
+          {t('signIn.openPage')}
         </a>
       ) : (
-        <p>Abra a página de entrada no endereço abaixo.</p>
+        <p>{t('signIn.openBelow')}</p>
       )}
       <p className="break-all font-mono text-fact text-label text-text-2">{url}</p>
     </div>
@@ -74,6 +77,7 @@ function StartForm(props: {
   initial: Beginning
   onStarted: (started: Started, beginning: Beginning) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const send = useMutation(sendSignInStart)
   const kindId = useId()
   const form = useSchemaForm(startModelAccountSignIn.input.body, {
@@ -102,7 +106,7 @@ function StartForm(props: {
   return (
     <Form form={form} onSubmit={submit}>
       <Field>
-        <FieldLabel htmlFor={kindId}>Tipo de assinatura</FieldLabel>
+        <FieldLabel htmlFor={kindId}>{t('signIn.kind')}</FieldLabel>
         <Controller
           name="kind"
           control={form.control}
@@ -110,7 +114,7 @@ function StartForm(props: {
             <Choice
               id={kindId}
               value={field.value ?? null}
-              placeholder="Escolha o tipo"
+              placeholder={t('signIn.chooseKind')}
               options={props.kinds.map((one) => ({ value: one, label: KIND_NAMES[one] }))}
               onChange={field.onChange}
             />
@@ -119,15 +123,15 @@ function StartForm(props: {
       </Field>
       <TextField
         name="label"
-        label="Nome da conta"
+        label={t('accountName')}
         type="text"
         autoComplete="off"
-        invalid={`Escreva o nome da conta, com até ${ACCOUNT_LABEL_MAX_LENGTH} caracteres.`}
+        invalid={t('accountNameRule', { accountLabelMaxLength: ACCOUNT_LABEL_MAX_LENGTH })}
       />
       <FormAlert />
       <SubmitButton
-        idle={kind && isDeviceKind(kind) ? 'Gerar código' : 'Gerar endereço de entrada'}
-        pending="Gerando…"
+        idle={kind && isDeviceKind(kind) ? t('signIn.generateCode') : t('signIn.generateAddress')}
+        pending={t('signIn.generating')}
       />
     </Form>
   )
@@ -139,6 +143,7 @@ function CodeForm(props: {
   onLinked: (account: ModelAccount) => void
   onFailed: (sentence: string) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const { started } = props
   const send = useMutation(sendSignInCompletion)
   const form = useSchemaForm(completeModelAccountSignIn.input.body, { code: '' })
@@ -158,7 +163,9 @@ function CodeForm(props: {
   return (
     <Form form={form} onSubmit={submit}>
       <OpenAddress url={started.url} />
-      <p className="text-label text-text-2">{`O endereço vale até ${dayAndHour(started.expiresAt)}.`}</p>
+      <p className="text-label text-text-2">
+        {t('signIn.addressUntil', { expiresAt: dayAndHour(started.expiresAt) })}
+      </p>
       <p className="text-label text-text-2">{CODE_FIELDS[started.kind].help}</p>
       <TextField
         name="code"
@@ -168,7 +175,7 @@ function CodeForm(props: {
         invalid={CODE_FIELDS[started.kind].invalid}
       />
       <FormAlert />
-      <SubmitButton idle="Entrar" pending="Entrando…" />
+      <SubmitButton idle={t('signIn.enter')} pending={t('signIn.entering')} />
     </Form>
   )
 }
@@ -206,6 +213,7 @@ function DeviceView(props: {
   onLinked: (account: ModelAccount) => void
   onFailed: (sentence: string) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const { started } = props
   const poll = useMutation(sendSignInPoll)
   const [turn, setTurn] = useState({ delay: started.retryMs })
@@ -241,7 +249,7 @@ function DeviceView(props: {
 
   return (
     <div className="flex flex-col gap-md">
-      <p>Digite este código na página da OpenAI</p>
+      <p>{t('signIn.typeCode')}</p>
       <p className="break-all select-all font-mono text-heading">{started.userCode}</p>
       {isSecure(started.url) ? (
         <a
@@ -250,16 +258,18 @@ function DeviceView(props: {
           rel="noopener noreferrer"
           className={buttonVariants({ variant: 'primary' })}
         >
-          Abrir a página da OpenAI
+          {t('signIn.openOpenai')}
         </a>
       ) : (
         <p className="break-all font-mono text-fact text-text-2">{started.url}</p>
       )}
-      <p className="text-label text-text-2">{`O código vale até ${dayAndHour(started.expiresAt)}.`}</p>
+      <p className="text-label text-text-2">
+        {t('signIn.codeUntil', { expiresAt: dayAndHour(started.expiresAt) })}
+      </p>
       <FieldError>{unavailable}</FieldError>
       <p className="flex items-center gap-sm text-label text-text-2">
-        <Spinner label="Esperando você digitar o código" />
-        Esperando você digitar o código…
+        <Spinner label={t('signIn.waitingLabel')} />
+        {t('signIn.waiting')}
       </p>
     </div>
   )

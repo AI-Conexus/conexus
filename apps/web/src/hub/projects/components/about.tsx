@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { Versions } from '../../apps/components/versions.tsx'
 import { projectQuery } from '../api/queries.ts'
@@ -14,6 +15,7 @@ const route = getRouteApi('/_app/companies/$companyId/projects/$projectId_/about
  * publish publishes one (step 17, E1; part 2 of access). The part lives in the address.
  */
 export function AboutPage() {
+  const { t } = useTranslation('projects')
   const { companyId, projectId } = route.useParams()
   const { part = AboutPart.enum.about } = route.useSearch()
   const navigate = useNavigate()
@@ -28,9 +30,9 @@ export function AboutPage() {
         }}
         className="mx-auto w-full max-w-page"
       >
-        <TabsList aria-label="Partes do Sobre">
-          <TabsTrigger value={AboutPart.enum.about}>Sobre</TabsTrigger>
-          <TabsTrigger value={AboutPart.enum.versions}>Versões</TabsTrigger>
+        <TabsList aria-label={t('about.parts')}>
+          <TabsTrigger value={AboutPart.enum.about}>{t('about.title')}</TabsTrigger>
+          <TabsTrigger value={AboutPart.enum.versions}>{t('about.versions')}</TabsTrigger>
         </TabsList>
         <TabsContent value={AboutPart.enum.about}>
           <About companyId={companyId} projectId={projectId} />

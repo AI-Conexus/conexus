@@ -18,10 +18,13 @@ const OPENAI = [
  * The provider's mark beside a model's name, as the old picker drew it; a provider without one
  * takes a neutral sparkle (old `model-order.ts`). The mark is decorative: the name says it.
  */
+/** The mark says nothing its neighbour's text does not. */
+const DECORATIVE = ''
+
 export function ProviderMark(props: { provider: string; className?: string }) {
   const className = cn('size-3.5 shrink-0', props.className)
   const file = FILES[props.provider]
-  if (file !== undefined) return <img src={file} alt="" className={className} />
+  if (file !== undefined) return <img src={file} alt={DECORATIVE} className={className} />
   if (props.provider !== 'openai') return <SparkleIcon aria-hidden="true" className={className} />
   return (
     <svg aria-hidden="true" viewBox="0 0 12 13" fill="currentColor" className={className}>

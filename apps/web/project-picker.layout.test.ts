@@ -17,7 +17,7 @@ import {
   sixty,
   triggerOf,
 } from './picker-places.ts'
-import { NO_PROJECT_MATCH } from './src/hub/projects/text.ts'
+import catalog from './src/locales/pt-BR/projects.json' with { type: 'json' }
 import { sentenceOfCode } from './src/platform/hub.ts'
 
 const harness = createHarness(import.meta.dirname)
@@ -113,7 +113,7 @@ for (const place of PLACES) {
     })
     await projectRows(list).nth(49).waitFor()
     await page.getByRole('combobox', { name: 'Buscar Projeto' }).fill('zzz')
-    await popupOf(page).getByText(NO_PROJECT_MATCH, { exact: true }).waitFor()
+    await popupOf(page).getByText(catalog['picker.noMatch'], { exact: true }).waitFor()
     assert.equal(await list.getByRole('option').count(), 0)
     assert.deepEqual(page.problems, [])
     await page.close()

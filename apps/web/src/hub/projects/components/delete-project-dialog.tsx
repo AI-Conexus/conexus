@@ -2,6 +2,7 @@ import type { CompanyId, Project } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -19,20 +20,26 @@ import { Button } from '../../../components/ui/button.tsx'
 import { keepsAttemptKey } from '../../../platform/attempt-key.ts'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
 import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { projectQuery, sendProjectDeletion } from '../api/queries.ts'
 
-const UNCONFIRMED = unconfirmedText('a exclusão', 'Veja a lista.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('projects:unconfirmed.deletion'),
+  i18n.t('projects:unconfirmed.seeList'),
+)
 
 /** The confirm button: off until the typed name is the Project's, so Enter cannot confirm without it. */
 function Confirm({ ready, pending }: { ready: boolean; pending: boolean }) {
+  const { t } = useTranslation('projects')
   return (
     <Button type="submit" variant="danger-confirm" disabled={!ready || pending}>
-      {pending ? 'Apagando…' : 'Apagar Projeto'}
+      {pending ? t('deleting') : t('delete.project')}
     </Button>
   )
 }
 
 function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: () => void }) {
+  const { t } = useTranslation('projects')
   const { companyId, project } = props
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -68,7 +75,7 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
     <Form form={form} onSubmit={submit}>
       <TextField
         name="name"
-        label="Digite o nome do Projeto"
+        label={t('delete.typeName')}
         type="text"
         autoComplete="off"
         invalid={failurePhrase('PROJECT_NAME_MISMATCH')}
@@ -76,7 +83,7 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
       <FormAlert />
       <Confirm ready={ready} pending={send.isPending} />
       <Button type="button" disabled={send.isPending} onClick={props.onCancel}>
-        Cancelar
+        {t('cancel')}
       </Button>
     </Form>
   )
@@ -87,13 +94,16 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
  * not undo it.
  */
 export function DeleteProjectDialog(props: { companyId: CompanyId; project: Project }) {
+  const { t } = useTranslation('projects')
   const [open, setOpen] = useState(false)
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="danger" />}>Apagar Projeto</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="danger" />}>
+        {t('delete.project')}
+      </AlertDialogTrigger>
       <AlertDialogContent
-        title={`Apagar ${props.project.name}?`}
-        description="Isto não se desfaz. O app, o banco dele e as versões vão junto com o Projeto."
+        title={t('delete.title', { name: props.project.name })}
+        description={t('delete.text')}
       >
         <DeleteForm {...props} onCancel={() => setOpen(false)} />
       </AlertDialogContent>

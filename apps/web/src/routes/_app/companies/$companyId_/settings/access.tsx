@@ -12,16 +12,25 @@ import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
 import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/access')({
   staticData: {
     section: {
       group: 'company',
-      label: 'Acessos',
+      label: i18n.t('common:section.access'),
       icon: KeyRoundIcon,
-      summary: 'Quais sistemas, ferramentas e dados cada grupo ou pessoa usa.',
+      summary: i18n.t('common:section.accessText'),
       order: 22,
-      keywords: ['acesso', 'permissão', 'grupo', 'sistema', 'ferramenta', 'tabela', 'dado'],
+      keywords: [
+        'acesso',
+        i18n.t('common:section.keyword.permission'),
+        'grupo',
+        'sistema',
+        'ferramenta',
+        'tabela',
+        'dado',
+      ],
       needs: 'manageDataGrants',
     },
   },

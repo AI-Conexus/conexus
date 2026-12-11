@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from '../platform/cn.ts'
+import { i18n } from '../platform/i18n.ts'
 
 // The wizard's bar as the Nekt draws it (numbered steps, the done ones ticked, the current one
 // marked), built from the sheet's tokens; no library has the piece. It is a list to read, not a
@@ -43,7 +44,11 @@ export function StepBar(props: {
                 {done ? <CheckIcon aria-hidden="true" className="size-3" /> : at + 1}
               </span>
               <span className={now ? 'font-medium text-text' : undefined}>{name}</span>
-              {done && <span className="sr-only">, {props.doneLabel}</span>}
+              {done && (
+                <span className="sr-only">
+                  {i18n.t('stepBar.done', { label: props.doneLabel })}
+                </span>
+              )}
             </li>
           )
         })}

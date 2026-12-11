@@ -3,6 +3,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
@@ -12,6 +13,7 @@ import { FramedTable, TableBody, TableCell, TableRow } from '../../../components
 import { keepsAttemptKey } from '../../../platform/attempt-key.ts'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import type { ListedRow } from '../api/queries.ts'
 import {
@@ -48,9 +50,9 @@ function Lines(props: { main: string; under: string; note?: string | undefined; 
 }
 
 const COLUMNS = [
-  { name: 'Pessoa' },
-  { name: 'Papel', leavesOnPhone: true, width: 'lg:w-36' },
-  { name: 'Ações', width: 'lg:w-96' },
+  { name: i18n.t('identity:person') },
+  { name: i18n.t('identity:role'), leavesOnPhone: true, width: 'lg:w-36' },
+  { name: i18n.t('identity:actions'), width: 'lg:w-96' },
 ]
 
 /** One list of the page as a table named by its section; on a phone the role moves under the name. The role and action columns have one width, so the two lists line up. */
@@ -108,13 +110,14 @@ function Members(props: {
   page: string | undefined
   door: 'LIBRARY' | 'OPERATOR'
 }) {
+  const { t } = useTranslation('identity')
   const { company, page, door } = props
   const { data } = useSuspenseQuery(membersQuery(company.id, page))
   const { data: session } = useSuspenseQuery(sessionQuery)
   const me = session.state === 'SIGNED_IN' ? session.person.id : undefined
   return (
     <section className="flex flex-col gap-lg">
-      <SectionTitle>Pessoas</SectionTitle>
+      <SectionTitle>{t('people.title')}</SectionTitle>
       <PeopleTable name="Pessoas">
         {data.members.map((member) => (
           <TableRow key={member.personId}>
@@ -136,7 +139,7 @@ function Members(props: {
           </TableRow>
         ))}
       </PeopleTable>
-      <Pager next={data.next} param="members" page={page} list="Pessoas" />
+      <Pager next={data.next} param="members" page={page} list={t('people.title')} />
     </section>
   )
 }
@@ -168,6 +171,7 @@ function InvitationNote(props: {
 }
 
 function InvitationRow({ companyId, invitation }: { companyId: CompanyId; invitation: ListedRow }) {
+  const { t } = useTranslation('identity')
   const send = useMutation(inviteToCompany)
   const renew = useMutation(renewCompanyInvitation)
   const again = useMutation(inviteThroughLibrary)
@@ -220,26 +224,28 @@ function InvitationRow({ companyId, invitation }: { companyId: CompanyId; invita
           name={invitation.email}
           under={
             invitation.state === 'PENDING'
-              ? `Vence em ${dayAndHour(invitation.expiresAt)}`
-              : 'Vencido'
+              ? t('people.expiresOn', { expiresAt: dayAndHour(invitation.expiresAt) })
+              : t('people.expired')
           }
           role={invitation.role}
         >
           <Button
             size="sm"
-            aria-label={`Reenviar convite para ${invitation.email}`}
+            aria-label={t('people.resendTo', { email: invitation.email })}
             disabled={busy}
             onClick={inviteAgain}
           >
-            {send.isPending || renew.isPending || again.isPending ? 'Enviando…' : 'Reenviar'}
+            {send.isPending || renew.isPending || again.isPending
+              ? t('sending')
+              : t('people.resend')}
           </Button>
           <Button
             size="sm"
-            aria-label={`Cancelar convite para ${invitation.email}`}
+            aria-label={t('people.cancelInviteTo', { email: invitation.email })}
             disabled={busy}
             onClick={() => setCanceling(true)}
           >
-            Cancelar
+            {t('cancel')}
           </Button>
         </Cells>
       </TableRow>
@@ -255,9 +261,10 @@ function InvitationRow({ companyId, invitation }: { companyId: CompanyId; invita
 }
 
 function InvitationRows(props: { companyId: CompanyId; invitations: readonly ListedRow[] }) {
+  const { t } = useTranslation('identity')
   const { companyId, invitations } = props
   return invitations.length === 0 ? (
-    <Empty>Nenhum convite pendente.</Empty>
+    <Empty>{t('people.noPending')}</Empty>
   ) : (
     <PeopleTable name="Convites pendentes">
       {invitations.map((invitation) => (
@@ -275,22 +282,24 @@ function OperatorInvitations({
   companyId: CompanyId
   page: string | undefined
 }) {
+  const { t } = useTranslation('identity')
   const { data } = useSuspenseQuery(invitationsQuery(companyId, page))
   return (
     <section className="flex flex-col gap-lg">
-      <SectionTitle>Convites pendentes</SectionTitle>
+      <SectionTitle>{t('people.pending')}</SectionTitle>
       <InvitationRows companyId={companyId} invitations={data.invitations} />
-      <Pager next={data.next} param="invitations" page={page} list="Convites pendentes" />
+      <Pager next={data.next} param="invitations" page={page} list={t('people.pending')} />
     </section>
   )
 }
 
 /** A member's list: the library gives every open invitation at once. */
 function PendingInvitations({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('identity')
   const { data } = useSuspenseQuery(libraryInvitationsQuery(companyId))
   return (
     <section className="flex flex-col gap-lg">
-      <SectionTitle>Convites pendentes</SectionTitle>
+      <SectionTitle>{t('people.pending')}</SectionTitle>
       <InvitationRows companyId={companyId} invitations={data} />
     </section>
   )
@@ -328,14 +337,13 @@ export function CompanyPeople(props: {
 
 /** "Pessoas e convites": a member reads the people and is told who invites (design V29). */
 export function People() {
+  const { t } = useTranslation('identity')
   const { companyId } = route.useParams()
   const pages = route.useSearch()
   const { data } = useSuspenseQuery(companyQuery(companyId))
   return (
     <div className="flex flex-col gap-xl">
-      {data.mayInviteAs.length === 0 && (
-        <p className="text-text-2">Só o dono ou um administrador convida pessoas.</p>
-      )}
+      {data.mayInviteAs.length === 0 && <p className="text-text-2">{t('people.adminOnly')}</p>}
       <CompanyPeople
         company={data.company}
         pages={pages}

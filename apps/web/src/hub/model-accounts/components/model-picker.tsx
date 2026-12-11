@@ -3,13 +3,14 @@ import { runningEffort } from '@conexus/hub-api'
 import { ChevronDownIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button.tsx'
 import type { PickerGroup } from '../../../components/ui/picker.tsx'
 import { Picker } from '../../../components/ui/picker.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Slider } from '../../../components/ui/slider.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { EFFORT_LABELS, plain } from '../text.ts'
+import { EFFORT_LABELS, plain } from '../utils/accounts.ts'
 import { modelLabel } from '../utils/model-label.ts'
 import { ProviderMark } from './provider-mark.tsx'
 
@@ -36,6 +37,7 @@ export function ModelPicker(props: {
   onChange: (model: ModelId) => void
   effort?: EffortChoice
 }) {
+  const { t } = useTranslation('model-accounts')
   const [search, setSearch] = useState('')
   const { groups, matched } = useMemo(
     () => groupsOf(props.providers, search),
@@ -55,8 +57,7 @@ export function ModelPicker(props: {
       : levels === undefined
         ? props.effort?.value
         : undefined
-  const none =
-    props.providers.length === 0 ? 'Conecte uma conta de modelo' : 'Nenhum modelo encontrado.'
+  const none = props.providers.length === 0 ? t('picker.connect') : t('picker.none')
 
   return (
     <Picker<ModelId>
@@ -72,14 +73,14 @@ export function ModelPicker(props: {
       more={{ kind: 'END' }}
       read={{ kind: 'READY' }}
       search={{ text: search, onText: setSearch }}
-      searchLabel="Buscar modelo"
+      searchLabel={t('picker.search')}
       noMatch={none}
       empty={<span>{none}</span>}
       footer={
         <>
           {matched > SHOWN && (
             <p className="px-md py-xs text-label text-text-2">
-              {`Mostrando ${SHOWN} de ${matched} modelos. Busque para ver os outros.`}
+              {t('picker.showing', { shown: SHOWN, matched })}
             </p>
           )}
           {choice !== null && <EffortLevels levels={choice.levels} effort={choice.effort} />}
@@ -100,6 +101,7 @@ function Trigger({
   effort: Effort | undefined
   className: string | undefined
 }) {
+  const { t } = useTranslation('model-accounts')
   const label = model === null ? null : modelLabel(model)
   return (
     <Button {...props} variant="ghost" className={cn('max-w-full min-w-0 shrink', className)}>
@@ -107,7 +109,7 @@ function Trigger({
       <span className="flex h-lh min-w-0 flex-wrap gap-x-xs overflow-hidden">
         <span className="truncate text-text">
           {label !== null && <span className="@max-[26rem]:hidden">{vendorOf(label)}</span>}
-          {label === null ? 'Escolha um modelo' : withoutVendor(label)}
+          {label === null ? t('picker.choose') : withoutVendor(label)}
         </span>
         {effort !== undefined && effort !== 'off' && (
           <span className="shrink-0 font-normal text-text-2 max-md:hidden">
@@ -160,6 +162,7 @@ function groupsOf(providers: readonly Provider[], search: string) {
 
 /** "Raciocínio": the level named above a pill with a stop per level, as the old picker drew it. */
 function EffortLevels(props: { levels: readonly [Effort, ...Effort[]]; effort: EffortChoice }) {
+  const { t } = useTranslation('model-accounts')
   const [dragged, setDragged] = useState<number | null>(null)
   const saved = props.levels.indexOf(runningEffort(props.levels, props.effort.value))
   const shown = props.levels[dragged ?? saved]
@@ -167,12 +170,12 @@ function EffortLevels(props: { levels: readonly [Effort, ...Effort[]]; effort: E
     <div>
       <Separator />
       <div className="flex flex-col gap-sm p-md">
-        <span className="text-label text-text">Raciocínio</span>
+        <span className="text-label text-text">{t('picker.reasoning')}</span>
         <span aria-hidden="true" className="self-center text-label text-accent-text">
           {shown === undefined ? '' : EFFORT_LABELS[shown]}
         </span>
         <Slider
-          label="Raciocínio"
+          label={t('picker.reasoning')}
           min={0}
           max={props.levels.length - 1}
           step={1}

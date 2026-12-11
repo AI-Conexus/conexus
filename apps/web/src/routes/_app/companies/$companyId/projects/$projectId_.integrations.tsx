@@ -8,12 +8,13 @@ import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
 import { ProjectIntegrations } from '../../../../../hub/projects/components/project-integrations.tsx'
 import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 // Like Sobre and Quem usa o app, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute(
   '/_app/companies/$companyId/projects/$projectId_/integrations',
 )({
-  staticData: { place: 'Integrações' },
+  staticData: { place: i18n.t('projects:rail.integrations') },
   params: projectParams,
   // The page's three reads, started together: the Projeto, what it reads, and the company's list.
   loader: ({ context, params }) => {

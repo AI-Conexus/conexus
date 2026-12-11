@@ -1,0 +1,16 @@
+{
+  "none": "No notifications.",
+  "tableGone": "This table no longer exists",
+  "unreadPrefix": "Unread: ",
+  "markAll": "Mark all as read",
+  "title": "Notifications",
+  "titleWithCount": "Notifications: {{unread}}",
+  "unread_zero": "{{count}} unread",
+  "unread_one": "{{count}} unread",
+  "unread_other": "{{count}} unread",
+  "unreadNote_zero": "{{count}} unread notifications",
+  "unreadNote_one": "{{count}} unread notification",
+  "unreadNote_other": "{{count}} unread notifications",
+  "held": "{{name}} is held",
+  "back": "{{name}} is back"
+}

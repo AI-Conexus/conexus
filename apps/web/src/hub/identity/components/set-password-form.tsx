@@ -2,6 +2,7 @@ import { PASSWORD_LENGTH } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -16,6 +17,7 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { AUTH_FAILURES } from '../../../platform/auth-failures.ts'
 import { HubFailure } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { choosePassword } from '../api/queries.ts'
 
 const PASSWORD = z
@@ -24,18 +26,19 @@ const PASSWORD = z
     confirmation: z.string(),
   })
   .refine((values) => values.password === values.confirmation, { path: ['confirmation'] })
-const DIFFERENT = 'As senhas não são iguais.'
-const CHOOSE = `Escolha uma senha de ${PASSWORD_LENGTH.min} caracteres ou mais.`
-const TOO_SHORT = `A senha precisa de ${PASSWORD_LENGTH.min} caracteres ou mais.`
+const DIFFERENT = i18n.t('identity:passwordsDiffer')
+const CHOOSE = i18n.t('identity:setPassword.choose', { min: PASSWORD_LENGTH.min })
+const TOO_SHORT = i18n.t('identity:setPassword.needs', { min: PASSWORD_LENGTH.min })
 const LINK_INVALID = `${AUTH_FAILURES.INVALID_TOKEN.phrase} ${AUTH_FAILURES.INVALID_TOKEN.action}`
 
 /** The first person's link and a recovery's differ only in the words and in where the person goes next. */
 export type PasswordLinkKind = 'first' | 'recovery'
 
 function AskAgain({ variant }: { variant: 'primary' | 'default' }) {
+  const { t } = useTranslation('identity')
   return (
     <Link to="/forgot-password" className={buttonVariants({ variant })}>
-      Pedir outro link
+      {t('setPassword.askAnother')}
     </Link>
   )
 }
@@ -51,9 +54,10 @@ function DeadLink() {
 }
 
 function Heading({ kind }: { kind: PasswordLinkKind }) {
+  const { t } = useTranslation('identity')
   return (
     <PageHeader
-      title={kind === 'recovery' ? 'Criar senha nova' : 'Criar sua senha'}
+      title={kind === 'recovery' ? t('setPassword.newTitle') : t('setPassword.firstTitle')}
       description={<p className="text-text-2">{CHOOSE}</p>}
     />
   )
@@ -79,6 +83,7 @@ function ChoosePassword(props: {
   kind: PasswordLinkKind
   redirect: string | undefined
 }) {
+  const { t } = useTranslation('identity')
   const router = useRouter()
   const send = useMutation(choosePassword)
   const form = useSchemaForm(PASSWORD, { password: '', confirmation: '' })
@@ -103,20 +108,20 @@ function ChoosePassword(props: {
       <Form form={form} onSubmit={submit}>
         <TextField
           name="password"
-          label="Senha"
+          label={t('password')}
           type="password"
           autoComplete="new-password"
           invalid={TOO_SHORT}
         />
         <TextField
           name="confirmation"
-          label="Repita a senha"
+          label={t('setPassword.repeat')}
           type="password"
           autoComplete="new-password"
           invalid={DIFFERENT}
         />
         <FormAlert />
-        <SubmitButton idle="Criar a senha" pending="Criando…" />
+        <SubmitButton idle={t('setPassword.create')} pending={t('creating')} />
       </Form>
     </section>
   )
