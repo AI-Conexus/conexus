@@ -4,8 +4,12 @@ import { serveEnvironment } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
 import { hubPorts } from '../../platform/test-port.ts'
 import { until } from '../../platform/test-until.ts'
+import { call } from '../identity/test-hub.ts'
 import { clockOn, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
-import { lakeRunOn } from './test-lake-run.ts'
+import type { LakeCopyOn } from './test-lake-copy.ts'
+import { NOTAS as COPIED, DAILY, finished, lakeCopyOn } from './test-lake-copy.ts'
+import { beforeEachDelete, leftRounds, marksOf } from './test-lake-parameters.ts'
+import { lakeRunOn, testClock } from './test-lake-run.ts'
 
 /** The clock's first write of a Hub's start fails, as with a database lost at that moment. */
 const REFUSED_UPDATE = `
@@ -83,4 +87,50 @@ test('o Hub fora no domingo: uma rodada inteira atrasada na partida', async (t) 
 
   assert.deepEqual(await rounds(on, connection), [true])
   assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
+})
+
+/** A connection with a copy that ran once and `old` earlier rounds whose parameter is in AWS. */
+async function copyWithLeft(on: LakeCopyOn, old: number) {
+  const connection = await on.linked()
+  assert.equal((await on.put(connection, { tables: [COPIED], ...DAILY })).statusCode, 200)
+  await finished(on, connection, ['sankhya__notas'])
+  await leftRounds(on, connection, old)
+  return connection
+}
+
+test('a passada do início apaga as credenciais esquecidas, e o Desligar seguinte termina na primeira tentativa', async (t) => {
+  const on = await lakeCopyOn(t, { startPace: testClock() })
+  const connection = await copyWithLeft(on, 99)
+  assert.equal(await marksOf(on, connection), 100)
+
+  await on.hub.lakeClock.start()
+  await until(
+    async () => (await marksOf(on, connection)) === 0,
+    'the pass deleted them all',
+    60_000,
+  )
+
+  const answered = await call(on.hub, on.ana, 'DELETE', `${on.base}/${connection}`)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.deepEqual(on.aws.parameters(), [])
+})
+
+test('a passada do início apaga duas por segundo', async (t) => {
+  const instants: number[] = []
+  const on = await lakeCopyOn(t, {
+    tasks: beforeEachDelete(() => void instants.push(performance.now())),
+  })
+  const connection = await copyWithLeft(on, 2)
+  assert.equal(await marksOf(on, connection), 3)
+  instants.length = 0
+
+  await on.hub.lakeClock.start()
+  await until(async () => (await marksOf(on, connection)) === 0, 'the pass deleted them all')
+
+  const gaps = instants.slice(1).map((at, i) => at - (instants[i] ?? 0))
+  assert.equal(gaps.length, 2)
+  assert.ok(
+    gaps.every((gap) => gap >= 450),
+    `${gaps.map(Math.round)} ms between deletes`,
+  )
 })

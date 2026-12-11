@@ -1,22 +1,27 @@
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
+import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import { logFailure } from '../../platform/failure.ts'
 import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
+import { MACHINE_CLOCK } from '../runs/public.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { TreatedNames } from './lake-folders.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
+import { drainOnStart } from './lake-sweep.ts'
 
 /**
  * The lake copies of the Hub (step "A primeira cópia chega ao lago"): the rounds, with the queue's
  * consumer, over the copy's AWS ports and the connections' reach, the routes that write and run a
- * copy over those rounds, and the clock that starts the scheduled ones.
+ * copy over those rounds, and the clock that starts the scheduled ones. The clock's start also deletes
+ * the parameters old rounds left in AWS.
  */
 export function lakeCopiesOf(deps: {
   database: Database
@@ -32,6 +37,8 @@ export function lakeCopiesOf(deps: {
   tuning?: { now?: (() => Date) | undefined }
   /** A test's clock for a leave's wait on its task's stop. */
   copyStopWait?: StartClock
+  /** A test's clock for the pace of the start's pass over the left parameters. */
+  copyStartPace?: StartClock
   /** The treatment, made after the copies; its runs end through the copies' queue. */
   treatment: () => TreatmentHooks
   treatedNames: TreatedNames
@@ -59,5 +66,13 @@ export function lakeCopiesOf(deps: {
     treatable: deps.config.aws.treatable,
     treatedNames: deps.treatedNames,
   })
-  return { lakeRuns, lakeCopies, lakeClock }
+  /** The clock's start, then the pass over the left parameters, which nothing waits for. */
+  async function start() {
+    await lakeClock.start()
+    void drainOnStart(
+      { tasks: deps.copyTasks, log },
+      { database, companies, skip: lakeRuns.starting, clock: deps.copyStartPace ?? MACHINE_CLOCK },
+    ).catch((error: unknown) => logFailure(log, databaseFailure(error)))
+  }
+  return { lakeRuns, lakeCopies, lakeClock: Object.freeze({ ...lakeClock, start }) }
 }

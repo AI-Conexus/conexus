@@ -1,13 +1,14 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { LakeRunId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/hub-api'
+import { ConnectionId, LakeRunId } from '@conexus/hub-api'
 import { and, desc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK, staleSince, sweep } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
-import { closeLakeRun, deleteParameter, lakeOf, stoppedEnd } from './lake-close.ts'
+import { closeLakeRun, companyScope, deleteParameter, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
 const LOST = {
@@ -81,6 +82,8 @@ type Drain = Readonly<{
   limit?: number
   /** The machine's instant past which no other delete begins. */
   until?: number
+  /** Awaited before each delete: the wait of a pass that leaves AWS's pace to others. */
+  pace?: () => Promise<void>
 }>
 
 /**
@@ -97,12 +100,58 @@ export async function drainMarked(deps: DrainDeps, a: Drain): Promise<'CLEAN' | 
     for (const round of marked) {
       if (room === 0 || MACHINE_CLOCK.now() >= (a.until ?? Number.POSITIVE_INFINITY)) return 'MORE'
       room -= 1
+      await a.pace?.()
       const runId = LakeRunId.parse(round.id)
       const fields = { companyId: a.companyId, connectionId: a.connection, runId }
       if ((await deleteParameter(deps, a.where, fields)) === 'LEFT') return 'LEFT'
       await a.write((tx) =>
         tx.update(lakeRun).set({ parameterLeft: false }).where(eq(lakeRun.id, runId)),
       )
+    }
+  }
+}
+
+/** Between two deletes of the start's pass: AWS takes 3 a second, and the closes need one. */
+const START_PACE_MS = 500
+
+type StartPass = Readonly<{
+  database: Database
+  companies: () => Promise<readonly CompanyId[]>
+  skip: ReadonlySet<string>
+  clock: StartClock
+}>
+
+/**
+ * The Hub's start deletes every parameter the closed rounds of every company left, one each
+ * `START_PACE_MS`, so no person waits on that backlog. Once: no timer runs it again (data D27). A
+ * connection whose delete AWS does not confirm waits for its next start.
+ */
+export async function drainOnStart(deps: DrainDeps, a: StartPass): Promise<void> {
+  let deleted = false
+  async function pace() {
+    if (deleted) await a.clock.sleep(START_PACE_MS)
+    deleted = true
+  }
+  for (const companyId of await a.companies()) {
+    const scope = companyScope(companyId)
+    const { lake, left } = await a.database.read(scope, async (tx) => ({
+      lake: await lakeOf(tx, companyId),
+      left: await tx
+        .selectDistinct({ connectionId: lakeRun.connectionId })
+        .from(lakeRun)
+        .where(and(eq(lakeRun.parameterLeft, true), isNotNull(lakeRun.endedAt))),
+    }))
+    if (lake === null) continue
+    for (const { connectionId } of left) {
+      await drainMarked(deps, {
+        read: (work) => a.database.read(scope, work),
+        write: (work) => a.database.command(scope, work),
+        companyId,
+        connection: ConnectionId.parse(connectionId),
+        where: lake.where,
+        skip: a.skip,
+        pace,
+      })
     }
   }
 }

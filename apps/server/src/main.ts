@@ -136,6 +136,8 @@ type SubjectDeps = {
   lakeReads: LakeReads
   /** A test's clock for a disconnection's wait on its copy task's stop (`test-lake-copy.ts`). */
   copyStopWait?: StartClock
+  /** A test's clock for the pace of the start's pass over the left parameters (`test-lake-copy.ts`). */
+  copyStartPace?: StartClock
   companyPostgres: CompanyPostgres
   cloudflare: CloudflareApps
   mastraPool: MastraPool
