@@ -16,8 +16,8 @@ The founder can reopen a screen's choices.
 
 ## Overview
 
-**Direction B, in graphite.** Graphite neutrals, with a dark frame in both themes around the sheet
-and shadows for edges, keep the person's app the most colorful thing on screen. Ipê is the warm
+**Direction B, in graphite.** Graphite neutrals, with a frame around the sheet, graphite in the
+dark theme and light in the light one (V19), and shadows for edges, keep the person's app the most colorful thing on screen. Ipê is the warm
 gold accent, lit on the primary action and on what is on (V5); prose is sans and facts are mono.
 
 ## Colors
@@ -34,7 +34,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]
 - **V5.** Ipê **should** light, as a fill with dark ink on it, only the primary button, a switch
   and a checkbox that are on, progress, send and the "Novo" badge. Beyond that fill it marks only
-  the current place (the icon of the sidebar's current item, which takes a lighter fill and no
+  the current place (the icon of the sidebar's current item, which takes the fill V19 names and no
   tick, and the active tab), the focus (V28), the caret and the mark, not any other resting
   action, hover or heading. Two exceptions: the mark of the item the person chose (V57's toggle
   icon, the chosen Projeto's check) and the busy composer's arc (V28).

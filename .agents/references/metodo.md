@@ -582,5 +582,8 @@ Documents only, the method pull request (M2) of card #2045:
 - Web W30 is rewritten to the d2 shell: a 72px rail opened by the Conexus mark, the company below it, a 240px panel the area swaps, and the collapse button in the mark's place. A Projeto, Configurações and the Central keep the rail and swap the panel. The collapse choice is not kept in the browser, although W30 asked for that before: the code does not keep it.
 - Web W31: a Projeto keeps the rail, Apps current, and swaps the panel. W32: Configurações keeps the rail, Ajustes current, with no "← Voltar", and Integrações opens there. W36: `places.ts` in `config/` declares the rail's sections and places, read through `placesFor`.
 - Design V19: the frame is light in the light theme and graphite in the dark one. V26: the sidebar's width, the current marker and the drawer's groups move. V56: the 312px drawer with "Fechar navegação". V58: the panel's group titles are 24px on a pointer.
+- The design guide's Overview and V5 follow V19 under the same approval of the d2 shell: the frame is no longer dark in both themes, and the current item takes the fill V19 names.
+
+This W30 replaces the W30 of the R2 entry above (2026-11-26), with its "Nova conversa", "Conversas" and "Recentes" in the Hub's bar.
 
 The code follows in the card's units; until then the guides describe the target.
