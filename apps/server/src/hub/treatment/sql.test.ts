@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readModelSql } from './public.ts'
+import { readModelSql, tablesNamedIn } from './public.ts'
 
 function inputsOf(sql: string) {
   const read = readModelSql(sql)
@@ -188,3 +188,14 @@ for (const [sql, table] of [
     })
   })
 }
+
+test('as tabelas que uma consulta nomeia: sem a camada é do Bronze, o nome que a própria consulta define não conta, e o que não se lê nomeia nenhuma', () => {
+  function named(sql: string) {
+    return tablesNamedIn(sql).map(({ layer, table }) => `${layer}.${table}`)
+  }
+  assert.deepEqual(
+    named('with soma as (select * from gold.venda) select * from soma, sankhya__notas'),
+    ['bronze.sankhya__notas', 'gold.venda'],
+  )
+  assert.deepEqual(named('select from from'), [])
+})

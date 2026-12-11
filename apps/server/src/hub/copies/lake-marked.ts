@@ -9,7 +9,7 @@ import {
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { lakeCopy, lakeTable } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 const Marked = z.object({
   id: LakeTableId,
@@ -60,4 +60,45 @@ export async function markedTablesOf(tx: ReadTx) {
     const silverName = marked.silverName ?? marked.name
     return { ...marked, silverName, columns: marked.columns.map(inLakeSpelling), appliedToCurrent }
   })
+}
+
+/** A column as the engine names its type: the copy's `text` is the engine's `varchar`. */
+const ENGINE_TYPE: Readonly<Record<string, string>> = {
+  text: 'varchar',
+  numeric: 'decimal',
+  binary: 'varbinary',
+}
+
+/**
+ * The tables the lake holds in `bronze`: each copied table a round has applied, with its label, its
+ * columns as the engine names them, and when the round that brought it last ended (`null` for none).
+ */
+export async function copiedTablesOf(tx: ReadTx) {
+  const rows = await tx
+    .select({
+      name: lakeTable.name,
+      label: lakeTable.label,
+      columns: lakeTable.columns,
+      rows: lakeTable.rows,
+      copiedAt: lakeRun.endedAt,
+    })
+    .from(lakeTable)
+    .leftJoin(
+      lakeRun,
+      and(eq(lakeRun.companyId, lakeTable.companyId), eq(lakeRun.id, lakeTable.lastRunId)),
+    )
+  return rows
+    .filter((row) => row.rows !== null)
+    .map((row) => {
+      const { name, columns } = Marked.pick({ name: true, columns: true }).parse(row)
+      return {
+        name,
+        label: row.label,
+        columns: columns.map(inLakeSpelling).map((column) => ({
+          name: column.name,
+          type: ENGINE_TYPE[column.type] ?? column.type,
+        })),
+        copiedAt: row.copiedAt,
+      }
+    })
 }

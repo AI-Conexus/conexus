@@ -8,6 +8,8 @@ const MAIL = '00000000-0000-4000-8000-0000000000e3'
 
 export const CATALOG = Catalog.parse({
   kind: 'CATALOG',
+  tables: [],
+  dialect: 'TRINO',
   systems: [
     {
       connection: ERP,
@@ -72,6 +74,17 @@ export function fakeWorld(catalog: Catalog = CATALOG): DataWorld {
       const answer: Answer<'live'> = { kind: 'OK', value: [{ assunto: 'Pedido 7' }] }
       gave.live.push(answer)
       return answer
+    },
+    lake: {
+      // The fake lake lists no table, so every table and query is outside what its person reads.
+      async table({ signal }) {
+        reached.signals.push(signal)
+        return { kind: 'NOT_IN_CATALOG' }
+      },
+      async query({ signal }) {
+        reached.signals.push(signal)
+        return { kind: 'NOT_IN_CATALOG' }
+      },
     },
     async funnel({ connection, operation, input, signal }) {
       reached.signals.push(signal)

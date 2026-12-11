@@ -1,8 +1,65 @@
-import type { LakeLayer, LakeTableName, TableRef } from '@conexus/hub-api'
-import type { LakeContainer, ReaderAccess } from '../../platform/aws.ts'
+import type { CatalogTable, LakeLayer, LakeTableName, TableRef } from '@conexus/hub-api'
+import type { LakeContainer, ReaderAccess, ReaderWhere } from '../../platform/aws.ts'
 import { policyOf } from '../../platform/aws.ts'
+import type { Principal } from '../access/public.ts'
 import type { LakeReach } from '../identity/public.ts'
-import { holding } from '../identity/public.ts'
+import { holding, reachesTable } from '../identity/public.ts'
+import type { DataDeps } from './deps.ts'
+
+/** A listed table with its name apart, which the contract carries only inside `table`. */
+export type ListedTable = CatalogTable & Readonly<{ name: LakeTableName }>
+
+/** What the person reads of the lake: the tables, and where and how far a read goes. */
+export type LakeView = Readonly<{
+  tables: readonly ListedTable[]
+  reading:
+    | Readonly<{ kind: 'READY'; at: ReaderWhere; reach: LakeReach }>
+    | Readonly<{ kind: 'NOT_READY' }>
+}>
+
+/** Only the company's Assistant reads the lake until the agents' tool and the screen come (#1691, #1703). */
+export function readsLake(principal: Principal): boolean {
+  return principal.consumer === 'assistant' && principal.place.kind === 'COMPANY'
+}
+
+function listed(
+  layer: LakeLayer,
+  { name, label }: Readonly<{ name: LakeTableName; label: string }>,
+  columns: CatalogTable['columns'],
+  at: Date | null,
+): ListedTable {
+  const copiedAt = at?.toISOString() ?? null
+  return { table: `${layer}.${name}`, area: layer, name, label, columns, copiedAt }
+}
+
+/**
+ * The tables of the three layers that the person's reach covers, in one transaction of the Hub's
+ * database, from the same reach the read's session is made of (C26). No lake, or one of a recipe
+ * the Hub does not read, is `NOT_READY`.
+ */
+export async function lakeViewOf(
+  deps: Pick<DataDeps, 'identity' | 'lake'>,
+  principal: Principal,
+): Promise<LakeView> {
+  if (!readsLake(principal)) return { tables: [], reading: { kind: 'NOT_READY' } }
+  const { companyId, personId } = principal
+  return deps.identity.readAs({ companyId, personId }, 'readCompany', async (tx, proof) => {
+    const reach = await deps.identity.mayReadLake(tx, proof)
+    const copied = await deps.lake.copied(tx)
+    const treated = await deps.lake.treated(tx, companyId)
+    const tables = [
+      ...copied.map((table) => listed('bronze', table, [...table.columns], table.copiedAt)),
+      ...treated.map((table) => listed(table.layer, table, null, table.builtAt)),
+    ]
+      .filter(({ area, name }) => reachesTable(reach, area, name))
+      .toSorted((a, b) => a.table.localeCompare(b.table))
+    const lake = await deps.lake.lakeOf(tx, companyId)
+    if (lake === null || !lake.ready || !deps.lake.readable.has(lake.template))
+      return { tables, reading: { kind: 'NOT_READY' } }
+    const at = { ...lake.where, lake: lake.lakeId }
+    return { tables, reading: { kind: 'READY', at, reach } }
+  })
+}
 
 /** What one read of the lake asks: one table, or a person's SQL with the tables the Hub's reader named in it. */
 export type LakeRead =

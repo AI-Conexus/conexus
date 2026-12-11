@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "StartQueryExecution",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 400,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"__type\":\"InvalidRequestException\",\"AthenaErrorCode\":\"INVALID_INPUT\",\"ErrorCode\":\"INVALID_INPUT\",\"Message\":\"Insufficient Lake Formation permission(s): Required Describe on ausente (Service: AmazonDataCatalog; Status Code: 400; Error Code: AccessDeniedException; Request ID: 00000000-0000-4000-8000-00000000000f; Proxy: null)\"}"
+}

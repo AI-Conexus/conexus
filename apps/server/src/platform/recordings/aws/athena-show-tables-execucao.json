@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "GetQueryExecution",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 200,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"AUTO\"},\"ManagedQueryResultsConfiguration\":{\"Enabled\":true,\"TimeToLive\":{\"Unit\":\"DAYS\",\"Value\":1}},\"Query\":\"show tables\",\"QueryExecutionContext\":{\"Catalog\":\"s3tablescatalog/conexus-k3x9a0b1c2d3\",\"Database\":\"current\"},\"QueryExecutionId\":\"00000000-0000-4000-8000-000000000035\",\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"UTILITY\",\"Statistics\":{\"DataScannedInBytes\":0,\"EngineExecutionTimeInMillis\":248,\"QueryQueueTimeInMillis\":40,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":33,\"ServiceProcessingTimeInMillis\":25,\"TotalExecutionTimeInMillis\":346},\"Status\":{\"CompletionDateTime\":1.796E9,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1.796E9},\"SubstatementType\":\"SHOW_TABLES\",\"WorkGroup\":\"conexus-k3x9a0b1c2d3\"},\"QueryExecutionDetail\":{\"Query\":\"show tables\",\"QueryExecutionContext\":{\"Catalog\":\"s3tablescatalog/conexus-k3x9a0b1c2d3\",\"Database\":\"current\"},\"QueryExecutionId\":\"00000000-0000-4000-8000-000000000035\",\"Stats\":{\"EngineExecutionTimeInMillis\":248,\"ProcessedBytes\":0,\"ProcessedInputBytes\":0,\"ProcessedInputRows\":0,\"ProcessedRows\":0,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false}},\"Status\":{\"CompletionDateTime\":1.796E9,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1.796E9},\"WorkGroup\":\"conexus-k3x9a0b1c2d3\"}}"
+}

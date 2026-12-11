@@ -11,6 +11,8 @@ import { memberDoorsOver } from '../identity/test-races.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn, RolesWorld } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
+import { NO_LAKE } from './test-lake.ts'
+import { lakeReadingOn } from './test-lake-world.ts'
 import { storeWithOrders } from './test-stores.ts'
 
 async function world(t: TestContext) {
@@ -52,6 +54,7 @@ function unrecordedData(w: RolesWorld, silent: Awaited<ReturnType<typeof unreach
     access: createAccess({ database: on.hub.test.database, identity: on.hub.identity, sources }),
     projects: on.hub.projects.ports,
     connectors: () => on.hub.connectors,
+    lake: NO_LAKE,
   })
 }
 
@@ -80,12 +83,12 @@ test('a consulta deixa uma linha QUERY com o texto', async (t) => {
   const w = await world(t)
   const sql = 'select count(*) from sync.sankhya__vendas'
   const answer = await bruno(w, null).read({ kind: 'QUERY', sql })
-  assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
+  assert.deepEqual(answer, { kind: 'LAKE_NOT_READY' })
   const record = await onlyRecord(w.on)
   assert.equal(record.verb, 'QUERY')
   assert.equal(record.query, sql)
   assert.deepEqual(record.tables, [])
-  assert.equal(record.outcome, 'NOT_IN_CATALOG')
+  assert.equal(record.outcome, 'LAKE_NOT_READY')
   assert.equal(record.rows, null)
   assert.equal(record.thread_id, null)
 })
@@ -95,7 +98,7 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
   const data = bruno(w, null)
   const refused = [
     [{ kind: 'TABLE', table: 'nao_existe' }, 'NOT_IN_CATALOG'],
-    [{ kind: 'QUERY', sql: 'select from from' }, 'NOT_IN_CATALOG'],
+    [{ kind: 'QUERY', sql: 'select from from' }, 'LAKE_NOT_READY'],
   ] as const
   for (const [request, kind] of refused) {
     const answer = await data.read(request)
@@ -112,6 +115,7 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
     }),
     projects: w.on.hub.projects.ports,
     connectors: () => w.on.hub.connectors,
+    lake: NO_LAKE,
   })
   const scope = readerAt({
     companyId: w.on.companyId,
@@ -126,7 +130,7 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
   const records = await recordsOf(w.on)
   assert.deepEqual(
     records.map(({ outcome }) => outcome),
-    ['NOT_IN_CATALOG', 'NOT_IN_CATALOG', 'CATALOG_UNAVAILABLE'],
+    ['NOT_IN_CATALOG', 'LAKE_NOT_READY', 'CATALOG_UNAVAILABLE'],
   )
   for (const record of records) assert.equal(record.rows, null)
 })
@@ -274,7 +278,29 @@ test('a consulta no limite cabe na linha', async (t) => {
   const sql = `${head}${'x'.repeat(QUERY_SQL_MAX - head.length - 2)}*/`
   assert.equal(sql.length, QUERY_SQL_MAX)
   const answer = await bruno(w, null).read({ kind: 'QUERY', sql })
-  assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
+  assert.deepEqual(answer, { kind: 'LAKE_NOT_READY' })
   const record = await onlyRecord(w.on)
   assert.equal(record.query, sql)
+})
+
+test('a leitura do lago deixa uma linha: a tabela como SAMPLE com a contagem, a consulta com as tabelas que nomeia, e nunca uma linha de dado', async (t) => {
+  const on = await lakeReadingOn(t)
+  await on.ask(on.ana, { kind: 'TABLE', table: 'bronze.sankhya__parceiros' })
+  const sql = 'select * from bronze.sankhya__notas n join bronze.sankhya__parceiros p on true'
+  await on.ask(on.ana, { kind: 'QUERY', sql })
+  await on.ask(on.ana, { kind: 'TABLE', table: 'bronze.nao_existe' })
+  on.probe.use({ start: 'athena-sintaxe-inicio' })
+  await on.ask(on.ana, { kind: 'QUERY', sql: 'select from from' })
+  const records = await on.rows(`select * from data.data_read order by at, id`)
+  assert.deepEqual(
+    records.map(({ verb, outcome, rows, tables }) => [verb, outcome, Number(rows), tables]),
+    [
+      ['SAMPLE', 'ROWS', 3, ['bronze.sankhya__parceiros']],
+      ['QUERY', 'ROWS', 3, ['bronze.sankhya__notas', 'bronze.sankhya__parceiros']],
+      ['SAMPLE', 'NOT_IN_CATALOG', 0, ['bronze.nao_existe']],
+      ['QUERY', 'QUERY_REFUSED', 0, []],
+    ],
+  )
+  assert.equal(records[1]?.query, sql)
+  assert.doesNotMatch(JSON.stringify(records), /nome-1|bigint/)
 })

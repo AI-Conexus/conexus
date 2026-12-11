@@ -12,18 +12,19 @@ function inCompany(on: CompanyOn, personId = on.anaId) {
   })
 }
 
-test('sem cópia: Descrever devolve as ligações e as leituras ao vivo, e Consultar e ler tabela dão NOT_IN_CATALOG', async (t) => {
+test('sem cópia nem lago: Descrever devolve as ligações e as leituras ao vivo e nenhuma tabela, ler tabela dá NOT_IN_CATALOG e Consultar dá LAKE_NOT_READY', async (t) => {
   const on = await companyOn(t)
   const data = inCompany(on)
   const described = await data.describe()
-  assert.deepEqual(Object.keys(described).sort(), ['kind', 'systems'])
+  assert.deepEqual(Object.keys(described).sort(), ['dialect', 'kind', 'systems', 'tables'])
+  assert.deepEqual(Catalog.parse(described).tables, [])
   const [system, ...others] = Catalog.parse(described).systems
   assert.deepEqual(others, [])
   assert.equal(system?.connection, on.connectionId)
   assert.ok(system && system.reads.length > 0, 'the live reads')
   const refused = { kind: 'NOT_IN_CATALOG' }
   for (const sql of ['select 1', 'select * from sync.sankhya__vendas', 'select 1; select 2'])
-    assert.deepEqual(await data.read({ kind: 'QUERY', sql }), refused, sql)
+    assert.deepEqual(await data.read({ kind: 'QUERY', sql }), { kind: 'LAKE_NOT_READY' }, sql)
   for (const table of ['sankhya__vendas', 'pedidos'])
     assert.deepEqual(await data.read({ kind: 'TABLE', table }), refused, table)
 })

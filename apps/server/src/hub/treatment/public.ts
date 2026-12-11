@@ -1,6 +1,8 @@
 import type { CompanyId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
+import type { TreatedTable } from './lake-tables.ts'
+import { treatedTablesIn } from './lake-tables.ts'
 import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
@@ -8,10 +10,11 @@ import type { TreatmentRunDeps } from './treatment-run.ts'
 import { createTreatmentRuns } from './treatment-run.ts'
 
 export { lakeNamesOf, treatedNamesOf } from './lake-names.ts'
+export type { TreatedTable } from './lake-tables.ts'
 export { deleteCompanyTreatments, treatModelsOf } from './models.ts'
 export type { LastStatus, ModelGraph } from './select.ts'
 export { selection } from './select.ts'
-export { readModelSql, renamedReads } from './sql.ts'
+export { readModelSql, renamedReads, tablesNamedIn } from './sql.ts'
 export {
   ModelName,
   TREAT_TASK_SCHEMA,
@@ -32,6 +35,9 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     /** The tables a bell's notices name that still exist: the notifications read them (U7). */
     noticed: (tx: ReadTx, companyId: CompanyId, names: readonly string[]) =>
       noticedTablesOf(deps, tx, companyId, names),
+    /** The `silver` and `gold` tables the lake's catalog lists (card #1647). */
+    tables: (tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]> =>
+      treatedTablesIn(deps, tx, companyId),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })

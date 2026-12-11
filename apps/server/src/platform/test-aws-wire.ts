@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
-import type { AwsDeadlines } from './aws.ts'
+import type { AwsDeadlines, ReadDeadlines } from './aws.ts'
 import { createAws, LakeId, RunParameter, StackId } from './aws.ts'
 import type { Creation, WireAnswer } from './test-aws.ts'
 import { awsRecording, testAws, testAwsCredentials } from './test-aws.ts'
@@ -74,11 +74,12 @@ export async function awsWire(t: TestContext, reply: (received: Received) => Rep
   return { endpoint: `http://127.0.0.1:${address.port}`, received }
 }
 
-/** The adapter's ports against `awsWire`, under `deadlines` or production's. */
+/** The adapter's ports against `awsWire`, under the deadlines given or production's. */
 export async function awsAt(
   t: TestContext,
   reply: (received: Received) => Reply,
   deadlines?: AwsDeadlines,
+  readDeadlines?: ReadDeadlines,
 ) {
   const { endpoint, received } = await awsWire(t, reply)
   const lines: { fields: Record<string, unknown>; message: string }[] = []
@@ -92,6 +93,7 @@ export async function awsAt(
     config,
     log,
     ...(deadlines === undefined ? {} : { deadlines }),
+    ...(readDeadlines === undefined ? {} : { readDeadlines }),
   })
   return {
     ...ports,
