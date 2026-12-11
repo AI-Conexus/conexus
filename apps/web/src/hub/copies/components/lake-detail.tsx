@@ -1,13 +1,16 @@
 import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { AccessLink } from '../../../components/access-link.tsx'
+import { folderLinks } from '../../../components/folder-links.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
+import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n, textOf } from '../../../platform/i18n.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+import { folderOf, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
@@ -23,21 +26,16 @@ const route = getRouteApi('/_app/$company/data/lake/$tableId')
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
 
-/** Dados, the layer and, once it is read, the table. */
-function Path({ here }: { here?: string }) {
-  return (
-    <ObjectPath
-      links={[
-        <Link key="data" from="/$company" to="/$company/data">
-          {i18n.t('copies:title')}
-        </Link>,
-        <Link key="layer" from="/$company" to="/$company/data" search={{ layer: 'raw' }}>
-          {layerName('bronze')}
-        </Link>,
-      ]}
-      here={here}
-    />
-  )
+/** Dados, Bronze, the source's folder by the connector's name and, once it is read, the table. */
+function Path(props: { companyId: CompanyId; table?: LakeTableSummary; system?: string }) {
+  const { companyId, table } = props
+  const links = folderLinks({
+    companyId,
+    layer: 'bronze',
+    folder: table === undefined ? null : folderOf(table.name),
+    ...(props.system !== undefined && { source: props.system }),
+  })
+  return <ObjectPath links={links} here={table && textOf(table.label)} />
 }
 
 const SEPARATOR = ' · '
@@ -50,7 +48,7 @@ function headerOf(table: LakeTableSummary, system: string, actions: ReactNode): 
     title: textOf(table.label),
     description: (
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
+        <SqlName name={sqlNameOf('bronze', table.name)} />
         <span className="font-mono text-fact text-text-2">
           {[system, table.source].join(SEPARATOR)}
         </span>
@@ -70,6 +68,7 @@ function Page(props: {
   explore: Explore
 }) {
   const { companyId, table, system } = props
+  const may = useMay()
   const { tab = 'overview' } = route.useSearch()
   const navigate = route.useNavigate()
   const content: Record<LakeTab, ReactNode> = {
@@ -89,8 +88,17 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path here={textOf(table.label)} />}
-      header={headerOf(table, system, props.explore(`bronze.${table.name}`))}
+      path={<Path companyId={companyId} table={table} system={system} />}
+      header={headerOf(
+        table,
+        system,
+        <>
+          {props.explore(sqlNameOf('bronze', table.name))}
+          {may.manageDataGrants && (
+            <AccessLink companyId={companyId} layer="bronze" table={table.name} />
+          )}
+        </>,
+      )}
       tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}

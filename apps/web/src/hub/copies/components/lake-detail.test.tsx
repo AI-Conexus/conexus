@@ -36,12 +36,14 @@ const MACHINE = {
   samples: [],
 }
 
-test('a página mostra o rótulo primeiro, o nome no lago e a origem embaixo, e as quatro abas (critério 55)', async () => {
+test('a página mostra o rótulo primeiro, o nome do SQL e a origem embaixo, e as quatro abas (critério 55)', async () => {
   const main = await page({})
   const title = main.getByRole('heading', { name: 'Notas e pedidos' })
   const head = title.closest('[data-slot="page-header"]')
   if (head === null) throw new Error('the head')
-  expect(head.textContent).toBe('Matriz · LakeNotas e pedidossankhya__notasSankhya · TGFCABEm dia')
+  expect(head.textContent).toBe(
+    'Matriz · LakeNotas e pedidosbronze.sankhya__notasSankhya · TGFCABEm diaAcessos',
+  )
   expect(main.getAllByRole('tab').map((one) => one.textContent)).toEqual([
     'Visão geral',
     'Colunas',

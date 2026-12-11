@@ -40,6 +40,7 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
     [
       'Dados',
       'O que os agentes e os apps da empresa podem ler: cada tabela, de qual sistema veio, o que guarda e de quando é.',
+      'Acessos',
       'Explorer',
       'Bronze',
       'O dado como chegou de cada sistema, uma linha por registro.',

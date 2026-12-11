@@ -105,5 +105,6 @@
   "newFolder.nameRequired": "Dê um nome à pasta.",
   "newFolder.unconfirmedWhat": "a pasta",
   "newFolder.unconfirmedNext": "Veja as pastas antes de criar de novo.",
-  "newFolder.creating": "Criando…"
+  "newFolder.creating": "Criando…",
+  "access": "Acessos"
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { createHarness, DESKTOP, PHONE, SMALL_PHONE } from './layout-harness.ts'
+import { createHarness, DESKTOP, PHONE, reachOf, SMALL_PHONE, touching } from './layout-harness.ts'
+import { FOLDER_STATES, LONG_NAME } from './sweep-folder-states.ts'
 import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 const harness = createHarness(import.meta.dirname, { scrollbars: 'classic' })
@@ -61,3 +62,37 @@ for (const name of PAGES) {
     })
   }
 }
+
+test(`o nome do SQL de 60 letras quebra em ${PHONE.width}px, e o botão de copiar fica ao alcance do dedo`, async () => {
+  const state = FOLDER_STATES.find((one) => one.name.includes('nome comprido'))
+  assert.ok(state, 'no sweep state with the long name')
+  const page = await harness.open(state.path, { viewport: PHONE, replies: state.replies })
+  await touching(page)
+  const copy = page.getByRole('button', { name: `Copiar silver.${LONG_NAME}` })
+  await copy.waitFor()
+  const drawn = await copy.evaluate((button) => {
+    const name = button.parentElement?.querySelector('code')
+    if (!name) throw new Error('the SQL name beside the button')
+    const path = document.querySelector('[data-slot="breadcrumb"]')
+    if (!path) throw new Error('the path')
+    return {
+      nameInside: name.getBoundingClientRect().right <= window.innerWidth + 0.5,
+      nameNotScrolled: name.scrollWidth <= name.clientWidth,
+      pathInside: path.getBoundingClientRect().right <= window.innerWidth + 0.5,
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
+  })
+  assert.deepEqual(drawn, {
+    nameInside: true,
+    nameNotScrolled: true,
+    pathInside: true,
+    pageOverflow: 0,
+  })
+  const box = await copy.boundingBox()
+  assert.ok(box, 'the copy button is drawn')
+  const reach = await reachOf(copy)
+  assert.ok(box.height + reach.up + reach.down >= 44, 'the press reaches 44 px tall')
+  assert.ok(box.width + reach.left + reach.right >= 44, 'the press reaches 44 px wide')
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})

@@ -2,6 +2,8 @@ import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { AccessLink } from '../../../components/access-link.tsx'
+import { folderLinks } from '../../../components/folder-links.tsx'
 import type { LayerFolder, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList } from '../../../components/layer-list.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
@@ -10,6 +12,7 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { DataLayer, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, levelName, stepsOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -22,7 +25,6 @@ import { TreatedLayer } from '../../treatment/components/treated-layer.tsx'
 import { lakeGroupText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
-import { DataLayer, dataSearchOf, LAKE_LAYER_OF } from '../utils/search.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import { LakeList } from './lake-list.tsx'
 import type { BronzeSources, LayerFolders } from './layer-folders.tsx'
@@ -195,28 +197,17 @@ function FolderHeader(props: {
     if (folders.status === 'ok') return folders.faceOf(step).name
     return layer === 'bronze' ? undefined : levelName(step)
   }
-  function to(key: string, text: string | undefined, search: ReturnType<typeof dataSearchOf>) {
-    return (
-      <Link key={key} from="/$company" to="/$company/data" search={search}>
-        {text}
-      </Link>
-    )
-  }
   const name = nameOf(folder)
+  const source = nameOf(stepsOf(folder)[0] ?? folder)
+  const links = folderLinks({
+    companyId,
+    layer,
+    folder: folderOf(folder),
+    ...(source !== undefined && { source }),
+  })
   return (
     <PageHeader
-      path={
-        <ObjectPath
-          links={[
-            to('data', i18n.t('copies:title'), {}),
-            to(layer, layerName(layer), dataSearchOf(layer)),
-            ...stepsOf(folder)
-              .slice(0, -1)
-              .map((step) => to(step, nameOf(step), dataSearchOf(layer, step))),
-          ]}
-          here={name}
-        />
-      }
+      path={<ObjectPath links={links} here={name} />}
       title={name ?? <Skeleton className="h-7 w-48" />}
       actions={props.actions}
     />
@@ -234,15 +225,27 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
     (folder === null || stepsOf(folder).length === 1) && (
       <NewFolder key={folder ?? layer} companyId={companyId} layer={layer} inside={folder} />
     )
+  const actions = (
+    <>
+      {newFolder}
+      {may.manageDataGrants && <AccessLink companyId={companyId} layer={layer} folder={folder} />}
+    </>
+  )
   return (
     <>
       {folder === null ? (
         <>
-          <DataHeader actions={newFolder} />
+          <DataHeader companyId={companyId} actions={actions} />
           <LayerHeading layer={layer} />
         </>
       ) : (
-        <FolderHeader layer={layer} folder={folder} folders={folders} actions={newFolder} />
+        <FolderHeader
+          companyId={companyId}
+          layer={layer}
+          folder={folder}
+          folders={folders}
+          actions={actions}
+        />
       )}
       {layer !== 'bronze' && may.proposeTreatment && <WhoMoves />}
       {layer !== 'bronze' && !may.proposeTreatment ? (

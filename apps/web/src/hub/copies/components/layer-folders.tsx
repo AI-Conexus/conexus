@@ -11,11 +11,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
 import { FolderIcon } from 'lucide-react'
 import type { LayerFolder } from '../../../components/layer-list.tsx'
+import { dataSearchOf } from '../../../platform/data-search.ts'
 import { folderOf, foldersIn, levelName, tableCount } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { lakeFoldersQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
-import { dataSearchOf } from '../utils/search.ts'
 
 /** How a folder shows: its name, and the connector whose logo stands for it in Bronze. */
 export type FolderFace = { name: string; connector?: ConnectorEntry }

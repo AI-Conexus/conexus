@@ -93,7 +93,7 @@ const PROPOSAL = {
   approvedAt: null,
 } as const
 
-const NOTAS = {
+export const NOTAS = {
   layer: 'silver',
   id: '11111111-1111-4111-8111-111111111111',
   name: 'sankhya__notas',
@@ -141,7 +141,7 @@ const VENDA = {
   lastBuiltAt: AT,
 } as const
 
-const TABLES = {
+export const TABLES = {
   lake: 'CURRENT',
   lastRun: { state: 'DONE', at: AT },
   tables: [NOTAS, PEDIDOS, VENDA],

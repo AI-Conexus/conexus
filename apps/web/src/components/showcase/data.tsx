@@ -1,8 +1,13 @@
+import { CompanyId, LakeFolder, LakeTableName } from '@conexus/hub-api'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
+import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
+import { folderLinks } from '../folder-links.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
+import { ObjectPath } from '../object-page.tsx'
+import { SqlName } from '../sql-name.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
 import { Button } from '../ui/button.tsx'
@@ -21,12 +26,43 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { entry, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
 
+const COMPANY = CompanyId.parse('a'.repeat(32))
+
 const SALES = [
   { name: 'Maria', total: 12 },
   { name: 'João', total: 7 },
 ]
 
 export const DATA: readonly ShowcaseEntry[] = [
+  entry(
+    'sql-name.tsx',
+    'Dados',
+    'O nome inteiro de uma tabela no SQL, com o botão que o copia.',
+    () => <SqlName name="silver.vendas__norte__metas" />,
+  ),
+  entry(
+    'folder-links.tsx',
+    'Dados',
+    'O caminho de uma tabela pelas pastas da camada, cada pasta um link para a sua lista.',
+    () => (
+      <ObjectPath
+        links={folderLinks({
+          companyId: COMPANY,
+          layer: 'silver',
+          folder: LakeFolder.parse('vendas__norte'),
+        })}
+        here="Metas"
+      />
+    ),
+  ),
+  entry(
+    'access-link.tsx',
+    'Dados',
+    'Acessos numa página de Dados: abre Ajustes no lugar da camada, da pasta ou da tabela.',
+    () => (
+      <AccessLink companyId={COMPANY} layer="silver" table={LakeTableName.parse('vendas__metas')} />
+    ),
+  ),
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
     <Avatar>
       <AvatarFallback>MA</AvatarFallback>

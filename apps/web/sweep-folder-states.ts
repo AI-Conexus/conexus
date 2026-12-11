@@ -1,10 +1,18 @@
-import { getTreatmentModel, listTableReaders, TreatmentModel } from '@conexus/hub-api'
+import {
+  getTreatmentModel,
+  ListedFolder,
+  listLakeFolders,
+  listTableReaders,
+  listTreatedTables,
+  TreatedTables,
+  TreatmentModel,
+} from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
-import { MODEL_ID, withTreatments } from './sweep-treatment-states.ts'
+import { MODEL_ID, NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data`
@@ -15,6 +23,22 @@ function withReaders() {
   return {
     ...withTreatments(),
     [`GET ${TABLE}/readers`]: ok(listTableReaders, [{ id: MODEL_ID, name: 'venda' }]),
+  }
+}
+
+/** A Prata table of 60 characters two folders down, for the path and the SQL name on a phone (#2146). */
+export const LONG_NAME = 'vendas__norte__metas_de_venda_por_vendedor_e_por_mes_corrente'
+
+function withLongName() {
+  return {
+    ...withTreatments(),
+    [`GET ${COMPANY_API}/data/treated`]: ok(
+      listTreatedTables,
+      TreatedTables.parse({ ...TABLES, tables: [...TABLES.tables, { ...NOTAS, name: LONG_NAME }] }),
+    ),
+    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(listLakeFolders, [
+      ListedFolder.parse({ path: 'vendas__norte', tables: [LONG_NAME] }),
+    ]),
   }
 }
 
@@ -61,6 +85,12 @@ export const FOLDER_STATES: State[] = [
     path: `${PAGE}?folder=sankhya`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'bronze.sankhya__notas'),
+  },
+  {
+    name: 'Dados, uma tabela da Prata de nome comprido em duas pastas',
+    path: `${PAGE}/treated/${LONG_NAME}`,
+    replies: withLongName(),
+    settle: (p) => waitFor(p, `silver.${LONG_NAME}`),
   },
   {
     name: 'Dados, Nova pasta aberta',
