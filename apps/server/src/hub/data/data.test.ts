@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { Catalog, ConversationId, OperationId, PersonId, ToolCallId } from '@conexus/hub-api'
+import { Catalog, OperationId, PersonId } from '@conexus/hub-api'
 import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess } from '../access/public.ts'
@@ -11,6 +10,7 @@ import { memberDoorsOver } from '../identity/test-races.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn } from './test-company.ts'
 import { companyOn } from './test-company.ts'
+import { NO_LAKE } from './test-lake.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const BIA = { name: 'Bia Reis', email: 'bia@example.test' }
@@ -41,7 +41,7 @@ test('descrever na empresa: a dona e a administradora veem os sistemas, os outro
   const developer = await memberOn(on.hub, on.companyId, DAVI, 'developer')
   const admin = await memberOn(on.hub, on.companyId, BIA, 'admin')
   const described = await inCompany(on).describe()
-  assert.deepEqual(Object.keys(described).sort(), ['kind', 'systems'])
+  assert.deepEqual(Object.keys(described).sort(), ['dialect', 'kind', 'systems', 'tables'])
   for (const [person, systems] of [
     [on.anaId, 1],
     [PersonId.parse(admin.id), 1],
@@ -89,7 +89,7 @@ test('o Hub calado dá CATALOG_UNAVAILABLE', async (t) => {
       }),
     },
     ...{ log: logOf(on), projects: on.hub.projects.ports },
-    ...{ database, connectors: () => on.hub.connectors },
+    ...{ database, connectors: () => on.hub.connectors, lake: NO_LAKE },
   })
   const described = await silent(scopeOf(on, on.anaId, { kind: 'COMPANY' }), {
     thread: null,

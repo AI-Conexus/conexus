@@ -103,6 +103,27 @@ export function readModelSql(sql: string): ModelSql {
   }
 }
 
+/**
+ * The tables a person's query names, by layer and name; a name written without its layer is
+ * `bronze`'s, where the query reads it. None when the query cannot be read. Never a refusal: the
+ * engine decides what the person reads, and this only narrows the session and fills the record.
+ */
+export function tablesNamedIn(sql: string): TableRef[] {
+  try {
+    if (trino.validate(sql).length > 0) return []
+    const named = tableEntitiesOf(sql).flatMap((entity) => {
+      if ('declareType' in entity && entity.declareType === TableDeclareType.EXPRESSION) return []
+      const written = entity.text.includes('.') ? entity.text : `bronze.${unquoted(entity.text)}`
+      const ref = tableRefOf(written)
+      return ref === undefined ? [] : [ref]
+    })
+    const once = new Map(named.map((ref) => [`${ref.layer}.${ref.table}`, ref]))
+    return [...once].sort(([a], [b]) => a.localeCompare(b)).map(([, ref]) => ref)
+  } catch {
+    return []
+  }
+}
+
 /** Where a stored SQL, which `readModelSql` accepted, writes each table it reads. */
 export function tableReadsOf(sql: string) {
   const read = readModelSql(sql)

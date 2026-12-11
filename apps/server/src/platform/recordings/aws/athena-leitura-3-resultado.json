@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "GetQueryResults",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 200,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"ResultSet\":{\"ColumnInfos\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"id\",\"Name\":\"id\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"nome\",\"Name\":\"nome\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}],\"ResultRows\":[{\"Data\":[\"id\",\"nome\"]},{\"Data\":[\"1\",\"nome-1\"]},{\"Data\":[\"2\",\"nome-2\"]},{\"Data\":[\"3\",\"nome-3\"]}],\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"id\",\"Name\":\"id\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"nome\",\"Name\":\"nome\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"id\"},{\"VarCharValue\":\"nome\"}]},{\"Data\":[{\"VarCharValue\":\"1\"},{\"VarCharValue\":\"nome-1\"}]},{\"Data\":[{\"VarCharValue\":\"2\"},{\"VarCharValue\":\"nome-2\"}]},{\"Data\":[{\"VarCharValue\":\"3\"},{\"VarCharValue\":\"nome-3\"}]}]},\"UpdateCount\":0}"
+}

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ConnectionId, ConnectorId, Native, OfferedRead, OperationEffect } from './connectors.ts'
 import { OperationId } from './tools.ts'
+import { LAKE_LAYERS } from './treatment.ts'
 
 /**
  * The access contract between the data track and the agents and apps (founder's decision 2A, catalog
@@ -11,6 +12,10 @@ import { OperationId } from './tools.ts'
  */
 
 const OperationEntry = OfferedRead.omit({ allowed: true })
+
+/** A column of a lake read, as the engine names it and types it (Trino's names: `bigint`, `varchar`, `double`). */
+export const LakeColumn = z.object({ name: z.string(), type: z.string() })
+export type LakeColumn = z.infer<typeof LakeColumn>
 
 /** One connected system and what it does live: its reads and its actions, as the kit or the provider's catalog declares them. */
 export const CatalogSystem = z.object({
@@ -25,8 +30,28 @@ export type CatalogSystem = z.infer<typeof CatalogSystem>
 
 const CatalogUnavailable = z.object({ kind: z.literal('CATALOG_UNAVAILABLE') })
 
-/** What the place may use, assembled by the platform from the connections. */
-export const Catalog = z.object({ kind: z.literal('CATALOG'), systems: z.array(CatalogSystem) })
+/**
+ * One table of the lake the person reads, as the contract names it: `<area>.<name>`. The columns are
+ * those the copy declares, in the engine's types; a treated or business table has none the Hub knows.
+ */
+export const CatalogTable = z.object({
+  table: z.string(),
+  area: z.enum(LAKE_LAYERS),
+  label: z.string(),
+  columns: z.array(LakeColumn).nullable(),
+  /** When the Hub's round last brought or built it; null before its first. */
+  copiedAt: z.iso.datetime().nullable(),
+})
+export type CatalogTable = z.infer<typeof CatalogTable>
+
+/** What the place may use, assembled by the platform from the connections, and the lake tables the person reads. */
+export const Catalog = z.object({
+  kind: z.literal('CATALOG'),
+  systems: z.array(CatalogSystem),
+  tables: z.array(CatalogTable),
+  /** The language a `QUERY` is written in: Athena's engine, Trino's. */
+  dialect: z.literal('TRINO'),
+})
 export type Catalog = z.infer<typeof Catalog>
 
 /** Describe: the catalog, or the Hub's database did not answer. */
@@ -36,17 +61,24 @@ export type Described = z.infer<typeof Described>
 /** The same ceiling as app_data_read (apps/server/src/harness/tools/app-data/tools.ts:12). */
 export const QUERY_SQL_MAX = 4000
 
-/** Read: one table by name, one read of a system, or a read-only query over the catalog's tables; the catalog lists no table, so a table and a query are outside it. */
+/** Read: one table of the catalog by its name, one read of a system, or a read-only query over the lake, which answers as the person's access allows. */
+const TableRead = z.object({ kind: z.literal('TABLE'), table: z.string() })
+const QueryRead = z.object({
+  kind: z.literal('QUERY'),
+  sql: z.string().trim().min(1).max(QUERY_SQL_MAX),
+})
 export const ReadRequest = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('TABLE'), table: z.string() }),
+  TableRead,
   z.object({
     kind: z.literal('OPERATION'),
     connection: ConnectionId,
     operation: OperationId,
     input: z.unknown(),
   }),
-  z.object({ kind: z.literal('QUERY'), sql: z.string().trim().min(1).max(QUERY_SQL_MAX) }),
+  QueryRead,
 ])
+/** What the Hub's route takes: the two reads of the lake, never a live read of a system. */
+export const LakeReadRequest = z.discriminatedUnion('kind', [TableRead, QueryRead])
 export type ReadRequest = z.infer<typeof ReadRequest>
 type OperationRead = Omit<Extract<ReadRequest, { kind: 'OPERATION' }>, 'kind'>
 
@@ -63,6 +95,19 @@ const REFUSALS = [
 
 const NotInCatalog = z.object({ kind: z.literal('NOT_IN_CATALOG') })
 
+/** The rows of a lake read: at most 200, `more` when there were more, and when the Hub's round brought what they read (the oldest, for a query). */
+const Rows = z.object({
+  kind: z.literal('ROWS'),
+  columns: z.array(LakeColumn),
+  rows: z.array(z.array(z.string().nullable())),
+  more: z.boolean(),
+  copiedAt: z.iso.datetime().nullable(),
+})
+/** A query the engine refused, with its words stripped of the lake's names; a table the person may not read is never one. */
+const QueryRefused = z.object({ kind: z.literal('QUERY_REFUSED'), message: z.string() })
+/** The company has no lake, or one of a recipe the Hub does not read. */
+const LakeNotReady = z.object({ kind: z.literal('LAKE_NOT_READY') })
+
 export const ReadAnswer = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('LIVE'),
@@ -72,6 +117,9 @@ export const ReadAnswer = z.discriminatedUnion('kind', [
   }),
   /** The read's record was not written: nothing it brought returns. */
   z.object({ kind: z.literal('TABLE_UNAVAILABLE') }),
+  Rows,
+  QueryRefused,
+  LakeNotReady,
   NotInCatalog,
   CatalogUnavailable,
   ...REFUSALS,
@@ -100,9 +148,15 @@ export type ActAnswer = z.infer<typeof ActAnswer>
 
 type Signal = Readonly<{ signal?: AbortSignal }>
 type CatalogOnly = 'NOT_IN_CATALOG' | 'CATALOG_UNAVAILABLE'
+type LakeOnly = 'ROWS' | 'QUERY_REFUSED' | 'LAKE_NOT_READY'
 type LiveAnswer =
   | Readonly<{ kind: 'OK'; value: unknown; empty?: true }>
-  | Exclude<ReadAnswer, { kind: 'LIVE' | 'TABLE_UNAVAILABLE' | CatalogOnly }>
+  | Exclude<ReadAnswer, { kind: 'LIVE' | 'TABLE_UNAVAILABLE' | CatalogOnly | LakeOnly }>
+/** What a read of the lake answers: what it read, or why not. A table outside the person's access returns no row and no column. */
+export type LakeAnswer = Exclude<
+  ReadAnswer,
+  { kind: 'LIVE' | 'TABLE_UNAVAILABLE' | 'CATALOG_UNAVAILABLE' }
+>
 
 /** What the data track gives the contract, already bound to who asks and where. */
 export type DataSources = Readonly<{
@@ -110,6 +164,11 @@ export type DataSources = Readonly<{
   catalog(a: Signal): Promise<Described>
   /** One read of a system now, through the executor, whatever logs in beneath it. */
   live(a: Signal & OperationRead): Promise<LiveAnswer>
+  /** The lake as the person asks it: a table the catalog lists, or a query, answered by the engine as their access allows. */
+  lake: Readonly<{
+    table(a: Signal & Readonly<{ table: CatalogTable }>): Promise<LakeAnswer>
+    query(a: Signal & Readonly<{ sql: string }>): Promise<LakeAnswer>
+  }>
   /** One write through the funnel, sent once. */
   funnel(a: Signal & ActRequest): Promise<Exclude<ActAnswer, { kind: CatalogOnly }>>
 }>
@@ -141,7 +200,11 @@ export function companyData(a: Readonly<{ sources: DataSources; now: () => Date 
       const { signal } = request
       const catalog = await sources.catalog({ signal })
       if (catalog.kind === 'CATALOG_UNAVAILABLE') return catalog
-      if (request.kind !== 'OPERATION') return NOT_IN_CATALOG
+      if (request.kind === 'TABLE') {
+        const table = catalog.tables.find((each) => each.table === request.table)
+        return table === undefined ? NOT_IN_CATALOG : sources.lake.table({ table, signal })
+      }
+      if (request.kind === 'QUERY') return sources.lake.query({ sql: request.sql, signal })
       const read = {
         connection: request.connection,
         operation: request.operation,

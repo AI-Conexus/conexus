@@ -16,11 +16,14 @@ import {
   mercadoLivreServed,
   testOf,
 } from '../connectors/test-connections.ts'
+import { copiedTablesOf, lakeOf } from '../copies/public.ts'
 import { personOf } from '../identity/public.ts'
+import { tablesNamedIn } from '../treatment/public.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'
 import type { RolesWorld } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
+import { NO_LAKE } from './test-lake.ts'
 import { STORE_A, STORE_B } from './test-stores.ts'
 
 type Input = Readonly<Record<string, unknown>>
@@ -127,6 +130,16 @@ function watched(sources: DataSources, reached: Reached, gave: Gave): DataSource
       gave.live.push(answer)
       return answer
     },
+    lake: {
+      async table(a) {
+        reached.signals.push(a.signal)
+        return sources.lake.table(a)
+      },
+      async query(a) {
+        reached.signals.push(a.signal)
+        return sources.lake.query(a)
+      },
+    },
     async funnel(a) {
       reached.signals.push(a.signal)
       reached.funnel.push({ connection: a.connection, operation: a.operation, input: a.input })
@@ -154,6 +167,11 @@ function depsOf(w: RolesWorld, down: { catalog: boolean }): DataDeps {
       },
     },
     ...{ projects: hub.projects.ports, connectors: () => hub.connectors },
+    lake: {
+      ...{ lakeOf, readable: hub.config.aws.readable, copied: copiedTablesOf },
+      ...{ treated: hub.treatment.tables, named: tablesNamedIn },
+      reads: NO_LAKE.reads,
+    },
   }
 }
 

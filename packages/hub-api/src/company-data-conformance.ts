@@ -42,11 +42,13 @@ async function refusesReadOutsideCatalog(world: DataWorld, data: CompanyData): P
   const { live, action } = await fixturesOf(world)
   const answers = [
     await data.read({ kind: 'TABLE', table: 'pedidos' }),
-    await data.read({ kind: 'QUERY', sql: OUTSIDE_QUERY }),
     await data.read({ kind: 'OPERATION', ...live, operation: UNKNOWN }),
     await data.read({ kind: 'OPERATION', ...action, input: {} }),
   ]
   for (const answer of answers) assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
+  // A query is the engine's to answer: a lake that is up shows the person no such table, and a company with no lake to read has none to show.
+  const query = await data.read({ kind: 'QUERY', sql: OUTSIDE_QUERY })
+  assert.ok(['NOT_IN_CATALOG', 'LAKE_NOT_READY'].includes(query.kind), query.kind)
   reachedNothing(world)
 }
 
@@ -90,7 +92,7 @@ async function passesTheSignalToEverySource(world: DataWorld, data: CompanyData)
   await data.read({ kind: 'QUERY', sql: OUTSIDE_QUERY, signal })
   await data.act({ ...action, input: {}, signal })
   const passed = world.reached.signals.slice(before)
-  assert.equal(passed.length, 6, 'the catalog four times, the live read and the funnel')
+  assert.equal(passed.length, 7, 'the catalog four times, the live read, the lake and the funnel')
   assert.ok(passed.every((one) => one === signal))
 }
 

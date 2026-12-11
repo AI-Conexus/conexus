@@ -66,6 +66,16 @@ export function stackName(lake: LakeId): string {
   return `${STACK_PREFIX}${lake}`
 }
 
+/** The lake's catalog as Athena names it: the table bucket's catalog under `s3tablescatalog`. */
+export function athenaCatalogName(lake: LakeId): string {
+  return `s3tablescatalog/${BUCKET_PREFIX}${lake}`
+}
+
+/** The lake's Athena workgroup, which the template names as the table bucket (`infra/aws/lib/lake.ts`). */
+export function workgroupName(lake: LakeId): string {
+  return bucketName(lake)
+}
+
 /** The lake's table bucket, as the template names it and the screen shows it. */
 export function bucketName(lake: LakeId): string {
   return `${BUCKET_PREFIX}${lake}`

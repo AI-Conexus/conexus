@@ -11,12 +11,14 @@ import {
   TREATER_SUFFIX,
 } from '../../../../infra/aws/lib/names.ts'
 import {
+  athenaCatalogName,
   LakeId,
   readerRoleArn,
   runResultKey,
   TAG_READER,
   treaterRoleArn,
   treatSpecKey,
+  workgroupName,
 } from './aws-names.ts'
 import { TEST_AWS_ACCOUNT } from './test-aws.ts'
 
@@ -46,6 +48,20 @@ test('aws: o papel que lê é o que a plataforma nomeia', () => {
     readerRoleArn(TEST_AWS_ACCOUNT, LAKE),
     `arn:aws:iam::${TEST_AWS_ACCOUNT}:role/${BUCKET_PREFIX}${LAKE}${READER_SUFFIX}`,
   )
+})
+
+test('aws: o grupo de trabalho e o catálogo do Athena batem com a receita', () => {
+  const template = JSON.parse(readFileSync(LAKE_TEMPLATE, 'utf8'))
+  const workGroups = Object.values<{ Type: string; Properties: Record<string, unknown> }>(
+    template.Resources,
+  ).filter(({ Type }) => Type === 'AWS::Athena::WorkGroup')
+  assert.ok(
+    workGroups.some(({ Properties }) =>
+      isDeepStrictEqual(Properties.Name, { 'Fn::Join': ['', [BUCKET_PREFIX, { Ref: 'LakeId' }]] }),
+    ),
+  )
+  assert.equal(workgroupName(LAKE), `${BUCKET_PREFIX}${LAKE}`)
+  assert.equal(athenaCatalogName(LAKE), `s3tablescatalog/${BUCKET_PREFIX}${LAKE}`)
 })
 
 test('aws: a especificação de uma rodada de tratamento fica na raiz que o Hub grava e o tratamento lê', () => {

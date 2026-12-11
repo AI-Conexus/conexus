@@ -5,6 +5,7 @@ import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
+import { dataLakeOf } from './data-lake-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
@@ -32,7 +33,7 @@ import { createStatus } from './hub/status/public.ts'
 import { createTreatment, lakeNamesOf, treatedNamesOf } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { mountStudio } from './mastra/index.ts'
-import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
+import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
 import { createCloudflareApps } from './platform/cloudflare.ts'
@@ -131,6 +132,8 @@ type SubjectDeps = {
   copyTasks: CopyTasks
   copyQueue: CopyQueue
   lakeTables: LakeTables
+  /** The lake's reads as the asker, through its reader role (card #1647). */
+  lakeReads: LakeReads
   /** A test's clock for a disconnection's wait on its copy task's stop (`test-lake-copy.ts`). */
   copyStopWait?: StartClock
   companyPostgres: CompanyPostgres
@@ -218,6 +221,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
+    lake: dataLakeOf({ config, reads: deps.lakeReads, treatment }),
   })
   const audit = createAudit({ database, identity })
   return {

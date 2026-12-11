@@ -58,6 +58,7 @@ const PATTERNS = {
   vpc: /\bvpc-[0-9a-f]{8,17}\b/g,
   mac: /\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/g,
   ip: /\b\d{1,3}(?:\.\d{1,3}){3}\b/g,
+  tableAlias: /\b[0-9a-z][0-9a-z-]{20,}--table-s3\b/g,
 } as const
 
 /** One invented value for each real one, in the form of the real one. */
@@ -89,6 +90,10 @@ export class Inventor {
     let out = truncatedTimestamps(text)
     for (const lake of this.#lakes) out = out.replaceAll(lake, INVENTED_LAKE)
     out = out.replace(/(?<!\d)\d{12}(?!\d)/g, INVENTED_ACCOUNT)
+    // The alias S3 Tables gives a table bucket in a table's file locations names the bucket.
+    out = out.replace(PATTERNS.tableAlias, (real) =>
+      this.#next('alias', real, (n) => `${n.toString(16).padStart(40, '0')}--table-s3`),
+    )
     out = out.replace(PATTERNS.uuid, (real) =>
       this.#next(
         'uuid',
@@ -142,7 +147,7 @@ function save(
   inventor: Inventor,
   entry: {
     name: string
-    service: 'ecs' | 'ssm' | 'sqs' | 's3tables' | 's3'
+    service: Service
     api: string
     sdk: string
     source: string
@@ -169,6 +174,20 @@ function save(
 
 const SDK = '3.1175.0'
 const S3_SDK = '3.1146.0'
+const LABORATORY =
+  'U8 step 1, scripts/record-aws.ts from this machine on the laboratory account, temporary resources deleted at the end; account and ids changed (S40)'
+const SOURCES = {
+  ecs: LABORATORY,
+  ssm: LABORATORY,
+  sqs: LABORATORY,
+  s3tables: LABORATORY,
+  s3: 'U10 step 5, scripts/record-aws.ts state from this machine on the laboratory account, one scratch bucket made and deleted at the end; account and names changed (S40)',
+  athena:
+    '#1647, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)',
+} as const
+type Service = keyof typeof SOURCES
+/** What `recorded` and `keep` need of a world: where the answer is, and how it is renamed. */
+type Keeping = Pick<World, 'handler' | 'inventor' | 'recordedAt'>
 export const Outputs = z.object({
   CopyClusterArn: z.string(),
   CopyTaskFamily: z.string(),
@@ -193,11 +212,29 @@ export type World = Readonly<{
 
 const ServiceAnswer = z.looseObject({ $metadata: z.looseObject({ httpStatusCode: z.number() }) })
 
+/** Saves the answer the handler last kept, or `captured`, under `name`. */
+export function keep(
+  world: Keeping,
+  name: string,
+  call: { service: Service; api: string },
+  captured: Captured | null = world.handler.last,
+): void {
+  if (captured === null) return
+  save(world.inventor, {
+    name,
+    ...call,
+    sdk: `@aws-sdk/client-${call.service} ${call.service === 's3' ? S3_SDK : SDK}`,
+    recordedAt: world.recordedAt,
+    source: SOURCES[call.service],
+    captured,
+  })
+}
+
 /** One call: its answer saved under `name` (null: made, not kept), a refusal too; anything else is the script's. */
 export async function recorded<T>(
-  world: World,
+  world: Keeping,
   name: string | null | ((value: T) => string | null),
-  call: { service: 'ecs' | 'ssm' | 'sqs' | 's3tables' | 's3'; api: string },
+  call: { service: Service; api: string },
   send: () => Promise<T>,
 ): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
   let result: { ok: true; value: T } | { ok: false; error: unknown }
@@ -207,20 +244,7 @@ export async function recorded<T>(
     if (!ServiceAnswer.safeParse(error).success) throw error
     result = { ok: false, error }
   }
-  const { last } = world.handler
   const named = typeof name === 'function' ? (result.ok ? name(result.value) : null) : name
-  if (named !== null && last !== null) {
-    save(world.inventor, {
-      name: named,
-      ...call,
-      sdk: `@aws-sdk/client-${call.service} ${call.service === 's3' ? S3_SDK : SDK}`,
-      recordedAt: world.recordedAt,
-      source:
-        call.service === 's3'
-          ? 'U10 step 5, scripts/record-aws.ts state from this machine on the laboratory account, one scratch bucket made and deleted at the end; account and names changed (S40)'
-          : 'U8 step 1, scripts/record-aws.ts from this machine on the laboratory account, temporary resources deleted at the end; account and ids changed (S40)',
-      captured: last,
-    })
-  }
+  if (named !== null) keep(world, named, call)
   return result
 }

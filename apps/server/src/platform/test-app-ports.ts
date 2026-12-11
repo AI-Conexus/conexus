@@ -1,4 +1,5 @@
 import { appLogin, appLoginPassword, publishLogin } from '@conexus/hub-api'
+import type { LakeReads } from './aws.ts'
 import { createAws } from './aws.ts'
 import type { CompanyPostgres } from './company-postgres.ts'
 import { createCompanyPostgres } from './company-postgres.ts'
@@ -81,6 +82,8 @@ type Doubles = {
   postgres: ReturnType<typeof heldCompanyPostgres>
   /** The companies' lakes in AWS; one of its own when the test does not look at it. */
   aws?: ReturnType<typeof fakeAws>
+  /** The lake's reads; the adapter against the config's AWS when the test reads nothing. */
+  lakeReads?: LakeReads
 }
 
 /** The ports the apps reach the outside through, as doubles: Neon and Cloudflare of memory (T14). */
@@ -100,6 +103,7 @@ export function testAppPorts(
     copyTasks: copyAws.tasks,
     lakeTables: (doubles.aws ?? memoryAws).tables,
     copyQueue: copyAws.queue,
+    lakeReads: doubles.lakeReads ?? copyAws.reads,
     companyPostgres: doubles.postgres.companyPostgres,
     cloudflare: doubles.cloudflare.cloudflare,
     log: silent,

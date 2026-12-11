@@ -9,7 +9,7 @@ import {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { z } from 'zod'
-import type { CopyTasks, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
+import type { CopyTasks, LakeReads, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { MailApiUrl } from '../../platform/config.ts'
 import { TemplateVersion } from '../../platform/config-aws.ts'
@@ -43,6 +43,8 @@ type Options = {
   noLake?: boolean
   /** The clock a disconnection waits for its task's stop on. */
   stopWait?: StartClock
+  /** The lake's reads, so a test reads the engine's recorded answers. */
+  lakeReads?: LakeReads
   catalog?: readonly Connector[]
   /** Earlier recipes whose lakes still treat, as `TREATABLE_BEFORE` lists them (card F15). */
   treatableBefore?: readonly TemplateVersion[]
@@ -79,6 +81,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
           copyQueue: real.queue,
           lakeTables: options.tables?.(real.tables) ?? real.tables,
           ...(options.stopWait === undefined ? {} : { copyStopWait: options.stopWait }),
+          ...(options.lakeReads === undefined ? {} : { lakeReads: options.lakeReads }),
         }
       },
     },

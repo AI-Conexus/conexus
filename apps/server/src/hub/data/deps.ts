@@ -1,10 +1,45 @@
-import type { AgentId } from '@conexus/hub-api'
-import type { Database } from '../../platform/database.ts'
+import type { AgentId, CompanyId, LakeColumn, LakeTableName, TableRef } from '@conexus/hub-api'
+import type { LakeId, LakeReads, Where } from '../../platform/aws.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { Access } from '../access/public.ts'
 import type { Connectors, TurnKey } from '../connectors/public.ts'
 import type { IdentityPorts, PersonSpeaker, Speaker } from '../identity/public.ts'
 import type { ProjectPorts } from '../projects/public.ts'
+
+/** A table of `bronze` the lake holds, as the copies keep it. */
+type CopiedTable = Readonly<{
+  name: LakeTableName
+  label: string
+  columns: readonly LakeColumn[]
+  copiedAt: Date | null
+}>
+
+/** A table of `silver` or `gold`, as the treatment keeps it. */
+type TreatedTable = Readonly<{
+  layer: 'silver' | 'gold'
+  name: LakeTableName
+  label: string
+  builtAt: Date | null
+}>
+
+/**
+ * What the lake's reads need of the copies, the treatment and AWS, given by the Hub's start: data
+ * imports neither subject (C4, C6).
+ */
+type LakeDeps = Readonly<{
+  lakeOf(
+    tx: ReadTx,
+    companyId: CompanyId,
+  ): Promise<Readonly<{ where: Where; lakeId: LakeId; template: string; ready: boolean }> | null>
+  /** The recipes whose lakes the Hub reads. */
+  readable: ReadonlySet<string>
+  copied(tx: ReadTx): Promise<readonly CopiedTable[]>
+  treated(tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]>
+  reads: LakeReads
+  /** The tables a SQL names: the treatment's reading of SQL. */
+  named(sql: string): readonly TableRef[]
+}>
 
 export type DataDeps = {
   database: Database
@@ -14,6 +49,7 @@ export type DataDeps = {
   /** The Assistant's door, made after the data: a live read and an act go through it. */
   connectors: () => Pick<Connectors, 'assistant'>
   projects: ProjectPorts
+  lake: LakeDeps
 }
 
 /** The turn a live read or an act spends, as the write funnel names who speaks (write.ts WriteRequest): a person, or a saved agent's version. */

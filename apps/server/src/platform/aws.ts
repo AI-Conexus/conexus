@@ -11,6 +11,7 @@ import {
   GetTableBucketCommand,
   ListNamespacesCommand,
 } from '@aws-sdk/client-s3tables'
+import { lakeReadsOf } from './aws-athena.ts'
 import { copyTasks } from './aws-copy.ts'
 import { copyQueuePorts } from './aws-copy-queue.ts'
 import type { LakeId, StackName } from './aws-names.ts'
@@ -23,17 +24,18 @@ import {
   TAG_TEMPLATE,
   templateUrl,
 } from './aws-names.ts'
-import type { AwsAnswer, AwsDeadlines, Session, Where } from './aws-session.ts'
-import { attemptsOf, DEADLINES, isNamed } from './aws-session.ts'
+import type { AwsAnswer, AwsDeadlines, ReadDeadlines, Session, Where } from './aws-session.ts'
+import { attemptsOf, DEADLINES, isNamed, READ_DEADLINES } from './aws-session.ts'
 import type { Config } from './config.ts'
 import type { AwsConfig, TemplateVersion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
 
+export type { LakeQueryAnswer, LakeReads } from './aws-athena.ts'
 export * from './aws-copy.ts'
 export * from './aws-copy-queue.ts'
 export * from './aws-names.ts'
 export * from './aws-reader.ts'
-export type { AwsAnswer, AwsDeadlines, Where } from './aws-session.ts'
+export type { AwsAnswer, AwsDeadlines, ReadDeadlines, Where } from './aws-session.ts'
 export type { StackStatus }
 
 export type FirstFailure = Readonly<{ resource: string; type: string }>
@@ -167,9 +169,15 @@ async function clearLeftover(session: Session, at: Where, lake: { id: LakeId; st
 }
 
 /** The one adapter to AWS: only it imports the SDK, and the base key leaves only into the STS call (C56, S36). */
-export function createAws(deps: { config: Config; log: FailureLog; deadlines?: AwsDeadlines }) {
+export function createAws(deps: {
+  config: Config
+  log: FailureLog
+  deadlines?: AwsDeadlines
+  readDeadlines?: ReadDeadlines
+}) {
   const { aws } = deps.config
-  const attempt = attemptsOf({ aws, log: deps.log, deadlines: deps.deadlines ?? DEADLINES })
+  const { log, deadlines = DEADLINES, readDeadlines = READ_DEADLINES } = deps
+  const attempt = attemptsOf({ aws, log, deadlines, readDeadlines })
   const stacks: LakeStacks = {
     create: (at, lake) =>
       attempt('CreateStack', at, (session) => createStack(session, aws, at, lake)),
@@ -179,7 +187,11 @@ export function createAws(deps: { config: Config; log: FailureLog; deadlines?: A
     remove: (at, stack) => attempt('DeleteStack', at, (session) => removeStack(session, stack)),
     leftover: (at, lake) => attempt('Leftover', at, (session) => clearLeftover(session, at, lake)),
   }
-  return { stacks, tasks: copyTasks(attempt, aws.copy), ...copyQueuePorts(attempt, aws.copy) }
+  const reads = lakeReadsOf({ readerOf: attempt.readerOf, deadlines: readDeadlines, log })
+  return {
+    ...{ stacks, reads, tasks: copyTasks(attempt, aws.copy) },
+    ...copyQueuePorts(attempt, aws.copy),
+  }
 }
 
 /** The adapter's ports under the names the Hub's subjects take them by. */
@@ -189,5 +201,6 @@ export function subjectPortsOf(aws: ReturnType<typeof createAws>) {
     copyTasks: aws.tasks,
     copyQueue: aws.queue,
     lakeTables: aws.tables,
+    lakeReads: aws.reads,
   }
 }

@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "GetQueryResults",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 200,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"Output\":\"CREATE TABLE current.concedida (\\n  id bigint,\\n  nome string)\\nTBLPROPERTIES (\\n  'table_type'='iceberg',\\n  'compression_level'='3',\\n  'format'='PARQUET',\\n  'write_compression'='ZSTD'\\n);\",\"ResultSet\":{\"ColumnInfos\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"createtab_stmt\",\"Name\":\"createtab_stmt\",\"Nullable\":\"UNKNOWN\",\"Precision\":0,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"string\"}],\"ResultRows\":[{\"Data\":[\"CREATE TABLE current.concedida (\"]},{\"Data\":[\"  id bigint,\"]},{\"Data\":[\"  nome string)\"]},{\"Data\":[\"TBLPROPERTIES (\"]},{\"Data\":[\"  'table_type'='iceberg',\"]},{\"Data\":[\"  'compression_level'='3',\"]},{\"Data\":[\"  'format'='PARQUET',\"]},{\"Data\":[\"  'write_compression'='ZSTD'\"]},{\"Data\":[\");\"]}],\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"createtab_stmt\",\"Name\":\"createtab_stmt\",\"Nullable\":\"UNKNOWN\",\"Precision\":0,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"string\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"CREATE TABLE current.concedida (\"}]},{\"Data\":[{\"VarCharValue\":\"  id bigint,\"}]},{\"Data\":[{\"VarCharValue\":\"  nome string)\"}]},{\"Data\":[{\"VarCharValue\":\"TBLPROPERTIES (\"}]},{\"Data\":[{\"VarCharValue\":\"  'table_type'='iceberg',\"}]},{\"Data\":[{\"VarCharValue\":\"  'compression_level'='3',\"}]},{\"Data\":[{\"VarCharValue\":\"  'format'='PARQUET',\"}]},{\"Data\":[{\"VarCharValue\":\"  'write_compression'='ZSTD'\"}]},{\"Data\":[{\"VarCharValue\":\");\"}]}]},\"UpdateCount\":0}"
+}

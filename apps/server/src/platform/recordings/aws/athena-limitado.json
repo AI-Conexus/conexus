@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "StartQueryExecution",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 400,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"__type\":\"TooManyRequestsException\",\"Message\":\"You have exceeded the limit for the number of queries you can run concurrently. Please reduce the number of concurrent queries submitted by this account. Contact customer support to request a concurrent query limit increase.\",\"Reason\":\"CONCURRENT_QUERY_LIMIT_EXCEEDED\"}"
+}
