@@ -169,7 +169,7 @@ const COPIED = LakeTableSummary.parse({
   missing: null,
 })
 
-const MODEL = {
+export const MODEL = {
   id: MODEL_ID,
   name: 'venda',
   description: 'O que conta como venda',

@@ -15,7 +15,6 @@ import { folderLinks } from '../../../components/folder-links.tsx'
 import { List, Row } from '../../../components/list.tsx'
 import type { ObjectTab } from '../../../components/object-page.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
-import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
@@ -26,10 +25,11 @@ import { i18n, textOf } from '../../../platform/i18n.ts'
 import { folderOf, levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
-import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
+import { swapFailed } from '../utils/quality-sentences.ts'
 import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
 import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
-import { Approve, Reads, Sql } from './approve.tsx'
+import { Reads, Sql } from './approve.tsx'
+import { Note, useModelHeader } from './model-header.tsx'
 import { MoveButton, WhoMoves } from './move-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { Refs } from './table-refs.tsx'
@@ -83,14 +83,6 @@ function TabsSkeleton() {
       <Skeleton className="h-24 w-full" />
     </div>
   )
-}
-
-/** The header's line for a table that is held, swapped with warnings or failed to swap. */
-function Note(props: { companyId: CompanyId; table: TreatedTable }) {
-  const tables = useTreatedTables(props.companyId).data?.tables ?? []
-  const note = noteOf(props.table, tables)
-  if (note === null) return null
-  return <p className={isBad(props.table) ? 'text-danger-text' : 'text-text-2'}>{note}</p>
 }
 
 function TreatedBody(props: {
@@ -210,42 +202,6 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
 
-function headerOf(props: {
-  companyId: CompanyId
-  modelId: TreatmentModelId
-  data: TreatmentModel
-  entry: Model | undefined
-  /** The Propor mudança button, `false` for who may not propose. */
-  propose: ReactNode
-  explore: Explore
-  /** Whether the person gives access to data, for "Acessos". */
-  grants: boolean
-}): PageHeaderProps {
-  const { companyId, modelId, data, entry, propose } = props
-  const { proposal } = data
-  return {
-    title: <SqlName name={sqlNameOf('gold', data.name)} />,
-    description: (
-      <>
-        {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
-        {entry !== undefined && <Note companyId={companyId} table={entry} />}
-        <WhoMoves />
-      </>
-    ),
-    actions: (
-      <>
-        {props.explore(sqlNameOf('gold', data.name))}
-        {propose}
-        {props.grants && <AccessLink companyId={companyId} layer="gold" table={data.name} />}
-        <MoveButton companyId={companyId} layer="gold" table={data.name} />
-        {proposal !== null && (
-          <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
-        )}
-      </>
-    ),
-  }
-}
-
 function ModelBody(props: {
   companyId: CompanyId
   modelId: TreatmentModelId
@@ -272,7 +228,7 @@ function ModelBody(props: {
   return (
     <ObjectPage
       path={props.path}
-      header={headerOf({ ...props, propose, grants: may.manageDataGrants })}
+      header={useModelHeader({ ...props, propose, grants: may.manageDataGrants })}
       tabs={tabsOf(BusinessTab.options, {
         overview: (
           <div className="flex flex-col gap-lg">
