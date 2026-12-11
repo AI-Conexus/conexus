@@ -160,7 +160,7 @@ for (const state of DEFAULT_STATES) {
   })
 }
 
-test('a gaveta tem o trilho e a lista juntos: Início, Apps, Ajustes, Avisos e a conta, e a empresa', async () => {
+test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Ajustes e a conta, e a empresa', async () => {
   const page = await open('/', PHONE, HOUSE)
   await page.getByRole('button', { name: 'Abrir navegação' }).click()
   const drawer = page.getByRole('dialog', { name: 'Navegação' })

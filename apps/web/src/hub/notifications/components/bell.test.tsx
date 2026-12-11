@@ -183,7 +183,7 @@ test('sem não lidas o painel não oferece Marcar todas como lidas e não lista 
   expect(screen.queryByRole('button', { name: 'Marcar todas como lidas' })).toBeNull()
 })
 
-test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do celular', async () => {
+test('o sino fica no pé do trilho, antes de Ajustes e da conta, no computador e na gaveta do celular', async () => {
   await bell([notification(1)])
   const desktop = await screen.findByRole('button', { name: 'Avisos: 1 não lida' })
   const rail = desktop.closest('[data-slot="sidebar-rail-column"]')
@@ -192,8 +192,8 @@ test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do
     one.getAttribute('aria-label'),
   )
   expect(foot.slice(-3)).toEqual([
-    'Ajustes',
     'Avisos: 1 não lida',
+    'Ajustes',
     expect.stringMatching(/^Conta de /),
   ])
   expect(desktop.closest('header')).toBeNull()
