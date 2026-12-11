@@ -141,7 +141,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   sees only "Seus apps" at `/` and never enters them. [review]
 - **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
   with the Conexus mark, a link to Início, and the company below it; then the sections that exist
-  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Ajustes and the
+  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Configurações and the
   account, each tile named under its icon. An empty section has no panel. The collapse
   button hides until the pointer or the keyboard is on the mark, then takes its place and keeps the
   focus; on touch from 768px it stays visible below.
@@ -160,7 +160,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 - **W36.** The rail's sections and places **must** be declared in `places.ts`, in `config/`, which
   the rail, drawer and palette read through `placesFor`, one permission filter (W34);
   Configurações' sections stay in their routes. Failure: the search forgets a place the rail has. [Vitest: the places test, review]
-- **W32.** Configurações **should** keep the rail, Ajustes current, with no "← Voltar". Its panel
+- **W32.** Configurações **should** keep the rail, Configurações current, with no "← Voltar". Its panel
   holds a search; the company's group, under its name and by task: Geral, Pessoas e acesso, Modelos
   (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and
   Avisos; then Integrações on its own line, which opens there; then Você (Minha conta, Suas contas
