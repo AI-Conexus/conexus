@@ -93,8 +93,8 @@ async function finishedOnce(
 ) {
   const run = crypto.randomUUID()
   await hub.test.asOwner(
-    `insert into copies.lake_run (id, company_id, connection_id, started_at, ended_at, outcome, whole, attempt)
-     values ($1, $2, $3, now() - interval '1 day', now() - interval '1 day', 'COMPLETE', false, 1)`,
+    `insert into copies.lake_run (id, company_id, connection_id, started_at, ended_at, outcome, whole, attempt, parameter_left)
+     values ($1, $2, $3, now() - interval '1 day', now() - interval '1 day', 'COMPLETE', false, 1, false)`,
     [run, a.companyId, a.connection],
   )
   await hub.test.asOwner(

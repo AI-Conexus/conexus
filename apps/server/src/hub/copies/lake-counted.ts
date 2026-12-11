@@ -23,7 +23,10 @@ function instantOf(said: string | null | undefined): Date | null {
   return said ? new Date(said) : null
 }
 
-/** The winning close's counts on each table, and the connection's 100 newest rounds kept. */
+/**
+ * The winning close's counts on each table, and the connection's 100 newest rounds kept. An older
+ * one stays while its parameter may be in AWS: the row is what the Hub deletes it by.
+ */
 export async function counted(
   tx: CommandTx,
   a: Readonly<{
@@ -78,6 +81,7 @@ export async function counted(
       and(
         eq(lakeRun.connectionId, a.connectionId),
         isNotNull(lakeRun.endedAt),
+        eq(lakeRun.parameterLeft, false),
         notInArray(lakeRun.id, kept),
       ),
     )

@@ -1,0 +1,1 @@
+ALTER TABLE "copies"."lake_run" ADD COLUMN "parameter_left" boolean DEFAULT true NOT NULL;

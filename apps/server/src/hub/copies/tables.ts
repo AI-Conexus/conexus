@@ -113,6 +113,11 @@ export const lakeRun = copies.table(
     changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
     /**
+     * The round's parameter, which holds the source's credential, may still be in AWS. True from the
+     * insert; only `drainMarked` (`lake-sweep.ts`) clears it, after AWS confirmed the delete.
+     */
+    parameterLeft: boolean('parameter_left').notNull().default(true),
+    /**
      * The round's try in its retry chain (1 to 3). Not the task's `attempt`, which stays the start
      * attempt of this one round (decision 0076).
      */
