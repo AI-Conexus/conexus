@@ -94,11 +94,15 @@ export class DatasetItemInvalid extends Error {
   }
 }
 
+function refused(error: z.ZodError): never {
+  const [issue] = error.issues
+  throw new DatasetItemInvalid(issue?.path ?? [], issue?.message ?? 'invalid')
+}
+
 export function parseDatasetFile(raw: unknown): DatasetFile {
   const parsed = DatasetFile.safeParse(raw)
-  if (parsed.success) return parsed.data
-  const [issue] = parsed.error.issues
-  throw new DatasetItemInvalid(issue?.path ?? [], issue?.message ?? 'invalid')
+  if (!parsed.success) refused(parsed.error)
+  return parsed.data
 }
 
 export async function readDatasetFile(
@@ -106,7 +110,9 @@ export async function readDatasetFile(
 ): Promise<{ file: DatasetFile; digest: string }> {
   const bytes = await readFile(path)
   const digest = createHash('sha256').update(bytes).digest('hex')
-  return { file: parseDatasetFile(JSON.parse(bytes.toString('utf8'))), digest }
+  const parsed = DatasetFile.safeParse(JSON.parse(bytes.toString('utf8')))
+  if (!parsed.success) refused(parsed.error)
+  return { file: parsed.data, digest }
 }
 
 export type SyncResult = { datasetId: string; version: number; added: number; unchanged: number }

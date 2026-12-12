@@ -127,7 +127,7 @@ test('readDatasetFile lê os bytes e dá o digest SHA-256 deles', async () => {
 })
 
 test('o JSON Schema guardado é o que o Zod gera hoje', async () => {
-  const stored = JSON.parse(await readFile(DATASET_SCHEMA_FILE, 'utf8')) as unknown
+  const stored: unknown = JSON.parse(await readFile(DATASET_SCHEMA_FILE, 'utf8'))
   assert.deepEqual(stored, datasetJsonSchema())
 })
 
