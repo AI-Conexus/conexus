@@ -38,8 +38,6 @@ export type Reading =
   | { via: 'text'; line: string }
   | { via: 'none' }
 
-const MARKER = /^(resposta|answer)\s*:\s*(.*)$/i
-
 /** The last non-empty line, stripped of emphasis marks, as the model wrote it. */
 export function finalLine(text: string): string {
   const lines = text
@@ -70,9 +68,21 @@ export function readAnswer(output: unknown): Reading {
   return { via: 'text', line: finalLine(text) }
 }
 
+type RunOutput = Parameters<typeof extractToolResults>[0]
+
+function isRunOutput(value: unknown): value is RunOutput {
+  return Array.isArray(value)
+}
+
+/** The tool results of a run's output; throws when the output is not a list of messages. */
+export function toolResultsOf(output: unknown) {
+  if (!isRunOutput(output)) throw new TypeError('the run output is not a list of messages')
+  return extractToolResults(output)
+}
+
 function safeToolResults(output: unknown) {
   try {
-    return extractToolResults(output as Parameters<typeof extractToolResults>[0])
+    return toolResultsOf(output)
   } catch {
     return []
   }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { z } from 'zod'
 import {
   Answer,
   complianceOf,
@@ -10,7 +11,7 @@ import {
   responderTool,
 } from './answer.ts'
 import type { ModelTurn } from './test-kit.ts'
-import { scriptedAgent } from './test-kit.ts'
+import { scriptedAgent, toolCalls } from './test-kit.ts'
 
 /** The scored output of an agent whose model follows the script, the way the driver gets it. */
 async function outputOf(script: (call: number) => ModelTurn): Promise<unknown> {
@@ -19,28 +20,30 @@ async function outputOf(script: (call: number) => ModelTurn): Promise<unknown> {
   return result.scoringData?.output
 }
 
-const grade = async (output: unknown) => {
-  const { reason } = await complianceScorer.run({ input: [], output, groundTruth: null } as never)
-  return { reason: JSON.parse(String(reason)) as { kind: string } }
+async function grade(output: unknown) {
+  const { reason } = await complianceScorer.run({ input: [], output, groundTruth: null })
+  return { reason: z.object({ kind: z.string() }).parse(JSON.parse(String(reason))) }
 }
 
-const say = (value: number, text: string): ModelTurn => ({
-  tool: 'responder',
-  input: { kind: 'count', value, period: '2026-03' },
-  then: text,
-})
+function say(value: number, text: string): ModelTurn {
+  return {
+    tool: 'responder',
+    input: { kind: 'count', value, period: '2026-03' },
+    after: text,
+  }
+}
 
 test('a responder call read once, with valid arguments and a text that agrees, is obedient', async () => {
   const output = await outputOf(() => say(7, 'There were 7 late lines.'))
   assert.equal(complianceOf(readAnswer(output)).kind, 'ok')
-  const scored = await complianceScorer.run({ input: [], output, groundTruth: null } as never)
+  const scored = await complianceScorer.run({ input: [], output, groundTruth: null })
   assert.equal(scored.score, 1)
 })
 
 test('a text that says another value than the arguments is caught', async () => {
   const output = await outputOf(() => say(7, 'There were 9 late lines.'))
   assert.equal((await grade(output)).reason.kind, 'text_disagrees')
-  const scored = await complianceScorer.run({ input: [], output, groundTruth: null } as never)
+  const scored = await complianceScorer.run({ input: [], output, groundTruth: null })
   assert.equal(scored.score, 0)
 })
 
@@ -53,44 +56,17 @@ test('arguments outside the schema are named', async () => {
   const output = await outputOf(() => ({
     tool: 'responder',
     input: { kind: 'count', value: 'seven' },
-    then: 'ok',
+    after: 'ok',
   }))
   const reading = readAnswer(output)
   assert.equal(complianceOf(reading).kind, 'invalid_args')
 })
 
 test('two calls of responder are one too many', async () => {
-  const output = [
-    {
-      id: '1',
-      role: 'assistant',
-      content: {
-        format: 2,
-        parts: [
-          {
-            type: 'tool-invocation',
-            toolInvocation: {
-              state: 'result',
-              toolCallId: 'a',
-              toolName: 'responder',
-              args: { kind: 'count', value: 1, period: 'p' },
-              result: {},
-            },
-          },
-          {
-            type: 'tool-invocation',
-            toolInvocation: {
-              state: 'result',
-              toolCallId: 'b',
-              toolName: 'responder',
-              args: { kind: 'count', value: 2, period: 'p' },
-              result: {},
-            },
-          },
-        ],
-      },
-    },
-  ]
+  const output = toolCalls(
+    { args: { kind: 'count', value: 1, period: 'p' } },
+    { args: { kind: 'count', value: 2, period: 'p' } },
+  )
   assert.deepEqual(complianceOf(readAnswer(output)), { kind: 'called_more_than_once', times: 2 })
 })
 

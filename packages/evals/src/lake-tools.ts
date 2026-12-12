@@ -25,14 +25,15 @@ export function guardLake(
 ): GuardedLake {
   const wait = options.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)))
   let events: LakeEvent[] = []
-  const readOnce = (lake_: LakePort, request: Parameters<LakePort['read']>[0]) =>
-    lake_.read(request).catch((error: unknown) => {
+  function readOnce(lake_: LakePort, request: Parameters<LakePort['read']>[0]) {
+    return lake_.read(request).catch((error: unknown) => {
       if (error instanceof HubRefused && error.status === 429) {
         return { kind: 'BUSY' as const, waitMs: null }
       }
       throw error
     })
-  const note = (kind: string): void => {
+  }
+  function note(kind: string): void {
     if (kind === 'DEADLINE' || kind === 'LAKE_NOT_READY') events.push(kind)
   }
   return {

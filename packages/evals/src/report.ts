@@ -1,8 +1,16 @@
 import type { ArmReport, PairReport, RoundReport } from './driver.ts'
 
-const points = (value: number) => `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)}`
-const usd = (value: number | null) => (value === null ? 'n/a' : `$${value.toFixed(2)}`)
-const p = (value: number) => (value < 0.001 ? '< 0.001' : value.toFixed(3))
+function points(value: number): string {
+  return `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)}`
+}
+
+function usd(value: number | null): string {
+  return value === null ? 'n/a' : `$${value.toFixed(2)}`
+}
+
+function p(value: number): string {
+  return value < 0.001 ? '< 0.001' : value.toFixed(3)
+}
 
 function armLine(arm: ArmReport): string {
   const codes = Object.entries(arm.providerErrorCodes)

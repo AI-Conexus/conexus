@@ -6,14 +6,21 @@ import { InMemoryStore } from '@mastra/core/storage'
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { parseDatasetFile } from './dataset.ts'
+import { must } from './must.ts'
 import { acertoScorer, armadilhaScorer } from './scorers.ts'
 import { scriptedAgent } from './test-kit.ts'
 
-type Frozen = { sql: string | null; cell: string | null; reply: string }
+const Frozen = z.object({
+  sql: z.string().nullable(),
+  cell: z.string().nullable(),
+  reply: z.string(),
+})
 
-const fixture = JSON.parse(
-  await readFile(new URL('../fixtures/smoke.dataset.json', import.meta.url), 'utf8'),
-) as { dataset: unknown; frozen: Record<string, Frozen> }
+const fixture = z
+  .object({ dataset: z.unknown(), frozen: z.record(z.string(), Frozen) })
+  .parse(
+    JSON.parse(await readFile(new URL('../fixtures/smoke.dataset.json', import.meta.url), 'utf8')),
+  )
 const file = parseDatasetFile(fixture.dataset)
 
 /** The lake is not there in CI: a read that no mock served would reach this and fail the item. */
@@ -27,7 +34,10 @@ const lakeOffline = createTool({
 })
 
 const byQuestion = new Map(
-  file.items.map((entry) => [entry.input, fixture.frozen[entry.externalId] as Frozen]),
+  file.items.map((entry) => [
+    entry.input,
+    must(fixture.frozen[entry.externalId], entry.externalId),
+  ]),
 )
 
 type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
@@ -36,9 +46,9 @@ type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
 async function smoke(options: Smoke = {}) {
   const { agent } = scriptedAgent(
     (question, call) => {
-      const frozen = byQuestion.get(question) as Frozen
+      const frozen = must(byQuestion.get(question), question)
       if (call === 1 && frozen.sql)
-        return { tool: 'data_read', input: { sql: frozen.sql }, then: frozen.reply }
+        return { tool: 'data_read', input: { sql: frozen.sql }, after: frozen.reply }
       return {
         text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply,
       }
@@ -49,7 +59,7 @@ async function smoke(options: Smoke = {}) {
   const dataset = await mastra.datasets.create({ name: file.name })
   await dataset.addItems({
     items: file.items.map((entry) => {
-      const frozen = fixture.frozen[entry.externalId] as Frozen
+      const frozen = must(fixture.frozen[entry.externalId], entry.externalId)
       const mocked = frozen.sql !== null && entry.externalId !== options.unmocked
       return {
         externalId: entry.externalId,
@@ -127,8 +137,10 @@ test('a broken answer reader turns the verdict to failed', async () => {
 })
 
 test('a read that no mock serves fails its question under deny, and fewer mocks are served', async () => {
-  const sql = file.items.find((entry) => fixture.frozen[entry.externalId]?.sql)
-    ?.externalId as string
+  const sql = must(
+    file.items.find((entry) => fixture.frozen[entry.externalId]?.sql),
+    'an item with a read',
+  ).externalId
   const run = await smoke({ unmocked: sql })
   assert.equal(run.verdict, 'failed')
   assert.equal(run.failed, 1)

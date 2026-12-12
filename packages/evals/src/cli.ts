@@ -14,6 +14,15 @@ export type ArmsModule = {
   default: () => Promise<{ mastra: Mastra; arms: Target[]; baseline: ArmId }>
 }
 
+function isArmsModule(value: unknown): value is ArmsModule {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'default' in value &&
+    typeof value.default === 'function'
+  )
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -50,7 +59,8 @@ const receipts = await Promise.all(
       GoldCheckReceipt.parse(JSON.parse(await readFile(join(folder, name), 'utf8'))),
     ),
 )
-const lab = (await import(pathToFileURL(resolve(values.arms)).href)) as ArmsModule
+const lab: unknown = await import(pathToFileURL(resolve(values.arms)).href)
+if (!isArmsModule(lab)) throw new Error(`${values.arms} has no default export that builds the arms`)
 const { mastra, arms, baseline } = await lab.default()
 const synced = await syncDataset(mastra, file)
 console.log(`DATASET_SYNCED v${synced.version} added=${synced.added} unchanged=${synced.unchanged}`)

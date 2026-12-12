@@ -36,7 +36,7 @@ type WithStatus = {
 /** The provider's failure in an error as Mastra throws it, however deep the AI SDK wrapped it. */
 export function providerErrorCode(error: unknown, depth = 0): ProviderErrorCode | null {
   if (typeof error !== 'object' || error === null || depth > 3) return null
-  const held = error as WithStatus
+  const held: WithStatus = error
   const status = Number(held.statusCode ?? held.status)
   if (status === 529) return 'PROVIDER_529'
   if (status === 429) return 'PROVIDER_429'

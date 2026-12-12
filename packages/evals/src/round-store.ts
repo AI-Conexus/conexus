@@ -1,0 +1,122 @@
+import { readAnswer } from './answer.ts'
+import type { EvalItem } from './dataset.ts'
+import { must } from './must.ts'
+import type { Answered, Round, Where } from './round-types.ts'
+import { trapFallenInto } from './scorers.ts'
+import type { Target, TurnResult } from './targets.ts'
+
+export async function storeAnswered(
+  round: Round,
+  item: EvalItem,
+  arm: Target,
+  attempt: number,
+  turn: Answered,
+  where: Where,
+): Promise<void> {
+  const turnCost = await round.costOf({ traceId: turn.traceId, threadId: turn.threadId })
+  round.costs.get(arm.id)?.push(turnCost)
+  round.spent += turnCost ?? 0
+  const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
+  const scored = await Promise.all(
+    round.scorers.map(async (scorer) => ({ scorer, result: await scorer.run(run) })),
+  )
+  const acerto = scored[0]?.result
+  const unscored = typeof acerto?.score !== 'number'
+  if (unscored) {
+    bump(round.harnessErrors, arm.id)
+    round.log(`HARNESS_ERROR NO_ANSWER ${item.externalId}`)
+  }
+  const scores = scored.flatMap(({ scorer, result }) =>
+    typeof result.score === 'number'
+      ? [{ scorerId: scorer.id, score: result.score, reason: stringOrUndefined(result.reason) }]
+      : [],
+  )
+  round.expectedScores.set(
+    where.experimentId,
+    (round.expectedScores.get(where.experimentId) ?? 0) + scores.length,
+  )
+  const stored = await round.dataset.submitExperimentResult({
+    ...where,
+    output: readAnswer(turn.output),
+    completedAt: new Date(),
+    ...(turn.traceId ? { traceId: turn.traceId } : {}),
+    scores,
+    error: unscored ? { message: 'no answer to read', code: 'NO_ANSWER' } : null,
+  })
+  if (unscored) return
+  const correct = acerto?.score === 1
+  recordMark(round, item, arm, correct)
+  if (!correct) await recordWrong(round, item, arm, attempt, turn, where.experimentId, stored.id)
+}
+
+function stringOrUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined
+}
+
+function bump<K>(counts: Map<K, number>, key: K): void {
+  counts.set(key, (counts.get(key) ?? 0) + 1)
+}
+
+function recordMark(round: Round, item: EvalItem, arm: Target, correct: boolean): void {
+  const held = must(round.marks.get(arm.id), `marks of ${arm.id}`)
+  const own = held.get(item.externalId) ?? { cluster: item.metadata.template, marks: [] }
+  own.marks.push(correct ? 1 : 0)
+  held.set(item.externalId, own)
+}
+
+/** A wrong answer names the trap it fell into, and waits in the Studio's review queue with that tag. */
+async function recordWrong(
+  round: Round,
+  item: EvalItem,
+  arm: Target,
+  attempt: number,
+  turn: Answered,
+  experimentId: string,
+  resultId: string,
+): Promise<void> {
+  const trap = trapFallenInto(
+    item.groundTruth.gold,
+    item.groundTruth.traps,
+    readAnswer(turn.output),
+  )
+  round.failures.push({
+    externalId: item.externalId,
+    arm: arm.id,
+    attempt,
+    traceId: turn.traceId,
+    trapId: trap?.id ?? null,
+    expectedPath: item.groundTruth.expectedPath,
+    description: trap?.description ?? null,
+  })
+  await round.dataset
+    .updateExperimentResult({
+      experimentId,
+      id: resultId,
+      status: 'needs-review',
+      tags: [trap?.id ?? 'wrong_answer'],
+    })
+    .catch(() => round.log(`REVIEW_MARK_FAILED ${item.externalId}`))
+}
+
+/** A provider error or a harness error: stored with its code, counted apart, never scored. */
+export async function storeUnanswered(
+  round: Round,
+  item: EvalItem,
+  arm: Target,
+  turn: Exclude<TurnResult, { kind: 'answered' }>,
+  where: Where,
+): Promise<void> {
+  if (turn.kind === 'provider_error') {
+    const held = must(round.providerCodes.get(arm.id), `provider codes of ${arm.id}`)
+    held[turn.code] = (held[turn.code] ?? 0) + 1
+  } else {
+    bump(round.harnessErrors, arm.id)
+    round.log(`HARNESS_ERROR ${turn.code} ${item.externalId}`)
+  }
+  await round.dataset.submitExperimentResult({
+    ...where,
+    completedAt: new Date(),
+    ...(turn.traceId ? { traceId: turn.traceId } : {}),
+    error: { message: `${turn.kind}: ${turn.code}`, code: turn.code },
+  })
+}

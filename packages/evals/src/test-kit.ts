@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { ReadAnswer } from '@conexus/hub-api'
+import type { ToolsInput } from '@mastra/core/agent'
 import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
@@ -10,8 +11,9 @@ import { parseDatasetFile, syncDataset } from './dataset.ts'
 import type { GoldCheckReceipt } from './gold-check.ts'
 import type { LakePort } from './lake.ts'
 import { guardLake, lakeTools } from './lake-tools.ts'
-import type { ArmId, Target } from './targets.ts'
-import { labAgentTarget } from './targets.ts'
+import { must } from './must.ts'
+import type { Target } from './targets.ts'
+import { ArmId, labAgentTarget } from './targets.ts'
 
 /** Pieces the tests of the régua share: a small dataset, a lake that answers by script, and an agent with a scripted model. */
 
@@ -95,7 +97,7 @@ export async function freshMastra(file: DatasetFile) {
 /** What the scripted model does on one call: say a text, call `responder`, or fail like the provider. */
 export type ModelTurn =
   | { text: string }
-  | { tool: string; input: Record<string, unknown>; then?: string }
+  | { tool: string; input: Record<string, unknown>; after?: string }
   | { fail: number }
 
 const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
@@ -103,7 +105,7 @@ const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
 /** An agent whose model reads the question and the call count and does what the script says. */
 export function scriptedAgent(
   script: (question: string, call: number) => ModelTurn,
-  options: { tools?: Record<string, unknown> } = {},
+  options: { tools?: ToolsInput } = {},
 ) {
   const calls = new Map<string, number>()
   const model = new MastraLanguageModelV2Mock({
@@ -123,9 +125,9 @@ export function scriptedAgent(
           usage,
           warnings: [],
           content: [
-            { type: 'text' as const, text: 'then' in turn && turn.then ? turn.then : 'done' },
+            { type: 'text' as const, text: 'after' in turn && turn.after ? turn.after : 'done' },
           ],
-        } as never
+        }
       }
       const n = (calls.get(question) ?? 0) + 1
       calls.set(question, n)
@@ -150,14 +152,14 @@ export function scriptedAgent(
               input: JSON.stringify(turn.input),
             },
           ],
-        } as never
+        }
       }
       return {
         finishReason: 'stop' as const,
         usage,
         warnings: [],
         content: [{ type: 'text' as const, text: turn.text }],
-      } as never
+      }
     },
   })
   return {
@@ -168,7 +170,7 @@ export function scriptedAgent(
       instructions: 'Answer from the lake.',
       model,
       maxRetries: 0,
-      tools: { responder: responderTool, ...(options.tools ?? {}) } as never,
+      tools: { responder: responderTool, ...(options.tools ?? {}) },
     }),
   }
 }
@@ -191,7 +193,7 @@ export function scriptedLake(
       reads.push(request.sql)
       if (typeof answers === 'function') return answers(request.sql)
       if (!Array.isArray(answers)) return answers
-      return answers[Math.min(next++, answers.length - 1)] as ReadAnswer
+      return must(answers[Math.min(next++, answers.length - 1)], 'scripted answer')
     },
   }
 }
@@ -204,7 +206,7 @@ export function armOf(
   const waits: number[] = []
   const guarded = guardLake(lake, { wait: async (ms) => void waits.push(ms) })
   const { agent, calls } = scriptedAgent(script, { tools: lakeTools(guarded) })
-  return { target: labAgentTarget(id as ArmId, agent, guarded), calls, lake: guarded, waits }
+  return { target: labAgentTarget(ArmId.parse(id), agent, guarded), calls, lake: guarded, waits }
 }
 
 /** A target that notes the conversation and the person of every question it is asked. */
@@ -224,4 +226,91 @@ export function spied(target: Target) {
       },
     } satisfies Target,
   }
+}
+
+/** An assistant message that holds one result for each tool call made, as Mastra stores a run's output (testing T24). */
+export function toolCalls(...made: { args: Record<string, unknown>; tool?: string }[]) {
+  return [
+    {
+      id: '1',
+      role: 'assistant',
+      content: {
+        format: 2,
+        parts: made.map(({ args, tool = 'responder' }, index) => ({
+          type: 'tool-invocation',
+          toolInvocation: {
+            state: 'result',
+            toolCallId: String.fromCharCode(97 + index),
+            toolName: tool,
+            args,
+            result: {},
+          },
+        })),
+      },
+    },
+  ]
+}
+
+export function call(args: Record<string, unknown>, tool = 'responder') {
+  return toolCalls({ args, tool })
+}
+
+/** The output of an agent that only said a line. */
+export function text(line: string) {
+  return [
+    {
+      id: '1',
+      role: 'assistant',
+      content: { format: 2, parts: [{ type: 'text', text: line }], content: line },
+    },
+  ]
+}
+
+/** Shared by the tests of the round driver. */
+
+export function armId(id: string): ArmId {
+  return ArmId.parse(id)
+}
+
+/** The number a question of `item` carries: "question 3" is 3. */
+export function questionNumber(question: string): number {
+  return Number(question.replace('question ', ''))
+}
+
+export function says(value: number): ModelTurn {
+  return { text: `Resposta: ${value}` }
+}
+
+/** Six counting questions, gold n for question n; trap: the naive value of every question is n + 100. */
+export function six(): DatasetFile {
+  return dataset(
+    [1, 2, 3, 4, 5, 6].map((n) => item(n, { kind: 'count', value: n }, { trapValue: n + 100 })),
+  )
+}
+
+const provenance = { source: 'local', sourceId: 'g1-v1-seed1', sourceVersion: 'abc' } as const
+
+function quiet(): undefined {
+  return undefined
+}
+
+/** The arguments of a round that every test of the driver shares; the test adds the Mastra, the dataset and the arms. */
+export function base(overrides: Record<string, unknown> = {}) {
+  return {
+    attempts: 1,
+    ceilingUsd: 30,
+    perQuestionUsd: 0.01,
+    experimentSetId: 'set1',
+    provenance,
+    log: quiet,
+    cost: async () => 0.01,
+    ...overrides,
+  }
+}
+
+/** A script whose model reads the lake once and then says the answer. */
+export function readsThenSays(q: string, call: number): ModelTurn {
+  return call === 1
+    ? { tool: 'data_read', input: { sql: 'SELECT 1' }, after: `Resposta: ${questionNumber(q)}` }
+    : says(questionNumber(q))
 }

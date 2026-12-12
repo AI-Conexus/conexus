@@ -7,8 +7,14 @@ function arm(entries: [string, string, (0 | 1)[]][]): ArmMarks {
   return new Map(entries.map(([id, cluster, marks]) => [id, { cluster, marks }]))
 }
 
-const near = (got: number, want: number, slack = 0.0006) =>
+function near(got: number, want: number, slack = 0.0006): void {
   assert.ok(Math.abs(got - want) <= slack, `${got} is not within ${slack} of ${want}`)
+}
+
+/** An arm of `length` questions q0, q1, ..., each with one attempt, its template and its mark given by position. */
+function armOver(length: number, cluster: (i: number) => string, right: (i: number) => 0 | 1) {
+  return arm(Array.from({ length }, (_, i) => [`q${i}`, cluster(i), [right(i)]]))
+}
 
 test('Wilson interval matches the table of the skill', () => {
   for (const [k, n, low, high] of [
@@ -53,8 +59,9 @@ const prototypeArm = arm([
 ])
 
 test('the paired difference reproduces the numbers of the prototype', () => {
-  const alone = (marks: ArmMarks) =>
-    new Map([...marks].map(([id, entry]) => [id, { ...entry, cluster: id }]))
+  function alone(marks: ArmMarks): ArmMarks {
+    return new Map([...marks].map(([id, entry]) => [id, { ...entry, cluster: id }]))
+  }
   const result = pairedDifference(alone(prototypeArm), alone(prototypeBaseline))
   assert.equal(result.pairs, 7)
   near(result.meanDiff, 0.429, 0.001)
@@ -66,14 +73,15 @@ test('the paired difference reproduces the numbers of the prototype', () => {
 })
 
 test('the interval stays inside the range of a difference', () => {
-  const wins = arm(
-    Array.from(
-      { length: 12 },
-      (_, i) => [`q${i}`, `t${i}`, [i < 11 ? 1 : 0]] as [string, string, (0 | 1)[]],
-    ),
+  const wins = armOver(
+    12,
+    (i) => `t${i}`,
+    (i) => (i < 11 ? 1 : 0),
   )
-  const loses = arm(
-    Array.from({ length: 12 }, (_, i) => [`q${i}`, `t${i}`, [0]] as [string, string, (0 | 1)[]]),
+  const loses = armOver(
+    12,
+    (i) => `t${i}`,
+    () => 0,
   )
   const result = pairedDifference(wins, loses)
   assert.equal(result.ci95.high, 1)
@@ -108,22 +116,19 @@ test('an interval that crosses zero is not distinguished', () => {
 
 test('questions of one template are not counted as independent', () => {
   // Four templates of two questions each; the two questions of a template always fail or pass together.
-  const build = (cluster: (i: number) => string, right: (i: number) => 0 | 1) =>
-    arm(
-      Array.from(
-        { length: 8 },
-        (_, i) => [`q${i}`, cluster(i), [right(i)]] as [string, string, (0 | 1)[]],
-      ),
-    )
-  const template = (i: number) => `t${Math.floor(i / 2)}`
-  const own = (i: number) => `q${i}`
+  function template(i: number): string {
+    return `t${Math.floor(i / 2)}`
+  }
+  function own(i: number): string {
+    return `q${i}`
+  }
   const together = pairedDifference(
-    build(template, (i) => (i < 4 ? 1 : 0)),
-    build(template, () => 0),
+    armOver(8, template, (i) => (i < 4 ? 1 : 0)),
+    armOver(8, template, () => 0),
   )
   const apart = pairedDifference(
-    build(own, (i) => (i < 4 ? 1 : 0)),
-    build(own, () => 0),
+    armOver(8, own, (i) => (i < 4 ? 1 : 0)),
+    armOver(8, own, () => 0),
   )
   assert.equal(together.se, apart.se)
   assert.ok(together.seClustered > apart.seClustered)
