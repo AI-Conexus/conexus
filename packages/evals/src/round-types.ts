@@ -1,4 +1,3 @@
-import type { MastraScorer } from '@mastra/core/evals'
 import type { Mastra } from '@mastra/core/mastra'
 import type { DatasetFile, ItemId } from './dataset.ts'
 import type { GoldCheckReceipt } from './gold-check.ts'

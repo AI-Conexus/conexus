@@ -33,7 +33,7 @@ export async function storeAnswered(
     round.scorers.map(async (scorer, index) => ({
       scorer,
       // `acerto` is first and must fail loudly; the checks beside it are a signal and never stop a round.
-      result: index === 0 ? await scorer.run(run) : await scorer.run(run).catch(() => null),
+      result: index === 0 ? await scorer.run(run) : await signal(round, scorer, run),
     })),
   )
   const acerto = scored[0]?.result
@@ -63,6 +63,20 @@ export async function storeAnswered(
   const correct = acerto?.score === 1
   recordMark(round, item, arm, correct)
   if (!correct) await recordWrong(round, item, arm, attempt, turn, where.experimentId, stored.id)
+}
+
+/** A check beside `acerto` is a signal: when it throws, the round logs it and goes on without that score. */
+async function signal(
+  round: Round,
+  scorer: Round['scorers'][number],
+  run: Parameters<Round['scorers'][number]['run']>[0],
+) {
+  try {
+    return await scorer.run(run)
+  } catch (error) {
+    round.log(`CHECK_FAILED ${scorer.id} ${error instanceof Error ? error.message : String(error)}`)
+    return null
+  }
 }
 
 function stringOrUndefined(value: unknown): string | undefined {
