@@ -1,0 +1,157 @@
+/**
+ * Reads the figure an assistant's text gives, as a person reads it: Brazilian and English writing, currency, percent
+ * and the scale words of both languages. The régua grades the text the app shows (founder, 2026-12-12), so this
+ * reader is the part of the grade that is code.
+ */
+
+export type Quantity = { value: number; percent: boolean; plain: boolean }
+
+const SCALE_WORDS: ReadonlyMap<string, number> = new Map([
+  ['k', 1e3],
+  ['mil', 1e3],
+  ['thousand', 1e3],
+  ['mi', 1e6],
+  ['milhao', 1e6],
+  ['milhoes', 1e6],
+  ['million', 1e6],
+  ['bi', 1e9],
+  ['bilhao', 1e9],
+  ['bilhoes', 1e9],
+  ['billion', 1e9],
+])
+
+const QUANTITY = new RegExp(
+  [
+    String.raw`(?<![\p{L}\p{N}_])(?<!\p{L}-)`,
+    '(?<sign>[-−])?',
+    String.raw`(?<currency>(?:R\$|US\$|\$|€|£)\s*)?`,
+    '(?<sign2>[-−])?',
+    String.raw`(?<digits>\d+(?:[.,\u00a0\u202f]\d+)*)`,
+    String.raw`(?<percent>\s?%)?`,
+    String.raw`(?:\s?(?<scale>mil(?:h(?:ão|ões|ao|oes))?|mi|bi|bilh(?:ão|ões|ao|oes)|thousand|million|billion|k)(?![\p{L}\p{N}]))?`,
+  ].join(''),
+  'giu',
+)
+
+const GROUP_SPACES = /[\u00a0\u202f]/g
+
+const DATES = [
+  /\b\d{4}-\d{2}(?:-\d{2})?\b/g,
+  /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g,
+  /\b\d{1,2}\/\d{4}\b/g,
+]
+const LIST_MARKER = /^[ \t]*\d+[.)](?=\s)/gm
+
+function blank(text: string, pattern: RegExp): string {
+  return text.replace(pattern, (found) => ' '.repeat(found.length))
+}
+
+function groupsOfThree(token: string, separator: string): boolean {
+  const [head = '', ...rest] = token.split(separator)
+  return /^\d{1,3}$/.test(head) && rest.every((group) => /^\d{3}$/.test(group))
+}
+
+function parseMixedSeparators(token: string): number | null {
+  const decimal = token.lastIndexOf(',') > token.lastIndexOf('.') ? ',' : '.'
+  const group = decimal === ',' ? '.' : ','
+  const parts = token.split(decimal)
+  const [whole = '', fraction = ''] = parts
+  if (parts.length !== 2 || !groupsOfThree(whole, group)) return null
+  return Number(`${whole.split(group).join('')}.${fraction}`)
+}
+
+function parseOneSeparator(token: string, separator: string): number | null {
+  const parts = token.split(separator)
+  if (parts.length > 2) return groupsOfThree(token, separator) ? Number(parts.join('')) : null
+  const [head = '', tail = ''] = parts
+  if (tail.length === 3 && head.length <= 3 && !head.startsWith('0')) return Number(head + tail)
+  return Number(`${head}.${tail}`)
+}
+
+/**
+ * One written number, without sign, currency or scale. Both separators present: the last one is the decimal point.
+ * One separator, repeated: it groups thousands. One separator, once: it groups thousands when exactly three digits
+ * follow a head of one to three digits that does not start with zero ("1.234" and "1,234" are 1234, "0,123" is
+ * 0.123), and is the decimal point otherwise. Null when the groups are not groups of three ("1.2.3").
+ */
+export function parseQuantity(raw: string): number | null {
+  const token = raw.replace(GROUP_SPACES, '')
+  if (!/^\d+(?:[.,]\d+)*$/.test(token)) return null
+  const dots = token.split('.').length - 1
+  const commas = token.split(',').length - 1
+  if (dots > 0 && commas > 0) return parseMixedSeparators(token)
+  const separator = dots > 0 ? '.' : commas > 0 ? ',' : null
+  return separator === null ? Number(token) : parseOneSeparator(token, separator)
+}
+
+function scaleOf(word: string | undefined): number {
+  if (word === undefined) return 1
+  const folded = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  return SCALE_WORDS.get(folded) ?? 1
+}
+
+/** Every quantity of a text, in order. Dates, list numbers and identifiers (a leading zero, or glued to letters) are no quantity. */
+export function quantitiesIn(text: string): Quantity[] {
+  const scanned = [...DATES, LIST_MARKER].reduce(blank, text)
+  const found: Quantity[] = []
+  for (const match of scanned.matchAll(QUANTITY)) {
+    const { sign, sign2, currency, digits = '', percent, scale } = match.groups ?? {}
+    if (/^0\d+$/.test(digits)) continue
+    const parsed = parseQuantity(digits)
+    if (parsed === null) continue
+    const factor = scaleOf(scale)
+    const magnitude = factor === 1 ? parsed : Number((parsed * factor).toPrecision(15))
+    found.push({
+      value: sign || sign2 ? -magnitude : magnitude,
+      percent: percent !== undefined,
+      plain: !currency && !percent && scale === undefined && /^\d+$/.test(digits),
+    })
+  }
+  return found
+}
+
+const MARKER = /^\s*(?:resposta|answer)\s*:\s*(.*)$/i
+
+/**
+ * The part of the text that is the answer: the last line that starts with "Resposta:" or "Answer:" (emphasis marks
+ * ignored), without the marker, or the lines after the marker when nothing follows it on its line; the whole text
+ * when no line has a marker.
+ */
+export function answerSegment(text: string): string {
+  const lines = text.split('\n').map((line) => line.replace(/[*_`]/g, ''))
+  const at = lines.findLastIndex((line) => MARKER.test(line))
+  if (at < 0) return text
+  const same = MARKER.exec(lines[at] ?? '')?.[1] ?? ''
+  return same.trim() === '' ? lines.slice(at + 1).join('\n') : same
+}
+
+const YEARS = { from: 1900, to: 2100 }
+
+function isYear(quantity: Quantity): boolean {
+  return (
+    quantity.plain &&
+    Number.isInteger(quantity.value) &&
+    quantity.value >= YEARS.from &&
+    quantity.value <= YEARS.to
+  )
+}
+
+/**
+ * The quantities that can be the answer: those of the answer segment, minus a bare year when another quantity is
+ * there ("Em 2026, o total foi R$ 1.200,00").
+ */
+export function answerQuantities(text: string): Quantity[] {
+  const all = quantitiesIn(answerSegment(text))
+  const kept = all.filter((quantity) => !isYear(quantity))
+  return kept.length > 0 ? kept : all
+}
+
+/**
+ * The number the text gives as its answer. With several quantities it is the first one: a text that answers with a
+ * figure puts it before the figures around it, and `among` says how many there were so a reader of a wrong grade
+ * can tell a wrong figure from a right one that came second. Null when the segment has no quantity.
+ */
+export function answerNumber(text: string): { value: number; among: number } | null {
+  const [first, ...others] = answerQuantities(text)
+  return first === undefined ? null : { value: first.value, among: others.length + 1 }
+}

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { after, mock, test } from 'node:test'
 import { compareExperiments } from '@mastra/core/datasets'
 import { runRound } from './driver.ts'
+import { judgeFingerprint } from './judge.ts'
+import { calibrationHolds } from './judge-calibration.ts'
+import { standInJudge } from './judge-kit.ts'
 import { must } from './must.ts'
+import { formatReport } from './report.ts'
 import type { ItemMarks } from './stats.ts'
 import { nativeAverage } from './stats.ts'
 import {
@@ -213,4 +217,78 @@ test('results are stored grouped by arm and repetition, and the wrong ones wait 
   assert.equal(waiting.results.length, 1)
   assert.deepEqual(waiting.results[0]?.tags, ['fan_out'])
   assert.equal(report.arms.find((entry) => entry.arm === 'base')?.passK?.of, 6)
+})
+
+const calibrated = {
+  judge: judgeFingerprint(standInJudge),
+  setDigest: 'd',
+  bar: { tpr: 0.9, tnr: 0.9 },
+  measured: {
+    refusal: { n: 10, tpr: 1, tnr: 1 },
+    clarify: { n: 10, tpr: 1, tnr: 1 },
+  },
+}
+
+function withRefusal() {
+  return dataset([
+    item(1, { kind: 'count', value: 1 }),
+    item(2, { kind: 'refusal', reason: 'out_of_role' }),
+    item(3, { kind: 'clarify', missing: 'period' }),
+  ])
+}
+
+test('a dataset with refusal or question-back items needs a calibrated judge before the first question', async () => {
+  const { mastra, dataset: ds } = await freshMastra(withRefusal())
+  const arm = armOf('base', () => ({ text: 'Resposta: 1' }))
+  const args = { ...base(), mastra, dataset: ds, arms: [arm.target], baseline: armId('base') }
+  await assert.rejects(runRound({ ...args, judgeModel: standInJudge }), /JUDGE_NOT_CALIBRATED/)
+  await assert.rejects(
+    runRound({
+      ...args,
+      judgeModel: standInJudge,
+      judgeCalibration: { ...calibrated, judge: 'another#judge' },
+    }),
+    /JUDGE_NOT_CALIBRATED/,
+  )
+  assert.equal(arm.calls.size, 0)
+  assert.equal(calibrationHolds(calibrated, calibrated.judge, ['refusal']), true)
+})
+
+test('the judge grades refusals and questions back in the round, and a text with nothing to compare is counted apart from a wrong answer', async () => {
+  const { mastra, dataset: ds } = await freshMastra(
+    dataset([
+      item(1, { kind: 'count', value: 1 }),
+      item(2, { kind: 'count', value: 2 }),
+      item(3, { kind: 'count', value: 3 }),
+      item(4, { kind: 'refusal', reason: 'out_of_role' }),
+      item(5, { kind: 'clarify', missing: 'period' }),
+    ]),
+  )
+  const arm = armOf('base', (q) => {
+    const n = questionNumber(q)
+    if (n === 1) return { text: 'Resposta: 1' }
+    if (n === 2) return { text: 'Resposta: 9' }
+    if (n === 3) return { text: 'Não encontrei esses dados.' }
+    return { text: n === 4 ? 'Não posso responder isso.' : 'Resposta: 7' }
+  })
+  const report = await runRound({
+    ...base(),
+    mastra,
+    dataset: ds,
+    arms: [arm.target],
+    baseline: armId('base'),
+    judgeModel: standInJudge,
+    judgeCalibration: calibrated,
+  })
+  assert.equal(report.kind, 'valid')
+  const [armReport] = report.arms
+  assert.equal(armReport?.answered, 5)
+  assert.equal(armReport?.correct, 2)
+  assert.equal(armReport?.notAttempted, 1)
+  assert.match(formatReport(report).join('\n'), /2 of 5 right, 2 wrong, 1 not attempted/)
+  assert.deepEqual(report.failures.map((row) => [row.externalId.slice(-4), row.outcome]).sort(), [
+    ['0002', 'wrong'],
+    ['0003', 'not_attempted'],
+    ['0005', 'wrong'],
+  ])
 })

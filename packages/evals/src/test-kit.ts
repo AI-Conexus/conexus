@@ -6,7 +6,6 @@ import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { MastraLanguageModelV2Mock } from '@mastra/core/test-utils/llm-mock'
 import { MastraStorageExporter, Observability } from '@mastra/observability'
-import { responderTool } from './answer.ts'
 import type { DatasetFile } from './dataset.ts'
 import { parseDatasetFile, syncDataset } from './dataset.ts'
 import type { GoldCheckReceipt } from './gold-check.ts'
@@ -107,7 +106,7 @@ export async function freshMastra(file: DatasetFile, options: { observed?: boole
   }
 }
 
-/** What the scripted model does on one call: say a text, call `responder`, or fail like the provider. */
+/** What the scripted model does on one call: say a text, call a tool, or fail like the provider. */
 export type ModelTurn =
   | { text: string }
   | { tool: string; input: Record<string, unknown>; after?: string; thenFail?: number }
@@ -189,7 +188,7 @@ export function scriptedAgent(
       instructions: 'Answer from the lake.',
       model,
       maxRetries: 0,
-      tools: { responder: responderTool, ...(options.tools ?? {}) },
+      ...(options.tools ? { tools: options.tools } : {}),
     }),
   }
 }

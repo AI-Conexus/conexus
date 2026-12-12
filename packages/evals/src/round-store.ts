@@ -61,8 +61,12 @@ export async function storeAnswered(
   })
   if (unscored) return
   const correct = acerto?.score === 1
+  const tried = scored.find(({ scorer }) => scorer.id === 'tentou')?.result?.score !== 0
   recordMark(round, item, arm, correct)
-  if (!correct) await recordWrong(round, item, arm, attempt, turn, where.experimentId, stored.id)
+  if (!tried) bump(round.notAttempted, arm.id)
+  if (!correct) {
+    await recordWrong(round, item, arm, attempt, turn, tried, where.experimentId, stored.id)
+  }
 }
 
 /** A check beside `acerto` is a signal: when it throws, the round logs it and goes on without that score. */
@@ -94,13 +98,14 @@ function recordMark(round: Round, item: EvalItem, arm: Target, correct: boolean)
   held.set(item.externalId, own)
 }
 
-/** A wrong answer names the trap it fell into, and waits in the Studio's review queue with that tag. */
+/** A wrong or not attempted answer names the trap it fell into, if any, and waits in the Studio's review queue with that tag. */
 async function recordWrong(
   round: Round,
   item: EvalItem,
   arm: Target,
   attempt: number,
   turn: Answered,
+  tried: boolean,
   experimentId: string,
   resultId: string,
 ): Promise<void> {
@@ -115,6 +120,7 @@ async function recordWrong(
     attempt,
     traceId: turn.traceId,
     trapId: trap?.id ?? null,
+    outcome: tried ? 'wrong' : 'not_attempted',
     expectedPath: item.groundTruth.expectedPath,
     description: trap?.description ?? null,
   })
@@ -123,7 +129,7 @@ async function recordWrong(
       experimentId,
       id: resultId,
       status: 'needs-review',
-      tags: [trap?.id ?? 'wrong_answer'],
+      tags: [trap?.id ?? (tried ? 'wrong_answer' : 'not_attempted')],
     })
     .catch(() => round.log(`REVIEW_MARK_FAILED ${item.externalId}`))
 }

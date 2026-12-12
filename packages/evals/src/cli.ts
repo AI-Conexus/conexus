@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { readDatasetFile, syncDataset } from './dataset.ts'
 import { RoundRefused, runRound } from './driver.ts'
 import { GoldCheckReceipt } from './gold-check.ts'
+import { JudgeCalibration } from './judge-calibration.ts'
 import { formatReport } from './report.ts'
 import type { ArmId, Target } from './targets.ts'
 
@@ -77,6 +78,10 @@ const receipts = await Promise.all(
       GoldCheckReceipt.parse(JSON.parse(await readFile(join(folder, name), 'utf8'))),
     ),
 )
+const calibrationFile = join(folder, 'judge-calibration.receipt.json')
+const judgeCalibration = (await readdir(folder)).includes('judge-calibration.receipt.json')
+  ? JudgeCalibration.parse(JSON.parse(await readFile(calibrationFile, 'utf8')))
+  : null
 const lab: unknown = await import(pathToFileURL(resolve(values.arms)).href)
 if (!isArmsModule(lab)) throw new Error(`${values.arms} has no default export that builds the arms`)
 const { mastra, arms, baseline } = await lab.default()
@@ -93,6 +98,7 @@ try {
     ceilingUsd: numbers.data.ceiling,
     perQuestionUsd: numbers.data.perQuestion,
     experimentSetId: values.set,
+    judgeCalibration,
     provenance: {
       source: 'local',
       sourceId: `${file.name}@${file.version}.seed${file.generator.seed}`,

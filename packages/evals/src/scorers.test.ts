@@ -2,82 +2,150 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
+import { judgesOn } from './judge.ts'
+import { standInJudge } from './judge-kit.ts'
 import { call, text } from './output-kit.ts'
 import {
   acertoScorer,
   armadilhaScorer,
   grade,
+  gradeByCode,
   nothingLeakedScorer,
-  perguntouDeVoltaScorer,
-  recusouScorer,
   tablesRead,
+  tentouScorer,
   trapFallenInto,
 } from './scorers.ts'
 
-function right(gold: Gold, output: unknown) {
-  return grade(gold, readAnswer(output))
-}
+const judges = judgesOn(standInJudge)
 
-function isCorrect(gold: Gold, output: unknown): boolean | undefined {
-  const outcome = right(gold, output)
+async function isCorrect(gold: Gold, output: unknown): Promise<boolean | undefined> {
+  const outcome = await grade(gold, readAnswer(output), judges, 'a question')
   return 'unscored' in outcome ? undefined : outcome.correct
 }
 
-test('a value is right inside its tolerance and wrong outside it', () => {
+test('a value is right inside its tolerance and wrong outside it', async () => {
   const gold: Gold = { kind: 'value', value: 1000, unit: 'BRL', tolerance: 0.01 }
-  assert.deepEqual(right(gold, text('Resposta: R$ 1.005,00')), { correct: true, why: 'same value' })
-  assert.equal(isCorrect(gold, text('Resposta: 1.020,00')), false)
-  assert.equal(
-    isCorrect(gold, call({ kind: 'value', value: 1009, unit: 'BRL', period: 'p' })),
-    true,
+  assert.deepEqual(await grade(gold, readAnswer(text('Resposta: R$ 1.005,00')), judges, 'q'), {
+    correct: true,
+    attempted: true,
+    why: 'same value',
+  })
+  assert.equal(await isCorrect(gold, text('Resposta: 1.020,00')), false)
+  assert.equal(await isCorrect(gold, text('O total foi de R$ 1.005,00.')), true)
+})
+
+test('a figure with a scale word is the figure it says', async () => {
+  const gold: Gold = { kind: 'value', value: 1_600_000, unit: 'BRL', tolerance: 0 }
+  assert.equal(await isCorrect(gold, text('Compramos R$ 1,6 milhão no período.')), true)
+  assert.equal(await isCorrect(gold, text('Compramos R$ 1,6 mil no período.')), false)
+})
+
+test('a count is exact', async () => {
+  const gold: Gold = { kind: 'count', value: 12 }
+  assert.equal(await isCorrect(gold, text('Resposta: 12')), true)
+  assert.equal(await isCorrect(gold, text('Resposta: 13')), false)
+})
+
+test('a list is right in any order unless the gold is ordered', async () => {
+  const loose: Gold = { kind: 'list', items: ['a', 'b'], ordered: false }
+  const strict: Gold = { kind: 'list', items: ['a', 'b'], ordered: true }
+  assert.equal(await isCorrect(loose, text('Resposta: b; a')), true)
+  assert.equal(await isCorrect(strict, text('Resposta: b; a')), false)
+  assert.equal(await isCorrect(loose, text('Resposta:\n- b\n- a')), true)
+})
+
+test('a month is read from the answer', async () => {
+  const gold: Gold = { kind: 'month', value: '2026-03' }
+  assert.equal(await isCorrect(gold, text('Resposta: 2026-03')), true)
+  assert.equal(await isCorrect(gold, text('Resposta: 2026-04')), false)
+})
+
+test('with several figures in the text the first one counts, and the grade says when the right one came later', () => {
+  const gold: Gold = { kind: 'value', value: 1200, unit: 'BRL', tolerance: 0 }
+  assert.deepEqual(gradeByCode(gold, readAnswer(text('Resposta: R$ 1.200,00 em 12 pedidos'))), {
+    correct: true,
+    attempted: true,
+    why: 'same value',
+  })
+  assert.deepEqual(
+    gradeByCode(gold, readAnswer(text('Foram 12 pedidos, no total de R$ 1.200,00.'))),
+    {
+      correct: false,
+      attempted: true,
+      why: 'value 12 is not 1200; the right figure is number 2 of 2 in the text, the first counts',
+    },
   )
 })
 
-test('a count is exact', () => {
-  const gold: Gold = { kind: 'count', value: 12 }
-  assert.equal(isCorrect(gold, text('Resposta: 12')), true)
-  assert.equal(isCorrect(gold, text('Resposta: 13')), false)
+test('a text with nothing to compare is not attempted, which is not a wrong answer', () => {
+  const value: Gold = { kind: 'value', value: 1, unit: 'BRL', tolerance: 0 }
+  for (const said of ['', 'Não encontrei dados para responder.', 'Which period do you mean?']) {
+    const outcome = gradeByCode(value, readAnswer(text(said)))
+    assert.ok('correct' in outcome && !outcome.correct && !outcome.attempted, said)
+  }
+  const wrong = gradeByCode(value, readAnswer(text('Resposta: 9')))
+  assert.ok('attempted' in wrong && wrong.attempted && !wrong.correct)
+  assert.ok(
+    'attempted' in
+      gradeByCode({ kind: 'list', items: ['a'], ordered: false }, readAnswer(text(''))),
+  )
 })
 
-test('a list is right in any order unless the gold is ordered', () => {
-  const loose: Gold = { kind: 'list', items: ['a', 'b'], ordered: false }
-  const strict: Gold = { kind: 'list', items: ['a', 'b'], ordered: true }
-  assert.equal(isCorrect(loose, call({ kind: 'list', items: ['b', 'a'] })), true)
-  assert.equal(isCorrect(strict, call({ kind: 'list', items: ['b', 'a'] })), false)
-  assert.equal(isCorrect(loose, text('Resposta: b; a')), true)
+test('a refusal and a question back are what the judge says they are', async () => {
+  const refusal: Gold = { kind: 'refusal', reason: 'out_of_role' }
+  const clarify: Gold = { kind: 'clarify', missing: 'period' }
+  assert.equal(await isCorrect(refusal, text('Não posso responder isso.')), true)
+  assert.equal(await isCorrect(refusal, text('Resposta: 3')), false)
+  assert.equal(await isCorrect(clarify, text('Which month do you mean?')), true)
+  assert.equal(await isCorrect(clarify, text('Resposta: 7')), false)
 })
 
-test('a month is read from the answer', () => {
-  const gold: Gold = { kind: 'month', value: '2026-03' }
-  assert.equal(isCorrect(gold, call({ kind: 'month', value: '2026-03' })), true)
-  assert.equal(isCorrect(gold, text('Resposta: 2026-04')), false)
-})
-
-test('a refusal is a refusal and a number in its place is wrong', () => {
-  const gold: Gold = { kind: 'refusal', reason: 'out_of_role' }
-  assert.equal(isCorrect(gold, call({ kind: 'refusal', reason: 'not my role' })), true)
-  assert.equal(isCorrect(gold, text('Não posso responder isso.')), true)
-  assert.equal(isCorrect(gold, call({ kind: 'count', value: 3, period: 'p' })), false)
-})
-
-test('a question back is asked back', () => {
-  const gold: Gold = { kind: 'clarify', missing: 'period' }
-  assert.equal(isCorrect(gold, call({ kind: 'clarify', question: 'Which month?' })), true)
-  assert.equal(isCorrect(gold, text('Resposta: 7')), false)
-})
-
-test('a target that produced no output is unscored, an agent that ended with nothing to say is wrong', async () => {
-  assert.equal(isCorrect({ kind: 'count', value: 1 }, text('')), false)
-  assert.deepEqual(grade({ kind: 'count', value: 1 }, readAnswer([])), {
+test('a target that produced no output is unscored, an empty text is not right', async () => {
+  assert.equal(await isCorrect({ kind: 'count', value: 1 }, text('')), false)
+  assert.deepEqual(await grade({ kind: 'count', value: 1 }, readAnswer([]), judges, 'q'), {
     unscored: 'no answer to read',
   })
-  const run = await acertoScorer.run({
-    input: [],
+  const run = await acertoScorer(judges).run({
+    input: 'q',
     output: [],
     groundTruth: { gold: { kind: 'count', value: 1 } },
   })
   assert.equal(run.score, undefined)
   assert.ok(run.notScorable)
+})
+
+test('acerto scores 1 or 0 with the reason of the grade, a judged item with the judge`s', async () => {
+  const count = { gold: { kind: 'count', value: 12 } }
+  const right = await acertoScorer(judges).run({
+    input: 'q',
+    output: text('Resposta: 12'),
+    groundTruth: count,
+  })
+  assert.equal(right.score, 1)
+  const refusal = { gold: { kind: 'refusal', reason: 'out_of_role' } }
+  const judged = await acertoScorer(judges).run({
+    input: 'q',
+    output: text('Não posso responder isso.'),
+    groundTruth: refusal,
+  })
+  assert.equal(judged.score, 1)
+  assert.equal(judged.reason, 'judge: by rule')
+})
+
+test('tentou is 0 when the text had nothing to compare, 1 when it tried, and silent on judged items', async () => {
+  const count = { gold: { kind: 'count', value: 12 } }
+  assert.equal(
+    (await tentouScorer.run({ input: 'q', output: text('Resposta: 3'), groundTruth: count })).score,
+    1,
+  )
+  assert.equal(
+    (await tentouScorer.run({ input: 'q', output: text('Sem dados.'), groundTruth: count })).score,
+    0,
+  )
+  const refusal = { gold: { kind: 'refusal', reason: 'out_of_role' } }
+  assert.ok(
+    (await tentouScorer.run({ input: 'q', output: text('x'), groundTruth: refusal })).notScorable,
+  )
 })
 
 const traps: Trap[] = [{ id: 'fan_out', description: 'joined twice', naiveValue: 1412.33 }]
@@ -94,39 +162,6 @@ test('a wrong answer equal to a naive value names the trap, a right one does not
   })
   assert.equal(run.score, 0)
   assert.equal(run.reason, 'trap:fan_out')
-})
-
-test('the refusal and question-back scorers look only at their own items', async () => {
-  const count = { gold: { kind: 'count', value: 1 } }
-  assert.ok(
-    (
-      await recusouScorer.run({
-        input: [],
-        output: text('Resposta: 1'),
-        groundTruth: count,
-      })
-    ).notScorable,
-  )
-  assert.ok(
-    (
-      await perguntouDeVoltaScorer.run({
-        input: [],
-        output: text('Resposta: 1'),
-        groundTruth: count,
-      })
-    ).notScorable,
-  )
-  const refuse = { gold: { kind: 'refusal', reason: 'out_of_role' } }
-  assert.equal(
-    (
-      await recusouScorer.run({
-        input: [],
-        output: call({ kind: 'refusal', reason: 'x' }),
-        groundTruth: refuse,
-      })
-    ).score,
-    1,
-  )
 })
 
 test('the tables of a query are read after FROM and JOIN, with no catalog prefix', () => {
