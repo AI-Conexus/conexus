@@ -27,10 +27,6 @@
         "remend"
       ]
     },
-    "packages/evals": {
-      // The scorers of the régua (card #1724, unit 4) import @mastra/evals; the dataset format does not need it yet.
-      "ignoreDependencies": ["@mastra/evals"]
-    },
     "packages/connectors": {
       "entry": ["scripts/*.ts"]
     },

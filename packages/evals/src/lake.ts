@@ -30,6 +30,9 @@ export class HubRefused extends Error {
   }
 }
 
+/** The route waits up to 30 s for a query; the call gives up a little after. */
+const DEADLINE_MS = 40_000
+
 export type Send = (url: string, init?: RequestInit) => Promise<Response>
 
 /**
@@ -47,7 +50,10 @@ export function hubLake(args: {
   const headers = { cookie: args.cookie, origin: args.origin }
   return {
     async describe() {
-      const response = await send(`${base}/catalog`, { headers })
+      const response = await send(`${base}/catalog`, {
+        headers,
+        signal: AbortSignal.timeout(DEADLINE_MS),
+      })
       if (response.status !== 200) throw new HubRefused('catalog', response.status)
       const parsed = Described.safeParse(await response.json())
       if (!parsed.success) throw new LakeAnswerInvalid('catalog')
@@ -58,6 +64,7 @@ export function hubLake(args: {
         method: 'POST',
         headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify(request),
+        signal: AbortSignal.timeout(DEADLINE_MS),
       })
       if (response.status !== 200) throw new HubRefused('read', response.status)
       const parsed = ReadAnswer.safeParse(await response.json())
