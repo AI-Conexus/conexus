@@ -1563,3 +1563,20 @@ reference tool checks a read against its documentation.
   serves. The walls between the web's subjects are native, in
   `.dependency-cruiser-web-subjects.cjs`.
 - **Revisit when** every item reaches its target and a lint rule or a folder rule can hold it.
+
+## Mastra 1.86.0 datasets: the answer key comes from our generator (A régua)
+
+- **Library line.** A Mastra dataset item holds a `groundTruth` someone supplies (the datasets
+  page of Mastra's documentation); nothing in Mastra derives one from data. BIRD and Spider
+  judge an answer by running SQL, with keys written by people.
+- **Hand-made piece.** `apps/extraction/lab/g1/`, outside the copy task's image. A seeded model
+  of a synthetic company (`model.py`) computes every gold value in code. Two projections write it
+  as Parquet: one table per object, or one coded movement table. The templates pair each question
+  with a reference SQL and with traps, the values a known mistake gives. `check.py` runs the SQL in
+  DuckDB over the Parquet, and a version is written only when both paths agree.
+- **Why.** The régua needs hundreds of questions whose key is exact, with the wrong answers named.
+  Our own model owns the value (code C26); SQL is only the second path. The November 2026 lab
+  computed 440 of 440 answers the same both ways, from the model and by SQL.
+- **Proof.** `apps/extraction/tests/test_g1.py`: `test_two_paths_agree`, `test_traps_discriminate`
+  and `test_same_seed_same_bytes`. U3's check on the lake proves the same SQL on Athena.
+- **Revisit when** Mastra or a public benchmark ships keyed questions over a company's own tables.

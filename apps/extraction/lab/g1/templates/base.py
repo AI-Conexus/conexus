@@ -36,7 +36,7 @@ GoldShape = (
 )
 # The relative slack a scorer allows: tight on money, which SQL gets exactly, looser on a rate a
 # person reads to one decimal.
-TOLERANCE = {"currency": 0.0001, "percent": 0.005}
+TOLERANCE = {"currency": 0.00001, "percent": 0.005}
 NOT_PORTABLE = (
     (r"\bdate_add\s*\(", "date_add"),
     (r"\bdate_parse\s*\(", "date_parse"),

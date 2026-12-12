@@ -75,9 +75,9 @@ def on_time(
             line.cancelled_qty >= line.qty and not cancelled
         ):
             continue
-        promised: date = getattr(line, due)
-        if not since <= promised <= TODAY:
+        if not since <= line.promised_date <= TODAY:
             continue
+        promised: date = getattr(line, due)
         arrivals = [
             i.entry_date
             for _, i in w.invoiced_lines[line.po_line_id]
@@ -86,7 +86,7 @@ def on_time(
         if arrivals:
             samples += 1
             on_time += min(arrivals) <= promised
-        elif promised < TODAY:
+        elif line.promised_date < TODAY:
             samples += 1
     return on_time, samples
 

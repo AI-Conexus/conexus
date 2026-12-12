@@ -34,7 +34,7 @@ WAREHOUSES: tuple[tuple[str, WarehouseKind], ...] = (
 class Rules:
     unconfirmed_order: float = 0.08
     default_promise: float = 0.10
-    repromise: float = 0.18
+    repromise: float = 0.30
     full_cancel: float = 0.06
     partial_cancel: float = 0.07
     bonus: float = 0.05
@@ -47,7 +47,6 @@ class Rules:
     branch: float = 0.25
     territory_change: float = 0.15
     conversion: float = 0.45
-    converted_left_open: float = 0.03
     won_without_order: float = 0.10
     cancelled_order: float = 0.04
     cancelled_invoice: float = 0.04
@@ -498,8 +497,15 @@ def _supplier_invoices(
         ]
         if not parts:
             continue
-        due = min(max(line.promised_date, group[0].order_date + timedelta(10)) for line, _ in parts)
-        issued = due + timedelta(days=rng.randint(-9, 5))
+        # A supplier moves a date because the delivery moves: a re-promised line sets the due date.
+        moved = [
+            line.promised_date
+            for line, _ in parts
+            if line.promised_date != line.first_promised_date
+        ]
+        dates = [max(line.promised_date, group[0].order_date + timedelta(10)) for line, _ in parts]
+        due = max(moved) if moved else min(dates)
+        issued = due + timedelta(days=rng.randint(-10, 3))
         if issued > TODAY:
             continue
         if rng.random() < r.split_order and any(qty > 1 for _, qty in parts):
@@ -525,7 +531,7 @@ def _count(
 ) -> None:
     counted = qty
     if rng.random() < r.divergence:
-        counted = max(0, qty + rng.choice((-3, -2, -1, 1, 2)))
+        counted = max(0, qty - rng.randint(1, 3))
     day = entered + timedelta(days=rng.randint(0, 1))
     tallies = [counted]
     if rng.random() < r.recount:
@@ -572,9 +578,7 @@ def _sales(
         quoted = _day(rng)
         converted = rng.random() < r.conversion and quoted < TODAY
         status: QuoteStatus = "lost" if rng.random() < 0.5 else "open"
-        if converted:
-            status = "open" if rng.random() < r.converted_left_open else "won"
-        elif rng.random() < r.won_without_order:
+        if converted or rng.random() < r.won_without_order:
             status = "won"
         quotes.append(Quote(f"Q{n:06d}", customer, quoted, status, _money(rng.uniform(100, 9000))))
         if converted:
