@@ -1,0 +1,156 @@
+import type { LakeLayer, LakeRun, ModelRunView } from '@conexus/hub-api'
+import { clockOf, lengthText } from '../../../platform/dates.ts'
+import { i18n } from '../../../platform/i18n.ts'
+
+export type TableFreshness =
+  | { kind: 'bronze'; lastRun: LakeRun | null }
+  | { kind: 'silver' | 'gold'; lastRun: ModelRunView | null; lastBuiltAt: string | null }
+
+type FreshnessState =
+  | { kind: 'current'; at: string }
+  | { kind: 'failed'; at: string; retryAt: string | null }
+  | { kind: 'running'; stopping: boolean }
+  | { kind: 'stopped'; at: string; by: string | null }
+  | { kind: 'held'; at: string | null }
+  | { kind: 'skipped' }
+  | { kind: 'never' }
+
+function stateOf(table: TableFreshness): FreshnessState {
+  if (table.lastRun === null) return { kind: 'never' }
+  if (table.kind === 'bronze') {
+    const run = table.lastRun
+    switch (run.outcome) {
+      case 'COMPLETE':
+        return { kind: 'current', at: run.endedAt }
+      case 'ERROR':
+        return { kind: 'failed', at: run.endedAt, retryAt: run.retryAt }
+      case 'RUNNING':
+        return { kind: 'running', stopping: run.stopping }
+      case 'INTERRUPTED':
+        return { kind: 'stopped', at: run.endedAt, by: run.stoppedBy?.name ?? null }
+    }
+  }
+  const run = table.lastRun
+  switch (run.status) {
+    case 'BUILT':
+      return { kind: 'current', at: run.at }
+    case 'FAILED':
+      return { kind: 'failed', at: run.at, retryAt: null }
+    case 'HELD':
+      return { kind: 'held', at: table.lastBuiltAt }
+    case 'SKIPPED':
+      return { kind: 'skipped' }
+  }
+}
+
+function ageOf(instant: string, now: number): string {
+  return lengthText(instant, new Date(now).toISOString())
+}
+
+function currentText(at: string, now: number): string {
+  return i18n.t('copies:freshness.current', { age: ageOf(at, now) })
+}
+
+export function freshnessText(table: TableFreshness, now = Date.now()): string {
+  const state = stateOf(table)
+  switch (state.kind) {
+    case 'current':
+      return currentText(state.at, now)
+    case 'failed': {
+      const failed = i18n.t('copies:freshness.failed', { clock: clockOf(state.at) })
+      return state.retryAt === null
+        ? failed
+        : `${failed}${i18n.t('copies:freshness.retry', { clock: clockOf(state.retryAt) })}`
+    }
+    case 'running':
+      return i18n.t(state.stopping ? 'copies:freshness.stopping' : 'copies:freshness.running')
+    case 'stopped': {
+      const stopped = i18n.t('copies:freshness.stopped', { clock: clockOf(state.at) })
+      return state.by === null
+        ? stopped
+        : `${stopped}${i18n.t('copies:freshness.stoppedBy', { name: state.by })}`
+    }
+    case 'held':
+      return state.at === null
+        ? i18n.t('copies:freshness.held')
+        : i18n.t('copies:freshness.heldAt', { clock: clockOf(state.at) })
+    case 'skipped':
+      return i18n.t('copies:freshness.skipped')
+    case 'never':
+      return i18n.t(
+        table.kind === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment',
+      )
+  }
+}
+
+function newest(items: readonly { at: string }[]): { at: string } | undefined {
+  return items.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+}
+
+export function layerFreshness(
+  layer: LakeLayer,
+  tables: readonly TableFreshness[],
+  now = Date.now(),
+): { state: string; write: string | null; tone: 'success' | 'warning' | 'danger' | 'neutral' } {
+  const never =
+    layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment'
+  if (tables.length === 0 || tables.every((table) => table.lastRun === null))
+    return { state: i18n.t(never), write: null, tone: 'neutral' }
+
+  const states = tables.map(stateOf)
+  const failed = newest(states.flatMap((state) => (state.kind === 'failed' ? [state] : [])))
+  if (failed !== undefined) {
+    return {
+      state: i18n.t('copies:freshness.layerFailed', {
+        count: states.filter((state) => state.kind === 'failed').length,
+        clock: clockOf(failed.at),
+      }),
+      write: null,
+      tone: 'danger',
+    }
+  }
+  const held = states.filter((state) => state.kind === 'held').length
+  if (held > 0)
+    return {
+      state: i18n.t('copies:freshness.layerHeld', { count: held }),
+      write: null,
+      tone: 'warning',
+    }
+  const stopped = states.filter((state) => state.kind === 'stopped').length
+  if (stopped > 0)
+    return {
+      state: i18n.t('copies:freshness.layerStopped', { count: stopped }),
+      write: null,
+      tone: 'warning',
+    }
+  const skipped = states.filter((state) => state.kind === 'skipped').length
+  if (skipped > 0)
+    return {
+      state: i18n.t('copies:freshness.layerSkipped', { count: skipped }),
+      write: null,
+      tone: 'warning',
+    }
+  if (states.some((state) => state.kind === 'running')) {
+    const stopping = states.some((state) => state.kind === 'running' && state.stopping)
+    return {
+      state: i18n.t(stopping ? 'copies:freshness.stopping' : 'copies:freshness.running'),
+      write: null,
+      tone: 'warning',
+    }
+  }
+  if (states.some((state) => state.kind === 'never'))
+    return { state: i18n.t(never), write: null, tone: 'neutral' }
+
+  const latest = newest(states.flatMap((state) => (state.kind === 'current' ? [state] : [])))
+  return {
+    state: i18n.t('copies:freshness.allCurrent'),
+    tone: 'success',
+    write:
+      latest === undefined
+        ? null
+        : i18n.t('copies:freshness.written', {
+            clock: clockOf(latest.at),
+            age: ageOf(latest.at, now),
+          }),
+  }
+}

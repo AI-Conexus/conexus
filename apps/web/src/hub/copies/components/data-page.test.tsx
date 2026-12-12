@@ -28,7 +28,7 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
   openData(
     server,
     { connections: [connection(), connection({ ...LOJA, connector: 'sankhya' })] },
-    LIST,
+    `${LIST}/catalog?layer=bronze`,
   )
   const main = await page()
   expect(
@@ -54,13 +54,19 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => href.startsWith(`${LIST}/`)),
-  ).toEqual([`${LIST}/explorer`])
+  ).toEqual([
+    `${LIST}/catalog?layer=bronze`,
+    `${LIST}/catalog?layer=silver`,
+    `${LIST}/catalog?layer=gold`,
+    `${LIST}/catalog?layer=apps`,
+    `${LIST}/explorer`,
+  ])
   expect(screen.getByRole('navigation', { name: 'Dados' })).toBeTruthy()
   expect(asked).toEqual([])
 })
 
 test('Dados: nenhum sistema ligado', async () => {
-  openData(server, { connections: [] }, LIST)
+  openData(server, { connections: [] }, `${LIST}/catalog?layer=bronze`)
   const main = await page()
   expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
   expect(
@@ -100,7 +106,11 @@ test('Dados: a ligação por autorização que pede reconexão diz o estado da a
 })
 
 test('Dados: uma conexão que não está ativa e sem tabela não vira sistema', async () => {
-  openData(server, { connections: [connection({ state: 'NEEDS_REAUTH' })] }, LIST)
+  openData(
+    server,
+    { connections: [connection({ state: 'NEEDS_REAUTH' })] },
+    `${LIST}/catalog?layer=bronze`,
+  )
   const main = await page()
   expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
   expect(main.queryByText(/Nenhuma tabela copiada/)).toBeNull()
@@ -108,7 +118,11 @@ test('Dados: uma conexão que não está ativa e sem tabela não vira sistema', 
 
 test('Dados: a falha da leitura das conexões tem Tentar de novo', async () => {
   let fail = true
-  openData(server, { answer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) }, LIST)
+  openData(
+    server,
+    { answer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) },
+    `${LIST}/catalog?layer=bronze`,
+  )
   const main = await page()
   const retry = await main.findByRole('button', { name: 'Tentar de novo' })
   expect(
@@ -158,7 +172,7 @@ test.each([
   ['com uma ligação', [connection()]],
   ['sem ligação', []],
 ])('Dados: o membro sem tabela, %s, vê a frase do papel e nada para ligar', async (_, held) => {
-  openData(server, { connections: held }, LIST, 'member')
+  openData(server, { connections: held }, `${LIST}/catalog?layer=bronze`, 'member')
   const main = await page()
   expect(
     await main.findByText(
@@ -210,7 +224,7 @@ test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na pá
 })
 
 test('Dados: o grupo Ouro abre a camada Ouro, sem o aviso dos conceitos', async () => {
-  openData(server, {}, LIST)
+  openData(server, {}, `${LIST}/catalog?layer=bronze`)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   fireEvent.click(await nav.findByRole('link', { name: 'Ouro' }))
   const main = await page()
@@ -222,7 +236,7 @@ test('Dados: o grupo Ouro abre a camada Ouro, sem o aviso dos conceitos', async 
 test.each([['owner'], ['admin']])(
   'Dados: %s vê Bronze, Prata e Ouro, e abre cada camada',
   async (role) => {
-    openData(server, {}, LIST, role)
+    openData(server, {}, `${LIST}/catalog?layer=bronze`, role)
     const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
     expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
     fireEvent.click(nav.getByRole('link', { name: 'Prata' }))
@@ -236,14 +250,14 @@ test.each([['owner'], ['admin']])(
 )
 
 test.each([
-  ['treated', 'Prata'],
-  ['business', 'Ouro'],
+  ['silver', 'Prata'],
+  ['gold', 'Ouro'],
 ])('Dados: outro papel vê em %s a frase do papel, sem pedir os tratamentos', async (layer) => {
   const asked: string[] = []
   server.events.on('request:start', ({ request }) => {
     if (request.url.includes('/data/treated')) asked.push(request.url)
   })
-  openData(server, {}, `${LIST}?layer=${layer}`, 'member')
+  openData(server, {}, `${LIST}/catalog?layer=${layer}`, 'member')
   const main = await page()
   expect(
     await main.findByText(
@@ -257,7 +271,7 @@ test('Dados: com o lago numa receita anterior, Prata diz para apagar e criar de 
   openData(
     server,
     { treated: TreatedTables.parse({ lake: 'OUTDATED', lastRun: null, tables: [] }) },
-    `${LIST}?layer=treated`,
+    `${LIST}/catalog?layer=silver`,
   )
   const main = await page()
   expect(await main.findByText('Apague e crie o lake de novo na Central para tratar')).toBeTruthy()
@@ -265,7 +279,7 @@ test('Dados: com o lago numa receita anterior, Prata diz para apagar e criar de 
 })
 
 test('Dados: a camada fica no endereço', async () => {
-  openData(server, {}, `${LIST}?layer=apps`)
+  openData(server, {}, `${LIST}/catalog?layer=apps`)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   expect((await nav.findByRole('link', { name: 'Apps' })).getAttribute('aria-current')).toBe('page')
   expect(await (await page()).findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
@@ -273,7 +287,7 @@ test('Dados: a camada fica no endereço', async () => {
 })
 
 test('Dados: sem nenhum sistema ligado não manda escolher o que copiar', async () => {
-  openData(server, { connections: [] }, LIST)
+  openData(server, { connections: [] }, `${LIST}/catalog?layer=bronze`)
   const main = await page()
   expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
   expect(main.queryByText(/Escolha o que copiar/)).toBeNull()
@@ -281,15 +295,10 @@ test('Dados: sem nenhum sistema ligado não manda escolher o que copiar', async 
 
 test.each([
   ['', 'Bronze', 'O dado como chegou de cada sistema, uma linha por registro.', 'bronze'],
-  ['?layer=treated', 'Prata', 'O dado limpo e conferido, tabela por tabela.', 'silver'],
-  [
-    '?layer=business',
-    'Ouro',
-    'Pronto para o negócio: as tabelas dos tratamentos aprovados.',
-    'gold',
-  ],
+  ['?layer=silver', 'Prata', 'O dado limpo e conferido, tabela por tabela.', 'silver'],
+  ['?layer=gold', 'Ouro', 'Pronto para o negócio: as tabelas dos tratamentos aprovados.', 'gold'],
 ])('Dados%s: cada camada diz o nome, a frase e o nome no SQL', async (search, name, lead, area) => {
-  openData(server, {}, `${LIST}${search}`)
+  openData(server, {}, `${LIST}/catalog${search}`)
   const main = await page()
   const heading = await main.findByRole('heading', { level: 2, name })
   expect([...(heading.parentElement?.children ?? [])].map((line) => line.textContent)).toEqual([
@@ -300,7 +309,7 @@ test.each([
 })
 
 test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela', async () => {
-  openData(server, {}, `${LIST}?layer=business`, 'member')
+  openData(server, {}, `${LIST}/catalog?layer=gold`, 'member')
   const main = await page()
   expect(await main.findByRole('heading', { level: 2, name: 'Ouro' })).toBeTruthy()
   const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
@@ -308,7 +317,7 @@ test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela'
 })
 
 test('Dados: Apps fica com a própria introdução, sem nome no SQL', async () => {
-  openData(server, {}, `${LIST}?layer=apps`)
+  openData(server, {}, `${LIST}/catalog?layer=apps`)
   const main = await page()
   expect(await main.findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
   expect(main.queryByText(/No SQL/)).toBeNull()

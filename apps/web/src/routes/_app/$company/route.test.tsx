@@ -135,7 +135,7 @@ test('cada lugar do trilho mostra o nome embaixo do ícone, do alto ao pé: Iní
   expect(screen.queryByRole('tooltip')).toBeNull()
 })
 
-test('Apps abre o painel com Todos os projetos e os Recentes; Dados, com Dados da empresa (critério 8)', async () => {
+test('Apps abre o painel com Todos os projetos e os Recentes; Dados, com a navegação das páginas de Dados (critério 8)', async () => {
   remembered(3)
   open(`${HOME}/projects`)
   const apps = await sidebar()
@@ -156,7 +156,7 @@ test('Apps abre o painel com Todos os projetos e os Recentes; Dados, com Dados d
   open(`${HOME}/data`)
   const data = await sidebar()
   expect(currentPlaces(data.rail)).toEqual(['Dados'])
-  expect(data.panel?.getByRole('heading', { name: 'Dados da empresa' })).toBeTruthy()
+  expect(data.panel?.getByRole('heading', { name: 'Dados' })).toBeTruthy()
 })
 
 /** The remembered Projetos the Projeto's own header lists first, in order, nothing else (criterion 16). */

@@ -24,7 +24,7 @@ import {
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
 import type { DataLayer } from '../../../platform/data-search.ts'
-import { DataSearch, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
+import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import {
   folderOf,
@@ -103,7 +103,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
       render={
         <Link
           from="/$company"
-          to="/$company/data"
+          to="/$company/data/catalog"
           search={dataSearchOf(layer, folder)}
           activeOptions={{ exact: true }}
         />
@@ -193,7 +193,7 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
           link: (
             <Link
               from="/$company"
-              to="/$company/data"
+              to="/$company/data/catalog"
               search={dataSearchOf(layer, path)}
               activeOptions={{ exact: true }}
             />
@@ -243,8 +243,7 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
 function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer | undefined }) {
   const { layer, count, tree } = props
-  const raw = layer === 'raw'
-  const lake = LAKE_LAYER_OF[layer]
+  const lake = layer === 'apps' ? null : layer
   return (
     <SidebarGroup>
       <SidebarMenu>
@@ -254,8 +253,8 @@ function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer 
             render={
               <Link
                 from="/$company"
-                to="/$company/data"
-                search={raw ? {} : { layer }}
+                to="/$company/data/catalog"
+                search={{ layer }}
                 // A folder's page is the folder's place, not the layer's.
                 activeOptions={{ exact: true }}
               />
@@ -278,7 +277,7 @@ function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer |
   const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
-      <LayerGroup layer="raw" count={lake.data?.length ?? 0} tree={tree} />
+      <LayerGroup layer="bronze" count={lake.data?.length ?? 0} tree={tree} />
       <SidebarGroup className="pt-0">
         <RawNote companyId={companyId} />
       </SidebarGroup>
@@ -342,8 +341,8 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
       {query.trim() === '' ? (
         <>
           <RawGroup companyId={companyId} tree={bronze} />
-          <LayerGroup layer="treated" tree={silver} />
-          <LayerGroup layer="business" tree={gold} />
+          <LayerGroup layer="silver" tree={silver} />
+          <LayerGroup layer="gold" tree={gold} />
           {may.viewAppData && <LayerGroup layer="apps" />}
         </>
       ) : (

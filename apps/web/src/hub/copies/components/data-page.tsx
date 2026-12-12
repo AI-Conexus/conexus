@@ -12,7 +12,7 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { DataLayer, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
+import { DataLayer, dataSearchOf } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, levelName, stepsOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -69,7 +69,7 @@ function FolderNotFound({ layer }: { layer: LakeLayer }) {
       <p className="font-medium">{i18n.t('copies:folderNotFound')}</p>
       <Link
         from="/$company"
-        to="/$company/data"
+        to="/$company/data/catalog"
         search={dataSearchOf(layer)}
         className="text-text-2 underline underline-offset-2"
       >
@@ -299,17 +299,16 @@ export function DataPage(props: {
   const { companyId } = props
   const may = useMay()
   const layer =
-    props.layer === DataLayer.enum.apps && !may.viewAppData ? DataLayer.enum.raw : props.layer
-  const lake = LAKE_LAYER_OF[layer]
+    props.layer === DataLayer.enum.apps && !may.viewAppData ? DataLayer.enum.bronze : props.layer
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      {lake === null ? (
+      {layer === 'apps' ? (
         <>
           <DataHeader />
           <AppsLayer companyId={companyId} />
         </>
       ) : (
-        <LakePage companyId={companyId} layer={lake} folder={props.folder ?? null} />
+        <LakePage companyId={companyId} layer={layer} folder={props.folder ?? null} />
       )}
     </div>
   )

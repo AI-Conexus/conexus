@@ -120,7 +120,7 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(sectionOf('/empresa-a/')).toBe('home')
   expect(sectionOf('/empresa-a/integrations')).toBe('settings')
   expect(sectionOf('/empresa-a/integrations/c')).toBe('settings')
-  expect(sectionOf('/empresa-a/data/x')).toBe('data')
+  expect(sectionOf('/empresa-a/data/bronze/notas')).toBe('data')
   expect(sectionOf('/empresa-a/projects/p/about')).toBe('apps')
   expect(sectionOf('/empresa-a/settings/people')).toBe('settings')
   // The first entry and the Hub's own words are not a company's address (#2136).
@@ -131,6 +131,9 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(placeOf('/empresa-a')?.id).toBe('home')
   expect(placeOf('/empresa-a/integrations/c')?.id).toBe('integrations')
   expect(placeOf('/empresa-a/settings/people')?.id).toBe('settings')
+  expect(placeOf('/empresa-a/data')?.id).toBe('data')
+  expect(placeOf('/empresa-a/data/catalog')?.id).toBe('catalog')
+  expect(placeOf('/empresa-a/data/bronze/notas')?.id).toBe('catalog')
 })
 
 test('placesFor é o único filtro: Apps só para quem constrói', () => {

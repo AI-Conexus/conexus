@@ -15,7 +15,7 @@ async function tree() {
 }
 
 test('a árvore: no lugar Dados ela está na lista da barra', async () => {
-  openData(server, {}, LIST)
+  openData(server, {}, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   expect(nav.getByRole('link', { name: 'Ouro' })).toBeTruthy()
 })
@@ -27,7 +27,7 @@ test('a árvore: fora de Dados, ela não aparece', async () => {
 })
 
 test('a árvore: o membro em Dados vê Bronze sem tabela do papel e não vê Apps', async () => {
-  openData(server, {}, `${LIST}?layer=apps`, 'member')
+  openData(server, {}, `${LIST}/catalog?layer=apps`, 'member')
   const nav = await tree()
   expect(await nav.findByRole('link', { name: 'Ouro' })).toBeTruthy()
   expect(nav.getByRole('link', { name: 'Prata' })).toBeTruthy()
@@ -37,7 +37,7 @@ test('a árvore: o membro em Dados vê Bronze sem tabela do papel e não vê App
 })
 
 test('a árvore: Bronze 0, Prata, Ouro, Apps, e nenhuma tabela nem sistema aberto', async () => {
-  openData(server, { connections: [connection()] }, LIST)
+  openData(server, { connections: [connection()] }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   expect(await nav.findByRole('link', { name: 'Ouro' })).toBeTruthy()
   expect(nav.getByRole('link', { name: 'Prata' })).toBeTruthy()
@@ -64,19 +64,19 @@ async function currentGroups(path: string) {
 }
 
 test('a árvore: Bronze é o lugar atual na camada copiada e só nela', async () => {
-  expect(await currentGroups(LIST)).toEqual(['page', null, null, null])
+  expect(await currentGroups(`${LIST}/catalog?layer=bronze`)).toEqual(['page', null, null, null])
 })
 
 test('a árvore: Prata é o lugar atual em ?layer=treated', async () => {
-  expect(await currentGroups(`${LIST}?layer=treated`)).toEqual([null, 'page', null, null])
+  expect(await currentGroups(`${LIST}/catalog?layer=silver`)).toEqual([null, 'page', null, null])
 })
 
 test('a árvore: Ouro é o lugar atual em ?layer=business', async () => {
-  expect(await currentGroups(`${LIST}?layer=business`)).toEqual([null, null, 'page', null])
+  expect(await currentGroups(`${LIST}/catalog?layer=gold`)).toEqual([null, null, 'page', null])
 })
 
 test('a árvore: Apps é o lugar atual em ?layer=apps', async () => {
-  expect(await currentGroups(`${LIST}?layer=apps`)).toEqual([null, null, null, 'page'])
+  expect(await currentGroups(`${LIST}/catalog?layer=apps`)).toEqual([null, null, null, 'page'])
 })
 
 test('a árvore: carregando, três esqueletos', async () => {
@@ -84,7 +84,7 @@ test('a árvore: carregando, três esqueletos', async () => {
   const held = new Promise<void>((resolve) => {
     arrive = resolve
   })
-  openData(server, {}, LIST)
+  openData(server, {}, `${LIST}/catalog?layer=bronze`)
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/connections`, async () => {
       await held
@@ -101,7 +101,11 @@ test('a árvore: carregando, três esqueletos', async () => {
 
 test('a árvore: a falha das conexões e Tentar de novo', async () => {
   let fail = true
-  openData(server, { answer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) }, LIST)
+  openData(
+    server,
+    { answer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) },
+    `${LIST}/catalog?layer=bronze`,
+  )
   const nav = await tree()
   const alert = await nav.findByRole('alert')
   expect(alert.textContent).toBe(
@@ -115,7 +119,7 @@ test('a árvore: a falha das conexões e Tentar de novo', async () => {
 })
 
 test('a árvore: sem sistema, Bronze 0 e a frase', async () => {
-  openData(server, { connections: [] }, LIST)
+  openData(server, { connections: [] }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
   expect(await nav.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
@@ -128,7 +132,7 @@ const VENDAS = treatedOf([
 ])
 
 test('as pastas aparecem na árvore e a da página abre sozinha', async () => {
-  openData(server, { treated: VENDAS }, `${LIST}?layer=treated&folder=vendas__norte`)
+  openData(server, { treated: VENDAS }, `${LIST}/catalog?layer=silver&folder=vendas__norte`)
   const nav = await tree()
   const norte = await nav.findByRole('link', { name: 'norte' })
   expect(norte.getAttribute('aria-current')).toBe('page')
@@ -140,7 +144,7 @@ test('as pastas aparecem na árvore e a da página abre sozinha', async () => {
 })
 
 test('a seta abre e fecha o ramo sem sair da página', async () => {
-  openData(server, { treated: VENDAS }, `${LIST}?layer=treated`)
+  openData(server, { treated: VENDAS }, `${LIST}/catalog?layer=silver`)
   const nav = await tree()
   const arrow = await nav.findByRole('button', { name: 'Abrir ou fechar vendas' })
   expect(arrow.getAttribute('aria-expanded')).toBe('false')
@@ -153,10 +157,10 @@ test('a seta abre e fecha o ramo sem sair da página', async () => {
 })
 
 test('no Bronze a pasta é o conector', async () => {
-  openData(server, { tables: [lakeTable()] }, LIST)
+  openData(server, { tables: [lakeTable()] }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   const folder = await nav.findByRole('link', { name: 'Sankhya' })
-  expect(folder.getAttribute('href')).toBe(`${LIST}?folder=sankhya`)
+  expect(folder.getAttribute('href')).toBe(`${LIST}/catalog?layer=bronze&folder=sankhya`)
   expect(folder.querySelector('img')).toBeTruthy()
   expect(screen.queryByText('sankhya')).toBeNull()
 })
@@ -165,7 +169,7 @@ test('as tabelas são folhas da árvore, cada uma um link para a sua página', a
   openData(
     server,
     { tables: [lakeTable()], treated: VENDAS },
-    `${LIST}?layer=treated&folder=vendas__norte`,
+    `${LIST}/catalog?layer=silver&folder=vendas__norte`,
   )
   const nav = await tree()
   async function hrefOf(name: string) {
@@ -192,7 +196,7 @@ function search(nav: Awaited<ReturnType<typeof tree>>, text: string) {
 }
 
 test('a busca filtra pastas e tabelas pelo nome, e limpa devolve a árvore', async () => {
-  openData(server, { tables: [lakeTable()], treated: VENDAS }, LIST)
+  openData(server, { tables: [lakeTable()], treated: VENDAS }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   await nav.findByRole('link', { name: 'Sankhya' })
   search(nav, 'NORTE')
@@ -214,7 +218,7 @@ test('a busca filtra pastas e tabelas pelo nome, e limpa devolve a árvore', asy
 })
 
 test('a busca sem resultado diz que nada tem esse nome', async () => {
-  openData(server, { treated: VENDAS }, LIST)
+  openData(server, { treated: VENDAS }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   await nav.findByRole('link', { name: 'vendas' })
   search(nav, 'xyz')

@@ -45,7 +45,7 @@ function create(dialog: Dialog) {
 
 test('Nova pasta em Prata, dentro de vendas', async () => {
   const { sent } = openTreatment(server, {
-    path: `${LIST}?layer=treated&folder=vendas`,
+    path: `${LIST}/catalog?layer=silver&folder=vendas`,
     view: { list: SILVER },
   })
   const dialog = await openDialog()
@@ -66,7 +66,7 @@ test('Nova pasta em Prata, dentro de vendas', async () => {
 })
 
 test('Nova pasta abre com o foco no Nome', async () => {
-  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  openTreatment(server, { path: `${LIST}/catalog?layer=silver`, view: { list: SILVER } })
   const dialog = await openDialog()
   await waitFor(() =>
     expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'Nome' })),
@@ -74,7 +74,7 @@ test('Nova pasta abre com o foco no Nome', async () => {
 })
 
 test('a camada oferece Nova pasta no topo; a pasta de segundo nível não', async () => {
-  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  openTreatment(server, { path: `${LIST}/catalog?layer=silver`, view: { list: SILVER } })
   const dialog = await openDialog()
   expect(dialog.getByRole('radio', { name: 'Prata, sem pasta' }).getAttribute('aria-checked')).toBe(
     'true',
@@ -83,7 +83,7 @@ test('a camada oferece Nova pasta no topo; a pasta de segundo nível não', asyn
 
 test('uma pasta de segundo nível não tem Nova pasta', async () => {
   openTreatment(server, {
-    path: `${LIST}?layer=treated&folder=vendas__norte`,
+    path: `${LIST}/catalog?layer=silver&folder=vendas__norte`,
     view: { list: SILVER },
   })
   const page = await main()
@@ -92,7 +92,10 @@ test('uma pasta de segundo nível não tem Nova pasta', async () => {
 })
 
 test('uma pasta que não existe não tem Nova pasta', async () => {
-  openTreatment(server, { path: `${LIST}?layer=treated&folder=nada`, view: { list: SILVER } })
+  openTreatment(server, {
+    path: `${LIST}/catalog?layer=silver&folder=nada`,
+    view: { list: SILVER },
+  })
   const page = await main()
   expect(await page.findByText('Esta pasta não existe ou você não a vê.')).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
@@ -107,7 +110,7 @@ test.each([
   ['LAKE_FOLDER_NAME_TAKEN', 'Esta camada já tem uma pasta com este nome.'],
 ] as const)('cada recusa diz o porquê ao lado do nome: %s', async (code, phrase) => {
   openTreatment(server, {
-    path: `${LIST}?layer=treated`,
+    path: `${LIST}/catalog?layer=silver`,
     view: { list: SILVER },
     answers: { folder: () => refusal(code) },
   })
@@ -122,7 +125,7 @@ test.each([
 
 test('uma resposta que não chega fecha a janela se a pasta foi criada', async () => {
   openTreatment(server, {
-    path: `${LIST}?layer=treated`,
+    path: `${LIST}/catalog?layer=silver`,
     view: { list: SILVER, made: { silver: ['financeiro'] } },
     answers: { folder: () => HttpResponse.error() },
   })
@@ -134,7 +137,7 @@ test('uma resposta que não chega fecha a janela se a pasta foi criada', async (
 
 test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {
   const { sent } = openTreatment(server, {
-    path: `${LIST}?layer=business`,
+    path: `${LIST}/catalog?layer=gold`,
     view: { list: SILVER },
   })
   const dialog = await openDialog()
@@ -144,7 +147,10 @@ test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {
 })
 
 test('um nome com __ é recusado na tela: a pasta de cima se escolhe em Dentro de', async () => {
-  const { sent } = openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const { sent } = openTreatment(server, {
+    path: `${LIST}/catalog?layer=silver`,
+    view: { list: SILVER },
+  })
   const dialog = await openDialog()
   name(dialog, 'a__b')
   create(dialog)
@@ -155,7 +161,10 @@ test('um nome com __ é recusado na tela: a pasta de cima se escolhe em Dentro d
 })
 
 test('um nome comprido demais diz a regra do Hub, não que falta o nome', async () => {
-  const { sent } = openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const { sent } = openTreatment(server, {
+    path: `${LIST}/catalog?layer=silver`,
+    view: { list: SILVER },
+  })
   const dialog = await openDialog()
   name(dialog, 'a'.repeat(300))
   create(dialog)
@@ -168,7 +177,7 @@ test('um nome comprido demais diz a regra do Hub, não que falta o nome', async 
 
 test('trocar a pasta de dentro apaga a recusa do nome', async () => {
   openTreatment(server, {
-    path: `${LIST}?layer=treated`,
+    path: `${LIST}/catalog?layer=silver`,
     view: { list: SILVER },
     answers: { folder: () => refusal('LAKE_FOLDER_NAME_TAKEN') },
   })
@@ -185,7 +194,7 @@ const WHO = 'Só o dono ou um administrador cria pastas, move tabelas e dá aces
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
   openTreatment(server, {
-    path: `${LIST}?layer=treated&folder=vendas`,
+    path: `${LIST}/catalog?layer=silver&folder=vendas`,
     view: { list: SILVER },
     may: { manageDataGrants: false },
   })
@@ -220,8 +229,8 @@ test.each([
 })
 
 test.each([
-  ['da Prata', `${LIST}?layer=treated`],
-  ['do Ouro', `${LIST}?layer=business`],
+  ['da Prata', `${LIST}/catalog?layer=silver`],
+  ['do Ouro', `${LIST}/catalog?layer=gold`],
 ])(
   'um membro que não propõe tratamento vê Nova pasta desligada na página %s, e quem pode',
   async (_, path) => {
@@ -238,14 +247,14 @@ test.each([
 )
 
 test('quem gere acessos não lê a frase de quem pode', async () => {
-  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  openTreatment(server, { path: `${LIST}/catalog?layer=silver`, view: { list: SILVER } })
   const page = await main()
   expect(await page.findByRole('button', { name: 'Nova pasta' })).toBeTruthy()
   expect(page.queryByText(WHO)).toBeNull()
 })
 
 test('o Bronze não oferece Nova pasta nem Mover', async () => {
-  openTreatment(server, { path: `${LIST}?folder=sankhya` })
+  openTreatment(server, { path: `${LIST}/catalog?layer=bronze&folder=sankhya` })
   const page = await main()
   expect(await page.findByText('Notas e pedidos')).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()

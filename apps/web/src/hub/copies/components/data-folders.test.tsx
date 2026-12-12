@@ -28,7 +28,7 @@ const FOLDERS = treatedOf([
 ])
 
 test('Prata: pastas primeiro, depois as tabelas', async () => {
-  openData(server, { treated: FOLDERS }, `${LIST}?layer=treated`)
+  openData(server, { treated: FOLDERS }, `${LIST}/catalog?layer=silver`)
   expect(await rowsOf('Prata')).toEqual(['vendas', 'Clientes'])
   const main = await page()
   expect(main.getByText('2 tabelas')).toBeTruthy()
@@ -45,7 +45,7 @@ test('Ouro: pastas primeiro, e cada linha diz o nome inteiro', async () => {
   openData(
     server,
     { treated: treatedOf([venda(), venda({ id: crypto.randomUUID(), name: 'vendas__receita' })]) },
-    `${LIST}?layer=business`,
+    `${LIST}/catalog?layer=gold`,
   )
   expect(await rowsOf('Ouro')).toEqual(['vendas', 'gold.venda'])
   const main = await page()
@@ -56,12 +56,12 @@ test('Ouro: pastas primeiro, e cada linha diz o nome inteiro', async () => {
 })
 
 test('a linha da tabela diz o nome inteiro', async () => {
-  openData(server, { treated: treatedOf([notas()]) }, `${LIST}?layer=treated&folder=sankhya`)
+  openData(server, { treated: treatedOf([notas()]) }, `${LIST}/catalog?layer=silver&folder=sankhya`)
   expect(await (await page()).findByText('silver.sankhya__notas')).toBeTruthy()
 })
 
 test('o Bronze mostra só as pastas das fontes', async () => {
-  openData(server, { tables: [lakeTable()] }, LIST)
+  openData(server, { tables: [lakeTable()] }, `${LIST}/catalog?layer=bronze`)
   expect(await rowsOf('Bronze')).toEqual(['Sankhya'])
   const main = await page()
   expect(main.queryByRole('link', { name: 'Notas e pedidos' })).toBeNull()
@@ -72,7 +72,7 @@ test('o Bronze mostra só as pastas das fontes', async () => {
 })
 
 test('a pasta no endereço: o caminho tem um link em cada passo acima', async () => {
-  openData(server, { treated: FOLDERS }, `${LIST}?layer=treated&folder=vendas__norte`)
+  openData(server, { treated: FOLDERS }, `${LIST}/catalog?layer=silver&folder=vendas__norte`)
   const main = await page()
   const path = within(await main.findByRole('navigation', { name: /breadcrumb|caminho/i }))
   expect(await main.findByRole('heading', { level: 1, name: 'norte' })).toBeTruthy()
@@ -83,16 +83,16 @@ test('a pasta no endereço: o caminho tem um link em cada passo acima', async ()
       .map((link) => [link.textContent, link.getAttribute('href')]),
   ).toEqual([
     ['Dados', LIST],
-    ['Prata', `${LIST}?layer=treated`],
-    ['vendas', `${LIST}?layer=treated&folder=vendas`],
+    ['Prata', `${LIST}/catalog?layer=silver`],
+    ['vendas', `${LIST}/catalog?layer=silver&folder=vendas`],
   ])
 })
 
 test.each([
-  ['treated', 'silver', 'Prata'],
-  ['business', 'gold', 'Ouro'],
-] as const)('a pasta vazia diz como encher: %s', async (layer, lake, name) => {
-  openData(server, { made: { [lake]: ['vendas'] } }, `${LIST}?layer=${layer}&folder=vendas`)
+  ['silver', 'Prata'],
+  ['gold', 'Ouro'],
+] as const)('a pasta vazia diz como encher: %s', async (lake, name) => {
+  openData(server, { made: { [lake]: ['vendas'] } }, `${LIST}/catalog?layer=${lake}&folder=vendas`)
   const main = await page()
   expect(await main.findByText('Pasta vazia')).toBeTruthy()
   expect(
@@ -101,20 +101,23 @@ test.each([
 })
 
 test('uma pasta que não existe volta à camada', async () => {
-  openData(server, { treated: FOLDERS }, `${LIST}?layer=treated&folder=nada`)
+  openData(server, { treated: FOLDERS }, `${LIST}/catalog?layer=silver&folder=nada`)
   const main = await page()
   expect(await main.findByText('Esta pasta não existe ou você não a vê.')).toBeTruthy()
   expect(main.getByRole('link', { name: 'Voltar para Prata' }).getAttribute('href')).toBe(
-    `${LIST}?layer=treated`,
+    `${LIST}/catalog?layer=silver`,
   )
   expect(main.queryByText('Pasta vazia')).toBeNull()
   expect(screen.queryByText('Voltar ao início')).toBeNull()
 })
 
 test.each([
-  ['', 'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.'],
   [
-    '?layer=treated',
+    '?layer=bronze',
+    'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.',
+  ],
+  [
+    '?layer=silver',
     'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.',
   ],
 ])('as pastas que não carregam oferecem Tentar de novo: %s', async (search, sentence) => {
@@ -122,7 +125,7 @@ test.each([
   openData(
     server,
     { foldersAnswer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) },
-    `${LIST}${search}`,
+    `${LIST}/catalog${search}`,
   )
   const main = await page()
   const retry = await main.findByRole('button', { name: 'Tentar de novo' })
@@ -133,7 +136,7 @@ test.each([
 })
 
 test('quem não lê a camada vê a frase do papel também no endereço de uma pasta', async () => {
-  openData(server, {}, `${LIST}?layer=treated&folder=vendas`, 'member')
+  openData(server, {}, `${LIST}/catalog?layer=silver&folder=vendas`, 'member')
   expect(
     await (await page()).findByText(
       'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.',

@@ -125,7 +125,7 @@ export function treatedOf(tables: TreatedTables['tables']): TreatedTables {
 const COMPANY_ROOT = `/${COMPANY.nickname}`
 export const LIST = `${COMPANY_ROOT}/data`
 /** The Bronze folder of the Sankhya, where `lakeTable` sits. */
-export const SANKHYA_FOLDER = `${LIST}?folder=sankhya`
+export const SANKHYA_FOLDER = `${LIST}/catalog?layer=bronze&folder=sankhya`
 
 /** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */
 export function openData(
@@ -170,5 +170,7 @@ export function openData(
     ),
     ...projectsRead({ projects, databaseReady: true, mayDelete: false, role }),
   )
-  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />)
+  const history = createMemoryHistory({ initialEntries: [path] })
+  render(<Conexus conexus={createConexus(history)} />)
+  return history
 }
