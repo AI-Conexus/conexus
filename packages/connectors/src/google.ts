@@ -78,10 +78,7 @@ function located(body: unknown): Pick<Native, 'code' | 'message'> {
   }
 }
 
-/**
- * Google says "slow down" with a 403 as well as a 429
- * (developers.google.com/workspace/calendar/api/guides/errors).
- */
+/** Google says "slow down" with a 403 as well as a 429: these are the reasons it gives for the 403. */
 const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
 
 /** A status outside 2xx: a 401 is a key ended early, the Hub renews once and repeats; a missing scope asks for a new login; a 403 for the rate is a wait; the rest is the core's table. */
@@ -96,5 +93,5 @@ export function googleFailureOf(answer: ProviderAnswer): Failure | null {
   return failedBy(answer, native)
 }
 
-/** Where Google's error body keeps its reason and message, for an operation that reads its own answer. */
+/** The Agenda's `eventos` reads it for an answer whose body it cannot parse. */
 export { located as googleLocated }
