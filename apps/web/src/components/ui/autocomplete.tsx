@@ -33,7 +33,7 @@ export function AutocompleteInput({ className, ...props }: AutocompletePrimitive
     <AutocompletePrimitive.Input
       data-slot="autocomplete-input"
       className={cn(
-        'h-12 w-full min-w-0 bg-transparent font-body text-body text-text outline-none placeholder:text-text-2',
+        'h-12 w-full min-w-0 bg-transparent font-body text-base md:text-body text-text outline-none placeholder:text-text-2',
         className,
       )}
       {...props}

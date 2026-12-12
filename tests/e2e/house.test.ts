@@ -82,7 +82,7 @@ async function welcome(page: Page) {
 async function home(page: Page) {
   const bar = sidebarOf(page)
   await bar.getByText(COMPANY, { exact: true }).waitFor()
-  await bar.getByRole('link', { name: 'Ajustes', exact: true }).waitFor()
+  await bar.getByRole('link', { name: 'Configurações', exact: true }).waitFor()
   await bar.getByRole('button', { name: `Conta de ${OWNER.name}` }).waitFor()
   const card = page.getByRole('region', { name: 'Termine de preparar a empresa' })
   await card.getByText('Conta de modelo: falta').waitFor()

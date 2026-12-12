@@ -41,7 +41,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'home', slot: 'top', label: 'nav.sectionHome', icon: HouseIcon },
   { id: 'data', slot: 'top', label: 'nav.sectionData', icon: DatabaseIcon },
   { id: 'apps', slot: 'top', label: 'nav.sectionApps', icon: LayoutGridIcon },
-  { id: 'settings', slot: 'foot', label: 'nav.settingsShort', icon: SettingsIcon },
+  { id: 'settings', slot: 'foot', label: 'nav.settings', icon: SettingsIcon },
 ]
 
 /** Each place a person reaches in the company; a section's first place is where its rail link goes. */
@@ -72,7 +72,7 @@ export const PLACES: readonly Place[] = [
     id: 'settings',
     section: 'settings',
     to: '/$company/settings',
-    label: 'nav.settingsShort',
+    label: 'nav.settings',
     icon: SettingsIcon,
   },
   {

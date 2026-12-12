@@ -3,7 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NetworkIcon } from 'lucide-react'
 import { HttpResponse, http } from 'msw'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../main.tsx'
 import { COMPANY } from '../platform/fixtures.ts'
 import { i18n } from '../platform/i18n.ts'
@@ -15,12 +15,9 @@ import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}`
 
-const COUNT = PLACES.length
-
 afterEach(() => {
   cleanup()
-  // A test may append a place; the list goes back to the one it had before.
-  Reflect.apply(Array.prototype.splice, PLACES, [COUNT])
+  vi.restoreAllMocks()
 })
 
 function serve(role: string) {
@@ -48,9 +45,7 @@ async function seen(path: string) {
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   const rail = nav.querySelector<HTMLElement>('[data-slot="sidebar-sections"]')
-  const names = [...(rail?.querySelectorAll('a') ?? [])].map((link) =>
-    link.getAttribute('aria-label'),
-  )
+  const names = [...(rail?.querySelectorAll('a') ?? [])].map((link) => link.textContent)
   const foot = [...nav.querySelectorAll<HTMLElement>('[data-slot="sidebar-rail-column"] a')]
   const panel = [...nav.querySelectorAll<HTMLElement>('[data-sidebar="sidebar"] a')]
   const hrefs = [...foot, ...panel].map((link) => link.getAttribute('href'))
@@ -114,7 +109,8 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
     label: 'nav.recent',
     icon: NetworkIcon,
   }
-  Reflect.apply(Array.prototype.push, PLACES, [network])
+  // The one filter every reader goes through (`placesFor`) sees the list with the new place.
+  vi.spyOn(PLACES, 'filter').mockImplementation((keep) => [...PLACES, network].filter(keep))
   expect((await seen(`${HOME}/integrations`)).hrefs).toContain(hrefOf(network))
   expect(await goTo(HOME, 'Recentes')).toEqual([hrefOf(network)])
 })
