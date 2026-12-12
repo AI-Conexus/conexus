@@ -1,5 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
+import {
+  BellIcon,
+  ChevronRightIcon,
+  HomeIcon,
+  PlugIcon,
+  PlusIcon,
+  SettingsIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
@@ -15,6 +22,7 @@ import { Button } from '../ui/button.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
+import { RailButton, RailLink, TileFace } from '../ui/rail-tile.tsx'
 import {
   Sidebar,
   SidebarContent,
@@ -159,7 +167,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'sidebar-brand.tsx',
     'Navegação',
-    'A marca no alto do trilho: leva ao Início; com o painel recolhido, o botão de expandir toma o lugar dela quando o ponteiro chega perto.',
+    'A marca no alto do trilho: leva ao Início; com um painel aberto, o botão de recolher espera ao fim da linha do painel até o ponteiro ou o teclado chegar perto; recolhido, o de expandir toma o lugar da marca.',
     () => (
       <Shell>
         <SidebarBrand render={<Link to="/" />} collapsible>
@@ -182,6 +190,22 @@ export const SHELL: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
+  ),
+  entry(
+    'rail-tile.tsx',
+    'Navegação',
+    'O ladrilho do trilho: o ícone numa caixa e o nome embaixo; o do lugar atual acende o ícone, e um botão leva o mesmo desenho.',
+    () => (
+      <Shell>
+        <div className="flex w-14 flex-col items-center gap-sm">
+          <RailLink link={<Link to="/" />} icon={HomeIcon} label="Início" current />
+          <RailLink link={<Link to="/" />} icon={SettingsIcon} label="Ajustes" current={false} />
+          <RailButton>
+            <TileFace icon={BellIcon} label="Avisos" />
+          </RailButton>
+        </div>
+      </Shell>
+    ),
   ),
   entry(
     'app-sidebar.tsx',

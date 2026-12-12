@@ -145,9 +145,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await atRest(page)
     assert.equal(await home.getAttribute('aria-current'), 'page')
     assert.deepEqual(await channelsOf(marker, 'backgroundColor'), GRAPHITE[scheme].current)
-    assert.deepEqual(await marker.boundingBox(), await home.boundingBox())
+    assert.deepEqual(
+      await marker.boundingBox(),
+      await home.locator('[data-slot=rail-icon]').boundingBox(),
+    )
     assert.equal(
-      await home.evaluate((element) => getComputedStyle(element).backgroundColor),
+      await home
+        .locator('[data-slot=rail-icon]')
+        .evaluate((element) => getComputedStyle(element).backgroundColor),
       'rgba(0, 0, 0, 0)',
       'the current place paints a fill of its own over the marker',
     )
@@ -180,7 +185,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
   assert.equal(await other.getAttribute('aria-current'), null)
   assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE.light.text2)
   const rail = page.getByRole('navigation', { name: 'Navegação' })
-  const ajustes = rail.getByRole('link', { name: 'Ajustes' })
+  const ajustes = rail.getByRole('link', { name: 'Configurações' })
   assert.equal(await ajustes.getAttribute('aria-current'), 'page')
   await page.close()
 })

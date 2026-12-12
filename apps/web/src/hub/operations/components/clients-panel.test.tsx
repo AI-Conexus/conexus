@@ -63,7 +63,7 @@ test('a Central no trilho: a marca leva a /, a placa da Central, Clientes atual 
     '/operations/status',
   )
   expect(rail.getByRole('button', { name: 'Conta de Ana Lima' })).toBeTruthy()
-  expect(rail.queryAllByLabelText(/^(Avisos|Notificações|Ajustes)/)).toEqual([])
+  expect(rail.queryAllByLabelText(/^(Avisos|Notificações|Configurações)/)).toEqual([])
 })
 
 test('o painel da Central lista os clientes com o estado, e "Ver todos os clientes" quando há mais (critério 13)', async () => {

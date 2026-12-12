@@ -124,8 +124,10 @@ test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B rec
   const collapsed = await widthOf(nav)
   const apps = nav.getByRole('link', { name: 'Apps' })
   assert.equal(await apps.getAttribute('aria-current'), 'page')
-  await apps.hover()
-  // Base UI's tooltip popup carries no role; the trigger names the place by its own label.
+  // The tile writes the place's name under its icon, and the collapsed rail's button, near the
+  // pointer, has the chip of the approved shell: its name and Ctrl B.
+  const named = await apps.textContent()
+  await nav.getByRole('button', { name: 'Expandir o painel' }).hover()
   const tip = await page.locator('[data-slot=tooltip-content]').textContent()
   await page.keyboard.press('Control+b')
   await atRest(page)
@@ -133,8 +135,8 @@ test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B rec
   await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await atRest(page)
   assert.deepEqual(
-    { opened, collapsed, tip, after: await widthOf(nav) },
-    { opened: 312, collapsed: 72, tip: 'Apps', after: 72 },
+    { opened, collapsed, named, tip, after: await widthOf(nav) },
+    { opened: 312, collapsed: 72, named: 'Apps', tip: 'Expandir o painelCtrl B', after: 72 },
   )
   await page.close()
 })
@@ -171,7 +173,7 @@ test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Ajustes e a
     [
       drawer.getByText('Empresa Teste'),
       drawer.getByRole('link', { name: 'Apps' }),
-      drawer.getByRole('link', { name: 'Ajustes' }),
+      drawer.getByRole('link', { name: 'Configurações' }),
       drawer.getByRole('button', { name: 'Avisos' }),
       drawer.getByRole('button', { name: 'Conta de Ana Lima' }),
     ].map((one) => one.isVisible()),

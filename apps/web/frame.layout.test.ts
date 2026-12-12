@@ -52,8 +52,8 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho 
   assert.deepEqual([rail?.width, column?.width], [72, 240])
   const places = await nav
     .locator('[data-slot=sidebar-rail-column] a')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
-  assert.deepEqual(places, [MARK, 'Início', 'Dados', 'Apps', 'Ajustes'])
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
+  assert.deepEqual(places, [MARK, 'Início', 'Dados', 'Apps', 'Configurações'])
   const apps = nav.getByRole('link', { name: 'Apps' })
   assert.equal(await apps.getAttribute('aria-current'), 'page')
   assert.equal(
@@ -63,7 +63,7 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho 
   await page.close()
 })
 
-test('o lugar atual é um só: em Integrações o trilho marca Ajustes e o painel de Ajustes marca Integrações (critério 12)', async () => {
+test('o lugar atual é um só: em Integrações o trilho marca Configurações e o painel de Configurações marca Integrações (critério 12)', async () => {
   const state = INTEGRATIONS_STATES.find((one) => one.name === 'Integrações vazia do dono')
   if (state === undefined) throw new Error('the empty Integrações state is gone')
   const page = await open(state.path, DESKTOP, { ...owner(), ...state.replies })
@@ -72,7 +72,7 @@ test('o lugar atual é um só: em Integrações o trilho marca Ajustes e o paine
   const current = await nav
     .locator('[aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
-  assert.deepEqual(current, ['Ajustes', 'Integrações'])
+  assert.deepEqual(current, ['Configurações', 'Integrações'])
   await page.close()
 })
 
@@ -86,7 +86,7 @@ test('a casca em inglês: o trilho diz Home, Data e Settings (critério 17)', as
   await nav.getByRole('link', { name: 'Settings' }).waitFor()
   const places = await nav
     .locator('[data-slot=sidebar-rail-column] a')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
   assert.deepEqual(places, ['Conexus, go to Home', 'Home', 'Data', 'Apps', 'Settings'])
   await page.close()
 })

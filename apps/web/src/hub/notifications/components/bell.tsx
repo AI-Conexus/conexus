@@ -10,6 +10,7 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover.tsx'
+import { RailButton, TileFace } from '../../../components/ui/rail-tile.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { dayAndHour } from '../../../platform/dates.ts'
@@ -151,28 +152,27 @@ export function NotificationBell({ companyId }: { companyId: CompanyId }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative size-10"
-            aria-label={
-              unread === 0
-                ? t('nav.notices', { ns: 'common' })
-                : t('noticesWithCount', { unread: unreadText(unread) })
-            }
-          />
+        render={<RailButton />}
+        aria-label={
+          unread === 0
+            ? t('nav.notices', { ns: 'common' })
+            : t('noticesWithCount', { unread: unreadText(unread) })
         }
       >
-        <BellIcon aria-hidden="true" />
-        {unread > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-xs -right-xs grid h-4 min-w-4 place-items-center rounded-pill bg-danger px-xs text-label text-on-ink"
-          >
-            {unread}
-          </span>
-        )}
+        <TileFace
+          icon={BellIcon}
+          label={t('nav.notices', { ns: 'common' })}
+          badge={
+            unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-xs -right-xs grid h-4 min-w-4 place-items-center rounded-pill bg-danger px-xs text-label text-on-ink"
+              >
+                {unread}
+              </span>
+            )
+          }
+        />
       </PopoverTrigger>
       <PopoverContent align="end" side="right" className="w-80 max-w-[calc(100vw-2rem)]">
         <h2 className="font-display text-title">{t('title')}</h2>

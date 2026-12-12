@@ -272,6 +272,7 @@ components:
   rail-tile:
     backgroundColor: "transparent"
     textColor: "{colors.text-2}"
+    typography: "{typography.eyebrow}"
     rounded: "{rounded.control}"
     size: "40px"
   rail-tile-current:
@@ -497,20 +498,24 @@ list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of fram
 its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
 whole screen, with no margin and no corner.
 
-- **Rail.** At its top the Conexus mark, a 44px link to Início; on a fine pointer the collapse
-  button ("Recolher o painel", Ctrl B) sits beside the mark, at the right of the open panel's top
-  line, and once the panel is collapsed ("Expandir o painel") takes the mark's place while the
-  pointer is within the mark and the 12px above it or the button has the keyboard's focus, by
-  opacity only; on touch it stays visible below the mark. Under the mark, the company's plate (`ink`),
-  then the sections, Início, Dados and, for whoever builds, Apps, `rail-tile` with the rail icon size
-  (V34), `xs` apart; at the foot Ajustes, Avisos (the bell) just above the account, and the account
-  (`avatar`). The sections and their places are declared once, in `config/places.ts` (web W36). One marker in
-  `surface-4` (light) or the frame with 14% of white (dark) stands under the current tile and slides
-  to the next by its top and bottom on the two springs; the current icon is `accent-text` in the light
-  theme and the ipê in the dark; no tick (V5).
+- **Rail.** At its top the Conexus mark, a 44px link to Início. With a panel, on a fine pointer, the
+  collapse button ("Recolher o painel", Ctrl B) is hidden, at the end of the panel's top line: it
+  shows, by opacity only, while the pointer is on that line or within the mark and the 12px above
+  it, or the button has the keyboard's focus; open, the mark stays and a click on it goes to Início.
+  Collapsed, the button reads "Expandir o painel" and takes the mark's place (the pointer within the
+  mark or the keyboard on it), and the focus it holds follows it (V30). On touch it stays visible
+  below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
+  sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
+  a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. At the foot, Buscar, Avisos (the bell, its count on the
+  icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
+  name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
+  in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
+  slides to the next by its top and bottom on the two springs; the current icon is `accent-text` in
+  the light theme and the ipê in the dark; no tick (V5).
 - **Panel.** The section's own list, under its title: Início has none; Dados is "Dados da empresa"
   and its tree; Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
-  os projetos" and its groups; Ajustes is Configurações' index: the search, the company's group,
+  os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
   Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's
@@ -684,17 +689,20 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Model button, memory.** The model button is a soft pill with the provider's mark and a short
   label; below 768px it drops "Claude " and the effort. The memory ring with "Memória N%" exists only
   where a conversation does. **(target for the memory's word)**
-- **Rail tile, list row, Nova conversa.** As in Layout: `rail-tile`, `list-row` (44 on touch) with
-  its padding, `label` in `text-2`, hover on the tile's fill, current on the current fill with its
-  icon lit and `aria-current="page"`. The account menu opens to the right of its `rail-tile`.
+- **Rail tile, list row, Nova conversa.** As in Layout: `rail-tile` (the icon box over the name),
+  `list-row` (44 on touch) with its padding, `label` in `text-2`, hover on the fill, current on the
+  current fill with its icon lit and `aria-current="page"`. The account menu opens to the right of
+  its avatar tile.
   **(target)**
 - **The d2 shell** (`components/layouts/hub-layout.tsx`, `HubLayout`). The frame of a page with a
   session: the rail, the area's panel and the sheet; the route gives the mark's link, the rail's head,
   sections and foot, and the panel, or none.
 - **App sidebar** (`components/app-sidebar.tsx`, shadcn `sidebar-07`'s `AppSidebar`). The mark, the
   head, the sections and the foot on the rail, the panel beside them.
-- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark and its collapse button, and the
-  rail's sections with the sliding marker, as in Layout.
+- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark; the collapse button, hidden at
+  the end of the open panel's top line until the pointer or the keyboard is near, and, collapsed,
+  the expand button in the mark's place; and the rail's sections with the sliding marker, as in
+  Layout.
 - **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
   `SidebarMenuAction`). The branches under a line of a panel's list: indented by a left hairline,
   each a link of `spacing.control` (44 on touch), current as the list's own; a branch that holds
@@ -703,9 +711,12 @@ which shadcn file it was copied from; the front matter holds their values. Their
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's
   picker too.
+- **Rail tile** (`components/ui/rail-tile.tsx`). The tile of Layout: `RailLink` for a place,
+  `RailButton` for what acts (the bell's trigger too), `TileFace` the icon box over the name, a
+  badge on the icon's corner when it has one.
 - **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
-  sections, each a `rail-tile` linking to its first place, current by the section the address belongs
-  to. `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`;
+  sections, each a `rail-tile` (the icon, the name under it) linking to its first place, current by
+  the section the address belongs to; `NavAction` is the same tile as a button, as "Buscar". `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`;
   a `detail` goes on a second line in `fact`, as a client's state under its name.
 - **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
   rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the

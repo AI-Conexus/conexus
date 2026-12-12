@@ -44,7 +44,10 @@ export async function walkCentral(page: Page, client: string) {
   await page.getByRole('heading', { name: client, exact: true }).waitFor()
   await sidebar.getByRole('link', { name: 'Estado do Hub', exact: true }).click()
   await page.getByRole('main').getByRole('heading', { name: 'Estado do Hub' }).waitFor()
-  await sidebar.getByRole('link', { name: 'Conexus, ir ao Início' }).click()
+  // With a mouse the collapse button takes the mark's place near the pointer (choice M A), so the
+  // mark is reached by keyboard.
+  await sidebar.getByRole('link', { name: 'Conexus, ir ao Início' }).focus()
+  await page.keyboard.press('Enter')
   await page.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
 }
 

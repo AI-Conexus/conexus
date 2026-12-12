@@ -161,23 +161,25 @@
 }
 
 /* The rail's sections and the marker of the current one (design V26): the marker stands under the
-   item with `aria-current`, read from the item's order, the items being 40px tiles `xs` apart, and
-   it slides there by its top and bottom on the two springs; its height never moves. */
+   item with `aria-current`, read from the item's order, the items being tiles 3.125rem tall (the
+   icon's 2rem box, the name under it) `sm` apart, and it slides there by its top and bottom on the
+   two springs; its height never moves. */
 @utility rail-sections {
   --rail-current: 0;
   position: relative;
+  width: 100%;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
   & > [data-slot="sidebar-marker"] {
     position: absolute;
     left: 50%;
     width: 2.5rem;
     translate: -50% 0;
-    top: calc(var(--rail-current) * 2.75rem);
-    bottom: calc(100% - var(--rail-current) * 2.75rem - 2.5rem);
+    top: calc(var(--rail-current) * 3.625rem);
+    bottom: calc(100% - var(--rail-current) * 3.625rem - 2rem);
     z-index: -1;
     border-radius: var(--radius-control);
     background-color: var(--frame-current);
@@ -188,8 +190,8 @@
   &:not(:has([aria-current="page"])) > [data-slot="sidebar-marker"] {
     visibility: hidden;
   }
-  /* The marker is the current item's fill; `:is()` outweighs the item's own. */
-  & [data-status="active"]:is([data-status]) {
+  /* The marker is the current item's fill; `:is()` outweighs the icon box's own. */
+  & [data-status="active"] [data-slot="rail-icon"]:is([data-slot]) {
     background-color: transparent;
   }
   &:has(> :nth-child(2)[aria-current="page"], > :nth-child(2) [aria-current="page"]) {

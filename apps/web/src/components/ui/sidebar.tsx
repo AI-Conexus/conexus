@@ -112,7 +112,7 @@ function RailColumn({ rail, steps = false }: { rail: RailContent; steps?: boolea
       )}
     >
       {rail.top}
-      <div className="mt-auto flex flex-col items-center gap-xs">{rail.foot}</div>
+      <div className="mt-auto flex w-full flex-col items-center gap-xs">{rail.foot}</div>
     </div>
   )
 }
