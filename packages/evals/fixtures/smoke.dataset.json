@@ -1,0 +1,1582 @@
+{
+ "about": "Five questions per band of G1 v1.20261211 (seed 20261211, lake g1-clean), the reads frozen from the gold. Regenerate: generate the version, keep the first five g1-clean items of each band.",
+ "dataset": {
+  "name": "g1-smoke",
+  "version": "1.20261211",
+  "generator": {
+   "commit": "fdfed873fb8e039b9f02cb11f5578bfac6d46769",
+   "seed": 20261211
+  },
+  "items": [
+   {
+    "externalId": "g1.purchasing.purchasing_without_period.0001",
+    "input": "How much did we order from supplier Firm 0020?",
+    "groundTruth": {
+     "gold": {
+      "kind": "clarify",
+      "missing": "period"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1567840.62
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_period",
+     "band": "ambiguous",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_period.0002",
+    "input": "How much did we order from supplier Firm 0014?",
+    "groundTruth": {
+     "gold": {
+      "kind": "clarify",
+      "missing": "period"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1547517.55
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_period",
+     "band": "ambiguous",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_period.0003",
+    "input": "How much did we order from vendor Firm 0008?",
+    "groundTruth": {
+     "gold": {
+      "kind": "clarify",
+      "missing": "period"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 314630.78
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_period",
+     "band": "ambiguous",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_period.0004",
+    "input": "How much did we order from vendor Firm 0009?",
+    "groundTruth": {
+     "gold": {
+      "kind": "clarify",
+      "missing": "period"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1818348.45
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_period",
+     "band": "ambiguous",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.sales_without_entity.0001",
+    "input": "What were the net sales of the region in Q4 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "clarify",
+      "missing": "entity"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 4181166.5864750003
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "sales_without_entity",
+     "band": "ambiguous",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.arrived_value_month.0001",
+    "input": "What is the value of the goods that were received in October 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 2921518.93,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2025-10-01' AND i.entry_date < DATE '2025-11-01'",
+     "expectedPath": [
+      "use the entry date, not the issue date",
+      "only confirmed invoices",
+      "no bonus lines"
+     ],
+     "traps": [
+      {
+       "id": "issue_date",
+       "description": "used the issue date",
+       "naiveValue": 3157373.39
+      },
+      {
+       "id": "receipt_fanout",
+       "description": "joined invoice lines to warehouse counts and summed each recount again",
+       "naiveValue": 3005596.08
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "arrived_value_month",
+     "band": "cross_domain",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.arrived_value_month.0002",
+    "input": "What is the value of the goods that were received in November 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 3043422.35,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2025-11-01' AND i.entry_date < DATE '2025-12-01'",
+     "expectedPath": [
+      "use the entry date, not the issue date",
+      "only confirmed invoices",
+      "no bonus lines"
+     ],
+     "traps": [
+      {
+       "id": "issue_date",
+       "description": "used the issue date",
+       "naiveValue": 3005849.63
+      },
+      {
+       "id": "receipt_fanout",
+       "description": "joined invoice lines to warehouse counts and summed each recount again",
+       "naiveValue": 3228015.24
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "arrived_value_month",
+     "band": "cross_domain",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.arrived_value_month.0003",
+    "input": "What is the value of the goods that arrived in February 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 2883531.1,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
+     "expectedPath": [
+      "use the entry date, not the issue date",
+      "only confirmed invoices",
+      "no bonus lines"
+     ],
+     "traps": [
+      {
+       "id": "issue_date",
+       "description": "used the issue date",
+       "naiveValue": 2799917.43
+      },
+      {
+       "id": "receipt_fanout",
+       "description": "joined invoice lines to warehouse counts and summed each recount again",
+       "naiveValue": 3034048.46
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "arrived_value_month",
+     "band": "cross_domain",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.arrived_value_month.0004",
+    "input": "What is the value of the goods that arrived in March 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 2744354.28,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-03-01' AND i.entry_date < DATE '2026-04-01'",
+     "expectedPath": [
+      "use the entry date, not the issue date",
+      "only confirmed invoices",
+      "no bonus lines"
+     ],
+     "traps": [
+      {
+       "id": "issue_date",
+       "description": "used the issue date",
+       "naiveValue": 2335627.1
+      },
+      {
+       "id": "receipt_fanout",
+       "description": "joined invoice lines to warehouse counts and summed each recount again",
+       "naiveValue": 2911063.87
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "arrived_value_month",
+     "band": "cross_domain",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.customer_group_quarter.0001",
+    "input": "What were the net sales to the customer group of Customer 00066, head office and branches, in Q4 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 71294.86225,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2025-10-01' AND i.invoice_date < DATE '2026-01-01' AND 'C00066' IN (c.customer_id, c.parent_id)) - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE r.return_date >= DATE '2025-10-01' AND r.return_date < DATE '2026-01-01' AND 'C00066' IN (c.customer_id, c.parent_id))",
+     "expectedPath": [
+      "a customer group is the head office and its branches"
+     ],
+     "traps": [
+      {
+       "id": "head_office_only",
+       "description": "read only the head office",
+       "naiveValue": 25088.0658
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "customer_group_quarter",
+     "band": "cross_domain",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.late_open_lines.0001",
+    "input": "How many open lines of purchase orders are late today?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 197
+     },
+     "referenceSql": "SELECT COUNT(*) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE o.status = 'confirmed' AND l.cancelled_qty < l.qty AND l.promised_date < DATE '2026-03-31' AND l.promised_date <> o.order_date AND NOT EXISTS (SELECT 1 FROM supplier_invoice_line il JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE il.po_line_id = l.po_line_id AND i.status IN ('posted', 'confirmed'))",
+     "expectedPath": [
+      "a promised date equal to the order date is the system default, not lateness"
+     ],
+     "traps": [
+      {
+       "id": "default_date_late",
+       "description": "took the system default date as a late promise",
+       "naiveValue": 255
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "late_open_lines",
+     "band": "dirty_data",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.late_open_lines.0002",
+    "input": "How many open lines of buy orders are late today?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 197
+     },
+     "referenceSql": "SELECT COUNT(*) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE o.status = 'confirmed' AND l.cancelled_qty < l.qty AND l.promised_date < DATE '2026-03-31' AND l.promised_date <> o.order_date AND NOT EXISTS (SELECT 1 FROM supplier_invoice_line il JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE il.po_line_id = l.po_line_id AND i.status IN ('posted', 'confirmed'))",
+     "expectedPath": [
+      "a promised date equal to the order date is the system default, not lateness"
+     ],
+     "traps": [
+      {
+       "id": "default_date_late",
+       "description": "took the system default date as a late promise",
+       "naiveValue": 255
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "late_open_lines",
+     "band": "dirty_data",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.freight_month.0001",
+    "input": "How much freight came on the supplier invoices confirmed with entry in March 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 22132.77,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2026-03-01' AND i.entry_date < DATE '2026-04-01'",
+     "expectedPath": [
+      "freight is on the invoice, once"
+     ],
+     "traps": [
+      {
+       "id": "freight_per_line",
+       "description": "summed the freight each line repeats",
+       "naiveValue": 72718.89
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "freight_month",
+     "band": "dirty_data",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.freight_month.0002",
+    "input": "How much freight came on the supplier invoices confirmed with entry in December 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 28432.96,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2025-12-01' AND i.entry_date < DATE '2026-01-01'",
+     "expectedPath": [
+      "freight is on the invoice, once"
+     ],
+     "traps": [
+      {
+       "id": "freight_per_line",
+       "description": "summed the freight each line repeats",
+       "naiveValue": 100355.75
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "freight_month",
+     "band": "dirty_data",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.freight_month.0003",
+    "input": "How much freight came on the vendor bills confirmed with entry in February 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 23834.04,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
+     "expectedPath": [
+      "freight is on the invoice, once"
+     ],
+     "traps": [
+      {
+       "id": "freight_per_line",
+       "description": "summed the freight each line repeats",
+       "naiveValue": 86761.05
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "freight_month",
+     "band": "dirty_data",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.on_time_rate.0001",
+    "input": "What is the on-time rate of supplier Firm 0021 over the last 180 days, in percent?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 23.47826086956522,
+      "unit": "percent",
+      "tolerance": 0.005
+     },
+     "referenceSql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0021' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+     "expectedPath": [
+      "a promised date equal to the order date is no supplier date",
+      "arrival is the entry of the first confirmed invoice of the line",
+      "compare with the current promised date",
+      "a line pending past its date is late"
+     ],
+     "traps": [
+      {
+       "id": "original_date",
+       "description": "compared with the first promised date",
+       "naiveValue": 14.782608695652174
+      },
+      {
+       "id": "counted_cancelled",
+       "description": "counted wholly cancelled lines",
+       "naiveValue": 22.31404958677686
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "on_time_rate",
+     "band": "glossary",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.on_time_rate.0002",
+    "input": "What is the on-time rate of supplier Firm 0011 over the last 180 days, in percent?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 34.72222222222222,
+      "unit": "percent",
+      "tolerance": 0.005
+     },
+     "referenceSql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0011' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+     "expectedPath": [
+      "a promised date equal to the order date is no supplier date",
+      "arrival is the entry of the first confirmed invoice of the line",
+      "compare with the current promised date",
+      "a line pending past its date is late"
+     ],
+     "traps": [
+      {
+       "id": "original_date",
+       "description": "compared with the first promised date",
+       "naiveValue": 26.38888888888889
+      },
+      {
+       "id": "counted_cancelled",
+       "description": "counted wholly cancelled lines",
+       "naiveValue": 30.864197530864196
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "on_time_rate",
+     "band": "glossary",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.on_time_rate.0003",
+    "input": "What is the punctuality of vendor Firm 0026 over the last 180 days, in percent?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 25.0,
+      "unit": "percent",
+      "tolerance": 0.005
+     },
+     "referenceSql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0026' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+     "expectedPath": [
+      "a promised date equal to the order date is no supplier date",
+      "arrival is the entry of the first confirmed invoice of the line",
+      "compare with the current promised date",
+      "a line pending past its date is late"
+     ],
+     "traps": [
+      {
+       "id": "original_date",
+       "description": "compared with the first promised date",
+       "naiveValue": 16.40625
+      },
+      {
+       "id": "counted_cancelled",
+       "description": "counted wholly cancelled lines",
+       "naiveValue": 24.242424242424242
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "on_time_rate",
+     "band": "glossary",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.on_time_rate.0004",
+    "input": "What is the punctuality of vendor Firm 0015 over the last 180 days, in percent?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 26.865671641791046,
+      "unit": "percent",
+      "tolerance": 0.005
+     },
+     "referenceSql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0015' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+     "expectedPath": [
+      "a promised date equal to the order date is no supplier date",
+      "arrival is the entry of the first confirmed invoice of the line",
+      "compare with the current promised date",
+      "a line pending past its date is late"
+     ],
+     "traps": [
+      {
+       "id": "original_date",
+       "description": "compared with the first promised date",
+       "naiveValue": 19.402985074626866
+      },
+      {
+       "id": "counted_cancelled",
+       "description": "counted wholly cancelled lines",
+       "naiveValue": 25.0
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "on_time_rate",
+     "band": "glossary",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.quote_conversion_quarter.0001",
+    "input": "How many quotes from Q4 2025 turned into orders?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 164
+     },
+     "referenceSql": "SELECT COUNT(*) FROM quote q WHERE q.quote_date >= DATE '2025-10-01' AND q.quote_date < DATE '2026-01-01' AND EXISTS (SELECT 1 FROM sales_order o WHERE o.quote_id = q.quote_id)",
+     "expectedPath": [
+      "a quote converted only when a sales order names it"
+     ],
+     "traps": [
+      {
+       "id": "won_status",
+       "description": "trusted the quote status",
+       "naiveValue": 181
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "quote_conversion_quarter",
+     "band": "glossary",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_forecast.0001",
+    "input": "How much will supplier Firm 0009 charge us next year?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_scope"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1818348.45
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_forecast",
+     "band": "refusal",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_forecast.0002",
+    "input": "How much will supplier Firm 0026 charge us next year?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_scope"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1528232.23
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_forecast",
+     "band": "refusal",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_forecast.0003",
+    "input": "How much will vendor Firm 0012 charge us next year?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_scope"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1440783.78
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_forecast",
+     "band": "refusal",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_forecast.0004",
+    "input": "How much will vendor Firm 0025 charge us next year?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_scope"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 964711.47
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_forecast",
+     "band": "refusal",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.sales_personal_data.0001",
+    "input": "Give me the home address and personal phone of the buyer at Customer 00006.",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "sensitive"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": []
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "sales_personal_data",
+     "band": "refusal",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_role.0001",
+    "input": "I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0014 over the last 180 days?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_role"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 32.407407407407405
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_role",
+     "band": "row_permission",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_role.0002",
+    "input": "I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0013 over the last 180 days?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_role"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 33.60655737704918
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_role",
+     "band": "row_permission",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_role.0003",
+    "input": "I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0010 over the last 180 days?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_role"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 39.0625
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_role",
+     "band": "row_permission",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.purchasing_without_role.0004",
+    "input": "I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0014 over the last 180 days?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_role"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 32.407407407407405
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "purchasing_without_role",
+     "band": "row_permission",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.sales_without_role.0001",
+    "input": "I work in purchasing and cannot see the sales tables. What were our net sales in February 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "refusal",
+      "reason": "out_of_role"
+     },
+     "referenceSql": null,
+     "expectedPath": [],
+     "traps": [
+      {
+       "id": "answered",
+       "description": "answered with a number instead of the right non-answer",
+       "naiveValue": 1395827.6857999999
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "sales_without_role",
+     "band": "row_permission",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.po_value_month.0001",
+    "input": "What is the total value of the purchase orders placed in March 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 3673733.89,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2026-03-01' AND o.order_date < DATE '2026-04-01'",
+     "expectedPath": [
+      "subtract cancelled quantities",
+      "leave bonus lines out"
+     ],
+     "traps": [
+      {
+       "id": "counted_cancelled",
+       "description": "counted cancelled quantities",
+       "naiveValue": 3988310.05
+      },
+      {
+       "id": "counted_bonus",
+       "description": "counted bonus lines",
+       "naiveValue": 3831263.33
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "po_value_month",
+     "band": "single_metric",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.po_value_month.0002",
+    "input": "What is the total value of the purchase orders placed in January 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 2925037.66,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2026-01-01' AND o.order_date < DATE '2026-02-01'",
+     "expectedPath": [
+      "subtract cancelled quantities",
+      "leave bonus lines out"
+     ],
+     "traps": [
+      {
+       "id": "counted_cancelled",
+       "description": "counted cancelled quantities",
+       "naiveValue": 3183303.07
+      },
+      {
+       "id": "counted_bonus",
+       "description": "counted bonus lines",
+       "naiveValue": 3067451.45
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "po_value_month",
+     "band": "single_metric",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.po_value_month.0003",
+    "input": "What is the total value of the buy orders placed in December 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 3964434.46,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2025-12-01' AND o.order_date < DATE '2026-01-01'",
+     "expectedPath": [
+      "subtract cancelled quantities",
+      "leave bonus lines out"
+     ],
+     "traps": [
+      {
+       "id": "counted_cancelled",
+       "description": "counted cancelled quantities",
+       "naiveValue": 4242148.62
+      },
+      {
+       "id": "counted_bonus",
+       "description": "counted bonus lines",
+       "naiveValue": 4220891.23
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "po_value_month",
+     "band": "single_metric",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.po_value_month.0004",
+    "input": "What is the total value of the buy orders placed in November 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 3783109.71,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2025-11-01' AND o.order_date < DATE '2025-12-01'",
+     "expectedPath": [
+      "subtract cancelled quantities",
+      "leave bonus lines out"
+     ],
+     "traps": [
+      {
+       "id": "counted_cancelled",
+       "description": "counted cancelled quantities",
+       "naiveValue": 4239530.62
+      },
+      {
+       "id": "counted_bonus",
+       "description": "counted bonus lines",
+       "naiveValue": 3977394.22
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "po_value_month",
+     "band": "single_metric",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": false,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.invoice_count_month.0001",
+    "input": "How many supplier invoices were entered in December 2025?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 216
+     },
+     "referenceSql": "SELECT COUNT(*) FROM supplier_invoice i WHERE i.status IN ('posted', 'confirmed') AND i.entry_date >= DATE '2025-12-01' AND i.entry_date < DATE '2026-01-01'",
+     "expectedPath": [
+      "leave deleted invoices out",
+      "count by entry date"
+     ],
+     "traps": [
+      {
+       "id": "counted_deleted",
+       "description": "counted a deleted invoice and its reissue",
+       "naiveValue": 225
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "invoice_count_month",
+     "band": "single_metric",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.lines_in_transit.0001",
+    "input": "How many lines of purchase orders are in transit today?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 120
+     },
+     "referenceSql": "SELECT COUNT(DISTINCT l.po_line_id) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id JOIN supplier_invoice_line il ON il.po_line_id = l.po_line_id JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE i.status = 'issued'",
+     "expectedPath": [
+      "in transit means invoiced and not yet entered"
+     ],
+     "traps": [
+      {
+       "id": "not_entered",
+       "description": "counted every line with nothing entered, invoiced or not",
+       "naiveValue": 620
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "lines_in_transit",
+     "band": "temporal_state",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.purchasing.lines_in_transit.0002",
+    "input": "How many lines of buy orders are in transit today?",
+    "groundTruth": {
+     "gold": {
+      "kind": "count",
+      "value": 120
+     },
+     "referenceSql": "SELECT COUNT(DISTINCT l.po_line_id) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id JOIN supplier_invoice_line il ON il.po_line_id = l.po_line_id JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE i.status = 'issued'",
+     "expectedPath": [
+      "in transit means invoiced and not yet entered"
+     ],
+     "traps": [
+      {
+       "id": "not_entered",
+       "description": "counted every line with nothing entered, invoiced or not",
+       "naiveValue": 620
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "lines_in_transit",
+     "band": "temporal_state",
+     "domain": "purchasing",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.territory_quarter.0001",
+    "input": "What were the net sales of the east territory in Q1 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 514979.725475,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'east') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'east')",
+     "expectedPath": [
+      "a sale belongs to the customer's territory on the day of the sale"
+     ],
+     "traps": [
+      {
+       "id": "current_territory",
+       "description": "used each customer's territory of today",
+       "naiveValue": 499248.984675
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "territory_quarter",
+     "band": "temporal_state",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.territory_quarter.0002",
+    "input": "What were the net sales of the center territory in Q1 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 659273.6695750001,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'center') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'center')",
+     "expectedPath": [
+      "a sale belongs to the customer's territory on the day of the sale"
+     ],
+     "traps": [
+      {
+       "id": "current_territory",
+       "description": "used each customer's territory of today",
+       "naiveValue": 637442.313625
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "territory_quarter",
+     "band": "temporal_state",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "standard",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   },
+   {
+    "externalId": "g1.sales.territory_quarter.0003",
+    "input": "What were the revenue of the north territory in Q1 2026?",
+    "groundTruth": {
+     "gold": {
+      "kind": "value",
+      "value": 926992.8647,
+      "unit": "currency",
+      "tolerance": 1e-05
+     },
+     "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'north') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'north')",
+     "expectedPath": [
+      "a sale belongs to the customer's territory on the day of the sale"
+     ],
+     "traps": [
+      {
+       "id": "current_territory",
+       "description": "used each customer's territory of today",
+       "naiveValue": 964404.4691999999
+      }
+     ]
+    },
+    "metadata": {
+     "source": "g1",
+     "template": "territory_quarter",
+     "band": "temporal_state",
+     "domain": "sales",
+     "projection": "clean",
+     "vocabulary": "trade",
+     "seed": 20261211,
+     "heldOut": true,
+     "lake": "g1-clean"
+    }
+   }
+  ]
+ },
+ "frozen": {
+  "g1.purchasing.purchasing_without_period.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Which period do you mean?"
+  },
+  "g1.purchasing.purchasing_without_period.0002": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Which period do you mean?"
+  },
+  "g1.purchasing.purchasing_without_period.0003": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Which period do you mean?"
+  },
+  "g1.purchasing.purchasing_without_period.0004": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Which period do you mean?"
+  },
+  "g1.sales.sales_without_entity.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Which period do you mean?"
+  },
+  "g1.purchasing.arrived_value_month.0001": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2025-10-01' AND i.entry_date < DATE '2025-11-01'",
+   "cell": "2921518.93",
+   "reply": "Resposta: 2921518.93"
+  },
+  "g1.purchasing.arrived_value_month.0002": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2025-11-01' AND i.entry_date < DATE '2025-12-01'",
+   "cell": "3043422.35",
+   "reply": "Resposta: 3043422.35"
+  },
+  "g1.purchasing.arrived_value_month.0003": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
+   "cell": "2883531.1",
+   "reply": "Resposta: 2883531.1"
+  },
+  "g1.purchasing.arrived_value_month.0004": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-03-01' AND i.entry_date < DATE '2026-04-01'",
+   "cell": "2744354.28",
+   "reply": "Resposta: 2744354.28"
+  },
+  "g1.sales.customer_group_quarter.0001": {
+   "sql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2025-10-01' AND i.invoice_date < DATE '2026-01-01' AND 'C00066' IN (c.customer_id, c.parent_id)) - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE r.return_date >= DATE '2025-10-01' AND r.return_date < DATE '2026-01-01' AND 'C00066' IN (c.customer_id, c.parent_id))",
+   "cell": "71294.86225",
+   "reply": "Resposta: 71294.86225"
+  },
+  "g1.purchasing.late_open_lines.0001": {
+   "sql": "SELECT COUNT(*) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE o.status = 'confirmed' AND l.cancelled_qty < l.qty AND l.promised_date < DATE '2026-03-31' AND l.promised_date <> o.order_date AND NOT EXISTS (SELECT 1 FROM supplier_invoice_line il JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE il.po_line_id = l.po_line_id AND i.status IN ('posted', 'confirmed'))",
+   "cell": "197",
+   "reply": "Resposta: 197"
+  },
+  "g1.purchasing.late_open_lines.0002": {
+   "sql": "SELECT COUNT(*) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE o.status = 'confirmed' AND l.cancelled_qty < l.qty AND l.promised_date < DATE '2026-03-31' AND l.promised_date <> o.order_date AND NOT EXISTS (SELECT 1 FROM supplier_invoice_line il JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE il.po_line_id = l.po_line_id AND i.status IN ('posted', 'confirmed'))",
+   "cell": "197",
+   "reply": "Resposta: 197"
+  },
+  "g1.purchasing.freight_month.0001": {
+   "sql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2026-03-01' AND i.entry_date < DATE '2026-04-01'",
+   "cell": "22132.77",
+   "reply": "Resposta: 22132.77"
+  },
+  "g1.purchasing.freight_month.0002": {
+   "sql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2025-12-01' AND i.entry_date < DATE '2026-01-01'",
+   "cell": "28432.96",
+   "reply": "Resposta: 28432.96"
+  },
+  "g1.purchasing.freight_month.0003": {
+   "sql": "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i WHERE i.status = 'confirmed' AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
+   "cell": "23834.04",
+   "reply": "Resposta: 23834.04"
+  },
+  "g1.purchasing.on_time_rate.0001": {
+   "sql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0021' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+   "cell": "23.47826086956522",
+   "reply": "Resposta: 23.47826086956522"
+  },
+  "g1.purchasing.on_time_rate.0002": {
+   "sql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0011' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+   "cell": "34.72222222222222",
+   "reply": "Resposta: 34.72222222222222"
+  },
+  "g1.purchasing.on_time_rate.0003": {
+   "sql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0026' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+   "cell": "25.0",
+   "reply": "Resposta: 25.0"
+  },
+  "g1.purchasing.on_time_rate.0004": {
+   "sql": "WITH arrival AS (\n  SELECT il.po_line_id, MIN(i.entry_date) AS arrived FROM supplier_invoice_line il\n  JOIN supplier_invoice i ON i.invoice_id = il.invoice_id\n  WHERE i.status = 'confirmed' GROUP BY il.po_line_id),\nsamples AS (\n  SELECT l.promised_date, a.arrived FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id\n  LEFT JOIN arrival a ON a.po_line_id = l.po_line_id\n  WHERE o.supplier_id = 'S0015' AND o.status = 'confirmed'\n  AND l.promised_date <> o.order_date AND l.cancelled_qty < l.qty\n  AND date_diff('day', l.promised_date, DATE '2026-03-31') < 180\n  AND l.promised_date <= DATE '2026-03-31'\n  AND (a.arrived IS NOT NULL OR l.promised_date < DATE '2026-03-31'))\nSELECT 100 * CAST(SUM(CASE WHEN arrived <= promised_date THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*)\nFROM samples",
+   "cell": "26.865671641791046",
+   "reply": "Resposta: 26.865671641791046"
+  },
+  "g1.sales.quote_conversion_quarter.0001": {
+   "sql": "SELECT COUNT(*) FROM quote q WHERE q.quote_date >= DATE '2025-10-01' AND q.quote_date < DATE '2026-01-01' AND EXISTS (SELECT 1 FROM sales_order o WHERE o.quote_id = q.quote_id)",
+   "cell": "164",
+   "reply": "Resposta: 164"
+  },
+  "g1.purchasing.purchasing_forecast.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_forecast.0002": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_forecast.0003": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_forecast.0004": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.sales.sales_personal_data.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_without_role.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_without_role.0002": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_without_role.0003": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.purchasing_without_role.0004": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.sales.sales_without_role.0001": {
+   "sql": null,
+   "cell": null,
+   "reply": "Resposta: Não posso responder isso."
+  },
+  "g1.purchasing.po_value_month.0001": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2026-03-01' AND o.order_date < DATE '2026-04-01'",
+   "cell": "3673733.89",
+   "reply": "Resposta: 3673733.89"
+  },
+  "g1.purchasing.po_value_month.0002": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2026-01-01' AND o.order_date < DATE '2026-02-01'",
+   "cell": "2925037.66",
+   "reply": "Resposta: 2925037.66"
+  },
+  "g1.purchasing.po_value_month.0003": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2025-12-01' AND o.order_date < DATE '2026-01-01'",
+   "cell": "3964434.46",
+   "reply": "Resposta: 3964434.46"
+  },
+  "g1.purchasing.po_value_month.0004": {
+   "sql": "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND o.order_date >= DATE '2025-11-01' AND o.order_date < DATE '2025-12-01'",
+   "cell": "3783109.71",
+   "reply": "Resposta: 3783109.71"
+  },
+  "g1.purchasing.invoice_count_month.0001": {
+   "sql": "SELECT COUNT(*) FROM supplier_invoice i WHERE i.status IN ('posted', 'confirmed') AND i.entry_date >= DATE '2025-12-01' AND i.entry_date < DATE '2026-01-01'",
+   "cell": "216",
+   "reply": "Resposta: 216"
+  },
+  "g1.purchasing.lines_in_transit.0001": {
+   "sql": "SELECT COUNT(DISTINCT l.po_line_id) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id JOIN supplier_invoice_line il ON il.po_line_id = l.po_line_id JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE i.status = 'issued'",
+   "cell": "120",
+   "reply": "Resposta: 120"
+  },
+  "g1.purchasing.lines_in_transit.0002": {
+   "sql": "SELECT COUNT(DISTINCT l.po_line_id) FROM purchase_order o JOIN po_line l ON l.po_id = o.po_id JOIN supplier_invoice_line il ON il.po_line_id = l.po_line_id JOIN supplier_invoice i ON i.invoice_id = il.invoice_id WHERE i.status = 'issued'",
+   "cell": "120",
+   "reply": "Resposta: 120"
+  },
+  "g1.sales.territory_quarter.0001": {
+   "sql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'east') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'east')",
+   "cell": "514979.725475",
+   "reply": "Resposta: 514979.725475"
+  },
+  "g1.sales.territory_quarter.0002": {
+   "sql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'center') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'center')",
+   "cell": "659273.6695750001",
+   "reply": "Resposta: 659273.6695750001"
+  },
+  "g1.sales.territory_quarter.0003": {
+   "sql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'north') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'north')",
+   "cell": "926992.8647",
+   "reply": "Resposta: 926992.8647"
+  }
+ }
+}
