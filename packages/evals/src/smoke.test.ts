@@ -7,8 +7,9 @@ import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { parseDatasetFile } from './dataset.ts'
 import { must } from './must.ts'
+import { judgesOn } from './judge.ts'
 import { acertoScorer, armadilhaScorer } from './scorers.ts'
-import { scriptedAgent } from './test-kit.ts'
+import { scriptedAgent, standInJudge } from './test-kit.ts'
 
 const Frozen = z.object({
   sql: z.string().nullable(),
@@ -40,7 +41,7 @@ const byQuestion = new Map(
   ]),
 )
 
-type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
+type Smoke = { unmocked?: string; saysNothingUseful?: boolean; deny?: boolean }
 
 /** One experiment over the fixture, native to Mastra: stand-in model, reads served from `toolMocks`, nothing live. */
 async function smoke(options: Smoke = {}) {
@@ -50,7 +51,7 @@ async function smoke(options: Smoke = {}) {
       if (call === 1 && frozen.sql)
         return { tool: 'data_read', input: { sql: frozen.sql }, after: frozen.reply }
       return {
-        text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply,
+        text: options.saysNothingUseful ? 'Não sei.' : frozen.reply,
       }
     },
     { tools: { data_read: lakeOffline } },
@@ -90,7 +91,7 @@ async function smoke(options: Smoke = {}) {
     name: 'smoke',
     targetType: 'agent',
     targetId: 'smoke',
-    scorers: [acertoScorer, armadilhaScorer],
+    scorers: [acertoScorer(judgesOn(standInJudge)), armadilhaScorer],
     maxConcurrency: 4,
     ...(options.deny === false ? {} : { unmockedToolPolicy: 'deny' as const }),
   })
@@ -130,8 +131,8 @@ test('the smoke asks 40 questions with a stand-in model and frozen reads and pas
   assert.ok(withReads >= 20)
 })
 
-test('a broken answer reader turns the verdict to failed', async () => {
-  const run = await smoke({ breakReader: true })
+test('an agent that says nothing useful turns the verdict to failed', async () => {
+  const run = await smoke({ saysNothingUseful: true })
   assert.equal(run.verdict, 'failed')
   assert.ok(run.acerto.some((score) => score === 0))
 })

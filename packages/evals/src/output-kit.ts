@@ -1,14 +1,14 @@
 /** Outputs of an agent as Mastra stores them, for the tests that score an answer. */
 
 /** An assistant message that holds one result for each tool call made, as Mastra stores a run's output (testing T24). */
-export function toolCalls(...made: { args: Record<string, unknown>; tool?: string }[]) {
+export function toolCalls(...made: { args: Record<string, unknown>; tool: string }[]) {
   return [
     {
       id: '1',
       role: 'assistant',
       content: {
         format: 2,
-        parts: made.map(({ args, tool = 'responder' }, index) => ({
+        parts: made.map(({ args, tool }, index) => ({
           type: 'tool-invocation',
           toolInvocation: {
             state: 'result',
@@ -23,7 +23,7 @@ export function toolCalls(...made: { args: Record<string, unknown>; tool?: strin
   ]
 }
 
-export function call(args: Record<string, unknown>, tool = 'responder') {
+export function call(args: Record<string, unknown>, tool: string) {
   return toolCalls({ args, tool })
 }
 

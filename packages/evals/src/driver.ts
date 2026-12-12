@@ -6,7 +6,9 @@ import { buildReport, experimentIdsOf, scoresMissing } from './round-report.ts'
 import { priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
 import type { Dataset, Round, RoundArgs, RoundReport } from './round-types.ts'
 import { RoundRefused } from './round-types.ts'
-import { acertoScorer, armadilhaScorer } from './scorers.ts'
+import { judgeFingerprint, judgesOn } from './judge.ts'
+import { calibrationHolds } from './judge-calibration.ts'
+import { acertoScorer, armadilhaScorer, judgeAskOf, tentouScorer } from './scorers.ts'
 import type { Target } from './targets.ts'
 
 export type {
@@ -88,6 +90,11 @@ async function preflight(args: RoundArgs, log: (line: string) => void): Promise<
     )
     if (!held) throw new RoundRefused('GOLD_NOT_CHECKED_ON_LAKE', lake)
   }
+  const asks = [...new Set(file.items.flatMap((item) => judgeAskOf(item.groundTruth.gold) ?? []))]
+  const judge = judgeFingerprint(args.judgeModel)
+  if (asks.length > 0 && !calibrationHolds(args.judgeCalibration, judge, asks)) {
+    throw new RoundRefused('JUDGE_NOT_CALIBRATED', `${judge} on ${asks.join(',')}`)
+  }
   const estimate = file.items.length * args.arms.length * args.attempts * args.perQuestionUsd
   log(`ESTIMATE usd=${estimate.toFixed(2)} ceiling=${args.ceilingUsd.toFixed(2)}`)
   if (estimate > args.ceilingUsd) {
@@ -134,6 +141,7 @@ async function openExperiments(args: RoundArgs, dataset: Dataset): Promise<Map<s
 async function startRound(args: RoundArgs, log: (line: string) => void): Promise<Round> {
   const dataset = await args.mastra.datasets.get({ id: args.dataset.id })
   const ids = args.arms.map((arm) => arm.id)
+  const judges = judgesOn(args.judgeModel)
   return {
     args,
     log,
@@ -141,16 +149,19 @@ async function startRound(args: RoundArgs, log: (line: string) => void): Promise
     itemIds: await mastraItemIds(dataset),
     experiments: await openExperiments(args, dataset),
     scorers: [
-      acertoScorer,
+      acertoScorer(judges),
       armadilhaScorer,
+      tentouScorer,
       checks.noToolErrors(),
       checks.maxToolCalls(args.maxToolCalls ?? MAX_TOOL_CALLS),
       ...(args.extraScorers ?? []),
     ],
+    judges,
     costOf: args.cost ?? mastraCost(args.mastra),
     marks: new Map(ids.map((id) => [id, new Map()])),
     providerCodes: new Map(ids.map((id) => [id, {}])),
     harnessErrors: new Map(ids.map((id) => [id, 0])),
+    notAttempted: new Map(ids.map((id) => [id, 0])),
     costs: new Map(ids.map((id) => [id, []])),
     failures: [],
     expectedScores: new Map(),
