@@ -81,7 +81,7 @@ def receiving(w: World) -> list[dict[str, str]]:
 
 
 STOCK = (
-    "SELECT SUM(m.qty) FROM stock_move m "
+    "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m "
     + RESALE.format(alias="m")
     + BY_CATEGORY.format(alias="m")
     + "WHERE m.move_date < DATE '{end}'"
@@ -97,7 +97,7 @@ TEMPLATES = (
         lambda w: months(),
         ("count", None),
         units_sold,
-        "SELECT SUM(-m.qty) FROM stock_move m WHERE m.kind = 'sale_out' "
+        "SELECT COALESCE(SUM(-m.qty), 0) FROM stock_move m WHERE m.kind = 'sale_out' "
         "AND m.move_date >= DATE '{start}' AND m.move_date < DATE '{end}'",
         ("only sale movements; a transfer between warehouses is no sale",),
         (
@@ -117,7 +117,7 @@ TEMPLATES = (
         supplier_params,
         ("count", None),
         supplier_stock,
-        "SELECT SUM(m.qty) FROM stock_move m JOIN product p ON p.product_id = m.product_id "
+        "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id "
         "WHERE p.main_supplier_id = '{supplier_id}'",
         ("a product's supplier is its main supplier", "never join stock through order lines"),
         (
@@ -184,7 +184,7 @@ TEMPLATES = (
         receiving,
         ("count", None),
         on_hand,
-        "SELECT SUM(m.qty) FROM stock_move m WHERE m.warehouse_id = '{warehouse_id}'",
+        "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m WHERE m.warehouse_id = '{warehouse_id}'",
         ("goods in transit have not arrived",),
         (
             TrapSpec(

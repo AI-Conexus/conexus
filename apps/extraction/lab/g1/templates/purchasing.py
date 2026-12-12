@@ -174,7 +174,8 @@ TEMPLATES = (
         lambda w: months(),
         ("value", "currency"),
         ordered_value,
-        "SELECT SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price) FROM purchase_order o "
+        "SELECT COALESCE(SUM(CAST(l.qty - l.cancelled_qty AS DOUBLE) * l.unit_price), 0) "
+        "FROM purchase_order o "
         f"JOIN po_line l ON l.po_id = o.po_id WHERE NOT l.bonus AND {ORDER_DATE}",
         ("subtract cancelled quantities", "leave bonus lines out"),
         (
@@ -215,7 +216,7 @@ TEMPLATES = (
         lambda w: months(),
         ("value", "currency"),
         arrived_value,
-        "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price) FROM supplier_invoice i "
+        "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price), 0) FROM supplier_invoice i "
         "JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id "
         f"WHERE i.status = 'confirmed' AND NOT l.bonus AND {ENTRY_DATE}",
         ("use the entry date, not the issue date", "only confirmed invoices", "no bonus lines"),
@@ -327,7 +328,7 @@ FROM samples""",
         lambda w: months(),
         ("value", "currency"),
         freight,
-        "SELECT SUM(i.freight) FROM supplier_invoice i "
+        "SELECT COALESCE(SUM(i.freight), 0) FROM supplier_invoice i "
         f"WHERE i.status = 'confirmed' AND {ENTRY_DATE}",
         ("freight is on the invoice, once",),
         (
@@ -347,7 +348,7 @@ FROM samples""",
         lambda w: months(),
         ("count", None),
         counted_units,
-        "SELECT SUM(c.counted_qty) FROM receipt_count c "
+        "SELECT COALESCE(SUM(c.counted_qty), 0) FROM receipt_count c "
         "JOIN supplier_invoice_line il ON il.invoice_line_id = c.invoice_line_id "
         "JOIN supplier_invoice i ON i.invoice_id = il.invoice_id "
         f"WHERE i.status IN ('posted', 'confirmed') AND {ENTRY_DATE} "

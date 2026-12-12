@@ -43,7 +43,7 @@ def load_version(
     test_account: str,
     require_test_mark: bool = True,
 ) -> LoadReport:
-    """Each table is replaced by one snapshot overwrite, so a second load ends with the same rows."""
+    """Each table is replaced by one snapshot overwrite: a second load ends the same."""
     if require_test_mark and target.account != test_account:
         raise NotATestCompany(f"{NotATestCompany.code} {target.table_bucket_arn}")
     files = sorted((out / lake_name).glob("*.parquet"))
@@ -57,4 +57,3 @@ def load_version(
         table.overwrite(rows)
         written[path.stem] = rows.num_rows
     return LoadReport(lake=lake_name, tables=written)
-

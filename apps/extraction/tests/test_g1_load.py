@@ -36,7 +36,9 @@ def catalog(tmp_path: Path) -> SqlCatalog:
 def test_refuses_non_test_company(version: Path, tmp_path: Path) -> None:
     lake = catalog(tmp_path)
     with pytest.raises(NotATestCompany, match="NOT_A_TEST_COMPANY"):
-        load_version(version, "g1-clean", LakeTarget(lake, arn(OTHER_ACCOUNT)), test_account=TEST_ACCOUNT)
+        load_version(
+            version, "g1-clean", LakeTarget(lake, arn(OTHER_ACCOUNT)), test_account=TEST_ACCOUNT
+        )
     assert lake.list_namespaces() == []
 
 

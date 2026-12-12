@@ -11,7 +11,7 @@ from .base import Params, Template, TrapSpec, months, quarters, span
 
 NET = "CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)"
 INVOICED = (
-    "SELECT SUM({net}) FROM sales_invoice i "
+    "SELECT COALESCE(SUM({net}), 0) FROM sales_invoice i "
     "JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id {join}"
     "WHERE i.status = 'issued' AND i.invoice_date >= DATE '{{start}}' "
     "AND i.invoice_date < DATE '{{end}}'{where}"
@@ -219,8 +219,8 @@ TEMPLATES = (
         lambda w: months(),
         ("value", "currency"),
         discount,
-        "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price * "
-        "(1 - (1 - l.discount_1) * (1 - l.discount_2))) FROM sales_invoice i "
+        "SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * "
+        "(1 - (1 - l.discount_1) * (1 - l.discount_2))), 0) FROM sales_invoice i "
         "JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id "
         "WHERE i.status = 'issued' AND i.invoice_date >= DATE '{start}' "
         "AND i.invoice_date < DATE '{end}'",
