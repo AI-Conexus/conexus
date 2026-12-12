@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   foreignKey,
+  index,
   integer,
   jsonb,
   pgSchema,
@@ -19,6 +20,7 @@ export const treatment = pgSchema('treatment')
 
 const CAUSES = ['COPY', 'NOW'] as const
 const STATES = ['STARTING', 'RUNNING', 'DONE', 'FAILED', 'STOPPED'] as const
+const MOVED_LAYERS = ['silver', 'gold'] as const
 const MODEL_STATUSES = ['BUILT', 'HELD', 'FAILED', 'SKIPPED'] as const
 
 function listed(values: readonly string[]) {
@@ -48,6 +50,37 @@ export const treatmentModel = treatment.table(
       sql`${table.name} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
     ),
     check('treatment_model_description', sql`char_length(${table.description}) <= 500`),
+    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.OPERATOR, 'select', OPERATOR_COMPANY),
+    policy(SCOPE_ROLES.OPERATOR, 'delete', OPERATOR_COMPANY),
+  ],
+)
+
+// A name a move left behind, so an address that names it still opens the table (#2136). Insert-only:
+// a row stays as long as the company does. table_id is the Silver copy's id or the Gold model's, which
+// belong to other owners, so no foreign key points at it (data D17).
+export const treatmentMovedTable = treatment.table(
+  'moved_table',
+  {
+    id: text('id').primaryKey(),
+    companyId: text('company_id').notNull(),
+    layer: text('layer', { enum: MOVED_LAYERS }).notNull(),
+    oldName: text('old_name').notNull(),
+    tableId: text('table_id').notNull(),
+    movedAt: timestamp('moved_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index('treatment_moved_table_old_name_idx').on(
+      table.companyId,
+      table.layer,
+      table.oldName,
+      table.movedAt.desc(),
+    ),
+    check('treatment_moved_table_layer', sql`${table.layer} IN (${listed(MOVED_LAYERS)})`),
+    check(
+      'treatment_moved_table_old_name',
+      sql`${table.oldName} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
+    ),
     policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
     policy(SCOPE_ROLES.OPERATOR, 'select', OPERATOR_COMPANY),
     policy(SCOPE_ROLES.OPERATOR, 'delete', OPERATOR_COMPANY),
