@@ -6,6 +6,9 @@ import type { GuardedLake } from './lake-tools.ts'
 export const ArmId = z.string().min(1).brand<'ArmId'>()
 export type ArmId = z.infer<typeof ArmId>
 
+/** A question asked again after a provider error, at most this many times; the judge's call follows the same rule. */
+export const REPEATS_AFTER_PROVIDER_ERROR = 2
+
 export type ProviderErrorCode = 'PROVIDER_529' | 'PROVIDER_429' | 'PROVIDER_5XX' | 'TIMEOUT'
 
 /** What one question became. Only `answered` is scored; the other two are counted apart and never a wrong answer. */

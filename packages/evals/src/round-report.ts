@@ -26,6 +26,7 @@ function armReportOf(round: Round, arm: Target): ArmReport {
     arm: arm.id,
     answered,
     correct,
+    notAttempted: round.notAttempted.get(arm.id) ?? 0,
     wilson95: wilson95(correct, answered),
     providerErrors: Object.values(codes).reduce((total, count) => total + count, 0),
     providerErrorCodes: codes,

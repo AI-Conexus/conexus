@@ -17,7 +17,7 @@ function armLine(arm: ArmReport): string {
     .map(([code, count]) => `${code}=${count}`)
     .join(' ')
   return [
-    `${arm.arm}: ${arm.correct} of ${arm.answered} right`,
+    `${arm.arm}: ${arm.correct} of ${arm.answered} right, ${arm.answered - arm.correct - arm.notAttempted} wrong, ${arm.notAttempted} not attempted`,
     `(Wilson ${(arm.wilson95.low * 100).toFixed(1)} to ${(arm.wilson95.high * 100).toFixed(1)} %)`,
     `${arm.providerErrors} provider errors apart${codes ? ` (${codes})` : ''}`,
     `${arm.harnessErrors} harness errors apart`,

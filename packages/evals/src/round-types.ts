@@ -1,6 +1,9 @@
+import type { MastraModelConfig } from '@mastra/core/llm'
 import type { Mastra } from '@mastra/core/mastra'
 import type { DatasetFile, ItemId } from './dataset.ts'
 import type { GoldCheckReceipt } from './gold-check.ts'
+import type { Judges } from './judge.ts'
+import type { CalibrationSetFacts, JudgeCalibration } from './judge-calibration.ts'
 import type { Interval, ItemMarks, PairStats } from './stats.ts'
 import type { ArmId, ProviderErrorCode, Target, TurnResult } from './targets.ts'
 
@@ -11,6 +14,7 @@ export type RoundRefusal =
   | 'LAKE_NOT_READY'
   | 'BASELINE_NOT_AN_ARM'
   | 'BUDGET_NOT_A_NUMBER'
+  | 'JUDGE_NOT_CALIBRATED'
 
 /** A round that did not start, or stopped. What already ran is in Mastra and named by `experimentIds`. */
 export class RoundRefused extends Error {
@@ -27,8 +31,11 @@ export class RoundRefused extends Error {
 
 export type ArmReport = {
   arm: ArmId
+  /** Questions the arm answered and that were scored: right, wrong and not attempted together. */
   answered: number
   correct: number
+  /** Answered with nothing to compare (no figure, list or month in the text): not right, and not a wrong answer. */
+  notAttempted: number
   wilson95: Interval
   providerErrors: number
   providerErrorCodes: Partial<Record<ProviderErrorCode, number>>
@@ -44,6 +51,7 @@ export type FailureRow = {
   attempt: number
   traceId: string | null
   trapId: string | null
+  outcome: 'wrong' | 'not_attempted'
   expectedPath: string[]
 }
 export type RoundReport =
@@ -94,6 +102,8 @@ export type RoundArgs = {
   ceilingUsd: number
   /** What one question is expected to cost, from a small round's traces or the price list. */
   perQuestionUsd: number
+  /** What one judge call is expected to cost; a dataset with refusal or clarify items names it, and its calls count under the ceiling. */
+  perJudgeUsd?: number
   experimentSetId: string
   provenance: { source: 'ci' | 'local'; sourceId: string; sourceVersion: string }
   /** Cost of one answered turn from its trace: `estimatedCost`, and null when the trace has none. */
@@ -103,6 +113,11 @@ export type RoundArgs = {
   extraScorers?: Scorers
   /** The most tool calls a question may make before `check-max-tool-calls` scores it 0. */
   maxToolCalls?: number
+  /** The model of the judge for refusals and questions back; Opus 5.5 unless a test stands in. */
+  judgeModel?: MastraModelConfig
+  /** What a calibration measured for that judge, and the marked set it measured; a dataset with refusal or clarify items needs both. */
+  judgeCalibration?: JudgeCalibration | null
+  calibrationSet?: CalibrationSetFacts
 }
 
 export type Dataset = Awaited<ReturnType<Mastra['datasets']['get']>>
@@ -117,10 +132,12 @@ export type Round = {
   itemIds: Map<string, string>
   experiments: Map<string, string>
   scorers: Scorers
+  judges: Judges
   costOf: NonNullable<RoundArgs['cost']>
   marks: Map<ArmId, Map<string, ItemMarks>>
   providerCodes: Map<ArmId, Partial<Record<ProviderErrorCode, number>>>
   harnessErrors: Map<ArmId, number>
+  notAttempted: Map<ArmId, number>
   costs: Map<ArmId, (number | null)[]>
   failures: Failure[]
   expectedScores: Map<string, number>

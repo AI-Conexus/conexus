@@ -1,5 +1,6 @@
 import { readAnswer } from './answer.ts'
 import type { EvalItem } from './dataset.ts'
+import { judgeOutageOf } from './judge.ts'
 import { must } from './must.ts'
 import type { Answered, Round, Where } from './round-types.ts'
 import { trapFallenInto } from './scorers.ts'
@@ -20,6 +21,16 @@ export async function priceTurn(
   round.spent += cost ?? 0
 }
 
+/** A judge call spends like an arm turn and is priced the same way, from its trace; the scorer's own list is the fallback. */
+export async function priceJudgeCall(
+  round: Pick<Round, 'spent' | 'costOf'>,
+  call: { traceId: string | null; listedUsd: number },
+): Promise<void> {
+  const priced =
+    call.traceId === null ? null : await round.costOf({ traceId: call.traceId, threadId: '' })
+  round.spent += priced ?? call.listedUsd
+}
+
 export async function storeAnswered(
   round: Round,
   item: EvalItem,
@@ -29,14 +40,26 @@ export async function storeAnswered(
   where: Where,
 ): Promise<void> {
   const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
-  const scored = await Promise.all(
-    round.scorers.map(async (scorer, index) => ({
-      scorer,
-      // `acerto` is first and must fail loudly; the checks beside it are a signal and never stop a round.
-      result: index === 0 ? await scorer.run(run) : await signal(round, scorer, run),
-    })),
-  )
-  const acerto = scored[0]?.result
+  const [first, ...beside] = round.scorers
+  // `acerto` is first and must fail loudly, except for the judge's provider failing; the checks beside it are a signal and never stop a round.
+  const acerto = await acertoRun(must(first, 'acerto'), run)
+  if ('outage' in acerto) {
+    round.log(`PROVIDER_ERROR ${acerto.outage} ${item.externalId}`)
+    await storeUnanswered(
+      round,
+      item,
+      arm,
+      { kind: 'provider_error', code: acerto.outage, traceId: turn.traceId },
+      where,
+    )
+    return
+  }
+  const scored = [
+    { scorer: must(first, 'acerto'), result: acerto },
+    ...(await Promise.all(
+      beside.map(async (scorer) => ({ scorer, result: await signal(round, scorer, run) })),
+    )),
+  ]
   const unscored = typeof acerto?.score !== 'number'
   if (unscored) {
     bump(round.harnessErrors, arm.id)
@@ -61,8 +84,26 @@ export async function storeAnswered(
   })
   if (unscored) return
   const correct = acerto?.score === 1
+  const tried = scored.find(({ scorer }) => scorer.id === 'tentou')?.result?.score !== 0
   recordMark(round, item, arm, correct)
-  if (!correct) await recordWrong(round, item, arm, attempt, turn, where.experimentId, stored.id)
+  if (!tried) bump(round.notAttempted, arm.id)
+  if (!correct) {
+    await recordWrong(round, item, arm, attempt, turn, tried, where.experimentId, stored.id)
+  }
+}
+
+/** `acerto`, with the judge's provider failure handed back as a value so the item is counted apart. */
+async function acertoRun(
+  scorer: Round['scorers'][number],
+  run: Parameters<Round['scorers'][number]['run']>[0],
+) {
+  try {
+    return await scorer.run(run)
+  } catch (error) {
+    const outage = judgeOutageOf(error)
+    if (outage === null) throw error
+    return { outage }
+  }
 }
 
 /** A check beside `acerto` is a signal: when it throws, the round logs it and goes on without that score. */
@@ -94,13 +135,14 @@ function recordMark(round: Round, item: EvalItem, arm: Target, correct: boolean)
   held.set(item.externalId, own)
 }
 
-/** A wrong answer names the trap it fell into, and waits in the Studio's review queue with that tag. */
+/** A wrong or not attempted answer names the trap it fell into, if any, and waits in the Studio's review queue with that tag. */
 async function recordWrong(
   round: Round,
   item: EvalItem,
   arm: Target,
   attempt: number,
   turn: Answered,
+  tried: boolean,
   experimentId: string,
   resultId: string,
 ): Promise<void> {
@@ -108,6 +150,7 @@ async function recordWrong(
     item.groundTruth.gold,
     item.groundTruth.traps,
     readAnswer(turn.output),
+    item.input,
   )
   round.failures.push({
     externalId: item.externalId,
@@ -115,6 +158,7 @@ async function recordWrong(
     attempt,
     traceId: turn.traceId,
     trapId: trap?.id ?? null,
+    outcome: tried ? 'wrong' : 'not_attempted',
     expectedPath: item.groundTruth.expectedPath,
     description: trap?.description ?? null,
   })
@@ -123,7 +167,7 @@ async function recordWrong(
       experimentId,
       id: resultId,
       status: 'needs-review',
-      tags: [trap?.id ?? 'wrong_answer'],
+      tags: [trap?.id ?? (tried ? 'wrong_answer' : 'not_attempted')],
     })
     .catch(() => round.log(`REVIEW_MARK_FAILED ${item.externalId}`))
 }

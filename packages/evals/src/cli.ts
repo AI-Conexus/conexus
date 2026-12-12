@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { readDatasetFile, syncDataset } from './dataset.ts'
 import { RoundRefused, runRound } from './driver.ts'
 import { GoldCheckReceipt } from './gold-check.ts'
+import { factsOf, JudgeCalibration, readCalibrationSet } from './judge-calibration.ts'
 import { formatReport } from './report.ts'
 import type { ArmId, Target } from './targets.ts'
 
@@ -32,6 +33,7 @@ const { values, positionals } = parseArgs({
     attempts: { type: 'string', default: '1' },
     ceiling: { type: 'string' },
     'per-question': { type: 'string' },
+    'per-judge': { type: 'string' },
     commit: { type: 'string' },
     out: { type: 'string' },
   },
@@ -51,7 +53,7 @@ if (
   !values.commit
 ) {
   console.error(
-    'usage: pnpm --filter @conexus/evals round <dataset.json> --arms <module> --set <name> --ceiling <usd> --per-question <usd> --commit <sha> [--attempts 1] [--out report.json]',
+    'usage: pnpm --filter @conexus/evals round <dataset.json> --arms <module> --set <name> --ceiling <usd> --per-question <usd> [--per-judge <usd>, needed when the set has refusals or questions back] --commit <sha> [--attempts 1] [--out report.json]',
   )
   process.exit(2)
 }
@@ -77,6 +79,13 @@ const receipts = await Promise.all(
       GoldCheckReceipt.parse(JSON.parse(await readFile(join(folder, name), 'utf8'))),
     ),
 )
+const calibrationFile = join(folder, 'judge-calibration.receipt.json')
+const judgeCalibration = (await readdir(folder)).includes('judge-calibration.receipt.json')
+  ? JudgeCalibration.parse(JSON.parse(await readFile(calibrationFile, 'utf8')))
+  : null
+const { set: marks, digest: marksDigest } = await readCalibrationSet(
+  new URL('../fixtures/judge-calibration.json', import.meta.url),
+)
 const lab: unknown = await import(pathToFileURL(resolve(values.arms)).href)
 if (!isArmsModule(lab)) throw new Error(`${values.arms} has no default export that builds the arms`)
 const { mastra, arms, baseline } = await lab.default()
@@ -92,7 +101,10 @@ try {
     attempts: numbers.data.attempts,
     ceilingUsd: numbers.data.ceiling,
     perQuestionUsd: numbers.data.perQuestion,
+    ...(values['per-judge'] === undefined ? {} : { perJudgeUsd: Number(values['per-judge']) }),
     experimentSetId: values.set,
+    judgeCalibration,
+    calibrationSet: factsOf(marks, marksDigest),
     provenance: {
       source: 'local',
       sourceId: `${file.name}@${file.version}.seed${file.generator.seed}`,

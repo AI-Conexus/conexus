@@ -6,6 +6,8 @@ import { InMemoryStore } from '@mastra/core/storage'
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { parseDatasetFile } from './dataset.ts'
+import { judgesOn } from './judge.ts'
+import { standInJudge } from './judge-kit.ts'
 import { must } from './must.ts'
 import { acertoScorer, armadilhaScorer } from './scorers.ts'
 import { scriptedAgent } from './test-kit.ts'
@@ -33,14 +35,31 @@ const lakeOffline = createTool({
   },
 })
 
+const MACHINE_REPLY = /^Resposta:\s*(-?\d+(?:\.\d+)?)$/
+
+/**
+ * The frozen replies are machine format ("Resposta: 2921518.93"); an agent writes a sentence. Every second one is
+ * worded the way the app shows it, in pt-BR with a year before the figure or in English, so a reader that breaks on
+ * either writing turns the smoke red.
+ */
+function worded(reply: string, index: number): string {
+  const figure = MACHINE_REPLY.exec(reply)?.[1]
+  if (figure === undefined || index % 2 === 1) return reply
+  const number = Number(figure)
+  if (index % 4 === 0) {
+    return `Em 2026, o total foi de ${number.toLocaleString('pt-BR', { maximumFractionDigits: 6 })}.`
+  }
+  return `The figure is ${number.toLocaleString('en-US', { maximumFractionDigits: 6 })}.`
+}
+
 const byQuestion = new Map(
-  file.items.map((entry) => [
-    entry.input,
-    must(fixture.frozen[entry.externalId], entry.externalId),
-  ]),
+  file.items.map((entry, index) => {
+    const frozen = must(fixture.frozen[entry.externalId], entry.externalId)
+    return [entry.input, { ...frozen, reply: worded(frozen.reply, index) }]
+  }),
 )
 
-type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
+type Smoke = { unmocked?: string; saysNothingUseful?: boolean; deny?: boolean }
 
 /** One experiment over the fixture, native to Mastra: stand-in model, reads served from `toolMocks`, nothing live. */
 async function smoke(options: Smoke = {}) {
@@ -50,7 +69,7 @@ async function smoke(options: Smoke = {}) {
       if (call === 1 && frozen.sql)
         return { tool: 'data_read', input: { sql: frozen.sql }, after: frozen.reply }
       return {
-        text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply,
+        text: options.saysNothingUseful ? 'Não sei.' : frozen.reply,
       }
     },
     { tools: { data_read: lakeOffline } },
@@ -90,7 +109,7 @@ async function smoke(options: Smoke = {}) {
     name: 'smoke',
     targetType: 'agent',
     targetId: 'smoke',
-    scorers: [acertoScorer, armadilhaScorer],
+    scorers: [acertoScorer(judgesOn(standInJudge)), armadilhaScorer],
     maxConcurrency: 4,
     ...(options.deny === false ? {} : { unmockedToolPolicy: 'deny' as const }),
   })
@@ -128,10 +147,12 @@ test('the smoke asks 40 questions with a stand-in model and frozen reads and pas
   assert.equal(run.answered, 40)
   assert.equal(run.served, withReads)
   assert.ok(withReads >= 20)
+  const dressed = [...byQuestion.values()].filter((frozen) => !MACHINE_REPLY.test(frozen.reply))
+  assert.ok(dressed.length >= 10)
 })
 
-test('a broken answer reader turns the verdict to failed', async () => {
-  const run = await smoke({ breakReader: true })
+test('an agent that says nothing useful turns the verdict to failed', async () => {
+  const run = await smoke({ saysNothingUseful: true })
   assert.equal(run.verdict, 'failed')
   assert.ok(run.acerto.some((score) => score === 0))
 })

@@ -1,13 +1,17 @@
 import type { Mastra } from '@mastra/core/mastra'
 import { checks } from '@mastra/evals/checks'
 import type { EvalItem } from './dataset.ts'
+import type { JudgeAsk } from './judge.ts'
+import { judgeFingerprint, judgesOn } from './judge.ts'
+import { calibrationHolds } from './judge-calibration.ts'
 import { must } from './must.ts'
 import { buildReport, experimentIdsOf, scoresMissing } from './round-report.ts'
-import { priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
+import { priceJudgeCall, priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
 import type { Dataset, Round, RoundArgs, RoundReport } from './round-types.ts'
 import { RoundRefused } from './round-types.ts'
-import { acertoScorer, armadilhaScorer } from './scorers.ts'
+import { acertoScorer, armadilhaScorer, judgeAskOf, tentouScorer } from './scorers.ts'
 import type { Target } from './targets.ts'
+import { REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
 
 export type {
   ArmReport,
@@ -20,7 +24,6 @@ export type {
 export { RoundRefused }
 
 const MAX_TOOL_CALLS = 20
-const REPEATS_AFTER_PROVIDER_ERROR = 2
 
 /**
  * `estimatedCost` of a turn, summed over the models it used; null when no model priced it. A turn whose call threw
@@ -66,19 +69,8 @@ async function mastraItemIds(dataset: Dataset): Promise<Map<string, string>> {
   return new Map(rows.flatMap((row) => (row.externalId ? [[row.externalId, row.id] as const] : [])))
 }
 
-/** The refusals that come before any question is asked. */
-async function preflight(args: RoundArgs, log: (line: string) => void): Promise<void> {
+function refuseUncheckedGold(args: RoundArgs): void {
   const { file, receipts, digest } = args.dataset
-  if (!args.arms.some((arm) => arm.id === args.baseline)) {
-    throw new RoundRefused('BASELINE_NOT_AN_ARM', args.baseline)
-  }
-  const money = [args.ceilingUsd, args.perQuestionUsd]
-  if (!money.every((value) => Number.isFinite(value) && value >= 0) || args.ceilingUsd <= 0) {
-    throw new RoundRefused(
-      'BUDGET_NOT_A_NUMBER',
-      `ceiling=${args.ceilingUsd} per-question=${args.perQuestionUsd}`,
-    )
-  }
   for (const lake of new Set(file.items.map((item) => item.metadata.lake))) {
     const held = receipts.some(
       (receipt) =>
@@ -88,7 +80,36 @@ async function preflight(args: RoundArgs, log: (line: string) => void): Promise<
     )
     if (!held) throw new RoundRefused('GOLD_NOT_CHECKED_ON_LAKE', lake)
   }
-  const estimate = file.items.length * args.arms.length * args.attempts * args.perQuestionUsd
+}
+
+/** The judge must be calibrated for every question the set asks it, on the set as marked now. */
+function refuseUncalibratedJudge(args: RoundArgs, asks: readonly JudgeAsk[]): void {
+  const judge = judgeFingerprint(args.judgeModel)
+  const gate = args.calibrationSet
+  if (asks.length > 0 && !(gate && calibrationHolds(args.judgeCalibration, judge, asks, gate))) {
+    throw new RoundRefused('JUDGE_NOT_CALIBRATED', `${judge} on ${asks.join(',')}`)
+  }
+}
+
+function refuseBadMoney(args: RoundArgs, judged: number): void {
+  const money = [args.ceilingUsd, args.perQuestionUsd, ...(judged > 0 ? [args.perJudgeUsd] : [])]
+  function isMoney(value: number | undefined): boolean {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+  }
+  if (!money.every(isMoney) || args.ceilingUsd <= 0) {
+    throw new RoundRefused(
+      'BUDGET_NOT_A_NUMBER',
+      `ceiling=${args.ceilingUsd} per-question=${args.perQuestionUsd} per-judge=${args.perJudgeUsd}`,
+    )
+  }
+}
+
+/** The estimate counts the arm turns and the judge calls, and must fit under the ceiling. */
+function refuseOverCeiling(args: RoundArgs, judged: number, log: (line: string) => void): void {
+  const turns = args.arms.length * args.attempts
+  const estimate =
+    turns *
+    (args.dataset.file.items.length * args.perQuestionUsd + judged * (args.perJudgeUsd ?? 0))
   log(`ESTIMATE usd=${estimate.toFixed(2)} ceiling=${args.ceilingUsd.toFixed(2)}`)
   if (estimate > args.ceilingUsd) {
     throw new RoundRefused(
@@ -96,6 +117,18 @@ async function preflight(args: RoundArgs, log: (line: string) => void): Promise<
       `${estimate.toFixed(2)} > ${args.ceilingUsd.toFixed(2)}`,
     )
   }
+}
+
+/** The refusals that come before any question is asked. */
+async function preflight(args: RoundArgs, log: (line: string) => void): Promise<void> {
+  if (!args.arms.some((arm) => arm.id === args.baseline)) {
+    throw new RoundRefused('BASELINE_NOT_AN_ARM', args.baseline)
+  }
+  const asked = args.dataset.file.items.flatMap((item) => judgeAskOf(item.groundTruth.gold) ?? [])
+  refuseBadMoney(args, asked.length)
+  refuseUncheckedGold(args)
+  refuseUncalibratedJudge(args, [...new Set(asked)])
+  refuseOverCeiling(args, asked.length, log)
   for (const arm of args.arms) {
     const state = await arm.ready?.()
     if (state && !state.ready) throw new RoundRefused(state.code, arm.id)
@@ -134,28 +167,33 @@ async function openExperiments(args: RoundArgs, dataset: Dataset): Promise<Map<s
 async function startRound(args: RoundArgs, log: (line: string) => void): Promise<Round> {
   const dataset = await args.mastra.datasets.get({ id: args.dataset.id })
   const ids = args.arms.map((arm) => arm.id)
-  return {
+  const judges = judgesOn(args.judgeModel)
+  const round: Round = {
     args,
     log,
     dataset,
     itemIds: await mastraItemIds(dataset),
     experiments: await openExperiments(args, dataset),
     scorers: [
-      acertoScorer,
+      acertoScorer(judges, (call) => priceJudgeCall(round, call)),
       armadilhaScorer,
+      tentouScorer,
       checks.noToolErrors(),
       checks.maxToolCalls(args.maxToolCalls ?? MAX_TOOL_CALLS),
       ...(args.extraScorers ?? []),
     ],
+    judges,
     costOf: args.cost ?? mastraCost(args.mastra),
     marks: new Map(ids.map((id) => [id, new Map()])),
     providerCodes: new Map(ids.map((id) => [id, {}])),
     harnessErrors: new Map(ids.map((id) => [id, 0])),
+    notAttempted: new Map(ids.map((id) => [id, 0])),
     costs: new Map(ids.map((id) => [id, []])),
     failures: [],
     expectedScores: new Map(),
     spent: 0,
   }
+  return round
 }
 
 /**
