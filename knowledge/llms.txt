@@ -198,3 +198,4 @@
 - apps/web/src/hub/observational-memory
 - apps/web/src/hub/projects
 - apps/web/src/hub/treatment
+- @conexus/evals

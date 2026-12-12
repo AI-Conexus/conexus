@@ -19,6 +19,7 @@ COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
+COPY packages/evals/package.json packages/evals/
 COPY apps/edge/package.json apps/edge/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
@@ -43,6 +44,7 @@ COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
+COPY packages/evals/package.json packages/evals/
 COPY apps/edge/package.json apps/edge/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \

@@ -1,0 +1,18 @@
+[
+  {
+    "version": "1.20261211",
+    "seed": 20261211,
+    "scale": "small",
+    "perCell": 2,
+    "commit": "fdfed873fb8e039b9f02cb11f5578bfac6d46769",
+    "digest": "2b65d51c9df0889003fbe649aff8b4d3737cfbb49f43038594df498a0c382ece"
+  },
+  {
+    "version": "2.20261211",
+    "seed": 20261211,
+    "scale": "small",
+    "perCell": 2,
+    "commit": "576f2f7483d300b88356a3b468e32216d1285191",
+    "digest": "fefec9d2eb30656785ff1b8a68eb7abb6d6e96c25f9d2799564b32deb2ba1d89"
+  }
+]
