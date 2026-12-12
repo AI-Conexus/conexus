@@ -219,3 +219,14 @@ def test_coded_lake_decodes_to_the_clean_lake(version: Path) -> None:
         assert sorted(decoded, key=repr) == sorted(expected, key=repr), path.stem
     glossary = json.loads((version / coded.lake / "glossary.json").read_text())
     assert glossary["codes"] and glossary["metrics"]
+
+
+def test_an_empty_sum_is_zero_on_both_paths(tmp_path: Path) -> None:
+    other = build_world(3, "small")
+    out = tmp_path / "version"
+
+    write_version(other, build_items(other), out, commit="test")
+
+    zero = [i for i in items_of(out) if i["groundTruth"]["gold"].get("value") == 0]
+    assert zero and all(i["groundTruth"]["referenceSql"] for i in zero)
+    assert check_two_paths(out) == []

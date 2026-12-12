@@ -117,8 +117,8 @@ TEMPLATES = (
         supplier_params,
         ("count", None),
         supplier_stock,
-        "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id "
-        "WHERE p.main_supplier_id = '{supplier_id}'",
+        "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m "
+        "JOIN product p ON p.product_id = m.product_id WHERE p.main_supplier_id = '{supplier_id}'",
         ("a product's supplier is its main supplier", "never join stock through order lines"),
         (
             TrapSpec(
