@@ -97,8 +97,16 @@ export async function freshMastra(file: DatasetFile) {
 /** What the scripted model does on one call: say a text, call `responder`, or fail like the provider. */
 export type ModelTurn =
   | { text: string }
-  | { tool: string; input: Record<string, unknown>; after?: string }
+  | { tool: string; input: Record<string, unknown>; after?: string; thenFail?: number }
   | { fail: number }
+
+function providerError(statusCode: number) {
+  return Object.assign(new Error('Overloaded'), {
+    name: 'AI_APICallError',
+    statusCode,
+    isRetryable: false,
+  })
+}
 
 const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
 
@@ -120,6 +128,7 @@ export function scriptedAgent(
       )
       if (last?.role === 'tool') {
         const turn = script(question, calls.get(question) ?? 0)
+        if ('thenFail' in turn && turn.thenFail) throw providerError(turn.thenFail)
         return {
           finishReason: 'stop' as const,
           usage,
@@ -133,11 +142,7 @@ export function scriptedAgent(
       calls.set(question, n)
       const turn = script(question, n)
       if ('fail' in turn) {
-        throw Object.assign(new Error('Overloaded'), {
-          name: 'AI_APICallError',
-          statusCode: turn.fail,
-          isRetryable: false,
-        })
+        throw providerError(turn.fail)
       }
       if ('tool' in turn) {
         return {

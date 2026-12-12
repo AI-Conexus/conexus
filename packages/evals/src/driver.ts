@@ -22,17 +22,19 @@ export { RoundRefused }
 const MAX_TOOL_CALLS = 20
 const REPEATS_AFTER_PROVIDER_ERROR = 2
 
-/** `estimatedCost` of a turn's trace, summed over the models it used; null when no model priced it. */
+/**
+ * `estimatedCost` of a turn, summed over the models it used; null when no model priced it. A turn whose call threw
+ * has no trace id, so its conversation is the filter: each turn has a conversation of its own.
+ */
 export function mastraCost(mastra: Mastra): NonNullable<RoundArgs['cost']> {
-  return async ({ traceId }) => {
-    if (traceId === null) return null
+  return async ({ traceId, threadId }) => {
     const store = await mastra.getStorage()?.getStore('observability')
     if (!store) return null
     const { groups } = await store.getMetricBreakdown({
       name: ['mastra_model_total_input_tokens', 'mastra_model_total_output_tokens'],
       groupBy: ['model'],
       aggregation: 'sum',
-      filters: { traceIds: [traceId] },
+      filters: traceId === null ? { threadId } : { traceIds: [traceId] },
     })
     const priced = groups.flatMap((group) =>
       typeof group.estimatedCost === 'number' ? [group.estimatedCost] : [],

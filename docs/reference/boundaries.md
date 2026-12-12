@@ -1592,7 +1592,9 @@ reference tool checks a read against its documentation.
 - **Hand-made piece.** `packages/evals/src/stats.ts`: Wilson per arm, the difference over the
   questions both arms answered with its standard error and a clustered one by template, the exact
   McNemar test and pass^k. `driver.ts` counts provider errors apart, with their code, and asks the
-  question again.
+  question again. The verdict is `distinguished` only when the exact McNemar test is below 5%, the
+  mean difference and the McNemar counts lean the same way and, from 50 pairs up, the interval also
+  leaves zero; below 50 pairs the exact test decides with the sign check (skill `rounds.md`).
 - **Why.** An unpaired average read beside a lost item compares two arms on different questions;
   the study's prototype gave a delta of 0.3 for arms measured on 6 and 5 questions. Questions
   filled from one template fail together, so counting them as independent narrows the interval

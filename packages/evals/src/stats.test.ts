@@ -199,3 +199,22 @@ test('a non-zero mean whose test does not reach 5% is not distinguished, and one
   assert.equal(six.verdict, 'not_distinguished')
   assert.equal(wins(10, 0).verdict, 'distinguished')
 })
+
+test('a mean that leans one way while the first attempts lean the other is not distinguished', () => {
+  // Ten questions, three attempts: the arm wins the first attempt of 8 questions and loses the other two attempts,
+  // the baseline wins every later attempt; the mean favours the baseline, McNemar on first attempts favours the arm.
+  const rows = Array.from({ length: 10 }, (_, i): [string, string, (0 | 1)[]] => [
+    `q${i}`,
+    `t${i}`,
+    i < 8 ? [1, 0, 0] : [0, 0, 0],
+  ])
+  const against = Array.from({ length: 10 }, (_, i): [string, string, (0 | 1)[]] => [
+    `q${i}`,
+    `t${i}`,
+    i < 8 ? [0, 1, 1] : [0, 0, 0],
+  ])
+  const result = pairedDifference(arm(rows), arm(against))
+  assert.ok(result.meanDiff < 0)
+  assert.ok(result.mcnemar.onlyArm > result.mcnemar.onlyBaseline)
+  assert.equal(result.verdict, 'not_distinguished')
+})

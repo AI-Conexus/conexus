@@ -43,13 +43,15 @@ function binomial(n: number, k: number): number {
   return result
 }
 
+type McNemar = { onlyArm: number; onlyBaseline: number; p: number }
+
 export type PairStats = {
   pairs: number
   meanDiff: number
   se: number
   seClustered: number
   ci95: Interval
-  mcnemar: { onlyArm: number; onlyBaseline: number; p: number }
+  mcnemar: McNemar
   verdict: 'distinguished' | 'not_distinguished'
 }
 
@@ -108,15 +110,25 @@ export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
     seClustered,
     ci95,
     mcnemar,
-    verdict: distinguished(pairs, ci95, mcnemar.p) ? 'distinguished' : 'not_distinguished',
+    verdict: distinguished(pairs, ci95, mcnemar.p, meanDiff, mcnemar)
+      ? 'distinguished'
+      : 'not_distinguished',
   }
 }
 
 /** Below this many pairs the normal interval is not trusted and the exact test decides alone (skill rounds.md). */
 const EXACT_BELOW = 50
 
-function distinguished(pairs: number, ci95: Interval, p: number): boolean {
+function distinguished(
+  pairs: number,
+  ci95: Interval,
+  p: number,
+  meanDiff: number,
+  mcnemar: McNemar,
+): boolean {
   if (p >= 0.05) return false
+  // With repeats the mean can lean one way and the first attempts the other; then nothing is distinguished.
+  if (Math.sign(meanDiff) !== Math.sign(mcnemar.onlyArm - mcnemar.onlyBaseline)) return false
   return pairs < EXACT_BELOW || ci95.low > 0 || ci95.high < 0
 }
 

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { ItemIdSchema } from './dataset.ts'
 import { RoundRefused, runRound } from './driver.ts'
 import { must } from './must.ts'
+import type { AskContext, Target } from './targets.ts'
 import {
   armId,
   armOf,
@@ -254,4 +255,46 @@ test('the tool-error and tool-count checks are stored beside the answer and stay
   }
   assert.ok(ids.has('check-no-tool-errors'), [...ids].join())
   assert.ok(ids.has('check-max-tool-calls'), [...ids].join())
+})
+
+test('a turn with a tool step and then a 529 has no trace, is priced by its conversation, and counts toward the ceiling', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  const store = must(await mastra.getStorage()?.getStore('observability'), 'observability store')
+  const dying = armOf('base', () => ({
+    tool: 'data_read',
+    input: { sql: 'SELECT 1' },
+    thenFail: 529,
+  }))
+  const priced = {
+    ...dying.target,
+    ask: async (entry: Parameters<typeof dying.target.ask>[0], context: AskContext) => {
+      await store.batchCreateMetrics({
+        metrics: [
+          {
+            metricId: context.threadId,
+            timestamp: new Date(),
+            name: 'mastra_model_total_input_tokens',
+            value: 10,
+            threadId: context.threadId,
+            model: 'm',
+            estimatedCost: 0.1,
+            costUnit: 'usd',
+            labels: {},
+          },
+        ],
+      })
+      return dying.target.ask(entry, context)
+    },
+  } satisfies Target
+  await assert.rejects(
+    runRound({
+      ...base({ ceilingUsd: 0.25, perQuestionUsd: 0.01, cost: undefined }),
+      mastra,
+      dataset: ds,
+      arms: [priced],
+      baseline: armId('base'),
+    }),
+    (error: unknown) =>
+      error instanceof RoundRefused && error.code === 'BUDGET_REACHED' && error.spentUsd > 0.25,
+  )
 })
