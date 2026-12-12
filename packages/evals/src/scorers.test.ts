@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
 import { judgesOn } from './judge.ts'
+import { standInJudge } from './judge-kit.ts'
 import { call, text } from './output-kit.ts'
 import {
   acertoScorer,
@@ -14,7 +15,6 @@ import {
   tentouScorer,
   trapFallenInto,
 } from './scorers.ts'
-import { standInJudge } from './judge-kit.ts'
 
 const judges = judgesOn(standInJudge)
 

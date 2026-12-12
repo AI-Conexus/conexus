@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { JUDGE_MODEL, JUDGE_QUESTIONS, judgeFingerprint, judgeScorer, judgesOn } from './judge.ts'
 import type { CalibrationSet } from './judge-calibration.ts'
 import {
   agreement,
@@ -8,7 +9,6 @@ import {
   judgeTheSet,
   readCalibrationSet,
 } from './judge-calibration.ts'
-import { JUDGE_MODEL, JUDGE_QUESTIONS, judgeFingerprint, judgeScorer, judgesOn } from './judge.ts'
 import { ruleJudgeModel } from './judge-kit.ts'
 
 const set: CalibrationSet = {

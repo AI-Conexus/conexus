@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import type { MastraModelConfig } from '@mastra/core/llm'
 import { createScorer } from '@mastra/core/evals'
+import type { MastraModelConfig } from '@mastra/core/llm'
 import { z } from 'zod'
 
 /**
