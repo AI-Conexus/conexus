@@ -3,8 +3,8 @@ import { and, desc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { businessModelsOf, markedAndTemplatesOf } from './models.ts'
-import { treatmentMovedTable } from './tables.ts'
 import type { MoveDeps, OfTable } from './table-move.ts'
+import { treatmentMovedTable } from './tables.ts'
 
 function notFound() {
   return new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
