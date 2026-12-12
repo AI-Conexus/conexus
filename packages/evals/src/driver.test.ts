@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { after, mock, test } from 'node:test'
 import { compareExperiments } from '@mastra/core/datasets'
 import { runRound } from './driver.ts'
 import { must } from './must.ts'
@@ -17,6 +17,12 @@ import {
   six,
   spied,
 } from './test-kit.ts'
+
+// Mastra prints a failing model call with `console.error`; these tests make the model fail on purpose.
+const failed = mock.method(console, 'error', () => undefined)
+after(() => {
+  failed.mock.restore()
+})
 
 test('every question runs in a conversation and for a person of its own', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
