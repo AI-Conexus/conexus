@@ -69,7 +69,8 @@ test('the paired difference reproduces the numbers of the prototype', () => {
   near(result.ci95.low, 0.033, 0.001)
   near(result.ci95.high, 0.825, 0.001)
   assert.deepEqual(result.mcnemar, { onlyArm: 3, onlyBaseline: 0, p: 0.25 })
-  assert.equal(result.verdict, 'distinguished')
+  // The prototype read this as distinguished from the interval alone; at 7 pairs the exact test (p = 0.25) decides.
+  assert.equal(result.verdict, 'not_distinguished')
 })
 
 test('the interval stays inside the range of a difference', () => {
@@ -154,4 +155,45 @@ test('the native average is unpaired and the tally counts a question once', () =
   near(nativeAverage(repeated) ?? -1, 2 / 3, 1e-9)
   assert.deepEqual(tally(repeated), { answered: 2, correct: 2 })
   assert.equal(nativeAverage(new Map()), null)
+})
+
+test('a difference of one pair, or of four wins to none in 24 questions, is not distinguished', () => {
+  const one = pairedDifference(arm([['q1', 'a', [1]]]), arm([['q1', 'a', [0]]]))
+  assert.equal(one.verdict, 'not_distinguished')
+  const four = pairedDifference(
+    armOver(
+      24,
+      (i) => `t${i}`,
+      (i) => (i < 4 ? 1 : 0),
+    ),
+    armOver(
+      24,
+      (i) => `t${i}`,
+      () => 0,
+    ),
+  )
+  near(four.meanDiff, 4 / 24, 1e-9)
+  assert.ok(four.ci95.low > 0, 'the interval alone would call it')
+  assert.equal(four.mcnemar.p, 0.125)
+  assert.equal(four.verdict, 'not_distinguished')
+})
+
+test('a non-zero mean whose test does not reach 5% is not distinguished, and one that does is', () => {
+  const wins = (won: number, lost: number) =>
+    pairedDifference(
+      armOver(
+        20,
+        (i) => `t${i}`,
+        (i) => (i < won ? 1 : 0),
+      ),
+      armOver(
+        20,
+        (i) => `t${i}`,
+        (i) => (i >= won && i < won + lost ? 1 : 0),
+      ),
+    )
+  const six = wins(6, 2)
+  assert.ok(six.meanDiff > 0)
+  assert.equal(six.verdict, 'not_distinguished')
+  assert.equal(wins(10, 0).verdict, 'distinguished')
 })

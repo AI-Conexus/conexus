@@ -63,7 +63,7 @@ export function lakeTools(lake: LakePort) {
     description:
       'Describes the lake of the company: the tables you can read, and the columns of one table. Queries are in Trino (Athena).',
     inputSchema: z.object({
-      table: z.string().optional().describe('Full name, such as bronze.orders'),
+      table: z.string().optional().describe('Full name as the catalog lists it, area and table'),
     }),
     execute: async ({ table }) => {
       const described = await lake.describe()
@@ -80,7 +80,7 @@ export function lakeTools(lake: LakePort) {
   const data_read = createTool({
     id: 'data_read',
     description:
-      'Runs a read-only query (SELECT, Trino) on the lake of the company and returns up to 200 rows. Prefer aggregations to loose rows.',
+      'Runs a read-only query (SELECT, Trino) on the lake of the company and returns up to 50 rows. Prefer aggregations to loose rows.',
     inputSchema: z.object({ sql: z.string().min(1).max(4000) }),
     execute: async ({ sql }) => {
       const answer = await lake.read({ kind: 'QUERY', sql })

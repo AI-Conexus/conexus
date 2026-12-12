@@ -1,8 +1,9 @@
 import type { Mastra } from '@mastra/core/mastra'
+import { checks } from '@mastra/evals/checks'
 import type { EvalItem } from './dataset.ts'
 import { must } from './must.ts'
 import { buildReport, experimentIdsOf, scoresMissing } from './round-report.ts'
-import { storeAnswered, storeUnanswered } from './round-store.ts'
+import { priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
 import type { Dataset, Round, RoundArgs, RoundReport } from './round-types.ts'
 import { RoundRefused } from './round-types.ts'
 import { acertoScorer, armadilhaScorer } from './scorers.ts'
@@ -18,6 +19,7 @@ export type {
 } from './round-types.ts'
 export { RoundRefused }
 
+const MAX_TOOL_CALLS = 20
 const REPEATS_AFTER_PROVIDER_ERROR = 2
 
 /** `estimatedCost` of a turn's trace, summed over the models it used; null when no model priced it. */
@@ -65,6 +67,13 @@ async function preflight(args: RoundArgs, log: (line: string) => void): Promise<
   const { file, receipts, digest } = args.dataset
   if (!args.arms.some((arm) => arm.id === args.baseline)) {
     throw new RoundRefused('BASELINE_NOT_AN_ARM', args.baseline)
+  }
+  const money = [args.ceilingUsd, args.perQuestionUsd]
+  if (!money.every((value) => Number.isFinite(value) && value >= 0) || args.ceilingUsd <= 0) {
+    throw new RoundRefused(
+      'BUDGET_NOT_A_NUMBER',
+      `ceiling=${args.ceilingUsd} per-question=${args.perQuestionUsd}`,
+    )
   }
   for (const lake of new Set(file.items.map((item) => item.metadata.lake))) {
     const held = receipts.some(
@@ -127,7 +136,13 @@ async function startRound(args: RoundArgs, log: (line: string) => void): Promise
     dataset,
     itemIds: await mastraItemIds(dataset),
     experiments: await openExperiments(args, dataset),
-    scorers: [acertoScorer, armadilhaScorer, ...(args.extraScorers ?? [])],
+    scorers: [
+      acertoScorer,
+      armadilhaScorer,
+      checks.noToolErrors(),
+      checks.maxToolCalls(args.maxToolCalls ?? MAX_TOOL_CALLS),
+      ...(args.extraScorers ?? []),
+    ],
     costOf: args.cost ?? mastraCost(args.mastra),
     marks: new Map(ids.map((id) => [id, new Map()])),
     providerCodes: new Map(ids.map((id) => [id, {}])),
@@ -183,7 +198,7 @@ async function askEverything(round: Round): Promise<boolean> {
 async function askOne(round: Round, item: EvalItem, arm: Target, attempt: number): Promise<void> {
   const { args, log } = round
   const startedAt = new Date()
-  const turn = await askWithRepeats(arm, item, attempt, args.experimentSetId, log)
+  const turn = await askWithRepeats(round, arm, item, attempt)
   const where = {
     experimentId: must(round.experiments.get(`${arm.id}|${attempt}`), 'experiment'),
     itemId: must(round.itemIds.get(item.externalId), `Mastra item ${item.externalId}`),
@@ -201,22 +216,15 @@ async function askOne(round: Round, item: EvalItem, arm: Target, attempt: number
  * One question to one arm, in a conversation and for a person that no other question has. A provider error is
  * asked again (twice at most) with a new conversation; the last one is the turn's outcome.
  */
-async function askWithRepeats(
-  arm: Target,
-  item: EvalItem,
-  attempt: number,
-  setId: string,
-  log: (line: string) => void,
-) {
+async function askWithRepeats(round: Round, arm: Target, item: EvalItem, attempt: number) {
+  const setId = round.args.experimentSetId
   for (let repeat = 0; ; repeat += 1) {
     const name = `${setId}.${arm.id}.${item.externalId}.a${attempt}.r${repeat}`
-    const turn = await arm.ask(item, {
-      attempt,
-      resourceId: `person.${name}`,
-      threadId: `thread.${name}`,
-    })
+    const threadId = `thread.${name}`
+    const turn = await arm.ask(item, { attempt, resourceId: `person.${name}`, threadId })
+    await priceTurn(round, arm, turn, threadId)
     if (turn.kind !== 'provider_error') return turn
-    log(`PROVIDER_ERROR ${turn.code} ${item.externalId}`)
+    round.log(`PROVIDER_ERROR ${turn.code} ${item.externalId}`)
     if (repeat >= REPEATS_AFTER_PROVIDER_ERROR) return turn
   }
 }

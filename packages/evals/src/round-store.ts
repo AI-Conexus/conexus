@@ -5,6 +5,21 @@ import type { Answered, Round, Where } from './round-types.ts'
 import { trapFallenInto } from './scorers.ts'
 import type { Target, TurnResult } from './targets.ts'
 
+/**
+ * Every turn that ran a model is paid for, answered or not: a deadline or a thrown agent still spent the tokens.
+ * The cost is whatever the trace says, and null stays null.
+ */
+export async function priceTurn(
+  round: Round,
+  arm: Target,
+  turn: TurnResult,
+  threadId: string,
+): Promise<void> {
+  const cost = await round.costOf({ traceId: turn.traceId, threadId })
+  round.costs.get(arm.id)?.push(cost)
+  round.spent += cost ?? 0
+}
+
 export async function storeAnswered(
   round: Round,
   item: EvalItem,
@@ -13,12 +28,13 @@ export async function storeAnswered(
   turn: Answered,
   where: Where,
 ): Promise<void> {
-  const turnCost = await round.costOf({ traceId: turn.traceId, threadId: turn.threadId })
-  round.costs.get(arm.id)?.push(turnCost)
-  round.spent += turnCost ?? 0
   const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
   const scored = await Promise.all(
-    round.scorers.map(async (scorer) => ({ scorer, result: await scorer.run(run) })),
+    round.scorers.map(async (scorer, index) => ({
+      scorer,
+      // `acerto` is first and must fail loudly; the checks beside it are a signal and never stop a round.
+      result: index === 0 ? await scorer.run(run) : await scorer.run(run).catch(() => null),
+    })),
   )
   const acerto = scored[0]?.result
   const unscored = typeof acerto?.score !== 'number'
@@ -27,7 +43,7 @@ export async function storeAnswered(
     round.log(`HARNESS_ERROR NO_ANSWER ${item.externalId}`)
   }
   const scores = scored.flatMap(({ scorer, result }) =>
-    typeof result.score === 'number'
+    typeof result?.score === 'number'
       ? [{ scorerId: scorer.id, score: result.score, reason: stringOrUndefined(result.reason) }]
       : [],
   )

@@ -64,7 +64,8 @@ function mean(values: readonly number[]): number {
  *
  * The interval uses the larger of the plain and the clustered standard error, so questions filled from one
  * template never count as more independent than they are. With each question its own cluster the two are equal.
- * The interval is cut at the difference's own range, -1 to 1.
+ * The interval is cut at the difference's own range, -1 to 1. The verdict is `distinguished` only when the exact
+ * McNemar test is below 5% and, from 50 pairs up, the interval also leaves zero.
  */
 export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
   const diffs: number[] = []
@@ -107,15 +108,23 @@ export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
     seClustered,
     ci95,
     mcnemar,
-    verdict: ci95.low > 0 || ci95.high < 0 ? 'distinguished' : 'not_distinguished',
+    verdict: distinguished(pairs, ci95, mcnemar.p) ? 'distinguished' : 'not_distinguished',
   }
+}
+
+/** Below this many pairs the normal interval is not trusted and the exact test decides alone (skill rounds.md). */
+const EXACT_BELOW = 50
+
+function distinguished(pairs: number, ci95: Interval, p: number): boolean {
+  if (p >= 0.05) return false
+  return pairs < EXACT_BELOW || ci95.low > 0 || ci95.high < 0
 }
 
 function sumSquares(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value * value, 0)
 }
 
-/** The plain variance plus the covariance of questions in the same cluster (Miller 2024, section 3.2). */
+/** The plain variance plus the covariance of questions in the same cluster (Miller 2024, section 2.2, equation 4). */
 function clusteredSe(
   residuals: readonly number[],
   clusters: readonly string[],

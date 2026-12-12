@@ -180,3 +180,78 @@ test('without the receipt of the gold check on the lake the round does not start
   }
   assert.equal(probe.seen.length, 0)
 })
+
+test('a ceiling or a price that is not a number never starts a round', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  for (const bad of [
+    { ceilingUsd: Number.NaN },
+    { perQuestionUsd: Number.NaN },
+    { ceilingUsd: 0 },
+  ]) {
+    const probe = spied(armOf('base', (q) => says(questionNumber(q))).target)
+    await assert.rejects(
+      runRound({
+        ...base(bad),
+        mastra,
+        dataset: ds,
+        arms: [probe.target],
+        baseline: armId('base'),
+      }),
+      (error: unknown) => error instanceof RoundRefused && error.code === 'BUDGET_NOT_A_NUMBER',
+    )
+    assert.equal(probe.seen.length, 0)
+  }
+})
+
+test('a turn that failed on the lake is priced too, and counts toward the ceiling', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  const dead = armOf(
+    'base',
+    readsThenSays,
+    scriptedLake((sql) => (sql === 'SELECT 1' ? { kind: 'DEADLINE' } : rows(['1']))),
+  )
+  const calls: string[] = []
+  await assert.rejects(
+    runRound({
+      ...base({
+        ceilingUsd: 0.25,
+        perQuestionUsd: 0.01,
+        cost: async ({ traceId }: { traceId: string | null }) => {
+          calls.push(traceId ?? 'none')
+          return 0.1
+        },
+      }),
+      mastra,
+      dataset: ds,
+      arms: [dead.target],
+      baseline: armId('base'),
+    }),
+    (error: unknown) => error instanceof RoundRefused && error.code === 'BUDGET_REACHED',
+  )
+  assert.equal(calls.length, 3)
+})
+
+test('the tool-error and tool-count checks are stored beside the answer and stay out of the verdict', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  const only = armOf('base', (q) => says(questionNumber(q)))
+  const report = await runRound({
+    ...base(),
+    mastra,
+    dataset: ds,
+    arms: [only.target],
+    baseline: armId('base'),
+  })
+  assert.equal(report.kind, 'valid')
+  const set = await mastra.datasets.get({ id: ds.id })
+  const store = must(await mastra.getStorage()?.getStore('scores'), 'scores store')
+  const ids = new Set<string>()
+  for (const experiment of (await set.listExperiments()).experiments) {
+    const { scores } = await store.listScoresByRunId({
+      runId: experiment.id,
+      pagination: { page: 0, perPage: false },
+    })
+    for (const score of scores) ids.add(score.scorerId)
+  }
+  assert.ok(ids.has('check-no-tool-errors'), [...ids].join())
+  assert.ok(ids.has('check-max-tool-calls'), [...ids].join())
+})

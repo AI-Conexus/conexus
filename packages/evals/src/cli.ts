@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import type { Mastra } from '@mastra/core/mastra'
+import { z } from 'zod'
 import { readDatasetFile, syncDataset } from './dataset.ts'
 import { RoundRefused, runRound } from './driver.ts'
 import { GoldCheckReceipt } from './gold-check.ts'
@@ -35,6 +36,11 @@ const { values, positionals } = parseArgs({
     out: { type: 'string' },
   },
 })
+const Numbers = z.object({
+  attempts: z.coerce.number().int().min(1),
+  ceiling: z.coerce.number().finite().positive(),
+  perQuestion: z.coerce.number().finite().positive(),
+})
 const [path] = positionals
 if (
   !path ||
@@ -46,6 +52,18 @@ if (
 ) {
   console.error(
     'usage: pnpm --filter @conexus/evals round <dataset.json> --arms <module> --set <name> --ceiling <usd> --per-question <usd> --commit <sha> [--attempts 1] [--out report.json]',
+  )
+  process.exit(2)
+}
+
+const numbers = Numbers.safeParse({
+  attempts: values.attempts,
+  ceiling: values.ceiling,
+  perQuestion: values['per-question'],
+})
+if (!numbers.success) {
+  console.error(
+    `--attempts, --ceiling and --per-question must be plain numbers (dollars, no unit or comma): ${numbers.error.issues.map((issue) => issue.path.join('.')).join(', ')}`,
   )
   process.exit(2)
 }
@@ -71,9 +89,9 @@ try {
     dataset: { id: synced.datasetId, version: synced.version, digest, file, receipts },
     arms,
     baseline,
-    attempts: Number(values.attempts),
-    ceilingUsd: Number(values.ceiling),
-    perQuestionUsd: Number(values['per-question']),
+    attempts: numbers.data.attempts,
+    ceilingUsd: numbers.data.ceiling,
+    perQuestionUsd: numbers.data.perQuestion,
     experimentSetId: values.set,
     provenance: {
       source: 'local',

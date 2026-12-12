@@ -11,6 +11,7 @@ export type RoundRefusal =
   | 'GOLD_NOT_CHECKED_ON_LAKE'
   | 'LAKE_NOT_READY'
   | 'BASELINE_NOT_AN_ARM'
+  | 'BUDGET_NOT_A_NUMBER'
 
 /** A round that did not start, or stopped. What already ran is in Mastra and named by `experimentIds`. */
 export class RoundRefused extends Error {
@@ -67,7 +68,16 @@ export type RoundReport =
       experimentIds: string[]
     }
 
-type Scorers = MastraScorer<string, unknown, unknown, Record<string, unknown>>[]
+/** What the round needs of a scorer; method syntax so Mastra's typed scorers and its `checks` all fit. */
+type RoundScorer = {
+  id: string
+  run(run: {
+    input?: unknown
+    output: unknown
+    groundTruth?: unknown
+  }): Promise<{ score?: unknown; reason?: unknown }>
+}
+type Scorers = RoundScorer[]
 
 export type RoundArgs = {
   mastra: Mastra
@@ -92,6 +102,8 @@ export type RoundArgs = {
   log?: (line: string) => void
   /** Scorers run beside `acerto` and `armadilha`; their scores are stored, never part of the verdict. */
   extraScorers?: Scorers
+  /** The most tool calls a question may make before `check-max-tool-calls` scores it 0. */
+  maxToolCalls?: number
 }
 
 export type Dataset = Awaited<ReturnType<Mastra['datasets']['get']>>
