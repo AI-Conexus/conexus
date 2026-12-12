@@ -5,8 +5,8 @@ import { judgeFingerprint } from './judge.ts'
 import { calibrationHolds } from './judge-calibration.ts'
 import { ruleJudgeModel, standInJudge } from './judge-kit.ts'
 import { must } from './must.ts'
-import { priceJudgeCall } from './round-store.ts'
 import { formatReport } from './report.ts'
+import { priceJudgeCall } from './round-store.ts'
 import { armId, armOf, base, dataset, freshMastra, item, questionNumber } from './test-kit.ts'
 
 // Mastra prints a failing model call with `console.error`; these tests make the judge fail on purpose.
@@ -183,13 +183,15 @@ test('the judge`s calls are in the estimate, and the round says no when they pus
   assert.equal(arm.calls.size, 0)
 })
 
+function ruleReply(text: string, ask: string): boolean {
+  return ask === 'refusal' ? /n[aã]o posso/i.test(text) : /\?\s*$/.test(text)
+}
+
 test('a judge call is asked again twice at most: the third failure counts apart, the second one does not', async () => {
-  const reply = (text: string, ask: string) =>
-    ask === 'refusal' ? /n[aã]o posso/i.test(text) : /\?\s*$/.test(text)
-  const twice = await refusalRound(ruleJudgeModel(reply, { failFirst: 2, status: 529 }))([])
+  const twice = await refusalRound(ruleJudgeModel(ruleReply, { failFirst: 2, status: 529 }))([])
   assert.equal(twice.arms[0]?.providerErrors, 0)
   assert.equal(twice.arms[0]?.correct, 3)
-  const thrice = await refusalRound(ruleJudgeModel(reply, { failFirst: 3, status: 529 }))([])
+  const thrice = await refusalRound(ruleJudgeModel(ruleReply, { failFirst: 3, status: 529 }))([])
   assert.equal(thrice.arms[0]?.providerErrors, 1)
   assert.deepEqual(thrice.arms[0]?.providerErrorCodes, { PROVIDER_529: 1 })
 })
