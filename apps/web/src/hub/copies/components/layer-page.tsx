@@ -60,6 +60,47 @@ function LayerTable(props: {
   )
 }
 
+/** What an empty list of the layer says: a folder, a layer with nothing yet, or no system to copy from. */
+function EmptyLayer(props: { layer: LakeLayer; folder: LakeFolder | null; folders: LayerFolders }) {
+  const { t } = useTranslation('copies')
+  const { layer, folder, folders } = props
+  const may = useMay()
+  if (folder !== null) return <EmptyFolder layer={layer} folder={folder} />
+  if (layer === 'gold') return <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
+  if (layer !== 'bronze') return <Empty>{i18n.t('treatment:noTreated')}</Empty>
+  const sources = folders.status === 'ok' ? folders.sources : undefined
+  const systems = connectionsOfData(
+    sources?.connections ?? [],
+    sources?.connectors ?? [],
+    sources?.tables ?? [],
+    may.manageCopies,
+  )
+  if (systems.length > 0) return <Empty>{t('noTableCopied')}</Empty>
+  return may.manageCopies ? <NoSystem /> : <p className="font-medium">{t('noTableOfRole')}</p>
+}
+
+/** The treatment actions that stay on the layer pages until their unit moves them. */
+function TopActions(props: {
+  companyId: CompanyId
+  layer: LakeLayer
+  folder: LakeFolder | null
+  run: Parameters<typeof RunBar>[0]['run']
+}) {
+  const may = useMay()
+  const { companyId, layer, folder } = props
+  if (folder !== null) return null
+  if (layer === 'gold' && may.proposeTreatment) {
+    return (
+      <div className="flex flex-wrap items-center gap-md">
+        <NewTreatment companyId={companyId} />
+      </div>
+    )
+  }
+  if (layer === 'silver' && may.approveTreatment)
+    return <RunBar companyId={companyId} run={props.run} />
+  return null
+}
+
 function LakeContent(props: {
   companyId: CompanyId
   layer: LakeLayer
@@ -68,7 +109,7 @@ function LakeContent(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, layer, folder, folders } = props
-  const may = useMay()
+  const _may = useMay()
   const folderRows = useFolderRows(layer, folders, folder)
   const read = useLayerRows(companyId, layer, folders)
   if (folders.status === 'pending' || read.status === 'pending') {
@@ -89,41 +130,24 @@ function LakeContent(props: {
     (row) => folder === null || String(row.name) === folder || row.name.startsWith(`${folder}__`),
   )
   const connections = folders.sources?.connections ?? []
-  let empty: ReactNode
-  if (folder !== null) empty = <EmptyFolder layer={layer} folder={folder} />
-  else if (layer === 'gold')
-    empty = <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
-  else if (layer !== 'bronze') empty = <Empty>{i18n.t('treatment:noTreated')}</Empty>
-  else if (
-    connectionsOfData(
-      connections,
-      folders.sources?.connectors ?? [],
-      folders.sources?.tables ?? [],
-      may.manageCopies,
-    ).length > 0
-  )
-    empty = <Empty>{t('noTableCopied')}</Empty>
-  else empty = may.manageCopies ? <NoSystem /> : <p className="font-medium">{t('noTableOfRole')}</p>
   const place = folder === null ? layerName(layer) : folders.faceOf(folder).name
   const total = folder === null ? read.rows.length : tableCount(folders.listed, folder)
   return (
     <div className="flex flex-col gap-lg">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
-      {layer === 'gold' && folder === null && may.proposeTreatment && (
-        <div className="flex flex-wrap items-center gap-md">
-          <NewTreatment companyId={companyId} />
-        </div>
-      )}
-      {layer === 'silver' && folder === null && may.approveTreatment && (
-        <RunBar companyId={companyId} run={read.treated?.lastRun ?? null} />
-      )}
+      <TopActions
+        companyId={companyId}
+        layer={layer}
+        folder={folder}
+        run={read.treated?.lastRun ?? null}
+      />
       <LayerTable
         companyId={companyId}
         layer={layer}
         folder={folder}
         folders={folderRows}
         rows={here}
-        empty={empty}
+        empty={<EmptyLayer layer={layer} folder={folder} folders={folders} />}
       />
       {(here.length > 0 || folderRows.length > 0) && (
         <p className="text-label text-text-2">
