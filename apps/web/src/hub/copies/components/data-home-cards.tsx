@@ -6,6 +6,7 @@ import { LayerCard } from '../../../components/layer-card.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
 import type { useTreatedTables } from '../../treatment/api/queries.ts'
 import { layerFreshness } from '../utils/freshness.ts'
 
@@ -28,13 +29,14 @@ export function BronzeCard(props: { company: CompanyNickname; lake: LakeRead }) 
   )
   return (
     <LayerCard
-      title={t('layer.bronze')}
+      title={layerName('bronze')}
       icon={<DatabaseIcon aria-hidden="true" className="size-4 text-text-2" />}
       count={t('tables', { count: tables.length })}
       state={freshness.state}
       tone={freshness.tone}
       write={freshness.write}
-      description={t('layer.bronzeDescription')}
+      description={i18n.t('common:layers.bronze.lead')}
+      schema="bronze"
       company={props.company}
       search={{ layer: 'bronze' }}
     />
@@ -64,7 +66,7 @@ export function TreatedCard(props: {
   )
   return (
     <LayerCard
-      title={t(`layer.${layer}`)}
+      title={layerName(layer)}
       icon={
         layer === 'silver' ? (
           <LayersIcon aria-hidden="true" className="size-4 text-text-2" />
@@ -76,7 +78,8 @@ export function TreatedCard(props: {
       state={freshness.state}
       tone={freshness.tone}
       write={freshness.write}
-      description={t(`layer.${layer}Description`)}
+      description={i18n.t(`common:layers.${layer}.lead`)}
+      schema={layer}
       company={company}
       search={{ layer }}
     />

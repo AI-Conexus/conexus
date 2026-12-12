@@ -11,6 +11,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
@@ -18,8 +19,9 @@ import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import { freshnessText } from '../utils/freshness.ts'
+import { freshnessText, systemsCurrent } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
+import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
 import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
@@ -48,7 +50,8 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
           })}
         </span>
       </span>
-      <span className="shrink-0 text-label text-text-2">
+      <span className="flex shrink-0 items-center gap-sm text-label text-text-2">
+        <Badge tone="warning">{i18n.t('copies:overview.awaitsApproval')}</Badge>
         {i18n.t('copies:overview.openProposal')}
       </span>
     </Link>
@@ -90,9 +93,7 @@ export function Attention(props: {
                   {freshnessText({ kind: 'bronze', lastRun: table.lastRun })}
                 </span>
               </Link>
-              {connection === undefined ? (
-                <span className="shrink-0 text-label text-text-2">{t('overview.openTable')}</span>
-              ) : (
+              {connection !== undefined && (
                 <Link
                   from="/$company"
                   to="/$company/integrations/$connection"
@@ -110,13 +111,9 @@ export function Attention(props: {
   )
 }
 
-function Systems(props: {
-  company: CompanyNickname
-  data: ConnectionsRead
-  tables: readonly LakeTableSummary[]
-}) {
+function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake: LakeRead }) {
   const { t } = useTranslation('copies')
-  if (props.data.isPending) return <Skeleton className="h-12 w-full" />
+  if (props.data.isPending || props.lake.isPending) return <Skeleton className="h-12 w-full" />
   if (props.data.isError) {
     return (
       <ReadFailure
@@ -125,17 +122,9 @@ function Systems(props: {
       />
     )
   }
-  const { connections } = props.data.data
-  const now = Date.now()
-  const current = new Set(
-    props.tables
-      .filter(
-        (table) =>
-          table.lastRun?.outcome === 'COMPLETE' &&
-          now - Date.parse(table.lastRun.endedAt) < 86_400_000,
-      )
-      .map((table) => table.connection.id),
-  ).size
+  if (props.lake.isError) {
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void props.lake.refetch()} />
+  }
   return (
     <Link
       from="/$company"
@@ -144,7 +133,10 @@ function Systems(props: {
       className="flex min-h-row items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
       <span className="text-label">
-        {t('overview.systems', { count: connections.length, current })}
+        {t('overview.systems', {
+          count: props.data.data.connections.length,
+          current: systemsCurrent(props.lake.data),
+        })}
       </span>
       <span className="text-label text-text-2">{t('overview.integrations')}</span>
     </Link>
@@ -153,13 +145,14 @@ function Systems(props: {
 
 function OverviewLayers(props: {
   company: CompanyNickname
-  may: ReturnType<typeof useMay>
   lake: LakeRead
   treated: TreatedRead
   noReadableTables: boolean
+  noSystem: boolean
 }) {
   const { t } = useTranslation('copies')
   if (props.noReadableTables) return <p className="font-medium">{t('noTableOfRole')}</p>
+  if (props.noSystem) return <NoSystem />
   return (
     <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-layers">
       <div className="flex items-center justify-between gap-md">
@@ -195,11 +188,8 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const tables = lake.data ?? []
   const treatedTables = treated.data?.tables ?? []
   const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
-  const noReadableTables =
-    lake.isSuccess &&
-    treated.isSuccess &&
-    tables.length + treatedTables.length === 0 &&
-    !may.manageCopies
+  const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
+  const noReadableTables = nothing && !may.manageCopies
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
@@ -212,10 +202,10 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       />
       <OverviewLayers
         company={company}
-        may={may}
         lake={lake}
         treated={treated}
         noReadableTables={noReadableTables}
+        noSystem={nothing}
       />
       <Attention
         company={company}
@@ -223,7 +213,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
         connections={connections.data?.connections ?? []}
       />
-      <Systems company={company} data={connections} tables={tables} />
+      {!nothing && <Systems company={company} data={connections} lake={lake} />}
     </div>
   )
 }

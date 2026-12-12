@@ -18,6 +18,7 @@ import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data`
+const CATALOG = `${PAGE}/catalog`
 
 const MATRIZ = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -90,12 +91,12 @@ function appsPage() {
 export const LAYER_STATES: State[] = [
   {
     name: 'Dados, a primeira vez: o sistema sem tabela copiada',
-    path: PAGE,
+    path: `${CATALOG}?layer=bronze`,
     replies: dataPage([MATRIZ]),
     settle: (p) => waitFor(p, 'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   },
   {
-    name: 'Dados, a leitura que falhou',
+    name: 'Dados, a Visão geral com a leitura que falhou',
     path: PAGE,
     replies: {
       ...dataPage([]),
@@ -105,19 +106,19 @@ export const LAYER_STATES: State[] = [
   },
   {
     name: 'Dados, a camada Prata vazia',
-    path: `${PAGE}?layer=treated`,
+    path: `${CATALOG}?layer=silver`,
     replies: dataPage([MATRIZ]),
     settle: (p) => waitFor(p, 'Tratar agora'),
   },
   {
     name: 'Dados, a camada Ouro vazia',
-    path: `${PAGE}?layer=business`,
+    path: `${CATALOG}?layer=gold`,
     replies: dataPage([MATRIZ]),
     settle: (p) => waitFor(p, 'Nenhum tratamento ainda'),
   },
   {
     name: 'Dados, a camada Apps',
-    path: `${PAGE}?layer=apps`,
+    path: `${CATALOG}?layer=apps`,
     replies: appsPage(),
     settle: (p) => waitFor(p, 'Publicado · v2'),
   },

@@ -39,9 +39,9 @@ import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
-import { layerFreshness } from '../utils/freshness.ts'
 import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
+import { layerFreshness } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
@@ -251,8 +251,9 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
 }
 
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
-function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer | undefined }) {
-  const { layer, count, tree } = props
+function LayerGroup(props: { layer: DataLayer; tree?: TreeLayer | undefined }) {
+  const { layer, tree } = props
+  const count = tree?.count
   const lake = layer === 'apps' ? null : layer
   const sign =
     lake === null || tree === undefined || tree.freshness.length === 0
@@ -297,10 +298,9 @@ function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer 
 }
 
 function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer | undefined }) {
-  const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
-      <LayerGroup layer="bronze" count={lake.data?.length ?? 0} tree={tree} />
+      <LayerGroup layer="bronze" tree={tree} />
       <SidebarGroup className="pt-0">
         <RawNote companyId={companyId} />
       </SidebarGroup>

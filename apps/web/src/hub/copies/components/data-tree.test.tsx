@@ -49,6 +49,19 @@ test('a árvore: Bronze 0, Prata, Ouro, Apps, e nenhuma tabela nem sistema abert
   expect(nav.queryByRole('button', { name: /^Sankhya/ })).toBeNull()
 })
 
+test('a árvore: cada camada diz quantas tabelas tem, e nenhuma mostra zero antes de a leitura chegar', async () => {
+  openData(
+    server,
+    { tables: [lakeTable()], treated: treatedOf([notas(), venda()]) },
+    `${LIST}/catalog`,
+  )
+  const nav = await tree()
+  expect(nav.queryByRole('link', { name: /^Prata\b.*0$/ })).toBeNull()
+  expect(await nav.findByRole('link', { name: /^Bronze\b.*1$/ })).toBeTruthy()
+  expect(await nav.findByRole('link', { name: /^Prata\b.*1$/ })).toBeTruthy()
+  expect(await nav.findByRole('link', { name: /^Ouro\b.*1$/ })).toBeTruthy()
+})
+
 async function currentGroups(path: string) {
   openData(server, {}, path)
   const nav = await tree()
@@ -57,8 +70,8 @@ async function currentGroups(path: string) {
   }
   return [
     await current('Bronze 0'),
-    await current('Prata'),
-    await current('Ouro'),
+    await current('Prata 0'),
+    await current('Ouro 0'),
     await current('Apps'),
   ]
 }

@@ -74,6 +74,14 @@ export const PLACES: readonly Place[] = [
     holds: ['bronze', 'silver', 'gold', 'apps'],
   },
   {
+    id: 'explorer',
+    section: 'data',
+    to: '/$company/data/explorer',
+    label: 'nav.explorer',
+    icon: DatabaseIcon,
+    block: 'explore',
+  },
+  {
     id: 'apps',
     section: 'apps',
     to: '/$company/projects',

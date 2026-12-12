@@ -15,7 +15,8 @@ import { waitFor } from './sweep-kit.ts'
 import { MODEL_ID, NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/${COMPANY.nickname}/data/catalog`
+const DATA = `/${COMPANY.nickname}/data`
+const PAGE = `${DATA}/catalog`
 const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
 const AT = '2026-12-11T17:05:00.000Z'
 
@@ -88,7 +89,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, uma tabela da Prata de nome comprido em duas pastas',
-    path: `${PAGE}/silver/${LONG_NAME}`,
+    path: `${DATA}/silver/${LONG_NAME}`,
     replies: withLongName(),
     settle: (p) => waitFor(p, `silver.${LONG_NAME}`),
   },
@@ -119,7 +120,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Versões com a que o mover gravou',
-    path: `${PAGE}/gold/venda?tab=versions`,
+    path: `${DATA}/gold/venda?tab=versions`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/data/treated/models/${MODEL_ID}`]: ok(

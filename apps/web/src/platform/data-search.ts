@@ -1,5 +1,5 @@
-import { LAKE_LAYERS, LakeFolder } from '@conexus/hub-api'
 import type { LakeLayer } from '@conexus/hub-api'
+import { LAKE_LAYERS, LakeFolder } from '@conexus/hub-api'
 import { z } from 'zod'
 
 export const DataLayer = z.enum([...LAKE_LAYERS, 'apps'])

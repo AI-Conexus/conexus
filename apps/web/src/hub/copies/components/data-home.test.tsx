@@ -1,8 +1,10 @@
 import { LakeTableId, LakeTableName, TreatedTables } from '@conexus/hub-api'
 import { screen, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
+import { venda, version } from '../../treatment/test-hub.tsx'
 import { connection, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 const server = hubServer()
@@ -47,7 +49,11 @@ async function page() {
 }
 
 function card(name: string) {
-  return within(screen.getByRole('heading', { name }).closest('a') as HTMLElement)
+  return within(screen.getByRole('link', { name: new RegExp(`^${name}\\b`) }))
+}
+
+function hoursAgo(hours: number) {
+  return new Date(Date.now() - hours * 3_600_000).toISOString()
 }
 
 test('Dados abre a Visão geral e agrupa apenas os lugares já existentes', async () => {
@@ -82,6 +88,58 @@ test('Visão geral mostra o estado e a contagem das três camadas', async () => 
   expect(main.getAllByText('1 tabela')).toHaveLength(2)
   expect(main.getAllByText('Todas em dia')).toHaveLength(2)
   expect(main.getAllByText(/Escrita às/)).toHaveLength(2)
+})
+
+test('o cartão de cada camada leva o nome e a frase da camada, e o esquema em SQL', async () => {
+  open('owner', { tables: [lakeTable()] })
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(
+    card('Bronze').getByText('O dado como chegou de cada sistema, uma linha por registro.'),
+  ).toBeTruthy()
+  expect(card('Bronze').getByText('bronze')).toBeTruthy()
+  expect(card('Ouro').getByText('gold')).toBeTruthy()
+})
+
+test('uma camada com tabela caída ainda mostra a hora da última escrita', async () => {
+  open('owner', {
+    tables: [
+      lakeTable({ lastRun: lakeRun({ endedAt: AT }) }),
+      lakeTable({
+        id: OTHER_ID,
+        name: 'sankhya__itens',
+        lastRun: lakeRun({
+          outcome: 'ERROR',
+          code: 'COPY_SOURCE_UNREACHABLE',
+          failedTable: null,
+          system: null,
+        }),
+      }),
+    ],
+  })
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(card('Bronze').getByText(/^1 caiu às /)).toBeTruthy()
+  expect(card('Bronze').getByText(/^Escrita às /)).toBeTruthy()
+})
+
+test('uma proposta de Ouro espera aprovação em Precisa de você, com a versão e quem propôs', async () => {
+  open('owner', {
+    treated: treatedOf(venda({ proposal: version({ number: 2, proposedBy: 'Ana' }) })),
+  })
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(attention.getByText('Espera aprovação')).toBeTruthy()
+  expect(attention.getByText(/Proposta: v2.* · por Ana/)).toBeTruthy()
+  const link = attention.getByRole('link', { name: /Ver proposta/ })
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/gold/venda`)
+})
+
+test('sem nenhum sistema ligado a Visão geral manda ligar um, e não conta camadas nem sistemas', async () => {
+  open('owner', { connections: [], tables: [] })
+  const main = await page()
+  expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
+  expect(main.getByRole('link', { name: 'Ligar um sistema' })).toBeTruthy()
+  expect(main.queryByRole('heading', { name: 'Bronze' })).toBeNull()
+  expect(main.queryByText(/\d+ em dia/)).toBeNull()
 })
 
 test('uma cópia caída aparece em Precisa de você e leva a Religar', async () => {
@@ -123,7 +181,7 @@ const BRONZE_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
     { outcome: 'ERROR', code: 'COPY_SOURCE_UNREACHABLE', failedTable: null, system: null },
     /^1 caiu às /,
   ],
-  ['INTERRUPTED', { outcome: 'INTERRUPTED', stoppedBy: null }, /^1 paradas$/],
+  ['INTERRUPTED', { outcome: 'INTERRUPTED', stoppedBy: null }, /^1 parada$/],
   ['RUNNING', { outcome: 'RUNNING', stopping: false }, /^Copiando agora$/],
 ]
 
@@ -149,8 +207,8 @@ test('o estado da camada: uma camada sem rodada diz Ainda sem cópia', async () 
 
 const TREATED_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
   ['FAILED', { status: 'FAILED', failure: 'x', line: null, at: AT }, /^1 caiu às /],
-  ['HELD', { status: 'HELD', tests: [], at: AT }, /^1 retidas$/],
-  ['SKIPPED', { status: 'SKIPPED', at: AT }, /^1 não rodaram$/],
+  ['HELD', { status: 'HELD', tests: [], at: AT }, /^1 retida$/],
+  ['SKIPPED', { status: 'SKIPPED', at: AT }, /^1 não rodou$/],
 ]
 
 for (const [name, run, text] of TREATED_STATES) {
@@ -182,6 +240,19 @@ test('Precisa de você some quando nada espera', async () => {
   open('owner', { tables: [lakeTable()] })
   await screen.findByRole('heading', { name: 'Bronze' })
   expect(screen.queryByRole('region', { name: 'Precisa de você' })).toBeNull()
+})
+
+test('a faixa dos sistemas não diz zero em dia quando a leitura das cópias falhou', async () => {
+  open('owner', { lakeAnswer: () => HttpResponse.json({}, { status: 500 }) })
+  expect(await screen.findAllByText(/Não deu para ler o catálogo agora/)).not.toHaveLength(0)
+  expect(screen.queryByText(/\d+ em dia/)).toBeNull()
+  expect(screen.queryByRole('link', { name: /sistemas? ·/ })).toBeNull()
+})
+
+test('um sistema só está em dia se a cópia boa tem menos de 24 horas', async () => {
+  open('owner', { tables: [lakeTable({ lastRun: lakeRun({ endedAt: hoursAgo(25) }) })] })
+  const strip = await screen.findByRole('link', { name: /sistemas? ·/ })
+  expect(strip.textContent).toContain('1 sistema · 0 em dia')
 })
 
 test('a faixa dos sistemas conta os sistemas e os em dia e leva às Integrações', async () => {

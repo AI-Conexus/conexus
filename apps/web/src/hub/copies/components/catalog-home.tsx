@@ -1,18 +1,19 @@
 import type { CompanyId } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { ArrowRightIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { Empty } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import { NoSystem } from './catalog-notices.tsx'
 import { Attention } from './data-home.tsx'
+import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<
@@ -28,23 +29,6 @@ function TreeButton() {
     <Button className="self-start" onClick={() => setOpenMobile(true)}>
       {t('catalog.openTree')}
     </Button>
-  )
-}
-
-function NoSystem() {
-  const { t } = useTranslation('copies')
-  return (
-    <div className="flex flex-col items-start gap-sm">
-      <p className="font-medium">{t('noSystem')}</p>
-      <Empty>{t('noSystemHint')}</Empty>
-      <Link
-        from="/$company"
-        to="/$company/integrations"
-        className="text-text-2 underline underline-offset-2"
-      >
-        {t('linkSystem')}
-      </Link>
-    </div>
   )
 }
 
@@ -110,7 +94,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
         <p className="text-label text-text-2">
           {t('catalog.foot', {
             tables: t('tables', { count: total }),
-            layers: t('catalog.layers', { count: 3 }),
+            layers: t('catalog.layers', { count: LAKE_LAYERS.length }),
           })}
         </p>
       )}

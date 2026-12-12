@@ -134,6 +134,7 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(placeOf('/empresa-a/data')?.id).toBe('data')
   expect(placeOf('/empresa-a/data/catalog')?.id).toBe('catalog')
   expect(placeOf('/empresa-a/data/bronze/notas')?.id).toBe('catalog')
+  expect(placeOf('/empresa-a/data/explorer')?.id).toBe('explorer')
 })
 
 test('placesFor é o único filtro: Apps só para quem constrói', () => {

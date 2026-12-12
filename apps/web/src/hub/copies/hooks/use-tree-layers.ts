@@ -15,6 +15,8 @@ export type TreeLayer = {
   layer: LakeLayer
   folders: LayerFolders
   tables: readonly TreeTable[]
+  /** How many tables the layer holds; undefined while that read is not in, so it never shows as zero. */
+  count: number | undefined
   /** The last round of each table, for the layer's state sign. */
   freshness: readonly TableFreshness[]
 }
@@ -55,14 +57,22 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
       layer: 'bronze',
       folders: bronze,
       tables: copied,
+      count: lake.data?.length,
       freshness: (lake.data ?? []).map((table) => ({ kind: 'bronze', lastRun: table.lastRun })),
     },
     {
       layer: 'silver',
       folders: silver,
       tables: treatedIn('silver'),
+      count: treated.data === undefined ? undefined : treatedIn('silver').length,
       freshness: freshnessIn('silver'),
     },
-    { layer: 'gold', folders: gold, tables: treatedIn('gold'), freshness: freshnessIn('gold') },
+    {
+      layer: 'gold',
+      folders: gold,
+      tables: treatedIn('gold'),
+      count: treated.data === undefined ? undefined : treatedIn('gold').length,
+      freshness: freshnessIn('gold'),
+    },
   ]
 }

@@ -1,4 +1,4 @@
-import type { LakeLayer, LakeRun, ModelRunView } from '@conexus/hub-api'
+import type { LakeLayer, LakeRun, LakeTableSummary, ModelRunView } from '@conexus/hub-api'
 import { clockOf, lengthText } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
@@ -87,17 +87,50 @@ function newest(items: readonly { at: string }[]): { at: string } | undefined {
   return items.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
 }
 
+type LayerFreshness = {
+  state: string
+  write: string | null
+  tone: 'success' | 'warning' | 'danger' | 'neutral'
+}
+
+/** How long a successful copy keeps its system "em dia" (R1 of the server study). */
+const SYSTEM_CURRENT_MS = 86_400_000
+
+/** How many systems have a table whose last copy succeeded within the last 24 hours. */
+export function systemsCurrent(tables: readonly LakeTableSummary[], now = Date.now()): number {
+  return new Set(
+    tables
+      .filter(
+        (table) =>
+          table.lastRun?.outcome === 'COMPLETE' &&
+          now - Date.parse(table.lastRun.endedAt) < SYSTEM_CURRENT_MS,
+      )
+      .map((table) => table.connection.id),
+  ).size
+}
+
 export function layerFreshness(
   layer: LakeLayer,
   tables: readonly TableFreshness[],
   now = Date.now(),
-): { state: string; write: string | null; tone: 'success' | 'warning' | 'danger' | 'neutral' } {
+): LayerFreshness {
   const never =
     layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment'
   if (tables.length === 0 || tables.every((table) => table.lastRun === null))
     return { state: i18n.t(never), write: null, tone: 'neutral' }
 
   const states = tables.map(stateOf)
+  const latest = newest(states.flatMap((state) => (state.kind === 'current' ? [state] : [])))
+  const write =
+    latest === undefined
+      ? null
+      : i18n.t('copies:freshness.written', {
+          clock: clockOf(latest.at),
+          age: ageOf(latest.at, now),
+        })
+  function warn(state: string): LayerFreshness {
+    return { state, write, tone: 'warning' }
+  }
   const failed = newest(states.flatMap((state) => (state.kind === 'failed' ? [state] : [])))
   if (failed !== undefined) {
     return {
@@ -105,52 +138,21 @@ export function layerFreshness(
         count: states.filter((state) => state.kind === 'failed').length,
         clock: clockOf(failed.at),
       }),
-      write: null,
+      write,
       tone: 'danger',
     }
   }
   const held = states.filter((state) => state.kind === 'held').length
-  if (held > 0)
-    return {
-      state: i18n.t('copies:freshness.layerHeld', { count: held }),
-      write: null,
-      tone: 'warning',
-    }
+  if (held > 0) return warn(i18n.t('copies:freshness.layerHeld', { count: held }))
   const stopped = states.filter((state) => state.kind === 'stopped').length
-  if (stopped > 0)
-    return {
-      state: i18n.t('copies:freshness.layerStopped', { count: stopped }),
-      write: null,
-      tone: 'warning',
-    }
+  if (stopped > 0) return warn(i18n.t('copies:freshness.layerStopped', { count: stopped }))
   const skipped = states.filter((state) => state.kind === 'skipped').length
-  if (skipped > 0)
-    return {
-      state: i18n.t('copies:freshness.layerSkipped', { count: skipped }),
-      write: null,
-      tone: 'warning',
-    }
+  if (skipped > 0) return warn(i18n.t('copies:freshness.layerSkipped', { count: skipped }))
   if (states.some((state) => state.kind === 'running')) {
     const stopping = states.some((state) => state.kind === 'running' && state.stopping)
-    return {
-      state: i18n.t(stopping ? 'copies:freshness.stopping' : 'copies:freshness.running'),
-      write: null,
-      tone: 'warning',
-    }
+    return warn(i18n.t(stopping ? 'copies:freshness.stopping' : 'copies:freshness.running'))
   }
   if (states.some((state) => state.kind === 'never'))
-    return { state: i18n.t(never), write: null, tone: 'neutral' }
-
-  const latest = newest(states.flatMap((state) => (state.kind === 'current' ? [state] : [])))
-  return {
-    state: i18n.t('copies:freshness.allCurrent'),
-    tone: 'success',
-    write:
-      latest === undefined
-        ? null
-        : i18n.t('copies:freshness.written', {
-            clock: clockOf(latest.at),
-            age: ageOf(latest.at, now),
-          }),
-  }
+    return { state: i18n.t(never), write, tone: 'neutral' }
+  return { state: i18n.t('copies:freshness.allCurrent'), write, tone: 'success' }
 }
