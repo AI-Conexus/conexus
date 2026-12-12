@@ -3,18 +3,18 @@ import { test } from 'node:test'
 import { compareExperiments } from '@mastra/core/datasets'
 import { RoundRefused, runRound } from './driver.ts'
 import { nativeAverage } from './stats.ts'
+import type { ArmId } from './targets.ts'
+import type { ModelTurn } from './test-kit.ts'
 import {
   armOf,
   dataset,
   freshMastra,
   item,
-  type ModelTurn,
   receipt,
   rows,
   scriptedLake,
   spied,
 } from './test-kit.ts'
-import type { ArmId } from './targets.ts'
 
 const arm = (id: string) => id as ArmId
 const number = (question: string) => Number(question.replace('question ', ''))

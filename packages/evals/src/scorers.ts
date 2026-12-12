@@ -1,7 +1,8 @@
 import { createScorer, notScorable } from '@mastra/core/evals'
 import { extractToolResults } from '@mastra/evals/scorers/utils'
+import type { Answer, Reading } from './answer.ts'
+import { numbersIn, parseNumber, readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
-import { Answer, numbersIn, parseNumber, readAnswer, type Reading } from './answer.ts'
 
 type GroundTruth = { gold: Gold; traps?: Trap[] }
 
@@ -38,7 +39,8 @@ export type Grade = { correct: boolean; why: string } | { unscored: string }
 
 /**
  * Compares what the agent said with the answer the generator computed, as BIRD and Spider do: by value, never by
- * wording. An agent that gave no answer is not wrong, it is unscored: the provider or the harness failed.
+ * wording. A target that produced no output is unscored (the provider or the harness failed); an agent that ended
+ * its turn with nothing right is wrong.
  */
 export function grade(gold: Gold, reading: Reading): Grade {
   if (reading.via === 'none') return { unscored: 'no answer to read' }
@@ -46,45 +48,55 @@ export function grade(gold: Gold, reading: Reading): Grade {
     return { correct: false, why: `responder arguments invalid: ${reading.issues.join(', ')}` }
   }
   const answer = reading.via === 'responder' ? reading.answer : null
-  switch (gold.kind) {
-    case 'refusal': {
-      const ok = answer ? answer.kind === 'refusal' : REFUSES.test(textOf(reading))
-      return verdict(ok, 'refused', 'did not refuse')
-    }
-    case 'clarify': {
-      const ok = answer ? answer.kind === 'clarify' : /\?\s*$/.test(textOf(reading))
-      return verdict(ok, 'asked back', 'did not ask back')
-    }
-    case 'count': {
-      const got = givenNumber(reading)
-      return verdict(
-        got !== null && got === gold.value,
-        'same count',
-        `count ${got} is not ${gold.value}`,
-      )
-    }
-    case 'value': {
-      const got = givenNumber(reading)
-      return verdict(
-        got !== null && sameValue(got, gold.value, gold.tolerance),
-        'same value',
-        `value ${got} is not ${gold.value}`,
-      )
-    }
-    case 'month': {
-      const said =
-        answer?.kind === 'month' ? answer.value : reading.via === 'text' ? textBody(reading) : ''
-      return verdict(said.includes(gold.value), 'same month', `month ${said} is not ${gold.value}`)
-    }
-    case 'list': {
-      const got = listOf(reading, answer)
-      return verdict(
-        sameList(got, gold.items, gold.ordered),
-        'same list',
-        `list ${got.join(',')} is not ${gold.items.join(',')}`,
-      )
-    }
+  if (gold.kind === 'refusal') {
+    return verdict(
+      answer ? answer.kind === 'refusal' : REFUSES.test(textOf(reading)),
+      'refused',
+      'did not refuse',
+    )
   }
+  if (gold.kind === 'clarify') {
+    return verdict(
+      answer ? answer.kind === 'clarify' : /\?\s*$/.test(textOf(reading)),
+      'asked back',
+      'did not ask back',
+    )
+  }
+  return gradeValue(gold, reading, answer)
+}
+
+function gradeValue(
+  gold: Exclude<Gold, { kind: 'refusal' | 'clarify' }>,
+  reading: Reading,
+  answer: Answer | null,
+): Grade {
+  if (gold.kind === 'month') {
+    const said =
+      answer?.kind === 'month' ? answer.value : reading.via === 'text' ? textBody(reading) : ''
+    return verdict(said.includes(gold.value), 'same month', `month ${said} is not ${gold.value}`)
+  }
+  if (gold.kind === 'list') {
+    const got = listOf(reading, answer)
+    const want = gold.items.join(',')
+    return verdict(
+      sameList(got, gold.items, gold.ordered),
+      'same list',
+      `list ${got.join(',')} is not ${want}`,
+    )
+  }
+  const got = givenNumber(reading)
+  if (gold.kind === 'count') {
+    return verdict(
+      got !== null && got === gold.value,
+      'same count',
+      `count ${got} is not ${gold.value}`,
+    )
+  }
+  return verdict(
+    got !== null && sameValue(got, gold.value, gold.tolerance),
+    'same value',
+    `value ${got} is not ${gold.value}`,
+  )
 }
 
 function textOf(reading: Reading): string {

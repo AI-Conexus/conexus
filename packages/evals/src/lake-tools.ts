@@ -1,6 +1,7 @@
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
-import { HubRefused, type LakePort } from './lake.ts'
+import type { LakePort } from './lake.ts'
+import { HubRefused } from './lake.ts'
 
 /** What went wrong with the lake during one turn, for the driver to class the turn (never the model's miss). */
 export type LakeEvent = 'LAKE_NOT_READY' | 'DEADLINE' | 'BUSY_GAVE_UP'
@@ -24,24 +25,27 @@ export function guardLake(
 ): GuardedLake {
   const wait = options.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)))
   let events: LakeEvent[] = []
+  const readOnce = (lake_: LakePort, request: Parameters<LakePort['read']>[0]) =>
+    lake_.read(request).catch((error: unknown) => {
+      if (error instanceof HubRefused && error.status === 429) {
+        return { kind: 'BUSY' as const, waitMs: null }
+      }
+      throw error
+    })
+  const note = (kind: string): void => {
+    if (kind === 'DEADLINE' || kind === 'LAKE_NOT_READY') events.push(kind)
+  }
   return {
     describe: () => lake.describe(),
     async read(request) {
-      for (let busy = 0; ; busy += 1) {
-        const answer = await lake.read(request).catch((error: unknown) => {
-          if (error instanceof HubRefused && error.status === 429)
-            return { kind: 'BUSY' as const, waitMs: null }
-          throw error
-        })
-        if (answer.kind === 'BUSY' && busy < BUSY_LIMIT) {
-          await wait(answer.waitMs ?? 8000)
-          continue
-        }
-        if (answer.kind === 'BUSY') events.push('BUSY_GAVE_UP')
-        if (answer.kind === 'DEADLINE') events.push('DEADLINE')
-        if (answer.kind === 'LAKE_NOT_READY') events.push('LAKE_NOT_READY')
-        return answer
+      let answer = await readOnce(lake, request)
+      for (let busy = 0; answer.kind === 'BUSY' && busy < BUSY_LIMIT; busy += 1) {
+        await wait(answer.waitMs ?? 8000)
+        answer = await readOnce(lake, request)
       }
+      if (answer.kind === 'BUSY') events.push('BUSY_GAVE_UP')
+      note(answer.kind)
+      return answer
     },
     take() {
       const seen = events

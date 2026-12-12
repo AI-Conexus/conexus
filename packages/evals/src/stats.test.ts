@@ -1,14 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  type ArmMarks,
-  mcnemarExact,
-  nativeAverage,
-  pairedDifference,
-  passK,
-  tally,
-  wilson95,
-} from './stats.ts'
+import type { ArmMarks } from './stats.ts'
+import { mcnemarExact, nativeAverage, pairedDifference, passK, tally, wilson95 } from './stats.ts'
 
 function arm(entries: [string, string, (0 | 1)[]][]): ArmMarks {
   return new Map(entries.map(([id, cluster, marks]) => [id, { cluster, marks }]))

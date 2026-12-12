@@ -1,15 +1,17 @@
 import { createHash } from 'node:crypto'
+import type { ReadAnswer } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { MastraLanguageModelV2Mock } from '@mastra/core/test-utils/llm-mock'
-import type { ReadAnswer } from '@conexus/hub-api'
-import { type DatasetFile, parseDatasetFile, syncDataset } from './dataset.ts'
+import { responderTool } from './answer.ts'
+import type { DatasetFile } from './dataset.ts'
+import { parseDatasetFile, syncDataset } from './dataset.ts'
 import type { GoldCheckReceipt } from './gold-check.ts'
 import type { LakePort } from './lake.ts'
 import { guardLake, lakeTools } from './lake-tools.ts'
-import { responderTool } from './answer.ts'
-import { type ArmId, labAgentTarget, type Target } from './targets.ts'
+import type { ArmId, Target } from './targets.ts'
+import { labAgentTarget } from './targets.ts'
 
 /** Pieces the tests of the régua share: a small dataset, a lake that answers by script, and an agent with a scripted model. */
 

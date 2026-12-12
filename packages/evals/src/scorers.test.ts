@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Gold, Trap } from './dataset.ts'
 import { readAnswer } from './answer.ts'
+import type { Gold, Trap } from './dataset.ts'
 import {
   acertoScorer,
   armadilhaScorer,
