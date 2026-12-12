@@ -17,6 +17,7 @@ test('o banco do Hub fora: o aviso não sai, o processo imprime a causa e o pass
       commandAs: () => Promise.reject(new Error('unused')),
       readAs: () => Promise.reject(new Error('unused')),
       peopleNamed: () => Promise.reject(new Error('unused')),
+      companyNicknameOf: () => Promise.reject(new Error('unused')),
     },
     sendMail: () => Promise.reject(new Error('no mail without a notification')),
     publicOrigin: TEST_ORIGIN,

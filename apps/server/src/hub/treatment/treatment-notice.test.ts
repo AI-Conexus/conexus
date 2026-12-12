@@ -43,6 +43,11 @@ async function noticing(t: TestContext) {
   return { on, mail, bia, davi, caio }
 }
 
+async function nicknameOf(on: TreatmentOn) {
+  const [row] = await on.rows(`select nickname from auth.company where id = $1`, [on.companyId])
+  return String(row?.nickname)
+}
+
 /** A copy that ends opens a run, and its task leaves this result, which the Hub's queue reads (T19). */
 async function endedByQueue(t: TestContext, on: TreatmentOn, models: object[]) {
   await on.copyEnded()
@@ -75,11 +80,11 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
   const table = tableOf(await on.listed(), 'silver', 'sankhya__notas')
   assert.equal(table.layer, 'silver')
   const label = table.layer === 'silver' ? table.label['pt-BR'] : ''
-  const origin = `${String(on.config.publicOrigin)}/companies/${on.companyId}`
+  const origin = `${String(on.config.publicOrigin)}/${await nicknameOf(on)}`
 
   await endedByQueue(t, on, [held(NOTAS), built(PARCEIROS)])
   await until(() => mail.sent.length === 2, 'the two e-mails of "travou"')
-  const venda = `${origin}/data/treated/sankhya__notas`
+  const venda = `${origin}/data/silver/sankhya__notas`
   assert.deepEqual(mail.sent.map((sent) => sent.to).toSorted(), [
     'ana@example.test',
     'bia@example.test',
@@ -213,13 +218,13 @@ test('o e-mail recusado não desfaz o aviso nem a rodada; o aviso que não grava
   assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya__notas'])
 })
 
-test('o Negócio abre pelo id; a tabela que saiu fica sem endereço no sino', async (t) => {
+test('o Negócio abre pelo nome; a tabela que saiu fica sem endereço no sino', async (t) => {
   const { on, mail } = await noticing(t)
   const venda = await on.proposed('select nunota from silver.sankhya__notas')
   await on.approved(venda.id, venda.version)
   await ended(on, [built(NOTAS), built(PARCEIROS), held('gold__venda')])
   await until(() => mail.sent.length === 2, 'the e-mails of "travou"')
-  const link = `${String(on.config.publicOrigin)}/companies/${on.companyId}/data/business/${venda.id}`
+  const link = `${String(on.config.publicOrigin)}/${await nicknameOf(on)}/data/gold/venda`
   for (const sent of mail.sent) {
     assert.equal(sent.subject, 'Conexus: venda travou', 'a Negócio table is named by its name')
     assert.ok(sent.text.includes(link))
@@ -227,7 +232,7 @@ test('o Negócio abre pelo id; a tabela que saiu fica sem endereço no sino', as
   const { notifications } = await bellOf(on.hub, on.ana, `/api/companies/${on.companyId}`)
   assert.deepEqual(
     notifications.map((each) => each.table),
-    [{ layer: 'gold', name: 'venda', id: venda.id }],
+    [{ layer: 'gold', name: 'venda' }],
   )
 
   await on.rows(`delete from treatment.model where id = $1`, [venda.id])
@@ -236,4 +241,34 @@ test('o Negócio abre pelo id; a tabela que saiu fica sem endereço no sino', as
     left.notifications.map((each) => [each.kind, each.table]),
     [['TREATMENT_HELD', null]],
   )
+})
+
+test('a tabela que saiu antes do e-mail leva à página da empresa pelo apelido', async (t) => {
+  const { on, mail } = await noticing(t)
+  const venda = await on.proposed('select nunota from silver.sankhya__notas')
+  await on.approved(venda.id, venda.version)
+  await on.rows(`delete from treatment.model where id = $1`, [venda.id])
+
+  await ended(on, [built(NOTAS), built(PARCEIROS), held('gold__venda')])
+
+  await until(() => mail.sent.length === 2, 'the e-mails of "travou"')
+  const home = `${String(on.config.publicOrigin)}/${await nicknameOf(on)}`
+  for (const sent of mail.sent) {
+    assert.ok(sent.text.includes(`${home}\n`) || sent.text.includes(`${home} `), sent.text)
+    assert.ok(!sent.text.includes('/data/'), sent.text)
+  }
+})
+
+test('a empresa sem apelido recebe o link pelo id, a única página que ela tem, para a tabela e para a que saiu', async (t) => {
+  const { on, mail } = await noticing(t)
+  await on.rows(`update auth.company set nickname = null where id = $1`, [on.companyId])
+
+  await ended(on, [held(NOTAS), built(PARCEIROS)])
+
+  await until(() => mail.sent.length === 2, 'the e-mails of "travou"')
+  const page = `${String(on.config.publicOrigin)}/companies/${on.companyId}`
+  for (const sent of mail.sent) {
+    assert.ok(sent.text.includes(page), sent.text)
+    assert.ok(!sent.text.includes('/data/'), sent.text)
+  }
 })
