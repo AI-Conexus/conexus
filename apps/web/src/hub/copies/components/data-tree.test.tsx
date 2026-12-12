@@ -31,7 +31,7 @@ test('a árvore: o membro em Dados vê Bronze sem tabela do papel e não vê App
   const nav = await tree()
   expect(await nav.findByRole('link', { name: /^Ouro/ })).toBeTruthy()
   expect(nav.getByRole('link', { name: /^Prata/ })).toBeTruthy()
-  expect(nav.getByRole('link', { name: 'Bronze 0' })).toBeTruthy()
+  expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
   expect(await nav.findByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
   expect(nav.queryByRole('link', { name: /^Apps/ })).toBeNull()
 })
@@ -41,7 +41,7 @@ test('a árvore: Bronze 0, Prata, Ouro, Apps, e nenhuma tabela nem sistema abert
   const nav = await tree()
   expect(await nav.findByRole('link', { name: /^Ouro/ })).toBeTruthy()
   expect(nav.getByRole('link', { name: /^Prata/ })).toBeTruthy()
-  expect(nav.getByRole('link', { name: 'Bronze 0' })).toBeTruthy()
+  expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
   expect(nav.getByRole('link', { name: /^Apps/ })).toBeTruthy()
   expect(
     await nav.findByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
@@ -60,6 +60,20 @@ test('a árvore: cada camada diz quantas tabelas tem, e nenhuma mostra zero ante
   expect(await nav.findByRole('link', { name: /^Bronze\b.*1$/ })).toBeTruthy()
   expect(await nav.findByRole('link', { name: /^Prata\b.*1$/ })).toBeTruthy()
   expect(await nav.findByRole('link', { name: /^Ouro\b.*1$/ })).toBeTruthy()
+})
+
+test('a árvore: Bronze não mostra 0 quando a leitura do lake falha', async () => {
+  openData(
+    server,
+    {
+      lakeAnswer: () => HttpResponse.json({}, { status: 500 }),
+      treated: treatedOf([notas(), venda()]),
+    },
+    `${LIST}/catalog`,
+  )
+  const nav = await tree()
+  expect(await nav.findByRole('link', { name: /^Ouro\b.*1$/ })).toBeTruthy()
+  expect(nav.queryByRole('link', { name: 'Bronze 0' })).toBeNull()
 })
 
 async function currentGroups(path: string) {

@@ -12,6 +12,8 @@ import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { NoSystem } from './catalog-notices.tsx'
+import { noSystemLinked } from '../utils/data-systems.ts'
+import { useMay } from '../utils/member.ts'
 import { Attention } from './data-home.tsx'
 import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
@@ -35,6 +37,7 @@ function TreeButton() {
 /** The Catálogo's root, "Hoje no lake": what needs the person, then each layer, in the order the data flows. */
 export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('copies')
+  const may = useMay()
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
   const lake = useQuery(lakeTablesListQuery(companyId))
@@ -43,6 +46,8 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const tables = lake.data ?? []
   const treatedTables = treated.data?.tables ?? []
   const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
+  const noReadableTables = nothing && !may.manageCopies
+  const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   const total = tables.length + treatedTables.length
   const cards = [
     <BronzeCard key="bronze" company={company} lake={lake} />,
@@ -68,7 +73,9 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
         failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
         connections={connections.data?.connections ?? []}
       />
-      {nothing ? (
+      {noReadableTables ? (
+        <p className="font-medium">{t('noTableOfRole')}</p>
+      ) : noSystem ? (
         <NoSystem />
       ) : (
         <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="catalog-layers">
@@ -90,7 +97,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           </div>
         </section>
       )}
-      {!nothing && lake.isSuccess && treated.isSuccess && (
+      {!noSystem && !noReadableTables && lake.isSuccess && treated.isSuccess && (
         <p className="text-label text-text-2">
           {t('catalog.foot', {
             tables: t('tables', { count: total }),

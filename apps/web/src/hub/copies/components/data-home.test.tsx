@@ -142,6 +142,27 @@ test('sem nenhum sistema ligado a Visão geral manda ligar um, e não conta cama
   expect(main.queryByText(/\d+ em dia/)).toBeNull()
 })
 
+test('com um sistema ligado e nenhuma tabela copiada a Visão geral mostra as camadas e a faixa, não o ligar', async () => {
+  open('owner', { tables: [] })
+  const main = await page()
+  expect(await main.findByRole('heading', { name: 'Bronze' })).toBeTruthy()
+  expect(main.getByRole('heading', { name: 'Prata' })).toBeTruthy()
+  expect(main.getByRole('heading', { name: 'Ouro' })).toBeTruthy()
+  expect(card('Bronze').getByText('Ainda sem cópia')).toBeTruthy()
+  expect((await main.findByRole('link', { name: /sistemas? ·/ })).textContent).toContain(
+    '1 sistema · 0 em dia',
+  )
+  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
+})
+
+test('sem tabela do papel o membro lê a frase do papel, não a de ligar um sistema', async () => {
+  open('member', { tables: [] })
+  const main = await page()
+  expect(await main.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
+  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
+  expect(main.queryByRole('link', { name: /sistemas? ·/ })).toBeNull()
+})
+
 test('uma cópia caída aparece em Precisa de você e leva a Religar', async () => {
   open('owner', {
     tables: [

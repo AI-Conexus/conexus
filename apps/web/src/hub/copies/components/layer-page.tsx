@@ -109,7 +109,6 @@ function LakeContent(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, layer, folder, folders } = props
-  const _may = useMay()
   const folderRows = useFolderRows(layer, folders, folder)
   const read = useLayerRows(companyId, layer, folders)
   if (folders.status === 'pending' || read.status === 'pending') {

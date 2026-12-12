@@ -26,6 +26,22 @@ test('a raiz do Catálogo mostra Catálogo, As camadas agora e o pé', async () 
   expect(main.queryByRole('region', { name: 'Precisa de você' })).toBeNull()
 })
 
+test('a raiz do Catálogo, com um sistema ligado e nenhuma tabela, mostra as camadas e não o ligar', async () => {
+  openData(server, { tables: [] }, CATALOG_ROOT)
+  const main = await page()
+  expect(await main.findByRole('heading', { name: 'As camadas agora' })).toBeTruthy()
+  expect(await main.findByRole('heading', { name: 'Bronze' })).toBeTruthy()
+  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
+})
+
+test('a raiz do Catálogo, sem nenhum sistema, manda ligar um', async () => {
+  openData(server, { connections: [], tables: [] }, CATALOG_ROOT)
+  const main = await page()
+  expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
+  expect(main.getByRole('link', { name: 'Ligar um sistema' })).toBeTruthy()
+  expect(main.queryByRole('heading', { name: 'As camadas agora' })).toBeNull()
+})
+
 test('com uma ligação caída, Precisa de você traz a frase da queda e Religar', async () => {
   const lastRun = lakeRun({
     outcome: 'ERROR',

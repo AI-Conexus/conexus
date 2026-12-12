@@ -20,6 +20,7 @@ import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { freshnessText, systemsCurrent } from '../utils/freshness.ts'
+import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
@@ -190,6 +191,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
   const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
   const noReadableTables = nothing && !may.manageCopies
+  const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
@@ -205,7 +207,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         lake={lake}
         treated={treated}
         noReadableTables={noReadableTables}
-        noSystem={nothing}
+        noSystem={noSystem}
       />
       <Attention
         company={company}
@@ -213,7 +215,9 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
         connections={connections.data?.connections ?? []}
       />
-      {!nothing && <Systems company={company} data={connections} lake={lake} />}
+      {!noSystem && !noReadableTables && (
+        <Systems company={company} data={connections} lake={lake} />
+      )}
     </div>
   )
 }
