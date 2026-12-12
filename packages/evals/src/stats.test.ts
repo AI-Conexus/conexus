@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  type ArmMarks,
+  mcnemarExact,
+  nativeAverage,
+  pairedDifference,
+  passK,
+  tally,
+  wilson95,
+} from './stats.ts'
+
+function arm(entries: [string, string, (0 | 1)[]][]): ArmMarks {
+  return new Map(entries.map(([id, cluster, marks]) => [id, { cluster, marks }]))
+}
+
+const near = (got: number, want: number, slack = 0.0006) =>
+  assert.ok(Math.abs(got - want) <= slack, `${got} is not within ${slack} of ${want}`)
+
+test('Wilson interval matches the table of the skill', () => {
+  for (const [k, n, low, high] of [
+    [12, 24, 0.31, 0.69],
+    [80, 104, 0.68, 0.84],
+    [400, 520, 0.73, 0.8],
+  ] as const) {
+    const interval = wilson95(k, n)
+    near(interval.low, low, 0.006)
+    near(interval.high, high, 0.006)
+  }
+  assert.deepEqual(wilson95(0, 0), { low: 0, high: 1 })
+})
+
+test('exact McNemar matches the values of the skill', () => {
+  near(mcnemarExact(4, 0), 0.125, 1e-9)
+  near(mcnemarExact(6, 2), 0.289, 0.001)
+  near(mcnemarExact(6, 0), 0.03125, 1e-9)
+  near(mcnemarExact(5, 0), 0.0625, 1e-9)
+  assert.equal(mcnemarExact(0, 0), 1)
+  assert.equal(mcnemarExact(3, 3), 1)
+})
+
+// The prototype of the study: 7 questions, the baseline right on 4, the arm right on all 7.
+const prototypeBaseline = arm([
+  ['q1', 'a', [1]],
+  ['q2', 'a', [1]],
+  ['q3', 'b', [1]],
+  ['q4', 'b', [1]],
+  ['q5', 'c', [0]],
+  ['q6', 'c', [0]],
+  ['q7', 'd', [0]],
+])
+const prototypeArm = arm([
+  ['q1', 'a', [1]],
+  ['q2', 'a', [1]],
+  ['q3', 'b', [1]],
+  ['q4', 'b', [1]],
+  ['q5', 'c', [1]],
+  ['q6', 'c', [1]],
+  ['q7', 'd', [1]],
+])
+
+test('the paired difference reproduces the numbers of the prototype', () => {
+  const alone = (marks: ArmMarks) =>
+    new Map([...marks].map(([id, entry]) => [id, { ...entry, cluster: id }]))
+  const result = pairedDifference(alone(prototypeArm), alone(prototypeBaseline))
+  assert.equal(result.pairs, 7)
+  near(result.meanDiff, 0.429, 0.001)
+  near(result.se, 0.202, 0.001)
+  near(result.ci95.low, 0.033, 0.001)
+  near(result.ci95.high, 0.825, 0.001)
+  assert.deepEqual(result.mcnemar, { onlyArm: 3, onlyBaseline: 0, p: 0.25 })
+  assert.equal(result.verdict, 'distinguished')
+})
+
+test('only the pairs both arms answered count', () => {
+  const lost = new Map(prototypeArm)
+  lost.delete('q7')
+  const result = pairedDifference(lost, prototypeBaseline)
+  assert.equal(result.pairs, 6)
+  near(result.meanDiff, 2 / 6, 1e-9)
+})
+
+test('an interval that crosses zero is not distinguished', () => {
+  const a = arm([
+    ['q1', 'a', [1]],
+    ['q2', 'b', [0]],
+    ['q3', 'c', [1]],
+    ['q4', 'd', [0]],
+  ])
+  const b = arm([
+    ['q1', 'a', [0]],
+    ['q2', 'b', [1]],
+    ['q3', 'c', [1]],
+    ['q4', 'd', [0]],
+  ])
+  const result = pairedDifference(a, b)
+  assert.equal(result.verdict, 'not_distinguished')
+  assert.equal(result.mcnemar.p, 1)
+})
+
+test('questions of one template are not counted as independent', () => {
+  // Four templates of two questions each; the two questions of a template always fail or pass together.
+  const build = (cluster: (i: number) => string, right: (i: number) => 0 | 1) =>
+    arm(Array.from({ length: 8 }, (_, i) => [`q${i}`, cluster(i), [right(i)]] as [string, string, (0 | 1)[]]))
+  const template = (i: number) => `t${Math.floor(i / 2)}`
+  const own = (i: number) => `q${i}`
+  const together = pairedDifference(
+    build(template, (i) => (i < 4 ? 1 : 0)),
+    build(template, () => 0),
+  )
+  const apart = pairedDifference(
+    build(own, (i) => (i < 4 ? 1 : 0)),
+    build(own, () => 0),
+  )
+  assert.equal(together.se, apart.se)
+  assert.ok(together.seClustered > apart.seClustered)
+  assert.ok(together.ci95.high - together.ci95.low > apart.ci95.high - apart.ci95.low)
+})
+
+test('pass^k counts the questions right on every attempt', () => {
+  const repeated = arm([
+    ['q1', 'a', [1, 1, 1]],
+    ['q2', 'a', [1, 0, 1]],
+    ['q3', 'b', [0, 0, 0]],
+    ['q4', 'b', [1, 1]],
+  ])
+  assert.deepEqual(passK(repeated, 3), { k: 3, allCorrect: 1, of: 3 })
+  assert.equal(passK(repeated, 1), null)
+})
+
+test('the native average is unpaired and the tally counts a question once', () => {
+  const repeated = arm([
+    ['q1', 'a', [1, 0]],
+    ['q2', 'a', [1]],
+  ])
+  near(nativeAverage(repeated) ?? -1, 2 / 3, 1e-9)
+  assert.deepEqual(tally(repeated), { answered: 2, correct: 2 })
+  assert.equal(nativeAverage(new Map()), null)
+})
