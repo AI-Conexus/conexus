@@ -120,6 +120,7 @@ ALTER TABLE projects.project_member OWNER TO test_owner;
 ALTER TABLE saved_queries.saved_query OWNER TO test_owner;
 ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
+ALTER TABLE treatment.moved_table OWNER TO test_owner;
 ALTER TABLE treatment.run OWNER TO test_owner;
 ALTER TABLE treatment.version OWNER TO test_owner;
 -- Step 12, founder 2026-10-19 ("1. A", decision 0010): the Hub's database lets in its own logins only,
@@ -516,6 +517,9 @@ GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;
 GRANT UPDATE(name) ON TABLE treatment.model TO hub_company;
 GRANT UPDATE(description) ON TABLE treatment.model TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.model_run TO hub_company;
+-- Readable addresses (#2136, D11, founder's word asked on the card): a company's routes record the name a move left and read it back; the Central deletes a company's rows.
+GRANT SELECT,INSERT ON TABLE treatment.moved_table TO hub_company;
+GRANT SELECT,DELETE ON TABLE treatment.moved_table TO hub_operator;
 GRANT SELECT,INSERT ON TABLE treatment.run TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.run TO hub_operator;
 GRANT UPDATE(state) ON TABLE treatment.run TO hub_company;

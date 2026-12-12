@@ -9,7 +9,7 @@ const B = CompanyId.parse('companyBBBBBBBBBBBBBBBBBBBBBBBBB')
 const ANA = PersonId.parse('person-a')
 const OPERATOR = PersonId.parse('person-op')
 const HASH = 'a'.repeat(64)
-const TABLES = ['model', 'version', 'run', 'model_run'] as const
+const TABLES = ['model', 'version', 'run', 'model_run', 'moved_table'] as const
 
 function rowsOf(company: string, key: string) {
   return `
@@ -20,7 +20,9 @@ function rowsOf(company: string, key: string) {
   insert into treatment.run(id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
     values ('run-${key}', '${company}', 'abcdefghij12', 'NOW', 'DONE', '[]', 1, now(), now());
   insert into treatment.model_run(run_id, company_id, name, version_id, status, rows)
-    values ('run-${key}', '${company}', 'gold__venda', 'version-${key}', 'BUILT', 3);`
+    values ('run-${key}', '${company}', 'gold__venda', 'version-${key}', 'BUILT', 3);
+  insert into treatment.moved_table(id, company_id, layer, old_name, table_id, moved_at)
+    values ('moved-${key}', '${company}', 'gold', 'venda', 'model-${key}', now());`
 }
 
 const SEED = `
@@ -56,7 +58,7 @@ async function seeded(t: Parameters<typeof createTestDatabase>[0]) {
   return { ...test, companiesOf }
 }
 
-test('tratamento: a empresa lê só as suas linhas nas quatro tabelas e não grava nas da outra empresa', async (t) => {
+test('tratamento: a empresa lê só as suas linhas nas cinco tabelas e não grava nas da outra empresa', async (t) => {
   const { database, asOwner, companiesOf } = await seeded(t)
   for (const table of TABLES) {
     const { rows } = await database.read(IN_A, (tx) =>
@@ -73,6 +75,8 @@ test('tratamento: a empresa lê só as suas linhas nas quatro tabelas e não gra
       values ('run-x', ${B}, 'abcdefghij12', 'NOW', 'DONE', '[]', 1, now(), now())`,
     sql`insert into treatment.model_run(run_id, company_id, name, status)
       values ('run-b', ${B}, 'gold__outra', 'SKIPPED')`,
+    sql`insert into treatment.moved_table(id, company_id, layer, old_name, table_id, moved_at)
+      values ('moved-x', ${B}, 'gold', 'outra', 'model-b', now())`,
   ]) {
     await assert.rejects(
       database.command(IN_A, (tx) => tx.execute(insert)),
@@ -131,6 +135,7 @@ test('tratamento: a empresa não apaga linha nenhuma e só muda as colunas conce
     sql`update treatment.run set lake_id = 'outrolago000'`,
     sql`update treatment.run set "select" = '[]'`,
     sql`update treatment.model_run set rows = 4`,
+    sql`update treatment.moved_table set table_id = 'outro'`,
   ]) {
     await assert.rejects(
       database.command(IN_A, (tx) => tx.execute(statement)),
@@ -148,18 +153,20 @@ test('tratamento: a empresa não apaga linha nenhuma e só muda as colunas conce
   for (const table of TABLES) assert.deepEqual(await companiesOf(table), [A, B], table)
 })
 
-test('tratamento: a Central apaga os modelos e as rodadas só da empresa do escopo, e o resto sai em cascata', async (t) => {
+test('tratamento: a Central apaga os modelos, as rodadas e as trocas só da empresa do escopo, e o resto sai em cascata', async (t) => {
   const { database, companiesOf } = await seeded(t)
   const plain = operator(ANA)
   await database.command(plain, async (tx) => {
     await tx.execute(sql`delete from treatment.run`)
     await tx.execute(sql`delete from treatment.model`)
+    await tx.execute(sql`delete from treatment.moved_table`)
   })
   for (const table of TABLES) assert.deepEqual(await companiesOf(table), [A, B], table)
   // With no WHERE the SELECT policy hides nothing, so only the DELETE policy keeps B's rows.
   await database.command(operator(OPERATOR), async (tx) => {
     await tx.execute(sql`delete from treatment.run`)
     await tx.execute(sql`delete from treatment.model`)
+    await tx.execute(sql`delete from treatment.moved_table`)
   })
   for (const table of TABLES) assert.deepEqual(await companiesOf(table), [B], table)
 })
