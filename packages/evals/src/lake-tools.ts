@@ -29,7 +29,8 @@ export function guardLake(
     async read(request) {
       for (let busy = 0; ; busy += 1) {
         const answer = await lake.read(request).catch((error: unknown) => {
-          if (error instanceof HubRefused && error.status === 429) return { kind: 'BUSY' as const, waitMs: null }
+          if (error instanceof HubRefused && error.status === 429)
+            return { kind: 'BUSY' as const, waitMs: null }
           throw error
         })
         if (answer.kind === 'BUSY' && busy < BUSY_LIMIT) {
@@ -56,12 +57,19 @@ export function lakeTools(lake: LakePort) {
     id: 'data_describe',
     description:
       'Describes the lake of the company: the tables you can read, and the columns of one table. Queries are in Trino (Athena).',
-    inputSchema: z.object({ table: z.string().optional().describe('Full name, such as bronze.orders') }),
+    inputSchema: z.object({
+      table: z.string().optional().describe('Full name, such as bronze.orders'),
+    }),
     execute: async ({ table }) => {
       const described = await lake.describe()
       if (described.kind !== 'CATALOG') return described
-      if (!table) return { dialect: described.dialect, tables: described.tables.map((entry) => entry.table) }
-      return described.tables.find((entry) => entry.table === table || entry.table.endsWith(`.${table}`)) ?? { kind: 'NOT_IN_CATALOG' }
+      if (!table)
+        return { dialect: described.dialect, tables: described.tables.map((entry) => entry.table) }
+      return (
+        described.tables.find(
+          (entry) => entry.table === table || entry.table.endsWith(`.${table}`),
+        ) ?? { kind: 'NOT_IN_CATALOG' }
+      )
     },
   })
   const data_read = createTool({

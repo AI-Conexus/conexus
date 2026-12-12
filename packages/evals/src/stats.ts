@@ -64,6 +64,7 @@ function mean(values: readonly number[]): number {
  *
  * The interval uses the larger of the plain and the clustered standard error, so questions filled from one
  * template never count as more independent than they are. With each question its own cluster the two are equal.
+ * The interval is cut at the difference's own range, -1 to 1.
  */
 export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
   const diffs: number[] = []
@@ -98,7 +99,7 @@ export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
   const se = pairs > 1 ? Math.sqrt(sumSquares(residuals) / (pairs * (pairs - 1))) : 0
   const seClustered = clusteredSe(residuals, clusters, se)
   const reach = Z95 * Math.max(se, seClustered)
-  const ci95 = { low: meanDiff - reach, high: meanDiff + reach }
+  const ci95 = { low: Math.max(-1, meanDiff - reach), high: Math.min(1, meanDiff + reach) }
   return {
     pairs,
     meanDiff,
@@ -115,7 +116,11 @@ function sumSquares(values: readonly number[]): number {
 }
 
 /** The plain variance plus the covariance of questions in the same cluster (Miller 2024, section 3.2). */
-function clusteredSe(residuals: readonly number[], clusters: readonly string[], plain: number): number {
+function clusteredSe(
+  residuals: readonly number[],
+  clusters: readonly string[],
+  plain: number,
+): number {
   const n = residuals.length
   const sums = new Map<string, { total: number; squares: number }>()
   residuals.forEach((residual, i) => {
@@ -132,7 +137,10 @@ function clusteredSe(residuals: readonly number[], clusters: readonly string[], 
 }
 
 /** The questions right in every one of k attempts, among those with k answered attempts. */
-export function passK(arm: ArmMarks, k: number): { k: number; allCorrect: number; of: number } | null {
+export function passK(
+  arm: ArmMarks,
+  k: number,
+): { k: number; allCorrect: number; of: number } | null {
   if (k < 2) return null
   let of = 0
   let allCorrect = 0

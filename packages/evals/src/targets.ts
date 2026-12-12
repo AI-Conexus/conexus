@@ -24,7 +24,14 @@ export type Target = {
   ready?(): Promise<{ ready: true } | { ready: false; code: 'LAKE_NOT_READY' }>
 }
 
-type WithStatus = { statusCode?: unknown; status?: unknown; cause?: unknown; lastError?: unknown; name?: unknown; message?: unknown }
+type WithStatus = {
+  statusCode?: unknown
+  status?: unknown
+  cause?: unknown
+  lastError?: unknown
+  name?: unknown
+  message?: unknown
+}
 
 /** The provider's failure in an error as Mastra throws it, however deep the AI SDK wrapped it. */
 export function providerErrorCode(error: unknown, depth = 0): ProviderErrorCode | null {
@@ -61,10 +68,18 @@ export function labAgentTarget(id: ArmId, agent: Agent, lake: GuardedLake): Targ
         traceId = result.traceId ?? null
         const events = lake.take()
         if (events.includes('DEADLINE')) return { kind: 'harness_error', code: 'DEADLINE', traceId }
-        if (events.includes('LAKE_NOT_READY')) return { kind: 'harness_error', code: 'LAKE_NOT_READY', traceId }
-        if (events.includes('BUSY_GAVE_UP')) return { kind: 'harness_error', code: 'BUSY_GAVE_UP', traceId }
-        if (result.scoringData === undefined) return { kind: 'harness_error', code: 'NO_SCORING_DATA', traceId }
-        return { kind: 'answered', output: result.scoringData.output, traceId, threadId: context.threadId }
+        if (events.includes('LAKE_NOT_READY'))
+          return { kind: 'harness_error', code: 'LAKE_NOT_READY', traceId }
+        if (events.includes('BUSY_GAVE_UP'))
+          return { kind: 'harness_error', code: 'BUSY_GAVE_UP', traceId }
+        if (result.scoringData === undefined)
+          return { kind: 'harness_error', code: 'NO_SCORING_DATA', traceId }
+        return {
+          kind: 'answered',
+          output: result.scoringData.output,
+          traceId,
+          threadId: context.threadId,
+        }
       } catch (error) {
         lake.take()
         const code = providerErrorCode(error)
@@ -75,7 +90,9 @@ export function labAgentTarget(id: ArmId, agent: Agent, lake: GuardedLake): Targ
     async ready() {
       const answer = await lake.read({ kind: 'QUERY', sql: 'SELECT 1' })
       lake.take()
-      return answer.kind === 'LAKE_NOT_READY' ? { ready: false, code: 'LAKE_NOT_READY' } : { ready: true }
+      return answer.kind === 'LAKE_NOT_READY'
+        ? { ready: false, code: 'LAKE_NOT_READY' }
+        : { ready: true }
     },
   }
 }

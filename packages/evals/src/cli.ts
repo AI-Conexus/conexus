@@ -1,0 +1,83 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import type { Mastra } from '@mastra/core/mastra'
+import { readDatasetFile, syncDataset } from './dataset.ts'
+import { RoundRefused, runRound } from './driver.ts'
+import { GoldCheckReceipt } from './gold-check.ts'
+import { formatReport } from './report.ts'
+import type { ArmId, Target } from './targets.ts'
+
+/** What a lab's arms module gives the round: the Mastra it stores in, the arms, and the baseline among them. */
+export type ArmsModule = {
+  default: () => Promise<{ mastra: Mastra; arms: Target[]; baseline: ArmId }>
+}
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    arms: { type: 'string' },
+    set: { type: 'string' },
+    attempts: { type: 'string', default: '1' },
+    ceiling: { type: 'string' },
+    'per-question': { type: 'string' },
+    commit: { type: 'string' },
+    out: { type: 'string' },
+  },
+})
+const [path] = positionals
+if (
+  !path ||
+  !values.arms ||
+  !values.set ||
+  !values.ceiling ||
+  !values['per-question'] ||
+  !values.commit
+) {
+  console.error(
+    'usage: pnpm --filter @conexus/evals round <dataset.json> --arms <module> --set <name> --ceiling <usd> --per-question <usd> --commit <sha> [--attempts 1] [--out report.json]',
+  )
+  process.exit(2)
+}
+
+const { file, digest } = await readDatasetFile(path)
+const folder = dirname(path)
+const receipts = await Promise.all(
+  (await readdir(folder))
+    .filter((name) => /^gold-check\..+\.json$/.test(name))
+    .map(async (name) =>
+      GoldCheckReceipt.parse(JSON.parse(await readFile(join(folder, name), 'utf8'))),
+    ),
+)
+const lab = (await import(pathToFileURL(resolve(values.arms)).href)) as ArmsModule
+const { mastra, arms, baseline } = await lab.default()
+const synced = await syncDataset(mastra, file)
+console.log(`DATASET_SYNCED v${synced.version} added=${synced.added} unchanged=${synced.unchanged}`)
+
+try {
+  const report = await runRound({
+    mastra,
+    dataset: { id: synced.datasetId, version: synced.version, digest, file, receipts },
+    arms,
+    baseline,
+    attempts: Number(values.attempts),
+    ceilingUsd: Number(values.ceiling),
+    perQuestionUsd: Number(values['per-question']),
+    experimentSetId: values.set,
+    provenance: {
+      source: 'local',
+      sourceId: `${file.name}@${file.version}.seed${file.generator.seed}`,
+      sourceVersion: values.commit,
+    },
+  })
+  for (const line of formatReport(report)) console.log(line)
+  if (values.out) await writeFile(values.out, `${JSON.stringify(report, null, 2)}\n`)
+  process.exit(report.kind === 'valid' ? 0 : 1)
+} catch (error) {
+  if (error instanceof RoundRefused) {
+    console.error(`${error.code} ${error.message} experiments=${error.experimentIds.join(',')}`)
+    process.exit(1)
+  }
+  throw error
+}

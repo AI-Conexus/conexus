@@ -80,7 +80,13 @@ export type RoundReport =
 
 export type RoundArgs = {
   mastra: Mastra
-  dataset: { id: string; version: number; digest: string; file: DatasetFile; receipts: GoldCheckReceipt[] }
+  dataset: {
+    id: string
+    version: number
+    digest: string
+    file: DatasetFile
+    receipts: GoldCheckReceipt[]
+  }
   arms: Target[]
   baseline: ArmId
   /** Repetitions of each question; 1 unless the founder asks for more. */
@@ -165,7 +171,10 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
 
   for (const lake of new Set(items.map((item) => item.metadata.lake))) {
     const held = receipts.some(
-      (receipt) => receipt.lake === lake && receipt.datasetDigest === digest && receipt.mismatches.length === 0,
+      (receipt) =>
+        receipt.lake === lake &&
+        receipt.datasetDigest === digest &&
+        receipt.mismatches.length === 0,
     )
     if (!held) throw new RoundRefused('GOLD_NOT_CHECKED_ON_LAKE', lake)
   }
@@ -173,7 +182,10 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
   const estimate = items.length * args.arms.length * args.attempts * args.perQuestionUsd
   log(`ESTIMATE usd=${estimate.toFixed(2)} ceiling=${args.ceilingUsd.toFixed(2)}`)
   if (estimate > args.ceilingUsd) {
-    throw new RoundRefused('BUDGET_ESTIMATE_OVER_CEILING', `${estimate.toFixed(2)} > ${args.ceilingUsd.toFixed(2)}`)
+    throw new RoundRefused(
+      'BUDGET_ESTIMATE_OVER_CEILING',
+      `${estimate.toFixed(2)} > ${args.ceilingUsd.toFixed(2)}`,
+    )
   }
 
   for (const arm of args.arms) {
@@ -199,14 +211,21 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
           variantId: arm.id,
           trialIndex: trial,
         },
-        metadata: { dataset: file.name, datasetVersion: file.version, digest, baseline: args.baseline },
+        metadata: {
+          dataset: file.name,
+          datasetVersion: file.version,
+          digest,
+          baseline: args.baseline,
+        },
       })
       experiments.set(`${arm.id}|${trial}`, created.experimentId)
     }
   }
 
   const marks = new Map<ArmId, Map<string, ItemMarks>>(args.arms.map((arm) => [arm.id, new Map()]))
-  const providerCodes = new Map<ArmId, Partial<Record<ProviderErrorCode, number>>>(args.arms.map((arm) => [arm.id, {}]))
+  const providerCodes = new Map<ArmId, Partial<Record<ProviderErrorCode, number>>>(
+    args.arms.map((arm) => [arm.id, {}]),
+  )
   const harnessErrors = new Map<ArmId, number>(args.arms.map((arm) => [arm.id, 0]))
   const costs = new Map<ArmId, (number | null)[]>(args.arms.map((arm) => [arm.id, []]))
   const failures: Failure[] = []
@@ -238,7 +257,9 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
           costs.get(arm.id)?.push(turnCost)
           spent += turnCost ?? 0
           const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
-          const scored = await Promise.all(scorers.map(async (scorer) => ({ scorer, result: await scorer.run(run) })))
+          const scored = await Promise.all(
+            scorers.map(async (scorer) => ({ scorer, result: await scorer.run(run) })),
+          )
           const acerto = scored[0]?.result
           const unscored = acerto === undefined || typeof acerto.score !== 'number'
           if (unscored) {
@@ -247,7 +268,13 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
           }
           const scores = scored.flatMap(({ scorer, result }) =>
             typeof result.score === 'number'
-              ? [{ scorerId: scorer.id, score: result.score, reason: typeof result.reason === 'string' ? result.reason : undefined }]
+              ? [
+                  {
+                    scorerId: scorer.id,
+                    score: result.score,
+                    reason: typeof result.reason === 'string' ? result.reason : undefined,
+                  },
+                ]
               : [],
           )
           expectedScores.set(experimentId, (expectedScores.get(experimentId) ?? 0) + scores.length)
@@ -271,7 +298,11 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
             own.marks.push(correct ? 1 : 0)
             held.set(item.externalId, own)
             if (!correct) {
-              const trap = trapFallenInto(item.groundTruth.gold, item.groundTruth.traps, readAnswer(turn.output))
+              const trap = trapFallenInto(
+                item.groundTruth.gold,
+                item.groundTruth.traps,
+                readAnswer(turn.output),
+              )
               failures.push({
                 externalId: item.externalId,
                 arm: arm.id,
@@ -348,7 +379,12 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
   })
 
   if (armReports.some((report) => report.providerErrors / asked > INVALID_ABOVE)) {
-    return { kind: 'invalid', reason: 'ROUND_INVALID_PROVIDER_ERRORS', arms: armReports, experimentIds: experimentIds() }
+    return {
+      kind: 'invalid',
+      reason: 'ROUND_INVALID_PROVIDER_ERRORS',
+      arms: armReports,
+      experimentIds: experimentIds(),
+    }
   }
 
   const pairsOver = (keep: (item: EvalItem) => boolean): PairReport[] => {
@@ -357,7 +393,11 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
     const base = subset(marks.get(args.baseline) as ArmMarks)
     return args.arms
       .filter((arm) => arm.id !== args.baseline)
-      .map((arm) => ({ arm: arm.id, baseline: args.baseline, ...pairedDifference(subset(marks.get(arm.id) as ArmMarks), base) }))
+      .map((arm) => ({
+        arm: arm.id,
+        baseline: args.baseline,
+        ...pairedDifference(subset(marks.get(arm.id) as ArmMarks), base),
+      }))
   }
   const grouped = (read: (item: EvalItem) => string) => {
     const out: Record<string, PairReport[]> = {}
@@ -368,7 +408,10 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
   const trapCounts = new Map<string, { description: string; count: number }>()
   for (const failure of failures) {
     if (failure.trapId === null) continue
-    const held = trapCounts.get(failure.trapId) ?? { description: failure.description ?? '', count: 0 }
+    const held = trapCounts.get(failure.trapId) ?? {
+      description: failure.description ?? '',
+      count: 0,
+    }
     held.count += 1
     trapCounts.set(failure.trapId, held)
   }
@@ -401,7 +444,11 @@ async function askWithRepeats(
 ) {
   for (let repeat = 0; ; repeat += 1) {
     const name = `${setId}.${arm.id}.${item.externalId}.a${attempt}.r${repeat}`
-    const turn = await arm.ask(item, { attempt, resourceId: `person.${name}`, threadId: `thread.${name}` })
+    const turn = await arm.ask(item, {
+      attempt,
+      resourceId: `person.${name}`,
+      threadId: `thread.${name}`,
+    })
     if (turn.kind !== 'provider_error') return turn
     log(`PROVIDER_ERROR ${turn.code} ${item.externalId}`)
     if (repeat >= REPEATS_AFTER_PROVIDER_ERROR) return turn
@@ -414,8 +461,12 @@ async function scoresMissing(mastra: Mastra, expected: Map<string, number>): Pro
   if (!store) return []
   const lines: string[] = []
   for (const [experimentId, want] of expected) {
-    const { scores } = await store.listScoresByRunId({ runId: experimentId, pagination: { page: 0, perPage: false } })
-    if (scores.length < want) lines.push(`SCORES_NOT_STORED ${experimentId} sent=${want} stored=${scores.length}`)
+    const { scores } = await store.listScoresByRunId({
+      runId: experimentId,
+      pagination: { page: 0, perPage: false },
+    })
+    if (scores.length < want)
+      lines.push(`SCORES_NOT_STORED ${experimentId} sent=${want} stored=${scores.length}`)
   }
   return lines
 }

@@ -72,6 +72,21 @@ test('the paired difference reproduces the numbers of the prototype', () => {
   assert.equal(result.verdict, 'distinguished')
 })
 
+test('the interval stays inside the range of a difference', () => {
+  const wins = arm(
+    Array.from(
+      { length: 12 },
+      (_, i) => [`q${i}`, `t${i}`, [i < 11 ? 1 : 0]] as [string, string, (0 | 1)[]],
+    ),
+  )
+  const loses = arm(
+    Array.from({ length: 12 }, (_, i) => [`q${i}`, `t${i}`, [0]] as [string, string, (0 | 1)[]]),
+  )
+  const result = pairedDifference(wins, loses)
+  assert.equal(result.ci95.high, 1)
+  assert.ok(result.ci95.low > 0)
+})
+
 test('only the pairs both arms answered count', () => {
   const lost = new Map(prototypeArm)
   lost.delete('q7')
@@ -101,7 +116,12 @@ test('an interval that crosses zero is not distinguished', () => {
 test('questions of one template are not counted as independent', () => {
   // Four templates of two questions each; the two questions of a template always fail or pass together.
   const build = (cluster: (i: number) => string, right: (i: number) => 0 | 1) =>
-    arm(Array.from({ length: 8 }, (_, i) => [`q${i}`, cluster(i), [right(i)]] as [string, string, (0 | 1)[]]))
+    arm(
+      Array.from(
+        { length: 8 },
+        (_, i) => [`q${i}`, cluster(i), [right(i)]] as [string, string, (0 | 1)[]],
+      ),
+    )
   const template = (i: number) => `t${Math.floor(i / 2)}`
   const own = (i: number) => `q${i}`
   const together = pairedDifference(

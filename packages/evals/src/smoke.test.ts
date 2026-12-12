@@ -26,7 +26,9 @@ const lakeOffline = createTool({
   },
 })
 
-const byQuestion = new Map(file.items.map((entry) => [entry.input, fixture.frozen[entry.externalId] as Frozen]))
+const byQuestion = new Map(
+  file.items.map((entry) => [entry.input, fixture.frozen[entry.externalId] as Frozen]),
+)
 
 type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
 
@@ -35,8 +37,11 @@ async function smoke(options: Smoke = {}) {
   const { agent } = scriptedAgent(
     (question, call) => {
       const frozen = byQuestion.get(question) as Frozen
-      if (call === 1 && frozen.sql) return { tool: 'data_read', input: { sql: frozen.sql }, then: frozen.reply }
-      return { text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply }
+      if (call === 1 && frozen.sql)
+        return { tool: 'data_read', input: { sql: frozen.sql }, then: frozen.reply }
+      return {
+        text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply,
+      }
     },
     { tools: { data_read: lakeOffline } },
   )
@@ -57,7 +62,13 @@ async function smoke(options: Smoke = {}) {
                 {
                   toolName: 'data_read',
                   args: { sql: frozen.sql },
-                  output: { kind: 'ROWS', columns: ['value'], rows: [[frozen.cell]], more: false, copiedAt: null },
+                  output: {
+                    kind: 'ROWS',
+                    columns: ['value'],
+                    rows: [[frozen.cell]],
+                    more: false,
+                    copiedAt: null,
+                  },
                 },
               ],
             }
@@ -73,9 +84,15 @@ async function smoke(options: Smoke = {}) {
     maxConcurrency: 4,
     ...(options.deny === false ? {} : { unmockedToolPolicy: 'deny' as const }),
   })
-  const { results } = await dataset.listExperimentResults({ experimentId: summary.experimentId, perPage: false })
+  const { results } = await dataset.listExperimentResults({
+    experimentId: summary.experimentId,
+    perPage: 1000,
+  })
   const store = await mastra.getStorage()?.getStore('scores')
-  const { scores } = await store?.listScoresByRunId({ runId: summary.experimentId, pagination: { page: 0, perPage: false } }) ?? { scores: [] }
+  const { scores } = (await store?.listScoresByRunId({
+    runId: summary.experimentId,
+    pagination: { page: 0, perPage: false },
+  })) ?? { scores: [] }
   const acerto = scores.filter((score) => score.scorerId === 'acerto').map((score) => score.score)
   return {
     failed: summary.failedCount,
@@ -83,7 +100,12 @@ async function smoke(options: Smoke = {}) {
     served: results.reduce((total, row) => total + (row.toolMockReport?.served.length ?? 0), 0),
     acerto,
     /** The verdict: `passed` when every question was answered and every answer was right by code. */
-    verdict: summary.failedCount === 0 && acerto.length === file.items.length && acerto.every((score) => score === 1) ? 'passed' : 'failed',
+    verdict:
+      summary.failedCount === 0 &&
+      acerto.length === file.items.length &&
+      acerto.every((score) => score === 1)
+        ? 'passed'
+        : 'failed',
   }
 }
 
@@ -105,7 +127,8 @@ test('a broken answer reader turns the verdict to failed', async () => {
 })
 
 test('a read that no mock serves fails its question under deny, and fewer mocks are served', async () => {
-  const sql = file.items.find((entry) => fixture.frozen[entry.externalId]?.sql)?.externalId as string
+  const sql = file.items.find((entry) => fixture.frozen[entry.externalId]?.sql)
+    ?.externalId as string
   const run = await smoke({ unmocked: sql })
   assert.equal(run.verdict, 'failed')
   assert.equal(run.failed, 1)

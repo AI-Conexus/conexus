@@ -12,7 +12,8 @@
     "test": "node ../../scripts/test-run.ts --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\"",
     "validate": "node src/validate-cli.ts",
     "schema": "node src/schema-cli.ts",
-    "gold:check": "node src/gold-check-cli.ts"
+    "gold:check": "node src/gold-check-cli.ts",
+    "round": "node src/cli.ts"
   },
   "dependencies": {
     "@conexus/hub-api": "workspace:*",

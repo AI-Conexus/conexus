@@ -1,9 +1,6 @@
 import { createScorer, notScorable } from '@mastra/core/evals'
 import { createTool } from '@mastra/core/tools'
-import {
-  extractToolResults,
-  getAssistantMessageFromRunOutput,
-} from '@mastra/evals/scorers/utils'
+import { extractToolResults, getAssistantMessageFromRunOutput } from '@mastra/evals/scorers/utils'
 import { z } from 'zod'
 
 /**
@@ -32,7 +29,10 @@ export const responderTool = createTool({
   execute: async () => ({ recorded: true }),
 })
 
-/** What the agent said, read from its output: the calls of `responder` and the closing text. */
+/**
+ * What the agent said, read from its output: the calls of `responder` and the closing text. `none` is a target
+ * that produced no output at all; an agent that ended its turn with nothing to say is `text` with an empty line.
+ */
 export type Reading =
   | { via: 'responder'; calls: number; answer: Answer | null; issues: string[]; text: string }
   | { via: 'text'; line: string }
@@ -51,6 +51,7 @@ export function finalLine(text: string): string {
 }
 
 export function readAnswer(output: unknown): Reading {
+  if (!Array.isArray(output) || output.length === 0) return { via: 'none' }
   const text = getAssistantMessageFromRunOutput(output) ?? ''
   const calls = safeToolResults(output).filter((call) => call.toolName === RESPONDER_ID)
   if (calls.length > 0) {
@@ -60,12 +61,13 @@ export function readAnswer(output: unknown): Reading {
       via: 'responder',
       calls: calls.length,
       answer: parsed.success ? parsed.data : null,
-      issues: parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join('.') || issue.message),
+      issues: parsed.success
+        ? []
+        : parsed.error.issues.map((issue) => issue.path.join('.') || issue.message),
       text,
     }
   }
-  const line = finalLine(text)
-  return line === '' ? { via: 'none' } : { via: 'text', line }
+  return { via: 'text', line: finalLine(text) }
 }
 
 function safeToolResults(output: unknown) {
@@ -88,7 +90,8 @@ export function numbersIn(text: string): number[] {
 
 export function parseNumber(raw: string): number | null {
   let token = raw.replace(/R\$|\s/g, '').replace(/[.,]+$/, '')
-  if (/\d,\d{1,2}$/.test(token) && !/\.\d{1,2}$/.test(token)) token = token.replace(/\./g, '').replace(',', '.')
+  if (/\d,\d{1,2}$/.test(token) && !/\.\d{1,2}$/.test(token))
+    token = token.replace(/\./g, '').replace(',', '.')
   else token = token.replace(/,/g, '')
   const value = Number(token)
   return token !== '' && Number.isFinite(value) ? value : null
@@ -125,10 +128,15 @@ export function complianceOf(reading: Reading): Compliance {
 /** Whether the agent obeyed the way of answering: 1 for `ok`, 0 otherwise, the reason carrying the `Compliance`. */
 export const complianceScorer = createScorer({
   id: 'obediencia',
-  description: 'The agent called `responder` once, with valid arguments, and its text agrees with them',
+  description:
+    'The agent called `responder` once, with valid arguments, and its text agrees with them',
 })
   .generateScore(({ run }) => {
     const reading = readAnswer(run.output)
-    return reading.via === 'none' ? notScorable('no answer to read') : complianceOf(reading).kind === 'ok' ? 1 : 0
+    return reading.via === 'none'
+      ? notScorable('no answer to read')
+      : complianceOf(reading).kind === 'ok'
+        ? 1
+        : 0
   })
   .generateReason(({ run }) => JSON.stringify(complianceOf(readAnswer(run.output))))

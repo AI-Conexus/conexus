@@ -50,7 +50,11 @@ test('an answer by text only is not obedient', async () => {
 })
 
 test('arguments outside the schema are named', async () => {
-  const output = await outputOf(() => ({ tool: 'responder', input: { kind: 'count', value: 'seven' }, then: 'ok' }))
+  const output = await outputOf(() => ({
+    tool: 'responder',
+    input: { kind: 'count', value: 'seven' },
+    then: 'ok',
+  }))
   const reading = readAnswer(output)
   assert.equal(complianceOf(reading).kind, 'invalid_args')
 })
@@ -63,8 +67,26 @@ test('two calls of responder are one too many', async () => {
       content: {
         format: 2,
         parts: [
-          { type: 'tool-invocation', toolInvocation: { state: 'result', toolCallId: 'a', toolName: 'responder', args: { kind: 'count', value: 1, period: 'p' }, result: {} } },
-          { type: 'tool-invocation', toolInvocation: { state: 'result', toolCallId: 'b', toolName: 'responder', args: { kind: 'count', value: 2, period: 'p' }, result: {} } },
+          {
+            type: 'tool-invocation',
+            toolInvocation: {
+              state: 'result',
+              toolCallId: 'a',
+              toolName: 'responder',
+              args: { kind: 'count', value: 1, period: 'p' },
+              result: {},
+            },
+          },
+          {
+            type: 'tool-invocation',
+            toolInvocation: {
+              state: 'result',
+              toolCallId: 'b',
+              toolName: 'responder',
+              args: { kind: 'count', value: 2, period: 'p' },
+              result: {},
+            },
+          },
         ],
       },
     },

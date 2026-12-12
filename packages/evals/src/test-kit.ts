@@ -13,7 +13,11 @@ import { type ArmId, labAgentTarget, type Target } from './targets.ts'
 
 /** Pieces the tests of the régua share: a small dataset, a lake that answers by script, and an agent with a scripted model. */
 
-export function item(n: number, gold: unknown, extra: { template?: string; lake?: string; trapValue?: number } = {}) {
+export function item(
+  n: number,
+  gold: unknown,
+  extra: { template?: string; lake?: string; trapValue?: number } = {},
+) {
   return {
     externalId: `g1.purchasing.late_lines.${String(n).padStart(4, '0')}`,
     input: `question ${n}`,
@@ -21,7 +25,16 @@ export function item(n: number, gold: unknown, extra: { template?: string; lake?
       gold,
       referenceSql: 'SELECT count(*) FROM po_line',
       expectedPath: ['filter cancelled lines before aggregating'],
-      traps: extra.trapValue === undefined ? [] : [{ id: 'fan_out', description: 'joined orders and receipts', naiveValue: extra.trapValue }],
+      traps:
+        extra.trapValue === undefined
+          ? []
+          : [
+              {
+                id: 'fan_out',
+                description: 'joined orders and receipts',
+                naiveValue: extra.trapValue,
+              },
+            ],
     },
     metadata: {
       source: 'g1',
@@ -38,19 +51,43 @@ export function item(n: number, gold: unknown, extra: { template?: string; lake?
 }
 
 export function dataset(items: unknown[]): DatasetFile {
-  return parseDatasetFile({ name: 'g1', version: 'v1', generator: { commit: 'abc', seed: 1 }, items })
+  return parseDatasetFile({
+    name: 'g1',
+    version: 'v1',
+    generator: { commit: 'abc', seed: 1 },
+    items,
+  })
 }
 
 export const DIGEST = createHash('sha256').update('dataset').digest('hex')
 
-export function receipt(lake = 'g1-clean', overrides: Partial<GoldCheckReceipt> = {}): GoldCheckReceipt {
-  return { datasetDigest: DIGEST, lake, checkedAt: '2026-12-11T00:00:00.000Z', items: 1, mismatches: [], ...overrides }
+export function receipt(
+  lake = 'g1-clean',
+  overrides: Partial<GoldCheckReceipt> = {},
+): GoldCheckReceipt {
+  return {
+    datasetDigest: DIGEST,
+    lake,
+    checkedAt: '2026-12-11T00:00:00.000Z',
+    items: 1,
+    mismatches: [],
+    ...overrides,
+  }
 }
 
 export async function freshMastra(file: DatasetFile) {
   const mastra = new Mastra({ storage: new InMemoryStore() })
   const synced = await syncDataset(mastra, file)
-  return { mastra, dataset: { id: synced.datasetId, version: synced.version, digest: DIGEST, file, receipts: [receipt()] } }
+  return {
+    mastra,
+    dataset: {
+      id: synced.datasetId,
+      version: synced.version,
+      digest: DIGEST,
+      file,
+      receipts: [receipt()],
+    },
+  }
 }
 
 /** What the scripted model does on one call: say a text, call `responder`, or fail like the provider. */
@@ -71,7 +108,9 @@ export function scriptedAgent(
     doGenerate: async ({ prompt }) => {
       const last = prompt[prompt.length - 1]
       const question = String(
-        [...prompt].reverse().flatMap((message) => (message.role === 'user' ? message.content : []))
+        [...prompt]
+          .reverse()
+          .flatMap((message) => (message.role === 'user' ? message.content : []))
           .map((part) => (part.type === 'text' ? part.text : ''))
           .find(Boolean) ?? '',
       )
@@ -81,24 +120,42 @@ export function scriptedAgent(
           finishReason: 'stop' as const,
           usage,
           warnings: [],
-          content: [{ type: 'text' as const, text: 'then' in turn && turn.then ? turn.then : 'done' }],
+          content: [
+            { type: 'text' as const, text: 'then' in turn && turn.then ? turn.then : 'done' },
+          ],
         } as never
       }
       const n = (calls.get(question) ?? 0) + 1
       calls.set(question, n)
       const turn = script(question, n)
       if ('fail' in turn) {
-        throw Object.assign(new Error('Overloaded'), { name: 'AI_APICallError', statusCode: turn.fail, isRetryable: false })
+        throw Object.assign(new Error('Overloaded'), {
+          name: 'AI_APICallError',
+          statusCode: turn.fail,
+          isRetryable: false,
+        })
       }
       if ('tool' in turn) {
         return {
           finishReason: 'tool-calls' as const,
           usage,
           warnings: [],
-          content: [{ type: 'tool-call' as const, toolCallId: `t${n}`, toolName: turn.tool, input: JSON.stringify(turn.input) }],
+          content: [
+            {
+              type: 'tool-call' as const,
+              toolCallId: `t${n}`,
+              toolName: turn.tool,
+              input: JSON.stringify(turn.input),
+            },
+          ],
         } as never
       }
-      return { finishReason: 'stop' as const, usage, warnings: [], content: [{ type: 'text' as const, text: turn.text }] } as never
+      return {
+        finishReason: 'stop' as const,
+        usage,
+        warnings: [],
+        content: [{ type: 'text' as const, text: turn.text }],
+      } as never
     },
   })
   return {
@@ -118,7 +175,9 @@ export function rows(...cells: string[][]): ReadAnswer {
   return { kind: 'ROWS', columns: [], rows: cells, more: false, copiedAt: null }
 }
 
-export function scriptedLake(answers: ReadAnswer | ReadAnswer[] | ((sql: string) => ReadAnswer)): LakePort & { reads: string[] } {
+export function scriptedLake(
+  answers: ReadAnswer | ReadAnswer[] | ((sql: string) => ReadAnswer),
+): LakePort & { reads: string[] } {
   const reads: string[] = []
   let next = 0
   return {
@@ -135,7 +194,11 @@ export function scriptedLake(answers: ReadAnswer | ReadAnswer[] | ((sql: string)
   }
 }
 
-export function armOf(id: string, script: Parameters<typeof scriptedAgent>[0], lake: LakePort = scriptedLake(rows(['1']))) {
+export function armOf(
+  id: string,
+  script: Parameters<typeof scriptedAgent>[0],
+  lake: LakePort = scriptedLake(rows(['1'])),
+) {
   const waits: number[] = []
   const guarded = guardLake(lake, { wait: async (ms) => void waits.push(ms) })
   const { agent, calls } = scriptedAgent(script, { tools: lakeTools(guarded) })
@@ -150,7 +213,11 @@ export function spied(target: Target) {
     target: {
       ...target,
       ask: (entry, context) => {
-        seen.push({ threadId: context.threadId, resourceId: context.resourceId, question: entry.input })
+        seen.push({
+          threadId: context.threadId,
+          resourceId: context.resourceId,
+          question: entry.input,
+        })
         return target.ask(entry, context)
       },
     } satisfies Target,
