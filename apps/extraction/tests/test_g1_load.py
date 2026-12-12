@@ -25,26 +25,35 @@ def version(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out
 
 
-def catalog(tmp_path: Path) -> SqlCatalog:
-    return SqlCatalog(
-        "local",
-        uri=f"sqlite:///{tmp_path}/catalog.db",
-        warehouse=f"file://{tmp_path}/warehouse",
-    )
+def catalog(tmp_path: Path, warehouse: str) -> SqlCatalog:
+    return SqlCatalog("local", uri=f"sqlite:///{tmp_path}/catalog.db", warehouse=warehouse)
 
 
 def test_refuses_non_test_company(version: Path, tmp_path: Path) -> None:
-    lake = catalog(tmp_path)
+    lake = catalog(tmp_path, arn(OTHER_ACCOUNT))
+
+    with pytest.raises(NotATestCompany, match=f"NOT_A_TEST_COMPANY {arn(OTHER_ACCOUNT)}"):
+        load_version(version, "g1-clean", LakeTarget(lake), test_account=TEST_ACCOUNT)
+
+    assert lake.list_namespaces() == []
+
+
+def test_refuses_a_catalog_whose_warehouse_is_no_table_bucket(
+    version: Path, tmp_path: Path
+) -> None:
+    lake = catalog(tmp_path, f"file://{tmp_path}/warehouse")
+
     with pytest.raises(NotATestCompany, match="NOT_A_TEST_COMPANY"):
-        load_version(
-            version, "g1-clean", LakeTarget(lake, arn(OTHER_ACCOUNT)), test_account=TEST_ACCOUNT
-        )
+        load_version(version, "g1-clean", LakeTarget(lake), test_account=TEST_ACCOUNT)
+
     assert lake.list_namespaces() == []
 
 
 def test_loads_every_table_and_a_second_load_ends_the_same(version: Path, tmp_path: Path) -> None:
-    lake = catalog(tmp_path)
-    target = LakeTarget(lake, arn(TEST_ACCOUNT))
+    lake = catalog(tmp_path, arn(TEST_ACCOUNT))
+    # The local catalog cannot write to a table bucket; its namespace points the files at disk.
+    lake.create_namespace(BRONZE, {"location": f"file://{tmp_path}/warehouse/{BRONZE}"})
+    target = LakeTarget(lake)
     first = load_version(version, "g1-clean", target, test_account=TEST_ACCOUNT)
     second = load_version(version, "g1-clean", target, test_account=TEST_ACCOUNT)
     assert first == second

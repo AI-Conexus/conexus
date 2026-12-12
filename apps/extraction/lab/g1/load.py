@@ -21,12 +21,18 @@ class NotATestCompany(Exception):
 @dataclasses.dataclass(frozen=True)
 class LakeTarget:
     catalog: Catalog
-    table_bucket_arn: str
 
     @property
-    def account(self) -> str:
-        # arn:aws:s3tables:<region>:<account>:bucket/<name>
-        return self.table_bucket_arn.split(":")[4]
+    def table_bucket_arn(self) -> str:
+        """The catalog's own warehouse, the bucket every write goes to (`entry.py`'s catalog)."""
+        return str(self.catalog.properties.get("warehouse", ""))
+
+    @property
+    def account(self) -> str | None:
+        parts = self.table_bucket_arn.split(":")
+        if len(parts) < 6 or parts[:3] != ["arn", "aws", "s3tables"]:
+            return None
+        return parts[4]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -41,10 +47,9 @@ def load_version(
     target: LakeTarget,
     *,
     test_account: str,
-    require_test_mark: bool = True,
 ) -> LoadReport:
     """Each table is replaced by one snapshot overwrite: a second load ends the same."""
-    if require_test_mark and target.account != test_account:
+    if target.account != test_account:
         raise NotATestCompany(f"{NotATestCompany.code} {target.table_bucket_arn}")
     files = sorted((out / lake_name).glob("*.parquet"))
     if not files:

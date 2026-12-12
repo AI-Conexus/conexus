@@ -715,9 +715,6 @@ importers:
       '@mastra/core':
         specifier: 1.86.0
         version: 1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5)
-      '@mastra/evals':
-        specifier: 1.10.12
-        version: 1.10.12(@mastra/core@1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5))(vitest@5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       zod:
         specifier: 4.6.5
         version: 4.6.5
@@ -2581,16 +2578,6 @@ packages:
     engines: {node: '>=22.13.0'}
     peerDependencies:
       '@mastra/core': '>=1.80.0-0 <2.0.0-0'
-
-  '@mastra/evals@1.10.12':
-    resolution: {integrity: sha512-6HNlWlwKBWOK3ggaGmCU7dq529UxSlBl7esz7TY4tyX/le8oX5SGzUiUiMA4zglut5slEpfqIt9DUAVYW9Nq6g==}
-    engines: {node: '>=22.13.0'}
-    peerDependencies:
-      '@mastra/core': '>=1.0.0-0 <2.0.0-0'
-      vitest: '>=3.0.0 <6.0.0'
-    peerDependenciesMeta:
-      vitest:
-        optional: true
 
   '@mastra/fastify@1.5.30':
     resolution: {integrity: sha512-2x2zEt9Wor7mgbAFm4OotCEuJeBKgNnhfqEqhMNavsak32sY1uknK53nYWAcLU1JabtO999zit/vs5VhYoEPmw==}
@@ -4561,11 +4548,6 @@ packages:
     resolution: {integrity: sha512-g0S8KAD8qf4+V//pr3BfB1aBnARLXNz2Gx+jmHU0LEriUuoQUOPOulVquHKTJ8+EAIIO7fhseNDr9wK5Q9FKBQ==}
     engines: {node: '>=18'}
 
-  compromise@14.21.0:
-    resolution: {integrity: sha512-b33R1jm4wbJ2I/PmhrMmQkmYs9T5pcQ/KwbwPHt63Q4FN4n7F+otgarsHV9NSV0ijuaw0RHHg/MyK+E4sFpSzg==}
-    engines: {node: '>=18'}
-    hasBin: true
-
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
@@ -5092,10 +5074,6 @@ packages:
   e2b@2.63.0:
     resolution: {integrity: sha512-csMG2Oiq94QS8KUhlkRRfBKh9GIhcijLKTpDbcq8u7W+DAGdpzl+6iHNizPLz8KCFCOWTeB1G2711EQJc01tgA==}
     engines: {node: '>=22.19.0'}
-
-  efrt@2.9.0:
-    resolution: {integrity: sha512-ZMAvlcu4AfmtJ4K/0hs0uofVUZPSeLG/w4yOyZawQLl9YEy8iDKIxIIPsUAlS907clC7bgD17e73vi5unwNE/g==}
-    engines: {node: '>=12.0.0'}
 
   electron-to-chromium@1.5.456:
     resolution: {integrity: sha512-8hboqI6xesozteFb8aa7OGknvxUtTeRJLz0FoePysUEh/oWbddykIGdgpEJRbPRg/nIMfBf2DFos+H2MtvJl2A==}
@@ -5660,10 +5638,6 @@ packages:
   katex@0.16.47:
     resolution: {integrity: sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==}
     hasBin: true
-
-  keyword-extractor@0.0.28:
-    resolution: {integrity: sha512-oi7dSPpYtW/3fE0vZiqQgZ8mW3F1V9K4+rBJ0FcVrdXBEQuhZ0zKj7sX74eqGASuepLHf9aYdeonyKHWhYpHQA==}
-    engines: {node: '>= 0.10.0'}
 
   khroma@2.1.0:
     resolution: {integrity: sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==}
@@ -6773,10 +6747,6 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  sentiment@5.0.2:
-    resolution: {integrity: sha512-ZeC3y0JsOYTdwujt5uOd7ILJNilbgFzUtg/LEG4wUv43LayFNLZ28ec8+Su+h3saHlJmIwYxBzfDHHZuiMA15g==}
-    engines: {node: '>=8.0'}
-
   seroval-plugins@1.6.9:
     resolution: {integrity: sha512-kiDK/Tb8IWZ61WEU8pA2PDmAuw37gKph9Y77OZlD56mg0Y2g0Bg7gZ1HeHhs5d40w+nRoUq/wj08V26ilbez9g==}
     engines: {node: '>=10'}
@@ -6892,10 +6862,6 @@ packages:
   strictdom@1.0.1:
     resolution: {integrity: sha512-cEmp9QeXXRmjj/rVp9oyiqcvyocWab/HaoN4+bwFeZ7QzykJD6L3yD4v12K1x0tHpqRqVpJevN3gW7kyM39Bqg==}
 
-  string-similarity@4.0.4:
-    resolution: {integrity: sha512-/q/8Q4Bl4ZKAPjj8WerIBJWALKkaPRfrvhfF8k/B23i4nzrlRj2/go1m90In7nG/3XDSbOo0+pu6RvCTM9RGMQ==}
-    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
-
   string-width@7.2.0:
     resolution: {integrity: sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ==}
     engines: {node: '>=18'}
@@ -6943,10 +6909,6 @@ packages:
 
   stylis@4.4.0:
     resolution: {integrity: sha512-5Z9ZpRzfuH6l/UAvCPAPUo3665Nk2wLaZU3x+TLHKVzIz33+sbJqbtrYoC3KD4/uVOr2Zp+L0LySezP9OHV9yA==}
-
-  suffix-thumb@6.1.0:
-    resolution: {integrity: sha512-Lh1ZP+tj1TWnlw3RsR6eY/ARhZ3fIPrquE2Xts/wnGB7j1od2OZbCrWYsahkuaLqY7omsNKDUA6JITtE4elhfw==}
-    engines: {node: '>=18'}
 
   supports-color@10.2.2:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
@@ -9337,16 +9299,6 @@ snapshots:
       e2b: 2.63.0
       esbuild: 0.28.2
 
-  '@mastra/evals@1.10.12(@mastra/core@1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5))(vitest@5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))':
-    dependencies:
-      '@mastra/core': 1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5)
-      compromise: 14.21.0
-      keyword-extractor: 0.0.28
-      sentiment: 5.0.2
-      string-similarity: 4.0.4
-    optionalDependencies:
-      vitest: 5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-
   '@mastra/fastify@1.5.30(@mastra/core@1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5))(fastify@5.12.5)(zod@4.6.5)':
     dependencies:
       '@fastify/busboy': 3.2.4
@@ -10907,11 +10859,6 @@ snapshots:
       normalize-path: 3.0.0
       readable-stream: 4.8.0
 
-  compromise@14.21.0:
-    dependencies:
-      efrt: 2.9.0
-      suffix-thumb: 6.1.0
-
   concat-map@0.0.1: {}
 
   conf@15.1.0:
@@ -11337,8 +11284,6 @@ snapshots:
       platform: 1.3.6
       tar: 7.5.22
       undici: 8.12.3
-
-  efrt@2.9.0: {}
 
   electron-to-chromium@1.5.456: {}
 
@@ -11951,8 +11896,6 @@ snapshots:
   katex@0.16.47:
     dependencies:
       commander: 8.3.0
-
-  keyword-extractor@0.0.28: {}
 
   khroma@2.1.0: {}
 
@@ -13408,8 +13351,6 @@ snapshots:
 
   semver@7.8.6: {}
 
-  sentiment@5.0.2: {}
-
   seroval-plugins@1.6.9(seroval@1.6.9):
     dependencies:
       seroval: 1.6.9
@@ -13571,8 +13512,6 @@ snapshots:
 
   strictdom@1.0.1: {}
 
-  string-similarity@4.0.4: {}
-
   string-width@7.2.0:
     dependencies:
       emoji-regex: 10.6.0
@@ -13622,8 +13561,6 @@ snapshots:
       inline-style-parser: 0.2.7
 
   stylis@4.4.0: {}
-
-  suffix-thumb@6.1.0: {}
 
   supports-color@10.2.2: {}
 

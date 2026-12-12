@@ -65,6 +65,8 @@ export const EvalItem = z.object({
     seed: z.number().int(),
     heldOut: z.boolean(),
     lake: z.string(),
+    /** The date the question's "today" means, when the answer depends on it. */
+    asOf: z.iso.date().optional(),
   }),
 })
 export type EvalItem = z.infer<typeof EvalItem>
@@ -117,16 +119,28 @@ export async function readDatasetFile(
 
 export type SyncResult = { datasetId: string; version: number; added: number; unchanged: number }
 
+/** One Mastra dataset per generated version: Mastra holds an item to its first accepted payload, so a regenerated G1 is another dataset. */
+export function mastraDatasetName(file: DatasetFile): string {
+  return `${file.name}-${file.version}-${file.generator.commit.slice(0, 12)}`
+}
+
 /**
- * Puts the file's items into the Mastra dataset named by the file, each by its `externalId`.
+ * Puts the file's items into the Mastra dataset of its version, each by its `externalId`.
+ * The dataset carries the item's own schemas, so Mastra refuses a bad item whoever adds it.
  * Mastra answers an item it already holds with the stored one, so syncing the same file again adds nothing.
  */
 export async function syncDataset(mastra: Mastra, file: DatasetFile): Promise<SyncResult> {
-  const { datasets } = await mastra.datasets.list({ filters: { name: file.name }, perPage: false })
-  const existing = datasets.find((record) => record.name === file.name)
+  const name = mastraDatasetName(file)
+  const schemas = {
+    inputSchema: EvalItem.shape.input,
+    groundTruthSchema: EvalItem.shape.groundTruth,
+  }
+  const { datasets } = await mastra.datasets.list({ filters: { name }, perPage: false })
+  const existing = datasets.find((record) => record.name === name)
   const dataset = existing
     ? await mastra.datasets.get({ id: existing.id })
-    : await mastra.datasets.create({ name: file.name, metadata: { version: file.version } })
+    : await mastra.datasets.create({ name, metadata: { version: file.version }, ...schemas })
+  if (existing && !existing.groundTruthSchema) await dataset.update(schemas)
   const before = existing ? await heldIds(dataset) : new Set<string>()
   await dataset.addItems({
     items: file.items.map((entry) => ({

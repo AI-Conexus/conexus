@@ -10,6 +10,7 @@ import {
   DatasetFile,
   DatasetItemInvalid,
   datasetJsonSchema,
+  mastraDatasetName,
   parseDatasetFile,
   readDatasetFile,
   syncDataset,
@@ -80,8 +81,7 @@ test('um item novo sobe a versão uma vez', async () => {
   assert.ok(next.version > first.version)
 })
 
-test('item inválido não entra', async () => {
-  const instance = mastra()
+test('item inválido não entra', () => {
   const bad = file([item(1), item(2), item(3), item(4, { kind: 'pct', value: 1 })])
   assert.throws(
     () => parseDatasetFile(bad),
@@ -92,7 +92,6 @@ test('item inválido não entra', async () => {
       return true
     },
   )
-  assert.equal((await instance.datasets.list()).datasets.length, 0)
 })
 
 test('tolerância acima de 5% e id fora do formato são recusados com o caminho', () => {
@@ -131,7 +130,42 @@ test('o JSON Schema guardado é o que o Zod gera hoje', async () => {
   assert.deepEqual(stored, datasetJsonSchema())
 })
 
-test('o esquema guardado recusa o mesmo gabarito que o Zod recusa', () => {
+test('o Zod recusa um arquivo sem itens e aceita um com itens', () => {
   assert.equal(DatasetFile.safeParse(file([item(1)])).success, true)
   assert.equal(DatasetFile.safeParse(file([])).success, false)
+})
+
+test('um G1 regenerado, com o mesmo id e outro gabarito, sincroniza em outro dataset', async () => {
+  const instance = mastra()
+  const first = await syncDataset(instance, parseDatasetFile(file([item(1), item(2)])))
+  const regenerated = parseDatasetFile({
+    ...file([item(1, { kind: 'count', value: 99 }), item(2)]),
+    generator: { commit: 'def5678', seed: 7 },
+  })
+  const second = await syncDataset(instance, regenerated)
+  assert.notEqual(second.datasetId, first.datasetId)
+  assert.equal(second.added, 2)
+  assert.equal(
+    mastraDatasetName(regenerated) === mastraDatasetName(parseDatasetFile(file([item(1)]))),
+    false,
+  )
+})
+
+test('o dataset do Mastra recusa um item fora da união, venha de onde vier', async () => {
+  const instance = mastra()
+  const { datasetId } = await syncDataset(instance, parseDatasetFile(file([item(1)])))
+  const dataset = await instance.datasets.get({ id: datasetId })
+  const bad = item(2, { kind: 'pct', value: 1 })
+  await assert.rejects(
+    dataset.addItem({ externalId: bad.externalId, input: bad.input, groundTruth: bad.groundTruth }),
+  )
+  const held = await dataset.listItems({ page: 0, perPage: 100 })
+  assert.equal(Array.isArray(held) ? held.length : held.items.length, 1)
+})
+
+test('a data do "hoje" do item é uma data ISO, e uma data solta é recusada', () => {
+  const withDate = { ...item(1), metadata: { ...item(1).metadata, asOf: '2026-03-31' } }
+  assert.equal(parseDatasetFile(file([withDate])).items[0]?.metadata.asOf, '2026-03-31')
+  const loose = { ...item(1), metadata: { ...item(1).metadata, asOf: 'ontem' } }
+  assert.throws(() => parseDatasetFile(file([loose])), DatasetItemInvalid)
 })

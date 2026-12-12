@@ -3,10 +3,12 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
 import typing as t
+from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from lab.g1 import (
     build_items,
     build_world,
     check_two_paths,
+    version_of,
     write_version,
 )
 from lab.g1.projections import PROJECTIONS
@@ -93,7 +96,7 @@ def test_same_seed_same_bytes(tmp_path: Path) -> None:
     second = generate(SEED, tmp_path / "b")
     other = generate(SEED + 1, tmp_path / "c")
 
-    assert first.startswith("G1_WRITTEN v1.") and " digest=" in first
+    assert first.startswith(f"G1_WRITTEN v{version_of(SEED)} digest=")
     assert first == second
     assert hashes(tmp_path / "a") == hashes(tmp_path / "b")
     assert any(name.endswith(".parquet") for name in hashes(tmp_path / "a"))
@@ -165,6 +168,9 @@ def test_traps_discriminate_on_another_seed() -> None:
         "SELECT format_datetime(order_date, 'yyyy') FROM purchase_order",
         "SELECT SUM(l.qty) / COUNT(*) FROM po_line l",
         "SELECT SUM(l.qty)/COUNT(*) FROM po_line l",
+        "SELECT CAST(SUM(l.qty) AS BIGINT) / CAST(COUNT(*) AS INTEGER) FROM po_line l",
+        "SELECT SUM(l.qty) / CAST(COUNT(*) AS BIGINT) FROM po_line l",
+        "SELECT 100 * SUM(l.qty) / COUNT(*) FROM po_line l",
     ],
 )
 def test_reference_sql_portable(world: World, sql: str) -> None:
@@ -174,8 +180,15 @@ def test_reference_sql_portable(world: World, sql: str) -> None:
     assert failure.external_id.startswith("g1.purchasing.po_value_month.")
 
 
-def test_a_cast_division_is_portable(world: World) -> None:
-    sql = "SELECT CAST(SUM(l.qty) AS DOUBLE) / COUNT(*) FROM po_line l"
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT CAST(SUM(l.qty) AS DOUBLE) / COUNT(*) FROM po_line l",
+        "SELECT 100 * CAST(SUM(l.qty) AS DOUBLE) / COUNT(*) FROM po_line l",
+        "SELECT SUM(l.qty) / CAST(COUNT(*) AS DECIMAL(18, 2)) FROM po_line l",
+    ],
+)
+def test_a_cast_division_is_portable(world: World, sql: str) -> None:
     changed = dataclasses.replace(template("po_value_month"), sql=sql, traps=())
 
     assert build_items(world, templates=(changed,))
@@ -230,3 +243,48 @@ def test_an_empty_sum_is_zero_on_both_paths(tmp_path: Path) -> None:
     zero = [i for i in items_of(out) if i["groundTruth"]["gold"].get("value") == 0]
     assert zero and all(i["groundTruth"]["referenceSql"] for i in zero)
     assert check_two_paths(out) == []
+
+
+def test_a_question_that_reads_the_clock_says_the_day(version: Path) -> None:
+    dated = [
+        i
+        for i in items_of(version)
+        if "DATE '2026-03-31'" in (i["groundTruth"]["referenceSql"] or "")
+    ]
+    today = [i for i in items_of(version) if re.search(r"today|last \d+ days", i["input"])]
+
+    assert {i["metadata"]["template"] for i in dated} >= {"on_time_rate", "late_open_lines"}
+    for item in dated + today:
+        assert item["input"].startswith("As of 31 March 2026: "), item["externalId"]
+        assert item["metadata"]["asOf"] == "2026-03-31", item["externalId"]
+
+
+def test_a_version_whose_paths_disagree_leaves_nothing(world: World, tmp_path: Path) -> None:
+    ordered = template("po_value_month")
+    assert ordered.answer is not None
+    answer = ordered.answer
+    wrong = dataclasses.replace(ordered, answer=lambda w, p: answer(w, p) + 1000, traps=())
+    items = build_items(world, templates=(wrong,))
+
+    with pytest.raises(G1Failure) as raised:
+        write_version(world, items, tmp_path / "version", commit="test")
+
+    assert raised.value.code == "TWO_PATHS_DISAGREE"
+    assert raised.value.external_id == items[0].external_id
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_two_generations_to_one_out(world: World, tmp_path: Path) -> None:
+    items = build_items(world, per_cell=1)
+    out = tmp_path / "version"
+    with ThreadPoolExecutor(2) as pool:
+        runs = [pool.submit(write_version, world, items, out, commit="test") for _ in range(2)]
+    errors = [run.exception() for run in runs]
+    written = hashes(out)
+
+    assert sum(error is None for error in errors) == 1
+    assert any(isinstance(error, FileExistsError) for error in errors)
+    with pytest.raises(FileExistsError):
+        write_version(world, items, out, commit="test")
+    assert hashes(out) == written and check_two_paths(out) == []
+    assert [path.name for path in tmp_path.iterdir()] == ["version"]

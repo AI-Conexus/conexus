@@ -9,7 +9,7 @@ import type { DatasetFile } from './dataset.ts'
 import { parseDatasetFile } from './dataset.ts'
 import { checkGoldOnLake, GoldCheckFailed, GoldCheckReceipt, writeReceipt } from './gold-check.ts'
 import type { LakePort } from './lake.ts'
-import { hubLake, LakeAnswerInvalid } from './lake.ts'
+import { HubRefused, hubLake, LakeAnswerInvalid } from './lake.ts'
 
 const DIGEST = 'a'.repeat(64)
 
@@ -215,4 +215,47 @@ test('uma resposta do Hub fora do esquema é LAKE_ANSWER_INVALID', async () => {
     lake.read({ kind: 'QUERY', sql: 'select 1' }),
     (error) => error instanceof LakeAnswerInvalid,
   )
+})
+
+test('um status do Hub que não é 200 é HUB_REFUSED, e a chamada leva prazo', async () => {
+  let signal: AbortSignal | null | undefined
+  const lake = hubLake({
+    origin: 'https://hub.example',
+    companyId: CompanyId.parse('a'.repeat(32)),
+    cookie: 'session=x',
+    send: async (_url, init) => {
+      signal = init?.signal
+      return new Response('{}', { status: 429 })
+    },
+  })
+  await assert.rejects(
+    lake.read({ kind: 'QUERY', sql: 'select 1' }),
+    (error) => error instanceof HubRefused && error.status === 429,
+  )
+  assert.ok(signal)
+})
+
+test('o espaço entre leituras respeita o limite por minuto', async () => {
+  const waited: number[] = []
+  async function wait(ms: number) {
+    waited.push(ms)
+  }
+  const file = dataset([
+    item(1, { kind: 'count', value: 1 }, 'q1'),
+    item(2, { kind: 'count', value: 1 }, 'q2'),
+    item(3, { kind: 'count', value: 1 }, 'q3'),
+  ])
+  const lake = lakeOf({ q1: [rows(['1'])], q2: [rows(['1'])], q3: [rows(['1'])] })
+  await checkGoldOnLake(file, DIGEST, lake, { lakeName: 'g1-clean', now, wait, paceMs: 2200 })
+  assert.deepEqual(waited, [2200, 2200])
+})
+
+test('um mês diferente do gabarito difere', async () => {
+  const file = dataset([item(1, { kind: 'month', value: '2026-03' }, 'q1')])
+  const receipt = await checkGoldOnLake(file, DIGEST, lakeOf({ q1: [rows(['2026-04-01'])] }), {
+    lakeName: 'g1-clean',
+    now,
+    wait: noWait,
+  })
+  assert.equal(receipt.mismatches.length, 1)
 })
