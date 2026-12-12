@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { after, mock, test } from 'node:test'
 import { ItemIdSchema } from './dataset.ts'
 import { RoundRefused, runRound } from './driver.ts'
 import { must } from './must.ts'
@@ -20,6 +20,12 @@ import {
   six,
   spied,
 } from './test-kit.ts'
+
+// Mastra prints a failing model call with `console.error`; the 529 test makes the model fail on purpose.
+const failed = mock.method(console, 'error', () => undefined)
+after(() => {
+  failed.mock.restore()
+})
 
 test('a round whose estimate passes the ceiling does not start', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
