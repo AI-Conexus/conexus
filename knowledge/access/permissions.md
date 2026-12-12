@@ -93,6 +93,9 @@ a `silver` table is found by the `id` of the copy its `listTreatedTables` entry 
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
 
+Acessos shows connector subject and tool labels in the screen's language, using `textOf`.
+Grants still identify a tool by its operation id, not by the displayed label.
+
 Connection and tool grants are used. The lake grants fold into one `LakeReach`
 ([`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts),
 [`lake-reach.ts`](../../apps/server/src/hub/identity/lake-reach.ts)): containers of the three layers,

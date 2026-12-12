@@ -87,6 +87,10 @@ key. [`platform/cache.ts`](../../apps/web/src/platform/cache.ts) builds the one 
 A read that follows a run repeats every 5 s while a run is open; those that use `follow-run.ts`
 also repeat for 30 s after the person's own request ([`follow-run.ts`](../../apps/web/src/platform/follow-run.ts)).
 
+[`platform/i18n.ts`](../../apps/web/src/platform/i18n.ts) exports `textOf` for connector texts
+that already arrive in both languages. It picks `en` in an English screen and `pt-BR` otherwise.
+The surrounding interface copy still comes from the translation catalogs via `t`.
+
 ### Build
 
 `pnpm --filter @conexus/web run build` writes `apps/web/dist`, which the server serves. No asset is inlined

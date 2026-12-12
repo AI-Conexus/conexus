@@ -37,12 +37,14 @@ Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole 
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
 
-A whole pass of a table with a count [asks the system for it](../../apps/extraction/tap/src/totals.ts)
-before its first page and after its last, over what the pass reads; a table every round reads whole
-counts only when the Hub asks it whole. After the rows that left are gone, the updater
-[counts the lake's rows of that read](../../apps/extraction/src/conexus_extraction/update.py), and
-the three numbers close with the round for the screen. They warn and never fail the copy: a count
-that fails, or an operation's table, which has none, gives no totals.
+The [copy dictionary](../../packages/connector-sdk/src/tables-read.ts) uses `portugueseOf` for
+declared column descriptions and keeps discovered descriptions as supplied by the source.
+
+On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
+after paging. A table read whole every round counts only when the Hub requests it whole. The
+[updater counts lake rows](../../apps/extraction/src/conexus_extraction/update.py) after removing
+rows that left. The screen gets all three counts. Counts only warn; failed counts and operation
+tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)

@@ -28,6 +28,11 @@ A session is required unless the operation says otherwise: `session: 'optional'`
 `session: 'none'` or `edge: true`. A create marked `attemptKey` takes the `Idempotency-Key`
 header, a UUID ([code C37](../../docs/guides/code.md)).
 
+[`localized-text.ts`](../../packages/hub-api/src/localized-text.ts) mirrors the connector kit's
+language list and wire shape: `pt-BR` and `en`. Screen replies use it for connector texts,
+the label of a refused check read, copy and treatment metadata, and table labels in notices.
+`OfferedRead` keeps its Portuguese label and summary as strings for agents and apps.
+
 ### The route
 
 `serve`, in [`http.ts`](../../apps/server/src/platform/http.ts), registers an operation in

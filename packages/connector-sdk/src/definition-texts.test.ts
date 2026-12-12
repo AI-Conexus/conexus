@@ -39,6 +39,27 @@ test('uma leitura ou escrita sem o nome ou o resumo num dos idiomas é recusada,
   )
 })
 
+test('a copy-only read without an English label is refused, naming the operation', () => {
+  const { tables } = armazem
+  assert.ok(tables?.discover)
+  const { discover } = tables
+  const { operation } = discover
+  assert.throws(
+    () =>
+      defineConnector({
+        ...armazem,
+        tables: {
+          ...tables,
+          discover: {
+            ...discover,
+            operation: { ...operation, label: { ...operation.label, en: '' } },
+          },
+        },
+      }),
+    /armazem\.dicionario: label\.en$/,
+  )
+})
+
 test('um campo colado sem o nome ou a ajuda num dos idiomas é recusado, dizendo o campo', () => {
   const { auth } = armazem
   assert.ok(auth.kind === 'client_credentials')
