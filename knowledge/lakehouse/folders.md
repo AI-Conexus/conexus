@@ -6,6 +6,7 @@ packages:
 code:
   - apps/server/src/hub/copies/lake-folders.ts
   - apps/server/src/hub/treatment/table-move.ts
+  - apps/server/src/hub/treatment/moved-table.ts
 ---
 
 # Folders, and moving a table
@@ -26,6 +27,13 @@ first the Gold treatments that read it. A move renames the table:
 - in each treatment that reads it, as a new version marked `renamed`, with only the table name
   changed in the SQL. A read with no alias takes the old name as one. The active version's rewrite
   is approved by who moved the table; an open proposal is written again after it.
+
+- in `treatment.moved_table`, in the same transaction as the record: one row with the old name, the
+  layer and the table's id. `GET .../tables/{table}/moved-to`
+  ([`moved-table.ts`](../../apps/server/src/hub/treatment/moved-table.ts)) takes the newest row of
+  the asked name and answers the name that table has now, so an old address opens it even after
+  more moves. It answers 404 for a name no move left, a name some table holds today, a table that
+  is gone and `bronze`.
 
 A `bronze` table stays in its connector's folder, and apps read only `bronze` names, so a move
 reaches no app. A mark names a table by id, so it holds after a move.

@@ -8,7 +8,7 @@ import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 const server = hubServer()
 
 const TABLE = lakeTable()
-const ADDRESS = `${LIST}/lake/${TABLE.id}`
+const ADDRESS = `${LIST}/bronze/${TABLE.name}`
 const OTHER = '44444444-4444-4444-8444-444444444444'
 
 type Held = Parameters<typeof openData>[1]
@@ -264,7 +264,7 @@ test('uma tabela que saiu da lista diz que não é mais copiada', async () => {
 })
 
 test('um endereço que não é de uma tabela é a página que não existe', async () => {
-  openData(server, { tables: [TABLE] }, `${LIST}/lake/nao-e-um-id`)
+  openData(server, { tables: [TABLE] }, `${LIST}/bronze/Nao-e-um-nome`)
   expect(await screen.findByText(FAILURES.NOT_FOUND.phrase)).toBeTruthy()
 })
 

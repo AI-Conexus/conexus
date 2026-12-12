@@ -1,4 +1,4 @@
-import type { CompanyId, TreatmentModelId, TreatTest } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatmentModelId, TreatTest } from '@conexus/hub-api'
 import {
   LAKE_TABLE_NAME_MAX,
   ProposeTreatment,
@@ -63,7 +63,7 @@ function Texts(props: { companyId: CompanyId; named: boolean }) {
 function NewForm(props: {
   companyId: CompanyId
   sql: string
-  onSaved: (id: TreatmentModelId) => void
+  onSaved: (name: LakeTableName) => void
 }) {
   const send = useMutation(sendProposal)
   const form = useSchemaForm(NewProposal, {
@@ -81,7 +81,7 @@ function NewForm(props: {
             params: { companyId: props.companyId },
             body: values,
           })
-          props.onSaved(saved.id)
+          props.onSaved(saved.name)
         } catch (error) {
           const { field, text } = refusalOf(error, form.getValues('tests'))
           form.setError(field ?? 'root.server', {
@@ -174,11 +174,11 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
         <NewForm
           companyId={companyId}
           sql={sql}
-          onSaved={(modelId) =>
+          onSaved={(table) =>
             void navigate({
               from: '/$company',
-              to: '/$company/data/business/$modelId',
-              params: { modelId },
+              to: '/$company/data/$layer/$table',
+              params: { layer: 'gold', table },
             })
           }
         />

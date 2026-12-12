@@ -34,7 +34,7 @@ function APPROVE_PATH(number: number): string {
 
 function waiting(proposal = TWO) {
   return {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound(), proposal })] }),
       models: { [MODEL_ID]: modelOf({ versions: [proposal, bound()] }) },
@@ -189,7 +189,7 @@ test('enquanto liga, o botão do cartão fica ocupado', async () => {
 
 test('sem proposta à espera não há Ligar', async () => {
   openTreatment(server, {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },

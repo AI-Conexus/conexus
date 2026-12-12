@@ -44,6 +44,7 @@ test('sem tratamento, Ouro diz a frase do vazio e oferece Novo tratamento', asyn
 test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à espera do sim com as tabelas que o SQL lê', async () => {
   const { view, sent } = openTreatment(server, { path: BUSINESS })
   view.models[NEW_ID] = modelOf({ id: NEW_ID, versions: [version()] })
+  view.list = listOf({ tables: [venda({ id: NEW_ID, proposal: version() })] })
   const form = await openForm()
   expect(form.getByRole('textbox', { name: 'SQL' }).classList.contains('font-mono')).toBe(true)
   expect(
@@ -209,7 +210,7 @@ test('enquanto salva, o botão fica ocupado', async () => {
 
 function withBound() {
   return {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
@@ -246,7 +247,7 @@ test('Propor mudança abre o formulário com o SQL da versão ligada e envia a n
 
 test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
   const waiting = version({ number: 1, sql: 'select 2' })
-  const { view } = openTreatment(server, { path: `${LIST}/business/${MODEL_ID}` })
+  const { view } = openTreatment(server, { path: `${LIST}/gold/venda` })
   view.models[MODEL_ID] = modelOf({ versions: [waiting] })
   view.list = listOf({ tables: [venda({ proposal: waiting })] })
   const form = await openForm('Propor mudança')
@@ -276,7 +277,7 @@ test('uma proposta ao mesmo tempo diz que a versão já não é a de agora, e o 
 })
 
 test('um modelo cujo endereço não existe dá não encontrado e não abre o formulário', async () => {
-  openTreatment(server, { path: `${LIST}/business/${MODEL_ID}` })
+  openTreatment(server, { path: `${LIST}/gold/venda` })
   expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Propor mudança' })).toBeNull()
 })

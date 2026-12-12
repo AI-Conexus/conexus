@@ -25,8 +25,8 @@ import {
 
 // The Qualidade tab of a treated table and of a treatment: each test with its level and last result.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya__notas?tab=quality`
-const VENDA = `${LIST}/business/${MODEL_ID}?tab=quality`
+const NOTAS = `${LIST}/silver/sankhya__notas?tab=quality`
+const VENDA = `${LIST}/gold/venda?tab=quality`
 
 async function panel() {
   await screen.findByRole('navigation', { name: 'Dados' })

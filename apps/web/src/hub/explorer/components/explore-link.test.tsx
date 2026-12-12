@@ -16,9 +16,9 @@ import { catalogRead, catalogTable } from '../test-hub.tsx'
 // Explorar on the page of a lake, treated and business table: only for a table the catalog lists.
 const server = hubServer()
 const TABLE = lakeTable()
-const LAKE = `${DATA}/lake/${TABLE.id}`
-const NOTAS = `${DATA}/treated/sankhya__notas`
-const VENDA = `${DATA}/business/${MODEL_ID}`
+const LAKE = `${DATA}/bronze/${TABLE.name}`
+const NOTAS = `${DATA}/silver/sankhya__notas`
+const VENDA = `${DATA}/gold/venda`
 
 function explorerAt(table: string): string {
   return `${DATA}/explorer?table=${encodeURIComponent(table)}`

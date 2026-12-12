@@ -15,7 +15,7 @@ import {
 
 // Where a treated table sits: its path through the folders, its SQL name with copy, and Acessos (#2146).
 const server = hubServer()
-const METAS = `${LIST}/treated/vendas__norte__metas`
+const METAS = `${LIST}/silver/vendas__norte__metas`
 
 async function main() {
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -80,7 +80,7 @@ test('um membro sem gerir acessos vê Acessos desligado e quem pode', async () =
 
 test('o Ouro tem o nome do SQL no título, o caminho pela pasta e Acessos', async () => {
   openTreatment(server, {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/vendas__metas`,
     view: {
       list: listOf({ tables: [venda({ name: 'vendas__metas' })] }),
       models: { [MODEL_ID]: modelOf({ name: 'vendas__metas' }) },
@@ -102,13 +102,11 @@ test('o Ouro tem o nome do SQL no título, o caminho pela pasta e Acessos', asyn
 
 test('uma tabela movida continua dizendo de onde vem', async () => {
   openTreatment(server, {
-    path: `${LIST}/treated/vendas__notas`,
+    path: `${LIST}/silver/vendas__notas`,
     view: { list: listOf({ tables: [notas({ name: 'vendas__notas', lastRun: built() })] }) },
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
-  expect(link.getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data/lake/11111111-1111-4111-8111-111111111111`,
-  )
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/bronze/sankhya__notas`)
 })

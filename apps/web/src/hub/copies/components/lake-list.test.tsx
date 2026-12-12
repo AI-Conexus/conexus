@@ -27,7 +27,7 @@ test('Dados mostra a tabela pelo rótulo, com o nome no lago e "<sistema> · <or
   openData(server, { tables: [lakeTable(), NFE] }, SANKHYA_FOLDER)
   const main = await list()
   const label = await main.findByRole('link', { name: 'Notas e pedidos' })
-  expect(label.getAttribute('href')).toBe(`${LIST}/lake/11111111-1111-4111-8111-111111111111`)
+  expect(label.getAttribute('href')).toBe(`${LIST}/bronze/sankhya__notas`)
   expect(main.queryByRole('link', { name: 'sankhya__notas' })).toBeNull()
   const row = label.closest('tr')
   if (row === null) throw new Error('the row of the table')

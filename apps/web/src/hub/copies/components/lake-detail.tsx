@@ -11,6 +11,7 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { folderOf, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { tabOf } from '../../../platform/table-search.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
@@ -22,7 +23,7 @@ import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 
-const route = getRouteApi('/_app/$company/data/lake/$tableId')
+const route = getRouteApi('/_app/$company/data/$layer/$table')
 
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
@@ -72,7 +73,7 @@ function Page(props: {
 }) {
   const { companyId, table, system } = props
   const may = useMay()
-  const { tab = 'overview' } = route.useSearch()
+  const tab = tabOf(LakeTab, route.useSearch().tab) ?? 'overview'
   const navigate = route.useNavigate()
   const content: Record<LakeTab, ReactNode> = {
     overview: <Overview table={table} named={props.named} system={system} />,
@@ -110,7 +111,7 @@ function Page(props: {
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
 export function LakeDetail({ explore }: { explore: Explore }) {
   const { companyId } = route.useRouteContext()
-  const { tableId } = route.useParams()
+  const { table: name } = route.useParams()
   const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))
@@ -121,7 +122,7 @@ export function LakeDetail({ explore }: { explore: Explore }) {
       <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={() => void retry.refetch()} />
     )
   }
-  const table = lake.data.find((one) => one.id === tableId)
+  const table = lake.data.find((one) => one.name === name)
   if (table === undefined) {
     return (
       <ObjectColumn path={<Path />}>

@@ -24,8 +24,8 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
     return (
       <Link
         from="/$company"
-        to="/$company/data/treated/$name"
-        params={{ name: table }}
+        to="/$company/data/$layer/$table"
+        params={{ layer, table }}
         className={LINK}
       >
         {text}
@@ -33,26 +33,24 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
     )
   }
   if (layer === 'bronze') {
-    const copy = copied.data?.find((one) => one.name === table)
-    if (copy === undefined) return text
+    if (!copied.data?.some((one) => one.name === table)) return text
     return (
       <Link
         from="/$company"
-        to="/$company/data/lake/$tableId"
-        params={{ tableId: copy.id }}
+        to="/$company/data/$layer/$table"
+        params={{ layer, table }}
         className={LINK}
       >
         {text}
       </Link>
     )
   }
-  const model = treated.data?.tables.find((one) => one.layer === 'gold' && one.name === table)
-  if (model?.layer !== 'gold') return text
+  if (!treated.data?.tables.some((one) => one.layer === 'gold' && one.name === table)) return text
   return (
     <Link
       from="/$company"
-      to="/$company/data/business/$modelId"
-      params={{ modelId: model.id }}
+      to="/$company/data/$layer/$table"
+      params={{ layer, table }}
       className={LINK}
     >
       {text}

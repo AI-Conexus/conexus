@@ -14,8 +14,8 @@ import {
 } from '../test-hub.tsx'
 
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya__notas`
-const VENDA = `${LIST}/business/${MODEL_ID}`
+const NOTAS = `${LIST}/silver/sankhya__notas`
+const VENDA = `${LIST}/gold/venda`
 
 async function main() {
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -69,7 +69,7 @@ test('o tratamento guarda a aba no endereço, e voltar do link de Quem lê reabr
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
   fireEvent.click(await page.findByRole('link', { name: 'Ouro › venda' }))
-  await waitFor(() => expect(history.location.pathname).toContain('/data/business/'))
+  await waitFor(() => expect(history.location.pathname).toContain('/data/gold/'))
   history.back()
   const back = await within(await screen.findByRole('main')).findByRole('tab', { name: 'Quem lê' })
   expect(back.getAttribute('aria-selected')).toBe('true')

@@ -1,4 +1,5 @@
 import type { CompanyId, TreatedTable, TreatmentModel, TreatmentModelId } from '@conexus/hub-api'
+import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { AccessLink } from '../../../components/access-link.tsx'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
@@ -8,6 +9,8 @@ import { useTreatedTables } from '../api/queries.ts'
 import { isBad, noteOf } from '../utils/quality-sentences.ts'
 import { Approve } from './approve.tsx'
 import { MoveButton, WhoMoves } from './move-table.tsx'
+
+const route = getRouteApi('/_app/$company/data/$layer/$table')
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
 
@@ -35,6 +38,7 @@ export function useModelHeader(props: {
   grants: boolean
 }): PageHeaderProps {
   const { companyId, modelId, data, entry, propose } = props
+  const navigate = route.useNavigate()
   const { proposal } = data
   const tables = useTreatedTables(companyId).data?.tables ?? []
   const note = entry === undefined ? null : noteOf(entry, tables)
@@ -54,7 +58,12 @@ export function useModelHeader(props: {
         {props.explore(sqlNameOf('gold', data.name))}
         {propose}
         <AccessLink may={props.grants} layer="gold" table={data.name} />
-        <MoveButton companyId={companyId} layer="gold" table={data.name} />
+        <MoveButton
+          companyId={companyId}
+          layer="gold"
+          table={data.name}
+          onMoved={(name) => void navigate({ params: { table: name }, search: {}, replace: true })}
+        />
         {proposal !== null && (
           <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
         )}

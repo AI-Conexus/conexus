@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { pickOption } from '../../../platform/test-hub-access.tsx'
-import { modelOf, NEW_ID, refused, version } from '../../treatment/test-hub.tsx'
+import { listOf, modelOf, NEW_ID, refused, venda, version } from '../../treatment/test-hub.tsx'
 import { openExplorer, rows } from '../test-hub.tsx'
 
 // Salvar como tratamento: the query on screen becomes a proposal through Novo tratamento's own form.
@@ -46,7 +46,7 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, a pági
       HttpResponse.json(modelOf({ id: NEW_ID, versions: [version()] })),
     ),
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
+      HttpResponse.json(listOf({ tables: [venda({ id: NEW_ID })] })),
     ),
   )
   await run(SQL)
@@ -54,7 +54,7 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, a pági
   expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', SQL)
   save(form)
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(history.location.pathname).toBe(`/${COMPANY.nickname}/data/business/${NEW_ID}`)
+  expect(history.location.pathname).toBe(`/${COMPANY.nickname}/data/gold/venda`)
   expect(sent).toEqual([{ name: 'venda', description: '', sql: SQL, tests: [] }])
 })
 

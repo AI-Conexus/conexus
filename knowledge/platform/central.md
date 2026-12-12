@@ -59,7 +59,8 @@ hold. A skipped or failed run changes nothing. A model holds when a blocking tes
 or when a table of the same run that a blocking relationship of it checks against does not swap
 ([`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py)). The close commits first, then `notify.treatmentChanged`
 writes one row per person and model and sends one e-mail for each new row, with the table's name, the
-hour and the link, and nothing of the data. A row or e-mail that fails is printed
+hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer>/<table>`, the company's
+`/<nickname>` for a table that left, and `/companies/<id>` while the owner has chosen no nickname. A row or e-mail that fails is printed
 (`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these
 rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
 when the table no longer exists.

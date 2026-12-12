@@ -949,6 +949,10 @@
     {
       "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
       "name": "a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai"
+    },
+    {
+      "file": "apps/server/src/hub/treatment/table-moved.test.ts",
+      "name": "sem forward: nome que nunca existiu, nome de hoje, Bronze, quem não lê o tratamento e outra empresa recebem 404"
     }
   ]
 }

@@ -48,7 +48,7 @@ type Notify = {
 
 type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'peopleNamed'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'peopleNamed' | 'companyNicknameOf'>
   sendMail: SendMail
   publicOrigin: PublicOrigin
   log: FailureLog

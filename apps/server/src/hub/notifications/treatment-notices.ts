@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, NoticedTable, PersonId } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, NoticedTable, PersonId } from '@conexus/hub-api'
 import { noticedTablePath } from '@conexus/hub-api'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, Scope } from '../../platform/database.ts'
@@ -15,7 +15,7 @@ import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'peopleNamed'>
+  identity: Pick<IdentityPorts, 'peopleNamed' | 'companyNicknameOf'>
   sendMail: SendMail
   publicOrigin: PublicOrigin
   log: FailureLog
@@ -84,20 +84,27 @@ function mailRefused(deps: Deps, change: TreatmentNews, failure: Failure): void 
   })
 }
 
-/** What the table is called to the person, and where it opens: a table that left is its name, and the company's page. */
-function placeOf(change: TreatmentNews, table: NoticedTable | undefined) {
+/** Where the e-mails of a company open: its tables by name under its nickname, or its by-id page while the owner has none. */
+type Home = Readonly<{
+  tables: ReadonlyMap<string, NoticedTable>
+  nickname: CompanyNickname | null
+}>
+
+/**
+ * What the table is called to the person, and where it opens: a table that left is its name, and the
+ * company's page. A company with no nickname has only its by-id page, which opens no table.
+ */
+function placeOf(change: TreatmentNews, home: Home) {
   const { companyId, name } = change
-  if (table === undefined)
-    return { label: name.slice(name.indexOf('__') + 2), path: `/companies/${companyId}` }
+  const { nickname } = home
+  const company = nickname === null ? `/companies/${companyId}` : `/${nickname}`
+  const table = home.tables.get(name)
+  if (table === undefined) return { label: name.slice(name.indexOf('__') + 2), path: company }
   const label = table.layer === 'silver' ? portugueseOf(table.label) : table.name
-  return { label, path: noticedTablePath(companyId, table) }
+  return { label, path: nickname === null ? company : noticedTablePath(nickname, table) }
 }
 
-async function mailed(
-  deps: Deps,
-  written: Written,
-  tables: ReadonlyMap<string, NoticedTable>,
-): Promise<void> {
+async function mailed(deps: Deps, written: Written, home: Home): Promise<void> {
   const { change, personId } = written
   try {
     const named = await deps.database.read(scopeOf(change.companyId, personId), (tx) =>
@@ -111,7 +118,7 @@ async function mailed(
         new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'MEMBER' } }),
       )
     }
-    const { label, path } = placeOf(change, tables.get(change.name))
+    const { label, path } = placeOf(change, home)
     await deps.sendMail(
       await treatmentMail({
         to,
@@ -150,14 +157,15 @@ export async function treatmentChanged(
   if (first === undefined) return
   const { companyId } = first.change
   const names = changes.map((change) => change.name)
-  let tables: ReadonlyMap<string, NoticedTable> = new Map()
+  let home: Home
   try {
-    tables = await deps.database.read(scopeOf(companyId, first.personId), (tx) =>
-      deps.noticed(tx, companyId, names),
-    )
+    home = await deps.database.read(scopeOf(companyId, first.personId), async (tx) => ({
+      tables: await deps.noticed(tx, companyId, names),
+      nickname: await deps.identity.companyNicknameOf(tx, companyId),
+    }))
   } catch (error) {
     for (const each of written) mailRefused(deps, each.change, databaseFailure(error))
     return
   }
-  for (const each of written) await mailed(deps, each, tables)
+  for (const each of written) await mailed(deps, each, home)
 }

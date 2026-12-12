@@ -50,6 +50,7 @@ import { Route as AppWelcomeCompanyIdIndexRouteImport } from './routes/_app/welc
 import { Route as AppWelcomeCompanyIdCompanyRouteImport } from './routes/_app/welcome/$companyId/company.tsx'
 import { Route as AppWelcomeCompanyIdModelAccountRouteImport } from './routes/_app/welcome/$companyId/model-account.tsx'
 import { Route as AppWelcomeCompanyIdTeamRouteImport } from './routes/_app/welcome/$companyId/team.tsx'
+import { Route as AppCompanyDataLayerTableRouteImport } from './routes/_app/$company/data.$layer.$table.tsx'
 import { Route as AppCompanyDataBusinessModelIdRouteImport } from './routes/_app/$company/data.business.$modelId.tsx'
 import { Route as AppCompanyDataLakeTableIdRouteImport } from './routes/_app/$company/data.lake.$tableId.tsx'
 import { Route as AppCompanyDataTreatedNameRouteImport } from './routes/_app/$company/data.treated.$name.tsx'
@@ -317,6 +318,12 @@ const AppWelcomeCompanyIdTeamRoute = AppWelcomeCompanyIdTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AppWelcomeCompanyIdRouteRoute,
 } as any)
+const AppCompanyDataLayerTableRoute =
+  AppCompanyDataLayerTableRouteImport.update({
+    id: '/data/$layer/$table',
+    path: '/data/$layer/$table',
+    getParentRoute: () => AppCompanyRouteRoute,
+  } as any)
 const AppCompanyDataBusinessModelIdRoute =
   AppCompanyDataBusinessModelIdRouteImport.update({
     id: '/data/business/$modelId',
@@ -430,6 +437,7 @@ export interface FileRoutesByFullPath {
   '/$company/settings/': typeof AppCompanySettingsIndexRoute
   '/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
+  '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/$company/data/business/$modelId': typeof AppCompanyDataBusinessModelIdRoute
   '/$company/data/lake/$tableId': typeof AppCompanyDataLakeTableIdRoute
   '/$company/data/treated/$name': typeof AppCompanyDataTreatedNameRoute
@@ -484,6 +492,7 @@ export interface FileRoutesByTo {
   '/$company/settings': typeof AppCompanySettingsIndexRoute
   '/operations/clients': typeof AppOperationsClientsIndexRoute
   '/welcome/$companyId': typeof AppWelcomeCompanyIdIndexRoute
+  '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/$company/data/business/$modelId': typeof AppCompanyDataBusinessModelIdRoute
   '/$company/data/lake/$tableId': typeof AppCompanyDataLakeTableIdRoute
   '/$company/data/treated/$name': typeof AppCompanyDataTreatedNameRoute
@@ -544,6 +553,7 @@ export interface FileRoutesById {
   '/_app/$company/settings/': typeof AppCompanySettingsIndexRoute
   '/_app/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/_app/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
+  '/_app/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/_app/$company/data/business/$modelId': typeof AppCompanyDataBusinessModelIdRoute
   '/_app/$company/data/lake/$tableId': typeof AppCompanyDataLakeTableIdRoute
   '/_app/$company/data/treated/$name': typeof AppCompanyDataTreatedNameRoute
@@ -604,6 +614,7 @@ export interface FileRouteTypes {
     | '/$company/settings/'
     | '/operations/clients/'
     | '/welcome/$companyId/'
+    | '/$company/data/$layer/$table'
     | '/$company/data/business/$modelId'
     | '/$company/data/lake/$tableId'
     | '/$company/data/treated/$name'
@@ -658,6 +669,7 @@ export interface FileRouteTypes {
     | '/$company/settings'
     | '/operations/clients'
     | '/welcome/$companyId'
+    | '/$company/data/$layer/$table'
     | '/$company/data/business/$modelId'
     | '/$company/data/lake/$tableId'
     | '/$company/data/treated/$name'
@@ -717,6 +729,7 @@ export interface FileRouteTypes {
     | '/_app/$company/settings/'
     | '/_app/operations/clients/'
     | '/_app/welcome/$companyId/'
+    | '/_app/$company/data/$layer/$table'
     | '/_app/$company/data/business/$modelId'
     | '/_app/$company/data/lake/$tableId'
     | '/_app/$company/data/treated/$name'
@@ -1066,6 +1079,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWelcomeCompanyIdTeamRouteImport
       parentRoute: typeof AppWelcomeCompanyIdRouteRoute
     }
+    '/_app/$company/data/$layer/$table': {
+      id: '/_app/$company/data/$layer/$table'
+      path: '/data/$layer/$table'
+      fullPath: '/$company/data/$layer/$table'
+      preLoaderRoute: typeof AppCompanyDataLayerTableRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
     '/_app/$company/data/business/$modelId': {
       id: '/_app/$company/data/business/$modelId'
       path: '/data/business/$modelId'
@@ -1216,6 +1236,7 @@ interface AppCompanyRouteRouteChildren {
   AppCompanyDataIndexRoute: typeof AppCompanyDataIndexRoute
   AppCompanyIntegrationsIndexRoute: typeof AppCompanyIntegrationsIndexRoute
   AppCompanyProjectsIndexRoute: typeof AppCompanyProjectsIndexRoute
+  AppCompanyDataLayerTableRoute: typeof AppCompanyDataLayerTableRoute
   AppCompanyDataBusinessModelIdRoute: typeof AppCompanyDataBusinessModelIdRoute
   AppCompanyDataLakeTableIdRoute: typeof AppCompanyDataLakeTableIdRoute
   AppCompanyDataTreatedNameRoute: typeof AppCompanyDataTreatedNameRoute
@@ -1238,6 +1259,7 @@ const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
   AppCompanyDataIndexRoute: AppCompanyDataIndexRoute,
   AppCompanyIntegrationsIndexRoute: AppCompanyIntegrationsIndexRoute,
   AppCompanyProjectsIndexRoute: AppCompanyProjectsIndexRoute,
+  AppCompanyDataLayerTableRoute: AppCompanyDataLayerTableRoute,
   AppCompanyDataBusinessModelIdRoute: AppCompanyDataBusinessModelIdRoute,
   AppCompanyDataLakeTableIdRoute: AppCompanyDataLakeTableIdRoute,
   AppCompanyDataTreatedNameRoute: AppCompanyDataTreatedNameRoute,

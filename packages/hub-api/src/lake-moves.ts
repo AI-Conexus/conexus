@@ -52,3 +52,15 @@ export const moveLakeTable = defineOperation({
     'COPY_AWS_UNAVAILABLE',
   ],
 })
+
+export const getMovedLakeTable = defineOperation({
+  id: 'getMovedLakeTable',
+  summary:
+    'Reads the name a Silver or Gold table has now, when a move renamed the one the address names, so the old address opens it.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/moved-to',
+  bodyLimit: 1024,
+  input: { params: OfTable },
+  success: { status: 200, body: z.object({ name: LakeTableName }) },
+  failures: READ,
+})

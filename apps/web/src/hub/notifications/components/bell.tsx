@@ -1,7 +1,7 @@
 import type { CompanyId, NotificationRow } from '@conexus/hub-api'
 import { noticedTablePath } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { BellIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,17 +61,14 @@ function noticeText({ kind, table }: TreatmentNotice): string {
     : i18n.t('notifications:back', { name })
 }
 
-function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () => void }) {
+function Item(props: { notice: TreatmentNotice; onTap: () => void }) {
   const { t } = useTranslation('notifications')
-  const { companyId, notice } = props
+  const { notice } = props
+  const { company } = useParams({ from: '/_app/$company' })
   return (
     <Row>
       <Link
-        to={
-          notice.table === null
-            ? `/companies/${companyId}`
-            : noticedTablePath(companyId, notice.table)
-        }
+        to={notice.table === null ? `/${company}` : noticedTablePath(company, notice.table)}
         onClick={props.onTap}
         className={cn(rowBody({ kind: 'link' }), 'justify-start')}
       >
@@ -124,7 +121,6 @@ function Panel(props: { companyId: CompanyId; onTap: () => void }) {
             {notices.map((notice) => (
               <Item
                 key={notice.id}
-                companyId={companyId}
                 notice={notice}
                 onTap={() => {
                   if (!notice.read)

@@ -250,7 +250,7 @@ test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
 })
 
 test('em inglês, uma tabela copiada: o título, o grupo e a aba das rodadas', async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/data/lake/${COPIED.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${COPIED.name}`, {
     viewport: DESKTOP,
     replies: DATA_HUB,
     locale: 'en-US',

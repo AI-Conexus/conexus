@@ -11,7 +11,7 @@ const TABLE = lakeTable()
 type Held = Parameters<typeof openData>[1]
 
 async function page(held: Held) {
-  openData(server, { tables: [TABLE], ...held }, `${LIST}/lake/${TABLE.id}`)
+  openData(server, { tables: [TABLE], ...held }, `${LIST}/bronze/${TABLE.name}`)
   await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
   return within(screen.getByRole('main'))
 }

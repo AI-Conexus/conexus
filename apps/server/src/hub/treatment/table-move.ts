@@ -16,7 +16,7 @@ import { Failure } from '../../platform/failure.ts'
 import { companyScope, lakeFolderExists, lakeOf, renameSilverTable } from '../copies/public.ts'
 import { businessModelsOf, markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { readModelSql, renamedReads } from './sql.ts'
-import { treatmentModel, treatmentRun, treatmentVersion } from './tables.ts'
+import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentVersion } from './tables.ts'
 import type { Asked, VersionDeps } from './versions.ts'
 import { hashOf, lockCompanyProposals, whoOf } from './versions.ts'
 
@@ -197,6 +197,15 @@ async function writeReaders(tx: CommandTx, at: OfTable, plan: Plan) {
 
 async function write(tx: CommandTx, at: OfTable, plan: Plan) {
   await writeReaders(tx, at, plan)
+  // The old name stays as a forward to the table, which the address that names it follows.
+  await tx.insert(treatmentMovedTable).values({
+    id: randomUUID(),
+    companyId: at.companyId,
+    layer: plan.found.layer,
+    oldName: at.table,
+    tableId: plan.found.id,
+    movedAt: sql`now()`,
+  })
   if (plan.found.layer === 'silver') {
     const own = plan.name === plan.found.copyName ? null : plan.name
     await renameSilverTable(tx, plan.found.id, own)

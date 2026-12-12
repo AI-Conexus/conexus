@@ -127,8 +127,8 @@ export function LakeList(props: {
       rowKey={(table) => table.id}
       rowHref={(table) =>
         router.buildLocation({
-          to: '/$company/data/lake/$tableId',
-          params: { company, tableId: table.id },
+          to: '/$company/data/$layer/$table',
+          params: { company, layer: 'bronze', table: table.name },
         }).href
       }
       empty={<Empty>{i18n.t('copies:noTableCopied')}</Empty>}

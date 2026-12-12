@@ -293,7 +293,7 @@ export function save(form: Page) {
 export function withTests(tests = [notNull('nunota'), accepted('tipmov', ['V', 'P'], 'teste_2')]) {
   const active = bound({ tests })
   return {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/venda`,
     view: {
       list: listOf({ tables: [venda({ active })] }),
       models: { [MODEL_ID]: modelOf({ versions: [active] }) },

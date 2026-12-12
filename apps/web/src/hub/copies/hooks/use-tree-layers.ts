@@ -27,28 +27,20 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
   const bronze = useLayerFolders(companyId, 'bronze')
   const silver = useLayerFolders(companyId, 'silver')
   const gold = useLayerFolders(companyId, 'gold')
-  function hrefOf(table: TreatedTable): string {
-    return table.layer === 'silver'
-      ? router.buildLocation({
-          to: '/$company/data/treated/$name',
-          params: { company, name: table.name },
-        }).href
-      : router.buildLocation({
-          to: '/$company/data/business/$modelId',
-          params: { company, modelId: table.id },
-        }).href
+  function hrefOf(layer: LakeLayer, table: LakeTableName): string {
+    return router.buildLocation({
+      to: '/$company/data/$layer/$table',
+      params: { company, layer, table },
+    }).href
   }
   function treatedIn(layer: TreatedTable['layer']): TreeTable[] {
     return (treated.data?.tables ?? [])
       .filter((table) => table.layer === layer)
-      .map((table) => ({ name: table.name, href: hrefOf(table) }))
+      .map((table) => ({ name: table.name, href: hrefOf(table.layer, table.name) }))
   }
   const copied = (lake.data ?? []).map((table) => ({
     name: table.name,
-    href: router.buildLocation({
-      to: '/$company/data/lake/$tableId',
-      params: { company, tableId: table.id },
-    }).href,
+    href: hrefOf('bronze', table.name),
   }))
   return [
     { layer: 'bronze', folders: bronze, tables: copied },

@@ -7,6 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import {
   approveTreatmentVersion,
+  getMovedLakeTable,
   getTreatmentModel,
   listLakeFolders,
   listLakeTables,
@@ -60,6 +61,11 @@ export function tableFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
 /** The treatments a move of the table rewrites. */
 export function tableReadersQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
   return queryOptions(hubQuery(listTableReaders, { params: { companyId, layer, table } }))
+}
+
+/** The name a Prata or Ouro table has now, when a move renamed the one an old address names (#2136). */
+export function movedTableQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
+  return queryOptions(hubQuery(getMovedLakeTable, { params: { companyId, layer, table } }))
 }
 
 export const sendTableMove = hubMutation(moveLakeTable)

@@ -250,8 +250,8 @@ test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, 
     'Notas e pedidos travou',
   ])
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
-    `/companies/${COMPANY.id}/data/business/${MODEL_ID}`,
-    `/companies/${COMPANY.id}/data/treated/sankhya__notas`,
+    `/${COMPANY.nickname}/data/gold/venda`,
+    `/${COMPANY.nickname}/data/silver/sankhya__notas`,
   ])
 })
 
@@ -259,8 +259,7 @@ test('o aviso de uma tabela que saiu diz "Esta tabela não existe mais" e abre a
   const gone = treatment(1, 'TREATMENT_HELD', null)
   const { panel, conexus, sent } = await openedPanel([gone], 'Avisos: 1 não lida')
   const link = await within(panel).findByRole('link', { name: /Esta tabela não existe mais/ })
-  // A notice's path is the Hub's, by the company's id: the address goes on to its nickname's (#2136).
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}`)
   fireEvent.click(link)
   await waitFor(() => expect(conexus.router.state.location.pathname).toBe(`/${COMPANY.nickname}`))
   await waitFor(() => expect(sent).toEqual([{ body: { ids: [gone.id] } }]))
