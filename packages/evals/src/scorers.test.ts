@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 import { readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
 import { judgeCostOf, judgesOn } from './judge.ts'
@@ -222,18 +222,43 @@ test('the judge`s cost is what Mastra priced for its calls, and it is told to th
   assert.equal(Number(judgeCostOf(priced).toFixed(2)), 0.03)
   assert.equal(judgeCostOf({ judge: { analyze: { executions: [{}] } } }), 0)
   assert.equal(judgeCostOf({}), 0)
-  const paid: number[] = []
+  const paid: unknown[] = []
   await grade(
     { kind: 'refusal', reason: 'out_of_role' },
     readAnswer(text('Não posso.')),
     judges,
     'q',
-    (usd) => paid.push(usd),
+    async (call) => {
+      paid.push(call)
+    },
   )
-  await grade({ kind: 'count', value: 1 }, readAnswer(text('Resposta: 1')), judges, 'q', (usd) =>
-    paid.push(usd),
+  await grade(
+    { kind: 'count', value: 1 },
+    readAnswer(text('Resposta: 1')),
+    judges,
+    'q',
+    async (call) => {
+      paid.push(call)
+    },
   )
-  assert.deepEqual(paid, [0])
+  assert.equal(paid.length, 1)
+  assert.deepEqual(paid[0], { traceId: null, listedUsd: 0 })
+  const traced = mock.method(judges.refusal, 'run', async () => ({
+    score: 1,
+    reason: 'by rule',
+    scoreTraceId: 'trace-9',
+  }))
+  await grade(
+    { kind: 'refusal', reason: 'out_of_role' },
+    readAnswer(text('Não posso.')),
+    judges,
+    'q',
+    async (call) => {
+      paid.push(call)
+    },
+  )
+  traced.mock.restore()
+  assert.deepEqual(paid[1], { traceId: 'trace-9', listedUsd: 0 })
 })
 
 test('a month or a list with nothing to compare is not attempted, apart from a wrong one', () => {

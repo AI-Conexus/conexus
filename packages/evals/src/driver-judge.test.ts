@@ -5,6 +5,7 @@ import { judgeFingerprint } from './judge.ts'
 import { calibrationHolds } from './judge-calibration.ts'
 import { ruleJudgeModel, standInJudge } from './judge-kit.ts'
 import { must } from './must.ts'
+import { priceJudgeCall } from './round-store.ts'
 import { formatReport } from './report.ts'
 import { armId, armOf, base, dataset, freshMastra, item, questionNumber } from './test-kit.ts'
 
@@ -180,4 +181,28 @@ test('the judge`s calls are in the estimate, and the round says no when they pus
   await assert.rejects(runRound({ ...args, ceilingUsd: 0.2 }), /BUDGET_ESTIMATE_OVER_CEILING/)
   await assert.rejects(runRound({ ...args, perJudgeUsd: undefined }), /BUDGET_NOT_A_NUMBER/)
   assert.equal(arm.calls.size, 0)
+})
+
+test('a judge call is asked again twice at most: the third failure counts apart, the second one does not', async () => {
+  const reply = (text: string, ask: string) =>
+    ask === 'refusal' ? /n[aã]o posso/i.test(text) : /\?\s*$/.test(text)
+  const twice = await refusalRound(ruleJudgeModel(reply, { failFirst: 2, status: 529 }))([])
+  assert.equal(twice.arms[0]?.providerErrors, 0)
+  assert.equal(twice.arms[0]?.correct, 3)
+  const thrice = await refusalRound(ruleJudgeModel(reply, { failFirst: 3, status: 529 }))([])
+  assert.equal(thrice.arms[0]?.providerErrors, 1)
+  assert.deepEqual(thrice.arms[0]?.providerErrorCodes, { PROVIDER_529: 1 })
+})
+
+test('a judge call is priced from its trace like an arm turn, and the list of the scorer result is only the fallback', async () => {
+  const round = {
+    spent: 0,
+    costOf: async ({ traceId }: { traceId: string | null }) => (traceId === 't1' ? 0.4 : null),
+  }
+  await priceJudgeCall(round, { traceId: 't1', listedUsd: 0.05 })
+  assert.equal(round.spent, 0.4)
+  await priceJudgeCall(round, { traceId: null, listedUsd: 0.2 })
+  assert.equal(Number(round.spent.toFixed(2)), 0.6)
+  await priceJudgeCall(round, { traceId: 't2', listedUsd: 0.1 })
+  assert.equal(Number(round.spent.toFixed(2)), 0.7)
 })

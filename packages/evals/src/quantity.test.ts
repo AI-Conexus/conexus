@@ -99,12 +99,18 @@ test('no quantity is no answer', () => {
   assert.equal(answerNumber('Resposta:\n12 itens')?.value, 12)
 })
 
-test('with a scale word after it a lone separator is the decimal point, three digits or not', () => {
+test('after a scale word the separator its language groups with still groups, the other is the decimal point', () => {
   assert.deepEqual(values('R$ 1,234 milhão'), [1_234_000])
   assert.deepEqual(values('US$ 2.345 billion'), [2_345_000_000])
   assert.deepEqual(values('R$ 1,500 mil'), [1500])
   assert.deepEqual(values('R$ 1.234.567 mil'), [1_234_567_000])
   assert.deepEqual(values('R$ 1.234,5 milhão'), [1_234_500_000])
+  assert.deepEqual(values('R$ 1.500 mil'), [1_500_000])
+  assert.deepEqual(values('R$ 2.921 mil'), [2_921_000])
+  assert.deepEqual(values('R$ 1.234 milhões'), [1_234_000_000])
+  assert.deepEqual(values('US$ 1,500 thousand'), [1_500_000])
+  assert.deepEqual(values('R$ 3.2 milhões'), [3_200_000])
+  assert.deepEqual(values('1.500k'), [1500])
 })
 
 test('an ordinal is no figure', () => {

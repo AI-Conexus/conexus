@@ -6,18 +6,21 @@
 
 export type Quantity = { value: number; percent: boolean; plain: boolean }
 
-const SCALE_WORDS: ReadonlyMap<string, number> = new Map([
-  ['k', 1e3],
-  ['mil', 1e3],
-  ['thousand', 1e3],
-  ['mi', 1e6],
-  ['milhao', 1e6],
-  ['milhoes', 1e6],
-  ['million', 1e6],
-  ['bi', 1e9],
-  ['bilhao', 1e9],
-  ['bilhoes', 1e9],
-  ['billion', 1e9],
+/** The scale word's factor and its writing: the language it belongs to says which separator groups thousands before it. */
+type Scale = { factor: number; writing: 'pt' | 'en' | 'any' }
+
+const SCALE_WORDS: ReadonlyMap<string, Scale> = new Map([
+  ['k', { factor: 1e3, writing: 'any' }],
+  ['mil', { factor: 1e3, writing: 'pt' }],
+  ['thousand', { factor: 1e3, writing: 'en' }],
+  ['mi', { factor: 1e6, writing: 'pt' }],
+  ['milhao', { factor: 1e6, writing: 'pt' }],
+  ['milhoes', { factor: 1e6, writing: 'pt' }],
+  ['million', { factor: 1e6, writing: 'en' }],
+  ['bi', { factor: 1e9, writing: 'pt' }],
+  ['bilhao', { factor: 1e9, writing: 'pt' }],
+  ['bilhoes', { factor: 1e9, writing: 'pt' }],
+  ['billion', { factor: 1e9, writing: 'en' }],
 ])
 
 const QUANTITY = new RegExp(
@@ -61,14 +64,35 @@ function parseMixedSeparators(token: string): number | null {
   return Number(`${whole.split(group).join('')}.${fraction}`)
 }
 
-function parseOneSeparator(token: string, separator: string, scaled: boolean): number | null {
+function parseOneSeparator(
+  token: string,
+  separator: string,
+  scale: Scale | undefined,
+): number | null {
   const parts = token.split(separator)
   if (parts.length > 2) return groupsOfThree(token, separator) ? Number(parts.join('')) : null
   const [head = '', tail = ''] = parts
-  if (!scaled && tail.length === 3 && head.length <= 3 && !head.startsWith('0')) {
+  if (
+    groupsHere(separator, scale) &&
+    tail.length === 3 &&
+    head.length <= 3 &&
+    !head.startsWith('0')
+  ) {
     return Number(head + tail)
   }
   return Number(`${head}.${tail}`)
+}
+
+/**
+ * Whether a lone separator may group thousands. Without a scale word it may. After one, only the separator that its
+ * language groups with may: "1.500 mil" is 1.5 million (pt-BR groups with the dot), "1,500 mil" is 1.5 thousand, and
+ * "1,500 thousand" is 1.5 million (English groups with the comma). A scale word of no language ("k") never groups.
+ */
+function groupsHere(separator: string, scale: Scale | undefined): boolean {
+  if (scale === undefined) return true
+  return (
+    (scale.writing === 'pt' && separator === '.') || (scale.writing === 'en' && separator === ',')
+  )
 }
 
 /**
@@ -76,23 +100,24 @@ function parseOneSeparator(token: string, separator: string, scaled: boolean): n
  * One separator, repeated: it groups thousands. One separator, once: it groups thousands when exactly three digits
  * follow a head of one to three digits that does not start with zero ("1.234" and "1,234" are 1234, "0,123" is
  * 0.123), and is the decimal point otherwise. Null when the groups are not groups of three ("1.2.3"). A scale word
- * follows the number (`scaled`): a lone separator is then the decimal point whatever follows it ("1,234 milhão" is
- * 1.234 million), because nobody groups the thousands of a figure they count in millions.
+ * follows the number (`scale`): the separator the scale word's language does not group with is the decimal point
+ * whatever follows it ("1,234 milhão" is 1.234 million, "2.345 billion" is 2.345 billion), and the one it groups
+ * with follows the rule above ("1.500 mil" is 1.5 million, "1.5 mil" is 1500).
  */
-export function parseQuantity(raw: string, scaled = false): number | null {
+export function parseQuantity(raw: string, scale?: Scale): number | null {
   const token = raw.replace(GROUP_SPACES, '')
   if (!/^\d+(?:[.,]\d+)*$/.test(token)) return null
   const dots = token.split('.').length - 1
   const commas = token.split(',').length - 1
   if (dots > 0 && commas > 0) return parseMixedSeparators(token)
   const separator = dots > 0 ? '.' : commas > 0 ? ',' : null
-  return separator === null ? Number(token) : parseOneSeparator(token, separator, scaled)
+  return separator === null ? Number(token) : parseOneSeparator(token, separator, scale)
 }
 
-function scaleOf(word: string | undefined): number {
-  if (word === undefined) return 1
+function scaleOf(word: string | undefined): Scale | undefined {
+  if (word === undefined) return undefined
   const folded = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-  return SCALE_WORDS.get(folded) ?? 1
+  return SCALE_WORDS.get(folded)
 }
 
 /** Every quantity of a text, in order. Dates, list numbers, ordinals ("1º", "3rd") and identifiers (a leading zero, or glued to letters) are no quantity. */
@@ -102,10 +127,10 @@ export function quantitiesIn(text: string): Quantity[] {
   for (const match of scanned.matchAll(QUANTITY)) {
     const { sign, sign2, currency, digits = '', percent, scale } = match.groups ?? {}
     if (/^0\d+$/.test(digits)) continue
-    const parsed = parseQuantity(digits, scale !== undefined)
+    const word = scaleOf(scale)
+    const parsed = parseQuantity(digits, word)
     if (parsed === null) continue
-    const factor = scaleOf(scale)
-    const magnitude = factor === 1 ? parsed : Number((parsed * factor).toPrecision(15))
+    const magnitude = word === undefined ? parsed : Number((parsed * word.factor).toPrecision(15))
     found.push({
       value: sign || sign2 ? -magnitude : magnitude,
       percent: percent !== undefined,

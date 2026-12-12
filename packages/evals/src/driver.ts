@@ -6,7 +6,7 @@ import { judgeFingerprint, judgesOn } from './judge.ts'
 import { calibrationHolds } from './judge-calibration.ts'
 import { must } from './must.ts'
 import { buildReport, experimentIdsOf, scoresMissing } from './round-report.ts'
-import { priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
+import { priceJudgeCall, priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
 import type { Dataset, Round, RoundArgs, RoundReport } from './round-types.ts'
 import { RoundRefused } from './round-types.ts'
 import { acertoScorer, armadilhaScorer, judgeAskOf, tentouScorer } from './scorers.ts'
@@ -175,9 +175,7 @@ async function startRound(args: RoundArgs, log: (line: string) => void): Promise
     itemIds: await mastraItemIds(dataset),
     experiments: await openExperiments(args, dataset),
     scorers: [
-      acertoScorer(judges, (usd) => {
-        round.spent += usd
-      }),
+      acertoScorer(judges, (call) => priceJudgeCall(round, call)),
       armadilhaScorer,
       tentouScorer,
       checks.noToolErrors(),

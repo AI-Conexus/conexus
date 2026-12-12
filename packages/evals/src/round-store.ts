@@ -21,6 +21,16 @@ export async function priceTurn(
   round.spent += cost ?? 0
 }
 
+/** A judge call spends like an arm turn and is priced the same way, from its trace; the scorer's own list is the fallback. */
+export async function priceJudgeCall(
+  round: Pick<Round, 'spent' | 'costOf'>,
+  call: { traceId: string | null; listedUsd: number },
+): Promise<void> {
+  const priced =
+    call.traceId === null ? null : await round.costOf({ traceId: call.traceId, threadId: '' })
+  round.spent += priced ?? call.listedUsd
+}
+
 export async function storeAnswered(
   round: Round,
   item: EvalItem,

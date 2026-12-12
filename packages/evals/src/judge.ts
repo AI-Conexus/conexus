@@ -88,8 +88,12 @@ export function judgeScorer(ask: JudgeAsk, model: MastraModelConfig = JUDGE_MODE
     .generateReason(({ results }) => results.analyzeStepResult.why)
 }
 
-/** What a judge's call cost, told to the round so it counts under the ceiling. */
-export type JudgeCharge = (usd: number) => void
+/**
+ * A judge call, told to the round so it counts under the ceiling. The round prices it as it prices an arm's turn,
+ * from the trace of the call (`traceId`); `listedUsd` is what the scorer record itself lists, used only when the
+ * call has no trace or the trace holds no price.
+ */
+export type JudgeCharge = (call: { traceId: string | null; listedUsd: number }) => Promise<void>
 
 const Executions = z.object({
   judge: z.object({
@@ -99,7 +103,7 @@ const Executions = z.object({
   }),
 })
 
-/** The cost Mastra priced for the judge's call in a scorer result; 0 when it priced none. */
+/** The cost the scorer result itself lists for the judge's call: Mastra fills it only for a provider that reports an authoritative cost; 0 otherwise. */
 export function judgeCostOf(result: unknown): number {
   const parsed = Executions.safeParse(result)
   if (!parsed.success) return 0

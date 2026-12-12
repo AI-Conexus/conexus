@@ -126,7 +126,7 @@ async function askJudge(
   for (let repeat = 0; ; repeat += 1) {
     try {
       const result = await judge.run(run)
-      charge?.(judgeCostOf(result))
+      await charge?.({ traceId: result.scoreTraceId ?? null, listedUsd: judgeCostOf(result) })
       return result
     } catch (error) {
       const code = providerErrorCode(error)
