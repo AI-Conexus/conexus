@@ -14,7 +14,7 @@ import { FOLDER_STATES } from './sweep-folder-states.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
-import { TREATMENT_STATES } from './sweep-treatment-states.ts'
+import { TREATMENT_STATES, withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data`
@@ -99,7 +99,7 @@ export const LAYER_STATES: State[] = [
     name: 'Dados, a Visão geral com a leitura que falhou',
     path: PAGE,
     replies: {
-      ...dataPage([]),
+      ...withTreatments(),
       [`GET ${COMPANY_API}/connections`]: failure('DATABASE_UNAVAILABLE'),
     },
     settle: (p) => waitFor(p, 'Tentar de novo'),

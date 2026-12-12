@@ -86,6 +86,16 @@ export function columnsOf(
           {row.model?.proposal != null && (
             <span className="text-text-2">{proposalLine(row.model.proposal.number)}</span>
           )}
+          {row.model?.proposal != null && (
+            <div className="w-fit">
+              <Approve
+                companyId={companyId}
+                modelId={row.model.id}
+                name={row.model.name}
+                proposal={row.model.proposal}
+              />
+            </div>
+          )}
           {row.label !== sqlNameOf(layer, row.name) && (
             <span className="wrap-anywhere font-mono text-fact text-text-2">
               {sqlNameOf(layer, row.name)}
@@ -121,24 +131,6 @@ export function columnsOf(
       ),
     },
   ]
-  if (layer === 'gold') {
-    columns.push({
-      id: 'approval',
-      header: null,
-      leavesOnPhone: true,
-      width: 'lg:w-52',
-      align: 'right',
-      cell: (row) =>
-        row.model?.proposal == null ? null : (
-          <Approve
-            companyId={companyId}
-            modelId={row.model.id}
-            name={row.model.name}
-            proposal={row.model.proposal}
-          />
-        ),
-    })
-  }
   if (menu !== null) {
     columns.push({
       id: 'move',

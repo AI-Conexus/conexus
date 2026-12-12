@@ -83,7 +83,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, uma pasta do Bronze',
-    path: `${PAGE}?folder=sankhya`,
+    path: `${PAGE}?layer=bronze&folder=sankhya`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'bronze.sankhya__notas'),
   },
