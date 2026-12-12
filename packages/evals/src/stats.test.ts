@@ -178,20 +178,22 @@ test('a difference of one pair, or of four wins to none in 24 questions, is not 
   assert.equal(four.verdict, 'not_distinguished')
 })
 
+function wins(won: number, lost: number) {
+  return pairedDifference(
+    armOver(
+      20,
+      (i) => `t${i}`,
+      (i) => (i < won ? 1 : 0),
+    ),
+    armOver(
+      20,
+      (i) => `t${i}`,
+      (i) => (i >= won && i < won + lost ? 1 : 0),
+    ),
+  )
+}
+
 test('a non-zero mean whose test does not reach 5% is not distinguished, and one that does is', () => {
-  const wins = (won: number, lost: number) =>
-    pairedDifference(
-      armOver(
-        20,
-        (i) => `t${i}`,
-        (i) => (i < won ? 1 : 0),
-      ),
-      armOver(
-        20,
-        (i) => `t${i}`,
-        (i) => (i >= won && i < won + lost ? 1 : 0),
-      ),
-    )
   const six = wins(6, 2)
   assert.ok(six.meanDiff > 0)
   assert.equal(six.verdict, 'not_distinguished')
