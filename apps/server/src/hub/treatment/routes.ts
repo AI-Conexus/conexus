@@ -1,5 +1,6 @@
 import {
   approveTreatmentVersion,
+  getMovedLakeTable,
   getTreatmentModel,
   listTableReaders,
   listTreatedTables,
@@ -16,6 +17,7 @@ import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from '../copies/public.ts'
 import { treatedTablesOf, treatmentModelViewOf } from './models.ts'
 import type { MoveDeps } from './table-move.ts'
+import { movedTableOf } from './moved-table.ts'
 import { listReaders, moveTable } from './table-move.ts'
 import type { TreatmentRuns } from './treatment-run.ts'
 import type { TreatmentStopDeps } from './treatment-stop.ts'
@@ -67,6 +69,10 @@ export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRou
   serve(app, listTreatedTables, async ({ person, params }) => {
     const at = { person: person.id, companyId: params.companyId }
     return answer(await readAs(deps, at, (tx) => treatedTablesOf(deps, tx, at.companyId)))
+  })
+  serve(app, getMovedLakeTable, async ({ person, params }) => {
+    const at = { person: person.id, ...params }
+    return answer({ name: await readAs(deps, at, (tx) => movedTableOf(deps, tx, at)) })
   })
   serve(app, getTreatmentModel, async ({ person, params }) => {
     const at = { person: person.id, companyId: params.companyId }
