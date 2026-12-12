@@ -6,4 +6,6 @@ if (!path) {
   process.exit(2)
 }
 const { file, digest } = await readDatasetFile(path)
-console.log(`DATASET_VALID ${file.name} ${file.version} items=${file.items.length} digest=${digest}`)
+console.log(
+  `DATASET_VALID ${file.name} ${file.version} items=${file.items.length} digest=${digest}`,
+)

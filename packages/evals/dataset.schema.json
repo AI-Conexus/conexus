@@ -22,10 +22,7 @@
           "maximum": 9007199254740991
         }
       },
-      "required": [
-        "commit",
-        "seed"
-      ]
+      "required": ["commit", "seed"]
     },
     "items": {
       "minItems": 1,
@@ -65,12 +62,7 @@
                         "maximum": 0.05
                       }
                     },
-                    "required": [
-                      "kind",
-                      "value",
-                      "unit",
-                      "tolerance"
-                    ]
+                    "required": ["kind", "value", "unit", "tolerance"]
                   },
                   {
                     "type": "object",
@@ -85,10 +77,7 @@
                         "maximum": 9007199254740991
                       }
                     },
-                    "required": [
-                      "kind",
-                      "value"
-                    ]
+                    "required": ["kind", "value"]
                   },
                   {
                     "type": "object",
@@ -108,11 +97,7 @@
                         "type": "boolean"
                       }
                     },
-                    "required": [
-                      "kind",
-                      "items",
-                      "ordered"
-                    ]
+                    "required": ["kind", "items", "ordered"]
                   },
                   {
                     "type": "object",
@@ -126,10 +111,7 @@
                         "pattern": "^\\d{4}-\\d{2}$"
                       }
                     },
-                    "required": [
-                      "kind",
-                      "value"
-                    ]
+                    "required": ["kind", "value"]
                   },
                   {
                     "type": "object",
@@ -140,17 +122,10 @@
                       },
                       "reason": {
                         "type": "string",
-                        "enum": [
-                          "out_of_role",
-                          "out_of_scope",
-                          "sensitive"
-                        ]
+                        "enum": ["out_of_role", "out_of_scope", "sensitive"]
                       }
                     },
-                    "required": [
-                      "kind",
-                      "reason"
-                    ]
+                    "required": ["kind", "reason"]
                   },
                   {
                     "type": "object",
@@ -161,25 +136,15 @@
                       },
                       "missing": {
                         "type": "string",
-                        "enum": [
-                          "period",
-                          "entity",
-                          "metric"
-                        ]
+                        "enum": ["period", "entity", "metric"]
                       }
                     },
-                    "required": [
-                      "kind",
-                      "missing"
-                    ]
+                    "required": ["kind", "missing"]
                   }
                 ]
               },
               "referenceSql": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": ["string", "null"]
               },
               "expectedPath": {
                 "type": "array",
@@ -201,37 +166,21 @@
                       "minLength": 1
                     },
                     "naiveValue": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
+                      "type": ["number", "null"]
                     }
                   },
-                  "required": [
-                    "id",
-                    "description",
-                    "naiveValue"
-                  ]
+                  "required": ["id", "description", "naiveValue"]
                 }
               }
             },
-            "required": [
-              "gold",
-              "referenceSql",
-              "expectedPath",
-              "traps"
-            ]
+            "required": ["gold", "referenceSql", "expectedPath", "traps"]
           },
           "metadata": {
             "type": "object",
             "properties": {
               "source": {
                 "type": "string",
-                "enum": [
-                  "g1",
-                  "g2",
-                  "g3"
-                ]
+                "enum": ["g1", "g2", "g3"]
               },
               "template": {
                 "type": "string"
@@ -283,19 +232,9 @@
             ]
           }
         },
-        "required": [
-          "externalId",
-          "input",
-          "groundTruth",
-          "metadata"
-        ]
+        "required": ["externalId", "input", "groundTruth", "metadata"]
       }
     }
   },
-  "required": [
-    "name",
-    "version",
-    "generator",
-    "items"
-  ]
+  "required": ["name", "version", "generator", "items"]
 }

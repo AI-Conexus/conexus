@@ -97,17 +97,23 @@ test('item inválido não entra', async () => {
 
 test('tolerância acima de 5% e id fora do formato são recusados com o caminho', () => {
   const loose = item(1, { kind: 'value', value: 3, unit: 'BRL', tolerance: 0.06 })
-  assert.throws(() => parseDatasetFile(file([loose])), (error) => {
-    assert.ok(error instanceof DatasetItemInvalid)
-    assert.deepEqual(error.path, ['items', 0, 'groundTruth', 'gold', 'tolerance'])
-    return true
-  })
+  assert.throws(
+    () => parseDatasetFile(file([loose])),
+    (error) => {
+      assert.ok(error instanceof DatasetItemInvalid)
+      assert.deepEqual(error.path, ['items', 0, 'groundTruth', 'gold', 'tolerance'])
+      return true
+    },
+  )
   const badId = { ...item(1), externalId: 'Q-1' }
-  assert.throws(() => parseDatasetFile(file([badId])), (error) => {
-    assert.ok(error instanceof DatasetItemInvalid)
-    assert.deepEqual(error.path, ['items', 0, 'externalId'])
-    return true
-  })
+  assert.throws(
+    () => parseDatasetFile(file([badId])),
+    (error) => {
+      assert.ok(error instanceof DatasetItemInvalid)
+      assert.deepEqual(error.path, ['items', 0, 'externalId'])
+      return true
+    },
+  )
 })
 
 test('readDatasetFile lê os bytes e dá o digest SHA-256 deles', async () => {

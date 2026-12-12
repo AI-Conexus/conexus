@@ -101,7 +101,9 @@ export function parseDatasetFile(raw: unknown): DatasetFile {
   throw new DatasetItemInvalid(issue?.path ?? [], issue?.message ?? 'invalid')
 }
 
-export async function readDatasetFile(path: string | URL): Promise<{ file: DatasetFile; digest: string }> {
+export async function readDatasetFile(
+  path: string | URL,
+): Promise<{ file: DatasetFile; digest: string }> {
   const bytes = await readFile(path)
   const digest = createHash('sha256').update(bytes).digest('hex')
   return { file: parseDatasetFile(JSON.parse(bytes.toString('utf8'))), digest }
