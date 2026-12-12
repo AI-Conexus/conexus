@@ -53,7 +53,7 @@ export type FailureRow = {
   externalId: ItemId
   arm: ArmId
   attempt: number
-  traceId: string
+  traceId: string | null
   trapId: string | null
   expectedPath: string[]
 }
@@ -91,7 +91,7 @@ export type RoundArgs = {
   experimentSetId: string
   provenance: { source: 'ci' | 'local'; sourceId: string; sourceVersion: string }
   /** Cost of one answered turn from its trace: `estimatedCost`, and null when the trace has none. */
-  cost?: (turn: { traceId: string; threadId: string }) => Promise<number | null>
+  cost?: (turn: { traceId: string | null; threadId: string }) => Promise<number | null>
   log?: (line: string) => void
   /** Scorers run beside `acerto` and `armadilha`; their scores are stored, never part of the verdict. */
   extraScorers?: MastraScorer<any, any, any, any>[]
@@ -105,6 +105,7 @@ type Dataset = Awaited<ReturnType<Mastra['datasets']['get']>>
 /** `estimatedCost` of a turn's trace, summed over the models it used; null when no model priced it. */
 export function mastraCost(mastra: Mastra): NonNullable<RoundArgs['cost']> {
   return async ({ traceId }) => {
+    if (traceId === null) return null
     const store = await mastra.getStorage()?.getStore('observability')
     if (!store) return null
     const { groups } = await store.getMetricBreakdown({
@@ -259,7 +260,7 @@ export async function runRound(args: RoundArgs): Promise<RoundReport> {
             groundTruth: item.groundTruth,
             startedAt,
             completedAt: new Date(),
-            traceId: turn.traceId,
+            ...(turn.traceId ? { traceId: turn.traceId } : {}),
             scores,
             error: unscored ? { message: 'no answer to read', code: 'NO_ANSWER' } : null,
           })

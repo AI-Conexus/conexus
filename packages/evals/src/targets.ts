@@ -10,7 +10,7 @@ export type ProviderErrorCode = 'PROVIDER_529' | 'PROVIDER_429' | 'PROVIDER_5XX'
 
 /** What one question became. Only `answered` is scored; the other two are counted apart and never a wrong answer. */
 export type TurnResult =
-  | { kind: 'answered'; output: unknown; traceId: string; threadId: string }
+  | { kind: 'answered'; output: unknown; traceId: string | null; threadId: string }
   | { kind: 'provider_error'; code: ProviderErrorCode; traceId: string | null }
   | { kind: 'harness_error'; code: string; traceId: string | null }
 
@@ -63,9 +63,7 @@ export function labAgentTarget(id: ArmId, agent: Agent, lake: GuardedLake): Targ
         if (events.includes('DEADLINE')) return { kind: 'harness_error', code: 'DEADLINE', traceId }
         if (events.includes('LAKE_NOT_READY')) return { kind: 'harness_error', code: 'LAKE_NOT_READY', traceId }
         if (events.includes('BUSY_GAVE_UP')) return { kind: 'harness_error', code: 'BUSY_GAVE_UP', traceId }
-        if (traceId === null || result.scoringData === undefined) {
-          return { kind: 'harness_error', code: 'NO_TRACE', traceId }
-        }
+        if (result.scoringData === undefined) return { kind: 'harness_error', code: 'NO_SCORING_DATA', traceId }
         return { kind: 'answered', output: result.scoringData.output, traceId, threadId: context.threadId }
       } catch (error) {
         lake.take()
