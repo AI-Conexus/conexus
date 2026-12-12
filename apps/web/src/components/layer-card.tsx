@@ -12,7 +12,7 @@ export function LayerCard(props: {
   tone?: 'success' | 'warning' | 'danger' | 'neutral'
   write?: string | null
   description: string
-  search: { layer: 'bronze' | 'silver' | 'gold' | 'apps'; folder?: string }
+  search: { layer: 'bronze' | 'silver' | 'gold'; folder?: string }
   company: CompanyNickname
 }) {
   return (

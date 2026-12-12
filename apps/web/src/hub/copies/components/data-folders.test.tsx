@@ -17,7 +17,10 @@ async function page() {
 async function rowsOf(label: string) {
   const main = await page()
   const list = within(await main.findByRole('table', { name: label }))
-  return list.getAllByRole('row').map((row) => within(row).getAllByRole('link')[0]?.textContent)
+  return list
+    .getAllByRole('row')
+    .filter((row) => within(row).queryAllByRole('link').length > 0)
+    .map((row) => within(row).getAllByRole('link')[0]?.textContent)
 }
 
 const FOLDERS = treatedOf([
@@ -49,7 +52,6 @@ test('Ouro: pastas primeiro, e cada linha diz o nome inteiro', async () => {
   )
   expect(await rowsOf('Ouro')).toEqual(['vendas', 'gold.venda'])
   const main = await page()
-  expect(main.getByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
   fireEvent.click(main.getByRole('link', { name: 'vendas' }))
   expect(await main.findByRole('link', { name: 'gold.vendas__receita' })).toBeTruthy()
   expect(main.queryByRole('link', { name: 'gold.venda' })).toBeNull()
@@ -67,8 +69,7 @@ test('o Bronze mostra só as pastas das fontes', async () => {
   expect(main.queryByRole('link', { name: 'Notas e pedidos' })).toBeNull()
   expect(main.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
   fireEvent.click(main.getByRole('link', { name: 'Sankhya' }))
-  expect(await main.findByText('Matriz · Lake · 1 tabela')).toBeTruthy()
-  expect(main.getByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
 })
 
 test('a pasta no endereço: o caminho tem um link em cada passo acima', async () => {

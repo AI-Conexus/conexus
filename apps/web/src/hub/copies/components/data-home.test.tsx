@@ -1,12 +1,5 @@
-import {
-  AppTables,
-  LakeTableId,
-  LakeTableName,
-  ProjectSummary,
-  TreatedTables,
-} from '@conexus/hub-api'
+import { LakeTableId, LakeTableName, TreatedTables } from '@conexus/hub-api'
 import { screen, within } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
@@ -22,15 +15,6 @@ function open(
 ) {
   return openData(server, held, HOME, role, projects)
 }
-
-const CRM = ProjectSummary.parse({
-  id: 'c'.repeat(32),
-  name: 'CRM',
-  addressName: 'crm',
-  createdAt: '2026-10-17T12:00:00.000Z',
-  appVersion: 3,
-  publishedVersion: 3,
-})
 
 function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, lastBuiltAt = null) {
   return {
@@ -116,7 +100,7 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   const main = await page()
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
   expect(attention.getByText('bronze.sankhya__notas')).toBeTruthy()
-  expect(attention.getByRole('link', { name: 'Religar' }).getAttribute('href')).toBe(
+  expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )
 })
@@ -192,42 +176,6 @@ test('o estado da camada: a pior tabela decide, a que caiu antes da retida', asy
   })
   await screen.findByRole('heading', { name: 'Prata' })
   expect(card('Prata').getByText(/^1 caiu às /)).toBeTruthy()
-})
-
-test('Apps: o dono vê o cartão com as tabelas e os apps, e quem não lê os dados de app vê três cartões', async () => {
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/projects/:projectId/tables`, () =>
-      HttpResponse.json(
-        AppTables.parse({
-          kind: 'TABLES',
-          tables: [{ name: 'clientes', rows: { kind: 'EXACT', rows: 12 } }],
-        }),
-      ),
-    ),
-  )
-  open('owner', { tables: [lakeTable()] }, [CRM])
-  expect(await screen.findByText('1 tabela em 1 app')).toBeTruthy()
-})
-
-test('Apps: a leitura de um app que falha fica só no cartão Apps, com Tentar de novo', async () => {
-  server.use(
-    http.get(
-      `*/api/companies/${COMPANY.id}/projects/:projectId/tables`,
-      () => new HttpResponse(null, { status: 500 }),
-    ),
-  )
-  open('owner', { tables: [lakeTable()] }, [CRM])
-  const main = await page()
-  expect(await main.findByText('Não deu para ler os dados dos apps agora.')).toBeTruthy()
-  expect(main.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
-  expect(main.getByRole('heading', { name: 'Bronze' })).toBeTruthy()
-})
-
-test('Apps: quem não lê os dados de app vê só três cartões', async () => {
-  open('member', { tables: [lakeTable()] }, [CRM])
-  await screen.findByRole('heading', { name: 'Bronze' })
-  expect(screen.queryByText(/em 1 app/)).toBeNull()
-  expect(screen.queryByRole('heading', { name: 'Apps' })).toBeNull()
 })
 
 test('Precisa de você some quando nada espera', async () => {

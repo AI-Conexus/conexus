@@ -21,7 +21,7 @@ import { lakeFoldersQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
 export type FolderFace = { name: string; connector?: ConnectorEntry }
 
 /** What Bronze's folders are named from, and its pages list. */
-export type BronzeSources = Readonly<{
+type BronzeSources = Readonly<{
   tables: readonly LakeTableSummary[]
   readAt: number
   connections: readonly Connection[]

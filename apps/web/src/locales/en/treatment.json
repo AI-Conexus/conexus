@@ -72,7 +72,6 @@
   "version.onBy": "v{{number}} · turned on by {{name}}",
   "version.onAt": "v{{number}} on {{day}}",
   "version.onByAt": "v{{number}} · turned on by {{name}} on {{day}}",
-  "activeLine": "On: {{version}}",
   "version.proposed": "proposed by {{name}} on {{when}}",
   "version.proposedAndOn": "{{proposed}}, turned on by {{name}} on {{when}}",
   "tabs.overview": "Overview",

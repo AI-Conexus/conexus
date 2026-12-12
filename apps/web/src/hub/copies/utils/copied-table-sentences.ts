@@ -12,16 +12,6 @@ export function systemText(system: string, accounts: readonly string[], tables: 
   const named = accounts.filter((account) => account !== system)
   return [system, named.join(', '), ...counted].filter((part) => part !== '').join(' · ')
 }
-/** A connection's header in the list: its name, where its tables live, how many there are and then what it has to say: its state when it is not working, its open round. */
-export function lakeGroupText(
-  connection: string,
-  tables: number,
-  ...said: readonly (string | null)[]
-): string {
-  const counted = tables === 0 ? [] : [i18n.t('copies:tables', { count: tables })]
-  return [lakeOfText(connection), ...counted, ...said.filter((part) => part !== null)].join(' · ')
-}
-
 /** What a table's page says it belongs to: the connection that copies it, in the lake. */
 export function lakeOfText(connection: string): string {
   return i18n.t('copies:lakeOf', { connection })
@@ -43,15 +33,6 @@ export function versionText(version: {
   return version.publishedVersion !== null
     ? i18n.t('copies:version.published', { version: version.publishedVersion })
     : i18n.t('copies:version.building', { version: version.appVersion })
-}
-
-export function lakeListColumns() {
-  return [
-    i18n.t('copies:list.table'),
-    i18n.t('copies:list.updated'),
-    i18n.t('copies:list.rows'),
-    i18n.t('copies:list.interval'),
-  ] as const
 }
 
 export function runColumns() {

@@ -237,14 +237,13 @@ const DATA_HUB: Replies = {
 }
 
 test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/data`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/catalog?layer=bronze`, {
     viewport: DESKTOP,
     replies: DATA_HUB,
     locale: 'en-US',
   })
-  await page.getByRole('heading', { name: 'Data', exact: true }).first().waitFor()
+  await page.getByRole('heading', { name: 'Bronze', exact: true }).first().waitFor()
   await page.getByRole('main').getByRole('link', { name: 'Sankhya' }).click()
-  await page.getByText('Matriz · Lake · 1 table').first().waitFor()
   await page.getByText('Invoices and orders').first().waitFor()
   await page.close()
 })

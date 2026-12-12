@@ -29,14 +29,6 @@ const NOTES = lakeTable({ lastRun: STOPPED })
 const HELD = { tables: [NOTES, lakeTable({ ...PARTNERS, lastRun: STOPPED })] }
 const CLICK = `clique Ler de novo em ${LABEL}.`
 
-test('Dados: a tabela que a rodada não alcançou nomeia a tabela onde parou pelo rótulo', async () => {
-  openData(server, HELD, SANKHYA_FOLDER)
-  const main = within(await screen.findByRole('main'))
-  const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
-  expect(row?.textContent).toContain(CLICK)
-  expect(row?.textContent).not.toContain('em sankhya__parceiros')
-})
-
 test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rodadas', async () => {
   openData(server, { ...HELD, runs: { [NOTES.id]: [STOPPED] } }, `${LIST}/bronze/${NOTES.name}`)
   const main = within(await screen.findByRole('main'))

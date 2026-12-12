@@ -1,0 +1,57 @@
+import { screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+
+const server = hubServer()
+const CATALOG_ROOT = `${LIST}/catalog`
+
+async function page() {
+  await screen.findByRole('navigation', { name: 'Dados' })
+  return within(screen.getByRole('main'))
+}
+
+test('a raiz do Catálogo mostra Catálogo, As camadas agora e o pé', async () => {
+  openData(server, { tables: [lakeTable()] }, CATALOG_ROOT)
+  const main = await page()
+  expect(await main.findByRole('heading', { level: 1, name: 'Catálogo' })).toBeTruthy()
+  expect(await main.findByRole('heading', { name: 'As camadas agora' })).toBeTruthy()
+  for (const layer of ['Bronze', 'Prata', 'Ouro']) {
+    expect(await main.findByRole('heading', { name: layer })).toBeTruthy()
+  }
+  expect(
+    await main.findByText(/^1 tabela em 3 camadas\. A árvore fica no painel ao lado\.$/),
+  ).toBeTruthy()
+  expect(main.queryByRole('region', { name: 'Precisa de você' })).toBeNull()
+})
+
+test('com uma ligação caída, Precisa de você traz a frase da queda e Religar', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  openData(server, { tables: [lakeTable({ lastRun })] }, CATALOG_ROOT)
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(attention.getByText('bronze.sankhya__notas')).toBeTruthy()
+  expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/integrations/matriz`,
+  )
+})
+
+test('sem nenhuma tabela, o Catálogo manda ligar um sistema', async () => {
+  openData(server, { connections: [] }, CATALOG_ROOT)
+  const main = await page()
+  expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
+  expect(main.getByRole('link', { name: 'Ligar um sistema' })).toBeTruthy()
+})
+
+test('a árvore do painel é a do Catálogo, com Lugares de Dados no alto', async () => {
+  openData(server, { tables: [lakeTable()] }, CATALOG_ROOT)
+  const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
+  expect(await nav.findByRole('link', { name: 'Lugares de Dados' })).toBeTruthy()
+  expect(nav.getByRole('searchbox', { name: 'Buscar no catálogo' })).toBeTruthy()
+})

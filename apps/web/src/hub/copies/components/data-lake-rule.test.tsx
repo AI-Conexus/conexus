@@ -47,8 +47,7 @@ test('Dados: uma ligação parada que ainda tem tabela no lago segue em Dados', 
     { connections: [stopped, LOJA], tables: [lakeTable()] },
     SANKHYA_FOLDER,
   )
-  expect(await main.findByText(/^Matriz · Lake · 1 tabela/)).toBeTruthy()
-  expect(main.getByText('Notas e pedidos')).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()
 })
 

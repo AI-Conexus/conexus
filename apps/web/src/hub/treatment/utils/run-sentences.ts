@@ -53,10 +53,6 @@ export function activeValue({ number, approvedBy, approvedAt }: Bound): string {
     : i18n.t('treatment:version.onByAt', { number, name: approvedBy, day })
 }
 
-export function activeLine(version: Bound): string {
-  return i18n.t('treatment:activeLine', { version: activeValue(version) })
-}
-
 /** The names a move swapped in a version, as SQL writes them. */
 export function renamedNames({ from, to }: NonNullable<VersionView['renamed']>) {
   return { from: sqlNameOf(from.layer, from.table), to: sqlNameOf(to.layer, to.table) }

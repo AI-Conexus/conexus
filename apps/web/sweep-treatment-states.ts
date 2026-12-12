@@ -20,7 +20,7 @@ import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/${COMPANY.nickname}/data`
+const PAGE = `/${COMPANY.nickname}/data/catalog`
 const TREATED = `${COMPANY_API}/data/treated`
 
 const MATRIZ = {
@@ -230,13 +230,13 @@ export function withTreatments() {
 export const TREATMENT_STATES: State[] = [
   {
     name: 'Dados, a camada Prata com pastas',
-    path: `${PAGE}?layer=treated`,
+    path: `${PAGE}?layer=silver`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, '2 tabelas'),
   },
   {
     name: 'Dados, a camada Ouro com a versão ligada e a proposta',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Proposta: v2, à espera do sim'),
   },
@@ -254,7 +254,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, Novo tratamento aberto',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Novo tratamento' }).click()
@@ -278,7 +278,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o sino com os avisos do tratamento',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, NOTICES),
@@ -294,7 +294,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o cartão Ligar aberto',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Ligar', exact: true }).click()

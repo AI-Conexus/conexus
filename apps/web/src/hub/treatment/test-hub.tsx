@@ -28,7 +28,7 @@ import { accepted, notNull } from './test-tests.ts'
 
 export const LIST = `/${COMPANY.nickname}/data`
 /** The Prata folder of the Sankhya, where `notas` sits. */
-export const SANKHYA_FOLDER = `${LIST}?layer=treated&folder=sankhya`
+export const SANKHYA_FOLDER = `${LIST}/catalog?layer=silver&folder=sankhya`
 export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 export const NEW_ID = '44444444-4444-4444-8444-444444444444'
 const HASH = 'a'.repeat(64)
@@ -257,7 +257,9 @@ export function openTreatment(
       role: held.role ?? 'owner',
     }),
   )
-  const history = createMemoryHistory({ initialEntries: [held.path ?? `${LIST}?layer=treated`] })
+  const history = createMemoryHistory({
+    initialEntries: [held.path ?? `${LIST}/catalog?layer=silver`],
+  })
   render(<Conexus conexus={createConexus(history)} />)
   return { view, sent, history }
 }

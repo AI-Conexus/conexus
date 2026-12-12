@@ -5,6 +5,7 @@ import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
 import { useLayerFolders } from '../components/layer-folders.tsx'
+import type { TableFreshness } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 
 export type TreeTable = { name: LakeTableName; href: string }
@@ -14,6 +15,8 @@ export type TreeLayer = {
   layer: LakeLayer
   folders: LayerFolders
   tables: readonly TreeTable[]
+  /** The last round of each table, for the layer's state sign. */
+  freshness: readonly TableFreshness[]
 }
 
 /** Bronze, Prata and Ouro as the tree of Dados reads them. */
@@ -38,13 +41,28 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
       .filter((table) => table.layer === layer)
       .map((table) => ({ name: table.name, href: hrefOf(table.layer, table.name) }))
   }
+  function freshnessIn(layer: TreatedTable['layer']): TableFreshness[] {
+    return (treated.data?.tables ?? [])
+      .filter((table) => table.layer === layer)
+      .map((table) => ({ kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt }))
+  }
   const copied = (lake.data ?? []).map((table) => ({
     name: table.name,
     href: hrefOf('bronze', table.name),
   }))
   return [
-    { layer: 'bronze', folders: bronze, tables: copied },
-    { layer: 'silver', folders: silver, tables: treatedIn('silver') },
-    { layer: 'gold', folders: gold, tables: treatedIn('gold') },
+    {
+      layer: 'bronze',
+      folders: bronze,
+      tables: copied,
+      freshness: (lake.data ?? []).map((table) => ({ kind: 'bronze', lastRun: table.lastRun })),
+    },
+    {
+      layer: 'silver',
+      folders: silver,
+      tables: treatedIn('silver'),
+      freshness: freshnessIn('silver'),
+    },
+    { layer: 'gold', folders: gold, tables: treatedIn('gold'), freshness: freshnessIn('gold') },
   ]
 }

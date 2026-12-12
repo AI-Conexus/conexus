@@ -15,14 +15,14 @@ async function tick() {
   await vi.advanceTimersByTimeAsync(5_100)
 }
 
-test('Dados: a rodada aberta é seguida e a lista passa a Em dia quando o Hub a fecha', async () => {
+test('Dados: a rodada aberta é seguida e a lista passa a Em dia · há quando o Hub a fecha', async () => {
   const held = { tables: [lakeTable({ lastRun: lakeRun(OPEN) })] }
   openData(server, held, SANKHYA_FOLDER)
-  expect(await screen.findByText('Rodando…')).toBeTruthy()
+  expect(await screen.findByText('Copiando agora')).toBeTruthy()
   held.tables = [TABLE]
   await tick()
-  expect(await screen.findByText('Em dia')).toBeTruthy()
-  expect(screen.queryByText('Rodando…')).toBeNull()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
+  expect(screen.queryByText('Copiando agora')).toBeNull()
 })
 
 test('Rodadas da tabela: a rodada aberta é seguida e a linha passa a Completa quando o Hub a fecha', async () => {
@@ -58,18 +58,18 @@ function openScheduled(inMs: number | null, path = SANKHYA_FOLDER) {
 
 test('Dados em dia: logo depois do horário da cópia a lista é lida de novo e mostra a rodada do relógio', async () => {
   const held = openScheduled(10 * MINUTE)
-  expect(await screen.findByText('Em dia')).toBeTruthy()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   await vi.advanceTimersByTimeAsync(9 * MINUTE)
   expect(held.asked).toBe(first)
   held.tables = [lakeTable({ lastRun: lakeRun(OPEN), next: null })]
   await vi.advanceTimersByTimeAsync(MINUTE + 6_000)
-  expect(await screen.findByText('Rodando…')).toBeTruthy()
+  expect(await screen.findByText('Copiando agora')).toBeTruthy()
 })
 
 test('Dados em dia: a cópia manual não faz a página perguntar nada', async () => {
   const held = openScheduled(null)
-  expect(await screen.findByText('Em dia')).toBeTruthy()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   await vi.advanceTimersByTimeAsync(60 * MINUTE)
   expect(held.asked).toBe(first)
@@ -77,7 +77,7 @@ test('Dados em dia: a cópia manual não faz a página perguntar nada', async ()
 
 test('Dados em dia numa aba escondida: o horário passa e nada é perguntado', async () => {
   const held = openScheduled(MINUTE)
-  expect(await screen.findByText('Em dia')).toBeTruthy()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   await vi.advanceTimersByTimeAsync(30 * MINUTE)
@@ -87,7 +87,7 @@ test('Dados em dia numa aba escondida: o horário passa e nada é perguntado', a
 
 test('Dados esquecida: um horário que passou sem rodada é perguntado por 2 minutos e depois não mais', async () => {
   const held = openScheduled(MINUTE)
-  expect(await screen.findByText('Em dia')).toBeTruthy()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   await vi.advanceTimersByTimeAsync(4 * MINUTE)
   const late = held.asked

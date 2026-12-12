@@ -15,7 +15,7 @@ import { waitFor } from './sweep-kit.ts'
 import { MODEL_ID, NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/${COMPANY.nickname}/data`
+const PAGE = `/${COMPANY.nickname}/data/catalog`
 const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
 const AT = '2026-12-11T17:05:00.000Z'
 
@@ -70,13 +70,13 @@ const moved = {
 export const FOLDER_STATES: State[] = [
   {
     name: 'Dados, uma pasta da Prata com tabelas',
-    path: `${PAGE}?layer=treated&folder=sankhya`,
+    path: `${PAGE}?layer=silver&folder=sankhya`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'silver.sankhya__pedidos'),
   },
   {
     name: 'Dados, uma pasta vazia',
-    path: `${PAGE}?layer=treated&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
+    path: `${PAGE}?layer=silver&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Pasta vazia'),
   },
@@ -94,7 +94,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Nova pasta aberta',
-    path: `${PAGE}?layer=treated`,
+    path: `${PAGE}?layer=silver`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Nova pasta' }).click()
@@ -103,13 +103,13 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Mover com quem lê e o alcance',
-    path: `${PAGE}?layer=treated&folder=sankhya`,
+    path: `${PAGE}?layer=silver&folder=sankhya`,
     replies: withReaders(),
     settle: chooseFolder,
   },
   {
     name: 'Dados, Mover recusado',
-    path: `${PAGE}?layer=treated&folder=sankhya`,
+    path: `${PAGE}?layer=silver&folder=sankhya`,
     replies: { ...withReaders(), [`POST ${TABLE}/move`]: failure('LAKE_TABLE_MOVE_TREATING') },
     settle: async (page) => {
       await chooseFolder(page)

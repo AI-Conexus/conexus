@@ -72,7 +72,6 @@
   "version.onBy": "v{{number}} · ligada por {{name}}",
   "version.onAt": "v{{number}} em {{day}}",
   "version.onByAt": "v{{number}} · ligada por {{name}} em {{day}}",
-  "activeLine": "Ligada: {{version}}",
   "version.proposed": "proposta por {{name}} em {{when}}",
   "version.proposedAndOn": "{{proposed}}, ligada por {{name}} em {{when}}",
   "tabs.overview": "Visão geral",

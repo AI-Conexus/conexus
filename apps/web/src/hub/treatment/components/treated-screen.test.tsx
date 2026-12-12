@@ -93,7 +93,7 @@ test('quem não lê tratamento tem o caminho de volta a Dados, na tabela e no mo
     `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data?layer=treated`,
+    `/${COMPANY.nickname}/data/catalog?layer=silver`,
   )
 })
 
@@ -105,7 +105,7 @@ test('quem não lê tratamento tem o caminho de volta a Dados na página do mode
     `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Ouro' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data?layer=business`,
+    `/${COMPANY.nickname}/data/catalog?layer=gold`,
   )
 })
 

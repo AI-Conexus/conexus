@@ -6,7 +6,7 @@ import type {
   TreatedTable,
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
@@ -14,16 +14,12 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
-import { appTablesQuery } from '../../apps/api/queries.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { projectsPagedQuery } from '../../projects/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { freshnessText } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
-import type { AppRead, ProjectsRead } from './data-home-apps.tsx'
-import { AppsCard, hasApp } from './data-home-apps.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
 import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
@@ -59,7 +55,7 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
   )
 }
 
-function Attention(props: {
+export function Attention(props: {
   company: CompanyNickname
   proposals: readonly GoldModel[]
   failures: readonly LakeTableSummary[]
@@ -160,8 +156,6 @@ function OverviewLayers(props: {
   may: ReturnType<typeof useMay>
   lake: LakeRead
   treated: TreatedRead
-  projects: ProjectsRead
-  appReads: readonly AppRead[]
   noReadableTables: boolean
 }) {
   const { t } = useTranslation('copies')
@@ -181,13 +175,10 @@ function OverviewLayers(props: {
           {t('overview.openCatalog')}
         </Link>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3">
         <BronzeCard company={props.company} lake={props.lake} />
         <TreatedCard company={props.company} layer="silver" treated={props.treated} />
         <TreatedCard company={props.company} layer="gold" treated={props.treated} />
-        {props.may.viewAppData && (
-          <AppsCard company={props.company} projects={props.projects} reads={props.appReads} />
-        )}
       </div>
     </section>
   )
@@ -201,14 +192,6 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const lake = useQuery(lakeTablesListQuery(companyId))
   const treated = useTreatedTables(companyId)
   const connections = useQuery(connectionsQuery(companyId))
-  const projects = useInfiniteQuery({
-    ...projectsPagedQuery(companyId, undefined),
-    enabled: may.viewAppData,
-  })
-  const withApp = (projects.data?.pages ?? []).flatMap((page) => page.projects).filter(hasApp)
-  const appReads = useQueries({
-    queries: withApp.map((project) => appTablesQuery(companyId, project.id)),
-  })
   const tables = lake.data ?? []
   const treatedTables = treated.data?.tables ?? []
   const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
@@ -232,8 +215,6 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         may={may}
         lake={lake}
         treated={treated}
-        projects={projects}
-        appReads={appReads}
         noReadableTables={noReadableTables}
       />
       <Attention
