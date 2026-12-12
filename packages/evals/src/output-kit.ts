@@ -1,7 +1,7 @@
 /** Outputs of an agent as Mastra stores them, for the tests that score an answer. */
 
 /** An assistant message that holds one result for each tool call made, as Mastra stores a run's output (testing T24). */
-export function toolCalls(...made: { args: Record<string, unknown>; tool: string }[]) {
+function toolCalls(...made: { args: Record<string, unknown>; tool: string }[]) {
   return [
     {
       id: '1',

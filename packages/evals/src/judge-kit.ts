@@ -17,7 +17,7 @@ function promptText(prompt: readonly { content: unknown }[]): string {
 }
 
 /** The reply a judge prompt carries: what sits between "Reply:" and the question about it. */
-export function replyInJudgePrompt(prompt: string): string {
+function replyInJudgePrompt(prompt: string): string {
   return /Reply:\n([\s\S]*?)\n\nQuestion about the reply:/.exec(prompt)?.[1] ?? ''
 }
 

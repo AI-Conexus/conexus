@@ -51,6 +51,23 @@ function groupsOfThree(token: string, separator: string): boolean {
   return /^\d{1,3}$/.test(head) && rest.every((group) => /^\d{3}$/.test(group))
 }
 
+function parseMixedSeparators(token: string): number | null {
+  const decimal = token.lastIndexOf(',') > token.lastIndexOf('.') ? ',' : '.'
+  const group = decimal === ',' ? '.' : ','
+  const parts = token.split(decimal)
+  const [whole = '', fraction = ''] = parts
+  if (parts.length !== 2 || !groupsOfThree(whole, group)) return null
+  return Number(`${whole.split(group).join('')}.${fraction}`)
+}
+
+function parseOneSeparator(token: string, separator: string): number | null {
+  const parts = token.split(separator)
+  if (parts.length > 2) return groupsOfThree(token, separator) ? Number(parts.join('')) : null
+  const [head = '', tail = ''] = parts
+  if (tail.length === 3 && head.length <= 3 && !head.startsWith('0')) return Number(head + tail)
+  return Number(`${head}.${tail}`)
+}
+
 /**
  * One written number, without sign, currency or scale. Both separators present: the last one is the decimal point.
  * One separator, repeated: it groups thousands. One separator, once: it groups thousands when exactly three digits
@@ -62,21 +79,9 @@ export function parseQuantity(raw: string): number | null {
   if (!/^\d+(?:[.,]\d+)*$/.test(token)) return null
   const dots = token.split('.').length - 1
   const commas = token.split(',').length - 1
-  if (dots > 0 && commas > 0) {
-    const decimal = token.lastIndexOf(',') > token.lastIndexOf('.') ? ',' : '.'
-    const group = decimal === ',' ? '.' : ','
-    const parts = token.split(decimal)
-    const [whole = '', fraction = ''] = parts
-    if (parts.length !== 2 || !groupsOfThree(whole, group)) return null
-    return Number(`${whole.split(group).join('')}.${fraction}`)
-  }
+  if (dots > 0 && commas > 0) return parseMixedSeparators(token)
   const separator = dots > 0 ? '.' : commas > 0 ? ',' : null
-  if (separator === null) return Number(token)
-  const parts = token.split(separator)
-  if (parts.length > 2) return groupsOfThree(token, separator) ? Number(parts.join('')) : null
-  const [head = '', tail = ''] = parts
-  if (tail.length === 3 && head.length <= 3 && !head.startsWith('0')) return Number(head + tail)
-  return Number(`${head}.${tail}`)
+  return separator === null ? Number(token) : parseOneSeparator(token, separator)
 }
 
 function scaleOf(word: string | undefined): number {
