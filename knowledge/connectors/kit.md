@@ -31,7 +31,7 @@ through the [lake](../../docs/glossary.md#lake) studies, not at the source. NK i
 `definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connector) in one place:
 id, name, version, the one `https` origin, login, account kind, catalog fields, `perProject`,
 `callLimit`, subjects, operations, `readDoor`, `writes`, `tables`, `refusals`, `check`, `numbers`
-and written [skill](../../docs/glossary.md#skill). It refuses duplicate ids, subjects with no
+and written [skill](../../docs/glossary.md#skill). It throws at import on duplicate ids, subjects with no
 operation or table, `from` dependencies that are not earlier, checks with dependencies, uncapped
 list reads, reported accounts without OAuth and skills naming their own tools.
 
@@ -151,7 +151,7 @@ refuses the tool name at load.
 
 `runConformance` checks ids, version, skill size, account, logo, help URLs and one-line
 summaries and help in both languages. It tests operation classes, writes, recorded refusals,
-ordered probes, pagination, wrong keys and credential isolation. Airbyte's live acceptance tests
+ordered probes, every page of each list walked once, wrong keys and credential isolation. No reference proves the credential never leaks. Airbyte's live acceptance tests
 check `spec`, `connection`, `discovery` and `basic_read`
 (airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml); the kit uses a double.
 

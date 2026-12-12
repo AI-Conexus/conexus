@@ -41,9 +41,9 @@ The [copy dictionary](../../packages/connector-sdk/src/tables-read.ts) uses `por
 declared column descriptions and keeps discovered descriptions as supplied by the source.
 
 On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
-after paging. A table read whole every round counts only when the Hub requests it whole. The
+after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
 [updater counts lake rows](../../apps/extraction/src/conexus_extraction/update.py) after removing
-rows that left. The screen gets all three counts. Counts only warn; failed counts and operation
+rows that left. The three numbers close with the round, and the screen gets all three. Counts only warn; failed counts and operation
 tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it

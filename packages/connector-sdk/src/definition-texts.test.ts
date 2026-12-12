@@ -41,23 +41,36 @@ test('uma leitura ou escrita sem o nome ou o resumo num dos idiomas é recusada,
 
 test('a copy-only read without an English label is refused, naming the operation', () => {
   const { tables } = armazem
-  assert.ok(tables?.discover)
-  const { discover } = tables
-  const { operation } = discover
-  assert.throws(
-    () =>
-      defineConnector({
-        ...armazem,
-        tables: {
-          ...tables,
-          discover: {
-            ...discover,
-            operation: { ...operation, label: { ...operation.label, en: '' } },
-          },
-        },
-      }),
-    /armazem\.dicionario: label\.en$/,
-  )
+  assert.ok(tables?.discover && tables.readTable)
+  const { discover, readTable } = tables
+  const unnamed = <T extends { label: { en: string } }>(operation: T) => ({
+    ...operation,
+    label: { ...operation.label, en: '' },
+  })
+  const cases = [
+    [
+      'discover',
+      { ...tables, discover: { ...discover, operation: unnamed(discover.operation) } },
+      'dicionario',
+    ],
+    ['months', { ...tables, months: tables.months && unnamed(tables.months) }, 'meses'],
+    ['ceiling', { ...tables, ceiling: tables.ceiling && unnamed(tables.ceiling) }, 'teto'],
+    [
+      'readTable.operation',
+      { ...tables, readTable: { ...readTable, operation: unnamed(readTable.operation) } },
+      readTable.operation.id,
+    ],
+    [
+      'readTable.count',
+      { ...tables, readTable: { ...readTable, count: unnamed(readTable.count) } },
+      readTable.count.id,
+    ],
+  ] as const
+  for (const [, changed, id] of cases)
+    assert.throws(
+      () => defineConnector({ ...armazem, tables: changed }),
+      new RegExp(`armazem\\.${id}: label\\.en$`),
+    )
 })
 
 test('um campo colado sem o nome ou a ajuda num dos idiomas é recusado, dizendo o campo', () => {

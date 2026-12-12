@@ -36,7 +36,7 @@ that fails is a finding with its file and line; the review skill labels it.
 - The `output` reads only fields a recording holds. Find the recording for each shape the tests
   feed; a typed shape is a finding (T29).
 - A list read declares `list`, and the conformance walks every page of the double once.
-- `summary` and `label` are in `pt-BR` and `en` and say what the read returns, its page cap and window.
+- `summary` and `label` are Portuguese and say what the read returns, its page cap and window.
 
 ## Each write
 
