@@ -199,7 +199,12 @@ export const SHELL: readonly ShowcaseEntry[] = [
       <Shell>
         <div className="flex w-14 flex-col items-center gap-sm">
           <RailLink link={<Link to="/" />} icon={HomeIcon} label="Início" current />
-          <RailLink link={<Link to="/" />} icon={SettingsIcon} label="Configurações" current={false} />
+          <RailLink
+            link={<Link to="/" />}
+            icon={SettingsIcon}
+            label="Configurações"
+            current={false}
+          />
           <RailButton>
             <TileFace icon={BellIcon} label="Avisos" />
           </RailButton>

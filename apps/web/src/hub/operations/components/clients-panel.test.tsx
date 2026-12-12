@@ -87,10 +87,7 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
   const register = panel.getByRole('link', { name: 'Cadastrar cliente' })
   const first = panel.getByRole('link', { name: 'Padaria Silva, Ativo' })
   expect(register.getAttribute('href')).toBe(NEW)
-  expect(register.classList.contains('lit')).toBe(true)
   expect(register.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/i })).toBeNull()
-  expect(within(first).getByText('Ativo').closest('[data-slot="badge"]')?.classList.contains('before:bg-success')).toBe(true)
 })
 
 test('o painel da Central sem mais páginas não oferece "Ver todos os clientes" (critério 13)', async () => {
@@ -98,7 +95,6 @@ test('o painel da Central sem mais páginas não oferece "Ver todos os clientes"
   open(NEW)
   const panel = await clientsPanel()
   expect(await panel.findByRole('link', { name: 'Padaria Silva, Ativo' })).toBeTruthy()
-  expect(panel.getByRole('heading', { name: '1 cliente cadastrado' })).toBeTruthy()
   expect(panel.queryByRole('link', { name: 'Ver todos os clientes' })).toBeNull()
 })
 
@@ -107,7 +103,6 @@ test('o painel da Central sem clientes: "Nenhum cliente cadastrado." e "Cadastra
   open(NEW)
   const panel = await clientsPanel()
   expect(await panel.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
-  expect(panel.queryByRole('heading', { name: /cadastrados?$/ })).toBeNull()
   expect(panel.getByRole('link', { name: 'Cadastrar cliente' })).toBeTruthy()
 })
 

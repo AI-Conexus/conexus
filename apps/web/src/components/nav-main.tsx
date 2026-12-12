@@ -2,6 +2,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
+import { Badge } from './ui/badge.tsx'
 import { CURRENT, RailButton, RailLink, TileFace } from './ui/rail-tile.tsx'
 import { SidebarMenuButton, SidebarMenuItem } from './ui/sidebar.tsx'
 
@@ -42,11 +43,13 @@ export function NavLink(
     icon?: LucideIcon
     label: string
     detail?: string
+    /** The `detail` leads with a dot of this state's colour. */
+    tone?: 'success' | 'warning' | 'danger'
     /** The place is current though the address says otherwise. */
     current?: boolean
   },
 ) {
-  const { icon: Icon, label, detail, current, ...link } = props
+  const { icon: Icon, label, detail, tone, current, ...link } = props
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -59,9 +62,15 @@ export function NavLink(
         {detail === undefined ? (
           <span>{label}</span>
         ) : (
-          <span className="grid min-w-0">
+          <span className={tone ? 'grid min-w-0 gap-0.5' : 'grid min-w-0'}>
             <span className="truncate">{label}</span>
-            <span className="truncate text-fact">{detail}</span>
+            {tone ? (
+              <Badge tone={tone} className="max-w-full before:shrink-0">
+                <span className="truncate">{detail}</span>
+              </Badge>
+            ) : (
+              <span className="truncate text-fact">{detail}</span>
+            )}
           </span>
         )}
       </SidebarMenuButton>

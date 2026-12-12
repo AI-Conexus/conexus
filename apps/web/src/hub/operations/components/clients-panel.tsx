@@ -5,16 +5,8 @@ import { ListIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from '../../../components/nav-main.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSkeleton,
-} from '../../../components/ui/sidebar.tsx'
+import { SidebarGroup, SidebarMenu, SidebarMenuSkeleton } from '../../../components/ui/sidebar.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { clientsQuery } from '../api/queries.ts'
 import { stateText } from './clients.tsx'
@@ -38,28 +30,7 @@ const stateTone = {
   DELETING: 'danger',
 } as const satisfies Record<ClientSummary['state']['kind'], 'success' | 'warning' | 'danger'>
 
-function ClientLink({ client }: { client: ClientSummary }) {
-  const state = stateText(client.state)
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        size="lg"
-        tooltip={client.name}
-        aria-label={`${client.name}, ${state}`}
-        render={<Link to="/operations/clients/$companyId" params={{ companyId: client.companyId }} />}
-      >
-        <span className="grid min-w-0 gap-0.5">
-          <span className="truncate">{client.name}</span>
-          <Badge tone={stateTone[client.state.kind]} className="max-w-full before:shrink-0">
-            <span className="truncate">{state}</span>
-          </Badge>
-        </span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  )
-}
-
-/** The Central lists the first client page and counts it only when it is the whole list. */
+/** The Central lists the first client page, each client with the dot of its state. */
 export function ClientsPanel() {
   const { t } = useTranslation('operations')
   const first = useQuery(clientsQuery(undefined))
@@ -72,9 +43,6 @@ export function ClientsPanel() {
         </Link>
       </SidebarGroup>
       <SidebarGroup>
-        {first.isSuccess && first.data.next.kind === 'END' && first.data.clients.length > 0 && (
-          <SidebarGroupLabel>{t('list.count', { count: first.data.clients.length })}</SidebarGroupLabel>
-        )}
         {first.isPending && <ClientsLoading />}
         {first.isError && (
           <div className="px-sm">
@@ -89,7 +57,14 @@ export function ClientsPanel() {
         {first.isSuccess && first.data.clients.length > 0 && (
           <SidebarMenu>
             {first.data.clients.map((client) => (
-              <ClientLink key={client.companyId} client={client} />
+              <NavLink
+                key={client.companyId}
+                to="/operations/clients/$companyId"
+                params={{ companyId: client.companyId }}
+                label={client.name}
+                detail={stateText(client.state)}
+                tone={stateTone[client.state.kind]}
+              />
             ))}
           </SidebarMenu>
         )}

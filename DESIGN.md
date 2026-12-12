@@ -507,7 +507,7 @@ whole screen, with no margin and no corner.
   below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
   sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
-  `eyebrow`, the whole tile, as wide as the rail (72px), the target. At the foot, Buscar, Avisos (the bell, its count on the
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Configurações, Estado do Hub) wraps to a second line, centred. At the foot, Buscar, Avisos (the bell, its count on the
   icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
   in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
@@ -717,7 +717,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
   sections, each a `rail-tile` (the icon, the name under it) linking to its first place, current by
   the section the address belongs to; `NavAction` is the same tile as a button, as "Buscar". `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`;
-  a `detail` goes on a second line in `fact`, as a client's state under its name.
+  a `detail` goes on a second line in `fact`, as a client's state under its name; with a `tone` it is a `badge`, the state's dot before its word.
 - **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
   rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
   subject gives.

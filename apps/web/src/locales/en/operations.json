@@ -24,8 +24,6 @@
   "list.registeredOn": "Registered on {{registeredAt}}",
   "list.title": "Clients",
   "list.register": "Register client",
-  "list.count_one": "{{count}} registered client",
-  "list.count_other": "{{count}} registered clients",
   "list.none": "No client registered.",
   "save": "Save",
   "saving": "Saving…",
