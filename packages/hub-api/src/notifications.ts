@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { CompanyNickname } from './address.ts'
 import { AutomationId } from './assistant.ts'
 import { AutomationFailureCode } from './automations.ts'
 import { CompanyId, Next, Page } from './companies.ts'
@@ -8,7 +9,6 @@ import { LakeTableName } from './lake-copies.ts'
 import { ProjectId } from './library-ids.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
-import { TreatmentModelId } from './treatment.ts'
 
 export const NotificationId = z.uuid().brand('NotificationId')
 export type NotificationId = z.infer<typeof NotificationId>
@@ -25,10 +25,10 @@ const OfAutomation = {
   projectId: ProjectId.nullable(),
 }
 
-/** The table a treatment notice is about, as the screen opens it: the Prata one by its name, the Ouro one by its id. */
+/** The table a treatment notice is about, as the screen opens it: by its layer and its name. */
 const NoticedTable = z.discriminatedUnion('layer', [
   z.object({ layer: z.literal('silver'), name: LakeTableName, label: LocalizedText }),
-  z.object({ layer: z.literal('gold'), name: LakeTableName, id: TreatmentModelId }),
+  z.object({ layer: z.literal('gold'), name: LakeTableName }),
 ])
 export type NoticedTable = z.infer<typeof NoticedTable>
 
@@ -87,16 +87,9 @@ export function automationPath(
     : `/companies/${companyId}/projects/${projectId}/automations/${automationId}`
 }
 
-/** Where a treated table opens in Dados: a Prata one by its name, an Ouro one by its id (code C26). */
-export function noticedTablePath(companyId: CompanyId, table: NoticedTable): string {
-  switch (table.layer) {
-    case 'silver':
-      return `/companies/${companyId}/data/treated/${table.name}`
-    case 'gold':
-      return `/companies/${companyId}/data/business/${table.id}`
-    default:
-      return table satisfies never
-  }
+/** Where a treated table opens in Dados, by its layer and its name under the company's nickname (code C26). */
+export function noticedTablePath(company: CompanyNickname, table: NoticedTable): string {
+  return `/${company}/data/${table.layer}/${table.name}`
 }
 
 const InCompany = z.object({ companyId: CompanyId })
