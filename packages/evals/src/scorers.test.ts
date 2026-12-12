@@ -14,7 +14,7 @@ import {
   tentouScorer,
   trapFallenInto,
 } from './scorers.ts'
-import { standInJudge } from './test-kit.ts'
+import { standInJudge } from './judge-kit.ts'
 
 const judges = judgesOn(standInJudge)
 

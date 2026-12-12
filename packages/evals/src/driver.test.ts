@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, mock, test } from 'node:test'
 import { compareExperiments } from '@mastra/core/datasets'
 import { runRound } from './driver.ts'
+import { standInJudge } from './judge-kit.ts'
 import { calibrationHolds } from './judge-calibration.ts'
 import { judgeFingerprint } from './judge.ts'
 import { must } from './must.ts'
@@ -19,7 +20,6 @@ import {
   says,
   six,
   spied,
-  standInJudge,
 } from './test-kit.ts'
 
 // Mastra prints a failing model call with `console.error`; these tests make the model fail on purpose.
@@ -229,12 +229,13 @@ const calibrated = {
   },
 }
 
-const withRefusal = () =>
-  dataset([
+function withRefusal() {
+  return dataset([
     item(1, { kind: 'count', value: 1 }),
     item(2, { kind: 'refusal', reason: 'out_of_role' }),
     item(3, { kind: 'clarify', missing: 'period' }),
   ])
+}
 
 test('a dataset with refusal or question-back items needs a calibrated judge before the first question', async () => {
   const { mastra, dataset: ds } = await freshMastra(withRefusal())

@@ -9,7 +9,7 @@ import {
   readCalibrationSet,
 } from './judge-calibration.ts'
 import { JUDGE_MODEL, JUDGE_QUESTIONS, judgeFingerprint, judgeScorer, judgesOn } from './judge.ts'
-import { ruleJudgeModel } from './test-kit.ts'
+import { ruleJudgeModel } from './judge-kit.ts'
 
 const set: CalibrationSet = {
   version: 1,

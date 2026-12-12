@@ -9,7 +9,8 @@ import { parseDatasetFile } from './dataset.ts'
 import { must } from './must.ts'
 import { judgesOn } from './judge.ts'
 import { acertoScorer, armadilhaScorer } from './scorers.ts'
-import { scriptedAgent, standInJudge } from './test-kit.ts'
+import { standInJudge } from './judge-kit.ts'
+import { scriptedAgent } from './test-kit.ts'
 
 const Frozen = z.object({
   sql: z.string().nullable(),

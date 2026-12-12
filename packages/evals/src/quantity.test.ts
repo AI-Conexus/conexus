@@ -37,7 +37,7 @@ test('currency, sign, percent and the narrow spaces around them are read', () =>
   assert.deepEqual(values('Saldo de R$ -1.500,00 hoje'), [-1500])
   assert.deepEqual(values('Saldo de −1.500 hoje'), [-1500])
   assert.deepEqual(values('Margem de 12,5%'), [12.5])
-  assert.deepEqual(values('R$ 1.234,50'), [1234.5])
+  assert.deepEqual(values('R$\u00a01.234,50'), [1234.5])
 })
 
 test('scale words multiply, in Portuguese and in English', () => {

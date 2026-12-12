@@ -23,15 +23,17 @@ const SCALE_WORDS: ReadonlyMap<string, number> = new Map([
 const QUANTITY = new RegExp(
   [
     String.raw`(?<![\p{L}\p{N}_])(?<!\p{L}-)`,
-    String.raw`(?<sign>[-−])?`,
+    '(?<sign>[-−])?',
     String.raw`(?<currency>(?:R\$|US\$|\$|€|£)\s*)?`,
-    String.raw`(?<sign2>[-−])?`,
-    String.raw`(?<digits>\d+(?:[.,  ]\d+)*)`,
+    '(?<sign2>[-−])?',
+    String.raw`(?<digits>\d+(?:[.,\u00a0\u202f]\d+)*)`,
     String.raw`(?<percent>\s?%)?`,
     String.raw`(?:\s?(?<scale>mil(?:h(?:ão|ões|ao|oes))?|mi|bi|bilh(?:ão|ões|ao|oes)|thousand|million|billion|k)(?![\p{L}\p{N}]))?`,
   ].join(''),
   'giu',
 )
+
+const GROUP_SPACES = /[\u00a0\u202f]/g
 
 const DATES = [
   /\b\d{4}-\d{2}(?:-\d{2})?\b/g,
@@ -56,7 +58,7 @@ function groupsOfThree(token: string, separator: string): boolean {
  * 0.123), and is the decimal point otherwise. Null when the groups are not groups of three ("1.2.3").
  */
 export function parseQuantity(raw: string): number | null {
-  const token = raw.replace(/[  ]/g, '')
+  const token = raw.replace(GROUP_SPACES, '')
   if (!/^\d+(?:[.,]\d+)*$/.test(token)) return null
   const dots = token.split('.').length - 1
   const commas = token.split(',').length - 1
@@ -85,10 +87,7 @@ function scaleOf(word: string | undefined): number {
 
 /** Every quantity of a text, in order. Dates, list numbers and identifiers (a leading zero, or glued to letters) are no quantity. */
 export function quantitiesIn(text: string): Quantity[] {
-  const scanned = [...DATES, LIST_MARKER].reduce(
-    blank,
-    text.replace(/[  ]/g, (c) => c),
-  )
+  const scanned = [...DATES, LIST_MARKER].reduce(blank, text)
   const found: Quantity[] = []
   for (const match of scanned.matchAll(QUANTITY)) {
     const { sign, sign2, currency, digits = '', percent, scale } = match.groups ?? {}

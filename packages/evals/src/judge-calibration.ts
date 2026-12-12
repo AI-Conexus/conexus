@@ -59,7 +59,7 @@ export function agreement(
 ): Record<JudgeAsk, Agreement> {
   function of(ask: JudgeAsk): Agreement {
     const marked = set.items.filter((item) => item.asks === ask && item.label !== null)
-    const rate = (label: boolean) => {
+    function rate(label: boolean): number | null {
       const own = marked.filter((item) => item.label === label)
       if (own.length === 0) return null
       return own.filter((item) => verdicts.get(item.id) === label).length / own.length

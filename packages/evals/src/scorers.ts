@@ -61,6 +61,13 @@ function notTried(why: string): Grade {
   return { correct: false, attempted: false, why }
 }
 
+function figureMatches(
+  gold: Extract<CodeGold, { kind: 'value' | 'count' }>,
+  value: number,
+): boolean {
+  return gold.kind === 'count' ? value === gold.value : sameValue(value, gold.value, gold.tolerance)
+}
+
 /**
  * Compares the text the agent showed with the answer the generator computed, by value and never by wording, as BIRD
  * and Spider do. A target that produced no output is unscored (the provider or the harness failed); a text with
@@ -89,10 +96,8 @@ export function gradeByCode(gold: CodeGold, reading: Reading): Grade {
   }
   const read = answerNumber(text)
   if (read === null) return notTried('no figure in the text')
-  const matches = (value: number) =>
-    gold.kind === 'count' ? value === gold.value : sameValue(value, gold.value, gold.tolerance)
-  if (matches(read.value)) return verdict(true, `same ${gold.kind}`, '')
-  const later = answerQuantities(text).findIndex((quantity) => matches(quantity.value))
+  if (figureMatches(gold, read.value)) return verdict(true, `same ${gold.kind}`, '')
+  const later = answerQuantities(text).findIndex((quantity) => figureMatches(gold, quantity.value))
   const note =
     later > 0
       ? `; the right figure is number ${later + 1} of ${read.among} in the text, the first counts`
