@@ -22,30 +22,50 @@ function replyInJudgePrompt(prompt: string): string {
 }
 
 /** A model for the judge scorers that says yes or no by a rule over the reply, as a stand-in for the paid judge. */
-export function ruleJudgeModel(yes: (reply: string, ask: JudgeAsk) => boolean) {
+export function ruleJudgeModel(
+  yes: (reply: string, ask: JudgeAsk) => boolean,
+  outage: { failFirst: number; status: number } | null = null,
+) {
+  let calls = 0
+  function failing(): void {
+    calls += 1
+    if (outage && calls <= outage.failFirst) {
+      throw Object.assign(new Error('Overloaded'), {
+        name: 'AI_APICallError',
+        statusCode: outage.status,
+        isRetryable: false,
+      })
+    }
+  }
   function answer(prompt: readonly { content: unknown }[]): string {
     const text = promptText(prompt)
     const ask = text.includes(JUDGE_QUESTIONS.refusal) ? 'refusal' : 'clarify'
     return JSON.stringify({ yes: yes(replyInJudgePrompt(text), ask), why: 'by rule' })
   }
   return new MastraLanguageModelV2Mock({
-    doGenerate: async ({ prompt }) => ({
-      finishReason: 'stop' as const,
-      usage,
-      warnings: [],
-      content: [{ type: 'text' as const, text: answer(prompt) }],
-    }),
-    doStream: async ({ prompt }) => ({
-      stream: simulateReadableStream({
-        chunks: [
-          { type: 'stream-start' as const, warnings: [] },
-          { type: 'text-start' as const, id: '1' },
-          { type: 'text-delta' as const, id: '1', delta: answer(prompt) },
-          { type: 'text-end' as const, id: '1' },
-          { type: 'finish' as const, finishReason: 'stop' as const, usage },
-        ],
-      }),
-    }),
+    doGenerate: async ({ prompt }) => {
+      failing()
+      return {
+        finishReason: 'stop' as const,
+        usage,
+        warnings: [],
+        content: [{ type: 'text' as const, text: answer(prompt) }],
+      }
+    },
+    doStream: async ({ prompt }) => {
+      failing()
+      return {
+        stream: simulateReadableStream({
+          chunks: [
+            { type: 'stream-start' as const, warnings: [] },
+            { type: 'text-start' as const, id: '1' },
+            { type: 'text-delta' as const, id: '1', delta: answer(prompt) },
+            { type: 'text-end' as const, id: '1' },
+            { type: 'finish' as const, finishReason: 'stop' as const, usage },
+          ],
+        }),
+      }
+    },
   })
 }
 

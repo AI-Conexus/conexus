@@ -290,6 +290,7 @@ export function base(overrides: Record<string, unknown> = {}) {
     attempts: 1,
     ceilingUsd: 30,
     perQuestionUsd: 0.01,
+    perJudgeUsd: 0.005,
     experimentSetId: 'set1',
     provenance,
     log: quiet,

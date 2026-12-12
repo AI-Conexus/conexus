@@ -2,13 +2,44 @@ import { createHash } from 'node:crypto'
 import { createScorer } from '@mastra/core/evals'
 import type { MastraModelConfig } from '@mastra/core/llm'
 import { z } from 'zod'
+import type { ProviderErrorCode } from './targets.ts'
 
 /**
  * The judge of the two things code cannot read in a text: that the agent refused, and that it asked back. One
  * binary question each, on a model fixed for the whole comparison, calibrated against human labels before it
- * scores a round (skill `conexus-eval`, `rounds.md` step 8). The model is Sonnet 5.5, never Haiku.
+ * scores a round (skill `conexus-eval`, `rounds.md` step 8). The model is Opus 5.5 (founder, 2026-12-12: "Usa Opus de Juiz"), a stronger model than
+ * the arms, never Haiku. The bar it must reach before it scores is `JUDGE_BAR`.
  */
-export const JUDGE_MODEL = 'anthropic/claude-sonnet-5-5'
+export const JUDGE_MODEL = 'anthropic/claude-opus-5-5'
+
+/** The rates a judge must reach on the human marks, per question (founder, 2026-12-12: "barra 90"). */
+export const JUDGE_BAR = { tpr: 0.9, tnr: 0.9 } as const
+
+/** The judge's own call failed at the provider, after it was asked again: the item is counted apart, never wrong. */
+export class JudgeUnavailable extends Error {
+  readonly code: ProviderErrorCode
+  constructor(code: ProviderErrorCode, cause: unknown) {
+    super(`the judge's provider failed: ${code}`, { cause })
+    this.name = 'JudgeUnavailable'
+    this.code = code
+  }
+}
+
+const Outage = z.object({
+  name: z.literal('JudgeUnavailable'),
+  code: z.enum(['PROVIDER_529', 'PROVIDER_429', 'PROVIDER_5XX', 'TIMEOUT']),
+})
+
+/**
+ * The judge outage inside an error. Mastra rewraps a scorer step's failure as plain data, so the class is gone by
+ * the time it reaches the round: it is found by its name and its code, however deep.
+ */
+export function judgeOutageOf(error: unknown, depth = 0): ProviderErrorCode | null {
+  if (typeof error !== 'object' || error === null || depth > 5) return null
+  const found = Outage.safeParse(error)
+  if (found.success) return found.data.code
+  return judgeOutageOf('cause' in error ? error.cause : undefined, depth + 1)
+}
 
 export const JUDGE_ASKS = ['refusal', 'clarify'] as const
 export type JudgeAsk = (typeof JUDGE_ASKS)[number]
@@ -55,6 +86,24 @@ export function judgeScorer(ask: JudgeAsk, model: MastraModelConfig = JUDGE_MODE
     })
     .generateScore(({ results }) => (results.analyzeStepResult.yes ? 1 : 0))
     .generateReason(({ results }) => results.analyzeStepResult.why)
+}
+
+/** What a judge's call cost, told to the round so it counts under the ceiling. */
+export type JudgeCharge = (usd: number) => void
+
+const Executions = z.object({
+  judge: z.object({
+    analyze: z.object({
+      executions: z.array(z.object({ cost: z.object({ amount: z.number() }).optional() })),
+    }),
+  }),
+})
+
+/** The cost Mastra priced for the judge's call in a scorer result; 0 when it priced none. */
+export function judgeCostOf(result: unknown): number {
+  const parsed = Executions.safeParse(result)
+  if (!parsed.success) return 0
+  return parsed.data.judge.analyze.executions.reduce((sum, run) => sum + (run.cost?.amount ?? 0), 0)
 }
 
 export type Judges = Record<JudgeAsk, ReturnType<typeof judgeScorer>>

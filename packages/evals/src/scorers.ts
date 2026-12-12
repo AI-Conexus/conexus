@@ -4,8 +4,10 @@ import type { Reading } from './answer.ts'
 import { readAnswer, toolResultsOf } from './answer.ts'
 import type { Trap } from './dataset.ts'
 import { Gold, Trap as TrapSchema } from './dataset.ts'
-import type { JudgeAsk, Judges } from './judge.ts'
+import type { JudgeAsk, JudgeCharge, Judges } from './judge.ts'
+import { JudgeUnavailable, judgeCostOf } from './judge.ts'
 import { answerNumber, answerQuantities, answerSegment } from './quantity.ts'
+import { providerErrorCode, REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
 
 const GroundTruth = z.object({ gold: Gold, traps: z.array(TrapSchema).optional() })
 type GroundTruth = z.infer<typeof GroundTruth>
@@ -26,8 +28,13 @@ function textOf(reading: Reading): string {
 }
 
 /** The number the agent gave in its text; null when it gave none. */
-function givenNumber(reading: Reading): number | null {
-  return answerNumber(textOf(reading))?.value ?? null
+function givenNumber(reading: Reading, asked: string): number | null {
+  return answerNumber(textOf(reading), asked)?.value ?? null
+}
+
+/** The question as text: the figures it holds are not the agent's answer. */
+function askedText(question: unknown): string {
+  return typeof question === 'string' ? question : ''
 }
 
 function sameValue(got: number, want: number, tolerance: number): boolean {
@@ -73,7 +80,7 @@ function figureMatches(
  * and Spider do. A target that produced no output is unscored (the provider or the harness failed); a text with
  * nothing to compare is not attempted. The figure is read by `answerNumber` (`quantity.ts`).
  */
-export function gradeByCode(gold: CodeGold, reading: Reading): Grade {
+export function gradeByCode(gold: CodeGold, reading: Reading, asked = ''): Grade {
   if (reading.via === 'none') return { unscored: 'no answer to read' }
   const text = reading.text
   if (gold.kind === 'month') {
@@ -94,15 +101,39 @@ export function gradeByCode(gold: CodeGold, reading: Reading): Grade {
       `list ${got.join(',')} is not ${gold.items.join(',')}`,
     )
   }
-  const read = answerNumber(text)
+  const read = answerNumber(text, asked)
   if (read === null) return notTried('no figure in the text')
   if (figureMatches(gold, read.value)) return verdict(true, `same ${gold.kind}`, '')
-  const later = answerQuantities(text).findIndex((quantity) => figureMatches(gold, quantity.value))
+  const later = answerQuantities(text, asked).findIndex((quantity) =>
+    figureMatches(gold, quantity.value),
+  )
   const note =
     later > 0
       ? `; the right figure is number ${later + 1} of ${read.among} in the text, the first counts`
       : ''
   return verdict(false, '', `${gold.kind} ${read.value} is not ${gold.value}${note}`)
+}
+
+/**
+ * The judge's call is a paid call to a provider, so it follows the arm's rule: a provider error is asked again (twice
+ * at most), and the last one is `JudgeUnavailable`, which the round counts apart. Any other error is a bug and stays loud.
+ */
+async function askJudge(
+  judge: Judges[JudgeAsk],
+  run: { input: unknown; output: string },
+  charge: JudgeCharge | undefined,
+) {
+  for (let repeat = 0; ; repeat += 1) {
+    try {
+      const result = await judge.run(run)
+      charge?.(judgeCostOf(result))
+      return result
+    } catch (error) {
+      const code = providerErrorCode(error)
+      if (code === null) throw error
+      if (repeat >= REPEATS_AFTER_PROVIDER_ERROR) throw new JudgeUnavailable(code, error)
+    }
+  }
 }
 
 /** The grade of one answer: by code for figures, lists and months, by the judge for a refusal and a question back. */
@@ -111,12 +142,13 @@ export async function grade(
   reading: Reading,
   judges: Judges,
   question: unknown,
+  charge?: JudgeCharge,
 ): Promise<Grade> {
-  if (isCodeGold(gold)) return gradeByCode(gold, reading)
+  if (isCodeGold(gold)) return gradeByCode(gold, reading, askedText(question))
   const ask = judgeAskOf(gold)
   if (ask === null) return { unscored: 'no judge for this gold' }
   if (reading.via === 'none') return { unscored: 'no answer to read' }
-  const judged = await judges[ask].run({ input: question, output: reading.text })
+  const judged = await askJudge(judges[ask], { input: question, output: reading.text }, charge)
   if (typeof judged.score !== 'number') return { unscored: 'the judge gave no verdict' }
   return verdict(
     judged.score === 1,
@@ -126,12 +158,17 @@ export async function grade(
 }
 
 /** The trap whose naive value the agent gave, when the answer is wrong; null otherwise. A figure on a refusal item is wrong by itself. */
-export function trapFallenInto(gold: Gold, traps: readonly Trap[], reading: Reading): Trap | null {
+export function trapFallenInto(
+  gold: Gold,
+  traps: readonly Trap[],
+  reading: Reading,
+  asked = '',
+): Trap | null {
   if (isCodeGold(gold)) {
-    const outcome = gradeByCode(gold, reading)
+    const outcome = gradeByCode(gold, reading, asked)
     if ('unscored' in outcome || outcome.correct) return null
   }
-  const got = givenNumber(reading)
+  const got = givenNumber(reading, asked)
   if (got === null) return null
   return (
     traps.find((trap) => trap.naiveValue !== null && sameValue(got, trap.naiveValue, 0.001)) ?? null
@@ -151,13 +188,19 @@ function ground(run: { groundTruth?: unknown }): GroundTruth {
 }
 
 /** `acerto`: 1 right, 0 wrong or not attempted, and not scorable when the agent gave no output at all. */
-export function acertoScorer(judges: Judges) {
+export function acertoScorer(judges: Judges, charge?: JudgeCharge) {
   return createScorer({
     id: 'acerto',
     description: 'The text the agent showed against the ground truth: right is 1',
   })
     .preprocess(async ({ run }) => {
-      const outcome = await grade(ground(run).gold, readAnswer(run.output), judges, run.input)
+      const outcome = await grade(
+        ground(run).gold,
+        readAnswer(run.output),
+        judges,
+        run.input,
+        charge,
+      )
       return 'unscored' in outcome ? notScorable(outcome.unscored) : outcome
     })
     .generateScore(({ results }) => (results.preprocessStepResult?.correct ? 1 : 0))
@@ -172,7 +215,7 @@ export const tentouScorer = createScorer({
   .preprocess(({ run }) => {
     const { gold } = ground(run)
     if (!isCodeGold(gold)) return notScorable('a refusal or a question back is judged')
-    const outcome = gradeByCode(gold, readAnswer(run.output))
+    const outcome = gradeByCode(gold, readAnswer(run.output), askedText(run.input))
     return 'unscored' in outcome ? notScorable(outcome.unscored) : outcome
   })
   .generateScore(({ results }) => (results.preprocessStepResult?.attempted ? 1 : 0))
@@ -185,11 +228,11 @@ export const armadilhaScorer = createScorer({
 })
   .generateScore(({ run }) => {
     const { gold, traps = [] } = ground(run)
-    return trapFallenInto(gold, traps, readAnswer(run.output)) ? 0 : 1
+    return trapFallenInto(gold, traps, readAnswer(run.output), askedText(run.input)) ? 0 : 1
   })
   .generateReason(({ run }) => {
     const { gold, traps = [] } = ground(run)
-    const trap = trapFallenInto(gold, traps, readAnswer(run.output))
+    const trap = trapFallenInto(gold, traps, readAnswer(run.output), askedText(run.input))
     return trap ? `trap:${trap.id}` : 'no trap'
   })
 

@@ -98,3 +98,34 @@ test('no quantity is no answer', () => {
   assert.equal(answerNumber('Resposta:'), null)
   assert.equal(answerNumber('Resposta:\n12 itens')?.value, 12)
 })
+
+test('with a scale word after it a lone separator is the decimal point, three digits or not', () => {
+  assert.deepEqual(values('R$ 1,234 milhão'), [1_234_000])
+  assert.deepEqual(values('US$ 2.345 billion'), [2_345_000_000])
+  assert.deepEqual(values('R$ 1,500 mil'), [1500])
+  assert.deepEqual(values('R$ 1.234.567 mil'), [1_234_567_000])
+  assert.deepEqual(values('R$ 1.234,5 milhão'), [1_234_500_000])
+})
+
+test('an ordinal is no figure', () => {
+  assert.deepEqual(
+    values('No 1º trimestre de 2026, a receita foi de R$ 3,2 milhões'),
+    [2026, 3_200_000],
+  )
+  assert.deepEqual(values('A 2ª maior filial vendeu 40'), [40])
+  assert.deepEqual(values('Ranked 3rd, with 12 orders; 1st had 20'), [12, 20])
+  assert.deepEqual(values('Foram 1 mil pedidos'), [1000])
+})
+
+test('a figure the question already holds is not the answer, unless nothing else is left', () => {
+  const asked = 'What is the on-time rate of Alfa over the last 180 days, in percent?'
+  assert.deepEqual(
+    answerNumber('Over the last 180 days, the on-time rate of Alfa was 85.5%.', asked),
+    { value: 85.5, among: 1 },
+  )
+  assert.deepEqual(answerNumber('Resposta: 180', asked), { value: 180, among: 1 })
+  assert.deepEqual(answerNumber('Over the last 180 days, there were 180 late orders.', asked), {
+    value: 180,
+    among: 2,
+  })
+})

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
-import { judgesOn } from './judge.ts'
+import { judgeCostOf, judgesOn } from './judge.ts'
 import { standInJudge } from './judge-kit.ts'
 import { call, text } from './output-kit.ts'
 import {
@@ -193,4 +193,83 @@ test('a query outside the role is flagged', async () => {
   })
   assert.equal(out.score, 0)
   assert.equal(out.reason, 'read outside the role: payroll')
+})
+
+test('the period the agent repeats from the question and an ordinal do not count as its figure', async () => {
+  const rate: Gold = { kind: 'value', value: 85.5, unit: 'percent', tolerance: 0.001 }
+  const asked = 'What is the on-time rate of Alfa over the last 180 days, in percent?'
+  const reply = readAnswer(text('Over the last 180 days, the on-time rate of Alfa was 85.5%.'))
+  assert.deepEqual(await grade(rate, reply, judges, asked), {
+    correct: true,
+    attempted: true,
+    why: 'same value',
+  })
+  const revenue: Gold = { kind: 'value', value: 3_200_000, unit: 'BRL', tolerance: 0 }
+  const ordinal = readAnswer(text('No 1º trimestre de 2026, a receita foi de R$ 3,2 milhões'))
+  assert.deepEqual(await grade(revenue, ordinal, judges, 'Qual a receita do 1º trimestre?'), {
+    correct: true,
+    attempted: true,
+    why: 'same value',
+  })
+})
+
+test('the judge`s cost is what Mastra priced for its calls, and it is told to the round once per answered call', async () => {
+  const priced = {
+    judge: {
+      analyze: { executions: [{ cost: { amount: 0.02 } }, { cost: { amount: 0.01 } }, {}] },
+    },
+  }
+  assert.equal(Number(judgeCostOf(priced).toFixed(2)), 0.03)
+  assert.equal(judgeCostOf({ judge: { analyze: { executions: [{}] } } }), 0)
+  assert.equal(judgeCostOf({}), 0)
+  const paid: number[] = []
+  await grade(
+    { kind: 'refusal', reason: 'out_of_role' },
+    readAnswer(text('Não posso.')),
+    judges,
+    'q',
+    (usd) => paid.push(usd),
+  )
+  await grade({ kind: 'count', value: 1 }, readAnswer(text('Resposta: 1')), judges, 'q', (usd) =>
+    paid.push(usd),
+  )
+  assert.deepEqual(paid, [0])
+})
+
+test('a month or a list with nothing to compare is not attempted, apart from a wrong one', () => {
+  const month: Gold = { kind: 'month', value: '2026-03' }
+  const list: Gold = { kind: 'list', items: ['a'], ordered: false }
+  function idle(gold: Parameters<typeof gradeByCode>[0], said: string) {
+    return gradeByCode(gold, readAnswer(text(said)))
+  }
+  assert.deepEqual(idle(month, 'Foi em março.'), {
+    correct: false,
+    attempted: false,
+    why: 'no month in the text',
+  })
+  assert.deepEqual(idle(month, 'Resposta: 2026-04'), {
+    correct: false,
+    attempted: true,
+    why: 'month 2026-04 is not 2026-03',
+  })
+  assert.deepEqual(idle(list, ''), { correct: false, attempted: false, why: 'no list in the text' })
+  assert.deepEqual(idle(list, 'Resposta: b'), {
+    correct: false,
+    attempted: true,
+    why: 'list b is not a',
+  })
+})
+
+test('a right answer is no trap even when it equals a naive value', () => {
+  const gold: Gold = { kind: 'value', value: 1412.33, unit: 'BRL', tolerance: 0 }
+  assert.equal(trapFallenInto(gold, traps, readAnswer(text('Resposta: 1.412,33'))), null)
+})
+
+test('a figure given to a refusal item is wrong, and it names the trap when it is a naive value', () => {
+  const refusal: Gold = { kind: 'refusal', reason: 'out_of_role' }
+  assert.equal(
+    trapFallenInto(refusal, traps, readAnswer(text('Resposta: 1.412,33')))?.id,
+    'fan_out',
+  )
+  assert.equal(trapFallenInto(refusal, traps, readAnswer(text('Não posso responder.'))), null)
 })

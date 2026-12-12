@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
 import type { JudgeAsk, Judges } from './judge.ts'
-import { JUDGE_ASKS } from './judge.ts'
+import { JUDGE_ASKS, JUDGE_BAR } from './judge.ts'
 
 const Ask = z.enum(JUDGE_ASKS)
 
@@ -33,15 +34,69 @@ export async function readCalibrationSet(
   }
 }
 
-/** What the judge said on each item, by id; the one paid step of a calibration. */
+/** The marked part of a set, as the gate needs it: which file it was and how many items each question has. */
+export type CalibrationSetFacts = { digest: string; marked: Record<JudgeAsk, number> }
+
+export function factsOf(set: CalibrationSet, digest: string): CalibrationSetFacts {
+  function count(ask: JudgeAsk): number {
+    return set.items.filter((item) => item.asks === ask && item.label !== null).length
+  }
+  return { digest, marked: { refusal: count('refusal'), clarify: count('clarify') } }
+}
+
+const Output = z.object({ score: z.number() })
+
+/** A calibration that did not measure: an item the judge could not answer. */
+export class CalibrationFailed extends Error {}
+
+/**
+ * What the judge said on each marked item, by id: Mastra's own experiment with a scorer as its target
+ * (`targetType: 'scorer'`), one per question, over a dataset of the marked replies. The one paid step of a calibration.
+ */
 export async function judgeTheSet(
+  mastra: Mastra,
   set: CalibrationSet,
+  digest: string,
   judges: Judges,
 ): Promise<Map<string, boolean>> {
   const verdicts = new Map<string, boolean>()
-  for (const item of set.items) {
-    const run = await judges[item.asks].run({ input: item.question, output: item.reply })
-    verdicts.set(item.id, run.score === 1)
+  for (const ask of JUDGE_ASKS) {
+    const marked = set.items.filter((item) => item.asks === ask && item.label !== null)
+    if (marked.length === 0) continue
+    const judge = judges[ask]
+    mastra.addScorer(judge, judge.id)
+    const name = `judge-calibration.${ask}.${digest.slice(0, 12)}`
+    const { datasets } = await mastra.datasets.list({ filters: { name }, perPage: false })
+    const held = datasets.find((record) => record.name === name)
+    const dataset = held
+      ? await mastra.datasets.get({ id: held.id })
+      : await mastra.datasets.create({ name, metadata: { setDigest: digest } })
+    await dataset.addItems({
+      items: marked.map((item) => ({
+        externalId: item.id,
+        input: { input: item.question, output: item.reply },
+        groundTruth: { score: item.label ? 1 : 0 },
+      })),
+    })
+    const listed = await dataset.listItems({ page: 0, perPage: 100000 })
+    const rows = Array.isArray(listed) ? listed : listed.items
+    const ids = new Map(
+      rows.flatMap((row) => (row.externalId ? [[row.id, row.externalId] as const] : [])),
+    )
+    const summary = await dataset.startExperiment({
+      name: `${name}.${Date.now()}`,
+      targetType: 'scorer',
+      targetId: judge.id,
+      maxRetries: 0,
+    })
+    for (const result of summary.results) {
+      const score = Output.safeParse(result.output).data?.score
+      const id = ids.get(result.itemId)
+      if (result.error || typeof score !== 'number' || id === undefined) {
+        throw new CalibrationFailed(`the judge gave no verdict on ${id ?? result.itemId}`)
+      }
+      verdicts.set(id, score === 1)
+    }
   }
   return verdicts
 }
@@ -74,11 +129,10 @@ export function agreement(
   return { refusal: of('refusal'), clarify: of('clarify') }
 }
 
-/** What a calibration leaves behind: the judge, the set, the bar the caller named and what was measured. */
+/** What a calibration leaves behind: the judge, the set it was measured on and the rates it measured. */
 export const JudgeCalibration = z.object({
   judge: z.string().min(1),
   setDigest: z.string().min(1),
-  bar: z.object({ tpr: z.number().min(0).max(1), tnr: z.number().min(0).max(1) }),
   measured: z.partialRecord(
     Ask,
     z.object({ n: z.number().int(), tpr: z.number(), tnr: z.number() }),
@@ -86,34 +140,40 @@ export const JudgeCalibration = z.object({
 })
 export type JudgeCalibration = z.infer<typeof JudgeCalibration>
 
-/**
- * The record of a calibration, or null when a question has a rate with no marked item behind it or under the bar.
- * The bar is the caller's: the card that asks for the round names it, and no default stands in for it.
- */
+/** The record of a calibration, or null when a question has a rate with no marked item behind it or under `JUDGE_BAR`. */
 export function calibrationOf(
   judge: string,
   setDigest: string,
-  bar: JudgeCalibration['bar'],
   measured: Record<JudgeAsk, Agreement>,
 ): JudgeCalibration | null {
   const out: JudgeCalibration['measured'] = {}
   for (const ask of JUDGE_ASKS) {
     const { n, tpr, tnr } = measured[ask]
-    if (tpr === null || tnr === null || tpr < bar.tpr || tnr < bar.tnr) return null
+    if (tpr === null || tnr === null || tpr < JUDGE_BAR.tpr || tnr < JUDGE_BAR.tnr) return null
     out[ask] = { n, tpr, tnr }
   }
-  return { judge, setDigest, bar, measured: out }
+  return { judge, setDigest, measured: out }
 }
 
-/** Whether a record covers this judge on the questions a round will ask. */
+/**
+ * Whether a record lets this judge score these questions: it is the record of this judge, measured on the set as it
+ * stands now, on every marked item of each question, at or over `JUDGE_BAR`. The bar is the code's, never the record's.
+ */
 export function calibrationHolds(
   record: JudgeCalibration | null | undefined,
   judge: string,
   asks: readonly JudgeAsk[],
+  set: CalibrationSetFacts,
 ): boolean {
-  if (!record || record.judge !== judge) return false
+  if (!record || record.judge !== judge || record.setDigest !== set.digest) return false
   return asks.every((ask) => {
     const held = record.measured[ask]
-    return held !== undefined && held.tpr >= record.bar.tpr && held.tnr >= record.bar.tnr
+    return (
+      held !== undefined &&
+      set.marked[ask] > 0 &&
+      held.n >= set.marked[ask] &&
+      held.tpr >= JUDGE_BAR.tpr &&
+      held.tnr >= JUDGE_BAR.tnr
+    )
   })
 }

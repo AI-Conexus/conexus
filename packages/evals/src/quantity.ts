@@ -41,6 +41,7 @@ const DATES = [
   /\b\d{1,2}\/\d{4}\b/g,
 ]
 const LIST_MARKER = /^[ \t]*\d+[.)](?=\s)/gm
+const ORDINALS = /\d+(?:[ºª°]|(?:st|nd|rd|th)\b)/gi
 
 function blank(text: string, pattern: RegExp): string {
   return text.replace(pattern, (found) => ' '.repeat(found.length))
@@ -60,11 +61,13 @@ function parseMixedSeparators(token: string): number | null {
   return Number(`${whole.split(group).join('')}.${fraction}`)
 }
 
-function parseOneSeparator(token: string, separator: string): number | null {
+function parseOneSeparator(token: string, separator: string, scaled: boolean): number | null {
   const parts = token.split(separator)
   if (parts.length > 2) return groupsOfThree(token, separator) ? Number(parts.join('')) : null
   const [head = '', tail = ''] = parts
-  if (tail.length === 3 && head.length <= 3 && !head.startsWith('0')) return Number(head + tail)
+  if (!scaled && tail.length === 3 && head.length <= 3 && !head.startsWith('0')) {
+    return Number(head + tail)
+  }
   return Number(`${head}.${tail}`)
 }
 
@@ -72,16 +75,18 @@ function parseOneSeparator(token: string, separator: string): number | null {
  * One written number, without sign, currency or scale. Both separators present: the last one is the decimal point.
  * One separator, repeated: it groups thousands. One separator, once: it groups thousands when exactly three digits
  * follow a head of one to three digits that does not start with zero ("1.234" and "1,234" are 1234, "0,123" is
- * 0.123), and is the decimal point otherwise. Null when the groups are not groups of three ("1.2.3").
+ * 0.123), and is the decimal point otherwise. Null when the groups are not groups of three ("1.2.3"). A scale word
+ * follows the number (`scaled`): a lone separator is then the decimal point whatever follows it ("1,234 milhão" is
+ * 1.234 million), because nobody groups the thousands of a figure they count in millions.
  */
-export function parseQuantity(raw: string): number | null {
+export function parseQuantity(raw: string, scaled = false): number | null {
   const token = raw.replace(GROUP_SPACES, '')
   if (!/^\d+(?:[.,]\d+)*$/.test(token)) return null
   const dots = token.split('.').length - 1
   const commas = token.split(',').length - 1
   if (dots > 0 && commas > 0) return parseMixedSeparators(token)
   const separator = dots > 0 ? '.' : commas > 0 ? ',' : null
-  return separator === null ? Number(token) : parseOneSeparator(token, separator)
+  return separator === null ? Number(token) : parseOneSeparator(token, separator, scaled)
 }
 
 function scaleOf(word: string | undefined): number {
@@ -90,14 +95,14 @@ function scaleOf(word: string | undefined): number {
   return SCALE_WORDS.get(folded) ?? 1
 }
 
-/** Every quantity of a text, in order. Dates, list numbers and identifiers (a leading zero, or glued to letters) are no quantity. */
+/** Every quantity of a text, in order. Dates, list numbers, ordinals ("1º", "3rd") and identifiers (a leading zero, or glued to letters) are no quantity. */
 export function quantitiesIn(text: string): Quantity[] {
-  const scanned = [...DATES, LIST_MARKER].reduce(blank, text)
+  const scanned = [...DATES, LIST_MARKER, ORDINALS].reduce(blank, text)
   const found: Quantity[] = []
   for (const match of scanned.matchAll(QUANTITY)) {
     const { sign, sign2, currency, digits = '', percent, scale } = match.groups ?? {}
     if (/^0\d+$/.test(digits)) continue
-    const parsed = parseQuantity(digits)
+    const parsed = parseQuantity(digits, scale !== undefined)
     if (parsed === null) continue
     const factor = scaleOf(scale)
     const magnitude = factor === 1 ? parsed : Number((parsed * factor).toPrecision(15))
@@ -138,12 +143,16 @@ function isYear(quantity: Quantity): boolean {
 
 /**
  * The quantities that can be the answer: those of the answer segment, minus a bare year when another quantity is
- * there ("Em 2026, o total foi R$ 1.200,00").
+ * there ("Em 2026, o total foi R$ 1.200,00"), minus the figures the question itself holds when another is there
+ * ("Over the last 180 days, the rate was 85.5%": the period is the question's, not the answer).
  */
-export function answerQuantities(text: string): Quantity[] {
+export function answerQuantities(text: string, asked = ''): Quantity[] {
   const all = quantitiesIn(answerSegment(text))
   const kept = all.filter((quantity) => !isYear(quantity))
-  return kept.length > 0 ? kept : all
+  const pool = kept.length > 0 ? kept : all
+  const given = new Set(quantitiesIn(asked).map((quantity) => quantity.value))
+  const fresh = pool.filter((quantity) => !given.has(quantity.value))
+  return fresh.length > 0 ? fresh : pool
 }
 
 /**
@@ -151,7 +160,7 @@ export function answerQuantities(text: string): Quantity[] {
  * figure puts it before the figures around it, and `among` says how many there were so a reader of a wrong grade
  * can tell a wrong figure from a right one that came second. Null when the segment has no quantity.
  */
-export function answerNumber(text: string): { value: number; among: number } | null {
-  const [first, ...others] = answerQuantities(text)
+export function answerNumber(text: string, asked = ''): { value: number; among: number } | null {
+  const [first, ...others] = answerQuantities(text, asked)
   return first === undefined ? null : { value: first.value, among: others.length + 1 }
 }

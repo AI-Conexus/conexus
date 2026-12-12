@@ -1,5 +1,6 @@
 import { readAnswer } from './answer.ts'
 import type { EvalItem } from './dataset.ts'
+import { judgeOutageOf } from './judge.ts'
 import { must } from './must.ts'
 import type { Answered, Round, Where } from './round-types.ts'
 import { trapFallenInto } from './scorers.ts'
@@ -29,14 +30,26 @@ export async function storeAnswered(
   where: Where,
 ): Promise<void> {
   const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
-  const scored = await Promise.all(
-    round.scorers.map(async (scorer, index) => ({
-      scorer,
-      // `acerto` is first and must fail loudly; the checks beside it are a signal and never stop a round.
-      result: index === 0 ? await scorer.run(run) : await signal(round, scorer, run),
-    })),
-  )
-  const acerto = scored[0]?.result
+  const [first, ...beside] = round.scorers
+  // `acerto` is first and must fail loudly, except for the judge's provider failing; the checks beside it are a signal and never stop a round.
+  const acerto = await acertoRun(must(first, 'acerto'), run)
+  if ('outage' in acerto) {
+    round.log(`PROVIDER_ERROR ${acerto.outage} ${item.externalId}`)
+    await storeUnanswered(
+      round,
+      item,
+      arm,
+      { kind: 'provider_error', code: acerto.outage, traceId: turn.traceId },
+      where,
+    )
+    return
+  }
+  const scored = [
+    { scorer: must(first, 'acerto'), result: acerto },
+    ...(await Promise.all(
+      beside.map(async (scorer) => ({ scorer, result: await signal(round, scorer, run) })),
+    )),
+  ]
   const unscored = typeof acerto?.score !== 'number'
   if (unscored) {
     bump(round.harnessErrors, arm.id)
@@ -66,6 +79,20 @@ export async function storeAnswered(
   if (!tried) bump(round.notAttempted, arm.id)
   if (!correct) {
     await recordWrong(round, item, arm, attempt, turn, tried, where.experimentId, stored.id)
+  }
+}
+
+/** `acerto`, with the judge's provider failure handed back as a value so the item is counted apart. */
+async function acertoRun(
+  scorer: Round['scorers'][number],
+  run: Parameters<Round['scorers'][number]['run']>[0],
+) {
+  try {
+    return await scorer.run(run)
+  } catch (error) {
+    const outage = judgeOutageOf(error)
+    if (outage === null) throw error
+    return { outage }
   }
 }
 
@@ -113,6 +140,7 @@ async function recordWrong(
     item.groundTruth.gold,
     item.groundTruth.traps,
     readAnswer(turn.output),
+    item.input,
   )
   round.failures.push({
     externalId: item.externalId,

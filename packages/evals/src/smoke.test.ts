@@ -35,11 +35,28 @@ const lakeOffline = createTool({
   },
 })
 
+const MACHINE_REPLY = /^Resposta:\s*(-?\d+(?:\.\d+)?)$/
+
+/**
+ * The frozen replies are machine format ("Resposta: 2921518.93"); an agent writes a sentence. Every second one is
+ * worded the way the app shows it, in pt-BR with a year before the figure or in English, so a reader that breaks on
+ * either writing turns the smoke red.
+ */
+function worded(reply: string, index: number): string {
+  const figure = MACHINE_REPLY.exec(reply)?.[1]
+  if (figure === undefined || index % 2 === 1) return reply
+  const number = Number(figure)
+  if (index % 4 === 0) {
+    return `Em 2026, o total foi de ${number.toLocaleString('pt-BR', { maximumFractionDigits: 6 })}.`
+  }
+  return `The figure is ${number.toLocaleString('en-US', { maximumFractionDigits: 6 })}.`
+}
+
 const byQuestion = new Map(
-  file.items.map((entry) => [
-    entry.input,
-    must(fixture.frozen[entry.externalId], entry.externalId),
-  ]),
+  file.items.map((entry, index) => {
+    const frozen = must(fixture.frozen[entry.externalId], entry.externalId)
+    return [entry.input, { ...frozen, reply: worded(frozen.reply, index) }]
+  }),
 )
 
 type Smoke = { unmocked?: string; saysNothingUseful?: boolean; deny?: boolean }
@@ -130,6 +147,8 @@ test('the smoke asks 40 questions with a stand-in model and frozen reads and pas
   assert.equal(run.answered, 40)
   assert.equal(run.served, withReads)
   assert.ok(withReads >= 20)
+  const dressed = [...byQuestion.values()].filter((frozen) => !MACHINE_REPLY.test(frozen.reply))
+  assert.ok(dressed.length >= 10)
 })
 
 test('an agent that says nothing useful turns the verdict to failed', async () => {
