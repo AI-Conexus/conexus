@@ -37,7 +37,7 @@ function isMoving(lake: ClientLake | undefined): boolean {
   return lake?.state === 'CREATING' || lake?.state === 'DELETING'
 }
 
-/** The client's data lake, read again every 5 s while it moves (card o-lago-da-empresa-nasce-e-some). */
+/** Poll the client's lake every 5 s only while it is being created or deleted. */
 export function clientLakeQuery(companyId: CompanyId) {
   return queryOptions({
     ...hubQuery(getClientLake, { params: { companyId } }),

@@ -1,11 +1,11 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendTreatmentStop } from '../api/queries.ts'
 
 /**
@@ -18,6 +18,7 @@ export function StopRun(props: {
   companyId: CompanyId
   run: { since: string; stopping: boolean }
 }) {
+  const { t } = useTranslation('treatment')
   const { companyId, run } = props
   const stop = useMutation(sendTreatmentStop)
   const cancel = useRef<HTMLButtonElement>(null)
@@ -39,7 +40,7 @@ export function StopRun(props: {
   return (
     <>
       <Button disabled={stopping} focusableWhenDisabled={stopping} onClick={() => setAsking(true)}>
-        {stopping ? i18n.t('treatment:stop.stopping') : i18n.t('treatment:stop.button')}
+        {stopping ? t('stop.stopping') : t('stop.button')}
       </Button>
       {refusal !== null && (
         <Alert tone="danger" className="basis-full">
@@ -48,16 +49,16 @@ export function StopRun(props: {
       )}
       <AlertDialog open={asking} onOpenChange={(open) => open || setAsking(false)}>
         <AlertDialogContent
-          title={i18n.t('treatment:stop.title')}
-          description={i18n.t('treatment:stop.lead')}
+          title={t('stop.title')}
+          description={t('stop.lead')}
           initialFocus={cancel}
         >
           <div className="flex flex-wrap gap-md">
             <Button variant="danger-confirm" disabled={stop.isPending} onClick={() => void send()}>
-              {i18n.t('treatment:stop.button')}
+              {t('stop.button')}
             </Button>
             <Button ref={cancel} onClick={() => setAsking(false)}>
-              {i18n.t('treatment:cancel')}
+              {t('cancel')}
             </Button>
           </div>
         </AlertDialogContent>

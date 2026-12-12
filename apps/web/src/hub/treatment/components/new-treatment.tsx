@@ -10,6 +10,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CodeField,
   Form,
@@ -20,7 +21,6 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendProposal, sendVersion } from '../api/queries.ts'
 import { refusalOf } from '../utils/proposal-refusal.ts'
 import { DraftTests, draftOf } from '../utils/tests-draft.ts'
@@ -30,6 +30,7 @@ const NewProposal = ProposeTreatment.extend({ tests: DraftTests })
 const Change = ProposeTreatmentVersion.extend({ tests: DraftTests })
 
 function Texts(props: { companyId: CompanyId; named: boolean }) {
+  const { t } = useTranslation('treatment')
   return (
     <>
       {props.named && (
@@ -37,22 +38,22 @@ function Texts(props: { companyId: CompanyId; named: boolean }) {
           name="name"
           type="text"
           autoComplete="off"
-          label={i18n.t('treatment:form.name')}
+          label={t('form.name')}
           maxLength={LAKE_TABLE_NAME_MAX}
-          invalid={i18n.t('treatment:form.nameInvalid')}
+          invalid={t('form.nameInvalid')}
         />
       )}
       <TextField
         name="description"
         type="text"
         autoComplete="off"
-        label={i18n.t('treatment:form.description')}
+        label={t('form.description')}
         maxLength={TREATMENT_DESCRIPTION_MAX}
       />
       <CodeField
         name="sql"
-        label={i18n.t('treatment:form.sql')}
-        invalid={i18n.t('treatment:form.sqlRequired')}
+        label={t('form.sql')}
+        invalid={t('form.sqlRequired')}
         maxLength={TREATMENT_SQL_MAX}
       />
       <TestFields companyId={props.companyId} />
@@ -65,6 +66,7 @@ function NewForm(props: {
   sql: string
   onSaved: (name: LakeTableName) => void
 }) {
+  const { t } = useTranslation('treatment')
   const send = useMutation(sendProposal)
   const form = useSchemaForm(NewProposal, {
     name: '',
@@ -93,7 +95,7 @@ function NewForm(props: {
     >
       <Texts companyId={props.companyId} named />
       <FormAlert />
-      <SubmitButton idle={i18n.t('treatment:save')} pending={i18n.t('treatment:saving')} />
+      <SubmitButton idle={t('save')} pending={t('saving')} />
     </Form>
   )
 }
@@ -106,6 +108,7 @@ function ChangeForm(props: {
   tests: readonly TreatTest[]
   onSaved: () => void
 }) {
+  const { t } = useTranslation('treatment')
   const send = useMutation(sendVersion)
   const form = useSchemaForm(Change, {
     sql: props.sql,
@@ -134,7 +137,7 @@ function ChangeForm(props: {
     >
       <Texts companyId={props.companyId} named={false} />
       <FormAlert />
-      <SubmitButton idle={i18n.t('treatment:save')} pending={i18n.t('treatment:saving')} />
+      <SubmitButton idle={t('save')} pending={t('saving')} />
     </Form>
   )
 }
@@ -166,7 +169,8 @@ function Opened(props: { label: string; children: (close: () => void) => ReactNo
  * saved the person lands on the new treatment, which waits for the yes.
  */
 export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?: string }) {
-  const { companyId, sql = '', label = i18n.t('treatment:newTreatment') } = props
+  const { t } = useTranslation('treatment')
+  const { companyId, sql = '', label = t('newTreatment') } = props
   const navigate = useNavigate()
   return (
     <Opened label={label}>
@@ -195,8 +199,9 @@ export function ProposeChange(props: {
   description: string
   tests: readonly TreatTest[]
 }) {
+  const { t } = useTranslation('treatment')
   return (
-    <Opened label={i18n.t('treatment:proposeChange')}>
+    <Opened label={t('proposeChange')}>
       {(close) => <ChangeForm {...props} onSaved={close} />}
     </Opened>
   )

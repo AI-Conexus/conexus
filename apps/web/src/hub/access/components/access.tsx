@@ -2,12 +2,12 @@ import type { CompanyId } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, Loading } from '../../../components/states.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { keyOf, NO_CONNECTION, NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
@@ -24,6 +24,7 @@ import { WhoReads } from './who-reads.tsx'
 const route = getRouteApi('/_app/$company/settings/access')
 
 function ByTarget({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('access')
   const data = useAccessData(companyId)
   const { targets, systems, grantOf } = data
   const [chosen, setChosen] = useState('')
@@ -33,21 +34,21 @@ function ByTarget({ companyId }: { companyId: CompanyId }) {
   return (
     <div className="flex max-w-column flex-col gap-lg">
       <ChoiceSelect
-        label={i18n.t('access:groupOrPerson')}
-        placeholder={i18n.t('access:chooseGroupOrPerson')}
+        label={t('groupOrPerson')}
+        placeholder={t('chooseGroupOrPerson')}
         value={chosen}
         items={targets.map((each) => ({ value: each.key, label: each.label }))}
         onValueChange={(value) => setChosen(value ?? '')}
         className="w-full md:w-80"
       />
       {target === undefined ? (
-        <Empty>{i18n.t('access:start')}</Empty>
+        <Empty>{t('start')}</Empty>
       ) : (
         <>
-          <section aria-label={i18n.t('access:systems')} className="flex flex-col">
-            <SectionTitle>{i18n.t('access:systems')}</SectionTitle>
+          <section aria-label={t('systems')} className="flex flex-col">
+            <SectionTitle>{t('systems')}</SectionTitle>
             {systems.length === 0 ? (
-              <p className="text-text-2">{i18n.t('access:noSystem')}</p>
+              <p className="text-text-2">{t('noSystem')}</p>
             ) : (
               systems.map((system) => {
                 const start =
@@ -94,14 +95,9 @@ function placeOf(data: AccessData, search: AccessSearch): Place {
 function Reached(props: {
   rows: readonly { key: string; name: ReactNode; who: string; apps: readonly string[] }[]
 }) {
+  const { t } = useTranslation('access')
   return (
-    <FramedTable
-      columns={[
-        { name: i18n.t('access:columns.resource') },
-        { name: i18n.t('access:columns.who') },
-      ]}
-      showHeader
-    >
+    <FramedTable columns={[{ name: t('columns.resource') }, { name: t('columns.who') }]} showHeader>
       <TableBody>
         {props.rows.map((row) => (
           <TableRow key={row.key}>
@@ -110,7 +106,7 @@ function Reached(props: {
               {row.who}
               {row.apps.length > 0 && (
                 <span className="block text-text-2">
-                  {i18n.t('access:appsThatRead', { apps: row.apps.join(', ') })}
+                  {t('appsThatRead', { apps: row.apps.join(', ') })}
                 </span>
               )}
             </TableCell>
@@ -123,13 +119,14 @@ function Reached(props: {
 
 /** The other tab: each system with who reaches it, then the lake by place, with who reads each place and where it comes from. */
 function ByResource({ companyId, search }: { companyId: CompanyId; search: AccessSearch }) {
+  const { t } = useTranslation('access')
   const data = useAccessData(companyId)
   const { systems, granted, apps } = data
   const place = placeOf(data, search)
   const labelOf = new Map(data.targets.map((target) => [target.key, target.label]))
   function who(reaches: (grant: (typeof granted)[number]) => boolean) {
     return [
-      i18n.t('access:managers'),
+      t('managers'),
       ...granted.filter(reaches).flatMap((grant) => labelOf.get(keyOf(grant.to)) ?? []),
     ].join(', ')
   }
@@ -176,22 +173,14 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
   )
   return (
     <div className="flex flex-col gap-xl">
-      {systemRows.length === 0 ? (
-        <Empty>{i18n.t('access:noSystem')}</Empty>
-      ) : (
-        <Reached rows={systemRows} />
-      )}
+      {systemRows.length === 0 ? <Empty>{t('noSystem')}</Empty> : <Reached rows={systemRows} />}
       <div className="flex flex-col gap-lg md:flex-row md:items-start">
         <PlaceTree data={data} place={place} />
         <div className="flex min-w-0 flex-1 flex-col gap-md">
           <div className="flex flex-wrap items-end justify-between gap-md">
             <div className="flex min-w-0 flex-col gap-xs">
-              <SectionTitle>
-                {i18n.t('access:whoReads', { place: data.placeName(place) })}
-              </SectionTitle>
-              <p className="text-text-2">
-                {i18n.t(place.kind === 'TABLE' ? 'access:thisTable' : 'access:insideToo')}
-              </p>
+              <SectionTitle>{t('whoReads', { place: data.placeName(place) })}</SectionTitle>
+              <p className="text-text-2">{t(place.kind === 'TABLE' ? 'thisTable' : 'insideToo')}</p>
             </div>
             <GiveAccess companyId={companyId} place={place} />
           </div>
@@ -208,6 +197,7 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
  * tables each group, the whole company or a person uses. What is new starts closed (B1).
  */
 export function Access() {
+  const { t } = useTranslation('access')
   const { companyId } = route.useRouteContext()
   const search = route.useSearch()
   const navigate = route.useNavigate()
@@ -222,8 +212,8 @@ export function Access() {
       }
     >
       <TabsList>
-        <TabsTrigger value="target">{i18n.t('access:tabs.target')}</TabsTrigger>
-        <TabsTrigger value="resource">{i18n.t('access:tabs.resource')}</TabsTrigger>
+        <TabsTrigger value="target">{t('tabs.target')}</TabsTrigger>
+        <TabsTrigger value="resource">{t('tabs.resource')}</TabsTrigger>
       </TabsList>
       <TabsContent value="target">
         <ByTarget companyId={companyId} />

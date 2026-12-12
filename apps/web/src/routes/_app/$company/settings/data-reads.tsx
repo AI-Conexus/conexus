@@ -77,11 +77,12 @@ export const Route = createFileRoute('/_app/$company/settings/data-reads')({
 
 /** The Registro could not be read: its own sentence and a way to read again. */
 function DataReadsFailure({ reset }: { reset: () => void }) {
+  const { t } = useTranslation('data')
   const router = useRouter()
   const { tab } = route.useSearch()
   return (
     <ReadFailure
-      text={tab === 'admin' ? i18n.t('data:admin.failed') : i18n.t('data:reads.failed')}
+      text={tab === 'admin' ? t('admin.failed') : t('reads.failed')}
       onRetry={() => void router.invalidate().then(reset)}
     />
   )

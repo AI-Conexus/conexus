@@ -1,6 +1,7 @@
 import type { CompanyId, LakeRun, LakeTableId, LocalizedText } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -12,7 +13,6 @@ import {
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { count, lengthText } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { lakeTableRunsQuery } from '../api/lake-queries.ts'
@@ -35,17 +35,18 @@ type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 type Named = Readonly<{ name: string; label: LocalizedText }>
 
 function MachineBody(props: { run: Ended; tables: number | null }) {
+  const { t } = useTranslation('copies')
   const { machine } = props.run
-  if (machine === null) return <p className="text-text-2">{i18n.t('copies:machine.none')}</p>
+  if (machine === null) return <p className="text-text-2">{t('machine.none')}</p>
   return (
     <div className="flex flex-col gap-sm">
       <dl className="flex flex-col">
-        <Fact label={i18n.t('copies:machine.size')}>{machineSizeText(machine)}</Fact>
-        <Fact label={i18n.t('copies:machine.length')}>
+        <Fact label={t('machine.size')}>{machineSizeText(machine)}</Fact>
+        <Fact label={t('machine.length')}>
           {lengthText(props.run.startedAt, props.run.endedAt)}
         </Fact>
-        <Fact label={i18n.t('copies:machine.memory')}>{memoryPeakText(machine)}</Fact>
-        <Fact label={i18n.t('copies:machine.cpu')}>{cpuPeakText(machine)}</Fact>
+        <Fact label={t('machine.memory')}>{memoryPeakText(machine)}</Fact>
+        <Fact label={t('machine.cpu')}>{cpuPeakText(machine)}</Fact>
       </dl>
       <p className="text-text-2">{wholeRoundText(props.tables)}</p>
     </div>
@@ -53,11 +54,12 @@ function MachineBody(props: { run: Ended; tables: number | null }) {
 }
 
 function Machine(props: { run: Ended; tables: number | null }) {
+  const { t } = useTranslation('copies')
   return (
     <Collapsible>
       <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group -ml-2.5" />}>
         <ChevronDownIcon aria-hidden="true" className="group-data-[panel-open]:rotate-180" />
-        {i18n.t('copies:machine.title')}
+        {t('machine.title')}
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="pt-sm">
@@ -90,6 +92,7 @@ function RunRows(props: {
   tables: number | null
   named: readonly Named[]
 }) {
+  const { t } = useTranslation('copies')
   const { run } = props
   const phone = useIsMobile()
   const detail = run.outcome === 'RUNNING' ? null : run
@@ -103,7 +106,7 @@ function RunRows(props: {
               <>
                 <span className="text-text-2 tabular-nums">
                   {detail === null ? '' : `${kindOf(run)} · `}
-                  {i18n.t('copies:runs.phoneRows', {
+                  {t('runs.phoneRows', {
                     rows: readOf(run),
                     length: lengthOf(run, props.readAt),
                   })}
@@ -161,14 +164,15 @@ export function Runs(props: {
   tables: number | null
   running: boolean
 }) {
+  const { t } = useTranslation('copies')
   const runs = useQuery(lakeTableRunsQuery(props.companyId, props.table.id, props.running))
   if (runs.isPending) return <Skeleton className="h-24 w-full" />
   if (runs.isError)
-    return <ReadFailure text={i18n.t('copies:runs.failed')} onRetry={() => void runs.refetch()} />
-  if (runs.data.length === 0) return <Empty>{i18n.t('copies:runs.never')}</Empty>
+    return <ReadFailure text={t('runs.failed')} onRetry={() => void runs.refetch()} />
+  if (runs.data.length === 0) return <Empty>{t('runs.never')}</Empty>
   return (
     <FramedTable
-      aria-label={i18n.t('copies:runs.label')}
+      aria-label={t('runs.label')}
       columns={[
         { name: runColumns()[0] },
         { name: runColumns()[1], leavesOnPhone: true, width: 'lg:w-56' },

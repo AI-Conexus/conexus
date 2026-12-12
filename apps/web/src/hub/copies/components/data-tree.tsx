@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, TableIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SearchField } from '../../../components/search-field.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import {
@@ -25,7 +26,6 @@ import {
 } from '../../../components/ui/sidebar-tree.tsx'
 import type { DataLayer } from '../../../platform/data-search.ts'
 import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import {
   folderOf,
   foldersIn,
@@ -93,6 +93,7 @@ function TableLeaf({ layer, table }: { layer: LakeLayer; table: TreeTable }) {
 
 /** A folder in the tree: its name opens its list, and the arrow beside it shows what it holds. */
 function FolderItem(props: Branch & { folder: LakeFolder }) {
+  const { t } = useTranslation('copies')
   const { layer, folders, tables, current, folder } = props
   const inside = foldersIn(folders.listed, folder)
   const leaves = tablesIn(tables, folder)
@@ -129,7 +130,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
       {link}
       <CollapsibleTrigger
         render={<SidebarMenuAction className="right-auto left-0" />}
-        aria-label={i18n.t('copies:foldersLabel', { name: face.name })}
+        aria-label={t('foldersLabel', { name: face.name })}
       >
         <ChevronRightIcon aria-hidden className={open ? 'rotate-90' : undefined} />
       </CollapsibleTrigger>
@@ -185,6 +186,7 @@ function LayerBranches({ tree }: { tree: TreeLayer }) {
 
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
 function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
+  const { t } = useTranslation('copies')
   const { trees, query } = props
   const wanted = query.trim().toLocaleLowerCase()
   function has(name: string) {
@@ -232,11 +234,11 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
       )
     }
     if (trees.some(({ folders }) => folders.status === 'pending')) return <NoteLoading />
-    return <p className={NOTE}>{i18n.t('copies:searchNone', { query: query.trim() })}</p>
+    return <p className={NOTE}>{t('searchNone', { query: query.trim() })}</p>
   }
   return (
     <SidebarGroup>
-      <SidebarMenu aria-label={i18n.t('copies:searchResults')}>
+      <SidebarMenu aria-label={t('searchResults')}>
         {found.map((one) => (
           <SidebarMenuItem key={one.key}>
             <SidebarMenuButton className={ICON} title={one.text} render={one.link}>
@@ -252,6 +254,7 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
 
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
 function LayerGroup(props: { layer: DataLayer; tree?: TreeLayer | undefined }) {
+  const { t } = useTranslation('copies')
   const { layer, tree } = props
   const count = tree?.count
   const lake = layer === 'apps' ? null : layer
@@ -277,7 +280,7 @@ function LayerGroup(props: { layer: DataLayer; tree?: TreeLayer | undefined }) {
           >
             <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-text-2" />
             <span className="min-w-0 truncate">
-              {lake === null ? i18n.t('copies:appsLayer') : layerName(lake)}
+              {lake === null ? t('appsLayer') : layerName(lake)}
             </span>
             {SPACE}
             {sign !== null && (
@@ -309,9 +312,10 @@ function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer |
 }
 
 function NoteLoading() {
+  const { t } = useTranslation('copies')
   return (
     <div role="status">
-      <span className="sr-only">{i18n.t('copies:loading')}</span>
+      <span className="sr-only">{t('loading')}</span>
       <SidebarMenuSkeleton />
       <SidebarMenuSkeleton />
       <SidebarMenuSkeleton />
@@ -320,44 +324,46 @@ function NoteLoading() {
 }
 
 function NoteFailure({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation('copies')
   return (
     <div className="px-sm">
-      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={onRetry} />
+      <ReadFailure text={t('catalogFailed')} onRetry={onRetry} />
     </div>
   )
 }
 
 /** How many lake tables the person reads; with none, why. */
 function RawNote({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('copies')
   const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   if (lake.isPending) return <NoteLoading />
   if (lake.isError) return <NoteFailure onRetry={() => void lake.refetch()} />
   if (lake.data.length > 0) return <p className={NOTE}>{lakeTablesNoteText(lake.data.length)}</p>
-  if (!manageCopies) return <p className={NOTE}>{i18n.t('copies:noTableOfRoleShort')}</p>
+  if (!manageCopies) return <p className={NOTE}>{t('noTableOfRoleShort')}</p>
   return <NothingCopiedNote companyId={companyId} />
 }
 
 /** For who manages copies, with an empty lake: whether a system is still to link or only to choose from. */
 function NothingCopiedNote({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('copies')
   const connections = useQuery(connectionsQuery(companyId))
   if (connections.isPending) return <NoteLoading />
   if (connections.isError) return <NoteFailure onRetry={() => void connections.refetch()} />
   const { connections: held, connectors } = connections.data
   const linked = connectionsOfData(held, connectors, [], true).length > 0
-  return (
-    <p className={NOTE}>{linked ? i18n.t('copies:noTableCopied') : i18n.t('copies:noSystem')}</p>
-  )
+  return <p className={NOTE}>{linked ? t('noTableCopied') : t('noSystem')}</p>
 }
 
 /** The tree of Dados in the frame's `nav`: a search, then Bronze, Prata, Ouro with their folders and tables, and Apps. */
 export function DataTree({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('copies')
   const may = useMay()
   const trees = useTreeLayers(companyId)
   const [query, setQuery] = useState('')
   const [bronze, silver, gold] = trees
   return (
-    <nav aria-label={i18n.t('copies:treeLabel')} className="flex min-w-0 flex-col">
+    <nav aria-label={t('treeLabel')} className="flex min-w-0 flex-col">
       <div className="px-sm pt-sm">
         <Link
           from="/$company"
@@ -365,11 +371,11 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
           className="flex min-h-row items-center gap-sm rounded-control px-sm text-text-2 hover:bg-surface-3 hover:text-text"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
-          {i18n.t('copies:backToPlaces')}
+          {t('backToPlaces')}
         </Link>
       </div>
       <div className="px-sm pt-sm group-data-[collapsible=icon]:hidden">
-        <SearchField label={i18n.t('copies:search')} value={query} onChange={setQuery} />
+        <SearchField label={t('search')} value={query} onChange={setQuery} />
       </div>
       {query.trim() === '' ? (
         <>

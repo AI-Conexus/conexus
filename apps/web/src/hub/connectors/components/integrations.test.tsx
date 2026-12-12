@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { sentenceOfCode } from '../../../platform/hub.ts'
@@ -145,6 +145,20 @@ test('o membro lê a página com quem testou, sem Testar nem Desligar', async ()
     expect(screen.queryByRole('button', { name })).toBeNull()
   }
   expect(sent).toHaveLength(0)
+})
+
+test('the mounted Integrations page follows the language in both directions', async () => {
+  open()
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  await screen.findByRole('heading', { level: 1, name: 'Integrações' })
+  try {
+    await act(() => i18n.changeLanguage('en'))
+    expect(heading().textContent).toBe('Integrations')
+    await act(() => i18n.changeLanguage('pt-BR'))
+    expect(heading().textContent).toBe('Integrações')
+  } finally {
+    await act(() => i18n.changeLanguage('pt-BR'))
+  }
 })
 
 for (const [language, other, heading, region] of [

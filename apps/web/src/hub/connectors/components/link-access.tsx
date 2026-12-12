@@ -1,10 +1,10 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import { LinkIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Form, FormAlert } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { isFuture } from '../utils/lake-pick.ts'
 import type { AccessForm } from './link-fields.tsx'
 import { BeforePasting, Fields, NAME } from './link-fields.tsx'
@@ -15,13 +15,14 @@ type Values = Record<string, string>
 
 /** The box beside the keys: someone else has them, so they get a link instead of being typed here. */
 function SendBox(props: { onSend: () => void }) {
+  const { t } = useTranslation('connectors')
   return (
     <div className="flex flex-col items-start gap-sm rounded-control border border-line p-md">
-      <p className="font-medium">{i18n.t('connectors:send.title')}</p>
-      <p className="text-text-2">{i18n.t('connectors:send.lead')}</p>
+      <p className="font-medium">{t('send.title')}</p>
+      <p className="text-text-2">{t('send.lead')}</p>
       <Button size="sm" onClick={props.onSend}>
         <LinkIcon aria-hidden="true" />
-        {i18n.t('connectors:send.link')}
+        {t('send.link')}
       </Button>
     </div>
   )
@@ -43,6 +44,7 @@ export function AccessStep(props: {
   onSince: (since: string) => void
   onSubmit: (values: Values) => Promise<void>
 }) {
+  const { t } = useTranslation('connectors')
   const { entry, form } = props
   const [sending, setSending] = useState(false)
   const busy = form.formState.isSubmitting
@@ -88,7 +90,7 @@ export function AccessStep(props: {
         <FormAlert />
         <div className="flex flex-wrap gap-md">
           <Button type="submit" variant="primary" disabled={busy || isFuture(props.since)}>
-            {i18n.t('connectors:continue')}
+            {t('continue')}
           </Button>
         </div>
       </DialogFooter>

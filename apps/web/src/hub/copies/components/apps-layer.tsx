@@ -2,6 +2,7 @@ import type { AppTables, CompanyId, ProjectSummary } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
 import { Link, useParams, useRouter } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -9,7 +10,6 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { appTablesQuery } from '../../apps/api/queries.ts'
 import { countText } from '../../apps/components/data.tsx'
 import { projectsPagedQuery } from '../../projects/api/queries.ts'
@@ -27,6 +27,7 @@ function appTablesOf(data: AppTables) {
 }
 
 function GroupHead(props: { project: AppProject; title: string }) {
+  const { t } = useTranslation('copies')
   const { project, title } = props
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-md">
@@ -37,7 +38,7 @@ function GroupHead(props: { project: AppProject; title: string }) {
         params={{ project: project.addressName ?? project.id }}
         className="text-text-2 underline underline-offset-2"
       >
-        {i18n.t('copies:apps.openProject')}
+        {t('apps.openProject')}
       </Link>
     </div>
   )
@@ -106,6 +107,7 @@ function ProjectGroup(props: { project: AppProject; read: UseQueryResult<AppTabl
  * its own group.
  */
 export function AppsLayer({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('copies')
   const projects = useInfiniteQuery(projectsPagedQuery(companyId, undefined))
   const withApp = (projects.data?.pages ?? []).flatMap((page) => page.projects).filter(hasApp)
   const reads = useQueries({ queries: withApp.map((one) => appTablesQuery(companyId, one.id)) })
@@ -116,8 +118,8 @@ export function AppsLayer({ companyId }: { companyId: CompanyId }) {
   const nothing = reads.every((read) => read.isSuccess && appTablesOf(read.data).length === 0)
   return (
     <div className="flex flex-col gap-lg">
-      <p className="text-text-2">{i18n.t('copies:apps.intro')}</p>
-      {nothing && !projects.hasNextPage && <Empty>{i18n.t('copies:apps.empty')}</Empty>}
+      <p className="text-text-2">{t('apps.intro')}</p>
+      {nothing && !projects.hasNextPage && <Empty>{t('apps.empty')}</Empty>}
       {withApp.flatMap((project, at) => {
         const read = reads[at]
         return read === undefined
@@ -130,7 +132,7 @@ export function AppsLayer({ companyId }: { companyId: CompanyId }) {
           disabled={projects.isFetchingNextPage}
           onClick={() => void projects.fetchNextPage()}
         >
-          {i18n.t('copies:apps.moreProjects')}
+          {t('apps.moreProjects')}
         </Button>
       )}
       {projects.isError && <Alert tone="danger">{sentenceOf(projects.error)}</Alert>}

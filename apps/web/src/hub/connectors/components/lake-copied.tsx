@@ -11,6 +11,7 @@ import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
@@ -20,7 +21,6 @@ import {
 } from '../../../components/ui/collapsible.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendLakeCopy, sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from '../utils/lake-pick.ts'
@@ -186,22 +186,21 @@ function CopiedList(props: {
 
 /** The title and what the section does; on a source the copy cannot read, why, and what to do with the marks. */
 function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
+  const { t } = useTranslation('connectors')
   return (
     <div className="flex flex-col gap-xs">
-      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
+      <SectionTitle>{t('lake.tables')}</SectionTitle>
       {props.lake.kind === 'NOT_SERVED' ? (
         <>
           <div className="max-w-message">
             <Notice>{notServedText(props.lake.reason)}</Notice>
           </div>
-          <p className="max-w-message text-text-2">{i18n.t('connectors:notServedMarked')}</p>
+          <p className="max-w-message text-text-2">{t('notServedMarked')}</p>
         </>
       ) : (
-        <p className="max-w-message text-text-2">{i18n.t('connectors:lake.sectionLead')}</p>
+        <p className="max-w-message text-text-2">{t('lake.sectionLead')}</p>
       )}
-      {!props.editable && (
-        <p className="max-w-message text-text-2">{i18n.t('connectors:lake.onlyCopyManager')}</p>
-      )}
+      {!props.editable && <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>}
     </div>
   )
 }
@@ -229,11 +228,12 @@ function OtherTables(props: {
   refusal: string | null
   onPicks: (picks: Picks) => void
 }) {
+  const { t } = useTranslation('connectors')
   return (
     <Collapsible>
       <CollapsibleTrigger className="inline-flex h-control items-center gap-xs rounded-control text-label text-text-2 hover:text-text">
         <ChevronDownIcon aria-hidden="true" className="size-4" />
-        {i18n.t('connectors:pick.otherTables', {
+        {t('pick.otherTables', {
           name: props.entry.name,
           count: props.others.length,
         })}
@@ -290,6 +290,7 @@ function Confirmations(props: {
  * On a source the copy cannot read there is only the boxes and "Salvar", to unmark.
  */
 export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
+  const { t } = useTranslation('connectors')
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
@@ -298,7 +299,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
   const served = props.lake.lake.kind !== 'NOT_SERVED'
   return (
-    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-lg">
+    <section aria-label={t('lake.tables')} className="flex flex-col gap-lg">
       <Heading editable={props.editable} lake={props.lake.lake} />
       <CopiedList
         tables={copied}

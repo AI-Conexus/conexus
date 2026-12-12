@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
 import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
 import { labelOf, missingText, modeText, runFailureText } from '../utils/lake-run-sentences.ts'
@@ -27,6 +28,7 @@ function Status(props: {
   system: string
   weekly: boolean
 }) {
+  const { t } = useTranslation('connectors')
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
   const missing = missingOf(props.all, props.table, props.weekly)
@@ -41,11 +43,11 @@ function Status(props: {
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
-  if (run.outcome === 'INTERRUPTED') return <Badge>{i18n.t('connectors:run.interrupted')}</Badge>
+  if (run.outcome === 'INTERRUPTED') return <Badge>{t('run.interrupted')}</Badge>
   if (run.outcome === 'ERROR') {
     return (
       <span className="flex flex-col gap-xs">
-        <Badge tone="danger">{i18n.t('connectors:run.withError')}</Badge>
+        <Badge tone="danger">{t('run.withError')}</Badge>
         <span className="text-text-2">
           {runFailureText(run, props.system, {
             weekly: props.weekly,
@@ -55,9 +57,7 @@ function Status(props: {
       </span>
     )
   }
-  return run.outcome === 'COMPLETE' ? (
-    <Badge tone="success">{i18n.t('connectors:run.upToDate')}</Badge>
-  ) : null
+  return run.outcome === 'COMPLETE' ? <Badge tone="success">{t('run.upToDate')}</Badge> : null
 }
 
 /**
@@ -79,12 +79,13 @@ function failedHere({ copy }: Table, code: 'COPY_SOURCE_EMPTIED' | 'COPY_COLUMN_
 }
 
 function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }) {
+  const { t } = useTranslation('connectors')
   const { table, asks } = props
   const [asking, setAsking] = useState(false)
   return (
     <div>
       <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
-        {i18n.t('connectors:empty.really')}
+        {t('empty.really')}
       </Button>
       <EmptyDialog
         open={asking}
@@ -108,12 +109,13 @@ function ReadAgain(props: {
   system: string
   asks: TableAsks
 }) {
+  const { t } = useTranslation('connectors')
   const { table, asks } = props
   const [asking, setAsking] = useState(false)
   return (
     <div>
       <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
-        {i18n.t('connectors:lake.readAgainConfirm')}
+        {t('lake.readAgainConfirm')}
       </Button>
       <ReadTableAgainDialog
         open={asking}
@@ -144,6 +146,7 @@ export function CopiedRow(props: {
   asks: TableAsks
   onPicks: (picks: Picks) => void
 }) {
+  const { t } = useTranslation('connectors')
   const { table, picks } = props
   const name = table.copy.kind === 'MARKED' ? table.copy.name : ''
   const changed = failedHere(table, 'COPY_COLUMN_TYPE_CHANGED')
@@ -176,15 +179,13 @@ export function CopiedRow(props: {
           <span>{modeText(table.mode)}</span>
           {props.since !== null && (
             <span className="tabular-nums">
-              {table.limited
-                ? sinceOfRowText(props.since)
-                : i18n.t('connectors:since.wholeHistoryRow')}
+              {table.limited ? sinceOfRowText(props.since) : t('since.wholeHistoryRow')}
             </span>
           )}
         </p>
         {withIt !== undefined && (
           <p className="max-w-message text-text-2">
-            {i18n.t('connectors:lake.comesWith', {
+            {t('lake.comesWith', {
               label: textOf(withIt.label),
               system: props.system,
             })}
@@ -193,7 +194,7 @@ export function CopiedRow(props: {
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span>
           {SPACE}
-          <span>{i18n.t('connectors:lake.nameFixed')}</span>
+          <span>{t('lake.nameFixed')}</span>
         </p>
         {failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
           <ReallyEmpty table={table} asks={props.asks} editable={props.editable} />

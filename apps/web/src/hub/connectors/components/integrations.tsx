@@ -3,13 +3,14 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody, SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
@@ -62,6 +63,7 @@ function ConnectorHead(props: {
   detail: string
   action: { ariaLabel: string; ghost: boolean; onLink: () => void } | null
 }) {
+  const { t } = useTranslation('connectors')
   const { entry } = props
   return (
     <div className="flex items-center gap-md px-sm py-md">
@@ -81,7 +83,7 @@ function ConnectorHead(props: {
           onClick={props.action.onLink}
         >
           <PlusIcon aria-hidden="true" />
-          {i18n.t('connectors:link')}
+          {t('link')}
         </Button>
       )}
     </div>
@@ -94,6 +96,7 @@ function ConnectorHead(props: {
  * member reads and is told who can (web W34, design V29), the Hub's `mayManage`.
  */
 export function Integrations() {
+  const { t } = useTranslation('connectors')
   const { companyId } = route.useRouteContext()
   const { connectors, connections, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const [linking, setLinking] = useState<ConnectorEntry>()
@@ -104,14 +107,14 @@ export function Integrations() {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
-        title={i18n.t('connectors:page.title')}
-        description={<p className="text-text-2">{i18n.t('connectors:integrations.lead')}</p>}
+        title={t('page.title')}
+        description={<p className="text-text-2">{t('integrations.lead')}</p>}
       />
-      {!mayManage && <p className="text-text-2">{i18n.t('connectors:integrations.memberOnly')}</p>}
-      <section aria-label={i18n.t('connectors:page.linked')} className="flex flex-col gap-md">
-        <SectionTitle>{i18n.t('connectors:page.linked')}</SectionTitle>
+      {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
+      <section aria-label={t('page.linked')} className="flex flex-col gap-md">
+        <SectionTitle>{t('page.linked')}</SectionTitle>
         {groups.length === 0 ? (
-          <Empty>{i18n.t('connectors:integrations.none')}</Empty>
+          <Empty>{t('integrations.none')}</Empty>
         ) : (
           <List>
             {groups.map(({ entry, own }) => (
@@ -122,7 +125,7 @@ export function Integrations() {
                   action={
                     mayManage
                       ? {
-                          ariaLabel: i18n.t('connectors:link.another', { name: entry.name }),
+                          ariaLabel: t('link.another', { name: entry.name }),
                           ghost: true,
                           onLink: () => setLinking(entry),
                         }
@@ -148,8 +151,8 @@ export function Integrations() {
           </List>
         )}
       </section>
-      <section aria-label={i18n.t('connectors:page.toLink')} className="flex flex-col gap-md">
-        <SectionTitle>{i18n.t('connectors:page.toLink')}</SectionTitle>
+      <section aria-label={t('page.toLink')} className="flex flex-col gap-md">
+        <SectionTitle>{t('page.toLink')}</SectionTitle>
         <List>
           {connectors.map((entry) => (
             <Row key={entry.id}>
@@ -159,7 +162,7 @@ export function Integrations() {
                 action={
                   mayManage
                     ? {
-                        ariaLabel: i18n.t('connectors:link.system', { name: entry.name }),
+                        ariaLabel: t('link.system', { name: entry.name }),
                         ghost: false,
                         onLink: () => setLinking(entry),
                       }

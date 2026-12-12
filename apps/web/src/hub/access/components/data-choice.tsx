@@ -8,15 +8,16 @@ import type {
   TreatmentModelId,
 } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { sendLakeAccess } from '../api/queries.ts'
@@ -42,6 +43,7 @@ function MarkTree<Id extends LakeTableId | TreatmentModelId>(props: {
   onMarked: (marked: Marked<Id>) => void
   placeOf: (table: Choice<Id>) => Place
 }) {
+  const { t } = useTranslation('access')
   const { layer, data, target, marked } = props
   const others = data.granted.filter((grant) => keyOf(grant.to) !== target.key)
   function folderPlace(folder: LakeFolder): Place {
@@ -57,12 +59,12 @@ function MarkTree<Id extends LakeTableId | TreatmentModelId>(props: {
       (mark) => mark.kind === 'FOLDER' && holds(mark, place) && !samePlace(mark, place),
     )
     if (above?.kind === 'FOLDER')
-      return i18n.t('access:byFolder', { folder: data.folderName(layer, above.folder) })
+      return t('byFolder', { folder: data.folderName(layer, above.folder) })
     const origin = originOf(target.to, place, others, data.teams, data.names)
     if (origin.kind !== 'THROUGH') return undefined
-    if (origin.to.kind !== 'TEAM') return i18n.t('access:byCompany')
+    if (origin.to.kind !== 'TEAM') return t('byCompany')
     const { teamId } = origin.to
-    return i18n.t('access:byTeam', { team: data.teams.find((team) => team.id === teamId)?.name })
+    return t('byTeam', { team: data.teams.find((team) => team.id === teamId)?.name })
   }
   function Branch({ at }: { at: LakeFolder | null }): ReactNode {
     return (
@@ -124,11 +126,11 @@ function MarkTree<Id extends LakeTableId | TreatmentModelId>(props: {
 /** One layer's choice: nothing, the whole layer, or what is marked in its tree. */
 type LayerState<Id> = Readonly<{ kind: LayerKind; marked: Marked<Id> }>
 
-function layerChoices() {
+function layerChoices(t: TFunction<'access'>) {
   return [
-    { value: 'NONE', label: i18n.t('access:level.none') },
-    { value: 'LAYER', label: i18n.t('access:level.layer') },
-    { value: 'SOME', label: i18n.t('access:level.tables') },
+    { value: 'NONE', label: t('level.none') },
+    { value: 'LAYER', label: t('level.layer') },
+    { value: 'SOME', label: t('level.tables') },
   ]
 }
 
@@ -159,6 +161,7 @@ function LayerChoice<Id extends LakeTableId | TreatmentModelId>(props: {
   value: LayerState<Id>
   onValue: (value: LayerState<Id>) => void
 }) {
+  const { t } = useTranslation('access')
   const { layer, value } = props
   const label = layerName(layer)
   return (
@@ -166,9 +169,9 @@ function LayerChoice<Id extends LakeTableId | TreatmentModelId>(props: {
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <span>{label}</span>
         <ChoiceSelect
-          label={i18n.t('access:accessToLayer', { layer: label })}
+          label={t('accessToLayer', { layer: label })}
           value={value.kind}
-          items={layerChoices()}
+          items={layerChoices(t)}
           onValueChange={(kind) => props.onValue({ ...value, kind: layerChoiceOf(kind) })}
           className="w-full md:w-64"
         />
@@ -251,6 +254,7 @@ export function LakeChoice(props: {
   target: Target
   start: LakeAccess
 }) {
+  const { t } = useTranslation('access')
   const { companyId, data, target, start } = props
   const { lake } = data
   const [bronze, setBronze] = useState(stateOf(start.bronze))
@@ -259,7 +263,7 @@ export function LakeChoice(props: {
   const notice = useNotice()
   const send = useMutation({
     ...sendLakeAccess,
-    onSuccess: () => notice({ title: i18n.t('access:saved') }),
+    onSuccess: () => notice({ title: t('saved') }),
   })
   const access: LakeAccess = {
     bronze: tablesOf(sentOf('bronze', bronze, byId(lake.bronze, copiedPlace('bronze')))),
@@ -270,9 +274,9 @@ export function LakeChoice(props: {
   const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   const each = { data, target }
   return (
-    <section aria-label={i18n.t('access:data')} className="flex flex-col gap-md">
-      <SectionTitle>{i18n.t('access:data')}</SectionTitle>
-      {noTable && <p className="text-text-2">{i18n.t('access:noTable')}</p>}
+    <section aria-label={t('data')} className="flex flex-col gap-md">
+      <SectionTitle>{t('data')}</SectionTitle>
+      {noTable && <p className="text-text-2">{t('noTable')}</p>}
       <LayerChoice
         {...each}
         layer="bronze"
@@ -300,13 +304,13 @@ export function LakeChoice(props: {
       <Button
         size="sm"
         className="self-start"
-        aria-label={i18n.t('access:saveDataAccess')}
+        aria-label={t('saveDataAccess')}
         disabled={unchanged || [bronze, silver, gold].some(isEmpty) || send.isPending}
         onClick={() =>
           send.mutate({ params: { companyId }, body: { to: target.to, lake: access } })
         }
       >
-        {send.isPending ? i18n.t('access:saving') : i18n.t('access:save')}
+        {send.isPending ? t('saving') : t('save')}
       </Button>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
     </section>

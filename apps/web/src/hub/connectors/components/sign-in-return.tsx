@@ -3,12 +3,12 @@ import { CompanyId, ConnectionSignInId } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../../../brand/mark.tsx'
 import { ObjectPath } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { connectionsQuery, sendSignInEnd } from '../api/queries.ts'
 import { connectorName, signInEndText } from '../utils/connection-sentences.ts'
 import { Said } from './said.tsx'
@@ -64,10 +64,11 @@ function Page(props: { children: React.ReactNode }) {
 
 /** The way back: to the company's Integrações, or to the start when the address names none. */
 function WayBack(props: { companyId: CompanyId | null }) {
+  const { t } = useTranslation('connectors')
   const link =
     props.companyId === null ? (
       <Link key="back" to="/">
-        {i18n.t('connectors:signIn.back')}
+        {t('signIn.back')}
       </Link>
     ) : (
       <Link
@@ -75,7 +76,7 @@ function WayBack(props: { companyId: CompanyId | null }) {
         to="/companies/$companyId/$"
         params={{ companyId: props.companyId, _splat: 'integrations' }}
       >
-        {i18n.t('connectors:signIn.back')}
+        {t('signIn.back')}
       </Link>
     )
   return <ObjectPath links={[link]} />
@@ -86,12 +87,13 @@ function Ended(props: {
   companyId: CompanyId
   answer: Exclude<SignInCompleted, { result: 'LINKED' }>
 }) {
+  const { t } = useTranslation('connectors')
   const { answer } = props
   const catalog = useQuery(connectionsQuery(props.companyId))
   if (catalog.isPending) {
     return (
       <p role="status" className="text-text-2">
-        {i18n.t('connectors:signIn.returning')}
+        {t('signIn.returning')}
       </p>
     )
   }
@@ -121,6 +123,7 @@ function Ended(props: {
  * its page, which tests it.
  */
 export function SignInReturn() {
+  const { t } = useTranslation('connectors')
   const router = useRouter()
   const navigate = useNavigate()
   const search = route.useSearch()
@@ -155,7 +158,7 @@ export function SignInReturn() {
   if (arrival.kind === 'UNKNOWN' || isNotOurs(end.error)) {
     return (
       <Page>
-        <Alert tone="danger">{i18n.t('connectors:signIn.notASignIn')}</Alert>
+        <Alert tone="danger">{t('signIn.notASignIn')}</Alert>
         <WayBack companyId={companyId} />
       </Page>
     )
@@ -178,7 +181,7 @@ export function SignInReturn() {
   return (
     <Page>
       <p role="status" className="text-text-2">
-        {i18n.t('connectors:signIn.returning')}
+        {t('signIn.returning')}
       </p>
     </Page>
   )
