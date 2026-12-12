@@ -28,6 +28,8 @@ const REPEATS_AFTER_PROVIDER_ERROR = 2
  */
 export function mastraCost(mastra: Mastra): NonNullable<RoundArgs['cost']> {
   return async ({ traceId, threadId }) => {
+    // The default exporter holds metrics for a few seconds; read before it writes and every cost is null.
+    await mastra.observability.getDefaultInstance()?.flush()
     const store = await mastra.getStorage()?.getStore('observability')
     if (!store) return null
     const { groups } = await store.getMetricBreakdown({

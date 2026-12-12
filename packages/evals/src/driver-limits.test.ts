@@ -304,3 +304,25 @@ test('a turn with a tool step and then a 529 has no trace, is priced by its conv
       error instanceof RoundRefused && error.code === 'BUDGET_REACHED' && error.spentUsd > 0.25,
   )
 })
+
+test('with the default exporter the measured cost reaches the ceiling and stops the round', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six(), { observed: true })
+  const priced = armOf('base', (q) => says(questionNumber(q)), scriptedLake(rows(['1'])), {
+    provider: 'anthropic',
+    modelId: 'claude-sonnet-4-5',
+  })
+  // An agent that no Mastra holds records no trace.
+  mastra.addAgent(priced.agent)
+  await assert.rejects(
+    runRound({
+      ...base({ ceilingUsd: 0.0002, perQuestionUsd: 0.00001, cost: undefined }),
+      mastra,
+      dataset: ds,
+      arms: [priced.target],
+      baseline: armId('base'),
+    }),
+    (error: unknown) =>
+      error instanceof RoundRefused && error.code === 'BUDGET_REACHED' && error.spentUsd >= 0.0002,
+  )
+  assert.ok(priced.calls.size < 6, 'the round stopped before asking every question')
+})

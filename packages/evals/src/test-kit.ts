@@ -5,6 +5,7 @@ import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { MastraLanguageModelV2Mock } from '@mastra/core/test-utils/llm-mock'
+import { MastraStorageExporter, Observability } from '@mastra/observability'
 import { responderTool } from './answer.ts'
 import type { DatasetFile } from './dataset.ts'
 import { parseDatasetFile, syncDataset } from './dataset.ts'
@@ -79,8 +80,19 @@ export function receipt(
   }
 }
 
-export async function freshMastra(file: DatasetFile) {
-  const mastra = new Mastra({ storage: new InMemoryStore() })
+export async function freshMastra(file: DatasetFile, options: { observed?: boolean } = {}) {
+  const mastra = new Mastra({
+    storage: new InMemoryStore(),
+    ...(options.observed
+      ? {
+          observability: new Observability({
+            configs: {
+              default: { serviceName: 'evals-test', exporters: [new MastraStorageExporter()] },
+            },
+          }),
+        }
+      : {}),
+  })
   const synced = await syncDataset(mastra, file)
   return {
     mastra,
@@ -113,10 +125,11 @@ const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
 /** An agent whose model reads the question and the call count and does what the script says. */
 export function scriptedAgent(
   script: (question: string, call: number) => ModelTurn,
-  options: { tools?: ToolsInput } = {},
+  options: { tools?: ToolsInput; priced?: { provider: string; modelId: string } } = {},
 ) {
   const calls = new Map<string, number>()
   const model = new MastraLanguageModelV2Mock({
+    ...(options.priced ?? {}),
     doGenerate: async ({ prompt }) => {
       const last = prompt[prompt.length - 1]
       const question = String(
@@ -207,11 +220,21 @@ export function armOf(
   id: string,
   script: Parameters<typeof scriptedAgent>[0],
   lake: LakePort = scriptedLake(rows(['1'])),
+  priced?: { provider: string; modelId: string },
 ) {
   const waits: number[] = []
   const guarded = guardLake(lake, { wait: async (ms) => void waits.push(ms) })
-  const { agent, calls } = scriptedAgent(script, { tools: lakeTools(guarded) })
-  return { target: labAgentTarget(ArmId.parse(id), agent, guarded), calls, lake: guarded, waits }
+  const { agent, calls } = scriptedAgent(script, {
+    tools: lakeTools(guarded),
+    ...(priced ? { priced } : {}),
+  })
+  return {
+    target: labAgentTarget(ArmId.parse(id), agent, guarded),
+    agent,
+    calls,
+    lake: guarded,
+    waits,
+  }
 }
 
 /** A target that notes the conversation and the person of every question it is asked. */
