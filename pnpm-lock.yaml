@@ -446,9 +446,6 @@ importers:
       '@mastra/auth-better-auth':
         specifier: 1.1.13
         version: 1.1.13(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.4)(drizzle-orm@1.0.0-rc.4(@neondatabase/serverless@1.2.0)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.5))(hono@4.13.13)(kysely@0.29.9)(pg@8.23.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(vitest@5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
-      '@mastra/evals':
-        specifier: 1.10.12
-        version: 1.10.12(@mastra/core@1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5))(vitest@5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       '@react-email/render':
         specifier: 2.1.0
         version: 2.1.0(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -706,6 +703,18 @@ importers:
       '@conexus/connector-sdk':
         specifier: workspace:*
         version: link:../connector-sdk
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+
+  packages/evals:
+    dependencies:
+      '@mastra/core':
+        specifier: 1.86.0
+        version: 1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5)
+      '@mastra/evals':
+        specifier: 1.10.12
+        version: 1.10.12(@mastra/core@1.86.0(@bufbuild/protobuf@2.16.0)(@opentelemetry/api@1.9.1)(ai@6.0.309(zod@4.6.5))(rxjs@7.8.2)(supports-color@10.2.2)(zod@4.6.5))(vitest@5.0.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(jsdom@30.1.1(@noble/hashes@2.4.0))(msw@3.0.0(@types/node@24.19.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       zod:
         specifier: 4.6.5
         version: 4.6.5

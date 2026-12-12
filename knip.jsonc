@@ -10,8 +10,8 @@
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
-      // The @mastra/* entries are held for the Hub's conversation screen [0050]; stryker.config.json names the command-runner.
-      "ignoreDependencies": ["@stryker-mutator/command-runner", "@mastra/server", "@mastra/evals"],
+      // @mastra/server is held for the Hub's conversation screen [0050]; stryker.config.json names the command-runner.
+      "ignoreDependencies": ["@stryker-mutator/command-runner", "@mastra/server"],
       "ignoreIssues": {
         "src/harness/model-accounts/**": ["exports", "types"]
       }
@@ -26,6 +26,10 @@
         "remark-gfm",
         "remend"
       ]
+    },
+    "packages/evals": {
+      // The scorers of the régua (card #1724, unit 4) import @mastra/evals; the dataset format does not need it yet.
+      "ignoreDependencies": ["@mastra/evals"]
     },
     "packages/connectors": {
       "entry": ["scripts/*.ts"]
