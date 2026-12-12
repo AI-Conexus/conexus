@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import re
 import typing as t
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from random import Random
+
+import duckdb
 
 from ..model import START, TODAY, World
 from ..projections import PROJECTIONS
@@ -46,6 +49,9 @@ NOT_PORTABLE = (
     (r"::", "a :: cast"),
     (r"\bilike\b", "ilike"),
 )
+CLOCK = r"\btoday\b|\blast \d+ days\b"
+FLOATING = {"DOUBLE", "FLOAT", "REAL", "DECIMAL", "NUMERIC"}
+AS_OF = f"As of {TODAY.day} {TODAY:%B %Y}: "
 
 
 class G1Failure(Exception):
@@ -125,15 +131,41 @@ def span(params: Params) -> tuple[date, date]:
     return date.fromisoformat(params["start"]), date.fromisoformat(params["end"])
 
 
+def _nodes(tree: t.Any) -> t.Iterator[dict[str, t.Any]]:
+    if isinstance(tree, dict):
+        yield tree
+        tree = list(tree.values())
+    if isinstance(tree, list):
+        for child in tree:
+            yield from _nodes(child)
+
+
+def _floating(node: dict[str, t.Any]) -> bool:
+    """Whether the parse tree shows the expression cast to a type that never divides as integers."""
+    if node.get("class") == "CAST":
+        return bool(node["type_expr"]["type_name"].upper() in FLOATING)
+    if node.get("function_name") in ("+", "-", "*"):
+        return any(_floating(argument["expression"]) for argument in node["arguments"])
+    return False
+
+
 def _portable(sql: str, external_id: str) -> None:
-    """Refuses what Trino and DuckDB read differently; only this list. Athena proves the rest."""
+    """Refuses what Trino and DuckDB read differently; only this list. Athena proves the rest.
+    Trino divides integers as integers and DuckDB does not, so one side of every division must be
+    cast to a floating or decimal type; DuckDB's own parser finds the divisions."""
     for pattern, name in NOT_PORTABLE:
         if re.search(pattern, sql, re.IGNORECASE):
             raise G1Failure("REFERENCE_SQL_NOT_PORTABLE", external_id, name)
-    for slash in re.finditer("/", sql):
-        before, after = sql[: slash.start()].rstrip(), sql[slash.end() :].lstrip()
-        if not re.search(r"AS DOUBLE\)$", before, re.I) and not re.match(r"CAST\(", after, re.I):
-            raise G1Failure("REFERENCE_SQL_NOT_PORTABLE", external_id, "division without CAST")
+    with duckdb.connect() as parser:
+        parsed = parser.execute("SELECT json_serialize_sql(?)", [sql]).fetchall()
+    tree = json.loads(parsed[0][0])
+    if tree["error"]:
+        raise G1Failure("REFERENCE_SQL_NOT_PORTABLE", external_id, tree["error_message"])
+    for node in _nodes(tree["statements"]):
+        if node.get("function_name") in ("/", "//") and not any(
+            _floating(argument["expression"]) for argument in node["arguments"]
+        ):
+            raise G1Failure("REFERENCE_SQL_NOT_PORTABLE", external_id, "integer division")
 
 
 def _gold(shape: GoldShape, value: float | None) -> dict[str, t.Any]:
@@ -207,9 +239,12 @@ def _item(
         if not _discriminates(gold, naive):
             raise G1Failure("TRAP_NOT_DISCRIMINATING", external_id, f"{trap.id} gives {naive}")
         traps.append({"id": trap.id, "description": trap.description, "naiveValue": naive})
+    question = template.question.format(**vocabulary.words, **params)
+    # The model's clock is fixed; a question that reads it says which day it is.
+    dated = f"'{TODAY}'" in (sql or "") or re.search(CLOCK, question) is not None
     return ItemDraft(
         external_id,
-        template.question.format(**vocabulary.words, **params),
+        AS_OF + question if dated else question,
         gold,
         sql,
         list(template.expected_path),
@@ -224,5 +259,6 @@ def _item(
             "seed": world.seed,
             "heldOut": template.held_out,
             "lake": projection.lake,
+            **({"asOf": TODAY.isoformat()} if dated else {}),
         },
     )

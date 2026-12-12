@@ -21,13 +21,12 @@ def main() -> None:
         required=True,
         help="JSON of the S3 Tables REST catalog, as the extraction's `catalog` setting",
     )
-    parser.add_argument("--table-bucket-arn", required=True)
     parser.add_argument(
         "--test-account", required=True, help="the AWS account id of the test installation"
     )
     args = parser.parse_args()
     catalog = load_catalog("lake", **json.loads(args.catalog_config.read_text()))
-    target = LakeTarget(catalog, args.table_bucket_arn)
+    target = LakeTarget(catalog)
     report = load_version(args.version, args.lake, target, test_account=args.test_account)
     print(f"G1_LOADED {report.lake} {len(report.tables)} tables")
 

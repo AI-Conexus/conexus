@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import tempfile
 import typing as t
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from .projections import PROJECTIONS
 from .templates import G1Failure, ItemDraft
 from .vocabularies import metrics
 
-GENERATOR_VERSION = 1
+GENERATOR_VERSION = 2
 # Pinned so the bytes depend on the data alone; pyarrow writes no time into a file.
 PARQUET: dict[str, t.Any] = {
     "compression": "zstd",
@@ -48,12 +49,25 @@ def _hashes(folder: Path) -> dict[str, str]:
 
 
 def write_version(world: World, items: list[ItemDraft], out: Path, *, commit: str) -> str:
-    """Writes the version and returns its digest, the SHA-256 over every file's own hash."""
+    """Writes the version and returns its digest, the SHA-256 over every file's own hash. Each
+    generation writes in a folder of its own and removes it on any failure."""
     if out.exists():
         raise FileExistsError(f"{out} exists: a version is written once")
-    partial = out.with_name(f".{out.name}.partial")
-    shutil.rmtree(partial, ignore_errors=True)
-    partial.mkdir(parents=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    partial = Path(tempfile.mkdtemp(dir=out.parent, prefix=f".{out.name}.partial-"))
+    try:
+        digest = _write(world, items, partial, commit)
+        try:
+            partial.rename(out)
+        except OSError as error:
+            raise FileExistsError(f"{out} exists: a version is written once") from error
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+    return digest
+
+
+def _write(world: World, items: list[ItemDraft], partial: Path, commit: str) -> str:
     for projection in PROJECTIONS:
         lake = partial / projection.lake
         lake.mkdir()
@@ -78,5 +92,4 @@ def write_version(world: World, items: list[ItemDraft], out: Path, *, commit: st
     digest = hashlib.sha256(lines.encode()).hexdigest()
     manifest = {"version": version, "seed": world.seed, "commit": commit, "digest": digest}
     _json(partial / "manifest.json", {**manifest, "files": files})
-    partial.rename(out)
     return digest
