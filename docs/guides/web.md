@@ -141,15 +141,15 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   sees only "Seus apps" at `/` and never enters them. [review]
 - **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
   with the Conexus mark, a link to Início, and the company below it; then the sections that exist
-  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Ajustes and the
-  account. An empty section has no panel. On a fine pointer the collapse button sits
-  beside the mark, replacing it on hover when collapsed; on touch from 768px, always below.
-  Ctrl+B collapses too, never from a text field; the choice is not kept in the browser (a debt). A Projeto,
-  Configurações and the Central keep the rail and swap the panel (W31, W32); the Central puts its
-  plate in the company's place, with Clientes and Estado do Hub. The account menu holds
+  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Configurações and the
+  account, each tile named under its icon. An empty section has no panel. Open, the mark goes to Início and the collapse
+  button waits beside it, shown near or by keyboard; collapsed, the expand button takes the mark's
+  place and keeps the focus; on touch from 768px, below.
+  Ctrl+B collapses, not from a text field; the choice is not kept. A Projeto,
+  Configurações and the Central keep the rail and swap the panel; the Central puts its
+  plate in the company's place, with Clientes and Estado do Hub. The account menu has
   name, theme, Central for its operator, Sair and "Suas empresas" for a person with two
-  companies, who opens the last one used. The phone drawer (design V56) has no collapse
-  button. [review]
+  companies. The phone drawer has none. [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
   Abrir app and Publicar on the right. It keeps the rail, Apps current; its panel opens with "Todos
@@ -160,7 +160,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 - **W36.** The rail's sections and places **must** be declared in `places.ts`, in `config/`, which
   the rail, drawer and palette read through `placesFor`, one permission filter (W34);
   Configurações' sections stay in their routes. Failure: the search forgets a place the rail has. [Vitest: the places test, review]
-- **W32.** Configurações **should** keep the rail, Ajustes current, with no "← Voltar". Its panel
+- **W32.** Configurações **should** keep the rail, Configurações current, with no "← Voltar". Its panel
   holds a search; the company's group, under its name and by task: Geral, Pessoas e acesso, Modelos
   (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and
   Avisos; then Integrações on its own line, which opens there; then Você (Minha conta, Suas contas
