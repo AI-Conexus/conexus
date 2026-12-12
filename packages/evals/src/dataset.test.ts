@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { Mastra } from '@mastra/core/mastra'
+import { InMemoryStore } from '@mastra/core/storage'
+import {
+  DATASET_SCHEMA_FILE,
+  DatasetFile,
+  DatasetItemInvalid,
+  datasetJsonSchema,
+  parseDatasetFile,
+  readDatasetFile,
+  syncDataset,
+} from './dataset.ts'
+
+function item(n: number, gold: unknown = { kind: 'count', value: n }) {
+  return {
+    externalId: `g1.purchasing.late_lines.${String(n).padStart(4, '0')}`,
+    input: `How many lines are late, case ${n}?`,
+    groundTruth: {
+      gold,
+      referenceSql: 'SELECT count(*) FROM po_line',
+      expectedPath: ['filter cancelled lines before aggregating'],
+      traps: [{ id: 'fan_out', description: 'joined orders and receipts', naiveValue: n + 1 }],
+    },
+    metadata: {
+      source: 'g1',
+      template: 'late_lines',
+      band: 'single_metric',
+      domain: 'purchasing',
+      projection: 'clean',
+      vocabulary: 'plain',
+      seed: 7,
+      heldOut: false,
+      lake: 'g1-clean',
+    },
+  }
+}
+
+function file(items: unknown[]) {
+  return { name: 'g1', version: 'v1', generator: { commit: 'abc1234', seed: 7 }, items }
+}
+
+let root = ''
+before(async () => {
+  root = await mkdtemp(join(tmpdir(), 'evals-dataset-'))
+})
+after(async () => {
+  await rm(root, { recursive: true, force: true })
+})
+
+function mastra() {
+  return new Mastra({ storage: new InMemoryStore() })
+}
+
+test('sincronizar duas vezes não duplica', async () => {
+  const instance = mastra()
+  const parsed = parseDatasetFile(file([item(1), item(2), item(3)]))
+  const first = await syncDataset(instance, parsed)
+  assert.equal(first.added, 3)
+  assert.equal(first.unchanged, 0)
+  const second = await syncDataset(instance, parsed)
+  assert.equal(second.added, 0)
+  assert.equal(second.unchanged, 3)
+  assert.equal(second.datasetId, first.datasetId)
+  assert.equal(second.version, first.version)
+  const dataset = await instance.datasets.get({ id: first.datasetId })
+  const { versions } = await dataset.listVersions()
+  assert.equal(versions.length, 1)
+})
+
+test('um item novo sobe a versão uma vez', async () => {
+  const instance = mastra()
+  const first = await syncDataset(instance, parseDatasetFile(file([item(1)])))
+  const next = await syncDataset(instance, parseDatasetFile(file([item(1), item(2)])))
+  assert.equal(next.added, 1)
+  assert.equal(next.unchanged, 1)
+  assert.ok(next.version > first.version)
+})
+
+test('item inválido não entra', async () => {
+  const instance = mastra()
+  const bad = file([item(1), item(2), item(3), item(4, { kind: 'pct', value: 1 })])
+  assert.throws(
+    () => parseDatasetFile(bad),
+    (error) => {
+      assert.ok(error instanceof DatasetItemInvalid)
+      assert.equal(error.code, 'DATASET_ITEM_INVALID')
+      assert.deepEqual(error.path, ['items', 3, 'groundTruth', 'gold', 'kind'])
+      return true
+    },
+  )
+  assert.equal((await instance.datasets.list()).datasets.length, 0)
+})
+
+test('tolerância acima de 5% e id fora do formato são recusados com o caminho', () => {
+  const loose = item(1, { kind: 'value', value: 3, unit: 'BRL', tolerance: 0.06 })
+  assert.throws(() => parseDatasetFile(file([loose])), (error) => {
+    assert.ok(error instanceof DatasetItemInvalid)
+    assert.deepEqual(error.path, ['items', 0, 'groundTruth', 'gold', 'tolerance'])
+    return true
+  })
+  const badId = { ...item(1), externalId: 'Q-1' }
+  assert.throws(() => parseDatasetFile(file([badId])), (error) => {
+    assert.ok(error instanceof DatasetItemInvalid)
+    assert.deepEqual(error.path, ['items', 0, 'externalId'])
+    return true
+  })
+})
+
+test('readDatasetFile lê os bytes e dá o digest SHA-256 deles', async () => {
+  const path = join(root, 'dataset.json')
+  await writeFile(path, JSON.stringify(file([item(1)])))
+  const { file: read, digest } = await readDatasetFile(path)
+  assert.equal(read.items.length, 1)
+  assert.match(digest, /^[0-9a-f]{64}$/)
+  await writeFile(path, JSON.stringify(file([item(1), item(2)])))
+  assert.notEqual((await readDatasetFile(path)).digest, digest)
+})
+
+test('o JSON Schema guardado é o que o Zod gera hoje', async () => {
+  const stored = JSON.parse(await readFile(DATASET_SCHEMA_FILE, 'utf8')) as unknown
+  assert.deepEqual(stored, datasetJsonSchema())
+})
+
+test('o esquema guardado recusa o mesmo gabarito que o Zod recusa', () => {
+  assert.equal(DatasetFile.safeParse(file([item(1)])).success, true)
+  assert.equal(DatasetFile.safeParse(file([])).success, false)
+})
