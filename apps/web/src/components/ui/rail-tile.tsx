@@ -24,7 +24,7 @@ export function TileFace(props: { icon: LucideIcon; label: string; badge?: React
         <Icon aria-hidden="true" />
         {badge}
       </span>
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="scale-x-90 whitespace-nowrap">{label}</span>
     </>
   )
 }

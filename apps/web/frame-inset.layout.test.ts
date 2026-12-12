@@ -169,7 +169,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 // A place in a list with an icon, such as a section of Configurações, in the panel beside the rail
-// where Ajustes is the current section.
+// where Configurações is the current section.
 test('em Configurações a seção aberta acende o ícone no painel, e Integrações não é o lugar atual', async () => {
   const state = DEFAULT_STATES.find((one) => one.name.endsWith('padrões da empresa do dono'))
   assert.ok(state, 'the sweep lacks the owner at Padrões da empresa')

@@ -24,6 +24,8 @@
   "list.registeredOn": "Cadastrado em {{registeredAt}}",
   "list.title": "Clientes",
   "list.register": "Cadastrar cliente",
+  "list.count_one": "{{count}} cliente cadastrado",
+  "list.count_other": "{{count}} clientes cadastrados",
   "list.none": "Nenhum cliente cadastrado.",
   "save": "Salvar",
   "saving": "Salvando…",

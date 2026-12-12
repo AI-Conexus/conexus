@@ -15,7 +15,7 @@ import {
 } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
-import { companies, OWNER, PROJECT_ID } from './sweep-replies.ts'
+import { central, companies, OWNER, PROJECT_ID } from './sweep-replies.ts'
 
 const WIDE_PHONE = { width: 600, height: 900 }
 const SIGNED_OUT: Replies = {
@@ -164,7 +164,34 @@ for (const state of DEFAULT_STATES) {
   })
 }
 
-test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Ajustes e a conta, e a empresa', async () => {
+for (const [path, replies, label] of [
+  ['/', HOUSE, 'Configurações'],
+  ['/operations/clients/new', central('NONE'), 'Estado do Hub'],
+] as const) {
+  for (const viewport of [DESKTOP, PHONE]) {
+    test(`o rótulo ${label} deixa margem no trilho a ${viewport.width}px`, async () => {
+      const page = await open(path, viewport, replies)
+      if (viewport === PHONE) await page.getByRole('button', { name: 'Abrir navegação' }).click()
+      const tile = page.getByRole('link', { name: label, exact: true })
+      await tile.waitFor()
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await atRest(page)
+      const margins = await tile.evaluate((element) => {
+        const label = element.querySelector('span:last-child')
+        if (!label) throw new Error('missing rail label')
+        const text = document.createRange()
+        text.selectNodeContents(label)
+        const glyphs = text.getBoundingClientRect()
+        const tile = element.getBoundingClientRect()
+        return [glyphs.left - tile.left, tile.right - glyphs.right]
+      })
+      assert.ok(margins.every((margin) => margin >= 3), `rail label margins: ${margins}`)
+      await page.close()
+    })
+  }
+}
+
+test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Configurações e a conta, e a empresa', async () => {
   const page = await open('/', PHONE, HOUSE)
   await page.getByRole('button', { name: 'Abrir navegação' }).click()
   const drawer = page.getByRole('dialog', { name: 'Navegação' })
