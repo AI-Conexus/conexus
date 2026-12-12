@@ -266,13 +266,16 @@ test.each([
   ],
   ['?layer=silver', 'Prata', 'O dado limpo e conferido, tabela por tabela.', 'silver'],
   ['?layer=gold', 'Ouro', 'Pronto para o negócio: as tabelas dos tratamentos aprovados.', 'gold'],
-])('Dados%s: cada camada diz o nome, a frase e o nome no SQL', async (search, name, lead, layer) => {
-  openData(server, {}, `${LIST}/catalog${search}`)
-  const main = await page()
-  expect(await main.findByRole('heading', { level: 1, name })).toBeTruthy()
-  expect(main.getByText(lead)).toBeTruthy()
-  expect(main.getByText(layer, { selector: 'code' })).toBeTruthy()
-})
+])(
+  'Dados%s: cada camada diz o nome, a frase e o nome no SQL',
+  async (search, name, lead, layer) => {
+    openData(server, {}, `${LIST}/catalog${search}`)
+    const main = await page()
+    expect(await main.findByRole('heading', { level: 1, name })).toBeTruthy()
+    expect(main.getByText(lead)).toBeTruthy()
+    expect(main.getByText(layer, { selector: 'code' })).toBeTruthy()
+  },
+)
 
 test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela', async () => {
   openData(server, {}, `${LIST}/catalog?layer=gold`, 'member')
