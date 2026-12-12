@@ -128,8 +128,8 @@ export function BusinessLayer({ companyId, level }: { companyId: CompanyId; leve
         rowKey={(model) => model.id}
         rowHref={(model) =>
           router.buildLocation({
-            to: '/$company/data/business/$modelId',
-            params: { company, modelId: model.id },
+            to: '/$company/data/$layer/$table',
+            params: { company, layer: 'gold', table: model.name },
           }).href
         }
         empty={

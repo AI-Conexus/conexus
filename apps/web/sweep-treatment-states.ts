@@ -186,7 +186,7 @@ const NOTICES = {
       createdAt: AT,
       read: false,
       kind: 'TREATMENT_HELD',
-      table: { layer: 'gold', name: 'venda', id: MODEL_ID },
+      table: { layer: 'gold', name: 'venda' },
     },
     {
       id: '88888888-8888-4888-8888-888888888888',
@@ -242,13 +242,13 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, a tabela tratada',
-    path: `${PAGE}/treated/sankhya__notas`,
+    path: `${PAGE}/silver/sankhya__notas`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Colunas'),
   },
   {
     name: 'Dados, a página do tratamento',
-    path: `${PAGE}/business/${MODEL_ID}`,
+    path: `${PAGE}/gold/venda`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Versões'),
   },
@@ -263,13 +263,13 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, a aba Qualidade de uma tabela travada',
-    path: `${PAGE}/business/${MODEL_ID}?tab=quality`,
+    path: `${PAGE}/gold/venda?tab=quality`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
   },
   {
     name: 'Dados, Propor mudança com testes',
-    path: `${PAGE}/business/${MODEL_ID}`,
+    path: `${PAGE}/gold/venda`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Propor mudança' }).click()

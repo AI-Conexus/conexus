@@ -33,7 +33,7 @@ for (const [language, shown] of [
   test(`a tabela tratada e as colunas dela na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
     openTreatment(server, {
-      path: `${LIST}/treated/sankhya__notas`,
+      path: `${LIST}/silver/sankhya__notas`,
       view: { list: listOf({ tables: [notas()] }) },
     })
     const [label, description, type, column, tab, name] = shown

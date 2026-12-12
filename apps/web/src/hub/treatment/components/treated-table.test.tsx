@@ -22,8 +22,8 @@ import {
 
 // Prata and the pages of a treated table and of a treatment: the last run, De onde vem, Quem lê, Versões.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya__notas`
-const VENDA = `${LIST}/business/${MODEL_ID}`
+const NOTAS = `${LIST}/silver/sankhya__notas`
+const VENDA = `${LIST}/gold/venda`
 
 async function main() {
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -94,9 +94,7 @@ test('a aba De onde vem lista a tabela copiada, com o link para ela', async () =
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
-  expect(link.getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data/lake/11111111-1111-4111-8111-111111111111`,
-  )
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/bronze/sankhya__notas`)
 })
 
 test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um', async () => {
@@ -111,7 +109,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
   const link = await page.findByRole('link', { name: 'Ouro › venda' })
-  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/business/${MODEL_ID}`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/gold/venda`)
 })
 
 test('a aba De onde vem de um tratamento mostra Prata › com o rótulo da tabela, e Bronze › com o nome', async () => {
@@ -137,7 +135,7 @@ test('a aba De onde vem de um tratamento mostra Prata › com o rótulo da tabel
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const treated = await page.findByRole('link', { name: 'Prata › Notas e pedidos' })
-  expect(treated.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treated/sankhya__notas`)
+  expect(treated.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/silver/sankhya__notas`)
   expect(await page.findByRole('link', { name: 'Bronze › sankhya__notas' })).toBeTruthy()
   expect(await page.findByRole('link', { name: 'Ouro › venda' })).toBeTruthy()
 })

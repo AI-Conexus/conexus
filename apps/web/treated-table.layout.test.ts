@@ -127,7 +127,7 @@ test(`a página do tratamento sem descrição alinha as ações ao título em ${
   const tables = TABLES.tables.map((one) =>
     one.layer === 'gold' ? { ...one, lastRun: null } : one,
   )
-  const page = await harness.open(`/${COMPANY.nickname}/data/business/${MODEL_ID}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/gold/venda`, {
     viewport: DESKTOP,
     replies: {
       ...withTreatments(),

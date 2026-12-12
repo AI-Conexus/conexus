@@ -95,7 +95,7 @@ const replies = {
 }
 
 test(`"tentativa 3 de 3" fica numa linha só em ${DESKTOP.width}px`, async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/data/lake/${TABLE.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
     viewport: DESKTOP,
     replies,
   })
@@ -117,7 +117,7 @@ test(`"tentativa 3 de 3" fica numa linha só em ${DESKTOP.width}px`, async () =>
 
 for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {
   test(`a faixa de abas da tabela não rola em nenhum sentido em ${viewport.width}px`, async () => {
-    const page = await harness.open(`/${COMPANY.nickname}/data/lake/${TABLE.id}`, {
+    const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
       viewport,
       replies,
     })

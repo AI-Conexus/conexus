@@ -1,7 +1,15 @@
 import type { LakeLayer, TableReader } from '@conexus/hub-api'
-import { createLakeFolder, listTableReaders, moveLakeTable, TreatedTables } from '@conexus/hub-api'
+import {
+  createLakeFolder,
+  FAILURES,
+  getMovedLakeTable,
+  listTableReaders,
+  moveLakeTable,
+  PROBLEM_MEDIA_TYPE,
+  TreatedTables,
+} from '@conexus/hub-api'
 import { HttpResponse, http } from 'msw'
-import { COMPANY } from '../../platform/fixtures.ts'
+import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 
 type Answer = () => Response | undefined | Promise<Response | undefined>
 
@@ -11,9 +19,11 @@ export type FolderView = {
   /** The folders a person made in a layer, beside the ones its tables' names carry. */
   made?: Partial<Record<LakeLayer, string[]>>
   readers?: TableReader[]
+  /** The names a move left behind, `<layer>.<old name>` to the name the table has now. */
+  moved?: Record<string, string>
 }
 
-export type MoveAnswers = Partial<Record<'folder' | 'readers' | 'move', Answer>>
+export type MoveAnswers = Partial<Record<'folder' | 'readers' | 'move' | 'moved', Answer>>
 
 type Sent = { method: string; path: string; body: unknown }
 
@@ -40,6 +50,17 @@ export function moveHandlers(view: FolderView, answers: MoveAnswers, sent: Sent[
       const layer = createLakeFolder.input.params.shape.layer.parse(params.layer)
       view.made = { ...view.made, [layer]: [...(view.made?.[layer] ?? []), path] }
       return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(`${LAYERS}/tables/:table/moved-to`, async ({ params }) => {
+      const answered = await answers.moved?.()
+      if (answered !== undefined) return answered
+      const now = view.moved?.[`${String(params.layer)}.${String(params.table)}`]
+      if (now !== undefined)
+        return HttpResponse.json(getMovedLakeTable.success.body.parse({ name: now }))
+      return HttpResponse.json(problemOf('NOT_FOUND'), {
+        status: FAILURES.NOT_FOUND.status,
+        headers: { 'content-type': PROBLEM_MEDIA_TYPE },
+      })
     }),
     http.get(
       `${LAYERS}/tables/:table/readers`,

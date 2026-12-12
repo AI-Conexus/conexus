@@ -15,7 +15,7 @@ import {
 
 // A version a move wrote says that only a table's name changed (#2145).
 const server = hubServer()
-const VENDA = `${LIST}/business/${MODEL_ID}`
+const VENDA = `${LIST}/gold/venda`
 const renamed = {
   from: { layer: 'silver', table: 'sankhya__notas' },
   to: { layer: 'silver', table: 'vendas__notas' },

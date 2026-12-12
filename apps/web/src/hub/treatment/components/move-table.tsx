@@ -60,8 +60,8 @@ function ReaderLink({ reader }: { reader: TableReader }) {
   return (
     <Link
       from="/$company"
-      to="/$company/data/business/$modelId"
-      params={{ modelId: reader.id }}
+      to="/$company/data/$layer/$table"
+      params={{ layer: 'gold', table: reader.name }}
       className="break-all font-mono text-fact underline underline-offset-2"
     >
       {sqlNameOf('gold', reader.name)}

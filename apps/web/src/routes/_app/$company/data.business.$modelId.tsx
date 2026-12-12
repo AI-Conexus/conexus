@@ -1,24 +1,25 @@
 import { TreatmentModelId } from '@conexus/hub-api'
-import { createFileRoute } from '@tanstack/react-router'
-import { ExploreLink } from '../../../hub/explorer/components/explore-link.tsx'
-import { BusinessModelPage } from '../../../hub/treatment/components/treated-table.tsx'
-import { BusinessSearch } from '../../../hub/treatment/utils/tabs.ts'
-import { idOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { treatmentModelQuery } from '../../../hub/treatment/api/queries.ts'
+import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
+import { TableSearch } from '../../../platform/table-search.ts'
 
+// The address of an Ouro table before #2136, by the model's id: it takes the address to the table's name.
 export const Route = createFileRoute('/_app/$company/data/business/$modelId')({
-  staticData: { place: i18n.t('copies:title') },
   params: {
     parse: (raw) => ({ modelId: idOrNotFound(TreatmentModelId, raw.modelId) }),
     stringify: (p) => p,
   },
-  validateSearch: BusinessSearch,
-  component: BusinessRoute,
+  validateSearch: TableSearch,
+  beforeLoad: async ({ context, params, search }) => {
+    const model = await readOrNotFound(
+      context.queryClient.ensureQueryData(treatmentModelQuery(context.companyId, params.modelId)),
+    )
+    throw redirect({
+      to: '/$company/data/$layer/$table',
+      params: { company: params.company, layer: 'gold', table: model.name },
+      search,
+      replace: true,
+    })
+  },
 })
-
-function BusinessRoute() {
-  const { companyId } = Route.useRouteContext()
-  return (
-    <BusinessModelPage explore={(table) => <ExploreLink companyId={companyId} table={table} />} />
-  )
-}

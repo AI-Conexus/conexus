@@ -124,8 +124,8 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({
-            to: '/$company/data/treated/$name',
-            params: { company, name: table.name },
+            to: '/$company/data/$layer/$table',
+            params: { company, layer: 'silver', table: table.name },
           }).href
         }
         empty={atTop ? <Empty>{i18n.t('treatment:noTreated')}</Empty> : level.emptyFolder}

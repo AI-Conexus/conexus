@@ -88,7 +88,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, uma tabela da Prata de nome comprido em duas pastas',
-    path: `${PAGE}/treated/${LONG_NAME}`,
+    path: `${PAGE}/silver/${LONG_NAME}`,
     replies: withLongName(),
     settle: (p) => waitFor(p, `silver.${LONG_NAME}`),
   },
@@ -119,7 +119,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Versões com a que o mover gravou',
-    path: `${PAGE}/business/${MODEL_ID}?tab=versions`,
+    path: `${PAGE}/gold/venda?tab=versions`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/data/treated/models/${MODEL_ID}`]: ok(

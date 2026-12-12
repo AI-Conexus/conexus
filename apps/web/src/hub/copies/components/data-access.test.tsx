@@ -24,7 +24,7 @@ async function accessOf(address: string) {
 
 test('o Bronze passa pela fonte', async () => {
   const table = lakeTable()
-  openData(server, { tables: [table] }, `${LIST}/lake/${table.id}`)
+  openData(server, { tables: [table] }, `${LIST}/bronze/${table.name}`)
   const main = await page()
   await main.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
   const path = main.getByRole('navigation', { name: 'breadcrumb' })
@@ -53,7 +53,7 @@ test.each([
 test.each([
   ['a pasta do Bronze', `${LIST}?folder=sankhya`],
   ['a camada Prata', `${LIST}?layer=treated`],
-  ['a tabela do Bronze', `${LIST}/lake/${lakeTable().id}`],
+  ['a tabela do Bronze', `${LIST}/bronze/${lakeTable().name}`],
 ])('um membro sem gerir acessos vê Acessos desligado e quem pode: %s', async (_, address) => {
   openData(server, { tables: [lakeTable()], treated: TREATED }, address, 'developer')
   const main = await page()

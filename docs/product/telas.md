@@ -412,7 +412,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 
 #### TD6. A tabela (`data.$copyId.tsx`)
 
-- **Para que serve.** Nenhum desde a etapa 2 do lago: o endereço antigo de uma cópia leva à página Dados (TD5). A página de uma tabela do lago mora em `/data/lake/<id>`.
+- **Para que serve.** Nenhum desde a etapa 2 do lago: o endereço antigo de uma cópia leva à página Dados (TD5). A página de uma tabela do lago mora em `/data/<camada>/<nome>`, com o nome inteiro da tabela no SQL (`data.$layer.$table.tsx`).
 
 #### TD8. Cópias, o endereço antigo (`copies.index.tsx`, `copies.$copyId.tsx`)
 

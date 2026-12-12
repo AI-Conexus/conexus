@@ -73,7 +73,7 @@ test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
   const dialog = await openMove()
   expect(await dialog.findByText(WARNING)).toBeTruthy()
   expect(dialog.getByRole('link', { name: 'gold.metas' }).getAttribute('href')).toBe(
-    `${LIST}/business/${MODEL_ID}`,
+    `${LIST}/gold/metas`,
   )
 })
 
@@ -192,7 +192,7 @@ test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quand
 
 test('depois de mover, a página segue o nome', async () => {
   const { history, sent } = openTreatment(server, {
-    path: `${LIST}/treated/sankhya__notas`,
+    path: `${LIST}/silver/sankhya__notas`,
     view: VIEW,
   })
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -203,7 +203,7 @@ test('depois de mover, a página segue o nome', async () => {
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
   const before = history.length
   fireEvent.click(moveButton(dialog))
-  await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/treated/vendas__notas`))
+  await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/silver/vendas__notas`))
   expect(history.length).toBe(before)
   expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
   expect(
@@ -211,9 +211,9 @@ test('depois de mover, a página segue o nome', async () => {
   ).toBeTruthy()
 })
 
-test('a página de um tratamento tem Mover e fica no endereço depois dele', async () => {
+test('a página de um tratamento tem Mover e segue o nome depois dele', async () => {
   const { history, sent } = openTreatment(server, {
-    path: `${LIST}/business/${MODEL_ID}`,
+    path: `${LIST}/gold/venda`,
     view: {
       list: listOf({ tables: [venda()] }),
       made: { gold: ['vendas'] },
@@ -231,6 +231,6 @@ test('a página de um tratamento tem Mover e fica no endereço depois dele', asy
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
   fireEvent.click(moveButton(dialog))
   expect(await screen.findByText('Tabela movida. Agora se chama gold.vendas__venda.')).toBeTruthy()
-  expect(history.location.pathname).toBe(`${LIST}/business/${MODEL_ID}`)
+  await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/gold/vendas__venda`))
   expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
 })

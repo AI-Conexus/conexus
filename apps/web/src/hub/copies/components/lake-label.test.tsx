@@ -38,7 +38,7 @@ test('Dados: a tabela que a rodada não alcançou nomeia a tabela onde parou pel
 })
 
 test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rodadas', async () => {
-  openData(server, { ...HELD, runs: { [NOTES.id]: [STOPPED] } }, `${LIST}/lake/${NOTES.id}`)
+  openData(server, { ...HELD, runs: { [NOTES.id]: [STOPPED] } }, `${LIST}/bronze/${NOTES.name}`)
   const main = within(await screen.findByRole('main'))
   await main.findAllByText('Com erro')
   expect(main.getByRole('tabpanel').textContent).toContain(CLICK)

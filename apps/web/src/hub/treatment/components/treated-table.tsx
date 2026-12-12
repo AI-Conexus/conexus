@@ -23,6 +23,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { folderOf, levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { tabOf } from '../../../platform/table-search.ts'
 import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { swapFailed } from '../utils/quality-sentences.ts'
@@ -31,14 +32,14 @@ import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
 import { Reads, Sql } from './approve.tsx'
 import { Note, useModelHeader } from './model-header.tsx'
 import { MoveButton, WhoMoves } from './move-table.tsx'
+import { Moved } from './moved-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { Refs } from './table-refs.tsx'
 import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
 import { Tests } from './treated-tests.tsx'
 
-const treatedRoute = getRouteApi('/_app/$company/data/treated/$name')
-const businessRoute = getRouteApi('/_app/$company/data/business/$modelId')
+const route = getRouteApi('/_app/$company/data/$layer/$table')
 
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
@@ -88,8 +89,8 @@ function TreatedBody(props: {
 }) {
   const { companyId, table } = props
   const may = useMay()
-  const { tab = 'overview' } = treatedRoute.useSearch()
-  const navigate = treatedRoute.useNavigate()
+  const tab = tabOf(TreatedTab, route.useSearch().tab) ?? 'overview'
+  const navigate = route.useNavigate()
   // The copy keeps its name when the table moves: it is found by the id the entry carries.
   const copy = useQuery(copiedTablesQuery(companyId)).data?.find((one) => one.id === table.id)
   return (
@@ -105,7 +106,9 @@ function TreatedBody(props: {
               companyId={companyId}
               layer="silver"
               table={table.name}
-              onMoved={(name) => void navigate({ params: { name }, search: {}, replace: true })}
+              onMoved={(name) =>
+                void navigate({ params: { table: name }, search: {}, replace: true })
+              }
             />
           </>
         ),
@@ -154,8 +157,8 @@ function TreatedBody(props: {
 
 /** One treated table of a system: its last run and the Colunas, De onde vem and Quem lê tabs. */
 export function TreatedTablePage({ explore }: { explore: Explore }) {
-  const { companyId } = treatedRoute.useRouteContext()
-  const { name } = treatedRoute.useParams()
+  const { companyId } = route.useRouteContext()
+  const { table: name } = route.useParams()
   const may = useMay()
   const treated = useTreatedTables(companyId)
   const table = treated.data?.tables.find(
@@ -183,7 +186,12 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
           {(treated.isPending || treated.isFetching) && <TabsSkeleton />}
           {failed}
           {treated.isSuccess && !treated.isFetching && (
-            <Empty>{i18n.t('treatment:notHereAnymore')}</Empty>
+            <Moved
+              companyId={companyId}
+              layer="silver"
+              table={name}
+              missing={<Empty>{i18n.t('treatment:notHereAnymore')}</Empty>}
+            />
           )}
         </>
       )}
@@ -205,8 +213,8 @@ function ModelBody(props: {
   const may = useMay()
   const { active, proposal } = data
   const shown = active ?? proposal
-  const { tab = 'overview' } = businessRoute.useSearch()
-  const navigate = businessRoute.useNavigate()
+  const tab = tabOf(BusinessTab, route.useSearch().tab) ?? 'overview'
+  const navigate = route.useNavigate()
   const propose = may.proposeTreatment && (
     <ProposeChange
       companyId={companyId}
@@ -289,25 +297,18 @@ function ModelBody(props: {
   )
 }
 
-/** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
-export function BusinessModelPage({ explore }: { explore: Explore }) {
-  const { companyId } = businessRoute.useRouteContext()
-  const { modelId } = businessRoute.useParams()
-  const model = useQuery(treatmentModelQuery(companyId, modelId))
-  const treated = useTreatedTables(companyId)
-  const may = useMay()
-  if (may.proposeTreatment && model.error instanceof HubFailure && model.error.code === 'NOT_FOUND')
-    return <NotFound />
-  const entry = treated.data?.tables.find(
-    (one): one is Model => one.layer === 'gold' && one.id === modelId,
-  )
+/** One treatment of the company, once the list has said which model the name is. */
+function ModelPage(props: { companyId: CompanyId; entry: Model; explore: Explore }) {
+  const { companyId, entry } = props
+  const model = useQuery(treatmentModelQuery(companyId, entry.id))
   const way = (
-    <Path layer="gold" name={model.data?.name} here={model.data && levelName(model.data.name)} />
+    <Path layer="gold" name={model.data?.name ?? entry.name} here={levelName(entry.name)} />
   )
+  if (model.error instanceof HubFailure && model.error.code === 'NOT_FOUND') return <NotFound />
   const failed = model.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />
   )
-  if (may.proposeTreatment && model.data !== undefined) {
+  if (model.data !== undefined) {
     const path = (
       <>
         {way}
@@ -317,21 +318,52 @@ export function BusinessModelPage({ explore }: { explore: Explore }) {
     return (
       <ModelBody
         companyId={companyId}
-        modelId={modelId}
+        modelId={entry.id}
         data={model.data}
         entry={entry}
         path={path}
-        explore={explore}
+        explore={props.explore}
       />
     )
   }
   return (
     <ObjectColumn path={way}>
+      {model.isPending && <TabsSkeleton />}
+      {failed}
+    </ObjectColumn>
+  )
+}
+
+/** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
+export function BusinessModelPage({ explore }: { explore: Explore }) {
+  const { companyId } = route.useRouteContext()
+  const { table: name } = route.useParams()
+  const treated = useTreatedTables(companyId)
+  const may = useMay()
+  const entry = treated.data?.tables.find(
+    (one): one is Model => one.layer === 'gold' && one.name === name,
+  )
+  if (may.proposeTreatment && entry !== undefined) {
+    return <ModelPage companyId={companyId} entry={entry} explore={explore} />
+  }
+  const way = <Path layer="gold" name={name} here={levelName(name)} />
+  // A table just moved is not in the list until it is read again.
+  const reading = treated.isPending || treated.isFetching
+  return (
+    <ObjectColumn path={way}>
       {!may.proposeTreatment && <p className="font-medium">{i18n.t('treatment:noAccess')}</p>}
       {may.proposeTreatment && (
         <>
-          {model.isPending && <TabsSkeleton />}
-          {failed}
+          {reading && <TabsSkeleton />}
+          {treated.isError && (
+            <ReadFailure
+              text={i18n.t('treatment:readFailed')}
+              onRetry={() => void treated.refetch()}
+            />
+          )}
+          {treated.isSuccess && !reading && (
+            <Moved companyId={companyId} layer="gold" table={name} missing={<NotFound />} />
+          )}
         </>
       )}
     </ObjectColumn>

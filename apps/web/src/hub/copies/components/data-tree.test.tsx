@@ -3,7 +3,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { MODEL_ID, notas, venda } from '../../treatment/test-hub.tsx'
+import { notas, venda } from '../../treatment/test-hub.tsx'
 import { connection, LIST, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 import { CATALOG } from '../test-sources.ts'
 
@@ -171,15 +171,15 @@ test('as tabelas são folhas da árvore, cada uma um link para a sua página', a
   async function hrefOf(name: string) {
     return (await nav.findByRole('link', { name })).getAttribute('href')
   }
-  expect(await hrefOf('metas')).toBe(`${LIST}/treated/vendas__norte__metas`)
-  expect(await hrefOf('pedidos')).toBe(`${LIST}/treated/vendas__pedidos`)
-  expect(await hrefOf('venda')).toBe(`${LIST}/business/${MODEL_ID}`)
+  expect(await hrefOf('metas')).toBe(`${LIST}/silver/vendas__norte__metas`)
+  expect(await hrefOf('pedidos')).toBe(`${LIST}/silver/vendas__pedidos`)
+  expect(await hrefOf('venda')).toBe(`${LIST}/gold/venda`)
   fireEvent.click(nav.getByRole('button', { name: 'Abrir ou fechar Sankhya' }))
-  expect(await hrefOf('notas')).toBe(`${LIST}/lake/${lakeTable().id}`)
+  expect(await hrefOf('notas')).toBe(`${LIST}/bronze/${lakeTable().name}`)
 })
 
 test('na página de uma tabela o ramo dela abre e ela é o lugar atual', async () => {
-  openData(server, { treated: VENDAS }, `${LIST}/treated/vendas__norte__metas`)
+  openData(server, { treated: VENDAS }, `${LIST}/silver/vendas__norte__metas`)
   const nav = await tree()
   const leaf = await nav.findByRole('link', { name: 'metas' })
   expect(leaf.getAttribute('aria-current')).toBe('page')

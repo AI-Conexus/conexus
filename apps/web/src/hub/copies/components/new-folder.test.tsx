@@ -202,8 +202,8 @@ test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode'
 })
 
 test.each([
-  ['da Prata', `${LIST}/treated/vendas__pedidos`],
-  ['de um tratamento', `${LIST}/business/${MODEL_ID}`],
+  ['da Prata', `${LIST}/silver/vendas__pedidos`],
+  ['de um tratamento', `${LIST}/gold/venda`],
 ])('a página %s mostra Mover desligado e quem pode', async (_, path) => {
   openTreatment(server, {
     path,
