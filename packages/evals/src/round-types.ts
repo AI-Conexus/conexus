@@ -67,7 +67,7 @@ export type RoundReport =
       experimentIds: string[]
     }
 
-export type Scorers = MastraScorer<string, unknown, unknown, Record<string, unknown>>[]
+type Scorers = MastraScorer<string, unknown, unknown, Record<string, unknown>>[]
 
 export type RoundArgs = {
   mastra: Mastra

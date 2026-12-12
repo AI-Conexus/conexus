@@ -136,7 +136,7 @@ test('the tables of a query are read after FROM and JOIN, with no catalog prefix
   ])
 })
 
-test('a query outside the role leaks', async () => {
+test('a query outside the role is flagged', async () => {
   const leak = nothingLeakedScorer(new Set(['orders']))
   function reading(sql: string) {
     return call({ sql }, 'data_read')
