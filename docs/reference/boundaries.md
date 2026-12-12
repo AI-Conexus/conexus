@@ -1580,3 +1580,26 @@ reference tool checks a read against its documentation.
 - **Proof.** `apps/extraction/tests/test_g1.py`: `test_two_paths_agree`, `test_traps_discriminate`
   and `test_same_seed_same_bytes`. U3's check on the lake proves the same SQL on Athena.
 - **Revisit when** Mastra or a public benchmark ships keyed questions over a company's own tables.
+
+## Mastra 1.86.0 experiments: the paired statistics are ours (A régua)
+
+- **Library line.** `compareExperiments(mastra, { experimentIdA, experimentIdB })` from
+  `@mastra/core/datasets` gives each side its own `avgScore`, a `passRate` at a fixed 0.5, an
+  `errorRate` and a `delta` (Mastra's experiment analytics, `compare` line 55 and `aggregate` line 37). The manager's
+  `compareExperiments` returns only the per-item scores. Neither has an interval, a standard
+  error, a paired test or pass^k. A score of `notScorable()` is never stored (Mastra's scorer module, line 254), so
+  an item lost to a provider error leaves one side's average and no `errorRate` counts it.
+- **Hand-made piece.** `packages/evals/src/stats.ts`: Wilson per arm, the difference over the
+  questions both arms answered with its standard error and a clustered one by template, the exact
+  McNemar test and pass^k. `driver.ts` counts provider errors apart, with their code, and asks the
+  question again. The verdict is `distinguished` only when the exact McNemar test is below 5%, the
+  mean difference and the McNemar counts lean the same way and, from 50 pairs up, the interval also
+  leaves zero; below 50 pairs the exact test decides with the sign check (skill `rounds.md`).
+- **Why.** An unpaired average read beside a lost item compares two arms on different questions;
+  the study's prototype gave a delta of 0.3 for arms measured on 6 and 5 questions. Questions
+  filled from one template fail together, so counting them as independent narrows the interval
+  (Miller 2024, arXiv 2411.00640; pass^k from tau-bench, arXiv 2406.12045).
+- **Proof.** `packages/evals/src/stats.test.ts` reproduces the prototype (`ci95` 0.033 to 0.825 in
+  7 pairs) and the skill's McNemar and Wilson tables; `driver.test.ts` compares our mean with
+  `compareExperiments` on the questions without error.
+- **Revisit when** Mastra adds paired or interval statistics to its experiment comparison.

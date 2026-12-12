@@ -1,6 +1,6 @@
 # @conexus/evals
 
-The régua (card #1724): the questions with their answer key, and how a round measures an agent on them. Today it holds the dataset format (`dataset.ts`): the contract of one item and of the file, and the sync into a Mastra dataset by `externalId`.
+The régua (card #1724): the questions with their answer key, and how a round measures an agent on them. It holds the dataset format (`dataset.ts`), the Hub lake port and the gold check (`lake.ts`, `gold-check.ts`), and the round: the driver (`driver.ts`, `pnpm --filter @conexus/evals round`), the scorers (`scorers.ts`), the answer tool `responder` with its obedience scorer (`answer.ts`), the paired statistics (`stats.ts`) and the report text (`report.ts`). `fixtures/smoke.dataset.json` is 40 questions of a G1 version with their reads frozen; `smoke.test.ts` runs them with a stand-in model and no network.
 
 `dataset.schema.json` is generated from the Zod schema (`pnpm --filter @conexus/evals schema`); the Python generator in `apps/extraction` validates its output against it, and a test fails when the stored file differs.
 

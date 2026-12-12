@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { Mastra } from '@mastra/core/mastra'
+import { InMemoryStore } from '@mastra/core/storage'
+import { createTool } from '@mastra/core/tools'
+import { z } from 'zod'
+import { parseDatasetFile } from './dataset.ts'
+import { must } from './must.ts'
+import { acertoScorer, armadilhaScorer } from './scorers.ts'
+import { scriptedAgent } from './test-kit.ts'
+
+const Frozen = z.object({
+  sql: z.string().nullable(),
+  cell: z.string().nullable(),
+  reply: z.string(),
+})
+
+const fixture = z
+  .object({ dataset: z.unknown(), frozen: z.record(z.string(), Frozen) })
+  .parse(
+    JSON.parse(await readFile(new URL('../fixtures/smoke.dataset.json', import.meta.url), 'utf8')),
+  )
+const file = parseDatasetFile(fixture.dataset)
+
+/** The lake is not there in CI: a read that no mock served would reach this and fail the item. */
+const lakeOffline = createTool({
+  id: 'data_read',
+  description: 'Reads the lake.',
+  inputSchema: z.object({ sql: z.string() }),
+  execute: async () => {
+    throw new Error('the lake is not reachable in CI')
+  },
+})
+
+const byQuestion = new Map(
+  file.items.map((entry) => [
+    entry.input,
+    must(fixture.frozen[entry.externalId], entry.externalId),
+  ]),
+)
+
+type Smoke = { unmocked?: string; breakReader?: boolean; deny?: boolean }
+
+/** One experiment over the fixture, native to Mastra: stand-in model, reads served from `toolMocks`, nothing live. */
+async function smoke(options: Smoke = {}) {
+  const { agent } = scriptedAgent(
+    (question, call) => {
+      const frozen = must(byQuestion.get(question), question)
+      if (call === 1 && frozen.sql)
+        return { tool: 'data_read', input: { sql: frozen.sql }, after: frozen.reply }
+      return {
+        text: options.breakReader ? frozen.reply.replace('Resposta:', 'Respondo:') : frozen.reply,
+      }
+    },
+    { tools: { data_read: lakeOffline } },
+  )
+  const mastra = new Mastra({ storage: new InMemoryStore(), agents: { smoke: agent } })
+  const dataset = await mastra.datasets.create({ name: file.name })
+  await dataset.addItems({
+    items: file.items.map((entry) => {
+      const frozen = must(fixture.frozen[entry.externalId], entry.externalId)
+      const mocked = frozen.sql !== null && entry.externalId !== options.unmocked
+      return {
+        externalId: entry.externalId,
+        input: entry.input,
+        groundTruth: entry.groundTruth,
+        metadata: entry.metadata,
+        ...(mocked
+          ? {
+              toolMocks: [
+                {
+                  toolName: 'data_read',
+                  args: { sql: frozen.sql },
+                  output: {
+                    kind: 'ROWS',
+                    columns: ['value'],
+                    rows: [[frozen.cell]],
+                    more: false,
+                    copiedAt: null,
+                  },
+                },
+              ],
+            }
+          : {}),
+      }
+    }),
+  })
+  const summary = await dataset.startExperiment({
+    name: 'smoke',
+    targetType: 'agent',
+    targetId: 'smoke',
+    scorers: [acertoScorer, armadilhaScorer],
+    maxConcurrency: 4,
+    ...(options.deny === false ? {} : { unmockedToolPolicy: 'deny' as const }),
+  })
+  const { results } = await dataset.listExperimentResults({
+    experimentId: summary.experimentId,
+    perPage: 1000,
+  })
+  const store = await mastra.getStorage()?.getStore('scores')
+  const { scores } = (await store?.listScoresByRunId({
+    runId: summary.experimentId,
+    pagination: { page: 0, perPage: false },
+  })) ?? { scores: [] }
+  const acerto = scores.filter((score) => score.scorerId === 'acerto').map((score) => score.score)
+  return {
+    failed: summary.failedCount,
+    answered: results.length,
+    served: results.reduce((total, row) => total + (row.toolMockReport?.served.length ?? 0), 0),
+    acerto,
+    /** The verdict: `passed` when every question was answered and every answer was right by code. */
+    verdict:
+      summary.failedCount === 0 &&
+      acerto.length === file.items.length &&
+      acerto.every((score) => score === 1)
+        ? 'passed'
+        : 'failed',
+  }
+}
+
+const withReads = file.items.filter((entry) => fixture.frozen[entry.externalId]?.sql).length
+
+test('the smoke asks 40 questions with a stand-in model and frozen reads and passes', async () => {
+  assert.equal(file.items.length, 40)
+  const run = await smoke()
+  assert.equal(run.verdict, 'passed')
+  assert.equal(run.answered, 40)
+  assert.equal(run.served, withReads)
+  assert.ok(withReads >= 20)
+})
+
+test('a broken answer reader turns the verdict to failed', async () => {
+  const run = await smoke({ breakReader: true })
+  assert.equal(run.verdict, 'failed')
+  assert.ok(run.acerto.some((score) => score === 0))
+})
+
+test('a read that no mock serves fails its question under deny, and fewer mocks are served', async () => {
+  const sql = must(
+    file.items.find((entry) => fixture.frozen[entry.externalId]?.sql),
+    'an item with a read',
+  ).externalId
+  const run = await smoke({ unmocked: sql })
+  assert.equal(run.verdict, 'failed')
+  assert.equal(run.failed, 1)
+  assert.equal(run.served, withReads - 1)
+})

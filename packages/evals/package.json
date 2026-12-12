@@ -1,6 +1,6 @@
 {
   "name": "@conexus/evals",
-  "description": "The r\u00e9gua: the questions with their answer key, and the way a round measures an agent on them.",
+  "description": "The régua: the questions with their answer key, and the way a round measures an agent on them.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -12,11 +12,16 @@
     "test": "node ../../scripts/test-run.ts --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\"",
     "validate": "node src/validate-cli.ts",
     "schema": "node src/schema-cli.ts",
-    "gold:check": "node src/gold-check-cli.ts"
+    "gold:check": "node src/gold-check-cli.ts",
+    "round": "node src/cli.ts"
   },
   "dependencies": {
     "@conexus/hub-api": "workspace:*",
     "@mastra/core": "1.86.0",
+    "@mastra/evals": "1.10.12",
     "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@mastra/observability": "1.24.3"
   }
 }

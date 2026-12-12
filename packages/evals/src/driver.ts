@@ -1,0 +1,234 @@
+import type { Mastra } from '@mastra/core/mastra'
+import { checks } from '@mastra/evals/checks'
+import type { EvalItem } from './dataset.ts'
+import { must } from './must.ts'
+import { buildReport, experimentIdsOf, scoresMissing } from './round-report.ts'
+import { priceTurn, storeAnswered, storeUnanswered } from './round-store.ts'
+import type { Dataset, Round, RoundArgs, RoundReport } from './round-types.ts'
+import { RoundRefused } from './round-types.ts'
+import { acertoScorer, armadilhaScorer } from './scorers.ts'
+import type { Target } from './targets.ts'
+
+export type {
+  ArmReport,
+  FailureRow,
+  PairReport,
+  RoundArgs,
+  RoundRefusal,
+  RoundReport,
+} from './round-types.ts'
+export { RoundRefused }
+
+const MAX_TOOL_CALLS = 20
+const REPEATS_AFTER_PROVIDER_ERROR = 2
+
+/**
+ * `estimatedCost` of a turn, summed over the models it used; null when no model priced it. A turn whose call threw
+ * has no trace id, so its conversation is the filter: each turn has a conversation of its own.
+ */
+export function mastraCost(mastra: Mastra): NonNullable<RoundArgs['cost']> {
+  return async ({ traceId, threadId }) => {
+    // The default exporter holds metrics for a few seconds; read before it writes and every cost is null.
+    await mastra.observability.getDefaultInstance()?.flush()
+    const store = await mastra.getStorage()?.getStore('observability')
+    if (!store) return null
+    const { groups } = await store.getMetricBreakdown({
+      name: ['mastra_model_total_input_tokens', 'mastra_model_total_output_tokens'],
+      groupBy: ['model'],
+      aggregation: 'sum',
+      filters: traceId === null ? { threadId } : { traceIds: [traceId] },
+    })
+    const priced = groups.flatMap((group) =>
+      typeof group.estimatedCost === 'number' ? [group.estimatedCost] : [],
+    )
+    return priced.length === 0 ? null : priced.reduce((sum, value) => sum + value, 0)
+  }
+}
+
+/** A shuffle fixed by the set's name, so a round that is run again asks in the same order. */
+function shuffled<T extends object>(values: readonly T[], seed: string): T[] {
+  let state = [...seed].reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) | 0, 7)
+  function next(): number {
+    state = (Math.imul(state, 1103515245) + 12345) | 0
+    return (state >>> 0) / 2 ** 32
+  }
+  const out = [...values]
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1))
+    ;[out[i], out[j]] = [must(out[j]), must(out[i])]
+  }
+  return out
+}
+
+async function mastraItemIds(dataset: Dataset): Promise<Map<string, string>> {
+  const listed = await dataset.listItems({ page: 0, perPage: 100000 })
+  const rows = Array.isArray(listed) ? listed : listed.items
+  return new Map(rows.flatMap((row) => (row.externalId ? [[row.externalId, row.id] as const] : [])))
+}
+
+/** The refusals that come before any question is asked. */
+async function preflight(args: RoundArgs, log: (line: string) => void): Promise<void> {
+  const { file, receipts, digest } = args.dataset
+  if (!args.arms.some((arm) => arm.id === args.baseline)) {
+    throw new RoundRefused('BASELINE_NOT_AN_ARM', args.baseline)
+  }
+  const money = [args.ceilingUsd, args.perQuestionUsd]
+  if (!money.every((value) => Number.isFinite(value) && value >= 0) || args.ceilingUsd <= 0) {
+    throw new RoundRefused(
+      'BUDGET_NOT_A_NUMBER',
+      `ceiling=${args.ceilingUsd} per-question=${args.perQuestionUsd}`,
+    )
+  }
+  for (const lake of new Set(file.items.map((item) => item.metadata.lake))) {
+    const held = receipts.some(
+      (receipt) =>
+        receipt.lake === lake &&
+        receipt.datasetDigest === digest &&
+        receipt.mismatches.length === 0,
+    )
+    if (!held) throw new RoundRefused('GOLD_NOT_CHECKED_ON_LAKE', lake)
+  }
+  const estimate = file.items.length * args.arms.length * args.attempts * args.perQuestionUsd
+  log(`ESTIMATE usd=${estimate.toFixed(2)} ceiling=${args.ceilingUsd.toFixed(2)}`)
+  if (estimate > args.ceilingUsd) {
+    throw new RoundRefused(
+      'BUDGET_ESTIMATE_OVER_CEILING',
+      `${estimate.toFixed(2)} > ${args.ceilingUsd.toFixed(2)}`,
+    )
+  }
+  for (const arm of args.arms) {
+    const state = await arm.ready?.()
+    if (state && !state.ready) throw new RoundRefused(state.code, arm.id)
+  }
+}
+
+/** One experiment per arm and repetition, grouped so the Studio shows them side by side. */
+async function openExperiments(args: RoundArgs, dataset: Dataset): Promise<Map<string, string>> {
+  const { file, digest } = args.dataset
+  const experiments = new Map<string, string>()
+  for (const arm of args.arms) {
+    for (let trial = 0; trial < args.attempts; trial += 1) {
+      const created = await dataset.createExperiment({
+        name: `${args.experimentSetId}.${arm.id}.t${trial}`,
+        version: args.dataset.version,
+        provenance: args.provenance,
+        grouping: {
+          experimentSetId: args.experimentSetId,
+          comparisonId: args.experimentSetId,
+          variantId: arm.id,
+          trialIndex: trial,
+        },
+        metadata: {
+          dataset: file.name,
+          datasetVersion: file.version,
+          digest,
+          baseline: args.baseline,
+        },
+      })
+      experiments.set(`${arm.id}|${trial}`, created.experimentId)
+    }
+  }
+  return experiments
+}
+
+async function startRound(args: RoundArgs, log: (line: string) => void): Promise<Round> {
+  const dataset = await args.mastra.datasets.get({ id: args.dataset.id })
+  const ids = args.arms.map((arm) => arm.id)
+  return {
+    args,
+    log,
+    dataset,
+    itemIds: await mastraItemIds(dataset),
+    experiments: await openExperiments(args, dataset),
+    scorers: [
+      acertoScorer,
+      armadilhaScorer,
+      checks.noToolErrors(),
+      checks.maxToolCalls(args.maxToolCalls ?? MAX_TOOL_CALLS),
+      ...(args.extraScorers ?? []),
+    ],
+    costOf: args.cost ?? mastraCost(args.mastra),
+    marks: new Map(ids.map((id) => [id, new Map()])),
+    providerCodes: new Map(ids.map((id) => [id, {}])),
+    harnessErrors: new Map(ids.map((id) => [id, 0])),
+    costs: new Map(ids.map((id) => [id, []])),
+    failures: [],
+    expectedScores: new Map(),
+    spent: 0,
+  }
+}
+
+/**
+ * One round: every question to every arm, each question in a new conversation and for a new person, the answers
+ * scored by code, the results stored in Mastra as experiments grouped by arm and repetition, and the report.
+ *
+ * The statistics are ours (`stats.ts`); the score is the scorers'; the cost is only what the trace says.
+ */
+export async function runRound(args: RoundArgs): Promise<RoundReport> {
+  const log = args.log ?? ((line: string) => console.log(line))
+  await preflight(args, log)
+  const round = await startRound(args, log)
+  const stopped = await askEverything(round)
+  for (const experimentId of experimentIdsOf(round)) {
+    await round.dataset.finalizeExperiment({ experimentId })
+  }
+  for (const line of await scoresMissing(args.mastra, round.expectedScores)) log(line)
+  if (stopped) {
+    log(`BUDGET_REACHED usd=${round.spent.toFixed(4)}`)
+    throw new RoundRefused(
+      'BUDGET_REACHED',
+      round.spent.toFixed(4),
+      experimentIdsOf(round),
+      round.spent,
+    )
+  }
+  return buildReport(round)
+}
+
+/** Asks in the order the set's name fixes; returns true when the ceiling stopped the round. */
+async function askEverything(round: Round): Promise<boolean> {
+  const { args } = round
+  for (const item of args.dataset.file.items) {
+    for (const arm of shuffled(args.arms, `${args.experimentSetId}.${item.externalId}`)) {
+      for (let attempt = 0; attempt < args.attempts; attempt += 1) {
+        if (round.spent >= args.ceilingUsd) return true
+        await askOne(round, item, arm, attempt)
+      }
+    }
+  }
+  return false
+}
+
+async function askOne(round: Round, item: EvalItem, arm: Target, attempt: number): Promise<void> {
+  const { args, log } = round
+  const startedAt = new Date()
+  const turn = await askWithRepeats(round, arm, item, attempt)
+  const where = {
+    experimentId: must(round.experiments.get(`${arm.id}|${attempt}`), 'experiment'),
+    itemId: must(round.itemIds.get(item.externalId), `Mastra item ${item.externalId}`),
+    attempt: 0,
+    input: item.input,
+    groundTruth: item.groundTruth,
+    startedAt,
+  }
+  if (turn.kind === 'answered') await storeAnswered(round, item, arm, attempt, turn, where)
+  else await storeUnanswered(round, item, arm, turn, where)
+  log(`ROUND ${args.experimentSetId} arm=${arm.id} t${attempt} ${item.externalId}`)
+}
+
+/**
+ * One question to one arm, in a conversation and for a person that no other question has. A provider error is
+ * asked again (twice at most) with a new conversation; the last one is the turn's outcome.
+ */
+async function askWithRepeats(round: Round, arm: Target, item: EvalItem, attempt: number) {
+  const setId = round.args.experimentSetId
+  for (let repeat = 0; ; repeat += 1) {
+    const name = `${setId}.${arm.id}.${item.externalId}.a${attempt}.r${repeat}`
+    const threadId = `thread.${name}`
+    const turn = await arm.ask(item, { attempt, resourceId: `person.${name}`, threadId })
+    await priceTurn(round, arm, turn, threadId)
+    if (turn.kind !== 'provider_error') return turn
+    round.log(`PROVIDER_ERROR ${turn.code} ${item.externalId}`)
+    if (repeat >= REPEATS_AFTER_PROVIDER_ERROR) return turn
+  }
+}
