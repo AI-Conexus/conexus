@@ -83,6 +83,7 @@ export function receipt(
 export async function freshMastra(file: DatasetFile, options: { observed?: boolean } = {}) {
   const mastra = new Mastra({
     storage: new InMemoryStore(),
+    logger: false,
     ...(options.observed
       ? {
           observability: new Observability({
