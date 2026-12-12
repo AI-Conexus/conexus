@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readAnswer } from './answer.ts'
 import type { Gold, Trap } from './dataset.ts'
+import { call, text } from './output-kit.ts'
 import {
   acertoScorer,
   armadilhaScorer,
@@ -12,7 +13,6 @@ import {
   tablesRead,
   trapFallenInto,
 } from './scorers.ts'
-import { call, text } from './test-kit.ts'
 
 function right(gold: Gold, output: unknown) {
   return grade(gold, readAnswer(output))

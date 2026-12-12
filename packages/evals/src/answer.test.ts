@@ -10,8 +10,9 @@ import {
   readAnswer,
   responderTool,
 } from './answer.ts'
+import { toolCalls } from './output-kit.ts'
 import type { ModelTurn } from './test-kit.ts'
-import { scriptedAgent, toolCalls } from './test-kit.ts'
+import { scriptedAgent } from './test-kit.ts'
 
 /** The scored output of an agent whose model follows the script, the way the driver gets it. */
 async function outputOf(script: (call: number) => ModelTurn): Promise<unknown> {
