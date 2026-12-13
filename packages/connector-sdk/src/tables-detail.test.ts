@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Connector, TableDeclaration } from '@conexus/connector-sdk'
+import type {
+  Connector,
+  TableColumn,
+  TableDeclaration,
+  TablePosition,
+} from '@conexus/connector-sdk'
 import { readTablePage } from '@conexus/connector-sdk'
 import { tableReachOf } from '@conexus/connector-sdk/testing'
 import { armazemFake } from './test-connector-fake.ts'
@@ -9,6 +14,12 @@ import {
   withReceipts as receipts,
   recibo,
 } from './test-connector-recibos.ts'
+
+const COLUMNS: readonly TableColumn[] = [
+  { name: 'id', type: 'text', description: null },
+  { name: 'valor', type: 'numeric', description: null },
+  { name: 'emitido', type: 'timestamp', description: null },
+]
 
 function tableOf(connector: Connector): TableDeclaration {
   return connector.tables?.declared.find(({ name }) => name === 'recibos') ?? assert.fail()
@@ -20,11 +31,7 @@ async function firstPage(fake = armazemFake()) {
   return readTablePage({
     ...(await tableReachOf(connector, fake)),
     table,
-    columns: [
-      { name: 'id', type: 'text', description: null },
-      { name: 'valor', type: 'numeric', description: null },
-      { name: 'emitido', type: 'timestamp', description: null },
-    ],
+    columns: COLUMNS,
     filter: { kind: 'ALL' },
     after: null,
   })
@@ -68,6 +75,49 @@ test('o detalhe fora: um 503 no detalhe para a página, com as linhas que a list
     code: 'COPY_SOURCE_REFUSED',
     system: { status: 403 },
   })
+})
+
+test('um 429 na segunda chave não relê a lista nem a primeira chave: a página para na chave, e só ela se pede de novo', async () => {
+  const fake = armazemFake()
+  const calls: string[] = []
+  let busy = 1
+  const counted = {
+    ...fake,
+    handle: (request: Request) => {
+      const { pathname } = new URL(request.url)
+      if (pathname.startsWith('/recibos')) calls.push(pathname)
+      if (pathname === '/recibos/b' && busy > 0) {
+        busy -= 1
+        return Promise.resolve(
+          Response.json({ code: 'BUSY', message: 'x', details: 'y' }, { status: 429 }),
+        )
+      }
+      return fake.handle(request)
+    },
+  }
+  const connector = receipts()
+  const reach = await tableReachOf(connector, counted)
+  const rows: unknown[] = []
+  let after: TablePosition | null = null
+  for (let asks = 0; asks < 10; asks++) {
+    const page = await readTablePage({
+      ...reach,
+      table: tableOf(connector),
+      columns: COLUMNS,
+      filter: { kind: 'ALL' },
+      after,
+    })
+    // As the tap's tries: a failed page is asked again from the same place.
+    if (page.kind === 'FAILED') continue
+    rows.push(...page.rows)
+    if (page.next === null) break
+    after = page.next
+  }
+  assert.deepEqual(
+    rows.map((row) => Object(row).id),
+    ['a', 'b'],
+  )
+  assert.deepEqual(calls, ['/recibos', '/recibos/a', '/recibos/b', '/recibos/b'])
 })
 
 test('uma linha da lista sem o campo da chave não se lê', async () => {

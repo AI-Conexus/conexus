@@ -32,8 +32,10 @@ detail's one row is the table's row, and the declared columns' paths are read fr
 
 - a key the detail answers 404 left the source between the list and the read, so it is skipped and
   the page goes on;
-- any other failure stops the page with the rows the list page asked, so the tap's tries and its
-  cut by half apply as to a list page;
+- any other failure on the first key asked stops the page, so the tap's tries repeat that call; on
+  a later key the page ends with the rows read and a `DETAIL` place (`tables.ts`, `TablePosition`)
+  that holds the keys still to read and where the list goes after them, so the next ask reads only
+  those keys, and neither the list nor a key already read is asked again;
 - a list row without the key as text, or a detail that answers no row or more than one, is
   `COPY_SOURCE_UNREADABLE`;
 - the next page is still sized by the bytes of the rows just read (`rowsAfter`).
@@ -46,7 +48,10 @@ Reference: Airbyte's `SubstreamPartitionRouter` reads each key of a parent strea
 request (Airbyte `82db089b`, airbyte-integrations/connectors/source-gmail/manifest.yaml:278-285,
 `parent_key: id`, `partition_field: message_id`). Different: Airbyte reads the parent stream as its own stream and
 partitions the child by it; here the keys of one list page are read before the next page, so the
-saved place of a stopped pass is a list page.
+saved place of a stopped pass is a list page, or the keys of one left to read. Airbyte repeats the
+one request that failed (airbyte-python-cdk `http_client.py`, `_send_with_retry`); here the place
+does that, and the tries stay in the tap. A detail answers one row per key on purpose, the shape
+Gmail's message needs; Airbyte's child stream pages any number of rows per key.
 
 ### The windows of a first read
 

@@ -48,7 +48,12 @@ export type TableColumn = z.infer<typeof TableColumn>
 
 type Scalar = string | number | boolean
 
-/** An OPERATION table whose list answers only keys: each key is read by `operation`, whose one row is the table's row (Airbyte's SubstreamPartitionRouter). */
+/**
+ * An OPERATION table whose list answers only keys: each key is read by `operation`, whose one row is
+ * the table's row (Airbyte's SubstreamPartitionRouter). One row per key is on purpose, the shape Gmail's
+ * message needs; a source whose detail answers a page of rows per key (the children of an issue, the
+ * cards of a board) widens this piece rather than adding a second one.
+ */
 export type TableDetail = Readonly<{
   operation: Operation<Readonly<Record<string, string>>, Rows, 'read'>
   input: string // the detail's input that takes the key: 'id'
@@ -220,14 +225,32 @@ export type TableCountInput = z.infer<typeof TableCountInput>
 export const TablePage = z.object({ rows: z.array(z.array(z.string().nullable())) })
 export type TablePage = z.infer<typeof TablePage>
 
-/** Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width of the rows just read (`rowsAfter`). */
-export const TablePosition = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
+const ListPlaces = [
   z.object({ kind: z.literal('OFFSET'), offset: z.int().min(0), rows: z.int().min(1) }),
   z.object({
     kind: z.literal('CURSOR'),
     cursor: z.string().min(1).max(4000),
     at: z.iso.datetime(),
+    rows: z.int().min(1),
+  }),
+] as const
+
+/** Where an operation's list goes next: by offset or by the provider's cursor. */
+export const ListPlace = z.discriminatedUnion('kind', ListPlaces)
+export type ListPlace = z.infer<typeof ListPlace>
+
+/**
+ * Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width
+ * of the rows just read (`rowsAfter`). `DETAIL`: the keys of a list page its detail has still to read,
+ * and where the list goes after them; a failed key is asked again without the list or the keys before it.
+ */
+export const TablePosition = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
+  ...ListPlaces,
+  z.object({
+    kind: z.literal('DETAIL'),
+    keys: z.array(z.string()).min(1),
+    list: ListPlace.nullable(),
     rows: z.int().min(1),
   }),
 ])
