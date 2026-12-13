@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lakeNameOf } from './tables-name.ts'
+import { lakeNameOf } from './tables-names.ts'
 import type { TreatedColumn, TreatedTest } from './tables-treated.ts'
 import { LakeTableName, moldTests, TreatedTestId, treatedSelect } from './tables-treated.ts'
 import { treatedColumnType } from './tables-treated-type.ts'

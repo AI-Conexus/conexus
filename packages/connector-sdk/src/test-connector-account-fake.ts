@@ -8,6 +8,7 @@ export type CadernoSheet = Readonly<{
   nome: string
   colunas: readonly TableColumn[]
   linhas: readonly Readonly<Record<string, unknown>>[]
+  tabela?: string // the id the account gives the table; absent, the notebook's and the sheet's
 }>
 
 export type CadernoNotebook = Readonly<{
@@ -76,8 +77,8 @@ function json(body: unknown): Response {
 }
 
 export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
-  // repeatNext: the list of notebooks answers the same next page forever
-  const lists = { repeatNext: false }
+  // endless: the list of notebooks answers a new next page forever
+  const lists = { endless: false }
   function sheetOf(url: URL): CadernoSheet | undefined {
     const notebook = account.find(({ id }) => id === url.searchParams.get('caderno'))
     return notebook?.folhas.find(({ id }) => id === url.searchParams.get('folha'))
@@ -86,7 +87,7 @@ export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
     if (url.pathname === '/cadernos') {
       const at = Number(url.searchParams.get('after') ?? 0)
       const last = at + 1 >= account.length
-      const next = lists.repeatNext ? '1' : last ? null : String(at + 1)
+      const next = lists.endless || !last ? String(at + 1) : null
       return json({ places: account.slice(at, at + 1).map(({ id }) => id), next })
     }
     const sheets = /^\/cadernos\/([^/]+)\/folhas$/.exec(url.pathname)
@@ -94,7 +95,7 @@ export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
       const notebook = account.find(({ id }) => id === decodeURIComponent(sheets[1] ?? ''))
       return json({
         tables: (notebook?.folhas ?? []).map((sheet) => ({
-          id: `${notebook?.id}_${sheet.id}`,
+          id: sheet.tabela ?? `${notebook?.id}_${sheet.id}`,
           name: `${notebook?.nome}: ${sheet.nome}`,
           input: { caderno: notebook?.id, folha: sheet.id },
         })),

@@ -91,3 +91,30 @@ test('a lista fora do ar é pedida de novo como a descoberta, e para com COPY_SO
   assert.equal(list.asked(), 5)
   assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_UNREACHABLE', table: '' })
 })
+
+test('a tabela marcada que sumiu da conta para a rodada com o código do kit, sem lançar, depois das anteriores', async () => {
+  const run = await tap(cadernoDouble(), {
+    streams: [selected('C1_F1', 'precos_atual'), selected('C9_F9', 'apagada')],
+  })
+  assert.equal(run.code, 1)
+  assert.equal(recordsOf(run, 'precos_atual').length, 2)
+  assert.deepEqual(run.result, { code: 'COPY_SOURCE_UNREADABLE', system: null, table: 'apagada' })
+})
+
+test('uma aba que o conector não declara para a descoberta com o código do kit e o arquivo de resultado', async () => {
+  const fake = cadernoFake([
+    {
+      id: 'C1',
+      nome: 'Longa',
+      folhas: [{ id: 'F'.repeat(45), nome: 'Longa', colunas: [], linhas: [] }],
+    },
+  ])
+  const run = await tap(cadernoDouble(fake), { args: ['--discover', '--config', '<config>'] })
+  assert.equal(run.code, 1)
+  assert.deepEqual(run.lines, [])
+  assert.partialDeepStrictEqual(run.result, {
+    code: 'COPY_SOURCE_UNREADABLE',
+    system: { code: 'ACCOUNT_TABLE_UNDECLARED' },
+    table: '',
+  })
+})

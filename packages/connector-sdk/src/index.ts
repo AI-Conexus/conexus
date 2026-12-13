@@ -125,7 +125,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
-export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-name.ts'
+export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export {
   discoverTables,
   readTablePage,

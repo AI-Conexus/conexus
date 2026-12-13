@@ -152,12 +152,11 @@ async function stopped(config: Config, failure: TapFailure): Promise<number> {
   return 1
 }
 
+/** The selected tables, in the catalog's order; `table` is null for one the source no longer has, such as a table of the account it removed. */
 function chosen(connector: Connector, catalog: Catalog, config: Config) {
   const declared = connector.tables?.declared ?? []
   return catalog.streams.filter(isSelected).map((entry) => {
-    const table = declared.find((each) => sourceOf(each) === entry.table_name)
-    if (table === undefined)
-      throw new Error(`No table of ${connector.id} reads ${entry.table_name}`)
+    const table = declared.find((each) => sourceOf(each) === entry.table_name) ?? null
     const asked = config.tables.find((each) => each.source === entry.table_name)
     return { table, stream: asked?.name ?? entry.stream, whole: asked?.whole ?? false }
   })
@@ -170,21 +169,25 @@ async function sync(
   const { reach } = a
   const tables = chosen(reach.connector, a.catalog, config)
   const first = tables[0]?.stream ?? ''
-  const only = { ...reach.connector.tables, declared: tables.map(({ table }) => table) }
+  const only = {
+    ...reach.connector.tables,
+    declared: tables.flatMap(({ table }) => (table === null ? [] : [table])),
+  }
   const listed = await columnsOf(reach, { ...reach.connector, tables: only }, a.deps)
   if (listed.kind === 'FAILED') return stopped(config, failureOf(listed.failure, first))
   const { bookmarks } = a.state
-  for (const chose of tables) {
-    const found = listed.found.find(({ declaration }) => declaration === chose.table)
+  for (const { table, ...chose } of tables) {
+    const found = listed.found.find(({ declaration }) => declaration === table)
     const columns: readonly TableColumn[] | null = found?.columns ?? null
-    if (columns === null)
+    // A table the source no longer has stops like one its dictionary lacks: the code, never a throw.
+    if (table === null || columns === null)
       return stopped(
         config,
         found?.failed === undefined
           ? { code: 'COPY_SOURCE_UNREADABLE', system: null, table: chose.stream }
           : failureOf(found.failed, chose.stream),
       )
-    const run: RunTable = { ...chose, columns }
+    const run: RunTable = { ...chose, table, columns }
     const failed = await readTable(reach, run, {
       bookmarks,
       startDate: config.start_date,

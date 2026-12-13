@@ -6,7 +6,7 @@ import type {
   TableDeclaration,
 } from './tables.ts'
 import { SourceColumn, TableName } from './tables.ts'
-import { PREFIX_MAX, tablePrefixOf } from './tables-name.ts'
+import { PREFIX_MAX, tablePrefixOf } from './tables-names.ts'
 import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
@@ -19,7 +19,7 @@ function assertColumn(name: string, table: TableName): void {
 const DATED: ReadonlySet<TableColumnType> = new Set(['date', 'timestamp'])
 
 /** The columns the key and the mode name, which must be among the table's columns. */
-function namedOf(table: TableDeclaration): readonly string[] {
+export function namedOf(table: TableDeclaration): readonly string[] {
   return [...table.key, ...(table.mode.kind === 'FULL' ? [] : [table.mode.column])]
 }
 
@@ -54,8 +54,8 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
     assertTableSource(connector, tables, table)
     return
   }
-  // Only a table found in the account learns its columns from an operation's source: the account's own `columns`.
-  if (columns.kind !== 'DECLARED' && tables.account === undefined)
+  // Only a table found in the account, named by its `id`, learns its columns from an operation's source: the account's own `columns`.
+  if (columns.kind !== 'DECLARED' && (tables.account === undefined || source.id === undefined))
     throw new Error(`${table.name} reads an operation, so it declares its columns`)
   const operation = connector.operations.find((each) => each.id === source.operation)
   const list = operation?.list
@@ -128,6 +128,9 @@ function assertCounts(tables: ConnectorTables): void {
   const keys = tables.readTable?.keys
   if (keys !== undefined && (!Number.isSafeInteger(keys) || keys < 1))
     throw new Error('A filter by keys names keys')
+  const pages = tables.account?.pages
+  if (pages !== undefined && (!Number.isSafeInteger(pages) || pages < 1))
+    throw new Error('A list of the account reads pages')
   const discover = tables.discover
   if (discover !== undefined && (!Number.isSafeInteger(discover.tables) || discover.tables < 1))
     throw new Error('A discovery asks tables')

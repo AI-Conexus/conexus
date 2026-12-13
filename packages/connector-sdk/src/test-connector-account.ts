@@ -121,6 +121,7 @@ export const caderno: Connector = defineConnector({
       places: cadernos,
       tables: folhas,
       columns: colunas,
+      pages: 5,
       declare(found) {
         const [table] = defineTables({ declared: [declarationOf(found)] }).declared
         if (table === undefined) throw new Error(`${found.id} declares no table`)

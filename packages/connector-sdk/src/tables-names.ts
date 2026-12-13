@@ -1,3 +1,4 @@
+// The lake names a declared table takes: the connector's prefix, and the suggestion when one is taken.
 import type { TableName } from './tables-treated.ts'
 import { LakeTableName } from './tables-treated.ts'
 

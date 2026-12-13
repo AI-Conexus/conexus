@@ -229,7 +229,12 @@ export type SourceProbe<O = unknown> = Readonly<{
   proves(output: O): ProbeVerdict | null
 }>
 
-/** A table one account has of its own: its source id, the name a person gave it and the input that reads it. */
+/**
+ * A table one account has of its own. `id`: the connector's own short id of it, which stays the same
+ * when a person renames it and is what the catalog's `table_name` and the Hub keep; a provider's id
+ * that is no `SourceTable` (too long, a `-`, a leading digit) never goes here, but in `input`.
+ * `name`: what a person called it. `input`: what reads it, the provider's own ids as they come.
+ */
 export type AccountTable = Readonly<{
   id: SourceTable
   name: string
@@ -245,6 +250,7 @@ export type ConnectorTables = Readonly<{
     tables: Operation<{ place: string }, { tables: AccountTable[] }, 'read'>
     columns: Operation<Record<string, Scalar>, { columns: TableColumn[] }, 'read'>
     declare(found: AccountTable): TableDeclaration
+    pages: number // the most pages of places one list reads; past it the source never ends its list
   }>
   // the sources the copy cannot read: probes asked in order, and why each `NOT_SERVED` one is not; absent, every source is served
   served?: Readonly<{
