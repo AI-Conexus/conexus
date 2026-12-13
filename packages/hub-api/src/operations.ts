@@ -69,12 +69,16 @@ const OfClient = z.object({ companyId: CompanyId })
 
 export const listClients = defineOperation({
   id: 'listClients',
-  summary: 'Lists the clients registered in the Operations Central, for the operator.',
+  summary:
+    'Lists the clients registered in the Operations Central, for the operator, with how many are registered.',
   method: 'GET',
   path: '/api/clients',
   bodyLimit: 1024,
   input: { query: Page },
-  success: { status: 200, body: z.object({ clients: z.array(ClientSummary), next: Next }) },
+  success: {
+    status: 200,
+    body: z.object({ clients: z.array(ClientSummary), total: z.int().min(0), next: Next }),
+  },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 

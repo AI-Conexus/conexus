@@ -95,8 +95,11 @@ test('ler: a lista pagina 50 por token; o ativo traz só os donos; empresa sem c
   const ana = await personOn(hub, ANA)
   const bruno = await personOn(hub, BRUNO)
   const carla = await personOn(hub, CARLA)
+  const empty = Object((await call(hub, ana, 'GET', '/api/clients')).json())
+  assert.deepEqual(empty, { clients: [], total: 0, next: { kind: 'END' } })
   const ids: string[] = []
   for (let index = 0; index < 51; index++) ids.push(await plant(hub, ana.id, index))
+  await hub.test.asOwner('update auth.company set deleting_since = now() where id = $1', [ids[50]])
   const activeId = ids[0] ?? ''
   for (const [person, role] of [
     [bruno, 'owner'],
@@ -109,6 +112,8 @@ test('ler: a lista pagina 50 por token; o ativo traz só os donos; empresa sem c
   }
   const first = Object((await call(hub, ana, 'GET', '/api/clients')).json())
   assert.equal(first.clients.length, 50)
+  assert.equal(first.total, 51)
+  assert.equal(first.next.kind, 'MORE')
   assert.equal(first.clients[0].state.kind, 'ACTIVE')
   assert.equal(first.clients[0].state.owners, undefined)
   assert.equal(first.clients[1].state.ownerInvitation.email, 'dono1@example.test')
@@ -119,6 +124,9 @@ test('ler: a lista pagina 50 por token; o ativo traz só os donos; empresa sem c
     [second.clients.map((shown: { companyId: string }) => shown.companyId), second.next],
     [[ids[50]], { kind: 'END' }],
   )
+  assert.equal(second.total, 51)
+  assert.equal(first.clients.length + second.clients.length, second.total)
+  assert.equal(second.clients[0].state.kind, 'DELETING')
   const detail = Object((await call(hub, ana, 'GET', `/api/clients/${activeId}`)).json()).client
   assert.deepEqual(detail.state.owners, [{ name: BRUNO.name, email: BRUNO.email }])
   assert.match(detail.state.activeSince, /^\d{4}-\d{2}-\d{2}T/)
