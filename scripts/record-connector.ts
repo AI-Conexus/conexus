@@ -19,6 +19,11 @@
 // With `--copy` the session is short: one login and one event the person marks free and private,
 // then a read that brings nothing. Give it a folder of its own.
 // `--connector google-agenda --out <folder> --swap` makes the recordings of every raw file there.
+// `--connector gmail --keys <file> --out <folder>` holds the Gmail session (`record-gmail.ts`) the same
+// way, with three logins and the measures of card #1670; `... --out <folder> --swap` makes the
+// recordings in `packages/connectors/src/gmail/recordings/` (`record-gmail-swap.ts`), and saves
+// nothing when an original value survives in any form. The measures' own raw files (`medida-*`) are
+// never swapped.
 // For Mercado Livre, the credential comes from the environment only and never reaches a file or the output (security
 // S40): CONEXUS_RECORD_ML_TOKEN (a seller's access token) and CONEXUS_RECORD_ML_SELLER (the
 // seller's id, the account the read is for).
@@ -26,19 +31,23 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import type { Connector } from '@conexus/connectors'
 import { CONNECTORS } from '@conexus/connectors'
 import { z } from 'zod'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
 import { ACCOUNT, assertOutside, CASES, planned, Raw, recorded } from './record-connector-calls.ts'
 import { swapped } from './record-connector-swap.ts'
+import { gmailSession } from './record-gmail.ts'
+import { swappedGmailSession } from './record-gmail-swap.ts'
 import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
 import type { Session } from './record-google-agenda-wire.ts'
 import { AgendaRaw, keysOf } from './record-google-agenda-wire.ts'
+import type { Recording } from './record-google-swap-kit.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const Args = z.object({
-  connector: z.enum(['mercado-livre', 'google-agenda']),
+  connector: z.enum(['mercado-livre', 'google-agenda', 'gmail']),
   keys: z.string().min(1).optional(),
   case: z.enum(CASES).optional(),
   out: z.string().min(1).optional(),
@@ -71,26 +80,29 @@ function recordingsOf(id: string): string {
   return folder
 }
 
-async function googleAgendaRun(out: string): Promise<void> {
-  if (args.swap) {
-    const raws = readdirSync(out)
-      .filter((name) => name.endsWith('.raw.json'))
-      .sort()
-      .map((name) => AgendaRaw.parse(JSON.parse(readFileSync(join(out, name), 'utf8'))))
-    const folder = recordingsOf(googleAgenda.id)
-    for (const recording of swappedSession(raws, googleAgenda))
-      writeFileSync(
-        join(folder, `${recording.case}.json`),
-        `${JSON.stringify(recording, null, 2)}\n`,
-      )
-    console.log(`Saved ${raws.length} recordings.`)
-    return
-  }
+const GMAIL = { id: 'gmail', name: 'Gmail' }
+
+/** The raw files of one Google session, in order; a measure's own file is never a recording. */
+function rawsOf(out: string): AgendaRaw[] {
+  return readdirSync(out)
+    .filter((name) => name.endsWith('.raw.json') && !name.startsWith('medida-'))
+    .sort()
+    .map((name) => AgendaRaw.parse(JSON.parse(readFileSync(join(out, name), 'utf8'))))
+}
+
+function saved(connectorId: string, recordings: readonly Recording[]): void {
+  const folder = recordingsOf(connectorId)
+  for (const recording of recordings)
+    writeFileSync(join(folder, `${recording.case}.json`), `${JSON.stringify(recording, null, 2)}\n`)
+  console.log(`Saved ${recordings.length} recordings.`)
+}
+
+function googleSession(connector: Connector, out: string): Session {
   const keys = assertOutside(z.string().min(1).parse(args.keys), ROOT)
   const redirect = `http://localhost:${AGENDA_PORT}/integrations/return`
-  const session: Session = {
+  return {
     fetch,
-    connector: googleAgenda,
+    connector,
     app: keysOf(readFileSync(keys, 'utf8'), redirect),
     out,
     port: AGENDA_PORT,
@@ -98,6 +110,22 @@ async function googleAgendaRun(out: string): Promise<void> {
     wait: (ms) => sleep(ms),
     now: () => new Date(),
   }
+}
+
+async function gmailRun(out: string): Promise<void> {
+  if (args.swap) {
+    saved(GMAIL.id, swappedGmailSession(rawsOf(out), GMAIL))
+    return
+  }
+  console.log(`\n${JSON.stringify(await gmailSession(googleSession(googleAgenda, out)), null, 2)}`)
+}
+
+async function googleAgendaRun(out: string): Promise<void> {
+  if (args.swap) {
+    saved(googleAgenda.id, swappedSession(rawsOf(out), googleAgenda))
+    return
+  }
+  const session = googleSession(googleAgenda, out)
   if (args.copy) {
     await agendaCopySession(session)
     return
@@ -106,8 +134,9 @@ async function googleAgendaRun(out: string): Promise<void> {
   console.log(`\n${JSON.stringify(findings, null, 2)}`)
 }
 
-if (args.connector === 'google-agenda') {
-  await googleAgendaRun(assertOutside(z.string().min(1).parse(args.out), ROOT))
+if (args.connector === 'google-agenda' || args.connector === 'gmail') {
+  const folder = assertOutside(z.string().min(1).parse(args.out), ROOT)
+  await (args.connector === 'gmail' ? gmailRun(folder) : googleAgendaRun(folder))
   process.exit(0)
 }
 const connector = CONNECTORS.find((candidate) => candidate.id === args.connector)
