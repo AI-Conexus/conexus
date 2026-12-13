@@ -43,10 +43,9 @@ test('a copy-only read without an English label is refused, naming the operation
   const { tables } = armazem
   assert.ok(tables?.discover && tables.readTable)
   const { discover, readTable } = tables
-  const unnamed = <T extends { label: { en: string } }>(operation: T) => ({
-    ...operation,
-    label: { ...operation.label, en: '' },
-  })
+  function unnamed<T extends { label: { en: string } }>(operation: T) {
+    return { ...operation, label: { ...operation.label, en: '' } }
+  }
   const cases = [
     [
       'discover',
