@@ -46,6 +46,6 @@ export async function treatedTablesIn(
   const built = await lastBuiltOf(tx, lakeId, names)
   return tables.map((table) => ({
     ...table,
-    builtAt: built.get(modelNameOf(table.layer, table.name)) ?? null,
+    builtAt: built.get(modelNameOf(table.layer, table.name))?.builtAt ?? null,
   }))
 }

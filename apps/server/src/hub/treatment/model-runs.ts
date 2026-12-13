@@ -1,6 +1,6 @@
 import type { TreatedTableRun } from '@conexus/hub-api'
 import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/hub-api'
-import { and, desc, eq, getTableColumns, inArray, max, ne } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
@@ -51,11 +51,19 @@ export async function lastDecidedOf(tx: ReadTx, lakeId: LakeId, names: readonly 
   return new Map(rows.map((row) => [ModelName.parse(row.name), Decided.parse(row.status)]))
 }
 
-/** The end of the last run of each model that built it, by model name; a model that never built is absent. */
-export async function lastBuiltOf(tx: ReadTx, lakeId: LakeId | null, names: readonly string[]) {
-  if (lakeId === null || names.length === 0) return new Map<string, Date>()
+/** The last build of each model, by name; a model that never built is absent. */
+export async function lastBuiltOf(
+  tx: ReadTx,
+  lakeId: LakeId | null,
+  names: readonly string[],
+): Promise<ReadonlyMap<string, { builtAt: Date | null; rows: number | null }>> {
+  if (lakeId === null || names.length === 0) return new Map()
   const rows = await tx
-    .select({ name: treatmentModelRun.name, at: max(treatmentRun.endedAt) })
+    .selectDistinctOn([treatmentModelRun.name], {
+      name: treatmentModelRun.name,
+      builtAt: treatmentRun.endedAt,
+      rows: treatmentModelRun.rows,
+    })
     .from(treatmentModelRun)
     .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
     .where(
@@ -65,8 +73,8 @@ export async function lastBuiltOf(tx: ReadTx, lakeId: LakeId | null, names: read
         eq(treatmentModelRun.status, 'BUILT'),
       ),
     )
-    .groupBy(treatmentModelRun.name)
-  return new Map(rows.flatMap(({ name, at }) => (at === null ? [] : [[name, at] as const])))
+    .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
+  return new Map(rows.map(({ name, ...build }) => [name, build]))
 }
 
 /** One model's newest page of runs in the lake. */

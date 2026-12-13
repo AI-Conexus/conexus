@@ -210,6 +210,7 @@ const COPIED = LakeTableSummary.parse({
   connection: { id: LINKED.id, name: 'Matriz', connector: 'sankhya' },
   name: 'sankhya__notas',
   label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+  description: { 'pt-BR': 'Cabeçalho das notas e pedidos', en: 'Invoice and order headers' },
   source: 'TGFCAB',
   mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
   interval: '24h',

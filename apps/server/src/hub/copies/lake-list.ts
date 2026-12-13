@@ -115,6 +115,7 @@ function summaryOf(
     connection: { id: row.connectionId, name: found.name, connector: found.connector },
     name: row.name,
     label: declaration.label,
+    description: declaration.description,
     source: row.source,
     mode: declaration.mode,
     interval: row.interval,

@@ -17,6 +17,7 @@ const TREATED = {
   lastRun: null,
   tests: [],
   lastBuiltAt: null,
+  rows: null,
 }
 
 test('a tabela tratada traz o rótulo e o tipo de cada coluna, que pode faltar; sem eles, não passa', () => {

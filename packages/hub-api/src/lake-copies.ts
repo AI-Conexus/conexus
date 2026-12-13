@@ -267,6 +267,8 @@ export const LakeTableSummary = z.object({
   connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }),
   name: LakeTableName,
   label: LocalizedText,
+  /** The kit's description of the table, as on the connection's page. */
+  description: LocalizedText,
   source: SourceTableId,
   mode: LakeMode,
   interval: LakeInterval,
