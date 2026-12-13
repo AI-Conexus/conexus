@@ -18,7 +18,10 @@ const REDACTED = 'REDACTED'
 const Header = z.object({ name: z.string(), value: z.string() })
 
 /** The only headers a recording keeps; every other one (Received, Message-ID, X-*) is dropped. */
-const KEPT_HEADERS = new Set(['from', 'to', 'cc', 'subject', 'date', 'content-type'])
+const KEPT_HEADERS = new Set([
+  ...['from', 'to', 'cc', 'bcc', 'reply-to', 'subject', 'date', 'content-type'],
+  ...['message-id', 'in-reply-to'],
+])
 /** The path segments of the calls the session makes; any other segment is a value and is replaced. */
 const PATH_WORDS = new Set([
   ...['gmail', 'v1', 'users', 'me', 'messages', 'threads', 'labels', 'history', 'attachments'],
@@ -140,6 +143,8 @@ class GmailSwap extends Invented {
       const base = DATE_HEADER.exec(value)?.[1]
       return base === undefined ? this.invented(value) : this.closed(base)
     }
+    if (lower === 'message-id' || lower === 'in-reply-to')
+      return this.of(value, (n) => `<conta${n}@example.com>`)
     const found = value.match(ADDRESS) ?? []
     return found.length === 0
       ? this.invented(value)
@@ -189,7 +194,7 @@ class GmailSwap extends Invented {
     })
   }
 
-  private text(key: string, real: string, at: readonly string[]): string {
+  private text(key: string, real: string): string {
     if (real === REDACTED) return real
     if (key === 'mimeType') {
       this.originals.add(real)
@@ -197,7 +202,7 @@ class GmailSwap extends Invented {
     }
     if (CLOSED.get(key)?.(real) === true) return this.closed(real)
     if (BODY_KEYS.has(key)) return this.body(key, real)
-    if (key === 'historyId' || (key === 'id' && at.includes('history'))) return this.historyId(real)
+    if (key === 'historyId') return this.historyId(real)
     const prefix = ID_KEYS.get(key)
     if (prefix !== undefined) return this.of(real, (n) => `${prefix}${String(n).padStart(6, '0')}`)
     if (key === 'email' || key === 'emailAddress') return this.address(real)
@@ -218,7 +223,7 @@ class GmailSwap extends Invented {
     return segments
       .map((segment, at) => {
         const key = kinds.get(segments[at - 1] ?? '')
-        if (key !== undefined) return this.text(key, segment, [])
+        if (key !== undefined) return this.text(key, segment)
         if (segment === '' || PATH_WORDS.has(segment)) return segment
         return this.of(segment, (n) => `segmento${n}`)
       })
@@ -235,20 +240,18 @@ class GmailSwap extends Invented {
         Object.entries(value).map(([k, v]) => [k, this.walk(v, k, [...at, k])]),
       )
     if (typeof value !== 'string') return value
-    const swapped = this.text(key, value, at)
+    const swapped = this.text(key, value)
     if (swapped !== value) this.replaced.add(at.join('.'))
     return swapped
   }
 }
 
-/** Every history id of a body: a message's `historyId` and the `id` of a history record. */
-function historyIdsOf(value: unknown, key: string, inHistory: boolean): string[] {
-  if (Array.isArray(value))
-    return value.flatMap((item) => historyIdsOf(item, key, inHistory || key === 'history'))
+/** Every `historyId` of a body (a message's and the profile's). */
+function historyIdsOf(value: unknown, key: string): string[] {
+  if (Array.isArray(value)) return value.flatMap((item) => historyIdsOf(item, key))
   if (typeof value === 'object' && value !== null)
-    return Object.entries(value).flatMap(([k, v]) => historyIdsOf(v, k, inHistory))
-  const isId = key === 'historyId' || (key === 'id' && inHistory)
-  return typeof value === 'string' && isId ? [value] : []
+    return Object.entries(value).flatMap(([k, v]) => historyIdsOf(v, k))
+  return typeof value === 'string' && key === 'historyId' ? [value] : []
 }
 
 /**
@@ -262,7 +265,7 @@ export function swappedGmailSession(
 ): Recording[] {
   const swap = new GmailSwap()
   swap.rankHistory(
-    raws.filter((raw) => raw.status < 300).flatMap((raw) => historyIdsOf(raw.body, '', false)),
+    raws.filter((raw) => raw.status < 300).flatMap((raw) => historyIdsOf(raw.body, '')),
   )
   const recordings = raws.map((raw) => {
     swap.replaced = new Set()

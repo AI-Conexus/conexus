@@ -1,132 +1,154 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { APP, rawsOf, removeRawFolders, run } from './record-gmail-fake.ts'
+import { APP, followUp, rawsOf, removeRawFolders, run } from './record-gmail-fake.ts'
 import { swappedGmailSession } from './record-gmail-swap.ts'
+import { rawsIn } from './record-google-agenda-wire.ts'
 
 after(removeRawFolders)
 
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 
-test('a sessão guarda cada caso do cartão e mede só sim ou não', async () => {
+// The cases of the card #2223 ("O teste, como comportamento"), copied from it: the session records
+// these and no other, so a case the card drops cannot come back unnoticed.
+const CARD_CASES = [
+  ...['conta', 'troca', 'renovacao', 'renovacao-2'],
+  ...['mensagens-1', 'mensagens-2', 'mensagens-janela', 'mensagens-vazia'],
+  ...['mensagem-texto', 'mensagem-html', 'mensagem-anexo', 'mensagem-anexo-no-corpo'],
+  ...['rotulos', 'perfil', 'recusa-sem-ler', 'recusa-id-inexistente', 'recusa-cota'],
+  ...['recusa-chave-errada', 'recusa-codigo', 'recusa-segredo', 'recusa-renovacao'],
+]
+
+test('a sessão grava exatamente os casos do cartão, com os estados certos', async () => {
   const done = await run()
-  const status = Object.fromEntries(rawsOf(done.out).map((raw) => [raw.case, raw.status]))
-  for (const name of [
-    'conta',
-    'troca',
-    'troca-sem-ler',
-    'renovacao',
-    'emails-1',
-    'emails-2',
-    'emails-vazia',
-    'email-texto',
-    'email-html',
-    'email-com-anexo',
-    'email-anexo-inline',
-    'emails-periodo',
-    'email-metadata',
-    'rotulos',
-    'conversa',
-    'historico',
-    'anexo',
-    'perfil',
-    'historico-mudancas',
+  const raws = rawsOf(done.out)
+  const status = Object.fromEntries(raws.map((raw) => [raw.case, raw.status]))
+  assert.deepEqual(
+    raws
+      .map((raw) => raw.case)
+      .filter((name) => !name.startsWith('medida-'))
+      .sort(),
+    [...CARD_CASES].sort(),
+  )
+  const refused = new Map([
+    ['recusa-sem-ler', 403],
+    ['recusa-id-inexistente', 404],
+    ['recusa-cota', 429],
+    ['recusa-chave-errada', 401],
+    ['recusa-codigo', 400],
+    ['recusa-segredo', 401],
+    ['recusa-renovacao', 400],
   ])
-    assert.equal(status[name], 200, name)
-  assert.equal(status['historico-expirado'], 404)
-  assert.equal(status['recusa-sem-ler'], 403)
-  assert.equal(status['recusa-chave-errada'], 401)
-  assert.equal(status['recusa-id-inexistente'], 404)
-  assert.equal(status['recusa-codigo'], 400)
-  assert.equal(status['recusa-segredo'], 401)
-  assert.equal(status['recusa-renovacao'], 400)
+  for (const name of CARD_CASES) assert.equal(status[name], refused.get(name) ?? 200, name)
+  assert.equal(done.asked.length, 2, 'two logins')
+})
+
+test('as medidas dizem sim ou não, e a rajada acha a cota com o Retry after no corpo', async () => {
+  const done = await run()
   assert.deepEqual(done.findings, {
     renewalEndsPreviousKey: false,
-    secondLoginEndsFirstRenewal: false,
-    gmailLoginEndsAgendaKey: false,
-    attachmentIdChangesBetweenReads: false,
-    answersAtWwwGoogleapis: true,
     newRefreshKeySent: false,
-    historyShowsLabelChange: true,
-    historyShowsDelete: true,
+    quotaRefusalObtained: true,
+    quotaBodyHasRetryAfter: true,
+    mailboxMessages: 4,
     missing: [],
   })
-  assert.deepEqual(done.waited, [10 * 60_000])
-  assert.equal(done.asked.length, 3, 'three logins')
+  const quota = rawsOf(done.out).find((raw) => raw.case === 'recusa-cota')
+  assert.ok(JSON.stringify(quota?.body).includes('Retry after'))
+  const bare = await run({ noQuota: true })
+  assert.equal(bare.findings.quotaRefusalObtained, false)
+  assert.equal(
+    rawsOf(bare.out).some((raw) => raw.case === 'recusa-cota'),
+    false,
+  )
+  const other = await run({ quotaWithoutRetryAfter: true })
+  assert.equal(other.findings.quotaBodyHasRetryAfter, false)
+  assert.equal((await run({ renewalEndsKeys: true })).findings.renewalEndsPreviousKey, true)
 })
 
-test('a busca por período usa segundos, e o histórico vencido é pedido', async () => {
+test('a chave anterior é lida depois de cada uma das duas renovações', async () => {
   const done = await run()
-  const urls = done.world.seen.map((request) => new URL(request.url))
-  const q = urls.find(
-    (url) => url.searchParams.has('q') && url.searchParams.get('q')?.includes('after:'),
+  assert.deepEqual(
+    done.said.filter((line) => line.includes('K1 after')),
+    ['  K1 after renovacao: status 200', '  K1 after renovacao-2: status 200'],
   )
-  assert.match(q?.searchParams.get('q') ?? '', /^after:\d{10} before:\d{10}$/)
-  assert.ok(
-    urls.some(
-      (url) => url.pathname.endsWith('/history') && url.searchParams.get('startHistoryId') === '1',
-    ),
+  assert.deepEqual(done.waited, [], 'nothing to wait for in the session')
+})
+
+test('a chave de renovação do passo seguinte fica só num arquivo do bruto, só do dono', async () => {
+  const done = await run()
+  const state = join(done.out, 'pagetoken.state.json')
+  assert.equal(statSync(state).mode & 0o777, 0o600)
+  assert.ok(readFileSync(state, 'utf8').includes('refresh-invented'))
+})
+
+test('o passo seguinte lê o pageToken guardado 2 e 24 horas depois, e diz sim ou não', async () => {
+  const done = await run({ pageTokenDiesAtTheThirdUse: true })
+  assert.equal(await followUp(done, '2h'), true)
+  assert.equal(await followUp(done, '24h'), false)
+  const file = JSON.parse(readFileSync(join(done.out, 'pagetoken.follow-up.json'), 'utf8'))
+  assert.deepEqual(file, { '2h': true, '24h': false })
+  assert.equal(
+    done.said.some((line) => line.includes('pageToken after 24h: no')),
+    true,
   )
 })
 
-test('o histórico guarda a mudança de rótulo e o apagado, e um clique antes de mudar pergunta de novo', async () => {
-  const early = await run({ clicksEarly: true })
-  assert.equal(early.findings.historyShowsDelete, true)
-  assert.equal(early.said.filter((line) => line.includes('I did it')).length, 2)
-  const text = JSON.stringify(
-    rawsOf(early.out).find((raw) => raw.case === 'historico-mudancas')?.body,
+test('a sessão não pede nenhuma ação de apagar nem lê história, conversa ou bytes de anexo', async () => {
+  const done = await run()
+  assert.equal(
+    done.said.some((line) => /delete|apag/i.test(line)),
+    false,
   )
-  assert.ok(text.includes('labelsAdded') && text.includes('messagesDeleted'))
-  const swapped = swappedGmailSession(
-    rawsOf(early.out).filter((raw) => !raw.case.startsWith('medida-')),
-    GMAIL,
-  )
-  const body = JSON.stringify(swapped.find((one) => one.case === 'historico-mudancas')?.body)
-  assert.ok(body.includes('messagesDeleted') && body.includes('"STARRED"'))
-  assert.equal(body.includes('real-message'), false)
+  const paths = done.world.seen.map((request) => new URL(request.url).pathname)
+  for (const gone of ['/history', '/threads/', '/attachments/'])
+    assert.equal(
+      paths.some((path) => path.includes(gone)),
+      false,
+      gone,
+    )
 })
 
-test('o histórico sem apagado ou sem mudança de rótulo diz não, depois de três tentativas', async () => {
-  const noDelete = await run({ noDeleteInHistory: true })
-  assert.equal(noDelete.findings.historyShowsDelete, false)
-  assert.equal(noDelete.findings.historyShowsLabelChange, true)
-  const noLabel = await run({ noLabelChangeInHistory: true })
-  assert.equal(noLabel.findings.historyShowsLabelChange, false)
-  assert.equal(noLabel.findings.historyShowsDelete, true)
-  assert.equal(noLabel.said.filter((line) => line.includes('I did it')).length, 3)
-})
-
-test('o primeiro login pede a agenda, o segundo só o endereço e o terceiro, ler', async () => {
+test('o login sem a caixa de ler vem antes, e o segundo pede só ler', async () => {
   const done = await run()
   assert.deepEqual(
     done.asked.map((url) => url.searchParams.get('scope')),
-    [
-      'openid email https://www.googleapis.com/auth/calendar.events.readonly',
-      'openid email',
-      'openid email https://www.googleapis.com/auth/gmail.readonly',
-    ],
+    ['openid email', 'openid email https://www.googleapis.com/auth/gmail.readonly'],
   )
-})
-
-test('cada medida diz sim quando o Google faz o que ela procura', async () => {
-  const ended = await run({
-    renewalEndsKeys: true,
-    newLoginEndsOldRenewals: true,
-    gmailLoginEndsAgendaKey: true,
-    attachmentIdChanges: true,
-  })
-  assert.equal(ended.findings.renewalEndsPreviousKey, true)
-  assert.equal(ended.findings.secondLoginEndsFirstRenewal, true)
-  assert.equal(ended.findings.gmailLoginEndsAgendaKey, true)
-  assert.equal(ended.findings.attachmentIdChangesBetweenReads, true)
 })
 
 test('sem a caixa de ler marcada a sessão para, e sem um tipo de e-mail ela diz qual falta', async () => {
   await assert.rejects(run({ mailBoxUnticked: true }), /mail box/)
-  assert.deepEqual((await run({ noFileMail: true })).findings.missing, ['email-com-anexo'])
+  assert.deepEqual((await run({ noFileMail: true })).findings.missing, ['mensagem-anexo'])
+})
+
+test('o pulo de medida-* vale: um bruto de medida com dado real não vira gravação', () => {
+  const out = mkdtempSync(join(tmpdir(), 'gmail-medida-'))
+  try {
+    function raw(name: string, body: unknown) {
+      return {
+        case: name,
+        method: 'GET',
+        path: '/x',
+        query: {},
+        status: 200,
+        body,
+        recordedAt: '2026-12-12',
+      }
+    }
+    writeFileSync(join(out, 'medida-x.raw.json'), JSON.stringify(raw('medida-x', { a: 'real' })))
+    writeFileSync(join(out, 'conta.raw.json'), JSON.stringify(raw('conta', { a: 'real' })))
+    writeFileSync(join(out, 'pagetoken.state.json'), '{"refresh":"x"}')
+    assert.deepEqual(
+      rawsIn(out).map((one) => one.case),
+      ['conta'],
+    )
+  } finally {
+    rmSync(out, { recursive: true, force: true })
+  }
 })
 
 test('nenhuma chave vai para um arquivo nem para o terminal, e o bearer não vai à origem do token', async () => {

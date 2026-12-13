@@ -19,15 +19,17 @@
 // With `--copy` the session is short: one login and one event the person marks free and private,
 // then a read that brings nothing. Give it a folder of its own.
 // `--connector google-agenda --out <folder> --swap` makes the recordings of every raw file there.
-// `--connector gmail --keys <file> --out <folder>` holds the Gmail session (`record-gmail.ts`) the same
-// way, with three logins and the measures of card #1670; `... --out <folder> --swap` makes the
-// recordings in `packages/connectors/src/gmail/recordings/` (`record-gmail-swap.ts`), and saves
-// nothing when an original value survives in any form. The measures' own raw files (`medida-*`) are
-// never swapped.
+// `--connector gmail --keys <file> --out <folder>` holds the Gmail session (`record-gmail.ts`, card
+// #2223) the same way: two logins, the cases of the card, two renewals and a burst that gets the
+// quota refusal; the page token and the renewal key stay in the folder. `... --case pagetoken-2h` and
+// `... --case pagetoken-24h` (same `--keys` and `--out`) read that page again 2 and 24 hours later and
+// print yes or no. `... --out <folder> --swap` makes the recordings in
+// `packages/connectors/src/gmail/recordings/` (`record-gmail-swap.ts`) and saves nothing when an
+// original value survives in any form. The measures' own raw files (`medida-*`) are never swapped.
 // For Mercado Livre, the credential comes from the environment only and never reaches a file or the output (security
 // S40): CONEXUS_RECORD_ML_TOKEN (a seller's access token) and CONEXUS_RECORD_ML_SELLER (the
 // seller's id, the account the read is for).
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
@@ -38,18 +40,19 @@ import { googleAgenda } from '../packages/connectors/src/google-agenda/definitio
 import { ACCOUNT, assertOutside, CASES, planned, Raw, recorded } from './record-connector-calls.ts'
 import { swapped } from './record-connector-swap.ts'
 import { gmailSession } from './record-gmail.ts'
+import { pageTokenFollowUp } from './record-gmail-quota.ts'
 import { swappedGmailSession } from './record-gmail-swap.ts'
 import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
 import type { Session } from './record-google-agenda-wire.ts'
-import { AgendaRaw, keysOf } from './record-google-agenda-wire.ts'
+import { keysOf, rawsIn } from './record-google-agenda-wire.ts'
 import type { Recording } from './record-google-swap-kit.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const Args = z.object({
   connector: z.enum(['mercado-livre', 'google-agenda', 'gmail']),
   keys: z.string().min(1).optional(),
-  case: z.enum(CASES).optional(),
+  case: z.string().min(1).optional(),
   out: z.string().min(1).optional(),
   swap: z.boolean().default(false),
   copy: z.boolean().default(false),
@@ -58,6 +61,7 @@ const Args = z.object({
 const Seller = z.object({ CONEXUS_RECORD_ML_SELLER: z.string().min(1) })
 const Env = Seller.extend({ CONEXUS_RECORD_ML_TOKEN: z.string().min(1) })
 const Run = z.object({ case: z.enum(CASES), out: z.string().min(1) })
+const FollowUp = z.enum(['pagetoken-2h', 'pagetoken-24h'])
 
 const { values } = parseArgs({
   options: {
@@ -81,14 +85,6 @@ function recordingsOf(id: string): string {
 }
 
 const GMAIL = { id: 'gmail', name: 'Gmail' }
-
-/** The raw files of one Google session, in order; a measure's own file is never a recording. */
-function rawsOf(out: string): AgendaRaw[] {
-  return readdirSync(out)
-    .filter((name) => name.endsWith('.raw.json') && !name.startsWith('medida-'))
-    .sort()
-    .map((name) => AgendaRaw.parse(JSON.parse(readFileSync(join(out, name), 'utf8'))))
-}
 
 function saved(connectorId: string, recordings: readonly Recording[]): void {
   const folder = recordingsOf(connectorId)
@@ -114,7 +110,12 @@ function googleSession(connector: Connector, out: string): Session {
 
 async function gmailRun(out: string): Promise<void> {
   if (args.swap) {
-    saved(GMAIL.id, swappedGmailSession(rawsOf(out), GMAIL))
+    saved(GMAIL.id, swappedGmailSession(rawsIn(out), GMAIL))
+    return
+  }
+  if (args.case !== undefined) {
+    const label = FollowUp.parse(args.case).slice('pagetoken-'.length)
+    await pageTokenFollowUp(googleSession(googleAgenda, out), label === '2h' ? '2h' : '24h')
     return
   }
   console.log(`\n${JSON.stringify(await gmailSession(googleSession(googleAgenda, out)), null, 2)}`)
@@ -122,7 +123,7 @@ async function gmailRun(out: string): Promise<void> {
 
 async function googleAgendaRun(out: string): Promise<void> {
   if (args.swap) {
-    saved(googleAgenda.id, swappedSession(rawsOf(out), googleAgenda))
+    saved(googleAgenda.id, swappedSession(rawsIn(out), googleAgenda))
     return
   }
   const session = googleSession(googleAgenda, out)

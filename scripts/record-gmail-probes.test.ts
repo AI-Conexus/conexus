@@ -1,8 +1,12 @@
 // One test per hostile value the review found alive after the swap (invented name "Zuleica Bragantino").
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { assertNothingLeft, openedViews } from './record-gmail-leaks.ts'
+import { assertKnownRefusal } from './record-gmail-refusals.ts'
 import { swappedGmailSession } from './record-gmail-swap.ts'
+import { refusalText } from './record-google-swap-kit.ts'
 
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 const REAL = ['zuleica', 'bragantino', '12345678900', '98765']
@@ -120,30 +124,24 @@ test('um segmento do caminho que não é da sessão sai trocado', () => {
   assert.match(one?.route.path ?? '', /^\/gmail\/v1\/users\/me\/labels\/segmento\d+$/)
 })
 
-test('o id da história inventado guarda a ordem do real, em todos os arquivos', () => {
+test('o historyId inventado guarda a ordem do real, em todos os arquivos', () => {
   const [one, two] = swappedGmailSession(
     [
-      file('a', { historyId: '9000', history: [{ id: '100' }, { id: '20' }] }),
+      file('a', { historyId: '9000', messages: [{ historyId: '100' }, { historyId: '20' }] }),
       file('b', { historyId: '30', messages: [{ historyId: '9000' }] }),
     ],
     GMAIL,
   )
   function idsOf(body: unknown) {
-    return JSON.stringify(body).match(/historico\d+/g) ?? []
+    return (JSON.stringify(body).match(/historico\d+/g) ?? []).map((id) => Number(id.slice(9)))
   }
-  const [top, first, second] = idsOf(one?.body)
-  const other = idsOf(two?.body)
+  const [top = 0, first = 0, second = 0] = idsOf(one?.body)
+  const [other = 0, again = 0] = idsOf(two?.body)
   // Real order: 20 < 30 < 100 < 9000.
-  assert.ok(
-    second !== undefined && first !== undefined && top !== undefined && other[0] !== undefined,
-  )
-  function rank(id: string) {
-    return Number(id.slice('historico'.length))
-  }
-  assert.ok(rank(second) < rank(other[0]), '20 < 30')
-  assert.ok(rank(other[0]) < rank(first), '30 < 100')
-  assert.ok(rank(first) < rank(top), '100 < 9000')
-  assert.equal(other[1], top, 'one real id, one invented id')
+  assert.ok(second < other, '20 < 30')
+  assert.ok(other < first, '30 < 100')
+  assert.ok(first < top, '100 < 9000')
+  assert.equal(again, top, 'one real id, one invented id')
 })
 
 test('a verificação lê um corpo base64 padrão que só se abre inteiro, e um nome em ISO-8859-1', () => {
@@ -222,4 +220,84 @@ test('um nome curto em uma palavra RFC 2047 só se lê pelo charset da palavra',
       () => assertNothingLeft({ x: 'João' }, new Set([word]), new Set()),
       /nothing is saved/,
     )
+})
+
+test('format, partId e internalDate só ficam com a forma fechada', () => {
+  assert.deepEqual(leaked(swap(headers(['Content-Type', 'text/plain; format=Zuleica']))), [])
+  assert.ok(
+    JSON.stringify(
+      swap(headers(['Content-Type', 'text/plain; format=flowed; delsp=yes'])),
+    ).includes('format=flowed; delsp=yes'),
+  )
+  assert.deepEqual(leaked(swap({ partId: 'Zuleica' })), [])
+  assert.deepEqual(leaked(swap({ internalDate: '12345678900x' })), [])
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(swap({ partId: '0.1', internalDate: '1796000000000' }))),
+    {
+      partId: '0.1',
+      internalDate: '1796000000000',
+    },
+  )
+})
+
+test('os dez cabeçalhos do cartão ficam, com Bcc, Reply-To, Message-ID e In-Reply-To trocados', () => {
+  const kept: [string, string][] = [
+    ['From', 'Ana Zuleica <ana@exemplo.org>'],
+    ['To', 'Bragantino <b@exemplo.org>'],
+    ['Cc', 'c@exemplo.org'],
+    ['Bcc', 'Zuleica <d@exemplo.org>'],
+    ['Reply-To', 'Zuleica <r@exemplo.org>'],
+    ['Subject', 'Contrato Bragantino'],
+    ['Date', 'Mon, 7 Dec 2026 10:00:00 -0300'],
+    ['Message-ID', '<zuleica.bragantino@exemplo.org>'],
+    ['In-Reply-To', '<bragantino.zuleica@exemplo.org>'],
+    ['Content-Type', 'text/plain; charset=utf-8'],
+  ]
+  const out = swap(
+    headers(...kept, ['Received', 'from zuleica ([203.0.113.7])'], ['X-Owner', 'Zuleica']),
+  )
+  assert.deepEqual(leaked(out), [])
+  const names = JSON.stringify(out)
+    .match(/"name":"([^"]+)"/g)
+    ?.map((one) => one.slice(8, -1))
+  assert.deepEqual(
+    names,
+    kept.map(([name]) => name),
+  )
+  assert.match(JSON.stringify(out), /"Message-ID","value":"<conta\d+@example\.com>"/)
+})
+
+test('os envelopes reais do Google que o repositório guarda passam pelo vocabulário das recusas', () => {
+  const folder = join(import.meta.dirname, '..', 'packages/connectors/src/google-agenda/recordings')
+  const files = readdirSync(folder).filter((name) => name.startsWith('recusa-'))
+  assert.ok(files.length >= 6, 'the stored refusals')
+  for (const name of files) {
+    const { body } = JSON.parse(readFileSync(join(folder, name), 'utf8'))
+    assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)), name)
+  }
+  assert.doesNotThrow(() =>
+    assertKnownRefusal(
+      refusalText({
+        error: {
+          code: 429,
+          message:
+            "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user' of service 'gmail.googleapis.com' for consumer 'project_number:123456789012'.",
+          status: 'RESOURCE_EXHAUSTED',
+        },
+      }),
+    ),
+  )
+})
+
+test('um número em grupos numa recusa é mascarado, e a data do Retry after fica', () => {
+  const body = refusalText({
+    error: {
+      message:
+        'for 9876 54321 and 11 98765 4321 and 123.456.789-00, Retry after 2026-12-12T10:00:00.000Z',
+    },
+  })
+  assert.equal(
+    JSON.stringify(body),
+    '{"error":{"message":"for 000000 and 000000 and 000000, Retry after 2026-12-12T10:00:00.000Z"}}',
+  )
 })

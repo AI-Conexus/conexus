@@ -1,6 +1,6 @@
 // What the Google session (`record-google-agenda.ts`) sends and keeps. The app's keys and every
 // token stay in the process: a raw file holds `REDACTED` where a token came (security S40).
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppKeys, Connector, ProviderRequest } from '@conexus/connectors'
 import { z } from 'zod'
@@ -120,4 +120,12 @@ export function redactedTokens(body: unknown): unknown {
       ['access_token', 'refresh_token', 'id_token'].includes(name) ? REDACTED : value,
     ]),
   )
+}
+
+/** The raw files of one session, in order. A measure's own file (`medida-*`) is never a recording. */
+export function rawsIn(folder: string): AgendaRaw[] {
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.raw.json') && !name.startsWith('medida-'))
+    .sort()
+    .map((name) => AgendaRaw.parse(JSON.parse(readFileSync(join(folder, name), 'utf8'))))
 }

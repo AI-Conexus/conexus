@@ -113,7 +113,7 @@ test('cabeçalhos: nome, assunto, endereço e parâmetros do Content-Type saem t
   const { headers } = Headers.parse(swapped).payload
   assert.deepEqual(
     headers.map((one) => one.name),
-    ['From', 'To', 'Cc', 'Subject', 'Date', 'Content-Type'],
+    ['From', 'To', 'Cc', 'Subject', 'Date', 'Content-Type', 'Message-ID'],
   )
   function value(name: string) {
     return headers.find((one) => one.name === name)?.value
@@ -177,8 +177,11 @@ test('uma mensagem inteira em raw perde Subject, nome, Received e IP', () => {
     [],
   )
   const opened = unb64url(z.object({ raw: z.string() }).parse(swapped).raw)
-  assert.match(opened, /^From: conta\d+@example\.com\r\nSubject: Assunto inventado \d+\r\n/)
-  assert.doesNotMatch(opened, /Received|Message-ID/)
+  assert.match(
+    opened,
+    /^Message-ID: <conta\d+@example\.com>\r\nFrom: conta\d+@example\.com\r\nSubject: Assunto inventado \d+\r\n/,
+  )
+  assert.doesNotMatch(opened, /Received/)
 })
 
 test('endereço em base64 padrão dentro de raw e nome em RFC 2047 não sobram', () => {

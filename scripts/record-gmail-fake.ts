@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
 import { gmailSession } from './record-gmail.ts'
+import { pageTokenFollowUp } from './record-gmail-quota.ts'
 import { APP, person } from './record-google-agenda-fake.ts'
 import { AgendaRaw } from './record-google-agenda-wire.ts'
 
@@ -12,7 +13,6 @@ export { APP }
 
 const FOLDERS: string[] = []
 const GMAIL = 'https://www.googleapis.com/auth/gmail.readonly'
-const CALENDAR = 'https://www.googleapis.com/auth/calendar.events.readonly'
 
 export function removeRawFolders(): void {
   for (const folder of FOLDERS) rmSync(folder, { recursive: true, force: true })
@@ -21,15 +21,12 @@ export function removeRawFolders(): void {
 type Rules = Readonly<{
   renewalEndsKeys?: boolean
   mailBoxUnticked?: boolean
-  gmailLoginEndsAgendaKey?: boolean
-  newLoginEndsOldRenewals?: boolean
-  attachmentIdChanges?: boolean
   noFileMail?: boolean
-  /** The history never shows a permanent delete, or never a label change. */
-  noDeleteInHistory?: boolean
-  noLabelChangeInHistory?: boolean
-  /** The person clicks "I did it" once before changing anything. */
-  clicksEarly?: boolean
+  /** Google never refuses for quota, or refuses without "Retry after" in the body. */
+  noQuota?: boolean
+  quotaWithoutRetryAfter?: boolean
+  /** A page token works twice (the session and the 2 hours), and not the third time. */
+  pageTokenDiesAtTheThirdUse?: boolean
 }>
 
 function b64(text: string) {
@@ -39,7 +36,15 @@ function b64(text: string) {
 function mail(id: string, kind: 'text' | 'html' | 'file' | 'inline', reads: number) {
   const headers = [
     { name: 'From', value: 'Ana Silva <ana.silva@empresa-real.test>' },
+    { name: 'To', value: 'Bia Souza <bia@empresa-real.test>' },
+    { name: 'Cc', value: 'Carla <carla@empresa-real.test>' },
+    { name: 'Bcc', value: 'Dani <dani@empresa-real.test>' },
+    { name: 'Reply-To', value: 'Ana Silva <respostas@empresa-real.test>' },
     { name: 'Subject', value: `Proposta secreta ${id}` },
+    { name: 'Date', value: 'Mon, 7 Dec 2026 10:00:00 -0300' },
+    { name: 'Message-ID', value: `<${id}@mail.empresa-real.test>` },
+    { name: 'In-Reply-To', value: '<anterior@mail.empresa-real.test>' },
+    { name: 'Content-Type', value: 'multipart/mixed; boundary="Zuleica_fronteira"' },
     { name: 'Received', value: 'from mx.empresa-real.test ([203.0.113.7])' },
   ]
   function body(mimeType: string, text: string) {
@@ -84,8 +89,8 @@ type State = {
   renewals: Map<string, boolean>
   issued: number
   logins: number
-  attachmentReads: number
-  changed: boolean
+  reads: number
+  pageUses: number
 }
 
 function refusal(status: number, reason: string): Response {
@@ -119,19 +124,15 @@ function renewed(state: State, form: URLSearchParams): Response {
   return issue(state, GMAIL, null)
 }
 
-/** The scope the nth login is given: the Agenda, nothing, then the mail box unless it was left unticked. */
+/** The scope the nth login is given: nothing, then the mail box unless it was left unticked. */
 function scopeOf(state: State): string {
-  const byLogin = ['', CALENDAR, '', state.rules.mailBoxUnticked ? '' : GMAIL]
+  const byLogin = ['', '', state.rules.mailBoxUnticked ? '' : GMAIL]
   return byLogin[state.logins] ?? ''
 }
 
 function loggedIn(state: State, form: URLSearchParams): Response {
   if (!form.get('code')?.startsWith('code-invented')) return oauthRefusal('invalid_grant', 400)
   state.logins += 1
-  if (state.rules.newLoginEndsOldRenewals)
-    for (const name of state.renewals.keys()) state.renewals.set(name, false)
-  if (state.rules.gmailLoginEndsAgendaKey && state.logins === 3)
-    for (const key of state.keys.values()) key.ended = true
   return issue(state, scopeOf(state), `refresh-invented-${state.logins}`)
 }
 
@@ -165,28 +166,6 @@ function listed(state: State, url: URL): Response {
   })
 }
 
-function history(state: State, url: URL): Response {
-  if (url.searchParams.get('startHistoryId') === '1') return refusal(404, 'notFound')
-  const { rules } = state
-  const label = {
-    id: '7654323',
-    labelsAdded: [{ message: { id: 'real-message-2' }, labelIds: ['STARRED'] }],
-  }
-  const deleted = { id: '7654324', messagesDeleted: [{ message: { id: 'real-message-3' } }] }
-  const added = {
-    id: '7654322',
-    messagesAdded: [{ message: { id: 'real-message-1', labelIds: ['INBOX'] } }],
-  }
-  const changes = [
-    ...(rules.noLabelChangeInHistory ? [] : [label]),
-    ...(rules.noDeleteInHistory ? [] : [deleted]),
-  ]
-  return Response.json({
-    historyId: '7654399',
-    history: [added, ...(state.changed ? changes : [])],
-  })
-}
-
 const LABELS = {
   labels: [
     { id: 'INBOX', name: 'INBOX', type: 'system' },
@@ -199,32 +178,36 @@ const PROFILE = {
   historyId: '7654321',
 }
 
-function more(state: State, url: URL): Response | null {
-  const { pathname } = url
-  if (pathname.endsWith('/labels')) return Response.json(LABELS)
-  if (pathname.endsWith('/profile')) return Response.json(PROFILE)
-  if (pathname.endsWith('/history')) return history(state, url)
-  if (pathname.includes('/attachments/'))
-    return Response.json({ size: 9, data: b64('%PDF Ana Silva') })
-  if (pathname.includes('/threads/'))
-    return Response.json({ id: 'real-thread-real-message-1', messages: [mailOf(state, 0, 1)] })
-  return null
+function quota(state: State): Response {
+  const message = state.rules.quotaWithoutRetryAfter
+    ? "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user' of service 'gmail.googleapis.com' for consumer 'project_number:123456789012'."
+    : 'User-rate limit exceeded. Retry after 2026-12-12T10:00:00.000Z'
+  const errors = [{ message, domain: 'usageLimits', reason: 'rateLimitExceeded' }]
+  return Response.json(
+    { error: { code: 429, message, errors, status: 'RESOURCE_EXHAUSTED' } },
+    { status: 429 },
+  )
+}
+
+const QUOTA_AFTER_READS = 40
+
+function message(state: State, id: string): Response {
+  state.reads += 1
+  if (!state.rules.noQuota && state.reads > QUOTA_AFTER_READS) return quota(state)
+  const at = mails(state).findIndex((row) => row.id === id)
+  return at < 0 ? refusal(404, 'notFound') : Response.json(mailOf(state, at, 1))
 }
 
 function gmail(state: State, url: URL): Response {
-  const other = more(state, url)
-  if (other !== null) return other
+  if (url.pathname.endsWith('/labels')) return Response.json(LABELS)
+  if (url.pathname.endsWith('/profile')) return Response.json(PROFILE)
   const id = url.pathname.split('/messages/')[1]
-  if (id === undefined) return listed(state, url)
-  const at = mails(state).findIndex((row) => row.id === id)
-  if (at < 0) return refusal(404, 'notFound')
-  if (KINDS[at] === 'file') state.attachmentReads += 1
-  const full = mailOf(state, at, state.rules.attachmentIdChanges ? state.attachmentReads : 1)
-  if (url.searchParams.get('format') !== 'metadata') return Response.json(full)
-  return Response.json({
-    ...full,
-    payload: { mimeType: full.payload.mimeType, headers: full.payload.headers },
-  })
+  if (id !== undefined) return message(state, id)
+  if (url.searchParams.has('pageToken')) {
+    state.pageUses += 1
+    if (state.rules.pageTokenDiesAtTheThirdUse && state.pageUses > 2) return refusal(400, 'invalid')
+  }
+  return listed(state, url)
 }
 
 function api(state: State, request: Request, url: URL): Response {
@@ -237,10 +220,6 @@ function api(state: State, request: Request, url: URL): Response {
       name: 'Ana Silva',
       hd: 'empresa-real.test',
     })
-  if (url.pathname.startsWith('/calendar/'))
-    return key.scope.includes(CALENDAR)
-      ? Response.json({ items: [] })
-      : refusal(403, 'insufficientPermissions')
   return key.scope.includes(GMAIL) ? gmail(state, url) : refusal(403, 'insufficientPermissions')
 }
 
@@ -251,8 +230,8 @@ function google(rules: Rules) {
     renewals: new Map(),
     issued: 0,
     logins: 0,
-    attachmentReads: 0,
-    changed: false,
+    reads: 0,
+    pageUses: 0,
   }
   const seen: Request[] = []
   const fake: typeof fetch = async (input) => {
@@ -262,13 +241,7 @@ function google(rules: Rules) {
     if (url.origin === 'https://oauth2.googleapis.com') return token(state, request)
     return api(state, request, url)
   }
-  return {
-    fake,
-    seen,
-    change() {
-      state.changed = true
-    },
-  }
+  return { fake, seen }
 }
 
 export async function run(rules: Rules = {}) {
@@ -289,12 +262,7 @@ export async function run(rules: Rules = {}) {
       said.push(line)
       const origin = /^Open (http:\S+)/.exec(line)?.[1]
       if (origin !== undefined)
-        browser = person(
-          origin,
-          { delete: () => world.change() },
-          () => over,
-          rules.clicksEarly === true,
-        )
+        browser = person(origin, { delete: () => undefined }, () => over, false)
     },
     wait: async (ms) => {
       waited.push(ms)
@@ -304,13 +272,35 @@ export async function run(rules: Rules = {}) {
     over = true
   })
   const files = readdirSync(out)
-  const text = files.map((name) => readFileSync(join(out, name), 'utf8')).join('\n')
+  // The follow-up state holds the renewal key by design, in a file of its own, mode 0600.
+  const text = files
+    .filter((name) => name !== 'pagetoken.state.json')
+    .map((name) => readFileSync(join(out, name), 'utf8'))
+    .join('\n')
   return { findings, files, text, out, said, waited, world, asked: await browser }
 }
 
+/** Every raw file, the measures' too, as the tests read them. */
 export function rawsOf(out: string) {
   return readdirSync(out)
     .filter((name) => name.endsWith('.raw.json'))
     .sort()
     .map((name) => AgendaRaw.parse(JSON.parse(readFileSync(join(out, name), 'utf8'))))
+}
+
+/** The follow-up step, 2 or 24 hours later, on the same fake Google and the same raw folder. */
+export function followUp(done: Awaited<ReturnType<typeof run>>, label: '2h' | '24h') {
+  return pageTokenFollowUp(
+    {
+      fetch: done.world.fake,
+      connector: googleAgenda,
+      app: APP,
+      out: done.out,
+      port: 0,
+      say: (line) => done.said.push(line),
+      wait: async () => undefined,
+      now: () => new Date('2026-12-12T14:00:00.000Z'),
+    },
+    label,
+  )
 }
