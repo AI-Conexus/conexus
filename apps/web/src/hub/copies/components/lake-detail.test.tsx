@@ -51,6 +51,9 @@ test('a página mostra o rótulo primeiro, o nome do SQL e a origem embaixo, e a
     'Detalhes',
   ])
   expect(main.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(LIST)
+  expect(main.getByRole('link', { name: 'Bronze' }).getAttribute('href')).toBe(
+    `${LIST}/catalog?layer=bronze`,
+  )
 })
 
 test('Visão geral: a última rodada pelo tipo, as linhas, as colunas e a próxima rodada', async () => {

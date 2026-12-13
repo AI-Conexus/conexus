@@ -127,7 +127,7 @@
   "layers.silver.lead": "The data cleaned and checked, table by table.",
   "layers.gold.name": "Gold",
   "layers.gold.lead": "Ready for the business: the tables of the approved treatments.",
-  "layers.inSql": "In SQL: <fact>{{area}}</fact>",
+  "layers.inSql": "In SQL: <fact>{{layer}}</fact>",
   "folderTop": "{{layer}}, no folder",
   "copy.name": "Copy {{name}}",
   "copy.done": "Copied"

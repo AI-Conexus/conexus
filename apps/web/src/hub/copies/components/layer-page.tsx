@@ -186,7 +186,7 @@ function PathAndTitle(props: {
               <Trans
                 t={t}
                 i18nKey="layers.inSql"
-                values={{ area: layer }}
+                values={{ layer }}
                 components={{ fact: <code className="font-mono text-fact" /> }}
               />
             </p>
