@@ -194,17 +194,19 @@ test('rodadas de uma tabela da Prata ou do Ouro, da mais nova à mais antiga', a
 test('rodadas de uma tabela: oculta ausência e falta de acesso, e recusa Bronze', async (t) => {
   const on = await treatmentOn(t)
   const developer = await on.member('Davi', 'developer')
-  const missing = await tableRuns(on, 'silver', 'ausente')
   const denied = await tableRuns(on, 'silver', 'sankhya__notas', developer)
-  assert.equal(missing.statusCode, 404, missing.body)
   assert.equal(denied.statusCode, 404, denied.body)
-  const { traceId: missingTrace, ...missingProblem } = missing.json()
   const { traceId: deniedTrace, ...deniedProblem } = denied.json()
-  assert.equal(typeof missingTrace, 'string')
   assert.equal(typeof deniedTrace, 'string')
-  assert.deepEqual(deniedProblem, missingProblem)
-  assert.equal(missingProblem.code, 'NOT_FOUND')
-  assert.deepEqual(Object.keys(missingProblem).sort(), ['code', 'status', 'title', 'type'])
+  assert.equal(deniedProblem.code, 'NOT_FOUND')
+  assert.deepEqual(Object.keys(deniedProblem).sort(), ['code', 'status', 'title', 'type'])
+  for (const layer of ['silver', 'gold']) {
+    const missing = await tableRuns(on, layer, 'ausente')
+    assert.equal(missing.statusCode, 404, `${layer}: ${missing.body}`)
+    const { traceId, ...problem } = missing.json()
+    assert.equal(typeof traceId, 'string')
+    assert.deepEqual(problem, deniedProblem)
+  }
   const bronze = await tableRuns(on, 'bronze', 'sankhya__notas')
   assert.deepEqual([bronze.statusCode, bronze.json().code], [400, 'REQUEST_MALFORMED'])
   for (const layer of ['silver', 'bronze']) {
