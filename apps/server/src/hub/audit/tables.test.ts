@@ -10,8 +10,8 @@ async function companyWithRecord(t: Parameters<typeof createTestDatabase>[0]) {
     values ('c1', 'Um', 'k1', now(), 'k1')`)
   function add(kind: string, actorKind: string) {
     return asOwner(
-      `insert into audit.admin_entry (id, company_id, actor_id, actor_kind, kind, detail)
-       values (gen_random_uuid(), 'c1', 'p1', $1, $2, '{}')`,
+      `insert into audit.admin_entry (id, company_id, actor_id, actor_name, actor_kind, kind, subject_name, detail)
+       values (gen_random_uuid(), 'c1', 'p1', 'Ana', $1, $2, null, '{}')`,
       [actorKind, kind],
     )
   }
@@ -56,8 +56,8 @@ test('registro de administração: como operador, só o administrador da instala
       await tx.execute(sql`select set_config('conexus.person_id', ${personId}, true),
         set_config('conexus.company_id', ${scopeCompany}, true)`)
       await tx.execute(
-        sql`insert into audit.admin_entry (id, company_id, actor_id, actor_kind, kind, detail)
-          values (gen_random_uuid(), 'c1', ${personId}, 'OPERATOR', 'MEMBER_REMOVED', '{}')`,
+        sql`insert into audit.admin_entry (id, company_id, actor_id, actor_name, actor_kind, kind, subject_name, detail)
+          values (gen_random_uuid(), 'c1', ${personId}, 'Conexus', 'OPERATOR', 'MEMBER_REMOVED', null, '{}')`,
       )
     })
   }

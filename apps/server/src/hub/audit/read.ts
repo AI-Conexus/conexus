@@ -9,7 +9,6 @@ import {
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database, ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { adminEntry } from './tables.ts'
 
@@ -20,34 +19,29 @@ type AuditIdentity = {
     action: 'readAdminEntries',
     work: (tx: ReadTx) => Promise<T>,
   ): Promise<T>
-  peopleNamed(tx: ReadTx, personIds: readonly PersonId[]): Promise<People>
-}
-
-type People = ReadonlyMap<PersonId, { name: string }>
-
-function nameOf(people: People, personId: PersonId): string {
-  const person = people.get(personId)
-  if (person === undefined) {
-    throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'ADMIN_ENTRY_PERSON' } })
-  }
-  return person.name
 }
 
 export type AuditDeps = { database: Database; identity: AuditIdentity }
 
-const Stored = z.object({
-  id: AdminEntryId,
-  at: z.date(),
-  actorId: PersonIdSchema,
-  actorKind: AdminEntryView.shape.actor.shape.kind,
-  kind: z.string(),
-  subjectPersonId: PersonIdSchema.nullable(),
-  detail: z.record(z.string(), z.unknown()),
-})
+const Stored = z
+  .object({
+    id: AdminEntryId,
+    at: z.date(),
+    actorId: PersonIdSchema,
+    actorKind: AdminEntryView.shape.actor.shape.kind,
+    actorName: z.string(),
+    kind: z.string(),
+    detail: z.record(z.string(), z.unknown()),
+  })
+  .and(
+    z.union([
+      z.object({ subjectPersonId: z.null(), subjectName: z.null() }),
+      z.object({ subjectPersonId: PersonIdSchema, subjectName: z.string() }),
+    ]),
+  )
 
-function viewOf(row: z.infer<typeof Stored>, names: People): AdminEntryView {
-  const { actorId, actorKind, subjectPersonId } = row
-  const actorName = actorKind === 'OPERATOR' ? 'Conexus' : nameOf(names, actorId)
+function viewOf(row: z.infer<typeof Stored>): AdminEntryView {
+  const { actorId, actorKind, actorName, subjectPersonId, subjectName } = row
   const entry = AdminEntry.safeParse({
     ...row.detail,
     kind: row.kind,
@@ -57,10 +51,7 @@ function viewOf(row: z.infer<typeof Stored>, names: People): AdminEntryView {
     id: row.id,
     at: row.at.toISOString(),
     actor: { personId: actorId, kind: actorKind, name: actorName },
-    subject:
-      subjectPersonId === null
-        ? null
-        : { personId: subjectPersonId, name: nameOf(names, subjectPersonId) },
+    subject: subjectPersonId === null ? null : { personId: subjectPersonId, name: subjectName },
     entry: entry.success ? entry.data : null,
   }
 }
@@ -92,8 +83,6 @@ export function listAdminEntries(
       rows.map((row) => Stored.parse(row)),
       (row) => row.id,
     )
-    const people = page.rows.flatMap((row) => [row.actorId, row.subjectPersonId ?? row.actorId])
-    const names = await deps.identity.peopleNamed(tx, [...new Set(people)])
-    return { entries: page.rows.map((row) => viewOf(row, names)), next: page.next }
+    return { entries: page.rows.map(viewOf), next: page.next }
   })
 }
