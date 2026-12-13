@@ -2,6 +2,7 @@ import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody, SectionTitle } from '../../../components/list.tsx'
@@ -90,6 +91,11 @@ function ConnectorHead(props: {
   )
 }
 
+/** The window that links `entry`: a dialog for an OAuth code flow, a link window for the rest. */
+function Linking(props: ComponentProps<typeof LinkDialog>) {
+  return props.entry.auth === 'oauth2_code' ? <LinkDialog {...props} /> : <LinkWindow {...props} />
+}
+
 /**
  * "Integrações": the outside systems the company linked, grouped by connector with each of its
  * connections, and the catalog it can still link from. An owner or an administrator links; a
@@ -173,16 +179,8 @@ export function Integrations() {
           ))}
         </List>
       </section>
-      {linking && linking.auth === 'oauth2_code' && (
-        <LinkDialog
-          companyId={companyId}
-          entry={linking}
-          connections={connections}
-          onClose={() => setLinking(undefined)}
-        />
-      )}
-      {linking && linking.auth !== 'oauth2_code' && (
-        <LinkWindow
+      {linking && (
+        <Linking
           companyId={companyId}
           entry={linking}
           connections={connections}

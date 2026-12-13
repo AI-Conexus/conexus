@@ -149,7 +149,9 @@ test('o membro lê a página com quem testou, sem Testar nem Desligar', async ()
 
 test('the mounted Integrations page follows the language in both directions', async () => {
   open()
-  const heading = () => screen.getByRole('heading', { level: 1 })
+  function heading() {
+    return screen.getByRole('heading', { level: 1 })
+  }
   await screen.findByRole('heading', { level: 1, name: 'Integrações' })
   try {
     await act(() => i18n.changeLanguage('en'))
