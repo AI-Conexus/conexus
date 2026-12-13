@@ -67,7 +67,9 @@ function movedBy(
 ): string | null {
   const { approvedBy, approvedAt } = version
   if (approvedBy === null) {
-    return i18n.t('treatment:version.renamedIn', { name: version.proposedBy })
+    return version.proposedBy === null
+      ? i18n.t('treatment:version.renamedInUnknown')
+      : i18n.t('treatment:version.renamedIn', { name: version.proposedBy })
   }
   if (approvedAt === null || approvedAt !== version.proposedAt) return null
   return i18n.t('treatment:version.renamedBy', {
@@ -83,10 +85,13 @@ export function versionLine(
   if (version.renamed !== undefined && by !== null) {
     return `${i18n.t('treatment:version.renamed', renamedNames(version.renamed))} · ${by}`
   }
-  const proposed = i18n.t('treatment:version.proposed', {
-    name: version.proposedBy,
-    when: dayMonthAndHour(version.proposedAt),
-  })
+  const proposed =
+    version.proposedBy === null
+      ? i18n.t('treatment:version.proposedUnknown', { when: dayMonthAndHour(version.proposedAt) })
+      : i18n.t('treatment:version.proposed', {
+          name: version.proposedBy,
+          when: dayMonthAndHour(version.proposedAt),
+        })
   if (version.approvedBy === null || version.approvedAt === null) return proposed
   return i18n.t('treatment:version.proposedAndOn', {
     proposed,

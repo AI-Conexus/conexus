@@ -34,6 +34,10 @@ export type TreatmentReads = Readonly<{
   treatable: ReadonlySet<string>
 }>
 
+const MODEL_COLUMNS = {
+  ...getTableColumns(treatmentModel),
+  createdByName: memberNameColumn(treatmentModel.companyId, treatmentModel.createdBy),
+}
 const VERSION_COLUMNS = {
   ...getTableColumns(treatmentVersion),
   proposedByName: memberNameColumn(treatmentVersion.companyId, treatmentVersion.proposedBy),
@@ -55,16 +59,17 @@ function versionViewOf(row: VersionRow): VersionView {
 }
 
 export async function businessModelsOf(tx: ReadTx) {
-  const models = await tx.select().from(treatmentModel).orderBy(asc(treatmentModel.name))
+  const all = await tx.select(MODEL_COLUMNS).from(treatmentModel).orderBy(asc(treatmentModel.name))
   const rows = await tx
     .select(VERSION_COLUMNS)
     .from(treatmentVersion)
     .orderBy(desc(treatmentVersion.number))
-  return models.map((model) => {
+  return all.map(({ createdAt, createdByName: by, ...model }) => {
     const versions = rows.filter((row) => row.modelId === model.id).map(versionViewOf)
     const [newest] = versions
     return {
       ...TreatmentModel.pick({ id: true, name: true, description: true }).parse(model),
+      created: { at: createdAt.toISOString(), by: by === null ? null : { name: by } },
       versions,
       active: versions.find((version) => version.approvedAt !== null) ?? null,
       proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
@@ -271,28 +276,22 @@ export async function treatedTablesOf(
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
       ...templates.map((template) => {
-        const { id, silverName: name, connectionId, columns, treated } = template
+        const { id, silverName: name, connectionId, columns, created, treated } = template
         return {
           layer: 'silver' as const,
-          id,
-          name,
-          connectionId,
-          label: treated.label,
+          ...{ id, name, connectionId, created, label: treated.label },
           description: treated.description,
           columns: treated.columns.map(({ column, as, cast }) => {
             const copied = columns.find((each) => each.name === column)
-            return {
-              name: as,
-              type: treatedColumnType(cast, copied?.type ?? null),
-              description: copied === undefined ? null : treated.columnDescription(copied),
-            }
+            const description = copied === undefined ? null : treated.columnDescription(copied)
+            return { name: as, type: treatedColumnType(cast, copied?.type ?? null), description }
           }),
           ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
         }
       }),
-      ...business.map(({ id, name, description, active, proposal }) => ({
+      ...business.map(({ id, name, description, created, active, proposal }) => ({
         layer: 'gold' as const,
-        ...{ id, name, description, active, proposal },
+        ...{ id, name, description, created, active, proposal },
         ...standing('gold', name, { of: active?.tests ?? [], origin: 'VERSION' }),
       })),
     ],
@@ -318,7 +317,6 @@ export async function treatedTableRunsOf(
 }
 
 export async function deleteCompanyTreatments(tx: CommandTx, companyId: CompanyId): Promise<void> {
-  await tx.delete(treatmentMovedTable).where(eq(treatmentMovedTable.companyId, companyId))
-  await tx.delete(treatmentRun).where(eq(treatmentRun.companyId, companyId))
-  await tx.delete(treatmentModel).where(eq(treatmentModel.companyId, companyId))
+  for (const table of [treatmentMovedTable, treatmentRun, treatmentModel])
+    await tx.delete(table).where(eq(table.companyId, companyId))
 }

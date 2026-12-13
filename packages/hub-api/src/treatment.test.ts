@@ -14,6 +14,7 @@ const TREATED = {
     { name: 'dtneg', type: null, description: null },
   ],
   readBy: [],
+  created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
   lastRun: null,
   tests: [],
   lastBuiltAt: null,

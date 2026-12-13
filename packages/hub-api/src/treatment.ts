@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CompanyId, PAGE_SIZE } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
-import { LAKE_TABLE_NAME_PATTERN, LakeTableId, LakeTableName } from './lake-copies.ts'
+import { LAKE_TABLE_NAME_PATTERN, LakeTableId, LakeTableName, TableCreated } from './lake-copies.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
@@ -46,8 +46,8 @@ export const VersionView = z.object({
   inputs: z.array(TableRef),
   hash: VersionHash,
   tests: z.array(TreatTest),
-  /** The person's name. */
-  proposedBy: z.string(),
+  /** The person's name; null once the person left the company. */
+  proposedBy: z.string().nullable(),
   proposedAt: At,
   /** The person's name; null, with `approvedAt`, while no one approved the version. */
   approvedBy: z.string().nullable(),
@@ -115,6 +115,8 @@ export const TreatedTable = z.discriminatedUnion('layer', [
       }),
     ),
     readBy: z.array(TableRef),
+    /** The copied table's creation: the mold exists from the moment the table is marked; null before the Hub recorded it. */
+    created: TableCreated.nullable(),
     lastRun: ModelRunView.nullable(),
     /** The rows of the last run that built the table under this name; null while none did. */
     rows: z.int().min(0).nullable(),
@@ -133,6 +135,8 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     /** The newest version, while no one approved it. */
     proposal: VersionView.nullable(),
     readBy: z.array(TableRef),
+    /** The treatment's creation, which the Hub always records. */
+    created: TableCreated,
     lastRun: ModelRunView.nullable(),
     /** The rows of the last run that built the table under this name; null while none did. */
     rows: z.int().min(0).nullable(),

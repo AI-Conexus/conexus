@@ -110,6 +110,7 @@ export const NOTAS = {
     { name: 'dtalter', type: { 'pt-BR': 'data e hora', en: 'date and time' }, description: null },
   ],
   readBy: [{ layer: 'gold', table: 'venda' }],
+  created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
   rows: 128_402,
   tests: MOLD_TESTS,
@@ -134,7 +135,7 @@ const VENDA = {
   description: 'O que conta como venda',
   active: BOUND,
   proposal: PROPOSAL,
-  readBy: [],
+  ...{ readBy: [], created: { at: '2026-11-25T17:00:00.000Z', by: { name: 'Ana Lima' } } },
   lastRun: { status: 'HELD', tests: [{ id: 'teste_2', outcome: 'FAIL', failures: 1 }], at: AT },
   rows: 9_120,
   tests: [

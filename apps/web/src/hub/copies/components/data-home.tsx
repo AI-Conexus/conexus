@@ -45,10 +45,14 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
       <span className="flex min-w-0 flex-col">
         <span className="font-mono text-fact">{sqlNameOf('gold', model.name)}</span>
         <span className="text-label text-text-2">
-          {i18n.t('copies:overview.proposal', {
-            version: proposalLine(model.proposal.number),
-            name: model.proposal.proposedBy,
-          })}
+          {model.proposal.proposedBy === null
+            ? i18n.t('copies:overview.proposalUnknown', {
+                version: proposalLine(model.proposal.number),
+              })
+            : i18n.t('copies:overview.proposal', {
+                version: proposalLine(model.proposal.number),
+                name: model.proposal.proposedBy,
+              })}
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-sm text-label text-text-2">

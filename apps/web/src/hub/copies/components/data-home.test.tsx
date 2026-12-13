@@ -29,9 +29,9 @@ function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, la
     description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
     columns: [],
     readBy: [],
-    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null },
-    tests: [],
-    lastBuiltAt,
+    ...{ created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } }, lastRun: run },
+    rows: run?.status === 'BUILT' ? run.rows : null,
+    ...{ tests: [], lastBuiltAt },
     ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),
   }
 }

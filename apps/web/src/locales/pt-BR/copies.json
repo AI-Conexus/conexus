@@ -22,6 +22,7 @@
   "overview.openCatalog": "Abrir o Catálogo",
   "overview.needsYou": "Precisa de você",
   "overview.proposal": "{{version}} · por {{name}}",
+  "overview.proposalUnknown": "{{version}}",
   "overview.openProposal": "Ver proposta",
   "overview.awaitsApproval": "Espera aprovação",
   "overview.openTable": "Ver tabela",
