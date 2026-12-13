@@ -6,6 +6,7 @@ import {
   discoverTables,
   readTablePage,
   startDateLimits,
+  TableName,
 } from '@conexus/connector-sdk'
 import { tableReachOf } from '@conexus/connector-sdk/testing'
 import { armazem } from './test-connector.ts'
@@ -120,10 +121,10 @@ test('a descoberta recusada diz por quê: a tabela sem colunas leva o código da
   assert.deepEqual(absent, { declaration: tableOf(armazem, 'financeiro'), columns: null })
 })
 
-test('um instante com o fuso sem dois-pontos chega com dois-pontos; um fuso que não é de quatro dígitos não se lê', async () => {
+test('a timestamp whose offset has no colon is read with one; an offset of other than four digits is unreadable', async () => {
   const pedidos = armazem.operations.find((each) => each.id === 'pedidos') ?? assert.fail()
   const table: TableDeclaration = {
-    name: 'pedidos',
+    name: TableName.parse('pedidos'),
     label: { 'pt-BR': 'Pedidos', en: 'Orders' },
     description: { 'pt-BR': 'Os pedidos.', en: 'The orders.' },
     group: 'vendas',
