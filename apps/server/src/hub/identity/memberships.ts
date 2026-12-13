@@ -142,20 +142,6 @@ export function readMembers(
 
 const Named = z.object({ personId: PersonIdSchema, name: z.string().min(1), email: Email })
 
-/** The name of each of `personIds` who is a member of the company now. */
-export async function memberNamesOf(
-  tx: ReadTx,
-  companyId: CompanyId,
-  personIds: readonly PersonId[],
-): Promise<Map<PersonId, string>> {
-  const rows = await tx
-    .select({ personId: user.id, name: user.name })
-    .from(member)
-    .innerJoin(user, eq(member.userId, user.id))
-    .where(and(eq(member.organizationId, companyId), inArray(user.id, [...personIds])))
-  return new Map(rows.map((row) => [PersonIdSchema.parse(row.personId), row.name]))
-}
-
 /** The company's members, each with their name and address. */
 export async function companyMembersOf(tx: ReadTx, companyId: CompanyId) {
   const rows = await tx
