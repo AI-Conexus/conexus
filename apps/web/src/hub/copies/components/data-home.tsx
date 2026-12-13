@@ -24,7 +24,7 @@ import { freshnessText, systemsCurrent } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
-import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
@@ -150,6 +150,7 @@ function OverviewLayers(props: {
   treated: TreatedRead
   noReadableTables: boolean
   noSystem: boolean
+  appCompanyId?: CompanyId
 }) {
   const { t } = useTranslation('copies')
   if (props.noReadableTables) return <p className="font-medium">{t('noTableOfRole')}</p>
@@ -169,10 +170,19 @@ function OverviewLayers(props: {
           {t('overview.openCatalog')}
         </Link>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={
+          props.appCompanyId === undefined
+            ? 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3'
+            : 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4'
+        }
+      >
         <BronzeCard company={props.company} lake={props.lake} />
         <TreatedCard company={props.company} layer="silver" treated={props.treated} />
         <TreatedCard company={props.company} layer="gold" treated={props.treated} />
+        {props.appCompanyId !== undefined && (
+          <AppsCard company={props.company} companyId={props.appCompanyId} />
+        )}
       </div>
     </section>
   )
@@ -208,6 +218,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         treated={treated}
         noReadableTables={noReadableTables}
         noSystem={noSystem}
+        appCompanyId={may.viewAppData ? companyId : undefined}
       />
       <Attention
         company={company}

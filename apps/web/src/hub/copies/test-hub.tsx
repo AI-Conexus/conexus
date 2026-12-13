@@ -4,6 +4,7 @@ import {
   LakeRun,
   LakeTableSummary,
   ListedFolder,
+  listCompanyAppTables,
   listConnections,
   listLakeFolders,
   TreatedTables,
@@ -11,6 +12,7 @@ import {
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import type { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
@@ -102,6 +104,7 @@ export function foldersOf(names: readonly string[], made: readonly string[] = []
 
 /** What a test holds on the Hub of Dados: the connections, the lake's tables and each table's rounds, or another answer to a read. */
 type Held = {
+  appTables?: () => z.input<typeof listCompanyAppTables.success.body>
   connections?: Connection[]
   tables?: LakeTableSummary[]
   treated?: TreatedTables
@@ -136,6 +139,11 @@ export function openData(
   projects = [PEDIDOS],
 ) {
   server.use(
+    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () =>
+      HttpResponse.json(
+        listCompanyAppTables.success.body.parse(held.appTables?.() ?? { apps: [] }),
+      ),
+    ),
     http.get(
       `*/api/companies/${COMPANY.id}/connections`,
       () =>

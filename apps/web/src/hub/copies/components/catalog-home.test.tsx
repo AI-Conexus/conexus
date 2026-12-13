@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
@@ -24,6 +24,47 @@ test('a raiz do Catálogo mostra Catálogo, As camadas agora e o pé', async () 
     await main.findByText(/^1 tabela em 3 camadas\. A árvore fica no painel ao lado\.$/),
   ).toBeTruthy()
   expect(main.queryByRole('region', { name: 'Precisa de você' })).toBeNull()
+})
+
+test('o cartão Apps vem depois do Ouro e abre a camada Apps', async () => {
+  openData(
+    server,
+    {
+      tables: [lakeTable()],
+      appTables: () => ({
+        apps: [
+          {
+            project: { id: 'a'.repeat(32), name: 'Arquivo' },
+            tables: { kind: 'COUNTED', count: 3 },
+          },
+        ],
+      }),
+    },
+    CATALOG_ROOT,
+  )
+  const main = await page()
+  const layers = within(await main.findByRole('region', { name: 'As camadas agora' }))
+  const apps = await layers.findByRole('link', { name: /^Apps\b/ })
+  expect(within(apps).getByText('3 tabelas em 1 app')).toBeTruthy()
+  expect(apps.getAttribute('href')).toBe(`${CATALOG_ROOT}?layer=apps`)
+  expect(
+    layers.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+  ).toEqual(['Bronze', 'Prata', 'Ouro', 'Apps'])
+  expect(
+    layers
+      .getByRole('link', { name: /^Ouro\b/ })
+      .closest('section')
+      ?.querySelectorAll('svg.lucide-arrow-right'),
+  ).toHaveLength(2)
+})
+
+test('sem viewAppData o Catálogo não mostra o cartão Apps nem pergunta', async () => {
+  const appTables = vi.fn(() => ({ apps: [] }))
+  openData(server, { tables: [lakeTable()], appTables }, CATALOG_ROOT, 'member')
+  const main = await page()
+  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
+  expect(appTables).not.toHaveBeenCalled()
 })
 
 test('a raiz do Catálogo, com um sistema ligado e nenhuma tabela, mostra as camadas e não o ligar', async () => {

@@ -14,7 +14,13 @@ import {
   hasCompanyDatabase,
   releaseCompanyDatabase,
 } from './company-deletion.ts'
-import { admitToApp, liveProjectNamesOf, liveProjectOf, projectOfHost } from './hosts.ts'
+import {
+  admitToApp,
+  liveProjectNamesOf,
+  liveProjectOf,
+  projectOfHost,
+  reachedProjectNamesOf,
+} from './hosts.ts'
 import { finishMarkedProject, markedProjectsOf } from './marked.ts'
 import type {
   AppRemoval,
@@ -95,6 +101,7 @@ export function createProjects(deps: {
       // What the apps' versions reach Projects through: the Projeto, and its company's database.
       liveProjectOf,
       liveProjectNamesOf,
+      reachedProjectNamesOf,
       readyDatabaseOf,
       recordDatabaseHost,
       // What the apps' repair at start reaches Projects through: the Projetos marked for deletion.

@@ -15,7 +15,7 @@ import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import { Attention } from './data-home.tsx'
-import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<
@@ -94,6 +94,11 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
                 )}
               </Fragment>
             ))}
+            {may.viewAppData && (
+              <div className="min-w-0 xl:flex-1">
+                <AppsCard company={company} companyId={companyId} />
+              </div>
+            )}
           </div>
         </section>
       )}

@@ -1,10 +1,11 @@
 import type { RowCount } from '@conexus/hub-api'
-import { AppTableName, listAppRows, listAppTables } from '@conexus/hub-api'
+import { AppTableName, listAppRows, listAppTables, listCompanyAppTables } from '@conexus/hub-api'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
-import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { OWNER, PROJECT_ID, PROJECT_NAME, projectsPage } from './sweep-replies.ts'
+import { withTreatments } from './sweep-treatment-states.ts'
 
 const PROJECT = `/api/companies/${COMPANY.id}/projects/${PROJECT_ID}`
 const PAGE = `/${COMPANY.nickname}/projects/${PROJECT_ID}/data`
@@ -26,6 +27,9 @@ function tablesOf(listed: Listed) {
 }
 const TABLES = ok(listAppTables, { kind: 'TABLES', tables: tablesOf(LISTED) })
 const NO_ROWS = ok(listAppRows, { columns: [], rows: [], next: { kind: 'END' } })
+const COMPANY_TABLES = `GET /api/companies/${COMPANY.id}/app-tables`
+const OVERVIEW = `/${COMPANY.nickname}/data`
+const PROJECT_LABEL = { id: PROJECT_ID, name: PROJECT_NAME }
 
 /** The owner's Projeto with its tables listed, and what one table's rows answer; the list's links preload the others. */
 function dataPage(table: string, rows: ReturnType<typeof ok> | ReturnType<typeof failure>) {
@@ -55,6 +59,28 @@ const WIDE_ROW = COLUMNS.map((_, at) =>
 
 // The screens capacity 1 brings: the Projeto's Dados, its list of tables and one table's rows.
 export const DATA_STATES: State[] = [
+  {
+    name: 'Dados, a Visão geral com a contagem dos apps',
+    path: OVERVIEW,
+    replies: {
+      ...withTreatments(),
+      [COMPANY_TABLES]: ok(listCompanyAppTables, {
+        apps: [{ project: PROJECT_LABEL, tables: { kind: 'COUNTED', count: 5 } }],
+      }),
+    },
+    settle: (p) => waitFor(p, '5 tabelas em 1 app'),
+  },
+  {
+    name: 'Dados, a raiz do Catálogo com um app indisponível',
+    path: `${OVERVIEW}/catalog`,
+    replies: {
+      ...withTreatments(),
+      [COMPANY_TABLES]: ok(listCompanyAppTables, {
+        apps: [{ project: PROJECT_LABEL, tables: { kind: 'UNAVAILABLE' } }],
+      }),
+    },
+    settle: (p) => waitFor(p, 'O banco do app não respondeu.'),
+  },
   {
     name: 'Dados, a lista de tabelas',
     path: PAGE,
