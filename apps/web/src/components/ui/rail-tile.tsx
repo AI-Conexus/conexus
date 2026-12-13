@@ -24,7 +24,7 @@ export function TileFace(props: { icon: LucideIcon; label: string; badge?: React
         <Icon aria-hidden="true" />
         {badge}
       </span>
-      <span className="max-w-full px-1 text-center hyphens-auto break-words">{label}</span>
+      <span className="max-w-full px-1 text-center hyphens-manual break-words">{label}</span>
     </>
   )
 }
@@ -37,14 +37,20 @@ export function RailLink(props: {
   link: ReactElement
   icon: LucideIcon
   label: string
+  /** What the tile shows when it differs from the name; the link is still named `label`. */
+  shown?: string
   current: boolean
 }) {
   return useRender({
     defaultTagName: 'a',
     render: props.link,
     props: mergeProps<'a'>(
-      { className: railTile, ...(props.current ? CURRENT : {}) },
-      { children: <TileFace icon={props.icon} label={props.label} /> },
+      {
+        className: railTile,
+        ...(props.shown === undefined ? {} : { 'aria-label': props.label }),
+        ...(props.current ? CURRENT : {}),
+      },
+      { children: <TileFace icon={props.icon} label={props.shown ?? props.label} /> },
     ),
   })
 }

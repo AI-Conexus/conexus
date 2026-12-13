@@ -130,7 +130,10 @@ test('cada lugar do trilho mostra o nome embaixo do ícone, do alto ao pé: Iní
   for (const [at, tile] of tiles.entries()) {
     const [icon, label] = [...tile.children]
     expect(icon?.getAttribute('data-slot'), names[at]).toBe('rail-icon')
-    expect(label?.textContent, names[at]).toBe(names[at])
+    // Configurações breaks where the catalog puts its soft hyphen, and the link's name stays whole.
+    expect(label?.textContent, names[at]).toBe(
+      names[at] === 'Configurações' ? 'Configura\u00ADções' : names[at],
+    )
   }
   expect(screen.queryByRole('tooltip')).toBeNull()
 })

@@ -8,7 +8,9 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import {
   ACTIVE_CLIENT,
+  awaitingClient,
   centralHub,
+  DELETING_CLIENT,
   companyRead,
   hubServer,
   refusal,
@@ -88,6 +90,25 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
   const first = panel.getByRole('link', { name: 'Padaria Silva, Ativo' })
   expect(register.getAttribute('href')).toBe(NEW)
   expect(register.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('cada cliente do painel leva o ponto do seu estado: verde ativo, laranja aguardando o dono, vermelho apagando', async () => {
+  server.use(
+    ...centralHub([
+      Client.parse({ ...ACTIVE_CLIENT, name: 'Padaria Silva', companyId: '1'.repeat(32) }),
+      Client.parse({ ...awaitingClient(), name: 'Mercado Sol', companyId: '2'.repeat(32) }),
+      Client.parse({ ...DELETING_CLIENT, name: 'Oficina Lua', companyId: '3'.repeat(32) }),
+    ]),
+  )
+  open(NEW)
+  const panel = await clientsPanel()
+  const dot = async (name: string) =>
+    (await panel.findByRole('link', { name: new RegExp(`^${name}`) })).querySelector(
+      '[data-slot="badge"]',
+    )?.className
+  expect(await dot('Padaria Silva')).toContain('before:bg-success')
+  expect(await dot('Mercado Sol')).toContain('before:bg-warning')
+  expect(await dot('Oficina Lua')).toContain('before:bg-danger')
 })
 
 test('o painel da Central sem mais páginas não oferece "Ver todos os clientes" (critério 13)', async () => {

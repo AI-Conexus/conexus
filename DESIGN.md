@@ -507,7 +507,7 @@ whole screen, with no margin and no corner.
   below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
   sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
-  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Configurações, Estado do Hub) wraps to a second line, centred. At the foot, Buscar, Avisos (the bell, its count on the
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Configurações, Estado do Hub) wraps to a second line, centred; a catalog may mark where a name breaks with a soft hyphen (`nav.settingsRail`, Configurações after "Configura"), the link keeping the whole name. At the foot, Buscar, Avisos (the bell, its count on the
   icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
   in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and

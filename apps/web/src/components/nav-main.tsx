@@ -9,6 +9,8 @@ import { SidebarMenuButton, SidebarMenuItem } from './ui/sidebar.tsx'
 export type NavMainItem = {
   id: string
   label: string
+  /** What the tile shows when it differs from the name (a soft hyphen marks where it may break). */
+  shown?: string
   icon: LucideIcon
   /** The route's link to the section's first place. */
   link: ReactElement

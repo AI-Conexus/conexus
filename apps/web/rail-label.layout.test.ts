@@ -56,6 +56,16 @@ for (const [path, replies, label] of [
         )
       })
       assert.ok(lines >= 1 && lines <= 2, `rail label lines: ${lines}`)
+      // Never squeezed: every name in the rail keeps the `eyebrow` size (12px) and no transform.
+      const squeezed = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-slot="rail-icon"] + span')]
+          .map((name) => {
+            const style = getComputedStyle(name)
+            return { text: name.textContent, transform: style.transform, size: style.fontSize }
+          })
+          .filter(({ transform, size }) => transform !== 'none' || size !== '12px'),
+      )
+      assert.deepEqual(squeezed, [], 'a rail label is squeezed')
       await page.close()
     })
   }
