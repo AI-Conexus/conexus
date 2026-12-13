@@ -23,7 +23,8 @@
 // #2223) the same way: two logins, the cases of the card, two renewals and a burst that gets the
 // quota refusal; the page token and the renewal key stay in the folder. `... --case pagetoken-2h` and
 // `... --case pagetoken-24h` (same `--keys` and `--out`) read that page again 2 and 24 hours later and
-// print yes or no. `... --out <folder> --swap` makes the recordings in
+// print yes or no; the 24-hour step deletes the file with the renewal key (revoke the grant after it).
+// `... --out <folder> --swap` makes the recordings in
 // `packages/connectors/src/gmail/recordings/` (`record-gmail-swap.ts`) and saves nothing when an
 // original value survives in any form. The measures' own raw files (`medida-*`) are never swapped.
 // For Mercado Livre, the credential comes from the environment only and never reaches a file or the output (security

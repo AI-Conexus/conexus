@@ -277,18 +277,6 @@ test('os envelopes reais do Google que o repositório guarda passam pelo vocabul
     assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)), name)
   }
   for (const body of GOOGLE_BODIES) assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)))
-  assert.doesNotThrow(() =>
-    assertKnownRefusal(
-      refusalText({
-        error: {
-          code: 429,
-          message:
-            "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user' of service 'gmail.googleapis.com' for consumer 'project_number:123456789012'.",
-          status: 'RESOURCE_EXHAUSTED',
-        },
-      }),
-    ),
-  )
 })
 
 test('um número em grupos numa recusa é mascarado, e a data do Retry after fica', () => {

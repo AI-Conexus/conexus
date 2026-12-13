@@ -27,6 +27,8 @@ type Rules = Readonly<{
   quotaWithoutRetryAfter?: boolean
   /** More than this many reads in flight answer 429 "Too many concurrent requests for user". */
   concurrencyLimit?: number
+  /** After 20 reads, Google answers with this status and a body the recorder does not know. */
+  strangeAnswerStatus?: number
   /** The second renewal is refused with invalid_grant. */
   secondRenewalRefused?: boolean
   /** A page token works twice (the session and the 2 hours), and not the third time. */
@@ -214,6 +216,8 @@ async function message(state: State, id: string): Promise<Response> {
   state.inFlight -= 1
   if (crowded) return concurrent()
   state.reads += 1
+  if (state.rules.strangeAnswerStatus !== undefined && state.reads > 20)
+    return Response.json({ error: { message: 'x' } }, { status: state.rules.strangeAnswerStatus })
   if (!state.rules.noQuota && state.reads > QUOTA_AFTER_READS) return quota(state)
   const at = mails(state).findIndex((row) => row.id === id)
   return at < 0 ? refusal(404, 'notFound') : Response.json(mailOf(state, at, 1))

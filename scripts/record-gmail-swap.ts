@@ -17,7 +17,7 @@ import { Invented, recordingOf, refusalText, stringsOf } from './record-google-s
 const REDACTED = 'REDACTED'
 const Header = z.object({ name: z.string(), value: z.string() })
 
-/** The only headers a recording keeps; every other one (Received, Message-ID, X-*) is dropped. */
+/** The only headers a recording keeps; every other one (Received, X-*) is dropped. */
 const KEPT_HEADERS = new Set([
   ...['from', 'to', 'cc', 'bcc', 'reply-to', 'subject', 'date', 'content-type'],
   ...['message-id', 'in-reply-to'],

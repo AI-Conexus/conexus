@@ -20,6 +20,8 @@ export type Findings = {
   quotaBodyHasRetryAfter: boolean | null
   /** Google also refused the burst for concurrent calls (kept apart as `medida-concorrencia`). */
   concurrencyRefusalSeen: boolean
+  /** An answer of the burst that is neither 200, quota nor concurrency stopped it (`medida-recusa-rajada`). */
+  burstStoppedByOtherAnswer: boolean
   mailboxMessages: number | null
   /** The mail kinds the account lacked: send one and run again. */
   missing: string[]
@@ -143,6 +145,7 @@ export function emptyFindings(): Findings {
     quotaRefusalObtained: false,
     quotaBodyHasRetryAfter: null,
     concurrencyRefusalSeen: false,
+    burstStoppedByOtherAnswer: false,
     mailboxMessages: null,
     missing: [],
   }

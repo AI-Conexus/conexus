@@ -54,6 +54,7 @@ test('as medidas dizem sim ou não, e a rajada acha a cota com o Retry after no 
     quotaRefusalObtained: true,
     quotaBodyHasRetryAfter: true,
     concurrencyRefusalSeen: false,
+    burstStoppedByOtherAnswer: false,
     mailboxMessages: 4,
     missing: [],
   })
@@ -82,6 +83,25 @@ test('uma recusa de chamadas paralelas fica à parte, e só a de cota (403) vira
   assert.equal(done.findings.concurrencyRefusalSeen, true)
   assert.equal(done.findings.quotaBodyHasRetryAfter, true)
   assert.ok(done.waited.length > 0, 'the burst slows down')
+})
+
+test('qualquer outra resposta da rajada fica como medida-recusa-rajada e a rajada para', async () => {
+  for (const status of [500, 429]) {
+    const done = await run({ strangeAnswerStatus: status })
+    const raws = rawsOf(done.out)
+    assert.equal(raws.find((raw) => raw.case === 'medida-recusa-rajada')?.status, status)
+    assert.equal(
+      raws.some((raw) => raw.case === 'recusa-cota'),
+      false,
+      'no quota refusal',
+    )
+    assert.equal(done.findings.burstStoppedByOtherAnswer, true)
+    assert.equal(done.findings.quotaRefusalObtained, false)
+    const reads = done.world.seen.filter((request) =>
+      new URL(request.url).pathname.includes('/messages/'),
+    ).length
+    assert.ok(reads < 60, `the burst stopped early (${reads} reads)`)
+  }
 })
 
 test('uma segunda renovação recusada não conta como a chave anterior que acabou', async () => {
@@ -119,8 +139,11 @@ test('a chave de renovação do passo seguinte fica só num arquivo do bruto, s�
 
 test('o passo seguinte lê o pageToken guardado 2 e 24 horas depois, e diz sim ou não', async () => {
   const done = await run({ pageTokenDiesAtTheThirdUse: true })
+  const state = join(done.out, 'pagetoken.state.json')
   assert.equal(await followUp(done, '2h'), true)
+  assert.equal(existsSync(state), true, 'the 24 hours step still needs the key')
   assert.equal(await followUp(done, '24h'), false)
+  assert.equal(existsSync(state), false, 'the renewal key goes after the last step')
   const file = JSON.parse(readFileSync(join(done.out, 'pagetoken.follow-up.json'), 'utf8'))
   assert.deepEqual(file, { '2h': true, '24h': false })
   assert.equal(

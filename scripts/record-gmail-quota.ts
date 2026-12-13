@@ -1,7 +1,7 @@
 // The two measures of the Gmail session that take time or force (card #2223): a burst of reads above
 // 6,000 units in a minute until Google refuses (`recusa-cota`), and a follow-up step that reads a
 // kept `pageToken` again 2 and 24 hours later. The terminal gets yes or no (security S40).
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { refreshRequest, toRequest } from '@conexus/connectors'
 import { z } from 'zod'
@@ -27,15 +27,13 @@ const Token = z.looseObject({ access_token: z.string().min(1) })
 type Refusal = 'quota' | 'concurrency' | null
 
 /**
- * Which refusal this is: the quota's is a 403 `rateLimitExceeded` or `userRateLimitExceeded`, or a
- * `RESOURCE_EXHAUSTED` that names the quota; "Too many concurrent requests" is another 429 and is no quota.
+ * Which refusal this is: the quota's is a 403 `rateLimitExceeded` or `userRateLimitExceeded` (the quota
+ * page); "Too many concurrent requests" is a 429 of its own (handle-errors) and is no quota.
  */
 function refusalOf(answer: { status: number; body: unknown }): Refusal {
   const text = JSON.stringify(answer.body)
   if (/concurrent/i.test(text)) return answer.status === 429 ? 'concurrency' : null
   if (answer.status === 403 && /"reason":"(userRateLimitExceeded|rateLimitExceeded)"/.test(text))
-    return 'quota'
-  if (answer.status === 429 && /RESOURCE_EXHAUSTED/.test(text) && /quota/i.test(text))
     return 'quota'
   return null
 }
@@ -43,7 +41,8 @@ function refusalOf(answer: { status: number; body: unknown }): Refusal {
 /**
  * Reads one mail again and again, in small batches, until Google refuses for quota; that answer is
  * `recusa-cota`. A refusal for concurrent calls is kept apart as `medida-concorrencia`, and the burst
- * goes on after a pause.
+ * goes on after a pause. Any other answer that is not a 200 is kept as `medida-recusa-rajada` and the
+ * burst stops: a shape the code does not know leaves its body behind instead of being lost.
  */
 export async function quotaBurst(
   w: World,
@@ -63,10 +62,16 @@ export async function quotaBurst(
       await w.s.wait(CONCURRENCY_WAIT_MS)
     }
     const hit = batch.find((one) => refusalOf(one) === 'quota')
-    if (hit === undefined) continue
-    w.kept.save('recusa-cota', request, hit)
-    findings.quotaRefusalObtained = true
-    findings.quotaBodyHasRetryAfter = /Retry after/i.test(JSON.stringify(hit.body))
+    if (hit !== undefined) {
+      w.kept.save('recusa-cota', request, hit)
+      findings.quotaRefusalObtained = true
+      findings.quotaBodyHasRetryAfter = /Retry after/i.test(JSON.stringify(hit.body))
+      return
+    }
+    const strange = batch.find((one) => one.status !== 200 && refusalOf(one) === null)
+    if (strange === undefined) continue
+    w.kept.save('medida-recusa-rajada', request, strange)
+    findings.burstStoppedByOtherAnswer = true
     return
   }
 }
@@ -98,5 +103,7 @@ export async function pageTokenFollowUp(s: Session, label: '2h' | '24h'): Promis
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error
   }
   writeFileSync(file, `${JSON.stringify({ ...before, [label]: ok }, null, 2)}\n`, { mode: 0o600 })
+  // The renewal key is no longer needed after the last step: the state file goes.
+  if (label === '24h') rmSync(join(s.out, STATE_FILE), { force: true })
   return ok
 }
