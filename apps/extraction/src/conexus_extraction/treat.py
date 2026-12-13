@@ -24,7 +24,7 @@ from conexus_extraction.contract import (
     checked_treat,
 )
 from conexus_extraction.swap import FAILURES, Swap, SwapFailed, candidate
-from conexus_extraction.update import Athena, UpdateFailed
+from conexus_extraction.update import Athena, UpdateFailed, size_of
 
 if t.TYPE_CHECKING:
     from dbt.artifacts.schemas.run import RunResult
@@ -339,10 +339,17 @@ def _end(
         return {"name": name, "status": "FAILED", "failure": SWAP_FAILED, "line": None}
     log("TREAT_SWAPPED", model=name)
     try:
-        return {"name": name, "status": "BUILT", "rows": _rows(athena, model), "tests": tests}
+        rows = _rows(athena, model)
     except (UpdateFailed, BotoCoreError, ClientError) as error:
         log("TREAT_COUNT_FAILED", model=name, error=type(error).__name__)
         return {"name": name, "status": "FAILED", "failure": ENGINE_FAILED, "line": None}
+    return {
+        "name": name,
+        "status": "BUILT",
+        "rows": rows,
+        "bytes": size_of(athena, layer, table, log),
+        "tests": tests,
+    }
 
 
 def _test_end(test: TreatTest, node: RunResult | None) -> TestEnd:

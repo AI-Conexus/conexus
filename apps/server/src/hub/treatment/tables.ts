@@ -1,6 +1,7 @@
 import { LAKE_TABLE_NAME_PATTERN, TREATMENT_RUN_FAILURES } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   check,
   foreignKey,
   index,
@@ -179,6 +180,8 @@ export const treatmentModelRun = treatment.table(
     versionId: text('version_id'),
     status: text('status', { enum: MODEL_STATUSES }).notNull(),
     rows: integer('rows'),
+    // The built table's size in the lake; null when unread, or before the size was kept.
+    bytes: bigint('bytes', { mode: 'number' }),
     failure: text('failure'),
     line: integer('line'),
     // Null before the tests existed, and on a model that failed or was skipped.
@@ -201,6 +204,10 @@ export const treatmentModelRun = treatment.table(
     check(
       'treatment_model_run_rows',
       sql`(${table.status} = 'BUILT') = (${table.rows} IS NOT NULL) AND ${table.rows} >= 0`,
+    ),
+    check(
+      'treatment_model_run_bytes',
+      sql`${table.bytes} IS NULL OR (${table.status} = 'BUILT' AND ${table.bytes} >= 0)`,
     ),
     check(
       'treatment_model_run_failure',

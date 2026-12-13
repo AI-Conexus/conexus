@@ -247,7 +247,7 @@ async function standingOf(
     const build = built.get(model)
     return {
       ...{ readBy, lastRun, tests: testViewsOf(tests.of, tests.origin, lastRun) },
-      rows: build?.rows ?? null,
+      ...{ rows: build?.rows ?? null, bytes: build?.bytes ?? null },
       lastBuiltAt: lastRun?.status === 'HELD' ? (build?.builtAt?.toISOString() ?? null) : null,
     }
   }

@@ -197,8 +197,8 @@ export function treatResult(
   return JSON.stringify(TreatTaskResult.parse(sent))
 }
 
-export function built(name: string, rows = 3) {
-  return { name, status: 'BUILT', rows, tests: [] }
+export function built(name: string, rows = 3, bytes?: number | null) {
+  return { name, status: 'BUILT', rows, tests: [], ...(bytes === undefined ? {} : { bytes }) }
 }
 
 export function tableOf(view: TreatedTables, layer: 'silver' | 'gold', name: string) {
@@ -209,8 +209,8 @@ export function tableOf(view: TreatedTables, layer: 'silver' | 'gold', name: str
 
 type PlantedRun = Readonly<
   { lake: string; state: 'DONE' | 'STOPPED'; hours: number } & (
-    | { rows: number }
-    | { rows: null; status?: 'HELD' | 'FAILED' }
+    | { rows: number; bytes?: number | null }
+    | { rows: null; status?: 'HELD' | 'FAILED' | 'SKIPPED' }
   )
 >
 
@@ -222,10 +222,11 @@ export async function plantRun(on: TreatmentOn, run: PlantedRun, name: string) {
     [id, on.companyId, run.lake, run.state, run.hours, run.state === 'STOPPED' ? on.ana.id : null],
   )
   const status = run.rows === null ? (run.status ?? 'SKIPPED') : 'BUILT'
+  const bytes = run.rows === null ? null : (run.bytes ?? null)
   await on.rows(
-    `insert into treatment.model_run (run_id, company_id, name, status, rows, failure)
-     values ($1, $2, $3, $4, $5, $6)`,
-    [id, on.companyId, name, status, run.rows, status === 'FAILED' ? 'Invalid query' : null],
+    `insert into treatment.model_run (run_id, company_id, name, status, rows, failure, bytes)
+     values ($1, $2, $3, $4, $5, $6, $7)`,
+    [id, on.companyId, name, status, run.rows, status === 'FAILED' ? 'Invalid query' : null, bytes],
   )
 }
 

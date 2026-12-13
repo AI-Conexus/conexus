@@ -56,13 +56,16 @@ export async function lastBuiltOf(
   tx: ReadTx,
   lakeId: LakeId | null,
   names: readonly string[],
-): Promise<ReadonlyMap<string, { builtAt: Date | null; rows: number | null }>> {
+): Promise<
+  ReadonlyMap<string, { builtAt: Date | null; rows: number | null; bytes: number | null }>
+> {
   if (lakeId === null || names.length === 0) return new Map()
   const rows = await tx
     .selectDistinctOn([treatmentModelRun.name], {
       name: treatmentModelRun.name,
       builtAt: treatmentRun.endedAt,
       rows: treatmentModelRun.rows,
+      bytes: treatmentModelRun.bytes,
     })
     .from(treatmentModelRun)
     .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))

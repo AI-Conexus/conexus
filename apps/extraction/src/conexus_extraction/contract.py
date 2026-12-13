@@ -300,6 +300,7 @@ class Built(t.TypedDict):
     name: str
     status: t.Literal["BUILT"]
     rows: int
+    bytes: int | None
     tests: list[TestEnd]
 
 
