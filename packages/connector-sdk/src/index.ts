@@ -90,7 +90,6 @@ export {
   DeclaredDecimal,
   DiscoveredTable,
   defineTables,
-  lakeNameOf,
   ParentsCountInput,
   ParentsInput,
   type ProbeVerdict,
@@ -99,13 +98,13 @@ export {
   SourceTable,
   sourceOf,
   startDateLimits,
-  suggestedLakeName,
   TABLE_SOURCE_FAILURES,
   type TableChildOf,
   TableColumn,
   TableColumnType,
   TableCountInput,
   type TableDeclaration,
+  type TableDetail,
   TableFilter,
   type TableMode,
   TableName,
@@ -117,7 +116,6 @@ export {
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
-  tablePrefixOf,
 } from './tables.ts'
 export {
   type PageAsk,
@@ -127,6 +125,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
+export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export {
   discoverTables,
   readTablePage,
@@ -150,3 +149,4 @@ export {
 } from './tables-treated.ts'
 export { treatedColumnType } from './tables-treated-type.ts'
 export { LocalizedText, portugueseOf, TEXT_LANGUAGES, type TextLanguage } from './text.ts'
+export { keepsWait, MAX_WAIT_MS, type Wait, waitOf } from './waits.ts'

@@ -12,11 +12,19 @@ import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
 import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
-import { cursorLost, MARKER_REPEATED, orderLost, pointExpired, repeatsMarker } from './stops.ts'
+import {
+  cursorLost,
+  keptAfter,
+  MARKER_REPEATED,
+  orderLost,
+  pointExpired,
+  repeatsMarker,
+} from './stops.ts'
 import type { Counting } from './totals.ts'
 import { sourceCounts, systemRows } from './totals.ts'
 import type { PassDeps } from './tries.ts'
 import { pageOf, tried } from './tries.ts'
+import { windowsOf } from './windows.ts'
 
 export type RunTable = Readonly<{
   table: TableDeclaration
@@ -65,9 +73,14 @@ async function planOf(
     ]
     // An operation has no ceiling to ask and no promise of order, so the pass saves the end of the
     // window it asks (Airbyte's `DatetimeBasedCursor`): what changes while it reads comes again.
-    if (run.table.source.kind === 'OPERATION') {
-      const point = new Date(a.deps.now() - CHANGE_MARGIN_MS).toISOString()
-      return { filters, point, whole }
+    const { source } = run.table
+    if (source.kind === 'OPERATION') {
+      const end = a.deps.now() - CHANGE_MARGIN_MS
+      const point = new Date(end).toISOString()
+      const window = reach.connector.operations.find(({ id }) => id === source.operation)?.list
+        ?.window
+      if (!whole || window === undefined) return { filters, point, whole }
+      return { filters: windowsOf({ column: mode.column, window, start: date, end }), point, whole }
     }
     const ceiling = await tried(
       () => tableCeiling({ ...reach, table: run.table, columns: run.columns }),
@@ -177,6 +190,12 @@ async function writeRows(
   return null
 }
 
+/** A pass saved by an earlier round, less the failed call its place kept: that try and its wait belong to the round that made them. */
+function freshOf(pass: Pass | undefined): Pass | undefined {
+  if (pass?.after?.kind !== 'DETAIL' || pass.after.failed === null) return pass
+  return { ...pass, after: { ...pass.after, failed: null } }
+}
+
 function wouldDropUnreadRows(pass: Pass, date: string | null): boolean {
   return pass.whole && pass.plannedSince !== null && (date === null || date < pass.plannedSince)
 }
@@ -202,7 +221,7 @@ export async function readTable(
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
-  const saved = run.whole ? undefined : before?.pass
+  const saved = freshOf(run.whole ? undefined : before?.pass)
   const outdated = saved !== undefined && wouldDropUnreadRows(saved, date)
   const asked = { bookmark: before, date, deps }
   const started =
@@ -210,10 +229,9 @@ export async function readTable(
     (await newPass(reach, outdated ? { ...run, whole: true } : run, asked))
   if ('code' in started) return started
   let pass = started
-  async function stopped(after: Pass['after'], failed: TableReadFailed) {
-    if (!cursorLost(failed, after) && !orderLost(failed)) return failed
-    const { pass: _, ...kept } = before ?? {}
-    bookmarks[run.stream] = orderLost(failed) ? {} : kept
+  async function stopped(current: Pass, failed: TableReadFailed) {
+    if (!cursorLost(failed, current.after) && !orderLost(failed)) return failed
+    bookmarks[run.stream] = keptAfter(before, current, failed)
     await emit({ type: 'STATE', value: { bookmarks } })
     return failed
   }
@@ -234,13 +252,16 @@ export async function readTable(
       deps,
     )
     if (page.kind !== 'PAGE') {
-      if (!pointExpired(page, current)) return stopped(current.after, page)
+      if (!pointExpired(page, current)) return stopped(current, page)
       const again = await newPass(reach, { ...run, whole: true }, asked)
       if ('code' in again) return again
       pass = again
       continue
     }
-    if (repeatsMarker(page, current.after)) return stopped(current.after, MARKER_REPEATED)
+    if (repeatsMarker(page, current.after)) return stopped(current, MARKER_REPEATED)
+    // A skipped key leaves a line: its status only, never the key (security S40).
+    for (const { status } of page.skipped ?? [])
+      deps.log(JSON.stringify({ event: 'KEY_SKIPPED', table: run.stream, status }))
     const unwritten = await writeRows(reach, run, page.rows, { version: current.version, deps })
     if (unwritten !== null) return unwritten
     const cut = ceiling === undefined ? current : { ...current, ceiling }

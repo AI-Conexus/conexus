@@ -15,6 +15,24 @@ const ORDERS = Array.from({ length: 137 }, (_, at) => ({
   alterado: new Date(Date.UTC(2026, 0, 1, 0, at)).toISOString(),
 }))
 
+const RECEIPTS = [
+  { id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' },
+  { id: 'b', valor: '7.00', emitido: '2026-01-03T11:00:00.000Z' },
+]
+
+/** The lines of each receipt, read a page at a time by the receipt's key. */
+const LINES: Readonly<Record<string, readonly { item: string; qtd: number }[]>> = {
+  a: [
+    { item: 'a1', qtd: 1 },
+    { item: 'a2', qtd: 2 },
+    { item: 'a3', qtd: 3 },
+  ],
+  b: [
+    { item: 'b1', qtd: 4 },
+    { item: 'b2', qtd: 5 },
+  ],
+}
+
 const NOTES = {
   table: 'NOTAS',
   description: 'Notas.',
@@ -36,8 +54,58 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
+/** Many receipts instead of `a` and `b`: `keys` of them, each with two lines carrying a note of `note` characters. */
+export type ReceiptLines = Readonly<{ keys: number; note: number }>
+
+/** No wide receipts: the switch starts off. */
+function noLines(): ReceiptLines | null {
+  return null
+}
+
+function linesOf(key: string, wide: ReceiptLines | null) {
+  if (wide === null) return LINES[key] ?? []
+  const nota = 'x'.repeat(wide.note)
+  return [1, 2].map((at) => ({ item: `${key}-${at}`, qtd: at, nota }))
+}
+
+/** The receipts' list, by offset, of each key only; each receipt whole, and its lines by offset; or the status set for that path (`b`, `a/linhas`). */
+function receiptsRead(
+  url: URL,
+  status: Readonly<Record<string, number>>,
+  wide: ReceiptLines | null,
+): Response | null {
+  const offset = Number(url.searchParams.get('offset'))
+  const limit = Number(url.searchParams.get('limit'))
+  if (url.pathname === '/recibos') {
+    const keys =
+      wide === null
+        ? RECEIPTS.map(({ id }) => ({ id }))
+        : Array.from({ length: wide.keys }, (_, at) => ({ id: `k${at}` }))
+    return json({ items: keys.slice(offset, offset + limit), total: keys.length, offset, limit })
+  }
+  const lines = /^\/recibos\/([a-z0-9]+)\/linhas$/.exec(url.pathname)?.[1]
+  if (lines !== undefined) {
+    const failing = status[`${lines}/linhas`]
+    if (failing !== undefined) return refused(failing, 'RECEIPT_REFUSED')
+    const held = linesOf(lines, wide)
+    return json({ items: held.slice(offset, offset + limit), total: held.length, offset, limit })
+  }
+  const receipt = RECEIPTS.find(({ id }) => url.pathname === `/recibos/${id}`)
+  if (receipt === undefined) return null
+  const failing = status[receipt.id]
+  return failing === undefined ? json({ recibo: receipt }) : refused(failing, 'RECEIPT_REFUSED')
+}
+
 export function armazemFake() {
-  const switches = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
+  // a receipt's key whose read answers this status instead of the receipt
+  const receiptStatus: Record<string, number> = {}
+  const switches = {
+    expiresInSeconds: 300,
+    endEveryToken: false,
+    refuseReads: false,
+    receiptStatus,
+    receiptLines: noLines(),
+  }
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -66,6 +134,8 @@ export function armazemFake() {
         limit,
       })
     }
+    const receipts = receiptsRead(url, receiptStatus, switches.receiptLines)
+    if (receipts !== null) return receipts
     if (url.pathname === '/dicionario') {
       const { tables: asked } = z.object({ tables: z.array(z.string()) }).parse(body)
       return json({ tables: [NOTES].filter(({ table }) => asked.includes(table)) })

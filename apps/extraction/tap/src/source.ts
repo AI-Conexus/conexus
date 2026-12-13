@@ -6,19 +6,9 @@ import type {
   Session,
   TableSendFailure,
 } from '@conexus/connectors'
-import { openSession, parseJson, sessionOf, toRequest } from '@conexus/connectors'
+import { openSession, parseJson, sessionOf, toRequest, waitOf } from '@conexus/connectors'
 
 const REDACTED = '[redacted]'
-
-function retryAfterMs(headers: Headers, now: number): number | undefined {
-  const ms = headers.get('retry-after-ms')
-  if (ms !== null && /^\d+$/.test(ms)) return Number(ms)
-  const after = headers.get('retry-after')
-  if (after === null) return undefined
-  if (/^\d+$/.test(after)) return Number(after) * 1000
-  const date = Date.parse(after)
-  return Number.isNaN(date) || date <= now ? undefined : date - now
-}
 
 /** What fetch documents for a provider out of reach: the network or a refused redirect (TypeError), or an abort. */
 function isUnreachable(error: unknown): boolean {
@@ -68,17 +58,23 @@ export function senderOf(
       throw error
     }
     const { status } = response
-    const ok = status >= 200 && status < 300
-    const wait = status === 429 ? retryAfterMs(response.headers, a.now()) : undefined
-    const extra = wait === undefined ? {} : { retryAfterMs: wait }
-    if (text === '') return { status, body: undefined, ...extra }
-    const safe = redacted(text, secrets)
-    try {
-      return { status, body: parseJson(safe, connector.numbers), ...extra }
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error
-      return ok ? { kind: 'UNREADABLE' } : { status, body: safe, ...extra }
-    }
+    const read = bodyOf(text, status, redacted(text, secrets), connector)
+    if (read === UNREAD) return { kind: 'UNREADABLE' }
+    const wait = waitOf(connector, status, response.headers, read, a.now())
+    return { status, body: read, ...(wait.kind === 'NONE' ? {} : { retryAfterMs: wait.ms }) }
+  }
+}
+
+const UNREAD = Symbol('unread')
+
+/** The body as JSON, read as the connector declares its numbers; text that is not JSON is the body itself outside 2xx, and a 2xx of it is unread. */
+function bodyOf(text: string, status: number, safe: string, connector: Connector): unknown {
+  if (text === '') return undefined
+  try {
+    return parseJson(safe, connector.numbers)
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error
+    return status >= 200 && status < 300 ? UNREAD : safe
   }
 }
 

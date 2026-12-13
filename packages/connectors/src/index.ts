@@ -54,6 +54,7 @@ export {
   type GrantAnswered,
   Instant,
   isOk,
+  keepsWait,
   LAKE_NAME_PATTERN,
   LakeTableName,
   type LoggedOut,
@@ -122,5 +123,6 @@ export {
   toRequest,
   treatedColumnType,
   treatedSelect,
+  waitOf,
 } from '@conexus/connector-sdk'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

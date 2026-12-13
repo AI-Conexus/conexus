@@ -1,4 +1,4 @@
-import type { Native, Numbers, ProviderAnswer, Unread } from '@conexus/connectors'
+import type { Connector, Native, Numbers, ProviderAnswer, Unread } from '@conexus/connectors'
 import { isOk, locateOf, parseJson } from '@conexus/connectors'
 import { cappedBytes } from '../../platform/capped-text.ts'
 
@@ -25,9 +25,24 @@ const REDACTED = '[redacted]'
 
 /**
  * How an answer is read: the request's secrets replaced in what comes back; `whole2xx`, a 2xx
- * reaches the kit unchanged; `numbers`, the connector's JSON numbers (the kit's reader).
+ * reaches the kit unchanged; `numbers`, the connector's JSON numbers (the kit's reader); `waits`,
+ * where the connector's error body says how long to wait (`waitOf`).
  */
-export type Reading = Readonly<{ secrets: readonly string[]; whole2xx: boolean; numbers: Numbers }>
+export type Reading = Readonly<{
+  secrets: readonly string[]
+  whole2xx: boolean
+  numbers: Numbers
+  waits: Connector['waits']
+}>
+
+/** How one connector's answers are read, with the secrets of the request at hand. */
+export function readingOf(
+  connector: Pick<Connector, 'numbers' | 'waits'>,
+  secrets: readonly string[],
+  whole2xx: boolean,
+): Reading {
+  return { secrets, whole2xx, numbers: connector.numbers, waits: connector.waits }
+}
 
 /** The text with every secret of the request replaced, as it is and as JSON writes it (Nango's `buildValuesToFilter`). */
 function redacted(text: string, secrets: readonly string[]): string {
@@ -47,17 +62,15 @@ export function answerOf(
   status: number,
   bytes: Uint8Array,
   reading: Reading,
-  waitMs?: number,
 ): ProviderAnswer | null {
-  const wait = waitMs === undefined ? {} : { retryAfterMs: waitMs }
-  if (bytes.byteLength === 0) return { status, body: undefined, ...wait }
+  if (bytes.byteLength === 0) return { status, body: undefined }
   const text = Buffer.from(bytes).toString('utf8')
   const safe = reading.whole2xx && isOk(status) ? text : redacted(text, reading.secrets)
   try {
-    return { status, body: parseJson(safe, reading.numbers), ...wait }
+    return { status, body: parseJson(safe, reading.numbers) }
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
-    return isOk(status) ? null : { status, body: safe, ...wait }
+    return isOk(status) ? null : { status, body: safe }
   }
 }
 
