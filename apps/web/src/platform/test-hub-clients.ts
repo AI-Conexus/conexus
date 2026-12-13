@@ -1,0 +1,37 @@
+import { Client } from '@conexus/hub-api'
+
+const COMPANY_ID = 'b'.repeat(32)
+
+/** A client of the Central awaiting its administrator, its owner invitation in `state`. */
+export function awaitingClient(state: 'PENDING' | 'EXPIRED' | 'DECLINED' | 'CANCELED' = 'PENDING') {
+  return Client.parse({
+    companyId: COMPANY_ID,
+    cnpj: '12ABC34501DE35',
+    legalName: 'Empresa Teste Ltda',
+    name: 'Empresa Teste',
+    registeredAt: '2026-10-16T12:00:00.000Z',
+    revision: 0,
+    state: {
+      kind: 'AWAITING_OWNER',
+      ownerInvitation: {
+        id: 'c'.repeat(32),
+        email: 'davi@example.test',
+        state,
+        expiresAt: '2026-10-18T12:00:00.000Z',
+        revision: 0,
+      },
+    },
+  })
+}
+
+export const ACTIVE_CLIENT = Client.parse({
+  ...awaitingClient(),
+  state: {
+    kind: 'ACTIVE',
+    activeSince: '2026-10-17T12:00:00.000Z',
+    owners: [{ name: 'Davi Costa', email: 'davi@example.test' }],
+  },
+})
+
+/** A client the Central started to delete, its company's database still in Neon. */
+export const DELETING_CLIENT = Client.parse({ ...awaitingClient(), state: { kind: 'DELETING' } })
