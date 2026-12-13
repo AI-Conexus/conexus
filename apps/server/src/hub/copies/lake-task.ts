@@ -105,6 +105,8 @@ export const CopyTaskResult = z.object({
       /** The cells written rounded half up at the ninth place, in a column without a declared scale (0083). */
       rounded: z.int().min(0),
       rows: z.int().min(0).nullable(),
+      /** The applied table's size in the lake; null when the round applied it and could not read it; absent when the round did not apply it, or from an older image. */
+      bytes: z.int().min(0).nullable().optional(),
       whole: z.boolean(),
       /** The lake took this table's pass whole in this round; false for a table held back by a failure, absent from an older image. */
       applied: z.boolean().optional(),

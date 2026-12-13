@@ -10,6 +10,8 @@ export type RunTableCounts = Readonly<{
   written: number
   rounded: number
   rows: number | null
+  /** Absent: leave the column; null: the round changed the table and its size is unknown. */
+  bytes?: number | null | undefined
   whole: boolean
   applied?: boolean | undefined
   totals?: LakeTableTotals | null | undefined
@@ -44,6 +46,7 @@ export async function counted(
       .update(lakeTable)
       .set({
         rows: sql`coalesce(${counts.rows}::bigint, ${lakeTable.rows})`,
+        ...(counts.bytes === undefined ? {} : { bytes: counts.bytes }),
         lastRunId,
         // The whole read a returned table owes is done once the lake applied it.
         ...(counts.applied === true

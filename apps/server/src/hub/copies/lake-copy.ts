@@ -12,7 +12,7 @@ import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import type { LakeClock } from './lake-clock.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
-import type { Added } from './lake-copy-rows.ts'
+import type { Added, Created } from './lake-copy-rows.ts'
 import { copyLock } from './lake-copy-rows.ts'
 import type { Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
@@ -256,7 +256,11 @@ async function written(
   at: Marker,
   plan: Plan,
   state: State,
-  write: Readonly<{ columns: ReadonlyMap<string, readonly CopyColumn[]>; connector: ConnectorId }>,
+  write: Readonly<{
+    columns: ReadonlyMap<string, readonly CopyColumn[]>
+    connector: ConnectorId
+    created: Created
+  }>,
 ) {
   const kept = state.tables.length - plan.remove.length + plan.add.length
   if (kept === 0) {
@@ -264,7 +268,11 @@ async function written(
     return dropCopy(tx, at.connectionId, state.copy)
   }
   const existing = state.copy
-  await writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
+  await writePlan(
+    tx,
+    { at, plan, existing, connector: write.connector, created: write.created },
+    write.columns,
+  )
 }
 
 /** The columns of the tables the plan marks; a source the copy cannot read takes none. */
@@ -312,7 +320,11 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
           const columns = await dictionaryOf(deps, at, plan)
           await dropUnmarked(deps, at, state, plan)
-          await written(tx, at, plan, state, { columns, connector: found.connector })
+          await written(tx, at, plan, state, {
+            columns,
+            connector: found.connector,
+            created: { at: now(), by: at.person },
+          })
           return plan
         }),
       )

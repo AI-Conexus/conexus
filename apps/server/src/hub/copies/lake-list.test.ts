@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { grantsOf, NO_LAKE, usesOn } from '../access/test-grants.ts'
 import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
-import { call, personOn } from '../identity/test-hub.ts'
+import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from './test-lake-list.ts'
@@ -111,7 +111,7 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya__notas'])
+  await finished(on, connection, ['sankhya__notas'], undefined, 6_100_000)
   const [row] = await on.rows(`select id from copies.lake_table`)
   assert.ok(row !== undefined)
 
@@ -120,6 +120,8 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
     const refused = await read(on, path, stranger)
     assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], path)
     assert.equal(refused.body.includes('sankhya__notas'), false, 'nothing of the table leaks')
+    assert.equal(refused.body.includes(ANA_OWNER.name), false, 'nor its creator')
+    assert.equal(refused.body.includes('6100000'), false, 'nor its size')
   }
   const member = await on.member('Bia', 'member')
   assert.equal((await read(on, url, member)).statusCode, 200, 'every member reads')

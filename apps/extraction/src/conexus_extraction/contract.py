@@ -124,7 +124,13 @@ class Totals(t.TypedDict):
     lake: int
 
 
-class TableCounts(TableTimes):
+class TableSize(t.TypedDict, total=False):
+    """The applied table's size in the lake; absent for a table the round did not apply."""
+
+    bytes: int | None
+
+
+class TableCounts(TableTimes, TableSize):
     name: str
     read: int
     written: int
