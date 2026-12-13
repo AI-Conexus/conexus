@@ -36,7 +36,7 @@ test('a sessão grava exatamente os casos do cartão, com os estados certos', as
   const refused = new Map([
     ['recusa-sem-ler', 403],
     ['recusa-id-inexistente', 404],
-    ['recusa-cota', 429],
+    ['recusa-cota', 403],
     ['recusa-chave-errada', 401],
     ['recusa-codigo', 400],
     ['recusa-segredo', 401],
@@ -53,6 +53,7 @@ test('as medidas dizem sim ou não, e a rajada acha a cota com o Retry after no 
     newRefreshKeySent: false,
     quotaRefusalObtained: true,
     quotaBodyHasRetryAfter: true,
+    concurrencyRefusalSeen: false,
     mailboxMessages: 4,
     missing: [],
   })
@@ -67,6 +68,37 @@ test('as medidas dizem sim ou não, e a rajada acha a cota com o Retry after no 
   const other = await run({ quotaWithoutRetryAfter: true })
   assert.equal(other.findings.quotaBodyHasRetryAfter, false)
   assert.equal((await run({ renewalEndsKeys: true })).findings.renewalEndsPreviousKey, true)
+})
+
+test('uma recusa de chamadas paralelas fica à parte, e só a de cota (403) vira recusa-cota', async () => {
+  const done = await run({ concurrencyLimit: 5 })
+  const raws = rawsOf(done.out)
+  const cota = raws.find((raw) => raw.case === 'recusa-cota')
+  const parallel = raws.find((raw) => raw.case === 'medida-concorrencia')
+  assert.equal(cota?.status, 403)
+  assert.ok(JSON.stringify(cota?.body).includes('Retry after'))
+  assert.equal(parallel?.status, 429)
+  assert.ok(JSON.stringify(parallel?.body).includes('concurrent'))
+  assert.equal(done.findings.concurrencyRefusalSeen, true)
+  assert.equal(done.findings.quotaBodyHasRetryAfter, true)
+  assert.ok(done.waited.length > 0, 'the burst slows down')
+})
+
+test('uma segunda renovação recusada não conta como a chave anterior que acabou', async () => {
+  const done = await run({ secondRenewalRefused: true })
+  assert.equal(rawsOf(done.out).find((raw) => raw.case === 'renovacao-2')?.status, 400)
+  assert.equal(done.findings.renewalEndsPreviousKey, false)
+  assert.deepEqual(
+    done.said.filter((line) => line.includes('K1 after')),
+    ['  K1 after renovacao: status 200', '  K1 after renovacao-2: status 200'],
+  )
+})
+
+test('a janela de mensagens-janela é de 30 dias e o before vai um segundo além do fim', async () => {
+  const done = await run()
+  const raw = rawsOf(done.out).find((one) => one.case === 'mensagens-janela')
+  const now = Date.parse('2026-12-12T12:00:00.000Z') / 1000
+  assert.equal(raw?.query.q, `after:${now - 30 * 86_400} before:${now + 1}`)
 })
 
 test('a chave anterior é lida depois de cada uma das duas renovações', async () => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { GOOGLE_BODIES } from './record-gmail-bodies.ts'
 import { assertNothingLeft, openedViews } from './record-gmail-leaks.ts'
 import { assertKnownRefusal } from './record-gmail-refusals.ts'
 import { swappedGmailSession } from './record-gmail-swap.ts'
@@ -275,6 +276,7 @@ test('os envelopes reais do Google que o repositório guarda passam pelo vocabul
     const { body } = JSON.parse(readFileSync(join(folder, name), 'utf8'))
     assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)), name)
   }
+  for (const body of GOOGLE_BODIES) assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)))
   assert.doesNotThrow(() =>
     assertKnownRefusal(
       refusalText({

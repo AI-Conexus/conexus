@@ -25,6 +25,10 @@ type Rules = Readonly<{
   /** Google never refuses for quota, or refuses without "Retry after" in the body. */
   noQuota?: boolean
   quotaWithoutRetryAfter?: boolean
+  /** More than this many reads in flight answer 429 "Too many concurrent requests for user". */
+  concurrencyLimit?: number
+  /** The second renewal is refused with invalid_grant. */
+  secondRenewalRefused?: boolean
   /** A page token works twice (the session and the 2 hours), and not the third time. */
   pageTokenDiesAtTheThirdUse?: boolean
 }>
@@ -90,6 +94,8 @@ type State = {
   issued: number
   logins: number
   reads: number
+  inFlight: number
+  renewals2: number
   pageUses: number
 }
 
@@ -118,6 +124,9 @@ function issue(state: State, scope: string, refresh: string | null): Response {
 }
 
 function renewed(state: State, form: URLSearchParams): Response {
+  state.renewals2 += 1
+  if (state.rules.secondRenewalRefused && state.renewals2 === 2)
+    return oauthRefusal('invalid_grant', 400)
   if (state.renewals.get(form.get('refresh_token') ?? '') !== true)
     return oauthRefusal('invalid_grant', 400)
   if (state.rules.renewalEndsKeys) for (const key of state.keys.values()) key.ended = true
@@ -178,27 +187,39 @@ const PROFILE = {
   historyId: '7654321',
 }
 
+/** The quota refusal as Google documents it (developers.google.com/workspace/gmail/api/reference/quota): a 403. */
 function quota(state: State): Response {
   const message = state.rules.quotaWithoutRetryAfter
-    ? "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user' of service 'gmail.googleapis.com' for consumer 'project_number:123456789012'."
+    ? 'Rate Limit Exceeded'
     : 'User-rate limit exceeded. Retry after 2026-12-12T10:00:00.000Z'
-  const errors = [{ message, domain: 'usageLimits', reason: 'rateLimitExceeded' }]
-  return Response.json(
-    { error: { code: 429, message, errors, status: 'RESOURCE_EXHAUSTED' } },
-    { status: 429 },
-  )
+  const reason = state.rules.quotaWithoutRetryAfter ? 'rateLimitExceeded' : 'userRateLimitExceeded'
+  const errors = [{ message, domain: 'usageLimits', reason }]
+  return Response.json({ error: { code: 403, message, errors } }, { status: 403 })
 }
 
-const QUOTA_AFTER_READS = 40
+/** The 429 of parallel calls (developers.google.com/workspace/gmail/api/guides/handle-errors). */
+function concurrent(): Response {
+  const message = 'Too many concurrent requests for user'
+  const errors = [{ message, domain: 'global', reason: 'rateLimitExceeded' }]
+  return Response.json({ error: { code: 429, message, errors } }, { status: 429 })
+}
 
-function message(state: State, id: string): Response {
+/** 100 reads of `format=full` (60 units each) are the 6,000 units of a minute. */
+const QUOTA_AFTER_READS = 100
+
+async function message(state: State, id: string): Promise<Response> {
+  state.inFlight += 1
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  const crowded = state.inFlight > (state.rules.concurrencyLimit ?? Number.POSITIVE_INFINITY)
+  state.inFlight -= 1
+  if (crowded) return concurrent()
   state.reads += 1
   if (!state.rules.noQuota && state.reads > QUOTA_AFTER_READS) return quota(state)
   const at = mails(state).findIndex((row) => row.id === id)
   return at < 0 ? refusal(404, 'notFound') : Response.json(mailOf(state, at, 1))
 }
 
-function gmail(state: State, url: URL): Response {
+function gmail(state: State, url: URL): Response | Promise<Response> {
   if (url.pathname.endsWith('/labels')) return Response.json(LABELS)
   if (url.pathname.endsWith('/profile')) return Response.json(PROFILE)
   const id = url.pathname.split('/messages/')[1]
@@ -210,7 +231,7 @@ function gmail(state: State, url: URL): Response {
   return listed(state, url)
 }
 
-function api(state: State, request: Request, url: URL): Response {
+function api(state: State, request: Request, url: URL): Response | Promise<Response> {
   const key = state.keys.get(request.headers.get('authorization')?.slice('Bearer '.length) ?? '')
   if (key === undefined || key.ended) return refusal(401, 'authError')
   if (url.pathname === '/oauth2/v3/userinfo')
@@ -231,6 +252,8 @@ function google(rules: Rules) {
     issued: 0,
     logins: 0,
     reads: 0,
+    inFlight: 0,
+    renewals2: 0,
     pageUses: 0,
   }
   const seen: Request[] = []

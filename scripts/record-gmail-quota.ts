@@ -13,24 +13,38 @@ import type { Session } from './record-google-agenda-wire.ts'
 import { sent } from './record-google-agenda-wire.ts'
 
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
-/** A read of a message is 5 units: 1,300 of them are 6,500 units, above the 6,000 of a minute. */
-const BURST_CALLS = 1300
-const BATCH = 50
+/** A read of a message with `format=full` is 60 units: 150 of them are 9,000, above the 6,000 of a minute. */
+const BURST_CALLS = 150
+/** Google refuses many parallel calls for one user with a 429 of its own, long before the quota. */
+const BATCH = 10
+const CONCURRENCY_WAIT_MS = 2000
 const STATE_FILE = 'pagetoken.state.json'
 const FOLLOW_UP_FILE = 'pagetoken.follow-up.json'
 
 const State = z.object({ refresh: z.string().min(1), pageToken: z.string().min(1) })
 const Token = z.looseObject({ access_token: z.string().min(1) })
 
-function refused(answer: { status: number; body: unknown }): boolean {
-  if (answer.status === 429) return true
-  return (
-    answer.status === 403 &&
-    /rateLimitExceeded|userRateLimitExceeded|quota/i.test(JSON.stringify(answer.body))
-  )
+type Refusal = 'quota' | 'concurrency' | null
+
+/**
+ * Which refusal this is: the quota's is a 403 `rateLimitExceeded` or `userRateLimitExceeded`, or a
+ * `RESOURCE_EXHAUSTED` that names the quota; "Too many concurrent requests" is another 429 and is no quota.
+ */
+export function refusalOf(answer: { status: number; body: unknown }): Refusal {
+  const text = JSON.stringify(answer.body)
+  if (/concurrent/i.test(text)) return answer.status === 429 ? 'concurrency' : null
+  if (answer.status === 403 && /"reason":"(userRateLimitExceeded|rateLimitExceeded)"/.test(text))
+    return 'quota'
+  if (answer.status === 429 && /RESOURCE_EXHAUSTED/.test(text) && /quota/i.test(text))
+    return 'quota'
+  return null
 }
 
-/** Reads one mail again and again, in batches, until Google refuses for quota; that answer is `recusa-cota`. */
+/**
+ * Reads one mail again and again, in small batches, until Google refuses for quota; that answer is
+ * `recusa-cota`. A refusal for concurrent calls is kept apart as `medida-concorrencia`, and the burst
+ * goes on after a pause.
+ */
 export async function quotaBurst(
   w: World,
   access: string,
@@ -38,9 +52,17 @@ export async function quotaBurst(
   findings: Findings,
 ): Promise<void> {
   const request = get(`${MESSAGES}/${id}`, { format: 'full' })
-  for (let sent = 0; sent < BURST_CALLS; sent += BATCH) {
+  let reads = 0
+  for (let tries = 0; reads < BURST_CALLS && tries < BURST_CALLS * 4; tries += BATCH) {
     const batch = await Promise.all(Array.from({ length: BATCH }, () => call(w, request, access)))
-    const hit = batch.find(refused)
+    reads += batch.filter((one) => one.status === 200).length
+    const concurrent = batch.find((one) => refusalOf(one) === 'concurrency')
+    if (concurrent !== undefined) {
+      w.kept.save('medida-concorrencia', request, concurrent)
+      findings.concurrencyRefusalSeen = true
+      await w.s.wait(CONCURRENCY_WAIT_MS)
+    }
+    const hit = batch.find((one) => refusalOf(one) === 'quota')
     if (hit === undefined) continue
     w.kept.save('recusa-cota', request, hit)
     findings.quotaRefusalObtained = true

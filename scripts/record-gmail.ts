@@ -33,7 +33,7 @@ function worldOf(s: Session, door: Awaited<ReturnType<typeof localDoor>>): World
   return { s, auth, door, kept: new Kept(s) }
 }
 
-/** Two renewals; whether the first access key still answers after each (any 401 says it does not). */
+/** Two renewals; whether the first access key still answers after each (any 401 on that key says it does not; a refused renewal is its own `recusa`, not the key ending). */
 async function renewalsMeasured(w: World, first: Granted, findings: Findings): Promise<string> {
   let refresh = first.refresh
   if (refresh === null) throw new Error('Google sent no renewal key.')
@@ -45,10 +45,10 @@ async function renewalsMeasured(w: World, first: Granted, findings: Findings): P
       refresh = done.tokens.refresh
     }
     const answer = await call(w, get(MESSAGES, { maxResults: '1' }), first.access)
-    statuses.push(answer.status, done.status)
+    statuses.push(answer.status)
     w.s.say(`  K1 after ${name}: status ${answer.status}`)
   }
-  findings.renewalEndsPreviousKey = statuses.includes(401) || statuses.includes(400)
+  findings.renewalEndsPreviousKey = statuses.includes(401)
   return refresh
 }
 

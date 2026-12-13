@@ -6,6 +6,7 @@
 import { stringsOf } from './record-google-swap-kit.ts'
 
 const WORDS = [
+  ...['concurrent', 'default', 'higher', 'cloud', 'docs', 'quotas', 'increase'],
   ...['error', 'errors', 'invalid', 'credentials', 'request', 'requests', 'had', 'insufficient'],
   ...['authentication', 'scopes', 'scope', 'requested', 'entity', 'was', 'not', 'found', 'rate'],
   ...['limit', 'limits', 'exceeded', 'user', 'retry', 'after', 'project', 'has', 'been', 'used'],
