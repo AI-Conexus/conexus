@@ -95,6 +95,20 @@ class GmailSwap extends Invented {
     return this.of(real, (n) => `arquivo${n}${extensionOf(real)}`)
   }
 
+  /** One MIME parameter as it is kept (a list of names, each value closed or invented), or none. */
+  private param(name: string, text: string): string[] {
+    if (name === 'boundary') return [`boundary="${this.of(text, (n) => `fronteira${n}`)}"`]
+    if (name === 'name' || name === 'filename') return [`name="${this.fileName(text)}"`]
+    if (name === 'charset') {
+      const charset = charsetOf(text)
+      return charset === null ? [] : [`charset="${this.closed(charset)}"`]
+    }
+    if (name === 'format' && ['flowed', 'fixed'].includes(text))
+      return [`format=${this.closed(text)}`]
+    if (name === 'delsp' && ['yes', 'no'].includes(text)) return [`delsp=${this.closed(text)}`]
+    return []
+  }
+
   private contentType(value: string): string {
     const [type = '', ...params] = paramsOf(value)
     const kept = params.flatMap((param) => {
@@ -105,20 +119,13 @@ class GmailSwap extends Invented {
         .trim()
         .toLowerCase()
         .replace(/\*\d*\*?$/, '')
-      const text = param
-        .slice(at + 1)
-        .trim()
-        .replace(/^"|"$/g, '')
-      if (name === 'boundary') return [`boundary="${this.of(text, (n) => `fronteira${n}`)}"`]
-      if (name === 'name' || name === 'filename') return [`name="${this.fileName(text)}"`]
-      if (name === 'charset') {
-        const charset = charsetOf(text)
-        return charset === null ? [] : [`charset="${this.closed(charset)}"`]
-      }
-      if (name === 'format' && ['flowed', 'fixed'].includes(text))
-        return [`format=${this.closed(text)}`]
-      if (name === 'delsp' && ['yes', 'no'].includes(text)) return [`delsp=${this.closed(text)}`]
-      return []
+      return this.param(
+        name,
+        param
+          .slice(at + 1)
+          .trim()
+          .replace(/^"|"$/g, ''),
+      )
     })
     return [this.closed(mimeOf(type)), ...kept].join('; ')
   }
