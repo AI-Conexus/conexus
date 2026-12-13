@@ -88,6 +88,42 @@ function logTry(
 }
 
 /**
+ * A page that ended at a failed detail call keeps that call, the first try of its key: logged and
+ * waited as one, so the next ask is try 2. A failure the tries never repeat, a refusal or a wait no
+ * caller keeps, stops the table here without asking again.
+ */
+async function priorTry(
+  ask: PageAsk,
+  table: string,
+  deps: PassDeps,
+): Promise<TableReadFailed | null> {
+  const prior = ask.after?.kind === 'DETAIL' ? ask.after.failed : null
+  if (prior === null) return null
+  const failed: TableReadFailed = {
+    kind: 'FAILED',
+    ...prior,
+    smaller: false,
+    rows: null,
+    bodyBytes: null,
+  }
+  const last = failed.code !== 'COPY_SOURCE_UNREACHABLE' || tooLong(failed)
+  const wait = last ? null : waitMs(failed, 1, deps.random)
+  logTry(deps, {
+    event: last ? 'PAGE_FAILED' : 'PAGE_RETRIED',
+    table,
+    filter: ask.filter.kind,
+    attempt: 1,
+    failed,
+    nextRows: null,
+    waitMs: wait,
+    elapsedMs: 0,
+  })
+  if (wait === null) return failed
+  await deps.sleep(wait)
+  return null
+}
+
+/**
  * One page, asked until it reads or its tries end. A 5xx or an ended deadline asks half the rows at
  * the same point, since the identical ask only fails again (Airbyte `source-github`, `AGENTS.md`
  * 618-622), and the cut is the pass's ceiling to its end. At one row, when the failure is a 429 or a
@@ -101,10 +137,10 @@ export async function pageOf(
   deps: PassDeps,
 ): Promise<Readonly<{ page: TablePageRead; ceiling: number | undefined }>> {
   let { ceiling } = ask
-  // A page that ended at a failed detail call keeps the wait that call asked for: kept before it is asked again.
-  const held = ask.after?.kind === 'DETAIL' ? ask.after.waitMs : null
-  if (keepsWait(held)) await deps.sleep(held)
-  for (let tries = 1; ; tries++) {
+  const prior = await priorTry(ask, table, deps)
+  if (prior !== null) return { page: prior, ceiling }
+  const after = ask.after?.kind === 'DETAIL' ? ask.after.failed : null
+  for (let tries = after === null ? 1 : 2; ; tries++) {
     const started = deps.now()
     const page = await readTablePage({ ...ask, ...(ceiling === undefined ? {} : { ceiling }) })
     if (page.kind !== 'FAILED' || page.code !== 'COPY_SOURCE_UNREACHABLE') return { page, ceiling }

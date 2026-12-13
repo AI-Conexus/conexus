@@ -4,8 +4,9 @@ import type { PassDeps } from './tries.ts'
 /**
  * The pace of a run's calls under the connector's `callLimit` (Airbyte's `MovingWindowCallRatePolicy`):
  * a call of `cost` goes when the costs of the calls in the last `perMs` leave room for it, and waits
- * for the oldest of them to leave the window otherwise; the read's signal ends the wait. No `units`,
- * no pace.
+ * for the oldest of them to leave the window otherwise. No `units`, no pace. The read's signal ends
+ * the wait, for a caller that aborts it: the tap's run never does, and a stopped tap ends with its
+ * process.
  */
 export function paceOf(
   callLimit: Connector['callLimit'],

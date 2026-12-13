@@ -228,6 +228,14 @@ export type TableCountInput = z.infer<typeof TableCountInput>
 export const TablePage = z.object({ rows: z.array(z.array(z.string().nullable())) })
 export type TablePage = z.infer<typeof TablePage>
 
+/** What a source answers when it stops a table's read: the code, never the body. */
+export const TABLE_SOURCE_FAILURES = [
+  'COPY_SOURCE_NEEDS_REAUTH',
+  'COPY_SOURCE_REFUSED',
+  'COPY_SOURCE_UNREACHABLE',
+  'COPY_SOURCE_UNREADABLE',
+] as const
+
 const ListPlaces = [
   z.object({ kind: z.literal('OFFSET'), offset: z.int().min(0), rows: z.int().min(1) }),
   z.object({
@@ -246,7 +254,7 @@ export type ListPlace = z.infer<typeof ListPlace>
  * Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width
  * of the rows just read (`rowsAfter`). `DETAIL`: the keys of a list page its detail has still to read,
  * the place in the first key's own list (`within`, null at its start), where the list goes after
- * them, and the wait the failed call asked for (`waitMs`), kept before it is asked again; a failed
+ * them, and the call that failed there (`failed`), which the caller counts as its first try; a failed
  * key is asked again without the list or the keys before it.
  */
 export const TablePosition = z.discriminatedUnion('kind', [
@@ -258,7 +266,15 @@ export const TablePosition = z.discriminatedUnion('kind', [
     within: ListPlace.nullable(),
     list: ListPlace.nullable(),
     rows: z.int().min(1),
-    waitMs: z.int().min(0).nullable(),
+    failed: z
+      .object({
+        code: z.enum(TABLE_SOURCE_FAILURES),
+        system: z
+          .object({ status: z.int(), code: z.string().nullable(), message: z.string().nullable() })
+          .nullable(),
+        waitMs: z.int().min(0).nullable(),
+      })
+      .nullable(),
   }),
 ])
 export type TablePosition = z.infer<typeof TablePosition>
@@ -362,13 +378,6 @@ export function sourceOf(table: TableDeclaration): string {
   return table.source.kind === 'TABLE' ? table.source.table : table.source.operation
 }
 
-/** What a source answers when it stops a table's read: the code, never the body. */
-export const TABLE_SOURCE_FAILURES = [
-  'COPY_SOURCE_NEEDS_REAUTH',
-  'COPY_SOURCE_REFUSED',
-  'COPY_SOURCE_UNREACHABLE',
-  'COPY_SOURCE_UNREADABLE',
-] as const
 export type TableSourceFailure = Readonly<{
   code: (typeof TABLE_SOURCE_FAILURES)[number]
   system: Readonly<{ status: number; code: string | null; message: string | null }> | null

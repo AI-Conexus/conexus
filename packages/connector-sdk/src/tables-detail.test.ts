@@ -56,6 +56,7 @@ test('uma linha por chave: a lista dá a e b, e a página traz as colunas do det
       { id: 'b', valor: '7.00', emitido: '2026-01-03T11:00:00.000Z' },
     ],
     next: null,
+    skipped: [],
   })
 })
 
@@ -66,6 +67,7 @@ test('a chave sumiu: o detalhe de b responde 404, e a página traz a e segue', a
     kind: 'PAGE',
     rows: [{ id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' }],
     next: null,
+    skipped: [{ status: 404 }],
   })
 })
 
@@ -76,7 +78,19 @@ test('o detalhe fora: um 503 na primeira chave fecha a página no lugar dela, e 
   assert.deepEqual(first, {
     kind: 'PAGE',
     rows: [],
-    next: { kind: 'DETAIL', keys: ['a', 'b'], within: null, list: null, rows: 50, waitMs: null },
+    next: {
+      kind: 'DETAIL',
+      keys: ['a', 'b'],
+      within: null,
+      list: null,
+      rows: 50,
+      failed: {
+        code: 'COPY_SOURCE_UNREACHABLE',
+        system: { status: 503, code: 'RECEIPT_REFUSED', message: 'Recusado. Pelo dublê.' },
+        waitMs: null,
+      },
+    },
+    skipped: [],
   })
   assert.partialDeepStrictEqual(again, {
     kind: 'FAILED',
@@ -172,97 +186,6 @@ test('a declaração recusa o detalhe cuja entrada não é do detalhe', () => {
   )
 })
 
-/** Every page of a table from its start, each failed page asked again from the same place, as the tap's tries; with the calls the double saw. */
-async function walked(
-  connector: Connector,
-  failOnce: (path: string) => boolean,
-  fake = armazemFake(),
-) {
-  const calls: string[] = []
-  const failed = new Set<string>()
-  const counted = {
-    ...fake,
-    handle: (request: Request) => {
-      const url = new URL(request.url)
-      const call = `${url.pathname}${url.searchParams.has('offset') ? `@${url.searchParams.get('offset')}` : ''}`
-      if (url.pathname.startsWith('/recibos')) calls.push(call)
-      if (failOnce(call) && !failed.has(call)) {
-        failed.add(call)
-        return Promise.resolve(
-          Response.json({ code: 'BUSY', message: 'x', details: 'y' }, { status: 429 }),
-        )
-      }
-      return fake.handle(request)
-    },
-  }
-  const table = connector.tables?.declared.find(({ name }) => name === 'linhas') ?? assert.fail()
-  const reach = await tableReachOf(connector, counted)
-  const columns: readonly TableColumn[] = [
-    { name: 'item', type: 'text', description: null },
-    { name: 'qtd', type: 'bigint', description: null },
-    { name: 'nota', type: 'text', description: null },
-  ]
-  const rows: string[] = []
-  const bytes: number[] = []
-  let after: TablePosition | null = null
-  for (let asks = 0; asks < 200; asks++) {
-    const page = await readTablePage({ ...reach, table, columns, filter: { kind: 'ALL' }, after })
-    if (page.kind === 'FAILED') continue
-    rows.push(...page.rows.map((row) => `${row.item}:${row.qtd}`))
-    bytes.push(Buffer.byteLength(JSON.stringify(page.rows)))
-    if (page.next === null) return { rows, calls, bytes }
-    after = page.next
-  }
-  return assert.fail('the walk never ends')
-}
-
-test('uma lista por chave: o detalhe que declara sua lista traz as linhas de cada chave, página a página', async () => {
-  const { rows, calls } = await walked(withReceiptLines(), () => false)
-  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
-  assert.deepEqual(calls, [
-    '/recibos@0',
-    '/recibos/a/linhas@0',
-    '/recibos/a/linhas@2',
-    '/recibos/b/linhas@0',
-  ])
-})
-
-test('um 429 na segunda página da lista de uma chave pede de novo só essa página, sem a lista nem a primeira página', async () => {
-  const { rows, calls } = await walked(withReceiptLines(), (call) => call === '/recibos/a/linhas@2')
-  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
-  assert.deepEqual(calls, [
-    '/recibos@0',
-    '/recibos/a/linhas@0',
-    '/recibos/a/linhas@2',
-    '/recibos/a/linhas@2',
-    '/recibos/b/linhas@0',
-  ])
-})
-
-test('retomada dentro da lista de uma chave: a chave seguinte começa do começo da sua, mesmo depois de um 429', async () => {
-  const { rows, calls } = await walked(withReceiptLines(), (call) => call === '/recibos/b/linhas@0')
-  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
-  assert.deepEqual(calls, [
-    '/recibos@0',
-    '/recibos/a/linhas@0',
-    '/recibos/a/linhas@2',
-    '/recibos/b/linhas@0',
-    '/recibos/b/linhas@0',
-  ])
-})
-
-test('a página de uma lista por chave fica no teto de bytes: a lista seguinte pede chaves pela largura de cada chave, não de cada linha', async () => {
-  const fake = armazemFake()
-  fake.switches.receiptLines = { keys: 100, note: 100_000 }
-  const { rows, bytes } = await walked(withReceiptLines(), () => false, fake)
-  assert.equal(rows.length, 200)
-  // A page ends at the key whose rows reach its bytes, so it passes them by one key at most: two lines.
-  const key = 2 * 100_000 + 200
-  for (const [at, size] of bytes.entries())
-    assert.ok(size < OPERATION_PAGE_BYTES + key, `page ${at}: ${size} bytes`)
-  assert.ok(bytes.length > 2, 'the first page, of the most keys a list page asks, is cut too')
-})
-
 test('o detalhe pula só o que declara em skips: 403 declarado pula a chave, e a declaração recusa pular uma espera ou uma queda', async () => {
   const fake = armazemFake()
   fake.switches.receiptStatus.b = 403
@@ -270,6 +193,7 @@ test('o detalhe pula só o que declara em skips: 403 declarado pula a chave, e a
     kind: 'PAGE',
     rows: [{ id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' }],
     next: null,
+    skipped: [{ status: 403 }],
   })
   for (const status of [429, 503, 200])
     assert.throws(

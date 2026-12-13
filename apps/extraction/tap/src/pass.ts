@@ -190,6 +190,12 @@ async function writeRows(
   return null
 }
 
+/** A pass saved by an earlier round, less the failed call its place kept: that try and its wait belong to the round that made them. */
+function freshOf(pass: Pass | undefined): Pass | undefined {
+  if (pass?.after?.kind !== 'DETAIL' || pass.after.failed === null) return pass
+  return { ...pass, after: { ...pass.after, failed: null } }
+}
+
 function wouldDropUnreadRows(pass: Pass, date: string | null): boolean {
   return pass.whole && pass.plannedSince !== null && (date === null || date < pass.plannedSince)
 }
@@ -215,7 +221,7 @@ export async function readTable(
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
-  const saved = run.whole ? undefined : before?.pass
+  const saved = freshOf(run.whole ? undefined : before?.pass)
   const outdated = saved !== undefined && wouldDropUnreadRows(saved, date)
   const asked = { bookmark: before, date, deps }
   const started =
@@ -253,6 +259,9 @@ export async function readTable(
       continue
     }
     if (repeatsMarker(page, current.after)) return stopped(current, MARKER_REPEATED)
+    // A skipped key leaves a line: its status only, never the key (security S40).
+    for (const { status } of page.skipped ?? [])
+      deps.log(JSON.stringify({ event: 'KEY_SKIPPED', table: run.stream, status }))
     const unwritten = await writeRows(reach, run, page.rows, { version: current.version, deps })
     if (unwritten !== null) return unwritten
     const cut = ceiling === undefined ? current : { ...current, ceiling }

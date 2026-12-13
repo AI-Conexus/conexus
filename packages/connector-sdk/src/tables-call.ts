@@ -85,6 +85,9 @@ export type TablePageRead =
       kind: 'PAGE'
       rows: readonly Readonly<Record<string, string | null>>[]
       next: TablePosition | null
+      // the keys of a list page its detail skipped, each by the status that skipped it (null: the
+      // detail's input refused the key); never the key, which is the company's data (security S40)
+      skipped?: readonly Readonly<{ status: number | null }>[]
     }>
   | TableReadFailed
 

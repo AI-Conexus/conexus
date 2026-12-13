@@ -37,22 +37,26 @@ after them, and a wait) when:
 
 - a key's own list has more pages;
 - the rows reach the page's bytes with keys left, so a page passes its bytes by one key at most;
-- a call fails. The place keeps the failed call's wait, which the tap's tries (`tries.ts`) keep
-  before they ask from it, and the next ask reads only the keys left: neither the list nor a key
-  already read is asked again.
+- a call fails. The place keeps the failed call, which the tap's tries (`tries.ts`) count as the
+  first try of that key, with its wait and its log line, and the next ask reads only the keys left:
+  neither the list nor a key already read is asked again. A round that resumes a saved place drops
+  that call: its try and its wait belonged to the round that made them.
 
 Only the first call of an ask that starts at a `DETAIL` place stops the page, so the tap's tries
 repeat that call alone. A detail's failure is never the list's: it never reads as a lost page
 marker (`stops.ts`), and it never asks the list in smaller pages. A key refused with a status in
-`skips`, or one the detail's input refuses, is skipped, as Airbyte skips a parent record with no
-key. Any other refusal stops the table at that key, with the pass and its place kept. A list row
+`skips`, or a key the field of the detail's input that takes it refuses, is skipped, as Airbyte
+skips a parent record with no key; the tap logs a `KEY_SKIPPED` line with the status, never the key
+(security S40). Any other part of the input the detail refuses is `COPY_SOURCE_UNREADABLE`, which
+stops the table instead of emptying it. Any other refusal stops the table at that key, with the pass and its place kept. A list row
 without the key as text, or a detail with no list that answers no row or more than one, is
 `COPY_SOURCE_UNREADABLE`. A `DETAIL` place saved on a table that no longer has a detail is
 `PLACE_UNKNOWN`, which drops the place, as a lost page marker does. The next list page asks as many
 keys as fit its bytes at the width of each key's rows, not of each row.
 
 The calls go through the reach's `pace` before the session gives the key (`tables-call.ts`), so a
-long pace never ages the key it sends, and the read's signal ends the pace's wait.
+long pace never ages the key it sends. The read's signal ends the pace's wait for a caller that
+aborts it; the tap's run never does, and a stopped tap ends with its process.
 
 `defineConnector` refuses a detail whose input lacks the named one, and a skip that is not a 4xx
 refusal or is a 429 (`tables-declared.ts`); it checks the detail's `cost` against the call limit. The

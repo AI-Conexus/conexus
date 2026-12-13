@@ -25,6 +25,7 @@ export function rounds(
     fake?: ReturnType<typeof windowedFake>
     table?: string
     bookmarks?: Record<string, Bookmark>
+    startDate?: string | null
   }> = {},
 ) {
   const connector = a.connector ?? WINDOWED
@@ -74,7 +75,7 @@ export function rounds(
       { table, columns, stream: 'itens', whole: false },
       {
         bookmarks,
-        startDate: START,
+        startDate: a.startDate === undefined ? START : a.startDate,
         deps: {
           ...deps,
           write: async (line) => {

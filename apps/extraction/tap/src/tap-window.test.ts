@@ -72,3 +72,10 @@ test('o ponto no fim: entre as janelas o STATE não traz ponto novo; o final tra
     iso(later - MARGIN),
   )
 })
+
+test('sem data inicial, a primeira janela começa na origem que a lista declara', async () => {
+  const run = await rounds({ startDate: null }).round()
+  assert.equal(run.failed, null)
+  assert.equal(run.asked[0]?.after, '2004-04-01T00:00:00.000Z')
+  assert.equal(run.records.length, 100)
+})
