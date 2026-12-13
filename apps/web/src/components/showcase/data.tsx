@@ -96,7 +96,7 @@ export const DATA: readonly ShowcaseEntry[] = [
   entry(
     'access-link.tsx',
     'Dados',
-    'Acessos numa página de Dados: abre Ajustes no lugar da camada, da pasta ou da tabela.',
+    'Acessos numa página de Dados: abre Configurações no lugar da camada, da pasta ou da tabela.',
     () => <AccessLink may layer="silver" table={LakeTableName.parse('vendas__metas')} />,
     [['disabled', () => <AccessLink may={false} layer="silver" />]],
   ),

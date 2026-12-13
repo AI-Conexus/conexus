@@ -87,7 +87,7 @@ export function SettingsIndex(props: {
         <SidebarInput
           type="search"
           aria-label={t('settings.search')}
-          placeholder={t('settings.search')}
+          placeholder={t('nav.search')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="pl-2xl"

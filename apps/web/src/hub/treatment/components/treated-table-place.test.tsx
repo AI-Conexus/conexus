@@ -56,7 +56,7 @@ test('o caminho passa pelas pastas', async () => {
   )
 })
 
-test('Acessos abre Ajustes no lugar da tabela', async () => {
+test('Acessos abre Configurações no lugar da tabela', async () => {
   openMetas()
   const page = await main()
   const access = await page.findByRole('link', { name: 'Acessos' })

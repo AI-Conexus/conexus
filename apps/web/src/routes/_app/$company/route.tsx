@@ -82,6 +82,7 @@ function useSections(props: {
         {
           id: section.id,
           label: t(section.label),
+          ...(section.rail === undefined ? {} : { shown: t(section.rail) }),
           icon: section.icon,
           link: placeLink({ to: entry.to, params: { company: props.company } }),
           current: section.id === props.current,

@@ -37,6 +37,8 @@ export type Section = {
   readonly id: SectionId
   readonly slot: 'top' | 'foot'
   readonly label: ParseKeys<'common'>
+  /** The rail's own text when the name has to break in the tile (a soft hyphen where it may), the name itself staying `label`. */
+  readonly rail?: ParseKeys<'common'>
   readonly icon: LucideIcon
 }
 
@@ -45,7 +47,13 @@ export const SECTIONS: readonly Section[] = [
   { id: 'home', slot: 'top', label: 'nav.sectionHome', icon: HouseIcon },
   { id: 'data', slot: 'top', label: 'nav.sectionData', icon: DatabaseIcon },
   { id: 'apps', slot: 'top', label: 'nav.sectionApps', icon: LayoutGridIcon },
-  { id: 'settings', slot: 'foot', label: 'nav.settings', icon: SettingsIcon },
+  {
+    id: 'settings',
+    slot: 'foot',
+    label: 'nav.settings',
+    rail: 'nav.settingsRail',
+    icon: SettingsIcon,
+  },
 ]
 
 /** Each place a person reaches in the company; a section's first place is where its rail link goes. */

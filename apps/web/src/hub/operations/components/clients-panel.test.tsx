@@ -8,8 +8,10 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import {
   ACTIVE_CLIENT,
+  awaitingClient,
   centralHub,
   companyRead,
+  DELETING_CLIENT,
   hubServer,
   refusal,
 } from '../../../platform/test-hub.tsx'
@@ -84,7 +86,29 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
   expect(panel.getByRole('link', { name: 'Ver todos os clientes' }).getAttribute('href')).toBe(
     '/operations/clients',
   )
-  expect(panel.getByRole('link', { name: 'Cadastrar cliente' }).getAttribute('href')).toBe(NEW)
+  const register = panel.getByRole('link', { name: 'Cadastrar cliente' })
+  const first = panel.getByRole('link', { name: 'Padaria Silva, Ativo' })
+  expect(register.getAttribute('href')).toBe(NEW)
+  expect(register.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('cada cliente do painel leva o ponto do seu estado: verde ativo, laranja aguardando o dono, vermelho apagando', async () => {
+  server.use(
+    ...centralHub([
+      Client.parse({ ...ACTIVE_CLIENT, name: 'Padaria Silva', companyId: '1'.repeat(32) }),
+      Client.parse({ ...awaitingClient(), name: 'Mercado Sol', companyId: '2'.repeat(32) }),
+      Client.parse({ ...DELETING_CLIENT, name: 'Oficina Lua', companyId: '3'.repeat(32) }),
+    ]),
+  )
+  open(NEW)
+  const panel = await clientsPanel()
+  async function dot(name: string) {
+    const link = await panel.findByRole('link', { name: new RegExp(`^${name}`) })
+    return link.querySelector('[data-slot="badge"]')?.className
+  }
+  expect(await dot('Padaria Silva')).toContain('before:bg-success')
+  expect(await dot('Mercado Sol')).toContain('before:bg-warning')
+  expect(await dot('Oficina Lua')).toContain('before:bg-danger')
 })
 
 test('o painel da Central sem mais páginas não oferece "Ver todos os clientes" (critério 13)', async () => {
@@ -131,13 +155,14 @@ test('com a leitura dos clientes recusada, o painel mostra a frase do Hub e a p�
   expect((await sheet()).getByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()
 })
 
-test('Estado do Hub não tem painel nem botão de recolher (critério 13)', async () => {
+test('Estado do Hub abre seu próprio painel com o lugar atual', async () => {
   server.use(...centralHub([]))
   open('/operations/status')
   const { panel } = await centralSidebar()
-  expect(await screen.findByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
-  expect(panel).toBeNull()
-  expect(screen.queryByRole('button', { name: /o painel$/ })).toBeNull()
+  expect(panel?.getByRole('link', { name: 'Estado do Hub' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
+  expect((await sheet()).getByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
 })
 
 test('o operador que tem empresas abre a placa "Central. Ir para uma empresa", e escolher abre o Início dela (critério 13)', async () => {
@@ -173,7 +198,7 @@ test('Estado do Hub abre em /operations/status, na Central, e deixa Clientes (cr
   const router = open('/operations/clients')
   const { rail: nav } = await centralSidebar()
   fireEvent.click(await nav.findByRole('link', { name: 'Estado do Hub' }))
-  expect(await screen.findByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
+  expect((await sheet()).getByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
   expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
   expect(await screen.findByText('v0.1.0')).toBeTruthy()
   expect(router.state.location.pathname).toBe('/operations/status')

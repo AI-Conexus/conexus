@@ -42,6 +42,13 @@ async function index() {
   return within(panel)
 }
 
+test('the Settings search has a short prompt and a specific accessible name', async () => {
+  open()
+  const nav = await index()
+  const search = nav.getByRole('searchbox', { name: 'Buscar nas configurações' })
+  expect(search.getAttribute('placeholder')).toBe('Buscar')
+})
+
 function linksOf(group: HTMLElement) {
   return within(group)
     .getAllByRole('link')
