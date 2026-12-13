@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
@@ -50,6 +50,21 @@ test('o cartão Apps vem depois do Ouro e abre a camada Apps', async () => {
   expect(
     layers.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
   ).toEqual(['Bronze', 'Prata', 'Ouro', 'Apps'])
+  expect(
+    layers
+      .getByRole('link', { name: /^Ouro\b/ })
+      .closest('section')
+      ?.querySelectorAll('svg.lucide-arrow-right'),
+  ).toHaveLength(2)
+})
+
+test('sem viewAppData o Catálogo não mostra o cartão Apps nem pergunta', async () => {
+  const appTables = vi.fn(() => ({ apps: [] }))
+  openData(server, { tables: [lakeTable()], appTables }, CATALOG_ROOT, 'member')
+  const main = await page()
+  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
+  expect(appTables).not.toHaveBeenCalled()
 })
 
 test('a raiz do Catálogo, com um sistema ligado e nenhuma tabela, mostra as camadas e não o ligar', async () => {

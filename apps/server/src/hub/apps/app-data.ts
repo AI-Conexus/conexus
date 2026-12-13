@@ -4,7 +4,7 @@ import type {
   AppTableName,
   AppTableSummary,
   AppTables,
-  CompanyAppTables,
+  CompanyAppCount,
   CompanyId,
   Person,
 } from '@conexus/hub-api'
@@ -38,7 +38,7 @@ const UNAVAILABLE = { kind: 'UNAVAILABLE' } as const
 async function appTableCount(
   deps: AppDataDeps,
   input: AppReadInput,
-): Promise<CompanyAppTables['tables'] | null> {
+): Promise<CompanyAppCount['tables'] | null> {
   const found = await appTablesOf(deps, input)
   switch (found.kind) {
     case 'NO_APP':
@@ -55,7 +55,7 @@ async function appTableCount(
 async function companyTables(
   deps: AppDataDeps,
   input: OfCompany,
-): Promise<{ apps: CompanyAppTables[] }> {
+): Promise<{ apps: CompanyAppCount[] }> {
   const { companyId, person } = input
   const scope = { companyId, personId: person.id }
   const names = await deps.identity.readAs(scope, 'viewAppData', async (tx, proof) => {
@@ -69,7 +69,7 @@ async function companyTables(
   if (names.size === 0) return { apps: [] }
 
   const signal = appReadSignal(deps, input.signal)
-  const expired = Promise.withResolvers<CompanyAppTables['tables']>()
+  const expired = Promise.withResolvers<CompanyAppCount['tables']>()
   function expire() {
     expired.resolve(UNAVAILABLE)
   }

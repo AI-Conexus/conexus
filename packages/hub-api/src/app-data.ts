@@ -59,14 +59,14 @@ export const listAppTables = defineOperation({
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE', 'APP_DATABASE_UNAVAILABLE'],
 })
 
-export const CompanyAppTables = z.object({
+export const CompanyAppCount = z.object({
   project: z.object({ id: ProjectId, name: z.string() }),
   tables: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('COUNTED'), count: z.int().min(0) }),
     z.object({ kind: z.literal('UNAVAILABLE') }),
   ]),
 })
-export type CompanyAppTables = z.infer<typeof CompanyAppTables>
+export type CompanyAppCount = z.infer<typeof CompanyAppCount>
 
 export const listCompanyAppTables = defineOperation({
   id: 'listCompanyAppTables',
@@ -76,7 +76,7 @@ export const listCompanyAppTables = defineOperation({
   path: '/api/companies/{companyId}/app-tables',
   bodyLimit: 1024,
   input: { params: z.object({ companyId: CompanyId }) },
-  success: { status: 200, body: z.object({ apps: z.array(CompanyAppTables) }) },
+  success: { status: 200, body: z.object({ apps: z.array(CompanyAppCount) }) },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
