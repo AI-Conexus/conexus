@@ -61,7 +61,7 @@ Data & Context owns the access contract: every agent and every app reaches the c
 The contract decides where a read comes from, through the catalog, never a prompt sentence.
 Copied data lives in each company's lake, and the lake is its only source: no parallel path copies the same data anywhere else.
 A data platform the company already has enters only with the lake in the customer's own cloud, and never as a second source beside the lake.
-The agent queries a person's live tool, such as their Gmail, and never copies it: it makes no sense for each employee to link their own Gmail as a source.
+A system the company links is copied to the lake like any other; a person's own tool, such as each employee's mailbox, is never linked as a source.
 The connector kit is the only definition of each system, and it can be a layer over open-source code; a third-party connector enters behind the same executor, never as a second definition.
 A connector written outside the kit, even by the company's own developer, is refused, because only the kit guarantees the sign-in, the renewal and the record of who read.
 Nothing is designed for one system: a new capability is born designed with two connector classes.

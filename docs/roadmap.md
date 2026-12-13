@@ -37,7 +37,7 @@ O Conexus são três Solutions, Dados e contexto, Agentes e Apps, sobre a Plataf
 acesso, com três verbos: descrever, ler e agir. Atrás do contrato podem estar as nossas cópias, no
 lago de cada empresa, na AWS
 ([0070](decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md)); as ferramentas ao vivo do
-kit, como o Gmail, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
+kit, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
 banco que a empresa já tem. Ideia nova entra pelo estudo de um cartão, nunca por fora do quadro.
 
 O código dos agentes mora em `packages/agents`
