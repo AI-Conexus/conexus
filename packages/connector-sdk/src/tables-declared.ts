@@ -5,7 +5,8 @@ import type {
   TableColumnType,
   TableDeclaration,
 } from './tables.ts'
-import { PREFIX_MAX, SourceColumn, TableName, tablePrefixOf } from './tables.ts'
+import { SourceColumn, TableName } from './tables.ts'
+import { PREFIX_MAX, tablePrefixOf } from './tables-name.ts'
 import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
@@ -53,7 +54,8 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
     assertTableSource(connector, tables, table)
     return
   }
-  if (columns.kind !== 'DECLARED')
+  // Only a table found in the account learns its columns from an operation's source: the account's own `columns`.
+  if (columns.kind !== 'DECLARED' && tables.account === undefined)
     throw new Error(`${table.name} reads an operation, so it declares its columns`)
   const operation = connector.operations.find((each) => each.id === source.operation)
   const list = operation?.list
@@ -72,7 +74,11 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
     throw new Error(`${table.name} fixes ${taken.join(', ')}, which the paging fills`)
   if (mode.kind === 'WINDOW') throw new Error(`${table.name} windows an operation`)
   if (mode.kind === 'CHANGED') {
-    const path = columns.columns.find(({ name }) => name === mode.column)?.path
+    // A discovered column is read by its name.
+    const path =
+      columns.kind === 'DECLARED'
+        ? columns.columns.find(({ name }) => name === mode.column)?.path
+        : mode.column
     if (list.changed === null || path !== list.changed.field)
       throw new Error(
         `${table.name} follows ${mode.column}, which ${source.operation} cannot filter`,
@@ -161,7 +167,8 @@ function assertTable(connector: Declaring, tables: ConnectorTables, table: Table
     assertDeclaredColumns(table, columns.columns)
     return
   }
-  if (tables.discover === undefined)
+  // An operation's source discovers through the account, which `assertSource` asked for.
+  if (table.source.kind === 'TABLE' && tables.discover === undefined)
     throw new Error(`${table.name} discovers its columns, and ${connector.id} has no discovery`)
   for (const name of namedOf(table))
     if (columns.exclude.includes(name))

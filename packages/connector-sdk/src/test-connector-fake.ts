@@ -1,7 +1,8 @@
 // The invented system's double: logins and logouts counted, tokens a test ends, reads it refuses.
-import type { CredentialFake } from '@conexus/connector-sdk/testing'
-import { serveOnLoopback } from '@conexus/connector-sdk/testing'
+// It imports the testing pieces by file: the testing entry exports a double built on this one.
 import { z } from 'zod'
+import type { CredentialFake } from './conformance-session.ts'
+import { serveOnLoopback } from './loopback.ts'
 import { TOKEN_ENDED } from './test-connector.ts'
 
 const CREDENTIAL = {
@@ -36,7 +37,8 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
-export function armazemFake() {
+/** `more`: the routes a double built on this one adds, behind the same login; undefined is none of them. */
+export function armazemFake(more: (url: URL) => Response | undefined = () => undefined) {
   const switches = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
   const live = new Set<string>()
   let logins = 0
@@ -70,7 +72,7 @@ export function armazemFake() {
       const { tables: asked } = z.object({ tables: z.array(z.string()) }).parse(body)
       return json({ tables: [NOTES].filter(({ table }) => asked.includes(table)) })
     }
-    return refused(404, 'NO_ROUTE')
+    return more(url) ?? refused(404, 'NO_ROUTE')
   }
 
   async function handle(request: Request): Promise<Response> {

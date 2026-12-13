@@ -10,6 +10,7 @@ import {
   sourceOf,
   tableFailureOf,
   tablePrefixOf,
+  withAccountTables,
 } from '@conexus/connectors'
 import { z } from 'zod'
 import type { TapFailure } from './messages.ts'
@@ -40,7 +41,13 @@ type Config = z.infer<typeof Config>
 
 const Secret = z.record(z.string(), z.string())
 
-export type TapDeps = PassDeps & Readonly<{ fetch: typeof fetch; timeoutMs: number }>
+/** `connectorOf`: the kit's registry, or the one connector a test runs. */
+export type TapDeps = PassDeps &
+  Readonly<{
+    fetch: typeof fetch
+    timeoutMs: number
+    connectorOf: (id: string) => Connector | undefined
+  }>
 
 /** The deadline of one request to the source. singer-sdk's `RESTStream` takes 300 s and dlt 60 s; 120 s is a guess between those two, until a real copy measures the slowest page. */
 export const REQUEST_TIMEOUT_MS = 120_000
@@ -61,7 +68,7 @@ async function withReach(
   deps: TapDeps,
   use: (reach: TableReach) => Promise<number>,
 ): Promise<number> {
-  const connector = connectorOf(config.connector)
+  const connector = deps.connectorOf(config.connector)
   if (connector?.tables === undefined) throw new Error(`No tables of ${config.connector}`)
   const credential = await jsonFile(config.secret_path, Secret)
   const send = senderOf(connector, {
@@ -73,7 +80,19 @@ async function withReach(
   const session = sessionFor(connector, { credential, send, now: deps.now })
   const signal = new AbortController().signal
   try {
-    return await use({ connector, session, send, account: { ref: config.account }, signal })
+    const declared = { connector, session, send, account: { ref: config.account }, signal }
+    // The account's own tables join the declared ones before a discovery or a run reads either.
+    const reach = await tried(
+      async () => {
+        const found = await withAccountTables(declared)
+        return 'connector' in found ? { kind: 'FOUND' as const, reach: found } : found
+      },
+      deps,
+      '',
+    )
+    return reach.kind === 'FOUND'
+      ? await use(reach.reach)
+      : await stopped(config, failureOf(reach, ''))
   } finally {
     await session.close(signal)
   }
@@ -213,6 +232,7 @@ export function writeLine(line: string): Promise<void> {
 if (import.meta.main)
   process.exitCode = await runTap(process.argv.slice(2), {
     fetch: globalThis.fetch,
+    connectorOf,
     now: Date.now,
     sleep: (ms) => sleep(ms),
     random: Math.random,

@@ -13,6 +13,7 @@ export {
   signIn,
 } from './conformance-session.ts'
 export {
+  assertAccountTables,
   assertListsWalk,
   assertRemovalColumns,
   assertTreatedColumns,
@@ -24,3 +25,11 @@ export { LOGO_MAX_BYTES, logoProblems } from './logo.ts'
 export { serveOnLoopback } from './loopback.ts'
 export { authorizePage, exchangeCode, type Held, nextKey, tokenRoute } from './oauth-double.ts'
 export { fetchText } from './page.ts'
+export { caderno } from './test-connector-account.ts'
+export {
+  type CadernoFake,
+  type CadernoNotebook,
+  CONTA_DOIS,
+  CONTA_UM,
+  cadernoFake,
+} from './test-connector-account-fake.ts'

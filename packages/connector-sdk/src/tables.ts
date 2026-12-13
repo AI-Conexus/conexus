@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
 import type { TreatedTable } from './tables-treated.ts'
-import { LakeTableName, TableName } from './tables-treated.ts'
+import { TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
 
@@ -49,7 +49,12 @@ type Scalar = string | number | boolean
 
 export type TableSource =
   | Readonly<{ kind: 'TABLE'; table: SourceTable }>
-  | Readonly<{ kind: 'OPERATION'; operation: OperationId; input: Readonly<Record<string, Scalar>> }>
+  | Readonly<{
+      kind: 'OPERATION'
+      operation: OperationId
+      input: Readonly<Record<string, Scalar>>
+      id?: SourceTable // names a table found in the account: one operation reads many
+    }>
 
 /** How a table is read each run, fixed by the connector (0080; NK:177752). */
 export type TableMode =
@@ -224,8 +229,23 @@ export type SourceProbe<O = unknown> = Readonly<{
   proves(output: O): ProbeVerdict | null
 }>
 
+/** A table one account has of its own: its source id, the name a person gave it and the input that reads it. */
+export type AccountTable = Readonly<{
+  id: SourceTable
+  name: string
+  input: Readonly<Record<string, Scalar>>
+}>
+
 export type ConnectorTables = Readonly<{
   declared: readonly TableDeclaration[]
+  // the tables each account has of its own, found by asking it (Airbyte's `DynamicDeclarativeStream`):
+  // its places page by page, each place's tables, each table's columns, and the declaration of one
+  account?: Readonly<{
+    places: Operation<{ after?: string }, { places: string[]; next: string | null }, 'read'>
+    tables: Operation<{ place: string }, { tables: AccountTable[] }, 'read'>
+    columns: Operation<Record<string, Scalar>, { columns: TableColumn[] }, 'read'>
+    declare(found: AccountTable): TableDeclaration
+  }>
   // the sources the copy cannot read: probes asked in order, and why each `NOT_SERVED` one is not; absent, every source is served
   served?: Readonly<{
     probes: readonly SourceProbe[]
@@ -253,7 +273,12 @@ type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
   removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
   source:
     | Readonly<{ kind: 'TABLE'; table: string }>
-    | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
+    | Readonly<{
+        kind: 'OPERATION'
+        operation: string
+        input: Readonly<Record<string, Scalar>>
+        id?: string
+      }>
 }
 
 /**
@@ -292,7 +317,12 @@ export function defineTables(
         source:
           source.kind === 'TABLE'
             ? { kind: 'TABLE' as const, table: SourceTable.parse(source.table) }
-            : { ...source, operation: OperationIdSchema.parse(source.operation) },
+            : {
+                kind: 'OPERATION' as const,
+                operation: OperationIdSchema.parse(source.operation),
+                input: source.input,
+                ...(source.id === undefined ? {} : { id: SourceTable.parse(source.id) }),
+              },
       }),
   )
   assertRemovals(declared)
@@ -301,71 +331,11 @@ export function defineTables(
   return Object.freeze({ ...tables, declared: Object.freeze(declared) })
 }
 
-/** The source as the wire and the catalog's `table_name` write it: the table, or the operation's id. */
+/** The source as the wire and the catalog's `table_name` write it: the table, the account's table, or the operation's id. */
 export function sourceOf(table: TableDeclaration): string {
-  return table.source.kind === 'TABLE' ? table.source.table : table.source.operation
-}
-
-/** The longest connector prefix a lake name takes: `mercado_livre__` has 15. */
-export const PREFIX_MAX = 21
-
-/** `mercado-livre` gives `mercado_livre__`, the connector's folder in the lake: its id with `-` as `_`. */
-export function tablePrefixOf(connector: string): string {
-  return `${connector.replaceAll('-', '_')}__`
-}
-
-/** The prefix plus the name; throws when the two are no lake name (LAKE_NAME_PATTERN, T.16). */
-export function lakeNameOf(prefix: string, name: string): LakeTableName {
-  return LakeTableName.parse(`${prefix}${name}`)
-}
-
-/** A connection's name as a part of a lake name: lower case, no accent, `_` between words. */
-function slugOf(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-}
-
-function longestLakeName(
-  text: string,
-  nameOn: (start: string) => string,
-): LakeTableName | undefined {
-  for (let end = text.length; end > 0; end--) {
-    const named = LakeTableName.safeParse(nameOn(text.slice(0, end)))
-    if (named.success) return named.data
-  }
-  return undefined
-}
-
-/**
- * The kit's name with the connector prefix; when another table of the company has it, the
- * connection's name goes between them, cut so the whole is still a lake name (T.16); when that one
- * is taken too, or the connection's name has no letter or digit to give, a number ends it.
- */
-export function suggestedLakeName(
-  input: Readonly<{
-    connector: string
-    table: TableName
-    connectionName: string
-    taken: (name: string) => boolean
-  }>,
-): string {
-  const prefix = tablePrefixOf(input.connector)
-  const plain = lakeNameOf(prefix, input.table)
-  if (!input.taken(plain)) return plain
-  const named =
-    longestLakeName(
-      slugOf(input.connectionName),
-      (part) => `${prefix}${part.replace(/_+$/, '')}_${input.table}`,
-    ) ?? plain
-  if (!input.taken(named)) return named
-  for (let count = 2; ; count++) {
-    const free = longestLakeName(named, (start) => `${start}_${count}`)
-    if (free !== undefined && !input.taken(free)) return free
-  }
+  return table.source.kind === 'TABLE'
+    ? table.source.table
+    : (table.source.id ?? table.source.operation)
 }
 
 /** What a source answers when it stops a table's read: the code, never the body. */

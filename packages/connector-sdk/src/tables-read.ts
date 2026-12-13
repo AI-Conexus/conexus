@@ -50,6 +50,27 @@ async function discoveredOf(reach: TableReach, tables: ConnectorTables): Promise
   return { found, failed }
 }
 
+type Listed = Readonly<{
+  declaration: TableDeclaration
+  columns: readonly TableColumn[] | null
+  failed?: TableReadFailed
+}>
+
+/** A table found in the account asks its own columns of the account, read by the input that reads its rows (Airbyte's `DynamicSchemaLoader`). */
+async function accountColumnsOf(
+  reach: TableReach,
+  declaration: TableDeclaration,
+): Promise<Listed | undefined> {
+  const { source, columns } = declaration
+  const account = reach.connector.tables?.account
+  if (account === undefined || source.kind !== 'OPERATION' || columns.kind !== 'DISCOVERED')
+    return undefined
+  const read = await called(reach, account.columns, source.input)
+  if (read.kind !== 'READ') return { declaration, columns: null, failed: read }
+  const kept = read.value.columns.filter(({ name }) => !columns.exclude.includes(name))
+  return { declaration, columns: kept }
+}
+
 function columnsOf(
   table: TableDeclaration,
   found: ReadonlyMap<string, DiscoveredTable>,
@@ -72,21 +93,24 @@ function columnsOf(
  * the dictionary did not answer, and `failed` says why when the source stopped the call; without it
  * the dictionary has no such table.
  */
-export async function discoverTables(reach: TableReach): Promise<
-  readonly Readonly<{
-    declaration: TableDeclaration
-    columns: readonly TableColumn[] | null
-    failed?: TableReadFailed
-  }>[]
-> {
+export async function discoverTables(reach: TableReach): Promise<readonly Listed[]> {
   const { tables } = reach.connector
   if (tables === undefined) return []
   const { found, failed } = await discoveredOf(reach, tables)
-  return tables.declared.map((declaration) => {
+  const listed: Listed[] = []
+  for (const declaration of tables.declared) {
+    const own = await accountColumnsOf(reach, declaration)
+    if (own !== undefined) {
+      listed.push(own)
+      continue
+    }
     const columns = columnsOf(declaration, found)
     const stop = columns === null ? failed.get(sourceOf(declaration)) : undefined
-    return stop === undefined ? { declaration, columns } : { declaration, columns, failed: stop }
-  })
+    listed.push(
+      stop === undefined ? { declaration, columns } : { declaration, columns, failed: stop },
+    )
+  }
+  return listed
 }
 
 export type SourceServed =

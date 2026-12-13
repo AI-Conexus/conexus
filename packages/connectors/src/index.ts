@@ -34,6 +34,7 @@ export type {
 } from '@conexus/connector-sdk'
 export {
   AccountRef,
+  type AccountTable,
   type AppKeys,
   type AppSource,
   type Auth,
@@ -122,5 +123,6 @@ export {
   toRequest,
   treatedColumnType,
   treatedSelect,
+  withAccountTables,
 } from '@conexus/connector-sdk'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

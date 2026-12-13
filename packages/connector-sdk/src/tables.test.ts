@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectorId } from './definition.ts'
-import { defineTables, lakeNameOf, suggestedLakeName, TableFilter, TableName } from './tables.ts'
+import { defineTables, TableFilter, TableName } from './tables.ts'
+import { lakeNameOf, suggestedLakeName } from './tables-name.ts'
 import { LakeTableName } from './tables-treated.ts'
 
 test('o nome no lago é o prefixo mais o nome, e o da tabela só minúsculo', () => {

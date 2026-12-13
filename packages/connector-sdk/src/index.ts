@@ -83,13 +83,13 @@ export {
 } from './session.ts'
 export { connectorSkill, readSkill, type SkillTable } from './skill.ts'
 export {
+  type AccountTable,
   CeilingInput,
   type ConnectorTables,
   type DeclaredColumn,
   DeclaredDecimal,
   DiscoveredTable,
   defineTables,
-  lakeNameOf,
   ParentsCountInput,
   ParentsInput,
   type ProbeVerdict,
@@ -98,7 +98,6 @@ export {
   SourceTable,
   sourceOf,
   startDateLimits,
-  suggestedLakeName,
   TABLE_SOURCE_FAILURES,
   type TableChildOf,
   TableColumn,
@@ -116,8 +115,8 @@ export {
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
-  tablePrefixOf,
 } from './tables.ts'
+export { withAccountTables } from './tables-account.ts'
 export {
   type PageAsk,
   type TablePageRead,
@@ -126,6 +125,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
+export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-name.ts'
 export {
   discoverTables,
   readTablePage,

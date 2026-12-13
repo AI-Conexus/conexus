@@ -12,6 +12,7 @@ import {
   verifierAndChallenge,
 } from './conformance-session.ts'
 import {
+  assertAccountTables,
   assertListsWalk,
   assertRemovalColumns,
   assertTreatedColumns,
@@ -239,6 +240,10 @@ export function runConformance(connector: Connector, fake: Fake): void {
 
     it('names in each removal list only columns of it and of the table its rows leave', async () => {
       await assertRemovalColumns(connector, fake)
+    })
+
+    it("lists the account's own tables, each declared, with its columns and every page", async () => {
+      await assertAccountTables(connector, fake)
     })
 
     it('refuses a wrong key at the login', async () => {
