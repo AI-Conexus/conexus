@@ -73,6 +73,7 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
     http.get('*/api/clients', () =>
       HttpResponse.json({
         clients: clientsNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
+        total: 3,
         next: { kind: 'MORE', page: 'p2' },
       }),
     ),
@@ -132,7 +133,7 @@ test('enquanto lê os clientes, o painel mostra as linhas de esqueleto (critéri
   server.use(
     http.get('*/api/clients', async () => {
       await held.promise
-      return HttpResponse.json({ clients: [], next: { kind: 'END' } })
+      return HttpResponse.json({ clients: [], total: 0, next: { kind: 'END' } })
     }),
     ...centralHub([]),
   )

@@ -165,7 +165,9 @@ export const DELETING_CLIENT = Client.parse({ ...awaitingClient(), state: { kind
 export function centralHub(clients: Client[]) {
   return [
     ...homeHub({ signedIn: true }, { ...NO_COMPANIES, mayOperate: true }),
-    http.get('*/api/clients', () => HttpResponse.json({ clients, next: { kind: 'END' } })),
+    http.get('*/api/clients', () =>
+      HttpResponse.json({ clients, total: clients.length, next: { kind: 'END' } }),
+    ),
     http.get('*/api/clients/:companyId', ({ params }) => {
       const client = clients.find((one) => one.companyId === params.companyId)
       return client ? HttpResponse.json({ client }) : refusal('NOT_FOUND')
@@ -206,10 +208,7 @@ export function libraryInvitations(rows: () => readonly LibraryRow[], onRead?: (
     onRead?.()
     return HttpResponse.json(
       rows().map(({ state, ...row }) => ({
-        ...row,
-        status: 'pending',
-        organizationId: 'company',
-        inviterId: 'person',
+        ...{ ...row, status: 'pending', organizationId: 'company', inviterId: 'person' },
         expiresAt: row.expiresAt ?? (state === 'EXPIRED' ? PAST : FUTURE),
       })),
     )

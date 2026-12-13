@@ -49,8 +49,7 @@ function invitationRows(rows: { id: string; email: string; role: string; expired
   return {
     status: 200,
     json: rows.map(({ expired, ...row }) => ({
-      ...row,
-      status: 'pending',
+      ...{ ...row, status: 'pending' },
       expiresAt: expired === true ? PAST : FUTURE,
     })),
   }
@@ -61,14 +60,12 @@ export const SIGNED_OUT: Replies = {
 export const SIGNED_IN: Replies = {
   'GET /api/auth/get-session': sessionReply(ANA),
   'GET /api/status': ok(getStatus, {
-    version: 'v0.3.0',
-    lastStart: { state: 'NONE' },
+    ...{ version: 'v0.3.0', lastStart: { state: 'NONE' as const } },
     previousStart: { state: 'NONE' },
   }),
   // The router preloads Início on focus (defaultPreload: 'intent').
   'GET /api/companies': ok(listCompanies, {
-    companies: [],
-    mayOperate: false,
+    ...{ companies: [], mayOperate: false },
     next: { kind: 'END' },
   }),
   // "Seus apps" for a person in no company reads their apps.
@@ -321,7 +318,11 @@ export function central(client: 'AWAITING' | 'ACTIVE' | 'DELETING' | 'NONE'): Re
   return {
     ...(client === 'ACTIVE' ? companyPage('owner', ['owner'], CLIENT_ID) : {}),
     ...companies([], true),
-    'GET /api/clients': ok(listClients, { clients: listed, next: { kind: 'END' } }),
+    'GET /api/clients': ok(listClients, {
+      clients: listed,
+      total: listed.length,
+      next: { kind: 'END' },
+    }),
     [`GET /api/clients/${CLIENT_ID}`]: ok(getClient, { client: shown }),
     [`GET /api/clients/${CLIENT_ID}/account-kinds`]: ok(getAccountKinds, { kinds: [] }),
     [`GET /api/clients/${CLIENT_ID}/lake`]: ok(getClientLake, { lake: { state: 'NONE' } }),

@@ -81,7 +81,7 @@ test('sem o papel de operador, /operations/clients e o detalhe dão a página 40
     ...homeHub({ signedIn: true }, NO_COMPANIES),
     http.get('*/api/clients', () => {
       asked += 1
-      return HttpResponse.json({ clients: [], next: { kind: 'END' } })
+      return HttpResponse.json({ clients: [], total: 0, next: { kind: 'END' } })
     }),
   )
   for (const path of ['/operations/clients', DETAIL, '/operations/clients/new']) {
