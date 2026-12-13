@@ -1,4 +1,4 @@
-import { Client, listCompanies } from '@conexus/hub-api'
+import { Client, listCompanies, registerClient } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -126,6 +126,65 @@ test('o painel da Central sem clientes: "Nenhum cliente cadastrado." e "Cadastra
   const panel = await clientsPanel()
   expect(await panel.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
   expect(panel.getByRole('link', { name: 'Cadastrar cliente' })).toBeTruthy()
+  expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
+})
+
+test('o painel diz o total do servidor acima dos clientes, mesmo com mais páginas (critério 5)', async () => {
+  server.use(
+    http.get('*/api/clients', () =>
+      HttpResponse.json({
+        clients: clientsNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
+        total: 120,
+        next: { kind: 'MORE', page: 'p2' },
+      }),
+    ),
+    ...centralHub([]),
+  )
+  open(NEW)
+  const panel = await clientsPanel()
+  expect(await panel.findByRole('heading', { name: '120 clientes cadastrados' })).toBeTruthy()
+  expect(panel.getByRole('link', { name: 'Ver todos os clientes' })).toBeTruthy()
+  const count = panel.getByRole('heading', { name: '120 clientes cadastrados' })
+  const first = panel.getByRole('link', { name: 'Padaria Silva, Ativo' })
+  expect(count.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('com um cliente, o painel diz "1 cliente cadastrado" (critério 6)', async () => {
+  server.use(...centralHub(clientsNamed('Padaria Silva')))
+  open(NEW)
+  const panel = await clientsPanel()
+  expect(await panel.findByRole('heading', { name: '1 cliente cadastrado' })).toBeTruthy()
+})
+
+test('cadastrar um cliente sobe o número do painel sem recarregar (critério 7)', async () => {
+  const clients = clientsNamed('Padaria Silva')
+  const registered = awaitingClient()
+  server.use(
+    http.post('*/api/clients', () => {
+      clients.push(registered)
+      return HttpResponse.json(
+        registerClient.success.body.parse({ client: registered, mailBounced: false }),
+        { status: 201 },
+      )
+    }),
+    ...centralHub(clients),
+  )
+  open(NEW)
+  const panel = await clientsPanel()
+  expect(await panel.findByRole('heading', { name: '1 cliente cadastrado' })).toBeTruthy()
+  expect(await screen.findByText('Ele recebe um convite e entra como primeiro dono.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '12.abc.345/01de-35' } })
+  fireEvent.change(screen.getByLabelText('Razão social'), {
+    target: { value: 'Empresa Teste Ltda' },
+  })
+  fireEvent.change(screen.getByLabelText('Nome de exibição'), {
+    target: { value: 'Empresa Teste' },
+  })
+  fireEvent.change(screen.getByLabelText('E-mail do administrador'), {
+    target: { value: 'davi@example.test' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+  expect(await panel.findByRole('heading', { name: '2 clientes cadastrados' })).toBeTruthy()
 })
 
 test('enquanto lê os clientes, o painel mostra as linhas de esqueleto (critério 13)', async () => {
@@ -141,6 +200,7 @@ test('enquanto lê os clientes, o painel mostra as linhas de esqueleto (critéri
   const panel = await clientsPanel()
   const waiting = await panel.findByRole('status')
   expect(waiting.querySelectorAll('[data-slot="sidebar-menu-skeleton"]')).toHaveLength(3)
+  expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
   held.resolve()
   expect(await panel.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
 })
@@ -153,6 +213,7 @@ test('com a leitura dos clientes recusada, o painel mostra a frase do Hub e a p�
   open(NEW)
   const panel = await clientsPanel()
   expect((await panel.findByRole('alert')).textContent).toBe(sentenceOfCode('DATABASE_UNAVAILABLE'))
+  expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
   expect((await sheet()).getByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()
 })
 
