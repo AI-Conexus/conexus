@@ -66,6 +66,7 @@ async function refusals(w: World, access: string): Promise<void> {
 /** The pages: two of two rows and the empty one; the second page's token is for the follow-up. */
 async function pages(w: World, access: string): Promise<string> {
   const first = await recordedCall(w, 'mensagens-1', get(MESSAGES, { maxResults: '2' }), access)
+  if (first.status !== 200) throw new Error(`mensagens-1 answered ${first.status}.`)
   const next = Listed.parse(first.body).nextPageToken
   if (next === undefined) throw new Error('The account has fewer than 3 mails. Send some.')
   const second = get(MESSAGES, { maxResults: '2', pageToken: next })

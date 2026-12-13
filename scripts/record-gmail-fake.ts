@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
 import { gmailSession } from './record-gmail.ts'
+import { KINDS, mail } from './record-gmail-mail.ts'
 import { pageTokenFollowUp } from './record-gmail-quota.ts'
 import { APP, person } from './record-google-agenda-fake.ts'
 import { AgendaRaw } from './record-google-agenda-wire.ts'
@@ -29,64 +30,17 @@ type Rules = Readonly<{
   concurrencyLimit?: number
   /** After 20 reads, Google answers with this status and a body the recorder does not know. */
   strangeAnswerStatus?: number
+  /** The quota refusal comes as a 429 instead of a 403. */
+  quotaAs429?: boolean
+  /** A read of the burst fails the way a timeout does. */
+  burstCallThrows?: boolean
+  /** The first list answers with this status. */
+  listStatus?: number
   /** The second renewal is refused with invalid_grant. */
   secondRenewalRefused?: boolean
   /** A page token works twice (the session and the 2 hours), and not the third time. */
   pageTokenDiesAtTheThirdUse?: boolean
 }>
-
-function b64(text: string) {
-  return Buffer.from(text).toString('base64url')
-}
-
-function mail(id: string, kind: 'text' | 'html' | 'file' | 'inline', reads: number) {
-  const headers = [
-    { name: 'From', value: 'Ana Silva <ana.silva@empresa-real.test>' },
-    { name: 'To', value: 'Bia Souza <bia@empresa-real.test>' },
-    { name: 'Cc', value: 'Carla <carla@empresa-real.test>' },
-    { name: 'Bcc', value: 'Dani <dani@empresa-real.test>' },
-    { name: 'Reply-To', value: 'Ana Silva <respostas@empresa-real.test>' },
-    { name: 'Subject', value: `Proposta secreta ${id}` },
-    { name: 'Date', value: 'Mon, 7 Dec 2026 10:00:00 -0300' },
-    { name: 'Message-ID', value: `<${id}@mail.empresa-real.test>` },
-    { name: 'In-Reply-To', value: '<anterior@mail.empresa-real.test>' },
-    { name: 'Content-Type', value: 'multipart/mixed; boundary="Zuleica_fronteira"' },
-    { name: 'Received', value: 'from mx.empresa-real.test ([203.0.113.7])' },
-  ]
-  function body(mimeType: string, text: string) {
-    return { partId: '0', mimeType, filename: '', body: { size: text.length, data: b64(text) } }
-  }
-  const file = {
-    partId: '1',
-    mimeType: 'application/pdf',
-    filename: 'Boleto Ana Silva.pdf',
-    body: { size: 9, attachmentId: `real-attachment-${reads}` },
-  }
-  const parts = {
-    text: [body('text/plain', 'Ola Ana Silva, CPF 123.456.789-00')],
-    html: [body('text/html', '<p>Ola Ana Silva, tel (11) 98765-4321</p>')],
-    file: [body('text/plain', 'Segue o boleto, Ana Silva'), file],
-    inline: [
-      body('text/plain', 'Nota de Ana Silva'),
-      {
-        partId: '1',
-        mimeType: 'text/plain',
-        filename: 'Nota Ana.txt',
-        body: { size: 5, data: b64('Ana') },
-      },
-    ],
-  }[kind]
-  return {
-    id,
-    threadId: `real-thread-${id}`,
-    historyId: '7654321',
-    snippet: 'Ola Ana Silva',
-    internalDate: '1796000000000',
-    payload: { mimeType: 'multipart/mixed', headers, parts },
-  }
-}
-
-const KINDS = ['text', 'html', 'file', 'inline'] as const
 
 type Key = { scope: string; ended: boolean }
 type State = {
@@ -99,6 +53,7 @@ type State = {
   inFlight: number
   renewals2: number
   pageUses: number
+  refuseRenewals: boolean
 }
 
 function refusal(status: number, reason: string): Response {
@@ -127,6 +82,7 @@ function issue(state: State, scope: string, refresh: string | null): Response {
 
 function renewed(state: State, form: URLSearchParams): Response {
   state.renewals2 += 1
+  if (state.refuseRenewals) return oauthRefusal('invalid_grant', 400)
   if (state.rules.secondRenewalRefused && state.renewals2 === 2)
     return oauthRefusal('invalid_grant', 400)
   if (state.renewals.get(form.get('refresh_token') ?? '') !== true)
@@ -180,7 +136,7 @@ function listed(state: State, url: URL): Response {
 const LABELS = {
   labels: [
     { id: 'INBOX', name: 'INBOX', type: 'system' },
-    { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
+    { id: 'Label_9001', name: 'Clientes Ana Silva', type: 'user' },
   ],
 }
 const PROFILE = {
@@ -196,7 +152,8 @@ function quota(state: State): Response {
     : 'User-rate limit exceeded. Retry after 2026-12-12T10:00:00.000Z'
   const reason = state.rules.quotaWithoutRetryAfter ? 'rateLimitExceeded' : 'userRateLimitExceeded'
   const errors = [{ message, domain: 'usageLimits', reason }]
-  return Response.json({ error: { code: 403, message, errors } }, { status: 403 })
+  const code = state.rules.quotaAs429 ? 429 : 403
+  return Response.json({ error: { code, message, errors } }, { status: code })
 }
 
 /** The 429 of parallel calls (developers.google.com/workspace/gmail/api/guides/handle-errors). */
@@ -216,6 +173,7 @@ async function message(state: State, id: string): Promise<Response> {
   state.inFlight -= 1
   if (crowded) return concurrent()
   state.reads += 1
+  if (state.rules.burstCallThrows && state.reads > 20) throw new TypeError('timeout')
   if (state.rules.strangeAnswerStatus !== undefined && state.reads > 20)
     return Response.json({ error: { message: 'x' } }, { status: state.rules.strangeAnswerStatus })
   if (!state.rules.noQuota && state.reads > QUOTA_AFTER_READS) return quota(state)
@@ -232,6 +190,8 @@ function gmail(state: State, url: URL): Response | Promise<Response> {
     state.pageUses += 1
     if (state.rules.pageTokenDiesAtTheThirdUse && state.pageUses > 2) return refusal(400, 'invalid')
   }
+  if (state.rules.listStatus !== undefined)
+    return Response.json({ error: { message: 'x' } }, { status: state.rules.listStatus })
   return listed(state, url)
 }
 
@@ -259,6 +219,7 @@ function google(rules: Rules) {
     inFlight: 0,
     renewals2: 0,
     pageUses: 0,
+    refuseRenewals: false,
   }
   const seen: Request[] = []
   const fake: typeof fetch = async (input) => {
@@ -268,7 +229,13 @@ function google(rules: Rules) {
     if (url.origin === 'https://oauth2.googleapis.com') return token(state, request)
     return api(state, request, url)
   }
-  return { fake, seen }
+  return {
+    fake,
+    seen,
+    refuseRenewals() {
+      state.refuseRenewals = true
+    },
+  }
 }
 
 export async function run(rules: Rules = {}) {

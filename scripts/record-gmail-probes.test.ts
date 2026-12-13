@@ -125,26 +125,6 @@ test('um segmento do caminho que não é da sessão sai trocado', () => {
   assert.match(one?.route.path ?? '', /^\/gmail\/v1\/users\/me\/labels\/segmento\d+$/)
 })
 
-test('o historyId inventado guarda a ordem do real, em todos os arquivos', () => {
-  const [one, two] = swappedGmailSession(
-    [
-      file('a', { historyId: '9000', messages: [{ historyId: '100' }, { historyId: '20' }] }),
-      file('b', { historyId: '30', messages: [{ historyId: '9000' }] }),
-    ],
-    GMAIL,
-  )
-  function idsOf(body: unknown) {
-    return (JSON.stringify(body).match(/historico\d+/g) ?? []).map((id) => Number(id.slice(9)))
-  }
-  const [top = 0, first = 0, second = 0] = idsOf(one?.body)
-  const [other = 0, again = 0] = idsOf(two?.body)
-  // Real order: 20 < 30 < 100 < 9000.
-  assert.ok(second < other, '20 < 30')
-  assert.ok(other < first, '30 < 100')
-  assert.ok(first < top, '100 < 9000')
-  assert.equal(again, top, 'one real id, one invented id')
-})
-
 test('a verificação lê um corpo base64 padrão que só se abre inteiro, e um nome em ISO-8859-1', () => {
   const name = 'Zuleica Bragantino'
   // Standard base64 with a `+` or `/` in every piece, so that no piece alone says the name.
@@ -290,4 +270,24 @@ test('um número em grupos numa recusa é mascarado, e a data do Retry after fic
     JSON.stringify(body),
     '{"error":{"message":"for 000000 and 000000 and 000000, Retry after 2026-12-12T10:00:00.000Z"}}',
   )
+})
+
+test('palavras do caminho e REDACTED num e-mail real não travam a gravação', () => {
+  const swapped = swappedGmailSession(
+    [
+      file('a', { snippet: 'messages users labels profile gmail REDACTED' }, 200),
+      file('troca', { access_token: 'REDACTED', token_type: 'Bearer' }, 200),
+    ],
+    GMAIL,
+  )
+  assert.equal(swapped.length, 2)
+})
+
+test('um rótulo de usuário mantém a forma Label_<n>, e o do sistema fica', () => {
+  const out = JSON.stringify(
+    swap({ labelIds: ['INBOX', 'Label_77'], labels: [{ id: 'Label_88', name: 'Zuleica' }] }),
+  )
+  assert.match(out, /"labelIds":\["INBOX","Label_\d+"\]/)
+  assert.doesNotMatch(out, /Label_77|Label_88|Zuleica/)
+  assert.match(out, /"id":"Label_\d+"/)
 })

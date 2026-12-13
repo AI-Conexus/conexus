@@ -44,7 +44,7 @@ test('rótulos do sistema ficam, o de usuário sai trocado, e a cota fica com a 
       file('rotulos', {
         labels: [
           { id: 'INBOX', name: 'INBOX', type: 'system' },
-          { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
+          { id: 'Label_9001', name: 'Clientes Ana Silva', type: 'user' },
         ],
       }),
       file(
@@ -63,7 +63,7 @@ test('rótulos do sistema ficam, o de usuário sai trocado, e a cota fica com a 
   )
   const text = JSON.stringify(labels?.body)
   assert.ok(text.includes('"id":"INBOX","name":"INBOX","type":"system"'))
-  assert.deepEqual(leaks(labels?.body, ['Clientes', 'Ana', 'Silva', 'Label_1']), [])
+  assert.deepEqual(leaks(labels?.body, ['Clientes', 'Ana', 'Silva', 'Label_9001']), [])
   assert.ok(JSON.stringify(quota?.body).includes('Retry after 2026-12-12T10:00:00.000Z'))
 })
 
@@ -80,7 +80,7 @@ test('dois valores reais diferentes nunca viram o mesmo inventado, em nenhuma ch
     sub: '1',
     name: 'Zuleica',
     filename: 'a.pdf',
-    labels: [{ id: 'Label_1', name: 'Label_2' }],
+    labels: [{ id: 'Label_9001', name: 'Label_2' }],
     history: [{ id: '9000700', messages: [{ id: '18c2fab05', threadId: '18c2fab06' }] }],
   }
   const [one, two] = swappedGmailSession(
@@ -112,19 +112,3 @@ function leavesOf(value: unknown): string[] {
   if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(leavesOf)
   return []
 }
-
-test('um historyId que não é número não toma o lugar de um que é', () => {
-  // The first value met takes counter 1; the number 5 is the smallest, so its rank is 1 too.
-  const real = {
-    first: { historyId: '18c2fab04' },
-    second: { historyId: '5' },
-    last: { historyId: '9' },
-  }
-  const [one] = swappedGmailSession([file('a', real)], GMAIL)
-  const before = leavesOf(real)
-  const after = leavesOf(one?.body)
-  assert.equal(new Set(after).size, new Set(before).size)
-  const [hex = '', five = '', nine = ''] = after
-  assert.ok(Number(five.slice(9)) < Number(nine.slice(9)), 'the order of 5 and 9')
-  assert.notEqual(hex, five)
-})

@@ -24,9 +24,14 @@ const KEPT_HEADERS = new Set([
 ])
 /** The path segments of the calls the session makes; any other segment is a value and is replaced. */
 const PATH_WORDS = new Set([
-  ...['gmail', 'v1', 'users', 'me', 'messages', 'threads', 'labels', 'history', 'attachments'],
+  ...['gmail', 'v1', 'users', 'me', 'messages', 'labels'],
   ...['profile', 'oauth2', 'v3', 'userinfo', 'token', 'calendar', 'calendars', 'primary', 'events'],
 ])
+/**
+ * Dates (`Date`, `internalDate`) stay as they are: the lake copy filters and orders by `internalDate`,
+ * so the double needs the real instants, and only a test account's mail is recorded. Words of one or
+ * two letters are not checked: a name that short is found only when its whole text survives.
+ */
 /** What a key's text may be when it is kept; each shape is closed: a list, an enum or digits. */
 const CLOSED: ReadonlyMap<string, (value: string) => boolean> = new Map(
   Object.entries({
@@ -47,6 +52,7 @@ const ID_KEYS = new Map(
     id: 'mensagem',
     threadId: 'conversa',
     nextPageToken: 'pagina',
+    historyId: 'historico',
     attachmentId: 'anexo',
   }),
 )
@@ -59,28 +65,10 @@ const DATE_HEADER =
 /** One session's swap: the map, what the swap wrote, and the paths replaced in the file being swapped. */
 class GmailSwap extends Invented {
   replaced = new Set<string>()
-  private readonly historyRank = new Map<string, number>()
 
   constructor() {
     super()
-    for (const name of KEPT_HEADERS) this.made.add(name)
-  }
-
-  /** The history ids of the whole session, in order, so that an invented id keeps the order of its real one. */
-  rankHistory(values: Iterable<string>): void {
-    const ids = [...new Set(values)].filter((one) => /^\d+$/.test(one)).map(BigInt)
-    ids.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-    ids.forEach((id, at) => {
-      this.historyRank.set(String(id), at + 1)
-    })
-  }
-
-  private historyId(real: string): string {
-    const at = this.historyRank.get(real)
-    // An id that is no number has no known place in the order: it gets a prefix of its own, never a rank.
-    return this.of(real, (n) =>
-      at === undefined ? `historicox${n}` : `historico${String(at).padStart(9, '0')}`,
-    )
+    for (const name of [...KEPT_HEADERS, ...PATH_WORDS, REDACTED]) this.made.add(name)
   }
 
   /** A closed value is the swap's own: its words are no leak. */
@@ -199,13 +187,15 @@ class GmailSwap extends Invented {
 
   private text(key: string, real: string): string {
     if (real === REDACTED) return real
+    // A label of the person keeps the shape Gmail gives it, `Label_<n>`.
+    if ((key === 'id' || key === 'labelIds') && /^Label_/.test(real))
+      return this.of(real, (n) => `Label_${n}`)
     if (key === 'mimeType') {
       this.originals.add(real)
       return this.closed(mimeOf(real))
     }
     if (CLOSED.get(key)?.(real) === true) return this.closed(real)
     if (BODY_KEYS.has(key)) return this.body(key, real)
-    if (key === 'historyId') return this.historyId(real)
     const prefix = ID_KEYS.get(key)
     if (prefix !== undefined) return this.of(real, (n) => `${prefix}${String(n).padStart(6, '0')}`)
     if (key === 'email' || key === 'emailAddress') return this.address(real)
@@ -215,18 +205,12 @@ class GmailSwap extends Invented {
     return this.invented(real)
   }
 
-  /** A route path: an id after `messages`, `threads` or `attachments`, or any other value, is invented. */
+  /** A route path: the id after `messages`, or any value that is no word of the session's calls, is invented. */
   path(real: string): string {
-    const kinds = new Map([
-      ['messages', 'id'],
-      ['threads', 'threadId'],
-      ['attachments', 'attachmentId'],
-    ])
     const segments = real.split('/')
     return segments
       .map((segment, at) => {
-        const key = kinds.get(segments[at - 1] ?? '')
-        if (key !== undefined) return this.text(key, segment)
+        if (segments[at - 1] === 'messages') return this.text('id', segment)
         if (segment === '' || PATH_WORDS.has(segment)) return segment
         return this.of(segment, (n) => `segmento${n}`)
       })
@@ -249,14 +233,6 @@ class GmailSwap extends Invented {
   }
 }
 
-/** Every `historyId` of a body (a message's and the profile's). */
-function historyIdsOf(value: unknown, key: string): string[] {
-  if (Array.isArray(value)) return value.flatMap((item) => historyIdsOf(item, key))
-  if (typeof value === 'object' && value !== null)
-    return Object.entries(value).flatMap(([k, v]) => historyIdsOf(v, k))
-  return typeof value === 'string' && key === 'historyId' ? [value] : []
-}
-
 /**
  * Every raw file of one session as a recording. A refusal is Google's envelope: its long numbers are
  * masked and every word must be a known one. Throws when any original value survives anywhere,
@@ -267,9 +243,6 @@ export function swappedGmailSession(
   connector: Readonly<{ id: string; name: string }>,
 ): Recording[] {
   const swap = new GmailSwap()
-  swap.rankHistory(
-    raws.filter((raw) => raw.status < 300).flatMap((raw) => historyIdsOf(raw.body, '')),
-  )
   const recordings = raws.map((raw) => {
     swap.replaced = new Set()
     const refused = raw.status >= 300 ? refusalText(raw.body) : null

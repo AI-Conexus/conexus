@@ -27,13 +27,18 @@ const Token = z.looseObject({ access_token: z.string().min(1) })
 type Refusal = 'quota' | 'concurrency' | null
 
 /**
- * Which refusal this is: the quota's is a 403 `rateLimitExceeded` or `userRateLimitExceeded` (the quota
- * page); "Too many concurrent requests" is a 429 of its own (handle-errors) and is no quota.
+ * Which refusal this is: the quota's is a 403 (the quota page) or a 429 (handle-errors, "User-rate limit
+ * exceeded") with `rateLimitExceeded` or `userRateLimitExceeded`; "Too many concurrent requests" is a 429
+ * of its own and is no quota.
  */
 function refusalOf(answer: { status: number; body: unknown }): Refusal {
   const text = JSON.stringify(answer.body)
   if (/concurrent/i.test(text)) return answer.status === 429 ? 'concurrency' : null
-  if (answer.status === 403 && /"reason":"(userRateLimitExceeded|rateLimitExceeded)"/.test(text))
+  const status = answer.status
+  if (
+    (status === 403 || status === 429) &&
+    /"reason":"(userRateLimitExceeded|rateLimitExceeded)"/.test(text)
+  )
     return 'quota'
   return null
 }
@@ -53,7 +58,15 @@ export async function quotaBurst(
   const request = get(`${MESSAGES}/${id}`, { format: 'full' })
   let reads = 0
   for (let tries = 0; reads < BURST_CALLS && tries < BURST_CALLS * 4; tries += BATCH) {
-    const batch = await Promise.all(Array.from({ length: BATCH }, () => call(w, request, access)))
+    const settled = await Promise.allSettled(
+      Array.from({ length: BATCH }, () => call(w, request, access)),
+    )
+    const batch = settled.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : []))
+    if (batch.length < settled.length) {
+      // A call that failed (a timeout) must not end the session: the burst stops and says so.
+      findings.burstStoppedByOtherAnswer = true
+      return
+    }
     reads += batch.filter((one) => one.status === 200).length
     const concurrent = batch.find((one) => refusalOf(one) === 'concurrency')
     if (concurrent !== undefined) {
@@ -82,28 +95,52 @@ export function keepPageToken(s: Session, refresh: string, pageToken: string): v
   writeFileSync(join(s.out, STATE_FILE), JSON.stringify({ refresh, pageToken }), { mode: 0o600 })
 }
 
-/** Reads the kept page again with a fresh access key: whether the token still works after `label`. */
-export async function pageTokenFollowUp(s: Session, label: '2h' | '24h'): Promise<boolean> {
-  const state = State.parse(JSON.parse(readFileSync(join(s.out, STATE_FILE), 'utf8')))
-  const auth = googleLogin({ scopes: [GMAIL_SCOPE], credentialClass: 'EXCLUSIVE' })
-  const renewed = await sent(
-    s,
-    toRequest(s.connector, refreshRequest(auth, s.app, state.refresh), null),
-  )
-  const access = Token.parse(renewed.body).access_token
+/** What the follow-up found: the page token works, does not, or the renewal itself was refused. */
+type FollowUp = 'yes' | 'no' | 'renewal-refused'
+
+/**
+ * Reads the kept page again with a fresh access key: whether the token still works after `label`. A
+ * refused renewal is a result of its own. The state file, which holds the renewal key, goes after the
+ * 24 hours step even when it fails.
+ */
+export async function pageTokenFollowUp(s: Session, label: '2h' | '24h'): Promise<FollowUp> {
+  try {
+    const state = State.parse(JSON.parse(readFileSync(join(s.out, STATE_FILE), 'utf8')))
+    const auth = googleLogin({ scopes: [GMAIL_SCOPE], credentialClass: 'EXCLUSIVE' })
+    const renewed = await sent(
+      s,
+      toRequest(s.connector, refreshRequest(auth, s.app, state.refresh), null),
+    )
+    const token = Token.safeParse(renewed.body)
+    const found = await readAgain(s, state, token.success ? token.data.access_token : null)
+    s.say(`  pageToken after ${label}: ${found}`)
+    record(s, label, found)
+    return found
+  } finally {
+    if (label === '24h') rmSync(join(s.out, STATE_FILE), { force: true })
+  }
+}
+
+async function readAgain(
+  s: Session,
+  state: z.infer<typeof State>,
+  access: string | null,
+): Promise<FollowUp> {
+  if (access === null) return 'renewal-refused'
   const request = get(MESSAGES, { maxResults: '2', pageToken: state.pageToken })
   const answer = await sent(s, toRequest(s.connector, request, access))
-  const ok = answer.status === 200
-  s.say(`  pageToken after ${label}: ${ok ? 'yes' : 'no'} (status ${answer.status})`)
+  return answer.status === 200 ? 'yes' : 'no'
+}
+
+function record(s: Session, label: string, found: FollowUp): void {
   const file = join(s.out, FOLLOW_UP_FILE)
-  let before: Record<string, boolean> = {}
+  let before: Record<string, string> = {}
   try {
-    before = z.record(z.string(), z.boolean()).parse(JSON.parse(readFileSync(file, 'utf8')))
+    before = z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(file, 'utf8')))
   } catch (error) {
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error
   }
-  writeFileSync(file, `${JSON.stringify({ ...before, [label]: ok }, null, 2)}\n`, { mode: 0o600 })
-  // The renewal key is no longer needed after the last step: the state file goes.
-  if (label === '24h') rmSync(join(s.out, STATE_FILE), { force: true })
-  return ok
+  writeFileSync(file, `${JSON.stringify({ ...before, [label]: found }, null, 2)}\n`, {
+    mode: 0o600,
+  })
 }

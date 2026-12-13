@@ -140,12 +140,12 @@ test('a chave de renovação do passo seguinte fica só num arquivo do bruto, s�
 test('o passo seguinte lê o pageToken guardado 2 e 24 horas depois, e diz sim ou não', async () => {
   const done = await run({ pageTokenDiesAtTheThirdUse: true })
   const state = join(done.out, 'pagetoken.state.json')
-  assert.equal(await followUp(done, '2h'), true)
+  assert.equal(await followUp(done, '2h'), 'yes')
   assert.equal(existsSync(state), true, 'the 24 hours step still needs the key')
-  assert.equal(await followUp(done, '24h'), false)
+  assert.equal(await followUp(done, '24h'), 'no')
   assert.equal(existsSync(state), false, 'the renewal key goes after the last step')
   const file = JSON.parse(readFileSync(join(done.out, 'pagetoken.follow-up.json'), 'utf8'))
-  assert.deepEqual(file, { '2h': true, '24h': false })
+  assert.deepEqual(file, { '2h': 'yes', '24h': 'no' })
   assert.equal(
     done.said.some((line) => line.includes('pageToken after 24h: no')),
     true,

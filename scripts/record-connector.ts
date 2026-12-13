@@ -47,6 +47,7 @@ import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
 import type { Session } from './record-google-agenda-wire.ts'
 import { keysOf, rawsIn } from './record-google-agenda-wire.ts'
+import { assertCaseFits, saveRecordings } from './record-google-run.ts'
 import type { Recording } from './record-google-swap-kit.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -62,7 +63,6 @@ const Args = z.object({
 const Seller = z.object({ CONEXUS_RECORD_ML_SELLER: z.string().min(1) })
 const Env = Seller.extend({ CONEXUS_RECORD_ML_TOKEN: z.string().min(1) })
 const Run = z.object({ case: z.enum(CASES), out: z.string().min(1) })
-const FollowUp = z.enum(['pagetoken-2h', 'pagetoken-24h'])
 
 const { values } = parseArgs({
   options: {
@@ -76,6 +76,7 @@ const { values } = parseArgs({
   },
 })
 const args = Args.parse(values)
+assertCaseFits(args)
 const AGENDA_PORT = 8765
 
 /** The recordings of one connector, where its double and its conformance import them from. */
@@ -88,12 +89,10 @@ function recordingsOf(id: string): string {
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 
 function saved(connectorId: string, recordings: readonly Recording[]): void {
-  const folder = recordingsOf(connectorId)
-  for (const recording of recordings)
-    writeFileSync(join(folder, `${recording.case}.json`), `${JSON.stringify(recording, null, 2)}\n`)
-  console.log(`Saved ${recordings.length} recordings.`)
+  console.log(`Saved ${saveRecordings(recordingsOf(connectorId), recordings)} recordings.`)
 }
 
+/** Both Google sessions are built on the Agenda's connector: only its origin and its token address are used. */
 function googleSession(connector: Connector, out: string): Session {
   const keys = assertOutside(z.string().min(1).parse(args.keys), ROOT)
   const redirect = `http://localhost:${AGENDA_PORT}/integrations/return`
@@ -115,8 +114,8 @@ async function gmailRun(out: string): Promise<void> {
     return
   }
   if (args.case !== undefined) {
-    const label = FollowUp.parse(args.case).slice('pagetoken-'.length)
-    await pageTokenFollowUp(googleSession(googleAgenda, out), label === '2h' ? '2h' : '24h')
+    const label = args.case === 'pagetoken-2h' ? '2h' : '24h'
+    await pageTokenFollowUp(googleSession(googleAgenda, out), label)
     return
   }
   console.log(`\n${JSON.stringify(await gmailSession(googleSession(googleAgenda, out)), null, 2)}`)
