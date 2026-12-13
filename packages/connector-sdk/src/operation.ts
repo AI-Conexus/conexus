@@ -20,7 +20,8 @@ export type TokenRequest = ProviderRequest &
 
 /**
  * What came back, already parsed as JSON by the executor; the raw text never reaches the kit.
- * `retryAfterMs` is the wait the provider's `Retry-After` header asked for, when it sent one.
+ * `retryAfterMs` is the wait the provider asked for, in its header or in the body the connector
+ * declares (`waitOf`), when it named one.
  */
 export type ProviderAnswer = Readonly<{ status: number; body: unknown; retryAfterMs?: number }>
 
@@ -204,6 +205,8 @@ export type Operation<I, O, C extends OperationClass = OperationClass> = Readonl
   from: readonly OperationId[]
   // The top-level keys of `input` that only whoever configures the tool sets; the model never fills them (decision 0062).
   fixed?: readonly string[]
+  // The units of the connector's `callLimit` one call spends; 1 when absent
+  cost?: number
   // A read that lists rows says how it pages and what it asks to read only what changed; the Builder's port tells the model, and the list conformance walks it (class `read` only).
   list?: ListRead
   // The smallest input, for the conformance and the check, from the values its `from` read

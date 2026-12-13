@@ -1,12 +1,14 @@
 ---
 title: How the copy reads an operation
-description: The kit pieces a copy uses to read a provider's list operation into a table, a list that answers only keys and is read key by key, and the windows of a first read.
+description: The kit pieces a copy uses to read a provider's list operation into a table, a list that answers only keys and is read key by key, the windows of a first read, the pace under the call limit and the provider's wait.
 packages:
   - "@conexus/connector-sdk"
   - "@conexus/tap"
 code:
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/tap/src/windows.ts
+  - apps/extraction/tap/src/budget.ts
+  - packages/connector-sdk/src/waits.ts
 ---
 
 # How the copy reads an operation
@@ -73,23 +75,51 @@ airbyte-integrations/connectors/source-gmail/manifest.yaml:223, :245-257). Diffe
 saves its cursor after each window and looks back one hour; here the point moves only at the end of
 the pass and the margin is the kit's 10 minutes.
 
+### The pace and the provider's wait
+
+A connector's `callLimit` may declare `units` in `perMs`, and each operation a `cost` (1 when
+absent); `defineConnector` refuses one without the other, a count that is not a positive whole
+number and a cost above the units. Each call of a copy goes through the reach's `pace`
+(`tables-call.ts`, `called`), which the tap builds from the call limit (`budget.ts`, `paceOf`): a
+call waits until the costs of the calls in the last `perMs` leave room for its own (Airbyte's
+`MovingWindowCallRatePolicy`, source-gmail/manifest.yaml:12-46). The Hub's live calls have no pace:
+one call per connection at a time
+([0058](../../docs/decisions/connectors/0058-provider-limits-and-queues.md)).
+
+`waits.ts`, `waitOf`, is the kit's one reader of a provider's wait, used by both senders, the tap's
+(`source.ts`) and the Hub's (`apps/server/src/hub/connectors/send.ts`). For a 429 or a 403 it reads
+`retry-after-ms`, then `Retry-After`, then the instant the connector declares in an error body
+(`waits.body`: the value at `path`, the first group of `pattern`). The answer carries the wait as
+`retryAfterMs`, and a connector that calls the answer `BUSY` passes it on as `waitMs`. A wait above
+`MAX_WAIT_MS` (30 minutes) is kept by no caller: the Hub answers `BUSY` without repeating, and the
+tap's tries (`tries.ts`) stop the table with `COPY_SOURCE_UNREACHABLE`. Without a wait, the tap
+keeps its exponential one. Reference: Airbyte source-gmail reads the header, then the body's
+"Retry after", with a ceiling of 1,800 s (manifest.yaml:423-431); Nango declares the body's instant
+(`providers.yaml:16200-16204` at `c607ff39`) and refuses a wait past its own ceiling
+(packages/shared/lib/services/proxy/retry.ts:10-15). The Hub repeats a read only after a 429, as
+before.
+
 ## Where it lives
 
 `tables.ts` (the declaration), `tables-declared.ts` (the import check), `tables-operation.ts` (the
 read) and `conformance-tables.ts` (the conformance). The invented connector's `recibos` list and `recibo` detail
 (`test-connector-recibos.ts`) are what the tests read; the invented `janelas` connector
 (`test-connector-window.ts`, through `@conexus/connectors/testing`) is the double of
-`apps/extraction/tap/src/tap-window.test.ts`.
+`apps/extraction/tap/src/tap-window.test.ts packages/connector-sdk/src/waits.test.ts
+packages/connector-sdk/src/definition-limits.test.ts apps/extraction/tap/src/tap-budget.test.ts
+apps/extraction/tap/src/tap-tries.test.ts`.
 
 ## What exists today
 
-No connector declares a `detail` or a `window` yet.
+No connector declares a `detail`, a `window`, `units`, a `cost` or `waits` yet.
 
 ## How to change it
 
 Test with `pnpm run check:local packages/connector-sdk/src/tables-detail.test.ts
 packages/connector-sdk/src/conformance-tables.test.ts packages/connector-sdk/src/operation-window.test.ts
-apps/extraction/tap/src/tap-window.test.ts`.
+apps/extraction/tap/src/tap-window.test.ts packages/connector-sdk/src/waits.test.ts
+packages/connector-sdk/src/definition-limits.test.ts apps/extraction/tap/src/tap-budget.test.ts
+apps/extraction/tap/src/tap-tries.test.ts`.
 
 ## Decisions and rules
 

@@ -68,6 +68,7 @@ export async function called<I, O>(
   const request: ProviderRequest = requestOf(operation, input, reach.account, new Date())
   const done = await reach.session.call(
     async (token): Promise<Answered<O> | Readonly<{ kind: 'UNSENT'; sent: TableSendFailure }>> => {
+      await reach.pace?.(operation.cost ?? 1)
       const sent = await reach.send(request, { token, signal: reach.signal })
       return 'status' in sent ? operation.answer(sent) : { kind: 'UNSENT', sent }
     },
@@ -136,11 +137,12 @@ export const PAGE_OUT_OF_ORDER: TableReadFailed = failed('COPY_SOURCE_UNREADABLE
   body: null,
 })
 
-/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin. */
+/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin; `pace`, when the caller paces, resolves when a call of that cost may go. */
 export type TableReach = Readonly<{
   connector: Connector
   session: Session<Readonly<{ kind: string }>>
   send: ProviderSend<TableSendFailure>
   account: Account
   signal: AbortSignal
+  pace?: (cost: number) => Promise<void>
 }>

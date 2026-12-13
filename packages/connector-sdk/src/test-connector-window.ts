@@ -140,8 +140,8 @@ function json(body: unknown, status = 200): Response {
 
 /**
  * The double: one item a day for the `days` days before `now`, the list by `after` and `before`,
- * paged by an offset in `pageToken`. Each list call is noted in `asked`; `refuse` answers 400 to
- * the calls it picks, as a source does to a page marker it no longer keeps.
+ * paged by an offset in `pageToken`. Each list call is noted in `asked`; what `answer` gives for a
+ * call is sent instead: a refused page marker, a 429.
  */
 export function windowedFake(a: Readonly<{ now: number; days: number }>) {
   const items = Array.from({ length: a.days }, (_, at) => ({
@@ -149,7 +149,7 @@ export function windowedFake(a: Readonly<{ now: number; days: number }>) {
     alterado: new Date(a.now - (a.days - at) * DAY_MS).toISOString(),
   }))
   const asked: WindowedAsk[] = []
-  const switches: { refuse: (ask: WindowedAsk) => boolean } = { refuse: () => false }
+  const switches: { answer: (ask: WindowedAsk) => Response | null } = { answer: () => null }
   async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/token') return json({ access_token: 'token', expires_in: 3600 })
@@ -161,7 +161,8 @@ export function windowedFake(a: Readonly<{ now: number; days: number }>) {
       pageToken: query.get('pageToken'),
     }
     asked.push(ask)
-    if (switches.refuse(ask)) return json({ message: 'Page marker refused.' }, 400)
+    const instead = switches.answer(ask)
+    if (instead !== null) return instead
     const held = items.filter(
       ({ alterado }) =>
         (ask.after === null || alterado >= ask.after) &&

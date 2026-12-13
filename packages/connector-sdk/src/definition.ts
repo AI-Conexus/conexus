@@ -65,7 +65,10 @@ export type Connector = Readonly<{
   operations: readonly Operation<unknown, unknown>[] // typed, the same for every company
   readDoor?: ReadDoor // for what each company has of its own
   // Where the provider counts its call limit: by the Conexus app, one for every company, or by each account. Required when an operation declares `list`.
-  callLimit?: Readonly<{ countedBy: 'APP' | 'ACCOUNT' }>
+  // `units` in `perMs`: what the copy spends at most in any moving window, each call its operation's `cost` (Airbyte's `MovingWindowCallRatePolicy`).
+  callLimit?: Readonly<{ countedBy: 'APP' | 'ACCOUNT'; units?: number; perMs?: number }>
+  // The provider's own wait in an error body: the instant at `path`, matched by `pattern`'s first group (Nango's in_body, strategy 'at')
+  waits?: Readonly<{ body?: Readonly<{ path: string; pattern: string }> }>
   // The writes the connector declares, the one list the Hub's write funnel reads (the read door and `operations` refuse a write); never probed.
   writes?: readonly WriteOperation<unknown, unknown>[]
   // The refusals recorded from the real service (see `RecordedRefusal`); the conformance reads each one through its operation.
@@ -107,6 +110,7 @@ export function defineConnector<A extends Auth>(
   if (new Set(ids).size !== ids.length) throw new Error(`Repeated operation id in ${connector.id}`)
   assertWritesWrite(connector)
   assertCallLimit(connector, declared)
+  assertWaits(connector)
   for (const [key, operation] of Object.entries(connector.readDoor ?? {})) {
     if (operation.class !== 'read') throw new Error(`Door entry not read: ${key}`)
     if (operation.id !== key) throw new Error(`Door entry ${key} is named ${operation.id}`)
@@ -185,15 +189,36 @@ function assertWritesWrite(connector: Pick<Connector, 'writes'>): void {
     if (operation.class !== 'write') throw new Error(`Write not write: ${operation.id}`)
 }
 
+function isCount(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0
+}
+
+/** A list needs a call limit; its units and window come together, as whole counts, and no call costs more than the units. */
 function assertCallLimit(
-  connector: Pick<Connector, 'callLimit'> & { id: string },
+  connector: Pick<Connector, 'callLimit' | 'tables'> & { id: string },
   declared: readonly Operation<unknown, unknown>[],
 ): void {
-  if (
-    declared.some((operation) => operation.list !== undefined) &&
-    connector.callLimit === undefined
-  )
+  const { callLimit } = connector
+  if (declared.some((operation) => operation.list !== undefined) && callLimit === undefined)
     throw new Error(`List read without callLimit in ${connector.id}`)
+  const { units, perMs } = callLimit ?? {}
+  if ((units === undefined) !== (perMs === undefined))
+    throw new Error(`The call limit of ${connector.id} names units without their window`)
+  if ((units !== undefined && !isCount(units)) || (perMs !== undefined && !isCount(perMs)))
+    throw new Error(`The call limit of ${connector.id} counts no whole units in no whole window`)
+  for (const operation of [...declared, ...tableReadsOf(connector.tables)]) {
+    const { cost } = operation
+    if (cost !== undefined && (!isCount(cost) || cost > (units ?? cost)))
+      throw new Error(`${operation.id} costs ${cost}, no whole count within the call limit`)
+  }
+}
+
+/** The body wait's pattern compiles and has a group for the instant. */
+function assertWaits(connector: Pick<Connector, 'waits'> & { id: string }): void {
+  const pattern = connector.waits?.body?.pattern
+  if (pattern === undefined) return
+  const groups = new RegExp(`${pattern}|`).exec('')?.length ?? 0
+  if (groups < 2) throw new Error(`The body wait of ${connector.id} captures no instant`)
 }
 
 /** Each operation's subject is the connector's, and each subject has an operation or groups a table. */

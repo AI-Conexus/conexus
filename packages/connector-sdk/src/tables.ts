@@ -345,7 +345,8 @@ export type TableSourceFailure = Readonly<{
 }>
 
 /**
- * A stopped read. `waitMs`: the wait a provider that answered 429 asked for, null otherwise.
+ * A stopped read. `waitMs`: the wait a provider that answered BUSY asked for, null otherwise; one
+ * above `MAX_WAIT_MS` is kept by no caller.
  * `smaller`: a 5xx or an ended deadline, which a page of fewer rows can clear; a 429 or a dead
  * network cannot. `rows`: what the stopped page asked, null when it asked none. `bodyBytes`: the
  * size of the answer's body, null when there was none; never the body (security S41).

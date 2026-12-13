@@ -2,70 +2,11 @@
 // item a day, read by the pass as a round reads it.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { TableColumn } from '@conexus/connectors'
 import type { WindowedAsk } from '@conexus/connectors/testing'
-import { WINDOWED, windowedFake } from '@conexus/connectors/testing'
-import { z } from 'zod'
-import type { Bookmark } from './messages.ts'
-import { readTable } from './pass.ts'
-import { senderOf, sessionFor } from './source.ts'
 import { NOW } from './test-tap.ts'
+import { DAY, rounds, START } from './test-window.ts'
 
-const DAY = 24 * 60 * 60_000
 const MARGIN = 10 * 60_000
-const START = new Date(NOW - 70 * DAY).toISOString().slice(0, 10)
-const COLUMNS: readonly TableColumn[] = [
-  { name: 'id', type: 'text', description: null },
-  { name: 'alterado', type: 'timestamp', description: null },
-]
-
-const Line = z.looseObject({ type: z.string(), record: z.looseObject({}).optional() })
-const State = z.object({
-  value: z.object({ bookmarks: z.record(z.string(), z.custom<Bookmark>()) }),
-})
-
-/** Rounds over one double, each at `now`, sharing the bookmarks a round leaves. */
-function rounds(fake = windowedFake({ now: NOW, days: 100 })) {
-  const bookmarks: Record<string, Bookmark> = {}
-  async function round(now = NOW) {
-    const lines: z.infer<typeof Line>[] = []
-    const send = senderOf(WINDOWED, {
-      fetch: (input, init) => fake.handle(new Request(input, init)),
-      credential: fake.credential,
-      now: () => now,
-      timeoutMs: 60_000,
-    })
-    const table = WINDOWED.tables?.declared[0] ?? assert.fail()
-    const from = fake.asked.length
-    const failed = await readTable(
-      {
-        connector: WINDOWED,
-        session: sessionFor(WINDOWED, { credential: fake.credential, send, now: () => now }),
-        send,
-        account: { ref: null },
-        signal: AbortSignal.timeout(60_000),
-      },
-      { table, columns: COLUMNS, stream: 'itens', whole: false },
-      {
-        bookmarks,
-        startDate: START,
-        deps: {
-          now: () => now,
-          sleep: async () => undefined,
-          random: () => 0.5,
-          write: async (line) => {
-            lines.push(Line.parse(JSON.parse(line)))
-          },
-          log: () => undefined,
-        },
-      },
-    )
-    const states = lines.filter(({ type }) => type === 'STATE').map((line) => State.parse(line))
-    const records = lines.flatMap(({ record }) => (record === undefined ? [] : [record]))
-    return { failed, states, records, asked: fake.asked.slice(from) }
-  }
-  return { fake, round }
-}
 
 /** The windows a round asked, each once, in order. */
 function windowsOf(asked: readonly WindowedAsk[]) {
@@ -99,10 +40,10 @@ test('cursor perdido: a marca recusada na janela 2 recomeça a janela 2 na rodad
   const { fake, round } = rounds()
   const second = iso(Date.parse(START) + 30 * DAY)
   let refused = false
-  fake.switches.refuse = ({ after, pageToken }) => {
+  fake.switches.answer = ({ after, pageToken }) => {
     const refuse = !refused && after === second && pageToken !== null
     refused ||= refuse
-    return refuse
+    return refuse ? Response.json({ message: 'Page marker refused.' }, { status: 400 }) : null
   }
   const stopped = await round()
   assert.partialDeepStrictEqual(stopped.failed, { code: 'COPY_SOURCE_REFUSED' })

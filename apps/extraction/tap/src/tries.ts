@@ -1,6 +1,6 @@
 // How a call to the source is tried again, and what each failed try logs.
 import type { PageAsk, TableFilter, TablePageRead, TableReadFailed } from '@conexus/connectors'
-import { readTablePage } from '@conexus/connectors'
+import { keepsWait, readTablePage } from '@conexus/connectors'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -18,6 +18,11 @@ function waitMs(failed: TableReadFailed, tried: number, random: () => number): n
   return failed.waitMs ?? Math.round((2 * 2 ** (tried - 1) + random()) * 1000)
 }
 
+/** A wait the provider asked for that no caller keeps: the table stops, untried again (Airbyte stops the stream). */
+function tooLong(failed: TableReadFailed): boolean {
+  return failed.waitMs !== null && !keepsWait(failed.waitMs)
+}
+
 /** A call the pass repeats without cutting rows: the sign-in, the discovery, the ceiling and the months, each up to `TRIES`, and each try leaves its line. `table` is empty when no table asks. */
 export async function tried<T extends Readonly<{ kind: string }>>(
   read: () => Promise<T | TableReadFailed>,
@@ -29,7 +34,7 @@ export async function tried<T extends Readonly<{ kind: string }>>(
     const done = await read()
     if (done.kind !== 'FAILED' || !('code' in done)) return done
     if (done.code !== 'COPY_SOURCE_UNREACHABLE') return done
-    const last = count === TRIES
+    const last = count === TRIES || tooLong(done)
     const wait = last ? null : waitMs(done, count, deps.random)
     logTry(deps, {
       event: last ? 'QUERY_FAILED' : 'QUERY_RETRIED',
@@ -102,7 +107,7 @@ export async function pageOf(
     if (page.kind !== 'FAILED' || page.code !== 'COPY_SOURCE_UNREACHABLE') return { page, ceiling }
     const half = page.smaller && page.rows !== null ? Math.floor(page.rows / 2) : 0
     const cut = half >= 1 && half < (ceiling ?? Infinity) ? half : null
-    const last = cut === null && tries === TRIES
+    const last = (cut === null && tries === TRIES) || tooLong(page)
     const wait = last ? null : waitMs(page, cut === null ? tries : 1, deps.random)
     const event = last ? 'PAGE_FAILED' : cut === null ? 'PAGE_RETRIED' : 'PAGE_REDUCED'
     logTry(deps, {

@@ -32,7 +32,7 @@ import type { OAuthConnector } from './apps.ts'
 import type { ExecutorDeps, Where } from './send.ts'
 import { send, sendRead, sendUntil, unreachableAt, whereOf } from './send.ts'
 import type { Unreadable } from './wire.ts'
-import { keptNativeOf } from './wire.ts'
+import { keptNativeOf, readingOf } from './wire.ts'
 import type { Wrote } from './wrote.ts'
 import { wroteOf } from './wrote.ts'
 
@@ -177,7 +177,7 @@ async function revoked(
   })
   if (request === null) return null
   const where = whereOf(connection)
-  const reading = { secrets: [token.reveal()], whole2xx: false, numbers: connector.numbers }
+  const reading = readingOf(connector, [token.reveal()], false)
   const sent = await send(
     deps,
     toRequest(connector, request, token.reveal(), double),
@@ -217,7 +217,7 @@ function pastedSource(deps: ExecutorDeps, connection: OpenedConnection) {
     now: () => deps.now().getTime(),
     send(request, a) {
       const secrets = [...Object.values(values), ...(a.token === null ? [] : [a.token])]
-      const reading = { secrets, whole2xx: false, numbers: connector.numbers }
+      const reading = readingOf(connector, secrets, false)
       return sendUntil(
         deps,
         toRequest(connector, request, a.token, double),
@@ -268,11 +268,8 @@ function sentFor<I, O>(
   const pasted = auth.kind === 'client_credentials' ? valuesOf(connection, auth) : {}
   // A read's 2xx reaches the kit whole: no door returns it, the kit nulls an unreadable one and the check keeps none.
   // A write's answer goes back to the caller whole (`Returned`), so its secrets are replaced too.
-  const reading = {
-    secrets: [...Object.values(pasted), token.reveal()],
-    whole2xx: operation.class !== 'write',
-    numbers: connector.numbers,
-  }
+  const secrets = [...Object.values(pasted), token.reveal()]
+  const reading = readingOf(connector, secrets, operation.class !== 'write')
   return sendRead(deps, requestFor, whereOf(connection), reading, {
     deadlineMs,
     repeat: operation.idempotent,
@@ -300,7 +297,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         deps,
         toRequest(connector, request, null, doubleOf(deps, connector)),
         where,
-        { secrets, whole2xx: true, numbers: connector.numbers },
+        readingOf(connector, secrets, true),
         deadlineMs,
       )
       if ('kind' in sent) return sent
@@ -320,7 +317,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
       const double = doubleOf(deps, connector)
       return (request, a) => {
         const secrets = [...Object.values(pasted), ...(a.token === null ? [] : [a.token])]
-        const reading = { secrets, whole2xx: true, numbers: connector.numbers }
+        const reading = readingOf(connector, secrets, true)
         const sent = toRequest(connector, request, a.token, double)
         return sendUntil(deps, sent, whereOf(connection), reading, a.signal)
       }
@@ -335,7 +332,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         token.reveal(),
         doubleOf(deps, connector),
       )
-      const reading = { secrets: [token.reveal()], whole2xx: false, numbers: connector.numbers }
+      const reading = readingOf(connector, [token.reveal()], false)
       const sent = await send(deps, request, where, reading, deadlineMs)
       if ('kind' in sent) return sent
       if (sent.status === 429) return unreachableAt(deps, where, sent.status, sent.body)

@@ -148,3 +148,4 @@ export {
 } from './tables-treated.ts'
 export { treatedColumnType } from './tables-treated-type.ts'
 export { LocalizedText, portugueseOf, TEXT_LANGUAGES, type TextLanguage } from './text.ts'
+export { keepsWait, MAX_WAIT_MS, type Wait, waitOf } from './waits.ts'
