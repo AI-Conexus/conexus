@@ -146,6 +146,12 @@ export function shapeOf(error: z.ZodError, body: unknown): Unread {
 /** An instant with its offset: the date-time a source's filter takes and a timestamp cell read from an operation. */
 export const Instant = z.iso.datetime({ offset: true })
 
+/** A source that writes its offset without the colon (`+0000`, Jira) as an `Instant`: the offset gets its colon; text that is still no instant is undefined. */
+export function instantText(value: string): string | undefined {
+  const text = value.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')
+  return Instant.safeParse(text).success ? text : undefined
+}
+
 export const OperationId = z
   .string()
   .regex(/^[a-z][a-zA-Z0-9]{1,39}$/)

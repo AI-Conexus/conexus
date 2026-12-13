@@ -46,6 +46,7 @@ export {
   failedBy,
   get,
   Instant,
+  instantText,
   isOk,
   type ListPaging,
   type ListRead,
