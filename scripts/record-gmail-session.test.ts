@@ -25,8 +25,16 @@ test('a sessão guarda cada caso do cartão e mede só sim ou não', async () =>
     'email-texto',
     'email-html',
     'email-com-anexo',
+    'email-anexo-inline',
+    'emails-periodo',
+    'email-metadata',
+    'rotulos',
+    'conversa',
+    'historico',
+    'anexo',
   ])
     assert.equal(status[name], 200, name)
+  assert.equal(status['historico-expirado'], 404)
   assert.equal(status['recusa-sem-ler'], 403)
   assert.equal(status['recusa-chave-errada'], 401)
   assert.equal(status['recusa-id-inexistente'], 404)
@@ -44,6 +52,20 @@ test('a sessão guarda cada caso do cartão e mede só sim ou não', async () =>
   })
   assert.deepEqual(done.waited, [10 * 60_000])
   assert.equal(done.asked.length, 3, 'three logins')
+})
+
+test('a busca por período usa segundos, e o histórico vencido é pedido', async () => {
+  const done = await run()
+  const urls = done.world.seen.map((request) => new URL(request.url))
+  const q = urls.find(
+    (url) => url.searchParams.has('q') && url.searchParams.get('q')?.includes('after:'),
+  )
+  assert.match(q?.searchParams.get('q') ?? '', /^after:\d{10} before:\d{10}$/)
+  assert.ok(
+    urls.some(
+      (url) => url.pathname.endsWith('/history') && url.searchParams.get('startHistoryId') === '1',
+    ),
+  )
 })
 
 test('o primeiro login pede a agenda, o segundo só o endereço e o terceiro, ler', async () => {
@@ -110,6 +132,8 @@ test('a troca das gravações da sessão não deixa nome, assunto, anexo, docume
     'empresa-real',
     'Proposta secreta',
     'Boleto',
+    'Clientes',
+    'Nota',
     'real-message',
     'real-attachment',
     '123.456.789-00',

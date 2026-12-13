@@ -38,33 +38,50 @@ const Listed = z.looseObject({
 type Part = {
   mimeType?: string | undefined
   filename?: string | undefined
-  body?: { attachmentId?: string | undefined } | undefined
+  body?: { attachmentId?: string | undefined; data?: string | undefined } | undefined
   parts?: Part[] | undefined
 }
 const PartShape: z.ZodType<Part> = z.lazy(() =>
   z.looseObject({
     mimeType: z.string().optional(),
     filename: z.string().optional(),
-    body: z.looseObject({ attachmentId: z.string().optional() }).optional(),
+    body: z
+      .looseObject({ attachmentId: z.string().optional(), data: z.string().optional() })
+      .optional(),
     parts: z.array(PartShape).optional(),
   }),
 )
-const Message = z.looseObject({ id: z.string(), payload: PartShape.optional() })
+const Message = z.looseObject({
+  id: z.string(),
+  threadId: z.string().optional(),
+  historyId: z.string().optional(),
+  payload: PartShape.optional(),
+})
 
-type Kind = 'email-texto' | 'email-html' | 'email-com-anexo'
+const KINDS = ['email-texto', 'email-html', 'email-com-anexo', 'email-anexo-inline'] as const
+type Kind = (typeof KINDS)[number]
 
 function flat(part: Part | undefined): Part[] {
   return part === undefined ? [] : [part, ...(part.parts ?? []).flatMap(flat)]
 }
 
-/** What a mail is for the recordings: with a file, or html only, or plain text. */
-function kindOf(payload: Part | undefined): Kind | null {
+/** What a mail is for the recordings: with a file (apart or inline in `data`), html only, or plain text. */
+function kindsOf(payload: Part | undefined): Kind[] {
   const parts = flat(payload)
-  if (parts.some((part) => part.body?.attachmentId !== undefined && (part.filename ?? '') !== ''))
-    return 'email-com-anexo'
+  const named = parts.filter((part) => (part.filename ?? '') !== '')
   const types = parts.map((part) => part.mimeType)
-  if (types.includes('text/plain')) return 'email-texto'
-  return types.includes('text/html') ? 'email-html' : null
+  return [
+    ...(named.some((part) => part.body?.attachmentId !== undefined)
+      ? ['email-com-anexo' as const]
+      : []),
+    ...(named.some((part) => part.body?.attachmentId === undefined && part.body?.data !== undefined)
+      ? ['email-anexo-inline' as const]
+      : []),
+    ...(types.includes('text/plain') ? ['email-texto' as const] : []),
+    ...(!types.includes('text/plain') && types.includes('text/html')
+      ? ['email-html' as const]
+      : []),
+  ]
 }
 
 function get(path: `/${string}`, query: Record<string, string>): ProviderRequest {
@@ -106,26 +123,82 @@ async function renewalStatus(w: World, refresh: string): Promise<number> {
   return answer.status
 }
 
+type Found = Readonly<{
+  text: z.infer<typeof Message> | null
+  attached: { id: string; attachmentId: string } | null
+}>
+
 /** Reads the first rows of the account and keeps one mail of each kind the double needs. */
-async function recordedMails(w: World, access: string, findings: Findings): Promise<void> {
+async function recordedMails(w: World, access: string, findings: Findings): Promise<Found> {
   const rows = Listed.parse(
     (await call(w, get(MESSAGES, { maxResults: String(SCAN_ROWS) }), access)).body,
   ).messages
-  const found = new Map<Kind, string>()
+  const found = new Set<Kind>()
+  let text: Found['text'] = null
+  let attached: Found['attached'] = null
   for (const row of rows) {
     const request = get(`${MESSAGES}/${row.id}`, { format: 'full' })
     const answer = await call(w, request, access)
     const message = Message.safeParse(answer.body)
-    const kind = answer.status === 200 && message.success ? kindOf(message.data.payload) : null
-    if (kind === null || found.has(kind)) continue
-    found.set(kind, row.id)
-    w.kept.save(kind, request, answer)
-    if (kind === 'email-com-anexo')
+    if (answer.status !== 200 || !message.success) continue
+    for (const kind of kindsOf(message.data.payload).filter((one) => !found.has(one))) {
+      found.add(kind)
+      w.kept.save(kind, request, answer)
+      if (kind === 'email-texto') text = message.data
+      if (kind !== 'email-com-anexo') continue
+      const attachmentId = attachmentIds(answer.body)[0]
+      if (attachmentId !== undefined) attached = { id: row.id, attachmentId }
       findings.attachmentIdChangesBetweenReads = await attachmentChanges(w, access, row.id, answer)
+    }
   }
-  findings.missing = (['email-texto', 'email-html', 'email-com-anexo'] as const).filter(
-    (kind) => !found.has(kind),
+  findings.missing = KINDS.filter((kind) => !found.has(kind))
+  return { text, attached }
+}
+
+/** What a lake source reads besides the mails: a period, the metadata, labels, a thread, the history, an attachment. */
+async function etlReads(w: World, access: string, found: Found): Promise<void> {
+  const day = 24 * 60 * 60
+  const now = Math.floor(w.s.now().getTime() / 1000)
+  await recordedCall(
+    w,
+    'emails-periodo',
+    get(MESSAGES, { q: `after:${now - 365 * day} before:${now + day}`, maxResults: '2' }),
+    access,
   )
+  await recordedCall(w, 'rotulos', get('/gmail/v1/users/me/labels', {}), access)
+  const { text, attached } = found
+  if (text !== null) {
+    const query = { format: 'metadata', metadataHeaders: 'From' }
+    await recordedCall(w, 'email-metadata', get(`${MESSAGES}/${text.id}`, query), access)
+    if (text.threadId !== undefined)
+      await recordedCall(
+        w,
+        'conversa',
+        get(`/gmail/v1/users/me/threads/${text.threadId}`, {}),
+        access,
+      )
+    if (text.historyId !== undefined)
+      await recordedCall(
+        w,
+        'historico',
+        get('/gmail/v1/users/me/history', { startHistoryId: text.historyId }),
+        access,
+      )
+  }
+  // A start so old that Gmail no longer keeps it: the 404 a lake source must answer with a full read.
+  await recordedCall(
+    w,
+    'historico-expirado',
+    get('/gmail/v1/users/me/history', { startHistoryId: '1' }),
+    access,
+  )
+  if (attached !== null)
+    await recordedCall(
+      w,
+      'anexo',
+      get(`${MESSAGES}/${attached.id}/attachments/${attached.attachmentId}`, {}),
+      access,
+    )
 }
 
 function attachmentIds(body: unknown): string[] {
@@ -248,7 +321,7 @@ export async function gmailSession(s: Session): Promise<Findings> {
       get(MESSAGES, { q: 'from:nobody-conexus@example.invalid', maxResults: '2' }),
       full.access,
     )
-    await recordedMails(w, full.access, findings)
+    await etlReads(w, full.access, await recordedMails(w, full.access, findings))
     await measuredAcrossLogins(w, { agenda, bare }, findings)
     await renewalMeasured(w, full, findings)
     await refusals(w, full.access)

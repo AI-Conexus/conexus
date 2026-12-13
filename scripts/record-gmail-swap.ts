@@ -23,13 +23,19 @@ const Header = z.object({ name: z.string(), value: z.string() })
 const KEPT_HEADERS = new Set(['from', 'to', 'cc', 'subject', 'date', 'content-type'])
 /** MIME parameters that hold no one's words. Any other one (`name`, `filename`) is replaced. */
 const STRUCTURAL_PARAMS = new Set(['boundary', 'charset', 'format', 'delsp'])
+const SYSTEM_LABEL = /^(INBOX|SENT|DRAFT|SPAM|TRASH|UNREAD|STARRED|IMPORTANT|CHAT|CATEGORY_[A-Z]+)$/
 /** Where Gmail writes a kind, a position or an instant, never a person's words, and what it looks like. */
 const KNOWN_SAFE = new Map<string, RegExp>(
   Object.entries({
     mimeType: /^[\w.+-]+\/[\w.+-]+$/,
     partId: /^[\d.]*$/,
     internalDate: /^\d{10,13}$/,
-    labelIds: /^(INBOX|SENT|DRAFT|SPAM|TRASH|UNREAD|STARRED|IMPORTANT|CHAT|CATEGORY_[A-Z]+)$/,
+    labelIds: SYSTEM_LABEL,
+    id: SYSTEM_LABEL,
+    name: SYSTEM_LABEL,
+    type: /^(system|user)$/,
+    messageListVisibility: /^(show|hide)$/,
+    labelListVisibility: /^(labelShow|labelHide|labelShowIfUnread)$/,
     token_type: /^Bearer$/,
     scope: /^[\w:/. -]+$/,
   }),

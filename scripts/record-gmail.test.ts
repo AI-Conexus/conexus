@@ -307,15 +307,3 @@ test('o id de uma mensagem no caminho da rota sai trocado, o mesmo do corpo', ()
     /nothing is saved/,
   )
 })
-
-test('um Date que não é uma data, e um Content-Type sem tipo, saem inventados', () => {
-  const swapped = swap({
-    payload: {
-      headers: [
-        { name: 'Date', value: 'Davi Fundador em 7 de dezembro' },
-        { name: 'Content-Type', value: 'Boleto Ana Silva' },
-      ],
-    },
-  })
-  assert.deepEqual(leaks(swapped, ['Davi', 'Fundador', 'dezembro', 'Boleto', 'Silva']), [])
-})

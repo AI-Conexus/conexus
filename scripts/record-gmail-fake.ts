@@ -31,7 +31,7 @@ function b64(text: string) {
   return Buffer.from(text).toString('base64url')
 }
 
-function mail(id: string, kind: 'text' | 'html' | 'file', reads: number) {
+function mail(id: string, kind: 'text' | 'html' | 'file' | 'inline', reads: number) {
   const headers = [
     { name: 'From', value: 'Ana Silva <ana.silva@empresa-real.test>' },
     { name: 'Subject', value: `Proposta secreta ${id}` },
@@ -50,17 +50,27 @@ function mail(id: string, kind: 'text' | 'html' | 'file', reads: number) {
     text: [body('text/plain', 'Ola Ana Silva, CPF 123.456.789-00')],
     html: [body('text/html', '<p>Ola Ana Silva, tel (11) 98765-4321</p>')],
     file: [body('text/plain', 'Segue o boleto, Ana Silva'), file],
+    inline: [
+      body('text/plain', 'Nota de Ana Silva'),
+      {
+        partId: '1',
+        mimeType: 'text/plain',
+        filename: 'Nota Ana.txt',
+        body: { size: 5, data: b64('Ana') },
+      },
+    ],
   }[kind]
   return {
     id,
     threadId: `real-thread-${id}`,
+    historyId: '7654321',
     snippet: 'Ola Ana Silva',
     internalDate: '1796000000000',
     payload: { mimeType: 'multipart/mixed', headers, parts },
   }
 }
 
-const KINDS = ['text', 'html', 'file', 'text'] as const
+const KINDS = ['text', 'html', 'file', 'inline'] as const
 
 type Key = { scope: string; ended: boolean }
 type State = {
@@ -149,15 +159,48 @@ function listed(state: State, url: URL): Response {
   })
 }
 
+function more(state: State, url: URL): Response | null {
+  const { pathname } = url
+  if (pathname.endsWith('/labels'))
+    return Response.json({
+      labels: [
+        { id: 'INBOX', name: 'INBOX', type: 'system' },
+        { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
+      ],
+    })
+  if (pathname.endsWith('/history'))
+    return url.searchParams.get('startHistoryId') === '1'
+      ? refusal(404, 'notFound')
+      : Response.json({
+          historyId: '7654399',
+          history: [
+            {
+              id: '7654322',
+              messagesAdded: [{ message: { id: 'real-message-1', labelIds: ['INBOX'] } }],
+            },
+          ],
+        })
+  if (pathname.includes('/attachments/'))
+    return Response.json({ size: 9, data: b64('%PDF Ana Silva') })
+  if (pathname.includes('/threads/'))
+    return Response.json({ id: 'real-thread-real-message-1', messages: [mailOf(state, 0, 1)] })
+  return null
+}
+
 function gmail(state: State, url: URL): Response {
+  const other = more(state, url)
+  if (other !== null) return other
   const id = url.pathname.split('/messages/')[1]
   if (id === undefined) return listed(state, url)
   const at = mails(state).findIndex((row) => row.id === id)
   if (at < 0) return refusal(404, 'notFound')
   if (KINDS[at] === 'file') state.attachmentReads += 1
-  return Response.json(
-    mailOf(state, at, state.rules.attachmentIdChanges ? state.attachmentReads : 1),
-  )
+  const full = mailOf(state, at, state.rules.attachmentIdChanges ? state.attachmentReads : 1)
+  if (url.searchParams.get('format') !== 'metadata') return Response.json(full)
+  return Response.json({
+    ...full,
+    payload: { mimeType: full.payload.mimeType, headers: full.payload.headers },
+  })
 }
 
 function api(state: State, request: Request, url: URL): Response {
