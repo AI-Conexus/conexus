@@ -159,5 +159,6 @@ test('o gravador do cartão recusa uma pasta dentro do repositório e não grava
     assert.equal(existsSync(join(recordings, 'recusa-sem-ler.json')), false)
   } finally {
     rmSync(out, { recursive: true, force: true })
+    rmSync(join(recordings, 'recusa-sem-ler.json'), { force: true })
   }
 })
