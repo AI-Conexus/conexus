@@ -77,6 +77,8 @@ const ModelEnd = z.discriminatedUnion('status', [
     name: ModelName,
     status: z.literal('BUILT'),
     rows: z.int().min(0),
+    /** The built table's size in the lake; null when unread, absent from an older image. */
+    bytes: z.int().min(0).nullable().optional(),
     tests: z.array(TestEnd),
   }),
   /** A blocking test failed: the published table stays as it was. */

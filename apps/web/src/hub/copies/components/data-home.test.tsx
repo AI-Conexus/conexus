@@ -29,7 +29,7 @@ function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, la
     description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
     columns: [],
     readBy: [],
-    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null },
+    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null, bytes: null },
     tests: [],
     lastBuiltAt,
     ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),

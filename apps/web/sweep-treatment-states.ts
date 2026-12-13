@@ -111,7 +111,7 @@ export const NOTAS = {
   ],
   readBy: [{ layer: 'gold', table: 'venda' }],
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
-  rows: 128_402,
+  ...{ rows: 128_402, bytes: 6_100_000 },
   tests: MOLD_TESTS,
   lastBuiltAt: null,
 } as const
@@ -136,7 +136,7 @@ const VENDA = {
   proposal: PROPOSAL,
   readBy: [],
   lastRun: { status: 'HELD', tests: [{ id: 'teste_2', outcome: 'FAIL', failures: 1 }], at: AT },
-  rows: 9_120,
+  ...{ rows: 9_120, bytes: 812_000 },
   tests: [
     { origin: 'VERSION', test: TESTS[0], last: { id: 'teste_1', outcome: 'PASS' } },
     { origin: 'VERSION', test: TESTS[1], last: { id: 'teste_2', outcome: 'FAIL', failures: 1 } },

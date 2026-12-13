@@ -118,6 +118,8 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     lastRun: ModelRunView.nullable(),
     /** The rows of the last run that built the table under this name; null while none did. */
     rows: z.int().min(0).nullable(),
+    /** The bytes of the files of the published table's current version, as the newest run that built it read them; null before, or unread. */
+    bytes: z.int().min(0).nullable(),
     /** The mold's tests, each with its last result. */
     tests: z.array(TestView),
     /** While the last run is `HELD`, the end of the last run that built; else null. */
@@ -136,6 +138,8 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     lastRun: ModelRunView.nullable(),
     /** The rows of the last run that built the table under this name; null while none did. */
     rows: z.int().min(0).nullable(),
+    /** The bytes of the files of the published table's current version, as the newest run that built it read them; null before, or unread. */
+    bytes: z.int().min(0).nullable(),
     /** The active version's tests, each with its last result. */
     tests: z.array(TestView),
     /** While the last run is `HELD`, the end of the last run that built; else null. */

@@ -1,0 +1,2 @@
+ALTER TABLE "treatment"."model_run" ADD COLUMN "bytes" bigint;--> statement-breakpoint
+ALTER TABLE "treatment"."model_run" ADD CONSTRAINT "treatment_model_run_bytes" CHECK ("bytes" IS NULL OR ("status" = 'BUILT' AND "bytes" >= 0));
