@@ -17,7 +17,7 @@ import { match } from '../test-tests.ts'
 
 // The Testes section of Novo tratamento and Propor mudança.
 const server = hubServer()
-const BUSINESS = `${LIST}?layer=business`
+const BUSINESS = `${LIST}/catalog?layer=gold`
 const SQL = 'select nunota, tipmov\nfrom bronze.sankhya__notas'
 const CONTROL = 'select sum(vlrnota) from bronze.sankhya__notas'
 

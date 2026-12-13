@@ -18,7 +18,7 @@ import {
 
 // Novo tratamento and Propor mudança: the form, what each refusal says on its field, and the proposal that waits for the yes.
 const server = hubServer()
-const BUSINESS = `${LIST}?layer=business`
+const BUSINESS = `${LIST}/catalog?layer=gold`
 const SQL = 'select nunota\nfrom bronze.sankhya__notas'
 
 async function openForm(label = 'Novo tratamento') {

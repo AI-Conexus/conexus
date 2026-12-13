@@ -836,6 +836,10 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the subject's columns; the subject's own notice takes their place when there is neither. The name in
   each row opens its folder or table. A column that has no room on a phone leaves, and the subject
   says it under the name.
+- **Layer card** (`components/layer-card.tsx`). One layer of the lake on the Overview and on the
+  Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
+  how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
+  successful write, the layer's sentence and its SQL schema in mono `fact`.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

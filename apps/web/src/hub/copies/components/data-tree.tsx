@@ -1,7 +1,7 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ChevronRightIcon, TableIcon } from 'lucide-react'
+import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, TableIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SearchField } from '../../../components/search-field.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
@@ -24,7 +24,7 @@ import {
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
 import type { DataLayer } from '../../../platform/data-search.ts'
-import { DataSearch, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
+import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import {
   folderOf,
@@ -32,6 +32,7 @@ import {
   levelName,
   sqlNameOf,
   stepsOf,
+  tableCount,
 } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -40,6 +41,7 @@ import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
 import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
+import { layerFreshness } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
@@ -50,6 +52,12 @@ const PATH = ' › '
 const ICON = '[&_svg]:size-4'
 const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
 const NOTE = 'px-sm text-text-2'
+const SIGN = {
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+  neutral: 'bg-text-2',
+} as const
 
 type Listing = Extract<LayerFolders, { status: 'ok' }>
 
@@ -103,14 +111,16 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
       render={
         <Link
           from="/$company"
-          to="/$company/data"
+          to="/$company/data/catalog"
           search={dataSearchOf(layer, folder)}
           activeOptions={{ exact: true }}
         />
       }
     >
+      {holds && <span aria-hidden="true" className="w-5 shrink-0" />}
       <FolderPlate face={face} />
       <span className="min-w-0 truncate">{face.name}</span>
+      <span className={TAIL}>{tableCount(folders.listed, folder)}</span>
     </SidebarMenuSubButton>
   )
   if (!holds) return <SidebarMenuSubItem>{link}</SidebarMenuSubItem>
@@ -118,7 +128,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
     <Collapsible open={open} onOpenChange={setOpen} render={<SidebarMenuSubItem />}>
       {link}
       <CollapsibleTrigger
-        render={<SidebarMenuAction />}
+        render={<SidebarMenuAction className="right-auto left-0" />}
         aria-label={i18n.t('copies:foldersLabel', { name: face.name })}
       >
         <ChevronRightIcon aria-hidden className={open ? 'rotate-90' : undefined} />
@@ -193,7 +203,7 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
           link: (
             <Link
               from="/$company"
-              to="/$company/data"
+              to="/$company/data/catalog"
               search={dataSearchOf(layer, path)}
               activeOptions={{ exact: true }}
             />
@@ -241,10 +251,14 @@ function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
 }
 
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
-function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer | undefined }) {
-  const { layer, count, tree } = props
-  const raw = layer === 'raw'
-  const lake = LAKE_LAYER_OF[layer]
+function LayerGroup(props: { layer: DataLayer; tree?: TreeLayer | undefined }) {
+  const { layer, tree } = props
+  const count = tree?.count
+  const lake = layer === 'apps' ? null : layer
+  const sign =
+    lake === null || tree === undefined || tree.freshness.length === 0
+      ? null
+      : layerFreshness(lake, tree.freshness)
   return (
     <SidebarGroup>
       <SidebarMenu>
@@ -254,17 +268,26 @@ function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer 
             render={
               <Link
                 from="/$company"
-                to="/$company/data"
-                search={raw ? {} : { layer }}
+                to="/$company/data/catalog"
+                search={{ layer }}
                 // A folder's page is the folder's place, not the layer's.
                 activeOptions={{ exact: true }}
               />
             }
           >
+            <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-text-2" />
             <span className="min-w-0 truncate">
               {lake === null ? i18n.t('copies:appsLayer') : layerName(lake)}
             </span>
             {SPACE}
+            {sign !== null && (
+              <span
+                role="img"
+                aria-label={sign.state}
+                title={sign.state}
+                className={`size-2 shrink-0 rounded-full ${SIGN[sign.tone]}`}
+              />
+            )}
             {count !== undefined && <span className={TAIL}>{count}</span>}
           </SidebarMenuButton>
           {tree !== undefined && <LayerBranches tree={tree} />}
@@ -275,10 +298,9 @@ function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer 
 }
 
 function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer | undefined }) {
-  const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
-      <LayerGroup layer="raw" count={lake.data?.length ?? 0} tree={tree} />
+      <LayerGroup layer="bronze" tree={tree} />
       <SidebarGroup className="pt-0">
         <RawNote companyId={companyId} />
       </SidebarGroup>
@@ -336,14 +358,24 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
   const [bronze, silver, gold] = trees
   return (
     <nav aria-label={i18n.t('copies:treeLabel')} className="flex min-w-0 flex-col">
+      <div className="px-sm pt-sm">
+        <Link
+          from="/$company"
+          to="/$company/data"
+          className="flex min-h-row items-center gap-sm rounded-control px-sm text-text-2 hover:bg-surface-3 hover:text-text"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="size-4" />
+          {i18n.t('copies:backToPlaces')}
+        </Link>
+      </div>
       <div className="px-sm pt-sm group-data-[collapsible=icon]:hidden">
         <SearchField label={i18n.t('copies:search')} value={query} onChange={setQuery} />
       </div>
       {query.trim() === '' ? (
         <>
           <RawGroup companyId={companyId} tree={bronze} />
-          <LayerGroup layer="treated" tree={silver} />
-          <LayerGroup layer="business" tree={gold} />
+          <LayerGroup layer="silver" tree={silver} />
+          <LayerGroup layer="gold" tree={gold} />
           {may.viewAppData && <LayerGroup layer="apps" />}
         </>
       ) : (

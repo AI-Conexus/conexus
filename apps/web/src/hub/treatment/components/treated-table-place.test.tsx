@@ -49,10 +49,10 @@ test('o caminho passa pelas pastas', async () => {
       .map((one) => one.textContent),
   ).toEqual(['Dados', 'Prata', 'vendas', 'norte', 'Notas e pedidos'])
   expect(within(path).getByRole('link', { name: 'vendas' }).getAttribute('href')).toBe(
-    `${LIST}?layer=treated&folder=vendas`,
+    `${LIST}/catalog?layer=silver&folder=vendas`,
   )
   expect(within(path).getByRole('link', { name: 'norte' }).getAttribute('href')).toBe(
-    `${LIST}?layer=treated&folder=vendas__norte`,
+    `${LIST}/catalog?layer=silver&folder=vendas__norte`,
   )
 })
 

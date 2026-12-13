@@ -1,10 +1,12 @@
-import { LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { LayersIcon } from 'lucide-react'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
+import { LayerCard } from '../layer-card.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
 import { SqlName } from '../sql-name.tsx'
@@ -31,7 +33,46 @@ const SALES = [
   { name: 'João', total: 7 },
 ]
 
+const COMPANY = CompanyNickname.parse('empresa')
+
+function LayerCardSample(props: { state: string; tone: 'success' | 'danger'; write: string }) {
+  return (
+    <LayerCard
+      title="Prata"
+      icon={<LayersIcon aria-hidden="true" className="size-4 text-text-2" />}
+      count="12 tabelas"
+      state={props.state}
+      tone={props.tone}
+      write={props.write}
+      description="O dado limpo e conferido, tabela por tabela."
+      schema="silver"
+      search={{ layer: 'silver' }}
+      company={COMPANY}
+    />
+  )
+}
+
 export const DATA: readonly ShowcaseEntry[] = [
+  entry(
+    'layer-card.tsx',
+    'Dados',
+    'Uma camada do lake na Visão geral e na raiz do Catálogo: o nome, quantas tabelas, o estado, a hora da última escrita e o esquema; abre a camada no Catálogo.',
+    () => (
+      <LayerCardSample state="Todas em dia" tone="success" write="Escrita às 09:10, há 4 min" />
+    ),
+    [
+      [
+        'error',
+        () => (
+          <LayerCardSample
+            state="2 caíram às 08:40"
+            tone="danger"
+            write="Escrita às 07:10, há 2 h"
+          />
+        ),
+      ],
+    ],
+  ),
   entry(
     'sql-name.tsx',
     'Dados',

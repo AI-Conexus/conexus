@@ -19,7 +19,7 @@ const CRM = connection({
 })
 const NO_COPY_PHRASE = 'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'
 
-async function open(held: Parameters<typeof openData>[1], path = LIST) {
+async function open(held: Parameters<typeof openData>[1], path = `${LIST}/catalog?layer=bronze`) {
   openData(server, held, path)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   return { nav, main: within(screen.getByRole('main')) }
@@ -47,8 +47,7 @@ test('Dados: uma ligação parada que ainda tem tabela no lago segue em Dados', 
     { connections: [stopped, LOJA], tables: [lakeTable()] },
     SANKHYA_FOLDER,
   )
-  expect(await main.findByText(/^Matriz · Lake · 1 tabela/)).toBeTruthy()
-  expect(main.getByText('Notas e pedidos')).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()
 })
 

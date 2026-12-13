@@ -20,7 +20,8 @@ import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/${COMPANY.nickname}/data`
+const DATA = `/${COMPANY.nickname}/data`
+const PAGE = `${DATA}/catalog`
 const TREATED = `${COMPANY_API}/data/treated`
 
 const MATRIZ = {
@@ -229,32 +230,44 @@ export function withTreatments() {
 /** The screens of the Prata and Ouro layers that hold treatments (U6), so the 320 px and focus checks cover them. */
 export const TREATMENT_STATES: State[] = [
   {
+    name: 'Dados, a Visão geral com o que espera o sim',
+    path: DATA,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Precisa de você'),
+  },
+  {
+    name: 'Dados, a raiz do Catálogo',
+    path: PAGE,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'As camadas agora'),
+  },
+  {
     name: 'Dados, a camada Prata com pastas',
-    path: `${PAGE}?layer=treated`,
+    path: `${PAGE}?layer=silver`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, '2 tabelas'),
   },
   {
     name: 'Dados, a camada Ouro com a versão ligada e a proposta',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Proposta: v2, à espera do sim'),
   },
   {
     name: 'Dados, a tabela tratada',
-    path: `${PAGE}/silver/sankhya__notas`,
+    path: `${DATA}/silver/sankhya__notas`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Colunas'),
   },
   {
     name: 'Dados, a página do tratamento',
-    path: `${PAGE}/gold/venda`,
+    path: `${DATA}/gold/venda`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Versões'),
   },
   {
     name: 'Dados, Novo tratamento aberto',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Novo tratamento' }).click()
@@ -263,13 +276,13 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, a aba Qualidade de uma tabela travada',
-    path: `${PAGE}/gold/venda?tab=quality`,
+    path: `${DATA}/gold/venda?tab=quality`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
   },
   {
     name: 'Dados, Propor mudança com testes',
-    path: `${PAGE}/gold/venda`,
+    path: `${DATA}/gold/venda`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Propor mudança' }).click()
@@ -278,7 +291,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o sino com os avisos do tratamento',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, NOTICES),
@@ -294,7 +307,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o cartão Ligar aberto',
-    path: `${PAGE}?layer=business`,
+    path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Ligar', exact: true }).click()

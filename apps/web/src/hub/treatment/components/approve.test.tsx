@@ -107,7 +107,7 @@ test('Cancelar não pede nada ao Hub', async () => {
 })
 
 test('a lista de Ouro também liga a proposta, pelo botão da linha', async () => {
-  const { sent } = openTreatment(server, { ...waiting(), path: `${LIST}?layer=business` })
+  const { sent } = openTreatment(server, { ...waiting(), path: `${LIST}/catalog?layer=gold` })
   expect(await screen.findByText('Proposta: v2, à espera do sim')).toBeTruthy()
   const card = await openCard()
 
@@ -201,7 +201,7 @@ test('sem proposta à espera não há Ligar', async () => {
 
 test('quem pode propor mas não ligar não vê Ligar, em Ouro nem na página, e ainda vê Novo tratamento', async () => {
   const held = { ...waiting(), may: { approveTreatment: false } }
-  openTreatment(server, { ...held, path: `${LIST}?layer=business` })
+  openTreatment(server, { ...held, path: `${LIST}/catalog?layer=gold` })
   expect(await screen.findByText('Proposta: v2, à espera do sim')).toBeTruthy()
   expect(await screen.findByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()

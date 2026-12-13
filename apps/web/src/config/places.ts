@@ -20,12 +20,16 @@ import {
 
 export type SectionId = 'home' | 'data' | 'apps' | 'settings'
 
+type DataBlock = 'explore' | 'transform' | 'bring'
+
 export type Place = {
   readonly id: string
   readonly section: SectionId
+  readonly block?: DataBlock
   readonly to: LinkProps['to']
   readonly label: ParseKeys<'common'>
   readonly icon: LucideIcon
+  readonly holds?: readonly string[]
   readonly needs?: keyof CompanyMay
 }
 
@@ -57,8 +61,25 @@ export const PLACES: readonly Place[] = [
     id: 'data',
     section: 'data',
     to: '/$company/data',
-    label: 'nav.companyData',
+    label: 'nav.dataOverview',
     icon: DatabaseIcon,
+  },
+  {
+    id: 'catalog',
+    section: 'data',
+    to: '/$company/data/catalog',
+    label: 'nav.catalog',
+    icon: DatabaseIcon,
+    block: 'explore',
+    holds: ['bronze', 'silver', 'gold', 'apps'],
+  },
+  {
+    id: 'explorer',
+    section: 'data',
+    to: '/$company/data/explorer',
+    label: 'nav.explorer',
+    icon: DatabaseIcon,
+    block: 'explore',
   },
   {
     id: 'apps',
@@ -128,10 +149,13 @@ export function placeOf(pathname: string): Place | undefined {
   const [company, ...rest] = pathname.split('/').filter(Boolean)
   if (!isCompanyWord(company)) return undefined
   if (rest.length === 0) return PLACES.find((place) => tailOf(place).length === 0)
-  return PLACES.find((place) => {
+  const found = PLACES.flatMap((place) => {
     const tail = tailOf(place)
-    return tail.length > 0 && tail.every((segment, at) => rest[at] === segment)
-  })
+    const matches = tail.length > 0 && tail.every((segment, at) => rest[at] === segment)
+    const held = place.holds?.includes(rest[1] ?? '') === true && rest[0] === tail[0]
+    return matches || held ? [{ place, depth: matches ? tail.length : 2 }] : []
+  }).toSorted((a, b) => b.depth - a.depth)
+  return found[0]?.place
 }
 
 /** The section a company address belongs to: its place's (`placeOf`). */

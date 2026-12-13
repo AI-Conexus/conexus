@@ -13,6 +13,7 @@ import { NavMain } from '../../../components/nav-main.tsx'
 import type { PaletteGroup } from '../../../components/palette.tsx'
 import type { SectionId } from '../../../config/places.ts'
 import { placeOf, placesFor, sectionOf, sectionsFor } from '../../../config/places.ts'
+import { DataNavigation } from '../../../hub/copies/components/data-navigation.tsx'
 import { DataTree } from '../../../hub/copies/components/data-tree.tsx'
 import { companyQuery } from '../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
@@ -138,9 +139,14 @@ function usePanel(props: {
     }
   }
   if (section === 'data') {
+    const catalog = placeOf(props.pathname)?.id === 'catalog'
     return {
-      head: <PanelTitle>{t('nav.companyData')}</PanelTitle>,
-      body: <DataTree companyId={companyId} />,
+      head: <PanelTitle>{t(catalog ? 'nav.catalog' : 'nav.sectionData')}</PanelTitle>,
+      body: catalog ? (
+        <DataTree companyId={companyId} />
+      ) : (
+        <DataNavigation company={props.company} may={props.may} />
+      ),
     }
   }
   if (section === 'settings') {

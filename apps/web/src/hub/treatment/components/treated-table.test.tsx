@@ -185,7 +185,7 @@ test('a tabela cuja cópia saiu diz que não existe mais e dá o caminho para Da
   const page = await main()
   expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data?layer=treated`,
+    `/${COMPANY.nickname}/data/catalog?layer=silver`,
   )
 })
 
@@ -202,7 +202,7 @@ test('quem não lê tratamento vê a frase do papel na página do modelo, també
 
 test('na lista de Ouro, o modelo ligado cuja última rodada falhou diz o motivo', async () => {
   openTreatment(server, {
-    path: `${LIST}?layer=business`,
+    path: `${LIST}/catalog?layer=gold`,
     view: {
       list: listOf({ tables: [venda({ active: bound(), lastRun: failed('COLUMN_NOT_FOUND') })] }),
     },
