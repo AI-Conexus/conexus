@@ -50,6 +50,7 @@ export function orderLost(failed: TableReadFailed): boolean {
  */
 export function cursorLost(failed: TableReadFailed, after: TablePosition | null): boolean {
   if (after?.kind === 'OFFSET') return failed.system?.code === 'PAGE_MISSING'
+  if (after?.kind === 'DETAIL') return failed.system?.code === 'PLACE_UNKNOWN'
   const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
   return after?.kind === 'CURSOR' && lost
 }

@@ -148,9 +148,12 @@ function assertTextsDeclared(
 
 /** The reads only a copy calls, which are none of the connector's `operations`. */
 function tableReadsOf(tables: Connector['tables']) {
-  const parents = (tables?.declared ?? []).flatMap(({ childOf }) =>
-    childOf === undefined ? [] : [childOf.parents.operation, childOf.parents.count],
-  )
+  const parents = (tables?.declared ?? []).flatMap(({ childOf, source }) => [
+    ...(childOf === undefined ? [] : [childOf.parents.operation, childOf.parents.count]),
+    ...(source.kind === 'OPERATION' && source.detail !== undefined
+      ? [source.detail.operation]
+      : []),
+  ])
   const own = [
     tables?.discover?.operation,
     tables?.months,

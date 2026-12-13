@@ -24,27 +24,38 @@ page covers the pieces a list read adds beyond its paging. A bare file name here
 
 Some lists answer only each row's key, and another call reads the row whole. Such a table declares
 a `detail` on its source (`tables.ts`, `TableDetail`): the detail operation, its input that takes
-the key, and the list row's field that holds it.
+the key, the list row's field that holds it, and the refusals of one key that skip it (`skips`, by
+status: `[404]` for a key gone between the list and the read).
 
 After each list page, `tables-operation.ts` reads each key by the detail, in the list's order and
 one call at a time ([0058](../../docs/decisions/connectors/0058-provider-limits-and-queues.md)). A
 detail with no `list` answers the key's one row (a message). A detail that declares its own `list`
-answers the key's rows (the cards of a board, the rows of a database), paged by its own paging; a
-key whose rows have more pages ends the table's page with a `DETAIL` place in that key's list. The
-declared columns' paths are read from the detail's rows. Then:
+answers the key's rows (the cards of a board, the rows of a database), paged by its own paging. The
+declared columns' paths are read from the detail's rows. The page ends with a `DETAIL` place
+(`TablePosition`: the keys still to read, the place in the first one's own list, where the list goes
+after them, and a wait) when:
 
-- a key the detail answers 404 left the source between the list and the read, so it is skipped and
-  the page goes on;
-- any other failure on the first key asked stops the page, so the tap's tries repeat that call; on
-  a later key the page ends with the rows read and a `DETAIL` place (`tables.ts`, `TablePosition`)
-  that holds the keys still to read and where the list goes after them, so the next ask reads only
-  those keys, and neither the list nor a key already read is asked again;
-- a list row without the key as text, or a detail with no list that answers no row or more than
-  one, is `COPY_SOURCE_UNREADABLE`;
-- the next page is still sized by the bytes of the rows just read (`rowsAfter`); with a list per
-  key, the next list page asks as many keys as fit at the width of each key's rows, not of each row.
+- a key's own list has more pages;
+- the rows reach the page's bytes with keys left, so a page passes its bytes by one key at most;
+- a call fails. The place keeps the failed call's wait, which the tap's tries (`tries.ts`) keep
+  before they ask from it, and the next ask reads only the keys left: neither the list nor a key
+  already read is asked again.
 
-`defineConnector` refuses a detail whose input lacks the named one (`tables-declared.ts`). The
+Only the first call of an ask that starts at a `DETAIL` place stops the page, so the tap's tries
+repeat that call alone. A detail's failure is never the list's: it never reads as a lost page
+marker (`stops.ts`), and it never asks the list in smaller pages. A key refused with a status in
+`skips`, or one the detail's input refuses, is skipped, as Airbyte skips a parent record with no
+key. Any other refusal stops the table at that key, with the pass and its place kept. A list row
+without the key as text, or a detail with no list that answers no row or more than one, is
+`COPY_SOURCE_UNREADABLE`. A `DETAIL` place saved on a table that no longer has a detail is
+`PLACE_UNKNOWN`, which drops the place, as a lost page marker does. The next list page asks as many
+keys as fit its bytes at the width of each key's rows, not of each row.
+
+The calls go through the reach's `pace` before the session gives the key (`tables-call.ts`), so a
+long pace never ages the key it sends, and the read's signal ends the pace's wait.
+
+`defineConnector` refuses a detail whose input lacks the named one, and a skip that is not a 4xx
+refusal or is a 429 (`tables-declared.ts`); it checks the detail's `cost` against the call limit. The
 conformance (`assertDetailsRead` in `conformance-tables.ts`) refuses a detail whose `from` does not
 name the list, and walks every such table on the double.
 
@@ -53,8 +64,9 @@ request (Airbyte `82db089b`, airbyte-integrations/connectors/source-gmail/manife
 `parent_key: id`, `partition_field: message_id`). Different: Airbyte reads the parent stream as its own stream and
 partitions the child by it; here the keys of one list page are read before the next page, so the
 saved place of a stopped pass is a list page, or the keys of one left to read. Airbyte repeats the
-one request that failed (airbyte-python-cdk `http_client.py`, `_send_with_retry`); here the place
-does that, and the tries stay in the tap. A detail with a list pages the key's rows as Airbyte's child
+one request that failed (airbyte-python-cdk `http_client.py`, `_send_with_retry`) and skips only
+the statuses a connector filters with `action: IGNORE` (`default_error_handler.py`); here the place
+does the first, and the tries stay in the tap. A detail with a list pages the key's rows as Airbyte's child
 stream pages by its own paginator.
 
 ### The windows of a first read

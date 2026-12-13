@@ -27,16 +27,25 @@ function tableOf(connector: Connector): TableDeclaration {
   return connector.tables?.declared.find(({ name }) => name === 'recibos') ?? assert.fail()
 }
 
-async function firstPage(fake = armazemFake()) {
-  const connector = receipts()
-  const table = tableOf(connector)
+async function firstPage(
+  fake = armazemFake(),
+  connector = receipts(),
+  after: TablePosition | null = null,
+) {
   return readTablePage({
     ...(await tableReachOf(connector, fake)),
-    table,
+    table: tableOf(connector),
     columns: COLUMNS,
     filter: { kind: 'ALL' },
-    after: null,
+    after,
   })
+}
+
+/** The page asked again from where the first one ended, as the tap asks it next. */
+async function resumed(fake = armazemFake(), connector = receipts()) {
+  const first = await firstPage(fake, connector)
+  if (first.kind !== 'PAGE' || first.next === null) return assert.fail('the first page ends early')
+  return { first, again: await firstPage(fake, connector, first.next) }
 }
 
 test('uma linha por chave: a lista dá a e b, e a página traz as colunas do detalhe de cada uma', async () => {
@@ -60,19 +69,25 @@ test('a chave sumiu: o detalhe de b responde 404, e a página traz a e segue', a
   })
 })
 
-test('o detalhe fora: um 503 no detalhe para a página, com as linhas que a lista pediu', async () => {
+test('o detalhe fora: um 503 na primeira chave fecha a página no lugar dela, e pedida de novo de lá ela para sem pedir página menor', async () => {
   const fake = armazemFake()
   fake.switches.receiptStatus.a = 503
-  assert.partialDeepStrictEqual(await firstPage(fake), {
+  const { first, again } = await resumed(fake)
+  assert.deepEqual(first, {
+    kind: 'PAGE',
+    rows: [],
+    next: { kind: 'DETAIL', keys: ['a', 'b'], within: null, list: null, rows: 50, waitMs: null },
+  })
+  assert.partialDeepStrictEqual(again, {
     kind: 'FAILED',
     code: 'COPY_SOURCE_UNREACHABLE',
     system: { status: 503 },
-    smaller: true,
+    smaller: false,
     rows: 50,
   })
   const refused = armazemFake()
   refused.switches.receiptStatus.a = 403
-  assert.partialDeepStrictEqual(await firstPage(refused), {
+  assert.partialDeepStrictEqual((await resumed(refused)).again, {
     kind: 'FAILED',
     code: 'COPY_SOURCE_REFUSED',
     system: { status: 403 },
@@ -143,13 +158,7 @@ test('um detalhe que não responde uma linha só não se lê', async () => {
       operation: { ...recibo, answer: () => ({ kind: 'OK', value: { linhas, temMais: false } }) },
     })
     assert.partialDeepStrictEqual(
-      await readTablePage({
-        ...(await tableReachOf(connector, armazemFake())),
-        table: tableOf(connector),
-        columns: [{ name: 'id', type: 'text', description: null }],
-        filter: { kind: 'ALL' },
-        after: null,
-      }),
+      (await resumed(armazemFake(), connector)).again,
       { kind: 'FAILED', code: 'COPY_SOURCE_UNREADABLE' },
       `${linhas.length} linhas`,
     )
@@ -247,7 +256,56 @@ test('a página de uma lista por chave fica no teto de bytes: a lista seguinte p
   fake.switches.receiptLines = { keys: 100, note: 100_000 }
   const { rows, bytes } = await walked(withReceiptLines(), () => false, fake)
   assert.equal(rows.length, 200)
-  // The first page asks the list's most keys, as any first page does: no width is known before it.
-  for (const [at, size] of bytes.slice(1).entries())
-    assert.ok(size <= OPERATION_PAGE_BYTES, `page ${at + 1}: ${size} bytes`)
+  // A page ends at the key whose rows reach its bytes, so it passes them by one key at most: two lines.
+  const key = 2 * 100_000 + 200
+  for (const [at, size] of bytes.entries())
+    assert.ok(size < OPERATION_PAGE_BYTES + key, `page ${at}: ${size} bytes`)
+  assert.ok(bytes.length > 2, 'the first page, of the most keys a list page asks, is cut too')
+})
+
+test('o detalhe pula só o que declara em skips: 403 declarado pula a chave, e a declaração recusa pular uma espera ou uma queda', async () => {
+  const fake = armazemFake()
+  fake.switches.receiptStatus.b = 403
+  assert.deepEqual(await firstPage(fake, receipts({ ...DETAIL, skips: [403] })), {
+    kind: 'PAGE',
+    rows: [{ id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' }],
+    next: null,
+  })
+  for (const status of [429, 503, 200])
+    assert.throws(
+      () => receipts({ ...DETAIL, skips: [status] }),
+      /skips a key on \d+, which is no refusal/,
+      `${status}`,
+    )
+})
+
+test('o ritmo espera antes de a sessão dar a chave, e a espera acaba com o sinal da leitura', async () => {
+  const connector = receipts()
+  const reach = await tableReachOf(connector, armazemFake())
+  const order: string[] = []
+  const session: typeof reach.session = {
+    ...reach.session,
+    call(work, signal) {
+      order.push('key')
+      return reach.session.call(work, signal)
+    },
+  }
+  let seen: AbortSignal | undefined
+  async function pace(_cost: number, signal: AbortSignal) {
+    order.push('pace')
+    seen = signal
+  }
+  const signal = new AbortController().signal
+  await readTablePage({
+    ...reach,
+    session,
+    pace,
+    signal,
+    table: tableOf(connector),
+    columns: COLUMNS,
+    filter: { kind: 'ALL' },
+    after: null,
+  })
+  assert.deepEqual(order.slice(0, 2), ['pace', 'key'])
+  assert.equal(seen, signal)
 })

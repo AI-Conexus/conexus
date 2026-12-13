@@ -66,9 +66,10 @@ export async function called<I, O>(
   input: I,
 ): Promise<Readonly<{ kind: 'READ'; value: O }> | TableReadFailed> {
   const request: ProviderRequest = requestOf(operation, input, reach.account, new Date())
+  // The pace waits before the session's key is taken, so a long wait never ages the key it sends.
+  await reach.pace?.(operation.cost ?? 1, reach.signal)
   const done = await reach.session.call(
     async (token): Promise<Answered<O> | Readonly<{ kind: 'UNSENT'; sent: TableSendFailure }>> => {
-      await reach.pace?.(operation.cost ?? 1)
       const sent = await reach.send(request, { token, signal: reach.signal })
       return 'status' in sent ? operation.answer(sent) : { kind: 'UNSENT', sent }
     },
@@ -129,6 +130,14 @@ export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
   body: null,
 })
 
+/** A saved place the table no longer reads (a `DETAIL` place of a table that dropped its detail): the place serves no later round, and the next pass plans again. */
+export const PLACE_UNKNOWN: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
+  status: 200,
+  code: 'PLACE_UNKNOWN',
+  message: 'A leitura salva não serve mais a esta tabela.',
+  body: null,
+})
+
 /** A page whose rows are not in the order its next page is asked by: rows between the two can be lost, so nothing read this way stands. */
 export const PAGE_OUT_OF_ORDER: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
   status: 200,
@@ -137,12 +146,12 @@ export const PAGE_OUT_OF_ORDER: TableReadFailed = failed('COPY_SOURCE_UNREADABLE
   body: null,
 })
 
-/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin; `pace`, when the caller paces, resolves when a call of that cost may go. */
+/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin; `pace`, when the caller paces, resolves when a call of that cost may go, and rejects when the signal ends the read. */
 export type TableReach = Readonly<{
   connector: Connector
   session: Session<Readonly<{ kind: string }>>
   send: ProviderSend<TableSendFailure>
   account: Account
   signal: AbortSignal
-  pace?: (cost: number) => Promise<void>
+  pace?: (cost: number, signal: AbortSignal) => Promise<void>
 }>

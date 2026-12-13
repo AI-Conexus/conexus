@@ -56,14 +56,31 @@ test('o ritmo deixa passar o que cabe e espera só o que falta para a mais velha
     },
   )
   assert.ok(pace !== undefined)
-  await pace(40)
+  const signal = new AbortController().signal
+  await pace(40, signal)
   now = 10_000
-  await pace(40)
+  await pace(40, signal)
   now = 20_000
-  await pace(40)
+  await pace(40, signal)
   assert.deepEqual(waits, [40_000], 'a terceira espera a primeira sair, aos 60 s')
   assert.equal(
     paceOf({ countedBy: 'ACCOUNT' }, { now: () => 0, sleep: async () => undefined }),
     undefined,
   )
+})
+
+test('cancelar a cópia acaba a espera do ritmo', async () => {
+  const pace = paceOf(
+    { countedBy: 'ACCOUNT', units: 100, perMs: MINUTE },
+    { now: () => 0, sleep: () => new Promise(() => undefined) },
+  )
+  assert.ok(pace !== undefined)
+  const stop = new AbortController()
+  await pace(60, stop.signal)
+  const waiting = pace(60, stop.signal)
+  stop.abort(new Error('cancelled'))
+  const stillWaiting = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('still waiting')), 500).unref()
+  })
+  await assert.rejects(Promise.race([waiting, stillWaiting]), /cancelled/)
 })

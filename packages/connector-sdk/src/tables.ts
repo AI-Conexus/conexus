@@ -58,6 +58,9 @@ export type TableDetail = Readonly<{
   operation: Operation<Readonly<Record<string, unknown>>, Rows, 'read'>
   input: string // the detail's input that takes the key: 'id'
   field: string // the list row's field that holds it: 'id'
+  // the refusals of one key that skip it instead of stopping the table, by status: [404], a key gone
+  // between the list and the read (Airbyte's `response_filters` with `action: IGNORE`)
+  skips: readonly number[]
 }>
 
 type OperationSource<O> = Readonly<{
@@ -242,8 +245,9 @@ export type ListPlace = z.infer<typeof ListPlace>
 /**
  * Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width
  * of the rows just read (`rowsAfter`). `DETAIL`: the keys of a list page its detail has still to read,
- * the place in the first key's own list (`within`, null at its start), and where the list goes after
- * them; a failed key is asked again without the list or the keys before it.
+ * the place in the first key's own list (`within`, null at its start), where the list goes after
+ * them, and the wait the failed call asked for (`waitMs`), kept before it is asked again; a failed
+ * key is asked again without the list or the keys before it.
  */
 export const TablePosition = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
@@ -254,6 +258,7 @@ export const TablePosition = z.discriminatedUnion('kind', [
     within: ListPlace.nullable(),
     list: ListPlace.nullable(),
     rows: z.int().min(1),
+    waitMs: z.int().min(0).nullable(),
   }),
 ])
 export type TablePosition = z.infer<typeof TablePosition>

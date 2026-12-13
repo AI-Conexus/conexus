@@ -76,7 +76,12 @@ export const linhasRecibo = defineOperation({
   answer: reading(Listed),
 })
 
-export const RECEIPT_DETAIL: TableDetail = { operation: recibo, input: 'id', field: 'id' }
+export const RECEIPT_DETAIL: TableDetail = {
+  operation: recibo,
+  input: 'id',
+  field: 'id',
+  skips: [404],
+}
 
 /** The invented connector with a table whose list answers only keys, each read whole by `recibo`. */
 export function withReceipts(detail: TableDetail = RECEIPT_DETAIL): Connector {
@@ -132,7 +137,7 @@ export function withReceiptLines(): Connector {
             kind: 'OPERATION',
             operation: 'recibos',
             input: {},
-            detail: { operation: linhasRecibo, input: 'id', field: 'id' },
+            detail: { operation: linhasRecibo, input: 'id', field: 'id', skips: [404] },
           },
           key: ['item'],
           mode: { kind: 'FULL' },

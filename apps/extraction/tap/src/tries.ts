@@ -101,6 +101,9 @@ export async function pageOf(
   deps: PassDeps,
 ): Promise<Readonly<{ page: TablePageRead; ceiling: number | undefined }>> {
   let { ceiling } = ask
+  // A page that ended at a failed detail call keeps the wait that call asked for: kept before it is asked again.
+  const held = ask.after?.kind === 'DETAIL' ? ask.after.waitMs : null
+  if (keepsWait(held)) await deps.sleep(held)
   for (let tries = 1; ; tries++) {
     const started = deps.now()
     const page = await readTablePage({ ...ask, ...(ceiling === undefined ? {} : { ceiling }) })

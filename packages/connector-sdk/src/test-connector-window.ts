@@ -70,6 +70,35 @@ const itens = defineOperation({
   answer: reading,
 })
 
+const Item = z
+  .object({ item: z.record(z.string(), z.unknown()) })
+  .transform(({ item }) => Rows.parse({ linhas: [item], temMais: false }))
+
+/** One item whole, by the key the list gives: the detail of the `detalhes` table. */
+const item = defineOperation({
+  id: 'item',
+  class: 'read',
+  subject: 'itens',
+  idempotent: true,
+  summary: { 'pt-BR': 'Lê um item inteiro.', en: 'Reads one whole item.' },
+  label: { 'pt-BR': 'Item', en: 'Item' },
+  input: z.object({ id: z.string().regex(/^i\d+$/) }),
+  output: Item,
+  from: ['itens'],
+  probe: (earlier) => {
+    const listed = Rows.safeParse(earlier.get(itens.id))
+    const id = listed.success ? listed.data.linhas[0]?.id : undefined
+    return typeof id === 'string' ? { id } : null
+  },
+  request: (input) => get(`/itens/${input.id}`),
+  answer: (answer) => {
+    const native = nativeOf(answer, locateOf)
+    if (answer.status !== 200) return failedBy(answer, native)
+    const read = Item.safeParse(answer.body)
+    return read.success ? { kind: 'OK', value: read.data } : { kind: 'UNREADABLE', native }
+  },
+})
+
 const field = {
   label: { 'pt-BR': 'Chave', en: 'Key' },
   maxLength: 40,
@@ -100,7 +129,7 @@ export const WINDOWED = defineConnector({
   logo: '',
   perProject: 'one',
   subjects: { itens: { 'pt-BR': 'Itens', en: 'Items' } },
-  operations: [itens],
+  operations: [itens, item],
   callLimit: { countedBy: 'ACCOUNT' },
   check: itens,
   numbers: 'DOUBLE',
@@ -124,6 +153,28 @@ export const WINDOWED = defineConnector({
           ],
         },
       },
+      {
+        name: 'detalhes',
+        label: { 'pt-BR': 'Detalhes', en: 'Details' },
+        description: { 'pt-BR': 'Cada item inteiro.', en: 'Each whole item.' },
+        group: 'itens',
+        source: {
+          kind: 'OPERATION',
+          operation: 'itens',
+          input: {},
+          detail: { operation: item, input: 'id', field: 'id', skips: [404] },
+        },
+        key: ['id'],
+        mode: { kind: 'FULL' },
+        history: false,
+        columns: {
+          kind: 'DECLARED',
+          columns: [
+            { name: 'id', type: 'text', description: null, path: 'id' },
+            { name: 'peso', type: 'bigint', description: null, path: 'peso' },
+          ],
+        },
+      },
     ],
   }),
 })
@@ -140,8 +191,9 @@ function json(body: unknown, status = 200): Response {
 
 /**
  * The double: one item a day for the `days` days before `now`, the list by `after` and `before`,
- * paged by an offset in `pageToken`. Each list call is noted in `asked`; what `answer` gives for a
- * call is sent instead: a refused page marker, a 429.
+ * paged by an offset in `pageToken`; each item whole at `/itens/<id>`. Each list call is noted in
+ * `asked` and each item read in `details`; what `answer` or `detail` gives for a call is sent
+ * instead: a refused page marker, a 429, a refused item. `ids` lists other keys after the items.
  */
 export function windowedFake(a: Readonly<{ now: number; days: number }>) {
   const items = Array.from({ length: a.days }, (_, at) => ({
@@ -149,10 +201,22 @@ export function windowedFake(a: Readonly<{ now: number; days: number }>) {
     alterado: new Date(a.now - (a.days - at) * DAY_MS).toISOString(),
   }))
   const asked: WindowedAsk[] = []
-  const switches: { answer: (ask: WindowedAsk) => Response | null } = { answer: () => null }
+  const details: string[] = []
+  const switches: {
+    answer: (ask: WindowedAsk) => Response | null
+    detail: (id: string) => Response | null
+    ids: readonly string[]
+  } = { answer: () => null, detail: () => null, ids: [] }
   async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/token') return json({ access_token: 'token', expires_in: 3600 })
+    const id = /^\/itens\/([^/]+)$/.exec(url.pathname)?.[1]
+    if (id !== undefined) {
+      details.push(id)
+      const at = items.findIndex((each) => each.id === id)
+      const whole = at === -1 ? null : { ...items[at], peso: at }
+      return switches.detail(id) ?? (whole === null ? json({}, 404) : json({ item: whole }))
+    }
     if (url.pathname !== '/itens') return json({ message: 'No route.' }, 404)
     const query = url.searchParams
     const ask = {
@@ -163,11 +227,14 @@ export function windowedFake(a: Readonly<{ now: number; days: number }>) {
     asked.push(ask)
     const instead = switches.answer(ask)
     if (instead !== null) return instead
-    const held = items.filter(
-      ({ alterado }) =>
-        (ask.after === null || alterado >= ask.after) &&
-        (ask.before === null || alterado < ask.before),
-    )
+    const held = [
+      ...items.filter(
+        ({ alterado }) =>
+          (ask.after === null || alterado >= ask.after) &&
+          (ask.before === null || alterado < ask.before),
+      ),
+      ...switches.ids.map((other) => ({ id: other, alterado: '' })),
+    ]
     const offset = Number(ask.pageToken ?? 0)
     const limit = Number(query.get('maxResults'))
     const next = offset + limit < held.length ? String(offset + limit) : undefined
@@ -176,5 +243,5 @@ export function windowedFake(a: Readonly<{ now: number; days: number }>) {
       ...(next === undefined ? {} : { next }),
     })
   }
-  return { credential: { key: 'invented-key' }, handle, asked, switches }
+  return { credential: { key: 'invented-key' }, handle, asked, details, switches }
 }

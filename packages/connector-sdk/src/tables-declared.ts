@@ -77,7 +77,9 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
   }
 }
 
-/** The detail's input that takes the key is a key of its `z.object` input. */
+const SKIPPABLE = /^4\d\d$/
+
+/** The detail's input that takes the key is a key of its `z.object` input, and it skips only refusals: a 4xx other than a 429, which is a wait. */
 function assertDetail(table: TableName, detail: TableDetail | undefined): void {
   if (detail === undefined) return
   const { input } = detail.operation
@@ -85,6 +87,9 @@ function assertDetail(table: TableName, detail: TableDetail | undefined): void {
     throw new Error(
       `${table} reads each key by ${detail.operation.id}, whose input lacks ${detail.input}`,
     )
+  for (const status of detail.skips)
+    if (!SKIPPABLE.test(String(status)) || status === 429)
+      throw new Error(`${table} skips a key on ${status}, which is no refusal of that key`)
 }
 
 /** A child read adds to a pass by change of a source table, and names its parent by the key's first column. */

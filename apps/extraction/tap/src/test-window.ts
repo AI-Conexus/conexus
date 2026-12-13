@@ -13,11 +13,6 @@ import { NOW } from './test-tap.ts'
 export const DAY = 24 * 60 * 60_000
 export const START = new Date(NOW - 70 * DAY).toISOString().slice(0, 10)
 
-const COLUMNS: readonly TableColumn[] = [
-  { name: 'id', type: 'text', description: null },
-  { name: 'alterado', type: 'timestamp', description: null },
-]
-
 const Line = z.looseObject({ type: z.string(), record: z.looseObject({}).optional() })
 const State = z.object({
   value: z.object({ bookmarks: z.record(z.string(), z.custom<Bookmark>()) }),
@@ -25,11 +20,16 @@ const State = z.object({
 
 /** Rounds over one double, sharing the bookmarks a round leaves; each sleep moves the clock. */
 export function rounds(
-  a: Readonly<{ connector?: Connector; fake?: ReturnType<typeof windowedFake> }> = {},
+  a: Readonly<{
+    connector?: Connector
+    fake?: ReturnType<typeof windowedFake>
+    table?: string
+    bookmarks?: Record<string, Bookmark>
+  }> = {},
 ) {
   const connector = a.connector ?? WINDOWED
   const fake = a.fake ?? windowedFake({ now: NOW, days: 100 })
-  const bookmarks: Record<string, Bookmark> = {}
+  const bookmarks: Record<string, Bookmark> = a.bookmarks ?? {}
   const clock = { now: NOW }
   const waits: number[] = []
   const deps = {
@@ -50,8 +50,17 @@ export function rounds(
       now: deps.now,
       timeoutMs: 60_000,
     })
-    const table = connector.tables?.declared[0] ?? assert.fail()
-    const from = { asked: fake.asked.length, waits: waits.length }
+    const name = a.table ?? 'itens'
+    const table = connector.tables?.declared.find((each) => each.name === name) ?? assert.fail()
+    const columns: readonly TableColumn[] =
+      table.columns.kind === 'DECLARED'
+        ? table.columns.columns.map(({ name: column, type }) => ({
+            name: column,
+            type,
+            description: null,
+          }))
+        : assert.fail(`${name} declares its columns`)
+    const from = { asked: fake.asked.length, details: fake.details.length, waits: waits.length }
     const pace = paceOf(connector.callLimit, deps)
     const reach = {
       connector,
@@ -62,7 +71,7 @@ export function rounds(
     }
     const failed = await readTable(
       pace === undefined ? reach : { ...reach, pace },
-      { table, columns: COLUMNS, stream: 'itens', whole: false },
+      { table, columns, stream: 'itens', whole: false },
       {
         bookmarks,
         startDate: START,
@@ -80,7 +89,8 @@ export function rounds(
     const states = lines.filter(({ type }) => type === 'STATE').map((line) => State.parse(line))
     const records = lines.flatMap(({ record }) => (record === undefined ? [] : [record]))
     const asked = fake.asked.slice(from.asked)
-    return { failed, states, records, asked, logs, waits: waits.slice(from.waits) }
+    const details = fake.details.slice(from.details)
+    return { failed, states, records, asked, details, logs, waits: waits.slice(from.waits) }
   }
   return { fake, round, clock }
 }

@@ -42,7 +42,7 @@ function bodyMs(
 
 /**
  * The one reader of a provider's wait in the kit: the header first, then the body the connector
- * declares (Airbyte source-gmail's `WaitTimeFromHeader`, then `WaitTimeFromResponse`), only for a 429
+ * declares (Airbyte's `WaitTimeFromHeader`, then `WaitTimeFromResponse`), only for a 429
  * or a 403. A wait above `MAX_WAIT_MS` is `TOO_LONG`.
  */
 export function waitOf(

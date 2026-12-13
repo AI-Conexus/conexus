@@ -14,7 +14,7 @@ import type {
 } from './tables.ts'
 import { OPERATION_PAGE_BYTES } from './tables.ts'
 import type { PageAsk, TablePageRead } from './tables-call.ts'
-import { called, PAGE_MISSING, rowsAfter, UNREADABLE } from './tables-call.ts'
+import { called, PAGE_MISSING, PLACE_UNKNOWN, rowsAfter, UNREADABLE } from './tables-call.ts'
 
 type Cell = string | null | undefined // undefined: not a value of the type
 
@@ -22,7 +22,6 @@ const DECIMAL = /^-?\d+(\.\d+)?$/
 const WHOLE = /^-?\d+$/
 const DAY = z.iso.date()
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
-const GONE = 404
 
 function numberText(value: unknown, whole: boolean): Cell {
   if (typeof value === 'number') {
@@ -177,14 +176,15 @@ type KeyPage =
       cells: readonly Record<string, string | null>[]
       within: ListPlace | null
     }>
-  | Readonly<{ kind: 'GONE' }>
+  | Readonly<{ kind: 'SKIPPED' }>
   | TableReadFailed
 
 /**
  * One call of the detail for a key, from `within` in the key's own list: its rows as the table's
  * cells, and where that list goes next (null when the key's rows end). A detail with no list answers
- * the key's one row. GONE: the detail answers 404, the key having left the source between the list
- * and the read.
+ * the key's one row. SKIPPED: a key the detail's input refuses, as Airbyte skips a parent record with
+ * no key, or one the detail refuses with a status it declares in `skips`. A failure is never a reason
+ * to ask the list in smaller pages: only the list's own call can say that.
  */
 async function keyPage(
   ask: PageAsk,
@@ -195,11 +195,14 @@ async function keyPage(
   const paging = operation.list?.paging
   const limit = rowsMax(paging, undefined)
   const place = paging === undefined ? {} : placeOf(paging, a.within, a.within?.rows ?? limit)
-  const done = await called(ask, operation, { ...place, [detail.input]: a.key })
-  if (done.kind !== 'READ')
-    return done.code === 'COPY_SOURCE_REFUSED' && done.system?.status === GONE
-      ? { kind: 'GONE' }
-      : done
+  const input = { ...place, [detail.input]: a.key }
+  if (!operation.input.safeParse(input).success) return { kind: 'SKIPPED' }
+  const done = await called(ask, operation, input)
+  if (done.kind !== 'READ') {
+    const status = done.system?.status ?? 0
+    const skipped = done.code === 'COPY_SOURCE_REFUSED' && detail.skips.includes(status)
+    return skipped ? { kind: 'SKIPPED' } : { ...done, smaller: false }
+  }
   const { linhas } = done.value
   if (paging === undefined && linhas.length !== 1) return UNREADABLE
   const cells: Record<string, string | null>[] = []
@@ -209,50 +212,60 @@ async function keyPage(
     cells.push(read)
   }
   if (paging === undefined) return { kind: 'ROWS', cells, within: null }
-  const next = nextOf(
-    operation,
-    a.within,
-    done.value,
-    rowsAfter(limit, cells, OPERATION_PAGE_BYTES, limit),
-  )
+  const sized = rowsAfter(limit, cells, OPERATION_PAGE_BYTES, limit)
+  const next = nextOf(operation, a.within, done.value, sized)
   return next.kind === 'NEXT' ? { kind: 'ROWS', cells, within: next.place } : next
 }
 
+/** Where a page read by keys ends after a key that read: inside the key's own list when it has more pages, at the keys left when the rows reached the page's bytes, or not yet (null). */
+function endOf(
+  place: Omit<Extract<TablePosition, { kind: 'DETAIL' }>, 'within' | 'waitMs'>,
+  a: Readonly<{ within: ListPlace | null; left: readonly string[]; bytes: number }>,
+): TablePosition | null {
+  if (a.within !== null) return { ...place, within: a.within, waitMs: null }
+  if (a.bytes < OPERATION_PAGE_BYTES || a.left.length === 0) return null
+  return { ...place, keys: [...a.left], within: null, waitMs: null }
+}
+
+type Detailing = Readonly<{
+  detail: TableDetail
+  keys: readonly string[]
+  within: ListPlace | null
+  list: ListPlace | null
+  rows: number
+  max: number
+  // the ask starts at a `DETAIL` place: a failure of its first call is the page's
+  resumed: boolean
+}>
+
 /**
  * The keys of a list page read by the detail, in order and one call at a time (0058), as the
- * table's rows; a key gone is skipped. A key whose own list has more pages ends the table's page
- * there, with a `DETAIL` place in that list. The next list page asks as many keys as fit its bytes at the width of the keys just read. A failure on the first call of an ask stops the page,
- * so the tap's tries repeat that call; a later one ends the page with the rows read and a `DETAIL`
- * place at the failed call, so neither the list nor a key already read is asked again (Airbyte
- * repeats the one request that failed).
+ * table's rows; a skipped key is left out. The page ends with a `DETAIL` place when a key's own list
+ * has more pages, when its rows reach the page's bytes with keys left, and when a call fails: neither
+ * the list nor a key already read is asked again (Airbyte repeats the one request that failed), and
+ * the place keeps the failed call's wait. Only the first call of an ask that starts at a `DETAIL`
+ * place stops the page, so the tap's tries repeat that call alone, never as the list's own failure.
+ * The next list page asks as many keys as fit its bytes at the width of the keys just read.
  */
-async function detailedPage(
-  ask: PageAsk,
-  a: Readonly<{
-    detail: TableDetail
-    keys: readonly string[]
-    within: ListPlace | null
-    list: ListPlace | null
-    rows: number
-    max: number
-  }>,
-): Promise<TablePageRead> {
+async function detailedPage(ask: PageAsk, a: Detailing): Promise<TablePageRead> {
   const read: Record<string, string | null>[] = []
   // Each key's rows, for the bytes the next list page asks by: a key, not a row, is what it counts.
   const perKey: (readonly Record<string, string | null>[])[] = []
+  let bytes = 0
   for (const [at, key] of a.keys.entries()) {
     const within = at === 0 ? a.within : null
     const page = await keyPage(ask, a.detail, { key, within })
-    if (page.kind === 'GONE') continue
+    if (page.kind === 'SKIPPED') continue
     const place = { kind: 'DETAIL' as const, keys: a.keys.slice(at), list: a.list, rows: a.rows }
     if (page.kind === 'FAILED') {
-      if (at === 0) return { ...page, rows: a.rows }
-      return { kind: 'PAGE', rows: read, next: { ...place, within } }
+      if (a.resumed && at === 0) return { ...page, rows: a.rows }
+      return { kind: 'PAGE', rows: read, next: { ...place, within, waitMs: page.waitMs } }
     }
     read.push(...page.cells)
     perKey.push(page.cells)
-    if (page.within !== null)
-      return { kind: 'PAGE', rows: read, next: { ...place, within: page.within } }
+    bytes += Buffer.byteLength(JSON.stringify(page.cells))
+    const next = endOf(place, { within: page.within, left: a.keys.slice(at + 1), bytes })
+    if (next !== null) return { kind: 'PAGE', rows: read, next }
   }
   const rows = rowsAfter(a.rows, perKey, OPERATION_PAGE_BYTES, a.max)
   return { kind: 'PAGE', rows: read, next: a.list === null ? null : { ...a.list, rows } }
@@ -267,10 +280,10 @@ export async function operationPage(ask: PageAsk, source: Source): Promise<Table
   const max = rowsMax(operation.list?.paging, ask.ceiling)
   const limit = Math.min(ask.after?.rows ?? max, max)
   const { detail } = source
-  if (ask.after?.kind === 'DETAIL') {
-    if (detail === undefined) throw new Error(`${source.operation} reads no detail`)
-    return detailedPage(ask, { detail, ...ask.after, max })
-  }
+  if (ask.after?.kind === 'DETAIL')
+    return detail === undefined
+      ? PLACE_UNKNOWN
+      : detailedPage(ask, { detail, ...ask.after, max, resumed: true })
   const read = await called(ask, operation, operationInputOf(ask, source, operation, limit))
   if (read.kind !== 'READ') return { ...read, rows: limit }
   const answered = RowsSchema.safeParse(read.value)
@@ -280,7 +293,15 @@ export async function operationPage(ask: PageAsk, source: Source): Promise<Table
     if (!keys.every((key): key is string => typeof key === 'string')) return UNREADABLE
     const next = nextOf(operation, ask.after, answered.data, limit)
     if (next.kind !== 'NEXT') return next
-    return detailedPage(ask, { detail, keys, within: null, list: next.place, rows: limit, max })
+    return detailedPage(ask, {
+      detail,
+      keys,
+      within: null,
+      list: next.place,
+      rows: limit,
+      max,
+      resumed: false,
+    })
   }
   return listedPage(ask, operation, answered.data, { limit, max })
 }
