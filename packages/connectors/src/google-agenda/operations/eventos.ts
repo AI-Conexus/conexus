@@ -1,56 +1,7 @@
-import type { Answered, Failure, Native, ProviderAnswer, Rows } from '@conexus/connector-sdk'
-import {
-  defineOperation,
-  failedBy,
-  get,
-  Instant,
-  isOk,
-  nativeOf,
-  shapeOf,
-} from '@conexus/connector-sdk'
+import type { Answered, ProviderAnswer, Rows } from '@conexus/connector-sdk'
+import { defineOperation, get, Instant, nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-
-/** The error body of Google's APIs: `{ error: { code, message, status, errors: [{ reason }] } }`. */
-const Refusal = z.looseObject({
-  error: z.looseObject({
-    message: z.string().optional(),
-    status: z.string().optional(),
-    errors: z
-      .array(z.looseObject({ reason: z.string().optional(), message: z.string().optional() }))
-      .optional(),
-  }),
-})
-
-function located(body: unknown): Pick<Native, 'code' | 'message'> {
-  const found = Refusal.safeParse(body)
-  if (!found.success) return { code: null, message: null }
-  const { error } = found.data
-  // Google says the cause twice, in different words: both reach whoever reads the refusal.
-  const said = new Set([error.message, ...(error.errors ?? []).map((one) => one.message)])
-  said.delete(undefined)
-  return {
-    code: error.errors?.[0]?.reason ?? error.status ?? null,
-    message: said.size === 0 ? null : [...said].join(' '),
-  }
-}
-
-/**
- * Google says "slow down" with a 403 as well as a 429
- * (developers.google.com/workspace/calendar/api/guides/errors).
- */
-const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
-
-/** A status outside 2xx: a 401 is a key ended early, the Hub renews once and repeats; a missing scope asks for a new login; a 403 for the rate is a wait; the rest is the core's table. */
-function failureOf(answer: ProviderAnswer): Failure | null {
-  if (isOk(answer.status)) return null
-  const native = nativeOf(answer, located)
-  if (answer.status === 401) return { kind: 'TOKEN_EXPIRED', native }
-  // The calendar box left unticked at the login: only a new login grants it.
-  if (native.code === 'insufficientPermissions') return { kind: 'AUTH_REFUSED', native }
-  if (answer.status === 403 && native.code !== null && RATE_REASONS.has(native.code))
-    return { kind: 'BUSY', native, waitMs: answer.retryAfterMs ?? null }
-  return failedBy(answer, native)
-}
+import { googleFailureOf, googleLocated } from '../../google.ts'
 
 const Page = z.looseObject({
   items: z.array(z.record(z.string(), z.unknown())),
@@ -72,13 +23,13 @@ const output = Page.transform(
 )
 
 function answer(answer: ProviderAnswer): Answered<Rows> {
-  const failure = failureOf(answer)
+  const failure = googleFailureOf(answer)
   if (failure) return failure
   const parsed = output.safeParse(answer.body)
   if (!parsed.success)
     return {
       kind: 'UNREADABLE',
-      native: { ...nativeOf(answer, located), reason: shapeOf(parsed.error, answer.body) },
+      native: { ...nativeOf(answer, googleLocated), reason: shapeOf(parsed.error, answer.body) },
     }
   return parsed.data.linhas.length === 0
     ? { kind: 'OK', value: parsed.data, empty: true }
