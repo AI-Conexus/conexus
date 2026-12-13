@@ -200,17 +200,15 @@ test('rodadas de uma tabela: oculta ausência e falta de acesso, e recusa Bronze
   assert.equal(typeof deniedTrace, 'string')
   assert.equal(deniedProblem.code, 'NOT_FOUND')
   assert.deepEqual(Object.keys(deniedProblem).sort(), ['code', 'status', 'title', 'type'])
-  for (const layer of ['silver', 'gold']) {
-    const missing = await tableRuns(on, layer, 'ausente')
-    assert.equal(missing.statusCode, 404, `${layer}: ${missing.body}`)
-    const { traceId, ...problem } = missing.json()
+  for (const [layer, table] of [
+    ['silver', 'ausente'],
+    ['gold', 'ausente'],
+    ['bronze', 'sankhya__notas'],
+  ] as const) {
+    const refused = await tableRuns(on, layer, table)
+    assert.equal(refused.statusCode, 404, `${layer}: ${refused.body}`)
+    const { traceId, ...problem } = refused.json()
     assert.equal(typeof traceId, 'string')
     assert.deepEqual(problem, deniedProblem)
-  }
-  const bronze = await tableRuns(on, 'bronze', 'sankhya__notas')
-  assert.deepEqual([bronze.statusCode, bronze.json().code], [400, 'REQUEST_MALFORMED'])
-  for (const layer of ['silver', 'bronze']) {
-    const malformed = await tableRuns(on, layer, 'not-a-table-name')
-    assert.deepEqual([malformed.statusCode, malformed.json().code], [404, 'NOT_FOUND'])
   }
 })

@@ -228,7 +228,6 @@ export const listTreatedTableRuns = defineOperation({
   path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/runs',
   bodyLimit: 1024,
   input: { params: OfTreatedTable },
-  selectorParam: 'layer',
   success: { status: 200, body: z.array(TreatedTableRun).max(PAGE_SIZE) },
   failures: READ,
 })
