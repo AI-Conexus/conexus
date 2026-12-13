@@ -30,7 +30,7 @@ type Refusal = 'quota' | 'concurrency' | null
  * Which refusal this is: the quota's is a 403 `rateLimitExceeded` or `userRateLimitExceeded`, or a
  * `RESOURCE_EXHAUSTED` that names the quota; "Too many concurrent requests" is another 429 and is no quota.
  */
-export function refusalOf(answer: { status: number; body: unknown }): Refusal {
+function refusalOf(answer: { status: number; body: unknown }): Refusal {
   const text = JSON.stringify(answer.body)
   if (/concurrent/i.test(text)) return answer.status === 429 ? 'concurrency' : null
   if (answer.status === 403 && /"reason":"(userRateLimitExceeded|rateLimitExceeded)"/.test(text))
