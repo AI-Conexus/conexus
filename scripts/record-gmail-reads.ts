@@ -125,7 +125,8 @@ export async function recordedMails(
 export async function otherReads(w: World, access: string, findings: Findings): Promise<void> {
   const day = 24 * 60 * 60
   const now = Math.floor(w.s.now().getTime() / 1000)
-  const q = `after:${now - 365 * day} before:${now + day}`
+  // The window the copy asks: 30 days, `before` one second after the end of the slice.
+  const q = `after:${now - 30 * day} before:${now + 1}`
   await recordedCall(w, 'mensagens-janela', get(MESSAGES, { q, maxResults: '2' }), access)
   await recordedCall(w, 'rotulos', get('/gmail/v1/users/me/labels', {}), access)
   const profile = await recordedCall(w, 'perfil', get('/gmail/v1/users/me/profile', {}), access)

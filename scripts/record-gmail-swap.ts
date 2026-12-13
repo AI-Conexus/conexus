@@ -77,7 +77,10 @@ class GmailSwap extends Invented {
 
   private historyId(real: string): string {
     const at = this.historyRank.get(real)
-    return this.of(real, (n) => `historico${String(at ?? n).padStart(9, '0')}`)
+    // An id that is no number has no known place in the order: it gets a prefix of its own, never a rank.
+    return this.of(real, (n) =>
+      at === undefined ? `historicox${n}` : `historico${String(at).padStart(9, '0')}`,
+    )
   }
 
   /** A closed value is the swap's own: its words are no leak. */
