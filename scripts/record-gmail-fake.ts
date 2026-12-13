@@ -165,44 +165,45 @@ function listed(state: State, url: URL): Response {
   })
 }
 
+function history(state: State, url: URL): Response {
+  if (url.searchParams.get('startHistoryId') === '1') return refusal(404, 'notFound')
+  const { rules } = state
+  const label = {
+    id: '7654323',
+    labelsAdded: [{ message: { id: 'real-message-2' }, labelIds: ['STARRED'] }],
+  }
+  const deleted = { id: '7654324', messagesDeleted: [{ message: { id: 'real-message-3' } }] }
+  const added = {
+    id: '7654322',
+    messagesAdded: [{ message: { id: 'real-message-1', labelIds: ['INBOX'] } }],
+  }
+  const changes = [
+    ...(rules.noLabelChangeInHistory ? [] : [label]),
+    ...(rules.noDeleteInHistory ? [] : [deleted]),
+  ]
+  return Response.json({
+    historyId: '7654399',
+    history: [added, ...(state.changed ? changes : [])],
+  })
+}
+
+const LABELS = {
+  labels: [
+    { id: 'INBOX', name: 'INBOX', type: 'system' },
+    { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
+  ],
+}
+const PROFILE = {
+  emailAddress: 'ana.silva@empresa-real.test',
+  messagesTotal: 4,
+  historyId: '7654321',
+}
+
 function more(state: State, url: URL): Response | null {
   const { pathname } = url
-  if (pathname.endsWith('/labels'))
-    return Response.json({
-      labels: [
-        { id: 'INBOX', name: 'INBOX', type: 'system' },
-        { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
-      ],
-    })
-  if (pathname.endsWith('/profile'))
-    return Response.json({
-      emailAddress: 'ana.silva@empresa-real.test',
-      messagesTotal: 4,
-      historyId: '7654321',
-    })
-  if (pathname.endsWith('/history'))
-    return url.searchParams.get('startHistoryId') === '1'
-      ? refusal(404, 'notFound')
-      : Response.json({
-          historyId: '7654399',
-          history: [
-            {
-              id: '7654322',
-              messagesAdded: [{ message: { id: 'real-message-1', labelIds: ['INBOX'] } }],
-            },
-            ...(state.changed && !state.rules.noLabelChangeInHistory
-              ? [
-                  {
-                    id: '7654323',
-                    labelsAdded: [{ message: { id: 'real-message-2' }, labelIds: ['STARRED'] }],
-                  },
-                ]
-              : []),
-            ...(state.changed && !state.rules.noDeleteInHistory
-              ? [{ id: '7654324', messagesDeleted: [{ message: { id: 'real-message-3' } }] }]
-              : []),
-          ],
-        })
+  if (pathname.endsWith('/labels')) return Response.json(LABELS)
+  if (pathname.endsWith('/profile')) return Response.json(PROFILE)
+  if (pathname.endsWith('/history')) return history(state, url)
   if (pathname.includes('/attachments/'))
     return Response.json({ size: 9, data: b64('%PDF Ana Silva') })
   if (pathname.includes('/threads/'))

@@ -9,9 +9,9 @@ import type { Sent } from './record-google-agenda-wire.ts'
 import { sent } from './record-google-agenda-wire.ts'
 
 export const MESSAGES = '/gmail/v1/users/me/messages'
-export const PROFILE = '/gmail/v1/users/me/profile'
-export const HISTORY = '/gmail/v1/users/me/history'
-export const SCAN_ROWS = 50
+const PROFILE = '/gmail/v1/users/me/profile'
+const HISTORY = '/gmail/v1/users/me/history'
+const SCAN_ROWS = 50
 
 export type Findings = {
   renewalEndsPreviousKey: boolean
