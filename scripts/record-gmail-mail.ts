@@ -1,5 +1,5 @@
 // The invented mails of the Gmail double (`record-gmail-fake.ts`): one of each kind the session keeps.
-export function b64(text: string) {
+function b64(text: string) {
   return Buffer.from(text).toString('base64url')
 }
 
