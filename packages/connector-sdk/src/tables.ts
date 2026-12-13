@@ -159,7 +159,8 @@ export type DiscoveredTable = z.infer<typeof DiscoveredTable>
 
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
-export const TableFilter = z.discriminatedUnion('kind', [
+/** What a page of a TABLE source asks: every row, since a point, by months or by keys. */
+export const SourceTableFilter = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ALL') }),
   // the saved point, as the source writes it, or the start date
   z.object({ kind: z.literal('SINCE'), column: SourceColumn, after: z.string().min(1).max(64) }),
@@ -186,6 +187,18 @@ export const TableFilter = z.discriminatedUnion('kind', [
       'Each key has one cell per column',
     ),
 ])
+export type SourceTableFilter = z.infer<typeof SourceTableFilter>
+
+/** What a page of any table asks; `BETWEEN`, from `after` to before `before`, is an operation's window. */
+export const TableFilter = z.discriminatedUnion('kind', [
+  ...SourceTableFilter.options,
+  z.object({
+    kind: z.literal('BETWEEN'),
+    column: SourceColumn,
+    after: z.string().min(1).max(64),
+    before: z.string().min(1).max(64),
+  }),
+])
 export type TableFilter = z.infer<typeof TableFilter>
 
 /** One page asked of a TABLE source: the columns in order, after the last key read, at most `limit` rows. */
@@ -193,7 +206,7 @@ export const TablePageInput = z.object({
   table: SourceTable,
   columns: z.array(TableColumn.pick({ name: true, type: true })).min(1),
   key: z.array(SourceColumn).min(1),
-  filter: TableFilter,
+  filter: SourceTableFilter,
   after: z.array(z.string()).min(1).nullable(),
   limit: z.int().min(1),
 })

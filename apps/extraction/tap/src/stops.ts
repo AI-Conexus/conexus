@@ -1,6 +1,6 @@
 // What a pass does with a page that cannot go on as asked.
 import type { TablePageRead, TablePosition, TableReadFailed } from '@conexus/connectors'
-import type { Pass } from './messages.ts'
+import type { Bookmark, Pass } from './messages.ts'
 
 /**
  * A cursor read whose next place is the one just asked would ask for that page without end, so it
@@ -52,4 +52,20 @@ export function cursorLost(failed: TableReadFailed, after: TablePosition | null)
   if (after?.kind === 'OFFSET') return failed.system?.code === 'PAGE_MISSING'
   const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
   return after?.kind === 'CURSOR' && lost
+}
+
+/**
+ * The bookmark a lost cursor or order leaves. A lost order keeps nothing. A window starts again
+ * from its own start, since the windows before it were read whole; any other pass is dropped.
+ */
+export function keptAfter(
+  before: Bookmark | undefined,
+  pass: Pass,
+  failed: TableReadFailed,
+): Bookmark {
+  if (orderLost(failed)) return {}
+  if (pass.filters[pass.at]?.kind === 'BETWEEN')
+    return { ...before, pass: { ...pass, after: null } }
+  const { pass: _, ...kept } = before ?? {}
+  return kept
 }

@@ -6,6 +6,7 @@ import { Rows as RowsSchema } from './rows.ts'
 import type {
   TableColumnType,
   TableDetail,
+  TableFilter,
   TablePosition,
   TableReadFailed,
   TableSource,
@@ -75,8 +76,8 @@ function operationInputOf(
 ): Record<string, unknown> {
   const list = operation.list
   if (list === undefined) throw new Error(`${operation.id} declares no list`)
-  const { paging, changed } = list
-  const { after, filter } = ask
+  const { paging } = list
+  const { after } = ask
   const place: Record<string, unknown> = {}
   if (paging.kind === 'OFFSET') {
     place[paging.offset] = after?.kind === 'OFFSET' ? after.offset : 0
@@ -86,8 +87,16 @@ function operationInputOf(
     else Object.assign(place, paging.start)
     place[paging.limit] = Math.min(limit, paging.max)
   }
-  if (filter.kind === 'SINCE' && changed !== null) place[changed.input] = filter.after
-  return { ...source.input, ...place }
+  return { ...source.input, ...place, ...changeOf(list, ask.filter) }
+}
+
+/** What a filter asks of the list's change inputs: since the point, or one window's start and end. */
+function changeOf({ changed, window }: ListRead, filter: TableFilter): Record<string, string> {
+  if (changed === null) return {}
+  if (filter.kind === 'SINCE') return { [changed.input]: filter.after }
+  if (filter.kind !== 'BETWEEN') return {}
+  if (window === undefined) throw new Error(`A window asked of a list with none: ${changed.input}`)
+  return { [changed.input]: filter.after, [window.before]: filter.before }
 }
 
 type Next = Readonly<{ kind: 'NEXT'; place: TablePosition | null }> | TableReadFailed

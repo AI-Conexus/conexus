@@ -1,10 +1,12 @@
 ---
 title: How the copy reads an operation
-description: The kit pieces a copy uses to read a provider's list operation into a table, starting with a list that answers only keys, each read by a detail operation.
+description: The kit pieces a copy uses to read a provider's list operation into a table, a list that answers only keys and is read key by key, and the windows of a first read.
 packages:
   - "@conexus/connector-sdk"
+  - "@conexus/tap"
 code:
   - packages/connector-sdk/src/tables-operation.ts
+  - apps/extraction/tap/src/windows.ts
 ---
 
 # How the copy reads an operation
@@ -44,20 +46,50 @@ request (Airbyte `82db089b`, airbyte-integrations/connectors/source-gmail/manife
 partitions the child by it; here the keys of one list page are read before the next page, so the
 saved place of a stopped pass is a list page.
 
+### The windows of a first read
+
+A list may declare a `window` (`operation.ts`, `ListRead`): the input that takes a window's end
+(`before`), the step in whole days and the earliest instant to read from when no start date limits
+the table (`origin`). `defineOperation` refuses a window without `changed`, a step that is not a
+whole number of days, an origin that is not an instant, and a `before` its input lacks.
+
+A pass of an `OPERATION` table read by change with no saved point (the first read, or a whole
+reread) asks `BETWEEN` filters (`tables.ts`, `TableFilter`): `windows.ts` in the tap cuts the span
+from the start date, or the origin, to the task's clock less the 10-minute margin into windows of
+`days` days. `tables-operation.ts` puts each window's start in the `changed` input and its end in
+`before`. A pass with a point asks `SINCE`, as before. The point is still saved only when the
+whole pass ends (`point.ts`, `doneOf`), so the `STATE` lines between windows carry none.
+
+A page marker the source refuses inside a window (`stops.ts`, `keptAfter`) keeps the pass at that
+window, with no saved place: the next round asks the window again from its start, and the windows
+before it are not read again. Out of a window, the pass is dropped as before.
+
+A TABLE source never takes a window: its page and count take a `SourceTableFilter`, which has no
+`BETWEEN`.
+
+Reference: Airbyte's `DatetimeBasedCursor` reads Gmail's messages in steps of 30 days from the
+start date or 2004-04-01 (Airbyte `82db089b`,
+airbyte-integrations/connectors/source-gmail/manifest.yaml:223, :245-257). Different: Airbyte
+saves its cursor after each window and looks back one hour; here the point moves only at the end of
+the pass and the margin is the kit's 10 minutes.
+
 ## Where it lives
 
 `tables.ts` (the declaration), `tables-declared.ts` (the import check), `tables-operation.ts` (the
 read) and `conformance-tables.ts` (the conformance). The invented connector's `recibos` list and `recibo` detail
-(`test-connector-recibos.ts`) are what the tests read.
+(`test-connector-recibos.ts`) are what the tests read; the invented `janelas` connector
+(`test-connector-window.ts`, through `@conexus/connectors/testing`) is the double of
+`apps/extraction/tap/src/tap-window.test.ts`.
 
 ## What exists today
 
-No connector declares a `detail` yet.
+No connector declares a `detail` or a `window` yet.
 
 ## How to change it
 
 Test with `pnpm run check:local packages/connector-sdk/src/tables-detail.test.ts
-packages/connector-sdk/src/conformance-tables.test.ts`.
+packages/connector-sdk/src/conformance-tables.test.ts packages/connector-sdk/src/operation-window.test.ts
+apps/extraction/tap/src/tap-window.test.ts`.
 
 ## Decisions and rules
 
