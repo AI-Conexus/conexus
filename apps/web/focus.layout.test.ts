@@ -148,7 +148,9 @@ test('na gaveta, Estado do Hub é um link: seguido, muda o endereço, fecha a ga
   assert.equal(new URL(page.url()).pathname, '/operations/status')
   assert.equal(await opener.evaluate((button) => button === document.activeElement), true)
   await opener.click()
-  const panel = page.getByRole('dialog').locator('[data-sidebar="sidebar"]')
+  const panel = page
+    .getByRole('dialog', { name: 'Navegação' })
+    .locator('[data-slot="sidebar-menu"]')
   const current = panel.getByRole('link', { name: 'Estado do Hub' })
   await current.waitFor()
   assert.equal(await current.getAttribute('aria-current'), 'page')
