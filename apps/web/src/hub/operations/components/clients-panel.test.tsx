@@ -10,8 +10,8 @@ import {
   ACTIVE_CLIENT,
   awaitingClient,
   centralHub,
-  DELETING_CLIENT,
   companyRead,
+  DELETING_CLIENT,
   hubServer,
   refusal,
 } from '../../../platform/test-hub.tsx'
@@ -102,10 +102,10 @@ test('cada cliente do painel leva o ponto do seu estado: verde ativo, laranja ag
   )
   open(NEW)
   const panel = await clientsPanel()
-  const dot = async (name: string) =>
-    (await panel.findByRole('link', { name: new RegExp(`^${name}`) })).querySelector(
-      '[data-slot="badge"]',
-    )?.className
+  async function dot(name: string) {
+    const link = await panel.findByRole('link', { name: new RegExp(`^${name}`) })
+    return link.querySelector('[data-slot="badge"]')?.className
+  }
   expect(await dot('Padaria Silva')).toContain('before:bg-success')
   expect(await dot('Mercado Sol')).toContain('before:bg-warning')
   expect(await dot('Oficina Lua')).toContain('before:bg-danger')
