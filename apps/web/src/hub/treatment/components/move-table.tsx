@@ -1,6 +1,7 @@
 import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, TableReader } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -19,7 +20,6 @@ import {
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import {
   folderOf,
   levelName,
@@ -40,17 +40,19 @@ type Props = {
 }
 
 /** Who starts and who stops reading the table, by folder, never by person. */
-function reachText(from: LakeFolder | null, to: LakeFolder | null): string {
+function reachText(
+  t: TFunction<'treatment'>,
+  from: LakeFolder | null,
+  to: LakeFolder | null,
+): string {
   const { gains, loses } = moveReach(from, to)
   function named(folders: readonly LakeFolder[]) {
-    return folders
-      .map((folder) => stepsOf(folder).map(levelName).join(' › '))
-      .join(i18n.t('treatment:move.or'))
+    return folders.map((folder) => stepsOf(folder).map(levelName).join(' › ')).join(t('move.or'))
   }
   return [
-    gains.length > 0 && i18n.t('treatment:move.gains', { folders: named(gains) }),
-    loses.length > 0 && i18n.t('treatment:move.loses', { folders: named(loses) }),
-    i18n.t('treatment:move.marksGo'),
+    gains.length > 0 && t('move.gains', { folders: named(gains) }),
+    loses.length > 0 && t('move.loses', { folders: named(loses) }),
+    t('move.marksGo'),
   ]
     .filter(Boolean)
     .join(' ')
@@ -70,10 +72,11 @@ function ReaderLink({ reader }: { reader: TableReader }) {
 }
 
 function Readers({ readers }: { readers: readonly TableReader[] }) {
+  const { t } = useTranslation('treatment')
   if (readers.length === 0) return null
   return (
     <div className="flex flex-col gap-sm">
-      <p>{i18n.t('treatment:move.readers', { count: readers.length })}</p>
+      <p>{t('move.readers', { count: readers.length })}</p>
       <ul className="flex flex-col gap-xs">
         {readers.map((reader) => (
           <li key={reader.id}>
@@ -81,13 +84,14 @@ function Readers({ readers }: { readers: readonly TableReader[] }) {
           </li>
         ))}
       </ul>
-      <p>{i18n.t('treatment:move.rewrites')}</p>
+      <p>{t('move.rewrites')}</p>
     </div>
   )
 }
 
 /** The Hub's refusal in words; a treatment it cannot rewrite is named and linked. */
 function Refusal(props: { error: unknown; readers: readonly TableReader[] }) {
+  const { t } = useTranslation('treatment')
   const { error } = props
   const named = error instanceof HubFailure ? error.table : undefined
   const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
@@ -106,10 +110,7 @@ function Refusal(props: { error: unknown; readers: readonly TableReader[] }) {
         ? sentenceOf(error)
         : writeFailureText(
             error,
-            unconfirmedText(
-              i18n.t('treatment:move.unconfirmedWhat'),
-              i18n.t('treatment:move.unconfirmedNext'),
-            ),
+            unconfirmedText(t('move.unconfirmedWhat'), t('move.unconfirmedNext')),
           )}
     </Alert>
   )
@@ -127,7 +128,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
   const send = useMutation({
     ...sendTableMove,
     onSuccess: ({ name }) => {
-      notice({ title: i18n.t('treatment:move.done', { name: sqlNameOf(layer, name) }) })
+      notice({ title: t('move.done', { name: sqlNameOf(layer, name) }) })
       props.onDone()
       props.onMoved?.(name)
     },
@@ -163,7 +164,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
                   components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
                 />
               </p>
-              <p className="text-text-2">{reachText(from, to)}</p>
+              <p className="text-text-2">{reachText(t, from, to)}</p>
             </div>
           )}
           {readers.isPending && <Skeleton className="h-6 w-48" />}
@@ -196,13 +197,14 @@ function MoveForm(props: Props & { onDone: () => void }) {
 function MoveTable(
   props: Props & { open: boolean; onOpenChange: (open: boolean) => void },
 ): ReactNode {
+  const { t } = useTranslation('treatment')
   const { layer, table } = props
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         size="fields"
-        title={i18n.t('treatment:move.title')}
-        description={i18n.t('treatment:move.lead', {
+        title={t('move.title')}
+        description={t('move.lead', {
           table: sqlNameOf(layer, table),
           layer: layerName(layer),
         })}
@@ -215,19 +217,21 @@ function MoveTable(
 
 /** For who may not: who makes folders and moves tables, beside the actions they see turned off (web W34, design V29). */
 export function WhoMoves() {
+  const { t } = useTranslation('treatment')
   const may = useMay()
   if (may.manageDataGrants) return null
-  return <p className="text-text-2">{i18n.t('treatment:move.whoCan')}</p>
+  return <p className="text-text-2">{t('move.whoCan')}</p>
 }
 
 /** A table page's "Mover", off for who does not manage the data's access. */
 export function MoveButton(props: Props) {
+  const { t } = useTranslation('treatment')
   const may = useMay()
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
-        {i18n.t('treatment:move.button')}
+        {t('move.button')}
       </Button>
       <MoveTable {...props} open={open} onOpenChange={setOpen} />
     </>
@@ -236,8 +240,9 @@ export function MoveButton(props: Props) {
 
 /** A row's menu, with "Mover para outra pasta", which `onMove` opens. */
 function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: () => void }) {
+  const { t } = useTranslation('treatment')
   const may = useMay()
-  const label = i18n.t('treatment:move.more', { table: sqlNameOf(props.layer, props.table) })
+  const label = t('move.more', { table: sqlNameOf(props.layer, props.table) })
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} />}>
@@ -245,7 +250,7 @@ function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: (
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem disabled={!may.manageDataGrants} onClick={props.onMove}>
-          {i18n.t('treatment:move.menu')}
+          {t('move.menu')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

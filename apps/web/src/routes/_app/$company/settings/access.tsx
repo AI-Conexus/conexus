@@ -1,6 +1,7 @@
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../../components/states.tsx'
 import {
   copiedTablesQuery,
@@ -61,11 +62,7 @@ export const Route = createFileRoute('/_app/$company/settings/access')({
 
 /** The grants could not be read: the page's own sentence and a way to read again. */
 function AccessFailure({ reset }: { reset: () => void }) {
+  const { t } = useTranslation('access')
   const router = useRouter()
-  return (
-    <ReadFailure
-      text={i18n.t('access:failed')}
-      onRetry={() => void router.invalidate().then(reset)}
-    />
-  )
+  return <ReadFailure text={t('failed')} onRetry={() => void router.invalidate().then(reset)} />
 }

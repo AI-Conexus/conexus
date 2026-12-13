@@ -2,7 +2,9 @@ import type { CompanyId, DataReadEntry, DataReadFilters, PersonId } from '@conex
 import { DataReadAgent, DataReadResult } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -13,7 +15,6 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { dataReadsQuery } from '../api/queries.ts'
 import type { ReadNames } from '../utils/read-sentences.ts'
@@ -47,14 +48,14 @@ export type DataReadsLists = Readonly<{
   viewer: PersonId
 }>
 
-function columns() {
+function columns(t: TFunction<'data'>) {
   return [
-    { name: i18n.t('data:columns.when'), width: 'lg:w-36' },
-    { name: i18n.t('data:columns.who'), leavesOnPhone: true, width: 'lg:w-40' },
-    { name: i18n.t('data:columns.agent'), leavesOnPhone: true, width: 'lg:w-44' },
-    { name: i18n.t('data:columns.what'), leavesOnPhone: true },
-    { name: i18n.t('data:columns.result'), leavesOnPhone: true, width: 'lg:w-36' },
-    { name: i18n.t('data:columns.rows'), leavesOnPhone: true, width: 'lg:w-20' },
+    { name: t('columns.when'), width: 'lg:w-36' },
+    { name: t('columns.who'), leavesOnPhone: true, width: 'lg:w-40' },
+    { name: t('columns.agent'), leavesOnPhone: true, width: 'lg:w-44' },
+    { name: t('columns.what'), leavesOnPhone: true },
+    { name: t('columns.result'), leavesOnPhone: true, width: 'lg:w-36' },
+    { name: t('columns.rows'), leavesOnPhone: true, width: 'lg:w-20' },
   ] as const
 }
 
@@ -65,6 +66,7 @@ function filtersOf(search: ReturnType<typeof route.useSearch>): DataReadFilters 
 
 /** The four filters, each in the address; changing one goes back to the first page (web W18). */
 function Filters({ lists, filters }: { lists: DataReadsLists; filters: DataReadFilters }) {
+  const { t } = useTranslation('data')
   const navigate = route.useNavigate()
   function set(name: keyof DataReadFilters, value: string | null) {
     const next = value === null || value === ANY ? undefined : value
@@ -76,33 +78,33 @@ function Filters({ lists, filters }: { lists: DataReadsLists; filters: DataReadF
   const menus = [
     {
       name: 'person' as const,
-      label: i18n.t('data:filters.person'),
+      label: t('filters.person'),
       items: all(
-        i18n.t('data:reads.every'),
+        t('reads.every'),
         lists.people.map(({ id, name }) => ({ value: id, label: name })),
       ),
     },
     {
       name: 'agent' as const,
-      label: i18n.t('data:filters.agent'),
+      label: t('filters.agent'),
       items: all(
-        i18n.t('data:reads.everyone'),
+        t('reads.everyone'),
         DataReadAgent.options.map((agent) => ({ value: agent, label: agentWord(agent) })),
       ),
     },
     {
       name: 'table' as const,
-      label: i18n.t('data:filters.table'),
+      label: t('filters.table'),
       items: all(
-        i18n.t('data:reads.every'),
+        t('reads.every'),
         lists.tables.map((table) => ({ value: table, label: table })),
       ),
     },
     {
       name: 'outcome' as const,
-      label: i18n.t('data:filters.result'),
+      label: t('filters.result'),
       items: all(
-        i18n.t('data:reads.everyone'),
+        t('reads.everyone'),
         DataReadResult.options.map((result) => ({ value: result, label: resultName(result) })),
       ),
     },
@@ -129,16 +131,17 @@ function onCount(filters: DataReadFilters): number {
 
 /** A phone keeps the filters in a sheet from below, opened from "Filtros (n)". */
 function PhoneFilters(props: { lists: DataReadsLists; filters: DataReadFilters }) {
+  const { t } = useTranslation('data')
   const [open, setOpen] = useState(false)
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger render={<Button />}>{filtersLabel(onCount(props.filters))}</DrawerTrigger>
-      <DrawerContent title={i18n.t('data:filters.title')}>
+      <DrawerContent title={t('filters.title')}>
         <div className="flex flex-col gap-md pb-md">
           <Filters {...props} />
           <ClearFilters />
           <Button variant="primary" onClick={() => setOpen(false)}>
-            {i18n.t('data:reads.sheet')}
+            {t('reads.sheet')}
           </Button>
         </div>
       </DrawerContent>
@@ -150,13 +153,14 @@ const NO_FILTERS = { person: undefined, agent: undefined, table: undefined, outc
 
 /** Every filter off, back to the first page; `inRow` sits level with the filters' fields. */
 function ClearFilters({ inRow = false }: { inRow?: boolean }) {
+  const { t } = useTranslation('data')
   return (
     <Link
       className={cn('text-label underline', inRow ? 'flex h-9 items-center' : 'self-start')}
       to="."
       search={(old) => ({ ...old, ...NO_FILTERS, page: undefined, read: undefined })}
     >
-      {i18n.t('data:reads.clear')}
+      {t('reads.clear')}
     </Link>
   )
 }
@@ -228,6 +232,7 @@ function OpenRead(props: {
   lists: DataReadsLists
   now: Date
 }) {
+  const { t } = useTranslation('data')
   const { read: id } = route.useSearch()
   const navigate = route.useNavigate()
   const read = props.reads.find((one) => one.id === id)
@@ -240,8 +245,8 @@ function OpenRead(props: {
     >
       <SheetContent
         side="right"
-        closeLabel={i18n.t('data:reads.close')}
-        title={read === undefined ? i18n.t('data:reads.notFound') : readTitle(read, props.now)}
+        closeLabel={t('reads.close')}
+        title={read === undefined ? t('reads.notFound') : readTitle(t, read, props.now)}
       >
         {read !== undefined && <ReadDetail read={read} names={props.lists.names} />}
       </SheetContent>
@@ -255,6 +260,7 @@ function OpenRead(props: {
  * an administrator reaches it (founder, D1 (a)).
  */
 export function DataReads({ lists }: { lists: DataReadsLists }) {
+  const { t } = useTranslation('data')
   const { companyId } = route.useRouteContext()
   const search = route.useSearch()
   const filters = filtersOf(search)
@@ -285,21 +291,11 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
       </div>
       {data.reads.length === 0 ? (
         <div className="flex flex-col items-start gap-sm">
-          <Empty>
-            {filtered ? i18n.t('data:reads.emptyFiltered') : i18n.t('data:reads.empty')}
-          </Empty>
-          {filtered ? (
-            <ClearFilters />
-          ) : (
-            <p className="text-text-2">{i18n.t('data:reads.emptyMore')}</p>
-          )}
+          <Empty>{filtered ? t('reads.emptyFiltered') : t('reads.empty')}</Empty>
+          {filtered ? <ClearFilters /> : <p className="text-text-2">{t('reads.emptyMore')}</p>}
         </div>
       ) : (
-        <FramedTable
-          aria-label={i18n.t('data:reads.label')}
-          columns={columns()}
-          showHeader={!phone}
-        >
+        <FramedTable aria-label={t('reads.label')} columns={columns(t)} showHeader={!phone}>
           <TableBody>
             {data.reads.map((read) => (
               <ReadRow key={read.id} read={read} names={lists.names} phone={phone} now={now} />
@@ -307,7 +303,7 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
           </TableBody>
         </FramedTable>
       )}
-      <Pager next={data.next} param="page" page={search.page} list={i18n.t('data:reads.label')} />
+      <Pager next={data.next} param="page" page={search.page} list={t('reads.label')} />
       <OpenRead reads={data.reads} companyId={companyId} lists={lists} now={now} />
     </section>
   )
@@ -315,8 +311,9 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
 
 /** The page while it loads: the frame stays, and the rows are skeletons (web W17). */
 export function DataReadsPending() {
+  const { t } = useTranslation('data')
   return (
-    <div role="status" aria-label={i18n.t('data:reads.loading')} className="flex flex-col gap-md">
+    <div role="status" aria-label={t('reads.loading')} className="flex flex-col gap-md">
       <Skeleton className="h-9 w-2/3" />
       {['a', 'b', 'c', 'd', 'e'].map((row) => (
         <Skeleton key={row} className="h-10 w-full" />

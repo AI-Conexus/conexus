@@ -53,7 +53,7 @@
   "give.already.above": "já lê por {{place}}",
   "give.already.team": "já lê pelo grupo {{team}}",
   "give.already.company": "já lê pela empresa toda",
-  "give.note": "Um nível só: lê. Ninguém escreve no lago pela tela. Tirar vale na próxima leitura.",
+  "give.note": "Um nível só: lê. Ninguém escreve no lake pela tela. Tirar vale na próxima leitura.",
   "removeNamed": "Tirar o acesso de {{name}} a {{place}}",
   "columns.origin": "De onde vem"
 }

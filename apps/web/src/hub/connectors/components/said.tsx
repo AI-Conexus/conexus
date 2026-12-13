@@ -1,10 +1,12 @@
 import type { TestResult as Answer, ConnectionLinkAnswered, Native } from '@conexus/hub-api'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { busyText, nativeText, reasonText } from '../utils/connection-sentences.ts'
 
 /**
@@ -12,6 +14,7 @@ import { busyText, nativeText, reasonText } from '../utils/connection-sentences.
  * why a 2xx did not read, and its body, shut until asked for.
  */
 export function Said(props: { native: Native; name: string }) {
+  const { t } = useTranslation('connectors')
   const { native } = props
   const body = native.body === undefined || native.body === null ? undefined : native.body
   return (
@@ -23,7 +26,7 @@ export function Said(props: { native: Native; name: string }) {
       {body !== undefined && (
         <Collapsible>
           <CollapsibleTrigger className="text-text-2 underline underline-offset-2">
-            {i18n.t('connectors:said.wholeAnswer')}
+            {t('said.wholeAnswer')}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-control border border-line bg-surface-3 p-sm font-mono text-fact">
@@ -42,30 +45,31 @@ export type Refusal =
   | Exclude<ConnectionLinkAnswered, { result: 'WORKING' }>
 
 /** The sentence of a Testar that did not work; the refused keys are the connection's state, said once above. */
-function refusalText(answer: Refusal, name: string): string | null {
+function refusalText(t: TFunction<'connectors'>, answer: Refusal, name: string): string | null {
   switch (answer.result) {
     case 'AUTH_REFUSED':
       return null
     case 'READ_REFUSED':
-      return i18n.t('connectors:refusal.readRefused', { name, read: textOf(answer.read) })
+      return t('refusal.readRefused', { name, read: textOf(answer.read) })
     case 'BUSY':
       return busyText(name, answer.waitMs)
     case 'UNREACHABLE':
       return answer.native === null
-        ? i18n.t('connectors:refusal.unreachable', { name })
-        : i18n.t('connectors:refusal.serverError', { name })
+        ? t('refusal.unreachable', { name })
+        : t('refusal.serverError', { name })
     case 'UNREADABLE':
-      return i18n.t('connectors:unreadableAnswer')
+      return t('unreadableAnswer')
     case 'APP_REFUSED':
-      return i18n.t('connectors:refusal.appRefused', { name })
+      return t('refusal.appRefused', { name })
     default:
       return answer satisfies never
   }
 }
 
 function RefusalBody(props: { answer: Refusal; name: string }) {
+  const { t } = useTranslation('connectors')
   const { answer, name } = props
-  const sentence = refusalText(answer, name)
+  const sentence = refusalText(t, answer, name)
   return (
     <>
       {sentence !== null && <p className="text-danger-text">{sentence}</p>}
@@ -85,12 +89,11 @@ export function TestRefusal(props: { answer: Refusal; name: string }) {
 
 /** A refused test above the keys: the sentence about the keys when they were refused, then what the system answered. */
 export function Refused(props: { answer: Refusal; name: string }) {
+  const { t } = useTranslation('connectors')
   return (
     <div role="alert" className="flex flex-col gap-xs">
       {props.answer.result === 'AUTH_REFUSED' && (
-        <p className="text-danger-text">
-          {i18n.t('connectors:refusal.keys', { name: props.name })}
-        </p>
+        <p className="text-danger-text">{t('refusal.keys', { name: props.name })}</p>
       )}
       <RefusalBody answer={props.answer} name={props.name} />
     </div>

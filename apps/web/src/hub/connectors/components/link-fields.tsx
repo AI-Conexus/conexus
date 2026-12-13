@@ -2,6 +2,7 @@ import type { Connection, ConnectorEntry } from '@conexus/hub-api'
 import { ConnectionName } from '@conexus/hub-api'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
 import { i18n, textOf } from '../../../platform/i18n.ts'
@@ -68,12 +69,13 @@ const AFTER_LABEL = ': '
 const SPACE = ' '
 
 export function BeforePasting({ entry }: { entry: ConnectorEntry }) {
+  const { t } = useTranslation('connectors')
   return (
     <section
-      aria-label={i18n.t('connectors:fields.beforePasting')}
+      aria-label={t('fields.beforePasting')}
       className="flex flex-col gap-sm self-start rounded-control border border-line bg-surface-3 p-md"
     >
-      <h3 className="font-medium">{i18n.t('connectors:fields.beforePasting')}</h3>
+      <h3 className="font-medium">{t('fields.beforePasting')}</h3>
       <ol className="flex list-decimal flex-col gap-sm pl-lg">
         {helpOf(entry).map((help) => (
           <li key={help.url + help.text}>
@@ -85,12 +87,12 @@ export function BeforePasting({ entry }: { entry: ConnectorEntry }) {
               href={help.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={i18n.t('connectors:fields.whereToFindOf', {
+              aria-label={t('fields.whereToFindOf', {
                 fields: help.labels.join(', '),
               })}
               className="inline-flex items-center gap-xs underline underline-offset-2"
             >
-              {i18n.t('connectors:fields.whereToFind')}
+              {t('fields.whereToFind')}
               <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
             </a>
           </li>
@@ -109,6 +111,7 @@ export function Fields(props: {
   /** What follows the last field, in the same column. */
   children?: React.ReactNode
 }) {
+  const { t } = useTranslation('connectors')
   const { entry, reconnecting } = props
   return (
     <>
@@ -119,10 +122,10 @@ export function Fields(props: {
         ) : (
           <TextField
             name={NAME}
-            label={i18n.t('connectors:name.label')}
+            label={t('name.label')}
             type="text"
             autoComplete="off"
-            invalid={i18n.t('connectors:name.needed')}
+            invalid={t('name.needed')}
           />
         )}
         <KeyFields fields={entry.fields} />

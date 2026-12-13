@@ -2,7 +2,7 @@ import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { i18n } from '../../../platform/i18n.ts'
+import { useTranslation } from 'react-i18next'
 import { folderOf, foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
@@ -15,6 +15,7 @@ const ITEM =
 
 /** "Onde dar acesso": the layers, their folders and subfolders, and the table the address names. */
 export function PlaceTree(props: { data: AccessData; place: Place }) {
+  const { t } = useTranslation('access')
   const { data, place } = props
   function Item({ at, children }: { at: Place; children: ReactNode }) {
     return (
@@ -57,7 +58,7 @@ export function PlaceTree(props: { data: AccessData; place: Place }) {
   }
   return (
     <nav
-      aria-label={i18n.t('access:whereToGive')}
+      aria-label={t('whereToGive')}
       className="rounded-object bg-raised p-xs shadow-1 md:w-64 md:shrink-0"
     >
       <ul className="flex flex-col">

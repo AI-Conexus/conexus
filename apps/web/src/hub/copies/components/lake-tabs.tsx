@@ -1,9 +1,11 @@
 import type { LakeRun, LakeTableSummary, LocalizedText } from '@conexus/hub-api'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
 import { Fact } from '../../../components/fact.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { nativeText } from '../../connectors/utils/connection-sentences.ts'
 import {
@@ -44,8 +46,8 @@ export function Failed(props: {
   )
 }
 
-function nextText(table: LakeTableSummary): string {
-  if (table.interval === 'MANUAL') return i18n.t('copies:manualNext')
+function nextText(t: TFunction<'copies'>, table: LakeTableSummary): string {
+  if (table.interval === 'MANUAL') return t('manualNext')
   const retry = table.lastRun?.outcome === 'ERROR' ? table.lastRun.retryAt : null
   if (retry !== null && (table.next === null || retry <= table.next))
     return retryNextText(whenText(retry))
@@ -58,11 +60,12 @@ export function Overview(props: {
   named: readonly Readonly<{ name: string; label: LocalizedText }>[]
   system: string
 }) {
+  const { t } = useTranslation('copies')
   const { table, system } = props
   const run = table.lastRun
   return (
     <dl className="flex flex-col">
-      <Fact label={i18n.t('copies:fact.lastRun')}>
+      <Fact label={t('fact.lastRun')}>
         {table.missing !== null ? (
           <span className="flex flex-col gap-xs">
             <MissingBadge />
@@ -85,31 +88,31 @@ export function Overview(props: {
           </>
         )}
       </Fact>
-      <Fact label={i18n.t('copies:fact.lakeRows')}>
+      <Fact label={t('fact.lakeRows')}>
         <span className="tabular-nums">{table.rows === null ? NO_VALUE : count(table.rows)}</span>
       </Fact>
-      <Fact label={i18n.t('copies:fact.columns')}>
+      <Fact label={t('fact.columns')}>
         <span className="tabular-nums">{table.columns.length}</span>
       </Fact>
-      <Fact label={i18n.t('copies:fact.nextRun')}>
-        <span className="tabular-nums">{nextText(table)}</span>
+      <Fact label={t('fact.nextRun')}>
+        <span className="tabular-nums">{nextText(t, table)}</span>
       </Fact>
-      <Fact label={i18n.t('copies:fact.interval')}>{intervalText(table.interval)}</Fact>
+      <Fact label={t('fact.interval')}>{intervalText(table.interval)}</Fact>
     </dl>
   )
 }
 
 /** The columns the last read of the dictionary kept; a table the source lacks says so over them. */
 export function Columns({ table, system }: { table: LakeTableSummary; system: string }) {
+  const { t } = useTranslation(['connectors', 'copies'])
   const missing = table.missing === null ? null : missingText(table.missing, table, system)
-  if (table.columns.length === 0)
-    return <Empty>{missing ?? i18n.t('connectors:pick.dictionaryOut')}</Empty>
+  if (table.columns.length === 0) return <Empty>{missing ?? t('pick.dictionaryOut')}</Empty>
   return (
     <div className="flex flex-col gap-md">
       {missing !== null && <p className="max-w-message text-text-2">{missing}</p>}
       <p className="text-text-2 tabular-nums">{columnsCountText(table.columns.length)}</p>
       <ColumnsTable
-        label={i18n.t('copies:columns.label')}
+        label={t('copies:columns.label')}
         heads={columnColumns()}
         columns={table.columns.map((column) => ({
           ...column,
@@ -125,32 +128,33 @@ const SPACE = ' '
 const SEPARATOR = ' · '
 
 export function Details(props: { table: LakeTableSummary; system: string }) {
+  const { t } = useTranslation(['copies', 'connectors'])
   const { table, system } = props
   return (
     <div className="flex flex-col gap-md">
       <dl className="flex flex-col">
-        <Fact label={i18n.t('copies:fact.lakeName')}>
+        <Fact label={t('fact.lakeName')}>
           <span className="font-mono text-fact">{table.name}</span>
           {SPACE}
-          <span className="text-text-2">{i18n.t('connectors:lake.nameFixed')}</span>
+          <span className="text-text-2">{t('connectors:lake.nameFixed')}</span>
         </Fact>
-        <Fact label={i18n.t('copies:fact.origin')}>
+        <Fact label={t('fact.origin')}>
           <span className="font-mono text-fact">{table.source}</span>
           <span className="text-text-2">
             {SEPARATOR}
             {system}
           </span>
         </Fact>
-        <Fact label={i18n.t('copies:fact.connection')}>{table.connection.name}</Fact>
-        <Fact label={i18n.t('copies:fact.mode')}>{modeText(table.mode)}</Fact>
-        <Fact label={i18n.t('copies:fact.start')}>
+        <Fact label={t('fact.connection')}>{table.connection.name}</Fact>
+        <Fact label={t('fact.mode')}>{modeText(table.mode)}</Fact>
+        <Fact label={t('fact.start')}>
           {table.startDate === null
-            ? i18n.t('connectors:since.wholeHistory')
+            ? t('connectors:since.wholeHistory')
             : sinceOfTableText(table.startDate)}
         </Fact>
-        <Fact label={i18n.t('copies:fact.history')}>{i18n.t('copies:noHistory')}</Fact>
+        <Fact label={t('fact.history')}>{t('noHistory')}</Fact>
       </dl>
-      <p className="text-text-2">{i18n.t('connectors:lake.rowsStay')}</p>
+      <p className="text-text-2">{t('connectors:lake.rowsStay')}</p>
     </div>
   )
 }

@@ -4,9 +4,9 @@ import type {
   ConnectorEntry,
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
+import { useTranslation } from 'react-i18next'
 import { StepBar } from '../../../components/step-bar.tsx'
 import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { phoneStepText, stepNames } from '../utils/lake-sentences.ts'
 import { barOf, useLinkFlow } from '../utils/link-flow.ts'
 import { AccessStep } from './link-access.tsx'
@@ -99,20 +99,18 @@ function Stage(props: Props & { flow: Flow }) {
  * asks for "Desde" itself, since the access that would have asked is behind it.
  */
 export function LinkWindow(props: Props) {
+  const { t } = useTranslation('connectors')
   const flow = useLinkFlow(props)
   const number = barOf(flow.stage)
   return (
     <Dialog open onOpenChange={(open) => open || props.onClose()}>
-      <DialogContent
-        title={i18n.t('connectors:link.system', { name: props.entry.name })}
-        size="fields"
-      >
+      <DialogContent title={t('link.system', { name: props.entry.name })} size="fields">
         <StepBar
-          label={i18n.t('connectors:steps.label')}
+          label={t('steps.label')}
           steps={stepNames()}
           current={number}
-          doneLabel={i18n.t('connectors:steps.done')}
-          phoneLine={number === null ? i18n.t('connectors:steps.linked') : phoneStepText(number)}
+          doneLabel={t('steps.done')}
+          phoneLine={number === null ? t('steps.linked') : phoneStepText(number)}
         />
         <Stage {...props} flow={flow} />
       </DialogContent>

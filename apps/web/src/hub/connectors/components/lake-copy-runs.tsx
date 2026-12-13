@@ -1,6 +1,7 @@
 import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/hub-api'
 import { ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -21,7 +22,7 @@ import {
 } from '../../../components/ui/table.tsx'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useLakeCopyRuns } from '../api/lake-queries.ts'
 import {
@@ -126,6 +127,7 @@ const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as cons
 type Said = { readAt: number; system: string; weekly: boolean }
 
 function RoundTables(props: Said & { round: LakeCopyRun }) {
+  const { t } = useTranslation('connectors')
   const phone = useIsMobile()
   const { run, tables } = props.round
   const label = run.outcome === 'ERROR' && tables !== null ? labelOf(run, tables) : null
@@ -142,14 +144,12 @@ function RoundTables(props: Said & { round: LakeCopyRun }) {
       {run.outcome === 'ERROR' && !onItsTable && (
         <p className="text-danger-text">{stoppedRunText(run, props.system, said)}</p>
       )}
-      {tables === null && <p className="text-text-2">{i18n.t('connectors:runs.withoutResult')}</p>}
-      {tables?.length === 0 && (
-        <p className="text-text-2">{i18n.t('connectors:runs.withoutYours')}</p>
-      )}
+      {tables === null && <p className="text-text-2">{t('runs.withoutResult')}</p>}
+      {tables?.length === 0 && <p className="text-text-2">{t('runs.withoutYours')}</p>}
       {tables !== null && tables.length > 0 && (
         <div className="rounded-object bg-surface-3">
           <Table
-            aria-label={i18n.t('connectors:runs.tablesOf', {
+            aria-label={t('runs.tablesOf', {
               startedAt: dayMonthAndHour(run.startedAt),
             })}
             className="table-fixed"
@@ -254,14 +254,15 @@ export function LakeCopyRuns(props: {
   /** The copy reads every table whole on Sunday. */
   weekly: boolean
 }) {
+  const { t } = useTranslation('connectors')
   const rounds = useLakeCopyRuns(props.companyId, props.connectionId)
   if (rounds.isPending) return <Skeleton className="h-24 w-full" />
   if (rounds.isError)
     return <ReadFailure text={sentenceOf(rounds.error)} onRetry={() => void rounds.refetch()} />
-  if (rounds.data.length === 0) return <Empty>{i18n.t('connectors:runs.never')}</Empty>
+  if (rounds.data.length === 0) return <Empty>{t('runs.never')}</Empty>
   return (
     <FramedTable
-      aria-label={i18n.t('connectors:runs.label')}
+      aria-label={t('runs.label')}
       columns={[
         { name: runsColumns()[0] },
         { name: runsColumns()[1], leavesOnPhone: true, width: 'lg:w-32' },

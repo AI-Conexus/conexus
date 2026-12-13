@@ -6,7 +6,7 @@ const At = z.iso.datetime({ offset: true })
 
 /**
  * A client's data lake as the Central shows it: the Hub's row, settled against the stack when it
- * was moving (card o-lago-da-empresa-nasce-e-some, decision A).
+ * was moving (decision A of the company lake lifecycle card).
  */
 export const ClientLake = z.discriminatedUnion('state', [
   z.object({ state: z.literal('NONE') }),

@@ -2,6 +2,7 @@ import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
@@ -9,7 +10,7 @@ import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { folderOf, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { tabOf } from '../../../platform/table-search.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -110,6 +111,7 @@ function Page(props: {
 
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
 export function LakeDetail({ explore }: { explore: Explore }) {
+  const { t } = useTranslation('copies')
   const { companyId } = route.useRouteContext()
   const { table: name } = route.useParams()
   const { manageCopies } = useMay()
@@ -118,15 +120,13 @@ export function LakeDetail({ explore }: { explore: Explore }) {
   if (lake.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
   if (lake.isError || connections.isError) {
     const retry = lake.isError ? lake : connections
-    return (
-      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={() => void retry.refetch()} />
-    )
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
   }
   const table = lake.data.find((one) => one.name === name)
   if (table === undefined) {
     return (
       <ObjectColumn path={<Path />}>
-        <Empty>{i18n.t('copies:notCopiedAnymore')}</Empty>
+        <Empty>{t('notCopiedAnymore')}</Empty>
       </ObjectColumn>
     )
   }

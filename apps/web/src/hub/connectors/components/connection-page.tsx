@@ -10,6 +10,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
@@ -26,7 +27,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
 import {
@@ -48,6 +49,7 @@ import { UnlinkDialog } from './unlink-dialog.tsx'
 const route = getRouteApi('/_app/$company/integrations/$connection')
 
 function BackLink() {
+  const { t } = useTranslation('connectors')
   return (
     <Link
       from="/$company"
@@ -55,7 +57,7 @@ function BackLink() {
       className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-      {i18n.t('connectors:page.title')}
+      {t('page.title')}
     </Link>
   )
 }
@@ -78,24 +80,21 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
 }
 
 function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => void }) {
+  const { t } = useTranslation('connectors')
   return (
     <div className="flex gap-sm">
       <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy
-          ? i18n.t('connectors:connection.testing')
-          : i18n.t('connectors:connection.test')}
+        {props.busy ? t('connection.testing') : t('connection.test')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button variant="ghost" size="icon" aria-label={i18n.t('connectors:connection.more')} />
-          }
+          render={<Button variant="ghost" size="icon" aria-label={t('connection.more')} />}
         >
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
-            {i18n.t('connectors:connection.unlink')}
+            {t('connection.unlink')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -147,12 +146,13 @@ function Test(props: {
   error: unknown
   answer: Answer | undefined
 }) {
+  const { t } = useTranslation('connectors')
   const { name, connection, answer } = props
   return (
     <div className="flex flex-col gap-md">
       {props.pending && (
         <p role="status" className="text-text-2">
-          {i18n.t('connectors:testing')}
+          {t('testing')}
         </p>
       )}
       {props.error !== null && <Alert tone="danger">{sentenceOf(props.error)}</Alert>}
@@ -161,14 +161,13 @@ function Test(props: {
         <p className="flex flex-wrap items-baseline gap-x-md gap-y-xs">
           {answer?.result === 'WORKING' && (
             <span role="status" className="font-medium">
-              {i18n.t('connectors:working')}
+              {t('working')}
             </span>
           )}
           {connection.testedAt !== null && (
             <span className="text-text-2">
               {testedText(connection.testedAt)}
-              {connection.testedBy !== null &&
-                i18n.t('connectors:testedBy', { name: connection.testedBy.name })}
+              {connection.testedBy !== null && t('testedBy', { name: connection.testedBy.name })}
             </span>
           )}
         </p>
@@ -180,11 +179,12 @@ function Test(props: {
 const SPACE = ' '
 
 function Facts(props: { name: string; connection: Connection }) {
+  const { t } = useTranslation('connectors')
   return (
-    <section aria-label={i18n.t('connectors:connection.facts')} className="flex flex-col gap-md">
-      <SectionTitle>{i18n.t('connectors:connection.facts')}</SectionTitle>
+    <section aria-label={t('connection.facts')} className="flex flex-col gap-md">
+      <SectionTitle>{t('connection.facts')}</SectionTitle>
       <dl className="flex flex-col">
-        <Fact label={i18n.t('connectors:connection.connector')}>
+        <Fact label={t('connection.connector')}>
           {props.name}
           {SPACE}
           <span className="font-mono text-fact">{props.connection.connectorVersion}</span>
@@ -253,6 +253,7 @@ function Details(props: {
   notes: ConnectionNote[]
   mayManage: boolean
 }) {
+  const { t } = useTranslation('connectors')
   const { companyId, connection, entry } = props
   const lake = useLakeTables(companyId, connection.id)
   const overview = (
@@ -272,9 +273,9 @@ function Details(props: {
     <Tabs defaultValue="overview" className="gap-0">
       {tabbed && (
         <TabsList>
-          <TabsTrigger value="overview">{i18n.t('connectors:tabs.overview')}</TabsTrigger>
-          <TabsTrigger value="tables">{i18n.t('connectors:tabs.tables')}</TabsTrigger>
-          <TabsTrigger value="runs">{i18n.t('connectors:tabs.runs')}</TabsTrigger>
+          <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
+          <TabsTrigger value="tables">{t('tabs.tables')}</TabsTrigger>
+          <TabsTrigger value="runs">{t('tabs.runs')}</TabsTrigger>
         </TabsList>
       )}
       <TabsContent value="overview" className={cn('flex flex-col gap-xl', tabbed && 'pt-lg')}>
@@ -305,6 +306,7 @@ function Details(props: {
  * connection of the same connector has its own.
  */
 export function ConnectionPage() {
+  const { t } = useTranslation('connectors')
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
@@ -336,7 +338,7 @@ export function ConnectionPage() {
           )
         }
       />
-      {!mayManage && <p className="text-text-2">{i18n.t('connectors:integrations.memberOnly')}</p>}
+      {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}

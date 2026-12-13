@@ -47,7 +47,7 @@ type Props = {
 
 function NewFolderForm(props: Props & { onDone: () => void }) {
   const { companyId, layer } = props
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation(['copies', 'treatment'])
   const folders = useQuery(lakeFoldersQuery(companyId, layer))
   const send = useMutation(sendLakeFolder)
   const form = useSchemaForm(Named, { name: '' })
@@ -108,7 +108,7 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
       <DialogFooter>
         <FormAlert />
         <div className="flex justify-end gap-md">
-          <Button onClick={props.onDone}>{i18n.t('treatment:cancel')}</Button>
+          <Button onClick={props.onDone}>{t('treatment:cancel')}</Button>
           <SubmitButton idle={t('newFolder.create')} pending={t('newFolder.creating')} />
         </div>
       </DialogFooter>

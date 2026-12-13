@@ -64,29 +64,38 @@ test('as tabelas de Configurações alinham as colunas de papel, estado e açõe
   await window.close()
 })
 
-test('in English every button of a People row is whole at 1366px', async () => {
-  const people = stateNamed('dono')
-  const page = await harness.open(people.path, {
-    viewport: DESKTOP,
-    replies: people.replies,
-    locale: 'en-US',
+for (const [place, state] of [
+  ['Settings', 'dono'],
+  ['the Central', 'cliente ativo'],
+] as const) {
+  test(`in English every button of a People row in ${place} is whole at 1366px`, async () => {
+    const people = stateNamed(state)
+    const page = await harness.open(people.path, {
+      viewport: DESKTOP,
+      replies: people.replies,
+      locale: 'en-US',
+    })
+    try {
+      const members = page.getByRole('table', { name: 'People', exact: true })
+      await members.getByText('Remove from the company', { exact: true }).first().waitFor()
+      await page.getByRole('button', { name: 'Resend' }).first().waitFor()
+      const cut = await page.locator('table').evaluateAll((tables) =>
+        tables.flatMap((table) => {
+          const frame = table.parentElement?.getBoundingClientRect()
+          return [...table.querySelectorAll('button')]
+            .filter((button) => {
+              const box = button.getBoundingClientRect()
+              return frame === undefined || box.left < frame.left || box.right > frame.right
+            })
+            .map((button) => button.textContent)
+        }),
+      )
+      assert.deepEqual(cut, [])
+    } finally {
+      await page.close()
+    }
   })
-  await page.getByText('Remove from the company', { exact: true }).first().waitFor()
-  await page.getByRole('button', { name: 'Resend' }).first().waitFor()
-  const cut = await page.locator('table').evaluateAll((tables) =>
-    tables.flatMap((table) => {
-      const frame = table.parentElement?.getBoundingClientRect()
-      return [...table.querySelectorAll('button')]
-        .filter((button) => {
-          const box = button.getBoundingClientRect()
-          return frame === undefined || box.left < frame.left || box.right > frame.right
-        })
-        .map((button) => button.textContent)
-    }),
-  )
-  assert.deepEqual(cut, [])
-  await page.close()
-})
+}
 
 test('a coluna do nome das tabelas de Configurações segue legível a 800px', async () => {
   const people = stateNamed('dono')
