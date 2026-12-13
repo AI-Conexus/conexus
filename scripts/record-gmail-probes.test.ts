@@ -1,0 +1,225 @@
+// One test per hostile value the review found alive after the swap (invented name "Zuleica Bragantino").
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { assertNothingLeft, openedViews } from './record-gmail-leaks.ts'
+import { swappedGmailSession } from './record-gmail-swap.ts'
+
+const GMAIL = { id: 'gmail', name: 'Gmail' }
+const REAL = ['zuleica', 'bragantino', '12345678900', '98765']
+
+function b64url(text: string | Uint8Array) {
+  return Buffer.from(text).toString('base64url')
+}
+
+function file(name: string, body: unknown, status = 200, path = '/gmail/v1/users/me/messages') {
+  return { case: name, method: 'GET', path, query: {}, status, body, recordedAt: '2026-12-12' }
+}
+
+function swap(body: unknown) {
+  return swappedGmailSession([file('x', body)], GMAIL)[0]?.body
+}
+
+function leaked(body: unknown) {
+  const opened = openedViews(JSON.stringify(body)).join('\n').toLowerCase()
+  return REAL.filter((one) => opened.includes(one))
+}
+
+function headers(...pairs: [string, string][]) {
+  return { payload: { headers: pairs.map(([name, value]) => ({ name, value })) } }
+}
+
+function raw(...lines: string[]) {
+  return { raw: b64url([...lines, '', 'corpo'].join('\r\n')) }
+}
+
+test('o boundary é inventado, no cabeçalho e dentro de raw', () => {
+  const value = 'multipart/mixed; boundary="Zuleica_Bragantino_123456789"'
+  assert.deepEqual(leaked(swap(headers(['Content-Type', value]))), [])
+  assert.deepEqual(leaked(swap(raw(`Content-Type: ${value}`))), [])
+})
+
+test('um charset que não é de uma lista conhecida sai, e um conhecido fica pelo nome canônico', () => {
+  assert.deepEqual(
+    leaked(swap(headers(['Content-Type', 'text/plain; charset="Zuleica-Bragantino"']))),
+    [],
+  )
+  const kept = swap(headers(['Content-Type', 'text/plain; charset=ISO-8859-1']))
+  assert.ok(JSON.stringify(kept).includes('text/plain; charset=\\"windows-1252\\"'))
+})
+
+test('um nome de parâmetro estranho sai, e um `;` entre aspas não parte o parâmetro', () => {
+  assert.deepEqual(
+    leaked(swap(headers(['Content-Type', 'text/plain; zuleicabragantino12345678900=1']))),
+    [],
+  )
+  assert.deepEqual(
+    leaked(swap(headers(['Content-Type', 'text/plain; name="a;charset=Zuleica.pdf"']))),
+    [],
+  )
+  assert.deepEqual(
+    leaked(swap(headers(['Content-Type', 'text/plain; name="x"; boundary=Zuleica Bragantino']))),
+    [],
+  )
+  // The `;` is inside the quotes: the extension of the whole name is still read.
+  assert.match(
+    JSON.stringify(swap(headers(['Content-Type', 'application/pdf; name="a;b.pdf"']))),
+    /name=\\"arquivo\d+\.pdf\\"/,
+  )
+})
+
+test('um tipo fora da lista vira o tipo que não diz nada, no mimeType e no Content-Type', () => {
+  const type = 'application/vnd.bragantino-contrato-zuleica'
+  assert.deepEqual(leaked(swap({ mimeType: type, ...headers(['Content-Type', type]) })), [])
+  assert.ok(JSON.stringify(swap({ mimeType: type })).includes('application/octet-stream'))
+  assert.equal(JSON.stringify(swap({ mimeType: 'text/html' })), '{"mimeType":"text/html"}')
+})
+
+test('o comentário do Date sai, no cabeçalho e dentro de raw, e a data fica', () => {
+  const date = 'Mon, 7 Dec 2026 10:00:00 -0300'
+  assert.deepEqual(leaked(swap(headers(['Date', `${date} (Zuleica)`]))), [])
+  assert.deepEqual(leaked(swap(raw(`Date: ${date} (Zuleica Bragantino)`))), [])
+  assert.ok(JSON.stringify(swap(headers(['Date', `${date} (BRT)`]))).includes(`"value":"${date}"`))
+})
+
+test('a extensão do nome do arquivo só fica se for de uma lista curta', () => {
+  const names = ['Contrato.Zulei', 'cpf.98765', 'Zuleica.pdf']
+  const out = JSON.stringify(swap({ parts: names.map((filename) => ({ filename })) }))
+  assert.deepEqual(leaked(out), [])
+  assert.match(out, /arquivo\d+\.pdf/)
+  assert.doesNotMatch(out, /arquivo\d+\.(Zulei|98765)/i)
+})
+
+test('um rótulo, um scope e um mimeType com palavras não ficam', () => {
+  assert.deepEqual(leaked(swap({ labelIds: ['INBOX', 'CATEGORY_ZULEICA'] })), [])
+  assert.deepEqual(leaked(swap({ scope: 'openid Zuleica Bragantino' })), [])
+  assert.deepEqual(leaked(swap({ labels: [{ id: 'Label_Zuleica', name: 'Bragantino' }] })), [])
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(swap({ labelIds: ['INBOX'], scope: 'openid email' }))),
+    { labelIds: ['INBOX'], scope: 'openid email' },
+  )
+})
+
+test('uma recusa só diz palavras do Google: nome e telefone saem ou recusam', () => {
+  function refuse(message: string) {
+    return swappedGmailSession([file('r', { error: { message } }, 403)], GMAIL)
+  }
+  assert.throws(() => refuse('Zuleica Bragantino not found'), /nothing is saved/i)
+  assert.throws(() => refuse('contrato_zuleica'), /nothing is saved/i)
+  const phone = refuse('Request had insufficient scopes for 11 98765 4321').at(0)
+  assert.equal(JSON.stringify(phone?.body).includes('98765'), false)
+  const quota = refuse('User-rate limit exceeded. Retry after 2026-12-12T10:00:00.000Z').at(0)
+  assert.ok(JSON.stringify(quota?.body).includes('Retry after 2026-12-12T10:00:00.000Z'))
+})
+
+test('um segmento do caminho que não é da sessão sai trocado', () => {
+  const [one] = swappedGmailSession(
+    [file('x', {}, 200, '/gmail/v1/users/me/labels/Label_Zuleica_Bragantino')],
+    GMAIL,
+  )
+  assert.deepEqual(leaked(one?.route), [])
+  assert.match(one?.route.path ?? '', /^\/gmail\/v1\/users\/me\/labels\/segmento\d+$/)
+})
+
+test('o id da história inventado guarda a ordem do real, em todos os arquivos', () => {
+  const [one, two] = swappedGmailSession(
+    [
+      file('a', { historyId: '9000', history: [{ id: '100' }, { id: '20' }] }),
+      file('b', { historyId: '30', messages: [{ historyId: '9000' }] }),
+    ],
+    GMAIL,
+  )
+  function idsOf(body: unknown) {
+    return JSON.stringify(body).match(/historico\d+/g) ?? []
+  }
+  const [top, first, second] = idsOf(one?.body)
+  const other = idsOf(two?.body)
+  // Real order: 20 < 30 < 100 < 9000.
+  assert.ok(
+    second !== undefined && first !== undefined && top !== undefined && other[0] !== undefined,
+  )
+  function rank(id: string) {
+    return Number(id.slice('historico'.length))
+  }
+  assert.ok(rank(second) < rank(other[0]), '20 < 30')
+  assert.ok(rank(other[0]) < rank(first), '30 < 100')
+  assert.ok(rank(first) < rank(top), '100 < 9000')
+  assert.equal(other[1], top, 'one real id, one invented id')
+})
+
+test('a verificação lê um corpo base64 padrão que só se abre inteiro, e um nome em ISO-8859-1', () => {
+  const name = 'Zuleica Bragantino'
+  // Standard base64 with a `+` or `/` in every piece, so that no piece alone says the name.
+  let hidden = ''
+  const alphabet = ['a', '/', 'ã', '>', '?', 'õ']
+  const prefixes = alphabet.flatMap((one) =>
+    alphabet.flatMap((two) => alphabet.map((three) => `${one}${two}${three}`)),
+  )
+  for (const prefix of prefixes) {
+    const encoded = Buffer.from(`${prefix} ${name}`).toString('base64')
+    const pieces = encoded
+      .split(/[+/]/)
+      .map((piece) => Buffer.from(piece, 'base64').toString('latin1'))
+    const alone = pieces.some((piece) => /zuleica|bragantino/i.test(piece))
+    if (/[+/]/.test(encoded) && !alone && hidden === '') hidden = encoded
+  }
+  assert.notEqual(hidden, '', 'a payload that needs the whole run')
+  assert.throws(
+    () => assertNothingLeft({ x: 'Zuleica' }, new Set([hidden]), new Set()),
+    /nothing is saved/,
+  )
+  // `í` is one byte in ISO-8859-1 and breaks the word when read as UTF-8.
+  const word = `=?ISO-8859-1?B?${Buffer.from('Bragant\xedno Zuleica', 'latin1').toString('base64')}?=`
+  assert.throws(
+    () => assertNothingLeft({ x: 'Bragantíno' }, new Set([word]), new Set()),
+    /nothing is saved/,
+  )
+  assert.throws(
+    () => assertNothingLeft({ x: 'Zuleica' }, new Set([word]), new Set()),
+    /nothing is saved/,
+  )
+})
+
+test('um corpo latin1 que sobra é achado, e um texto que a troca escreveu não é vazamento', () => {
+  const latin1 = b64url(Buffer.from('Contrato de José Bragantíno', 'latin1'))
+  assert.throws(
+    () => assertNothingLeft({ x: 'Bragantíno' }, new Set([latin1]), new Set()),
+    /nothing is saved/,
+  )
+  assert.doesNotThrow(() =>
+    assertNothingLeft(
+      { x: 'Texto inventado 1' },
+      new Set([b64url('Texto de Zuleica Bragantino')]),
+      new Set(['Texto inventado 1']),
+    ),
+  )
+})
+
+test('um original que a troca guardou por engano seria pego: só o que ela escreveu é isento', () => {
+  const originals = new Set(['Zuleica Bragantino'])
+  assert.throws(() => assertNothingLeft({ x: 'Zuleica' }, originals, new Set()), /nothing is saved/)
+  assert.doesNotThrow(() => assertNothingLeft({ x: 'Zuleica' }, originals, new Set(['Zuleica'])))
+})
+
+test('palavras iguais às que a troca guarda (plain, utf, INBOX) no corpo não travam a gravação', () => {
+  const body = b64url('plain html utf INBOX Bearer charset windows')
+  const swapped = swap({
+    mimeType: 'text/plain',
+    labelIds: ['INBOX'],
+    ...headers(['Content-Type', 'text/plain; charset=utf-8']),
+    payload: { body: { data: body } },
+  })
+  assert.ok(JSON.stringify(swapped).includes('text/plain'))
+})
+
+test('um nome curto em uma palavra RFC 2047 só se lê pelo charset da palavra', () => {
+  // Too short for a base64 run to open it: only the word's own charset says `João`.
+  const b = '=?ISO-8859-1?B?Sm/jbw==?='
+  const q = '=?ISO-8859-1?Q?Jo=E3o?='
+  assert.equal(openedViews(b).includes('João'), true)
+  assert.equal(openedViews(q).includes('João'), true)
+  for (const word of [b, q])
+    assert.throws(
+      () => assertNothingLeft({ x: 'João' }, new Set([word]), new Set()),
+      /nothing is saved/,
+    )
+})

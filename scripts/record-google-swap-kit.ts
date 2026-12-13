@@ -44,9 +44,12 @@ export function recordingOf(
   }
 }
 
+/** A number of six digits or more, a Brazilian phone with separators (`(11) 98765-4321`), a CPF. */
+const LONG_NUMBER = /\d{6,}|\(?\d{2}\)?[ .-]\d{4,5}[ .-]\d{4}|\d{3}\.\d{3}\.\d{3}-\d{2}/g
+
 /** Google's own words about a refusal stay; a long number in them names our project. */
 export function refusalText(value: unknown): unknown {
-  if (typeof value === 'string') return value.replace(/\d{6,}/g, '000000')
+  if (typeof value === 'string') return value.replace(LONG_NUMBER, '000000')
   if (Array.isArray(value)) return value.map(refusalText)
   if (typeof value === 'object' && value !== null)
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, refusalText(v)]))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assertNothingLeft } from './record-gmail-swap.ts'
+import { assertNothingLeft } from './record-gmail-leaks.ts'
 
 function b64url(text: string) {
   return Buffer.from(text).toString('base64url')

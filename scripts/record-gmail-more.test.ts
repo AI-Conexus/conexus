@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openedViews, swappedGmailSession } from './record-gmail-swap.ts'
+import { openedViews } from './record-gmail-leaks.ts'
+import { swappedGmailSession } from './record-gmail-swap.ts'
 
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 

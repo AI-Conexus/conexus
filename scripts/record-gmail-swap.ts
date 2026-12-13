@@ -1,169 +1,89 @@
 // The second step of the Gmail session (`record-gmail.ts`): the raw bodies of the person's private
 // folder become recordings that may enter the repository (security S40). Like the Agenda's swap, it
-// replaces every text unless its place is known to hold only a code, a kind or a date; a mail's
-// subject, sender's name, file name, body or snippet can be any words. Gmail hides what is personal
-// in base64url (`data`, `raw`), in RFC 2047 words and in MIME parameters, so the check after the swap
-// opens each of those too: when any original value is still in a recording, in any of those forms,
-// nothing is saved. The Agenda's swap and this one share their rules in `record-google-swap-kit.ts`.
+// replaces every text unless its place is known to hold a closed shape (a kind from a fixed list, a
+// digit string, a date of one exact form); a mail's subject, sender's name, file name, body or
+// snippet can be any words. A value is kept only when its shape is closed, and the final check
+// exempts only what the swap wrote: it opens every output text (base64url, standard base64, RFC 2047
+// words) and refuses to save when any original word, number, address or key prefix is in it.
+// The Agenda's swap and this one share their rules in `record-google-swap-kit.ts`.
 import { isUtf8 } from 'node:buffer'
 import { z } from 'zod'
+import { assertNothingLeft, textOf } from './record-gmail-leaks.ts'
+import { assertKnownRefusal } from './record-gmail-refusals.ts'
+import { charsetOf, extensionOf, LABELS, mimeOf, paramsOf, SCOPES } from './record-gmail-shapes.ts'
 import type { RawCall, Recording } from './record-google-swap-kit.ts'
-import {
-  carriesAddressOrKey,
-  Invented,
-  recordingOf,
-  refusalText,
-  stringsOf,
-} from './record-google-swap-kit.ts'
+import { Invented, recordingOf, refusalText, stringsOf } from './record-google-swap-kit.ts'
 
 const REDACTED = 'REDACTED'
 const Header = z.object({ name: z.string(), value: z.string() })
 
 /** The only headers a recording keeps; every other one (Received, Message-ID, X-*) is dropped. */
 const KEPT_HEADERS = new Set(['from', 'to', 'cc', 'subject', 'date', 'content-type'])
-/** MIME parameters that hold no one's words. Any other one (`name`, `filename`) is replaced. */
-const STRUCTURAL_PARAMS = new Set(['boundary', 'charset', 'format', 'delsp'])
-const SYSTEM_LABEL = /^(INBOX|SENT|DRAFT|SPAM|TRASH|UNREAD|STARRED|IMPORTANT|CHAT|CATEGORY_[A-Z]+)$/
-/** Where Gmail writes a kind, a position or an instant, never a person's words, and what it looks like. */
-const KNOWN_SAFE = new Map<string, RegExp>(
+/** The path segments of the calls the session makes; any other segment is a value and is replaced. */
+const PATH_WORDS = new Set([
+  ...['gmail', 'v1', 'users', 'me', 'messages', 'threads', 'labels', 'history', 'attachments'],
+  ...['profile', 'oauth2', 'v3', 'userinfo', 'token', 'calendar', 'calendars', 'primary', 'events'],
+])
+/** What a key's text may be when it is kept; each shape is closed: a list, an enum or digits. */
+const CLOSED: ReadonlyMap<string, (value: string) => boolean> = new Map(
   Object.entries({
-    mimeType: /^[\w.+-]+\/[\w.+-]+$/,
-    partId: /^[\d.]*$/,
-    internalDate: /^\d{10,13}$/,
-    labelIds: SYSTEM_LABEL,
-    id: SYSTEM_LABEL,
-    name: SYSTEM_LABEL,
-    type: /^(system|user)$/,
-    messageListVisibility: /^(show|hide)$/,
-    labelListVisibility: /^(labelShow|labelHide|labelShowIfUnread)$/,
-    token_type: /^Bearer$/,
-    scope: /^[\w:/. -]+$/,
+    partId: (v: string) => /^[\d.]*$/.test(v),
+    internalDate: (v: string) => /^\d{10,13}$/.test(v),
+    labelIds: (v: string) => LABELS.includes(v),
+    id: (v: string) => LABELS.includes(v),
+    name: (v: string) => LABELS.includes(v),
+    type: (v: string) => v === 'system' || v === 'user',
+    messageListVisibility: (v: string) => v === 'show' || v === 'hide',
+    labelListVisibility: (v: string) => ['labelShow', 'labelHide', 'labelShowIfUnread'].includes(v),
+    token_type: (v: string) => v === 'Bearer',
+    scope: (v: string) => v.split(' ').every((one) => SCOPES.includes(one)),
   }),
 )
 const ID_KEYS = new Map(
   Object.entries({
     id: 'mensagem',
     threadId: 'conversa',
-    historyId: 'historico',
-    attachmentId: 'anexo',
     nextPageToken: 'pagina',
+    attachmentId: 'anexo',
   }),
 )
 /** Keys whose text Gmail wrote as base64url. */
 const BODY_KEYS = new Set(['data', 'raw'])
 const ADDRESS = /[\w.+-]+@[\w-]+\.[\w.-]+/g
 const DATE_HEADER =
-  /^[A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} [+-]\d{4}( \(\w+\))?$/
-const MIME_TYPE = /^\s*[\w.+-]+\/[\w.+-]+\s*$/
-/** What a person's name or number looks like once the bytes are text: three letters, or a long number. */
-const WORDS = /[\p{L}\p{N}]{3,}/gu
-const NUMBERS = /\+?\d[\d\s().-]{4,}\d/g
-const ENCODED_WORD = /=\?([\w-]+)\?([bq])\?([^?]*)\?=/gi
-/** A run that may be base64 or base64url: standard `+/` and url-safe `-_` alike. */
-const BASE64_RUN = /[A-Za-z0-9+/_-]{8,}={0,2}/g
-const OPENED_DEPTH = 4
+  /^((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} [+-]\d{4})(?: \(.*\))?$/
 
-/** Bytes as the text they hold, or null when they are no text (random bytes carry control characters). */
-function textOf(bytes: Uint8Array): string | null {
-  if (bytes.length < 4) return null
-  const text = isUtf8(bytes)
-    ? new TextDecoder().decode(bytes)
-    : Buffer.from(bytes).toString('latin1')
-  return /^[\P{C}\s]*$/u.test(text) ? text : null
-}
-
-function charsetText(charset: string, bytes: Uint8Array): string {
-  try {
-    return new TextDecoder(charset).decode(bytes)
-  } catch {
-    return Buffer.from(bytes).toString('latin1')
-  }
-}
-
-function wordOpened(_: string, charset: string, kind: string, payload: string): string {
-  if (kind.toLowerCase() === 'b') return charsetText(charset, Buffer.from(payload, 'base64'))
-  const bytes = Buffer.from(
-    payload
-      .replace(/_/g, ' ')
-      .replace(/=([0-9a-f]{2})/gi, (_hex, h: string) =>
-        String.fromCharCode(Number.parseInt(h, 16)),
-      ),
-    'latin1',
-  )
-  return charsetText(charset, bytes)
-}
-
-/** The text itself, then what each RFC 2047 word and each base64 or base64url run says once opened, however deep. */
-export function openedViews(text: string, depth = OPENED_DEPTH): string[] {
-  if (depth === 0) return [text]
-  const views = [text]
-  const words = text.replace(ENCODED_WORD, wordOpened)
-  if (words !== text) views.push(...openedViews(words, depth - 1))
-  for (const run of text.match(BASE64_RUN) ?? []) {
-    const opened = textOf(Buffer.from(run, 'base64'))
-    if (opened !== null) views.push(...openedViews(opened, depth - 1))
-  }
-  return views
-}
-
-function wordsOf(text: string): string[] {
-  return openedViews(text).flatMap((view) => view.toLowerCase().match(WORDS) ?? [])
-}
-
-function numbersOf(text: string): string[] {
-  return openedViews(text).flatMap((view) =>
-    (view.match(NUMBERS) ?? [])
-      .map((found) => found.replace(/\D/g, ''))
-      .filter((n) => n.length >= 6),
-  )
-}
-
-/**
- * Throws when any original value is still in the swapped value, plain or opened: a word of three
- * letters or more, a number of six digits or more (a document, a phone), an address or a key's
- * prefix. A word the swap itself wrote or kept (`allowed`) is no leak. Nothing is saved then.
- */
-export function assertNothingLeft(
-  swapped: unknown,
-  originals: ReadonlySet<string>,
-  allowed: ReadonlySet<string>,
-): void {
-  const free = new Set([...allowed].flatMap(wordsOf))
-  const freeDigits = [...allowed].flatMap((text) =>
-    openedViews(text).map((v) => v.replace(/\D/g, '')),
-  )
-  const words = new Set([...originals].flatMap(wordsOf).filter((word) => !free.has(word)))
-  const numbers = new Set(
-    [...originals]
-      .flatMap(numbersOf)
-      .filter((n) => !freeDigits.some((digits) => digits.includes(n))),
-  )
-  for (const text of stringsOf(swapped)) {
-    for (const view of openedViews(text)) {
-      if (carriesAddressOrKey(view))
-        throw new Error('A swapped body still carries a key or an address; nothing is saved.')
-      if ((view.toLowerCase().match(WORDS) ?? []).some((word) => words.has(word)))
-        throw new Error('A swapped body still carries a real word; nothing is saved.')
-      const digits = view.replace(/\D/g, '')
-      if ([...numbers].some((n) => digits.includes(n)))
-        throw new Error('A swapped body still carries a real number; nothing is saved.')
-    }
-  }
-}
-
-/** One session's swap: the map, what was kept, and the paths replaced in the file being swapped. */
+/** One session's swap: the map, what the swap wrote, and the paths replaced in the file being swapped. */
 class GmailSwap extends Invented {
-  /** What the swap left as it was: its words are no leak either. */
-  readonly kept = new Set<string>(KEPT_HEADERS)
   replaced = new Set<string>()
+  private readonly historyRank = new Map<string, number>()
 
-  /** A value that is dropped or replaced is still an original: its words must not survive anywhere. */
-  private note(real: string): void {
-    this.originals.add(real)
+  constructor() {
+    super()
+    for (const name of KEPT_HEADERS) this.made.add(name)
+  }
+
+  /** The history ids of the whole session, in order, so that an invented id keeps the order of its real one. */
+  rankHistory(values: Iterable<string>): void {
+    const ids = [...new Set(values)].filter((one) => /^\d+$/.test(one)).map(BigInt)
+    ids.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    ids.forEach((id, at) => {
+      this.historyRank.set(String(id), at + 1)
+    })
+  }
+
+  private historyId(real: string): string {
+    const at = this.historyRank.get(real)
+    return this.of(real, (n) => `historico${String(at ?? n).padStart(9, '0')}`)
+  }
+
+  /** A closed value is the swap's own: its words are no leak. */
+  private closed(value: string): string {
+    this.made.add(value)
+    return value
   }
 
   private address(real: string): string {
-    this.note(real)
     return this.of(real.toLowerCase(), (n) => `conta${n}@example.com`)
   }
 
@@ -171,11 +91,13 @@ class GmailSwap extends Invented {
     return this.of(real, (n) => `Texto inventado ${n}`)
   }
 
+  private fileName(real: string): string {
+    return this.of(real, (n) => `arquivo${n}${extensionOf(real)}`)
+  }
+
   private contentType(value: string): string {
-    this.note(value)
-    const [type = '', ...params] = value.split(';')
-    if (!MIME_TYPE.test(type)) return this.invented(value)
-    const rebuilt = params.flatMap((param) => {
+    const [type = '', ...params] = paramsOf(value)
+    const kept = params.flatMap((param) => {
       const at = param.indexOf('=')
       if (at < 0) return []
       const name = param
@@ -187,28 +109,29 @@ class GmailSwap extends Invented {
         .slice(at + 1)
         .trim()
         .replace(/^"|"$/g, '')
-      this.kept.add(name)
-      if (STRUCTURAL_PARAMS.has(name)) {
-        this.kept.add(text)
-        return [`${name}="${text}"`]
+      if (name === 'boundary') return [`boundary="${this.of(text, (n) => `fronteira${n}`)}"`]
+      if (name === 'name' || name === 'filename') return [`name="${this.fileName(text)}"`]
+      if (name === 'charset') {
+        const charset = charsetOf(text)
+        return charset === null ? [] : [`charset="${this.closed(charset)}"`]
       }
-      return [`${name}="${this.of(text, (n) => `arquivo${n}`)}"`]
+      if (name === 'format' && ['flowed', 'fixed'].includes(text))
+        return [`format=${this.closed(text)}`]
+      if (name === 'delsp' && ['yes', 'no'].includes(text)) return [`delsp=${this.closed(text)}`]
+      return []
     })
-    this.kept.add(type.trim())
-    return [type.trim(), ...rebuilt].join('; ')
+    return [this.closed(mimeOf(type)), ...kept].join('; ')
   }
 
   /** The value a kept header gets, or null when the header is dropped. */
   private header(name: string, value: string): string | null {
-    this.note(value)
     const lower = name.toLowerCase()
     if (!KEPT_HEADERS.has(lower)) return null
     if (lower === 'content-type') return this.contentType(value)
     if (lower === 'subject') return this.of(value, (n) => `Assunto inventado ${n}`)
     if (lower === 'date') {
-      if (!DATE_HEADER.test(value)) return this.invented(value)
-      this.kept.add(value)
-      return value
+      const base = DATE_HEADER.exec(value)?.[1]
+      return base === undefined ? this.invented(value) : this.closed(base)
     }
     const found = value.match(ADDRESS) ?? []
     return found.length === 0
@@ -243,51 +166,56 @@ class GmailSwap extends Invented {
     return `${kept.join('\r\n')}\r\n\r\n${body}`
   }
 
-  /** A base64url text: opened and noted, then written back as an invented one. */
+  /** A base64url text: opened, then written back as an invented one. */
   private body(key: string, real: string): string {
     const bytes = Buffer.from(real, 'base64url')
-    const opened = isUtf8(bytes) ? new TextDecoder().decode(bytes) : bytes.toString('latin1')
-    this.note(opened)
     return this.of(real, (n) => {
-      if (key === 'raw') return Buffer.from(this.message(opened, n), 'utf8').toString('base64url')
-      if (!isUtf8(bytes)) {
-        // The charset case: invented bytes that are no UTF-8 either, so a decoder must still pick the charset.
-        const text = `Texto inventado ${n} `
-        this.made.add(text)
-        return Buffer.concat([Buffer.from(text), Buffer.from([0xe9])]).toString('base64url')
-      }
-      const text = `Texto inventado ${n} ção`
+      if (key === 'raw')
+        return Buffer.from(this.message(textOf(bytes) ?? '', n), 'utf8').toString('base64url')
+      const text = `Texto inventado ${n} `
       this.made.add(text)
-      return Buffer.from(text, 'utf8').toString('base64url')
+      // The charset case: invented bytes that are no UTF-8 either, so a decoder must still pick the charset.
+      if (!isUtf8(bytes))
+        return Buffer.concat([Buffer.from(text), Buffer.from([0xe9])]).toString('base64url')
+      this.made.add(`${text}ção`)
+      return Buffer.from(`${text}ção`, 'utf8').toString('base64url')
     })
   }
 
-  private text(key: string, real: string): string {
-    const safe = KNOWN_SAFE.get(key)
-    if (real === REDACTED || safe?.test(real) === true) {
-      this.kept.add(real)
-      return real
+  private text(key: string, real: string, at: readonly string[]): string {
+    if (real === REDACTED) return real
+    if (key === 'mimeType') {
+      this.originals.add(real)
+      return this.closed(mimeOf(real))
     }
+    if (CLOSED.get(key)?.(real) === true) return this.closed(real)
     if (BODY_KEYS.has(key)) return this.body(key, real)
+    if (key === 'historyId' || (key === 'id' && at.includes('history'))) return this.historyId(real)
     const prefix = ID_KEYS.get(key)
     if (prefix !== undefined) return this.of(real, (n) => `${prefix}${String(n).padStart(6, '0')}`)
-    if (key === 'email') return this.address(real)
+    if (key === 'email' || key === 'emailAddress') return this.address(real)
     if (key === 'sub') return this.of(real, (n) => `1${String(n).padStart(20, '0')}`)
     if (key === 'picture') return this.of(real, (n) => `https://example.com/foto/${n}`)
-    if (key === 'filename')
-      return this.of(real, (n) => `arquivo${n}${/\.[A-Za-z0-9]{1,5}$/.exec(real)?.[0] ?? ''}`)
+    if (key === 'filename') return this.fileName(real)
     return this.invented(real)
   }
 
-  /** A message's id is in its address too: `/messages/<id>` is written with the invented one. */
+  /** A route path: an id after `messages`, `threads` or `attachments`, or any other value, is invented. */
   path(real: string): string {
-    return real.replace(
-      /\/(messages|threads|attachments)\/([^/?]+)/g,
-      (_all, kind: string, id: string) => {
-        const key = kind === 'messages' ? 'id' : kind === 'threads' ? 'threadId' : 'attachmentId'
-        return `/${kind}/${this.text(key, id)}`
-      },
-    )
+    const kinds = new Map([
+      ['messages', 'id'],
+      ['threads', 'threadId'],
+      ['attachments', 'attachmentId'],
+    ])
+    const segments = real.split('/')
+    return segments
+      .map((segment, at) => {
+        const key = kinds.get(segments[at - 1] ?? '')
+        if (key !== undefined) return this.text(key, segment, [])
+        if (segment === '' || PATH_WORDS.has(segment)) return segment
+        return this.of(segment, (n) => `segmento${n}`)
+      })
+      .join('/')
   }
 
   walk(value: unknown, key: string, at: readonly string[]): unknown {
@@ -300,32 +228,47 @@ class GmailSwap extends Invented {
         Object.entries(value).map(([k, v]) => [k, this.walk(v, k, [...at, k])]),
       )
     if (typeof value !== 'string') return value
-    const swapped = this.text(key, value)
+    const swapped = this.text(key, value, at)
     if (swapped !== value) this.replaced.add(at.join('.'))
     return swapped
   }
 }
 
+/** Every history id of a body: a message's `historyId` and the `id` of a history record. */
+function historyIdsOf(value: unknown, key: string, inHistory: boolean): string[] {
+  if (Array.isArray(value))
+    return value.flatMap((item) => historyIdsOf(item, key, inHistory || key === 'history'))
+  if (typeof value === 'object' && value !== null)
+    return Object.entries(value).flatMap(([k, v]) => historyIdsOf(v, k, inHistory))
+  const isId = key === 'historyId' || (key === 'id' && inHistory)
+  return typeof value === 'string' && isId ? [value] : []
+}
+
 /**
- * Every raw file of one session as a recording. A refusal is Google's envelope, kept word for word.
- * Throws when any original value survives anywhere, opened or not: nothing is saved then.
+ * Every raw file of one session as a recording. A refusal is Google's envelope: its long numbers are
+ * masked and every word must be a known one. Throws when any original value survives anywhere,
+ * opened or not: nothing is saved then.
  */
 export function swappedGmailSession(
   raws: readonly (RawCall & Readonly<{ body: unknown }>)[],
   connector: Readonly<{ id: string; name: string }>,
 ): Recording[] {
   const swap = new GmailSwap()
+  swap.rankHistory(
+    raws.filter((raw) => raw.status < 300).flatMap((raw) => historyIdsOf(raw.body, '', false)),
+  )
   const recordings = raws.map((raw) => {
     swap.replaced = new Set()
-    const body = raw.status >= 300 ? refusalText(raw.body) : swap.walk(raw.body, '', [])
-    if (raw.status >= 300) for (const text of stringsOf(body)) swap.kept.add(text)
+    const refused = raw.status >= 300 ? refusalText(raw.body) : null
+    if (refused !== null) assertKnownRefusal(refused)
+    const body = refused ?? swap.walk(raw.body, '', [])
+    for (const text of refused === null ? [] : stringsOf(body)) swap.made.add(text)
     return recordingOf({ ...raw, path: swap.path(raw.path) }, connector, swap.replaced, body)
   })
-  const allowed = new Set([...swap.kept, ...swap.made])
   assertNothingLeft(
     recordings.map((one) => [one.route.path, one.body]),
     swap.originals,
-    allowed,
+    swap.made,
   )
   return recordings
 }

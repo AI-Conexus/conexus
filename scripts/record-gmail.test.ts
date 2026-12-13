@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { z } from 'zod'
-import { assertNothingLeft, openedViews, swappedGmailSession } from './record-gmail-swap.ts'
+import { assertNothingLeft, openedViews } from './record-gmail-leaks.ts'
+import { swappedGmailSession } from './record-gmail-swap.ts'
 
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 
@@ -121,7 +122,7 @@ test('cabeçalhos: nome, assunto, endereço e parâmetros do Content-Type saem t
   assert.match(value('Cc') ?? '', /^conta\d+@example\.com, conta\d+@example\.com$/)
   assert.match(value('Subject') ?? '', /^Assunto inventado \d+$/)
   assert.equal(value('Date'), 'Mon, 7 Dec 2026 10:00:00 -0300')
-  assert.equal(value('Content-Type'), 'multipart/mixed; boundary="fronteira"')
+  assert.match(value('Content-Type') ?? '', /^multipart\/mixed; boundary="fronteira\d+"$/)
 })
 
 test('o name do Content-Type e o filename da parte viram inventados, e a extensão fica', () => {
@@ -215,10 +216,6 @@ test('um corpo que não é UTF-8 se grava, e continua sem ser UTF-8', () => {
     .parse(one?.body).payload.body.data
   const bytes = Buffer.from(data, 'base64url')
   assert.equal(bytes.includes(0xe9), true)
-  assert.equal(
-    new TextDecoder('utf-8', { fatal: true }).decode.bind(null, bytes) !== undefined,
-    true,
-  )
   assert.throws(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   assert.equal(new TextDecoder('iso-8859-1').decode(bytes).includes('Moura'), false)
   assert.equal(one?.replaced.includes('payload.body.data'), true)

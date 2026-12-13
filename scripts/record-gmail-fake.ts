@@ -25,6 +25,11 @@ type Rules = Readonly<{
   newLoginEndsOldRenewals?: boolean
   attachmentIdChanges?: boolean
   noFileMail?: boolean
+  /** The history never shows a permanent delete, or never a label change. */
+  noDeleteInHistory?: boolean
+  noLabelChangeInHistory?: boolean
+  /** The person clicks "I did it" once before changing anything. */
+  clicksEarly?: boolean
 }>
 
 function b64(text: string) {
@@ -80,6 +85,7 @@ type State = {
   issued: number
   logins: number
   attachmentReads: number
+  changed: boolean
 }
 
 function refusal(status: number, reason: string): Response {
@@ -168,6 +174,12 @@ function more(state: State, url: URL): Response | null {
         { id: 'Label_1', name: 'Clientes Ana Silva', type: 'user' },
       ],
     })
+  if (pathname.endsWith('/profile'))
+    return Response.json({
+      emailAddress: 'ana.silva@empresa-real.test',
+      messagesTotal: 4,
+      historyId: '7654321',
+    })
   if (pathname.endsWith('/history'))
     return url.searchParams.get('startHistoryId') === '1'
       ? refusal(404, 'notFound')
@@ -178,6 +190,17 @@ function more(state: State, url: URL): Response | null {
               id: '7654322',
               messagesAdded: [{ message: { id: 'real-message-1', labelIds: ['INBOX'] } }],
             },
+            ...(state.changed && !state.rules.noLabelChangeInHistory
+              ? [
+                  {
+                    id: '7654323',
+                    labelsAdded: [{ message: { id: 'real-message-2' }, labelIds: ['STARRED'] }],
+                  },
+                ]
+              : []),
+            ...(state.changed && !state.rules.noDeleteInHistory
+              ? [{ id: '7654324', messagesDeleted: [{ message: { id: 'real-message-3' } }] }]
+              : []),
           ],
         })
   if (pathname.includes('/attachments/'))
@@ -228,6 +251,7 @@ function google(rules: Rules) {
     issued: 0,
     logins: 0,
     attachmentReads: 0,
+    changed: false,
   }
   const seen: Request[] = []
   const fake: typeof fetch = async (input) => {
@@ -237,7 +261,13 @@ function google(rules: Rules) {
     if (url.origin === 'https://oauth2.googleapis.com') return token(state, request)
     return api(state, request, url)
   }
-  return { fake, seen }
+  return {
+    fake,
+    seen,
+    change() {
+      state.changed = true
+    },
+  }
 }
 
 export async function run(rules: Rules = {}) {
@@ -258,7 +288,12 @@ export async function run(rules: Rules = {}) {
       said.push(line)
       const origin = /^Open (http:\S+)/.exec(line)?.[1]
       if (origin !== undefined)
-        browser = person(origin, { delete: () => undefined }, () => over, false)
+        browser = person(
+          origin,
+          { delete: () => world.change() },
+          () => over,
+          rules.clicksEarly === true,
+        )
     },
     wait: async (ms) => {
       waited.push(ms)

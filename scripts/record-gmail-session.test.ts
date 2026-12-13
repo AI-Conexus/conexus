@@ -32,6 +32,8 @@ test('a sessão guarda cada caso do cartão e mede só sim ou não', async () =>
     'conversa',
     'historico',
     'anexo',
+    'perfil',
+    'historico-mudancas',
   ])
     assert.equal(status[name], 200, name)
   assert.equal(status['historico-expirado'], 404)
@@ -48,6 +50,8 @@ test('a sessão guarda cada caso do cartão e mede só sim ou não', async () =>
     attachmentIdChangesBetweenReads: false,
     answersAtWwwGoogleapis: true,
     newRefreshKeySent: false,
+    historyShowsLabelChange: true,
+    historyShowsDelete: true,
     missing: [],
   })
   assert.deepEqual(done.waited, [10 * 60_000])
@@ -66,6 +70,33 @@ test('a busca por período usa segundos, e o histórico vencido é pedido', asyn
       (url) => url.pathname.endsWith('/history') && url.searchParams.get('startHistoryId') === '1',
     ),
   )
+})
+
+test('o histórico guarda a mudança de rótulo e o apagado, e um clique antes de mudar pergunta de novo', async () => {
+  const early = await run({ clicksEarly: true })
+  assert.equal(early.findings.historyShowsDelete, true)
+  assert.equal(early.said.filter((line) => line.includes('I did it')).length, 2)
+  const text = JSON.stringify(
+    rawsOf(early.out).find((raw) => raw.case === 'historico-mudancas')?.body,
+  )
+  assert.ok(text.includes('labelsAdded') && text.includes('messagesDeleted'))
+  const swapped = swappedGmailSession(
+    rawsOf(early.out).filter((raw) => !raw.case.startsWith('medida-')),
+    GMAIL,
+  )
+  const body = JSON.stringify(swapped.find((one) => one.case === 'historico-mudancas')?.body)
+  assert.ok(body.includes('messagesDeleted') && body.includes('"STARRED"'))
+  assert.equal(body.includes('real-message'), false)
+})
+
+test('o histórico sem apagado ou sem mudança de rótulo diz não, depois de três tentativas', async () => {
+  const noDelete = await run({ noDeleteInHistory: true })
+  assert.equal(noDelete.findings.historyShowsDelete, false)
+  assert.equal(noDelete.findings.historyShowsLabelChange, true)
+  const noLabel = await run({ noLabelChangeInHistory: true })
+  assert.equal(noLabel.findings.historyShowsLabelChange, false)
+  assert.equal(noLabel.findings.historyShowsDelete, true)
+  assert.equal(noLabel.said.filter((line) => line.includes('I did it')).length, 3)
 })
 
 test('o primeiro login pede a agenda, o segundo só o endereço e o terceiro, ler', async () => {
@@ -179,7 +210,7 @@ test('o gravador do cartão recusa uma pasta dentro do repositório e não grava
       '--swap',
     ])
     assert.notEqual(swapped.status, 0)
-    assert.match(swapped.stderr.toString(), /nothing is saved/)
+    assert.match(swapped.stderr.toString(), /nothing is saved/i)
     assert.equal(existsSync(join(recordings, 'recusa-sem-ler.json')), false)
   } finally {
     rmSync(out, { recursive: true, force: true })
