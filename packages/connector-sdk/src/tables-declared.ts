@@ -1,11 +1,14 @@
+import { z } from 'zod'
 import type { Operation } from './operation.ts'
 import type {
   ConnectorTables,
   DeclaredColumn,
   TableColumnType,
   TableDeclaration,
+  TableDetail,
 } from './tables.ts'
-import { PREFIX_MAX, SourceColumn, TableName, tablePrefixOf } from './tables.ts'
+import { SourceColumn, TableName } from './tables.ts'
+import { PREFIX_MAX, tablePrefixOf } from './tables-names.ts'
 import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
@@ -71,6 +74,7 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
   if (taken.length > 0)
     throw new Error(`${table.name} fixes ${taken.join(', ')}, which the paging fills`)
   if (mode.kind === 'WINDOW') throw new Error(`${table.name} windows an operation`)
+  assertDetail(table.name, source.detail)
   if (mode.kind === 'CHANGED') {
     const path = columns.columns.find(({ name }) => name === mode.column)?.path
     if (list.changed === null || path !== list.changed.field)
@@ -78,6 +82,16 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
         `${table.name} follows ${mode.column}, which ${source.operation} cannot filter`,
       )
   }
+}
+
+/** The detail's input that takes the key is a key of its `z.object` input. */
+function assertDetail(table: TableName, detail: TableDetail | undefined): void {
+  if (detail === undefined) return
+  const { input } = detail.operation
+  if (!(input instanceof z.ZodObject) || !(detail.input in input.shape))
+    throw new Error(
+      `${table} reads each key by ${detail.operation.id}, whose input lacks ${detail.input}`,
+    )
 }
 
 /** A child read adds to a pass by change of a source table, and names its parent by the key's first column. */

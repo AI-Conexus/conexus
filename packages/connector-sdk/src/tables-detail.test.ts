@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Connector, TableDeclaration } from '@conexus/connector-sdk'
+import { readTablePage } from '@conexus/connector-sdk'
+import { tableReachOf } from '@conexus/connector-sdk/testing'
+import { armazemFake } from './test-connector-fake.ts'
+import {
+  RECEIPT_DETAIL as DETAIL,
+  withReceipts as receipts,
+  recibo,
+} from './test-connector-recibos.ts'
+
+function tableOf(connector: Connector): TableDeclaration {
+  return connector.tables?.declared.find(({ name }) => name === 'recibos') ?? assert.fail()
+}
+
+async function firstPage(fake = armazemFake()) {
+  const connector = receipts()
+  const table = tableOf(connector)
+  return readTablePage({
+    ...(await tableReachOf(connector, fake)),
+    table,
+    columns: [
+      { name: 'id', type: 'text', description: null },
+      { name: 'valor', type: 'numeric', description: null },
+      { name: 'emitido', type: 'timestamp', description: null },
+    ],
+    filter: { kind: 'ALL' },
+    after: null,
+  })
+}
+
+test('uma linha por chave: a lista dá a e b, e a página traz as colunas do detalhe de cada uma', async () => {
+  assert.deepEqual(await firstPage(), {
+    kind: 'PAGE',
+    rows: [
+      { id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' },
+      { id: 'b', valor: '7.00', emitido: '2026-01-03T11:00:00.000Z' },
+    ],
+    next: null,
+  })
+})
+
+test('a chave sumiu: o detalhe de b responde 404, e a página traz a e segue', async () => {
+  const fake = armazemFake()
+  fake.switches.receiptStatus.b = 404
+  assert.deepEqual(await firstPage(fake), {
+    kind: 'PAGE',
+    rows: [{ id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' }],
+    next: null,
+  })
+})
+
+test('o detalhe fora: um 503 no detalhe para a página, com as linhas que a lista pediu', async () => {
+  const fake = armazemFake()
+  fake.switches.receiptStatus.a = 503
+  assert.partialDeepStrictEqual(await firstPage(fake), {
+    kind: 'FAILED',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    system: { status: 503 },
+    smaller: true,
+    rows: 50,
+  })
+  const refused = armazemFake()
+  refused.switches.receiptStatus.a = 403
+  assert.partialDeepStrictEqual(await firstPage(refused), {
+    kind: 'FAILED',
+    code: 'COPY_SOURCE_REFUSED',
+    system: { status: 403 },
+  })
+})
+
+test('uma linha da lista sem o campo da chave não se lê', async () => {
+  const connector = receipts({ ...DETAIL, field: 'codigo' })
+  assert.partialDeepStrictEqual(
+    await readTablePage({
+      ...(await tableReachOf(connector, armazemFake())),
+      table: tableOf(connector),
+      columns: [{ name: 'id', type: 'text', description: null }],
+      filter: { kind: 'ALL' },
+      after: null,
+    }),
+    { kind: 'FAILED', code: 'COPY_SOURCE_UNREADABLE' },
+  )
+})
+
+test('um detalhe que não responde uma linha só não se lê', async () => {
+  for (const linhas of [[], [{ id: 'a' }, { id: 'a' }]]) {
+    const connector = receipts({
+      ...DETAIL,
+      operation: { ...recibo, answer: () => ({ kind: 'OK', value: { linhas, temMais: false } }) },
+    })
+    assert.partialDeepStrictEqual(
+      await readTablePage({
+        ...(await tableReachOf(connector, armazemFake())),
+        table: tableOf(connector),
+        columns: [{ name: 'id', type: 'text', description: null }],
+        filter: { kind: 'ALL' },
+        after: null,
+      }),
+      { kind: 'FAILED', code: 'COPY_SOURCE_UNREADABLE' },
+      `${linhas.length} linhas`,
+    )
+  }
+})
+
+test('a declaração recusa o detalhe cuja entrada não é do detalhe', () => {
+  assert.throws(
+    () => receipts({ ...DETAIL, input: 'codigo' }),
+    /recibos reads each key by recibo, whose input lacks codigo/,
+  )
+})

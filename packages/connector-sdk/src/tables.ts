@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
+import type { Rows } from './rows.ts'
 import type { TreatedTable } from './tables-treated.ts'
-import { LakeTableName, TableName } from './tables-treated.ts'
+import { TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
 
@@ -47,9 +48,23 @@ export type TableColumn = z.infer<typeof TableColumn>
 
 type Scalar = string | number | boolean
 
+/** An OPERATION table whose list answers only keys: each key is read by `operation`, whose one row is the table's row (Airbyte's SubstreamPartitionRouter). */
+export type TableDetail = Readonly<{
+  operation: Operation<Readonly<Record<string, string>>, Rows, 'read'>
+  input: string // the detail's input that takes the key: 'id'
+  field: string // the list row's field that holds it: 'id'
+}>
+
+type OperationSource<O> = Readonly<{
+  kind: 'OPERATION'
+  operation: O
+  input: Readonly<Record<string, Scalar>>
+  detail?: TableDetail
+}>
+
 export type TableSource =
   | Readonly<{ kind: 'TABLE'; table: SourceTable }>
-  | Readonly<{ kind: 'OPERATION'; operation: OperationId; input: Readonly<Record<string, Scalar>> }>
+  | OperationSource<OperationId>
 
 /** How a table is read each run, fixed by the connector (0080; NK:177752). */
 export type TableMode =
@@ -251,9 +266,7 @@ export type ConnectorTables = Readonly<{
 type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
   name: string
   removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
-  source:
-    | Readonly<{ kind: 'TABLE'; table: string }>
-    | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
+  source: Readonly<{ kind: 'TABLE'; table: string }> | OperationSource<string>
 }
 
 /**
@@ -304,68 +317,6 @@ export function defineTables(
 /** The source as the wire and the catalog's `table_name` write it: the table, or the operation's id. */
 export function sourceOf(table: TableDeclaration): string {
   return table.source.kind === 'TABLE' ? table.source.table : table.source.operation
-}
-
-/** The longest connector prefix a lake name takes: `mercado_livre__` has 15. */
-export const PREFIX_MAX = 21
-
-/** `mercado-livre` gives `mercado_livre__`, the connector's folder in the lake: its id with `-` as `_`. */
-export function tablePrefixOf(connector: string): string {
-  return `${connector.replaceAll('-', '_')}__`
-}
-
-/** The prefix plus the name; throws when the two are no lake name (LAKE_NAME_PATTERN, T.16). */
-export function lakeNameOf(prefix: string, name: string): LakeTableName {
-  return LakeTableName.parse(`${prefix}${name}`)
-}
-
-/** A connection's name as a part of a lake name: lower case, no accent, `_` between words. */
-function slugOf(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-}
-
-function longestLakeName(
-  text: string,
-  nameOn: (start: string) => string,
-): LakeTableName | undefined {
-  for (let end = text.length; end > 0; end--) {
-    const named = LakeTableName.safeParse(nameOn(text.slice(0, end)))
-    if (named.success) return named.data
-  }
-  return undefined
-}
-
-/**
- * The kit's name with the connector prefix; when another table of the company has it, the
- * connection's name goes between them, cut so the whole is still a lake name (T.16); when that one
- * is taken too, or the connection's name has no letter or digit to give, a number ends it.
- */
-export function suggestedLakeName(
-  input: Readonly<{
-    connector: string
-    table: TableName
-    connectionName: string
-    taken: (name: string) => boolean
-  }>,
-): string {
-  const prefix = tablePrefixOf(input.connector)
-  const plain = lakeNameOf(prefix, input.table)
-  if (!input.taken(plain)) return plain
-  const named =
-    longestLakeName(
-      slugOf(input.connectionName),
-      (part) => `${prefix}${part.replace(/_+$/, '')}_${input.table}`,
-    ) ?? plain
-  if (!input.taken(named)) return named
-  for (let count = 2; ; count++) {
-    const free = longestLakeName(named, (start) => `${start}_${count}`)
-    if (free !== undefined && !input.taken(free)) return free
-  }
 }
 
 /** What a source answers when it stops a table's read: the code, never the body. */

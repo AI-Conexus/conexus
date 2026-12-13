@@ -3,7 +3,13 @@ import type { ListRead, Operation } from './operation.ts'
 import { Instant, valueAt } from './operation.ts'
 import type { Rows } from './rows.ts'
 import { Rows as RowsSchema } from './rows.ts'
-import type { TableColumnType, TablePosition, TableReadFailed, TableSource } from './tables.ts'
+import type {
+  TableColumnType,
+  TableDetail,
+  TablePosition,
+  TableReadFailed,
+  TableSource,
+} from './tables.ts'
 import { OPERATION_PAGE_BYTES } from './tables.ts'
 import type { PageAsk, TablePageRead } from './tables-call.ts'
 import { called, PAGE_MISSING, rowsAfter, UNREADABLE } from './tables-call.ts'
@@ -14,6 +20,7 @@ const DECIMAL = /^-?\d+(\.\d+)?$/
 const WHOLE = /^-?\d+$/
 const DAY = z.iso.date()
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+const GONE = 404
 
 function numberText(value: unknown, whole: boolean): Cell {
   if (typeof value === 'number') {
@@ -57,10 +64,12 @@ function cellOf(type: TableColumnType, value: unknown): Cell {
   }
 }
 
+type Source = Extract<TableSource, { kind: 'OPERATION' }>
+
 /** The input of an operation's page: the declaration's fixed input, the paging's place and size, and the change filter. */
 function operationInputOf(
   ask: PageAsk,
-  source: Extract<TableSource, { kind: 'OPERATION' }>,
+  source: Source,
   operation: Operation<unknown, unknown>,
   limit: number,
 ): Record<string, unknown> {
@@ -128,10 +137,48 @@ function rowsMax(paging: ListRead['paging'] | undefined, ceiling: number | undef
   return Math.min(most, ceiling ?? most)
 }
 
-export async function operationPage(
+/** A list row's cells by the declared columns; undefined when a cell is not a value of its type. */
+function cellsOf(
   ask: PageAsk,
-  source: Extract<TableSource, { kind: 'OPERATION' }>,
-): Promise<TablePageRead> {
+  row: Readonly<Record<string, unknown>>,
+): Record<string, string | null> | undefined {
+  const columns = ask.table.columns.kind === 'DECLARED' ? ask.table.columns.columns : ([] as const)
+  const cells: [string, string | null][] = []
+  for (const { name, type, path } of columns) {
+    const cell = cellOf(type, valueAt(row, path))
+    if (cell === undefined) return undefined
+    cells.push([name, cell])
+  }
+  return Object.fromEntries(cells)
+}
+
+type Detailed =
+  | Readonly<{ kind: 'ROWS'; rows: Readonly<Record<string, unknown>>[] }>
+  | TableReadFailed
+
+/**
+ * Each key of a list page read by the detail, in order and one at a time (0058). A key the detail
+ * answers 404 left the source between the list and the read, so it is skipped; any other failure
+ * stops the page.
+ */
+async function detailedRows(ask: PageAsk, detail: TableDetail, listed: Rows): Promise<Detailed> {
+  const rows: Readonly<Record<string, unknown>>[] = []
+  for (const row of listed.linhas) {
+    const key = valueAt(row, detail.field)
+    if (typeof key !== 'string') return UNREADABLE
+    const read = await called(ask, detail.operation, { [detail.input]: key })
+    if (read.kind !== 'READ') {
+      if (read.code === 'COPY_SOURCE_REFUSED' && read.system?.status === GONE) continue
+      return read
+    }
+    const [one, ...more] = read.value.linhas
+    if (one === undefined || more.length > 0) return UNREADABLE
+    rows.push(one)
+  }
+  return { kind: 'ROWS', rows }
+}
+
+export async function operationPage(ask: PageAsk, source: Source): Promise<TablePageRead> {
   const { connector } = ask
   const operation = [...connector.operations, ...Object.values(connector.readDoor ?? {})].find(
     (each) => each.id === source.operation,
@@ -143,16 +190,16 @@ export async function operationPage(
   if (read.kind !== 'READ') return { ...read, rows: limit }
   const answered = RowsSchema.safeParse(read.value)
   if (!answered.success) return UNREADABLE
-  const columns = ask.table.columns.kind === 'DECLARED' ? ask.table.columns.columns : ([] as const)
+  const detailed =
+    source.detail === undefined
+      ? ({ kind: 'ROWS', rows: answered.data.linhas } as const)
+      : await detailedRows(ask, source.detail, answered.data)
+  if (detailed.kind !== 'ROWS') return { ...detailed, rows: limit }
   const rows: Record<string, string | null>[] = []
-  for (const row of answered.data.linhas) {
-    const cells: [string, string | null][] = []
-    for (const { name, type, path } of columns) {
-      const cell = cellOf(type, valueAt(row, path))
-      if (cell === undefined) return UNREADABLE
-      cells.push([name, cell])
-    }
-    rows.push(Object.fromEntries(cells))
+  for (const row of detailed.rows) {
+    const cells = cellsOf(ask, row)
+    if (cells === undefined) return UNREADABLE
+    rows.push(cells)
   }
   const next = nextOf(
     operation,

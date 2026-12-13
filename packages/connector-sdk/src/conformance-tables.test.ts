@@ -11,10 +11,15 @@ import {
   TreatedTestId,
 } from '@conexus/connector-sdk'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
-import { assertListsWalk, assertTreatedColumns } from '@conexus/connector-sdk/testing'
+import {
+  assertDetailsRead,
+  assertListsWalk,
+  assertTreatedColumns,
+} from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { armazem } from './test-connector.ts'
 import { armazemFake } from './test-connector-fake.ts'
+import { RECEIPT_DETAIL, recibo, withReceipts } from './test-connector-recibos.ts'
 
 const FIXTURE_ROWS = 137
 const FIRST_AT = Date.parse('2026-01-01T00:00:00.000Z')
@@ -264,5 +269,16 @@ test('a conformidade recusa o molde sem a coluna da chave, o teste fora do molde
   await assert.rejects(
     checked([nota, loja], [notNull('igual', 'loja'), notNull('igual', 'nota')]),
     /notas repeats the test igual/,
+  )
+})
+
+test('a conformidade recusa o detalhe sem from: a lista é lida antes de cada chave', async () => {
+  await assertDetailsRead(withReceipts(), armazemFake())
+  await assert.rejects(
+    assertDetailsRead(
+      withReceipts({ ...RECEIPT_DETAIL, operation: { ...recibo, from: [] } }),
+      armazemFake(),
+    ),
+    /recibos reads each key by recibo, which reads no recibos/,
   )
 })

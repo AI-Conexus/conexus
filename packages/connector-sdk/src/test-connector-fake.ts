@@ -15,6 +15,11 @@ const ORDERS = Array.from({ length: 137 }, (_, at) => ({
   alterado: new Date(Date.UTC(2026, 0, 1, 0, at)).toISOString(),
 }))
 
+const RECEIPTS = [
+  { id: 'a', valor: '10.50', emitido: '2026-01-02T10:00:00.000Z' },
+  { id: 'b', valor: '7.00', emitido: '2026-01-03T11:00:00.000Z' },
+]
+
 const NOTES = {
   table: 'NOTAS',
   description: 'Notas.',
@@ -36,8 +41,29 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
+/** The receipts' list, by offset, of each key only, and each receipt whole or the status set for it. */
+function receiptsRead(url: URL, status: Readonly<Record<string, number>>): Response | null {
+  if (url.pathname === '/recibos') {
+    const offset = Number(url.searchParams.get('offset'))
+    const limit = Number(url.searchParams.get('limit'))
+    const keys = RECEIPTS.map(({ id }) => ({ id }))
+    return json({ items: keys.slice(offset, offset + limit), total: keys.length, offset, limit })
+  }
+  const receipt = RECEIPTS.find(({ id }) => url.pathname === `/recibos/${id}`)
+  if (receipt === undefined) return null
+  const failing = status[receipt.id]
+  return failing === undefined ? json({ recibo: receipt }) : refused(failing, 'RECEIPT_REFUSED')
+}
+
 export function armazemFake() {
-  const switches = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
+  // a receipt's key whose read answers this status instead of the receipt
+  const receiptStatus: Record<string, number> = {}
+  const switches = {
+    expiresInSeconds: 300,
+    endEveryToken: false,
+    refuseReads: false,
+    receiptStatus,
+  }
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -66,6 +92,8 @@ export function armazemFake() {
         limit,
       })
     }
+    const receipts = receiptsRead(url, receiptStatus)
+    if (receipts !== null) return receipts
     if (url.pathname === '/dicionario') {
       const { tables: asked } = z.object({ tables: z.array(z.string()) }).parse(body)
       return json({ tables: [NOTES].filter(({ table }) => asked.includes(table)) })

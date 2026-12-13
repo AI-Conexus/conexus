@@ -12,6 +12,7 @@ import {
   verifierAndChallenge,
 } from './conformance-session.ts'
 import {
+  assertDetailsRead,
   assertListsWalk,
   assertRemovalColumns,
   assertTreatedColumns,
@@ -231,6 +232,10 @@ export function runConformance(connector: Connector, fake: Fake): void {
 
     it('walks every page of each list read of the double through readTablePage, each row once', async () => {
       await assertListsWalk(connector, fake)
+    })
+
+    it('reads each key of a detail table by an operation that reads from its list', async () => {
+      await assertDetailsRead(connector, fake)
     })
 
     it('reads each column of a treated table from its source, under a name of its own', async () => {

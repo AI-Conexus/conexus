@@ -13,6 +13,7 @@ export {
   signIn,
 } from './conformance-session.ts'
 export {
+  assertDetailsRead,
   assertListsWalk,
   assertRemovalColumns,
   assertTreatedColumns,

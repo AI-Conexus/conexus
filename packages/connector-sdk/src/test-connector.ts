@@ -32,7 +32,7 @@ function located(body: unknown) {
 }
 
 /** One reader for every route: an ended token, the provider's refusal, or a body the schema reads. */
-function reading<O>(body: z.ZodType<O>) {
+export function reading<O>(body: z.ZodType<O>) {
   return (answer: ProviderAnswer): Answered<O> => {
     const native = nativeOf(answer, located)
     if (answer.status === 403 && native.code === TOKEN_ENDED)
@@ -43,7 +43,7 @@ function reading<O>(body: z.ZodType<O>) {
   }
 }
 
-const Listed = z
+export const Listed = z
   .object({
     items: z.array(z.record(z.string(), z.unknown())),
     total: z.int(),
@@ -54,7 +54,7 @@ const Listed = z
     Rows.parse({ linhas: items, temMais: offset + limit < total, total }),
   )
 
-const Page = z.object({
+export const Page = z.object({
   offset: z.int().min(0),
   limit: z.int().min(1).max(50),
   changedFrom: z.string().optional(),
