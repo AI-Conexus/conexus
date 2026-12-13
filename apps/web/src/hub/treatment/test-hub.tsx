@@ -120,7 +120,6 @@ export function modelOf(
     versions,
     active: versions.find((one) => one.approvedAt !== null) ?? null,
     proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
-    runs: [],
     ...fields,
   })
 }

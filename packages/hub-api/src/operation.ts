@@ -19,6 +19,8 @@ export type Operation = {
   path: `/api/${string}`
   bodyLimit: number
   input?: { params?: z.ZodType; query?: z.ZodType; body?: z.ZodType }
+  /** A closed selector, not an identifier. If only this path parameter is invalid, answer 400. */
+  selectorParam?: string
   /** A body the schema refuses names its place in the Problem's `path`, for a form to show it there. Only where every key of the body is the contract's own, since the path echoes the keys. */
   namesRefusedPath?: true
   /** The write takes the `ATTEMPT_KEY_HEADER` header, an `AttemptKey` (code C37). */

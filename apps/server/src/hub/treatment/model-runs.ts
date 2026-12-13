@@ -1,4 +1,5 @@
-import { ModelRunView, PAGE_SIZE, RunView } from '@conexus/hub-api'
+import type { TreatedTableRun } from '@conexus/hub-api'
+import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/hub-api'
 import { and, desc, eq, getTableColumns, inArray, max, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
@@ -72,7 +73,7 @@ export async function lastBuiltOf(tx: ReadTx, lakeId: LakeId | null, names: read
 export async function modelRunsOf(tx: ReadTx, lakeId: LakeId | null, name: string) {
   if (lakeId === null) return []
   return tx
-    .select(RUN_COLUMNS)
+    .select({ ...RUN_COLUMNS, startedAt: treatmentRun.startedAt })
     .from(treatmentModelRun)
     .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
     .where(and(eq(treatmentRun.lakeId, lakeId), eq(treatmentModelRun.name, name)))
@@ -80,12 +81,22 @@ export async function modelRunsOf(tx: ReadTx, lakeId: LakeId | null, name: strin
     .limit(PAGE_SIZE)
 }
 
-type ModelRunRow = Awaited<ReturnType<typeof modelRunsOf>>[number]
+type ModelRunRow = Awaited<ReturnType<typeof lastModelRunsOf>>[number]
 
 /** A `HELD` run written before its tests were kept has none to show; a `BUILT` one then has no list. */
 export function modelRunViewOf(row: ModelRunRow): ModelRunView {
   const tests = row.status === 'HELD' ? (row.tests ?? []) : (row.tests ?? undefined)
   return ModelRunView.parse({ ...row, tests, at: row.at?.toISOString() })
+}
+
+export function treatedTableRunViewOf(
+  row: Awaited<ReturnType<typeof modelRunsOf>>[number],
+): TreatedTableRun {
+  return {
+    run: TreatmentRunId.parse(row.runId),
+    startedAt: row.startedAt.toISOString(),
+    result: modelRunViewOf(row),
+  }
 }
 
 export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {

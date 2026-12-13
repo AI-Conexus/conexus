@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { listTreatedTableRuns } from '@conexus/hub-api'
+import { call } from '../identity/test-hub.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { OF_NOTAS, tableOf, treatmentOn } from './test-treatment.ts'
+import {
+  built,
+  OF_NOTAS,
+  TreatTaskResult,
+  tableOf,
+  tableRuns,
+  treatmentOn,
+  treatResult,
+} from './test-treatment.ts'
 
 const NOT_NULL = { id: 'sem_nulo', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' } as const
 const RELATION = {
@@ -83,7 +93,10 @@ test('os testes na especificação: a lista mostra os testes do molde e os da ve
     tableOf(after, 'gold', 'venda').tests.map(({ last }) => last),
     [{ id: 'sem_nulo', outcome: 'FAIL', failures: 4 }],
   )
-  const shown = (await on.read(venda.id)).runs[0]
+  const response = await tableRuns(on, 'gold', 'venda')
+  assert.equal(response.statusCode, 200, response.body)
+  const [run] = listTreatedTableRuns.success.body.parse(response.json())
+  const shown = run?.result
   assert.ok(shown?.status === 'BUILT')
   assert.deepEqual(shown.tests, [{ id: 'sem_nulo', outcome: 'FAIL', failures: 4 }])
 })
@@ -125,4 +138,77 @@ test('lastBuiltAt: com a última rodada retida, a linha traz o fim da última ro
   const venda = tableOf(view, 'gold', 'venda')
   assert.equal(venda.lastRun?.status, 'BUILT')
   assert.equal(venda.lastBuiltAt, null, 'the last run built')
+})
+
+test('rodadas de uma tabela da Prata ou do Ouro, da mais nova à mais antiga', async (t) => {
+  const on = await treatmentOn(t)
+  const { id, version } = await on.proposed(OF_NOTAS)
+  await on.approved(id, version)
+  const refs = [
+    ['silver', 'sankhya__notas', 'silver__sankhya__notas'],
+    ['gold', 'venda', 'gold__venda'],
+  ] as const
+  const tests = [{ id: 'sem_nulo', outcome: 'FAIL', failures: 2 }]
+  const closed = []
+  for (const status of ['BUILT', 'HELD']) {
+    await on.copyEnded()
+    const run = (await on.treatRuns()).at(-1)
+    assert.ok(run?.state === 'RUNNING')
+    const models = refs.map(([, , name], i) =>
+      status === 'BUILT' ? built(name, i + 3) : { name, status, tests },
+    )
+    const result = TreatTaskResult.parse(JSON.parse(treatResult(run.id, models)))
+    await on.hub.treatment.hooks.closeStopped(on.companyId, run.id, { exitCode: 0, result })
+    const [row] = await on.rows('select started_at, ended_at from treatment.run where id = $1', [
+      run.id,
+    ])
+    assert.ok(row?.started_at instanceof Date && row.ended_at instanceof Date)
+    const startedAt = row.started_at.toISOString()
+    const at = row.ended_at.toISOString()
+    assert.ok(startedAt < at)
+    closed.push({ run: run.id, startedAt, at })
+  }
+  const [first, second] = closed
+  assert.ok(first && second)
+  for (const [i, [layer, table]] of refs.entries()) {
+    const response = await tableRuns(on, layer, table)
+    assert.equal(response.statusCode, 200, response.body)
+    assert.deepEqual(response.json(), [
+      {
+        run: second.run,
+        startedAt: second.startedAt,
+        result: { status: 'HELD', at: second.at, tests },
+      },
+      {
+        run: first.run,
+        startedAt: first.startedAt,
+        result: { status: 'BUILT', at: first.at, rows: i + 3, tests: [] },
+      },
+    ])
+  }
+  const model = await call(on.hub, on.ana, 'GET', `${on.models}/${id}`)
+  assert.equal(model.statusCode, 200, model.body)
+  assert.equal(Object.hasOwn(model.json(), 'runs'), false)
+})
+
+test('rodadas de uma tabela: oculta ausência e falta de acesso, e recusa Bronze', async (t) => {
+  const on = await treatmentOn(t)
+  const developer = await on.member('Davi', 'developer')
+  const missing = await tableRuns(on, 'silver', 'ausente')
+  const denied = await tableRuns(on, 'silver', 'sankhya__notas', developer)
+  assert.equal(missing.statusCode, 404, missing.body)
+  assert.equal(denied.statusCode, 404, denied.body)
+  const { traceId: missingTrace, ...missingProblem } = missing.json()
+  const { traceId: deniedTrace, ...deniedProblem } = denied.json()
+  assert.equal(typeof missingTrace, 'string')
+  assert.equal(typeof deniedTrace, 'string')
+  assert.deepEqual(deniedProblem, missingProblem)
+  assert.equal(missingProblem.code, 'NOT_FOUND')
+  assert.deepEqual(Object.keys(missingProblem).sort(), ['code', 'status', 'title', 'type'])
+  const bronze = await tableRuns(on, 'bronze', 'sankhya__notas')
+  assert.deepEqual([bronze.statusCode, bronze.json().code], [400, 'REQUEST_MALFORMED'])
+  for (const layer of ['silver', 'bronze']) {
+    const malformed = await tableRuns(on, layer, 'not-a-table-name')
+    assert.deepEqual([malformed.statusCode, malformed.json().code], [404, 'NOT_FOUND'])
+  }
 })
