@@ -27,8 +27,11 @@ a `detail` on its source (`tables.ts`, `TableDetail`): the detail operation, its
 the key, and the list row's field that holds it.
 
 After each list page, `tables-operation.ts` reads each key by the detail, in the list's order and
-one call at a time ([0058](../../docs/decisions/connectors/0058-provider-limits-and-queues.md)). The
-detail's one row is the table's row, and the declared columns' paths are read from it. Then:
+one call at a time ([0058](../../docs/decisions/connectors/0058-provider-limits-and-queues.md)). A
+detail with no `list` answers the key's one row (a message). A detail that declares its own `list`
+answers the key's rows (the cards of a board, the rows of a database), paged by its own paging; a
+key whose rows have more pages ends the table's page with a `DETAIL` place in that key's list. The
+declared columns' paths are read from the detail's rows. Then:
 
 - a key the detail answers 404 left the source between the list and the read, so it is skipped and
   the page goes on;
@@ -36,8 +39,8 @@ detail's one row is the table's row, and the declared columns' paths are read fr
   a later key the page ends with the rows read and a `DETAIL` place (`tables.ts`, `TablePosition`)
   that holds the keys still to read and where the list goes after them, so the next ask reads only
   those keys, and neither the list nor a key already read is asked again;
-- a list row without the key as text, or a detail that answers no row or more than one, is
-  `COPY_SOURCE_UNREADABLE`;
+- a list row without the key as text, or a detail with no list that answers no row or more than
+  one, is `COPY_SOURCE_UNREADABLE`;
 - the next page is still sized by the bytes of the rows just read (`rowsAfter`).
 
 `defineConnector` refuses a detail whose input lacks the named one (`tables-declared.ts`). The
@@ -50,8 +53,8 @@ request (Airbyte `82db089b`, airbyte-integrations/connectors/source-gmail/manife
 partitions the child by it; here the keys of one list page are read before the next page, so the
 saved place of a stopped pass is a list page, or the keys of one left to read. Airbyte repeats the
 one request that failed (airbyte-python-cdk `http_client.py`, `_send_with_retry`); here the place
-does that, and the tries stay in the tap. A detail answers one row per key on purpose, the shape
-Gmail's message needs; Airbyte's child stream pages any number of rows per key.
+does that, and the tries stay in the tap. A detail with a list pages the key's rows as Airbyte's child
+stream pages by its own paginator.
 
 ### The windows of a first read
 

@@ -49,13 +49,13 @@ export type TableColumn = z.infer<typeof TableColumn>
 type Scalar = string | number | boolean
 
 /**
- * An OPERATION table whose list answers only keys: each key is read by `operation`, whose one row is
- * the table's row (Airbyte's SubstreamPartitionRouter). One row per key is on purpose, the shape Gmail's
- * message needs; a source whose detail answers a page of rows per key (the children of an issue, the
- * cards of a board) widens this piece rather than adding a second one.
+ * An OPERATION table whose list answers only keys: each key is read by `operation` (Airbyte's
+ * SubstreamPartitionRouter). A detail with no `list` answers the key's one row (a message); one that
+ * declares its own `list` answers the key's rows, paged by it (the cards of a board, the rows of a
+ * database), as Airbyte's child stream pages by its own paginator.
  */
 export type TableDetail = Readonly<{
-  operation: Operation<Readonly<Record<string, string>>, Rows, 'read'>
+  operation: Operation<Readonly<Record<string, unknown>>, Rows, 'read'>
   input: string // the detail's input that takes the key: 'id'
   field: string // the list row's field that holds it: 'id'
 }>
@@ -242,7 +242,8 @@ export type ListPlace = z.infer<typeof ListPlace>
 /**
  * Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width
  * of the rows just read (`rowsAfter`). `DETAIL`: the keys of a list page its detail has still to read,
- * and where the list goes after them; a failed key is asked again without the list or the keys before it.
+ * the place in the first key's own list (`within`, null at its start), and where the list goes after
+ * them; a failed key is asked again without the list or the keys before it.
  */
 export const TablePosition = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
@@ -250,6 +251,7 @@ export const TablePosition = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('DETAIL'),
     keys: z.array(z.string()).min(1),
+    within: ListPlace.nullable(),
     list: ListPlace.nullable(),
     rows: z.int().min(1),
   }),

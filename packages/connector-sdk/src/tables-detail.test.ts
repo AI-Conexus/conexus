@@ -13,6 +13,7 @@ import {
   RECEIPT_DETAIL as DETAIL,
   withReceipts as receipts,
   recibo,
+  withReceiptLines,
 } from './test-connector-recibos.ts'
 
 const COLUMNS: readonly TableColumn[] = [
@@ -159,4 +160,65 @@ test('a declaração recusa o detalhe cuja entrada não é do detalhe', () => {
     () => receipts({ ...DETAIL, input: 'codigo' }),
     /recibos reads each key by recibo, whose input lacks codigo/,
   )
+})
+
+/** Every page of a table from its start, each failed page asked again from the same place, as the tap's tries; with the calls the double saw. */
+async function walked(connector: Connector, failOnce: (path: string) => boolean) {
+  const fake = armazemFake()
+  const calls: string[] = []
+  const failed = new Set<string>()
+  const counted = {
+    ...fake,
+    handle: (request: Request) => {
+      const url = new URL(request.url)
+      const call = `${url.pathname}${url.searchParams.has('offset') ? `@${url.searchParams.get('offset')}` : ''}`
+      if (url.pathname.startsWith('/recibos')) calls.push(call)
+      if (failOnce(call) && !failed.has(call)) {
+        failed.add(call)
+        return Promise.resolve(
+          Response.json({ code: 'BUSY', message: 'x', details: 'y' }, { status: 429 }),
+        )
+      }
+      return fake.handle(request)
+    },
+  }
+  const table = connector.tables?.declared.find(({ name }) => name === 'linhas') ?? assert.fail()
+  const reach = await tableReachOf(connector, counted)
+  const columns: readonly TableColumn[] = [
+    { name: 'item', type: 'text', description: null },
+    { name: 'qtd', type: 'bigint', description: null },
+  ]
+  const rows: string[] = []
+  let after: TablePosition | null = null
+  for (let asks = 0; asks < 20; asks++) {
+    const page = await readTablePage({ ...reach, table, columns, filter: { kind: 'ALL' }, after })
+    if (page.kind === 'FAILED') continue
+    rows.push(...page.rows.map((row) => `${row.item}:${row.qtd}`))
+    if (page.next === null) return { rows, calls }
+    after = page.next
+  }
+  return assert.fail('the walk never ends')
+}
+
+test('uma lista por chave: o detalhe que declara sua lista traz as linhas de cada chave, página a página', async () => {
+  const { rows, calls } = await walked(withReceiptLines(), () => false)
+  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4'])
+  assert.deepEqual(calls, [
+    '/recibos@0',
+    '/recibos/a/linhas@0',
+    '/recibos/a/linhas@2',
+    '/recibos/b/linhas@0',
+  ])
+})
+
+test('um 429 na segunda página da lista de uma chave pede de novo só essa página, sem a lista nem a primeira página', async () => {
+  const { rows, calls } = await walked(withReceiptLines(), (call) => call === '/recibos/a/linhas@2')
+  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4'])
+  assert.deepEqual(calls, [
+    '/recibos@0',
+    '/recibos/a/linhas@0',
+    '/recibos/a/linhas@2',
+    '/recibos/a/linhas@2',
+    '/recibos/b/linhas@0',
+  ])
 })

@@ -49,6 +49,33 @@ export const recibo = defineOperation({
   answer: reading(Receipt),
 })
 
+const LinesPage = Page.omit({ changedFrom: true }).extend(ReceiptKey.shape)
+
+/** The lines of one receipt, a list of its own paged by offset: a detail that answers a list per key. */
+export const linhasRecibo = defineOperation({
+  id: 'linhasRecibo',
+  class: 'read',
+  subject: 'vendas',
+  idempotent: true,
+  summary: { 'pt-BR': 'Lista as linhas de um recibo.', en: 'Lists the lines of one receipt.' },
+  label: { 'pt-BR': 'Linhas do recibo', en: 'Receipt lines' },
+  input: LinesPage,
+  output: Listed,
+  list: {
+    paging: { kind: 'OFFSET', offset: 'offset', limit: 'limit', max: 2, ceiling: null },
+    changed: null,
+  },
+  from: ['recibos'],
+  probe: (earlier) => {
+    const listed = Rows.safeParse(earlier.get(recibos.id))
+    const id = listed.success ? listed.data.linhas[0]?.id : undefined
+    return typeof id === 'string' ? { id, offset: 0, limit: 2 } : null
+  },
+  request: (input) =>
+    get(`/recibos/${input.id}/linhas`, { offset: input.offset, limit: input.limit }),
+  answer: reading(Listed),
+})
+
 export const RECEIPT_DETAIL: TableDetail = { operation: recibo, input: 'id', field: 'id' }
 
 /** The invented connector with a table whose list answers only keys, each read whole by `recibo`. */
@@ -77,6 +104,44 @@ export function withReceipts(detail: TableDetail = RECEIPT_DETAIL): Connector {
               { name: 'id', type: 'text', description: null, path: 'id' },
               { name: 'valor', type: 'numeric', description: null, path: 'valor' },
               { name: 'emitido', type: 'timestamp', description: null, path: 'emitido' },
+            ],
+          },
+        },
+      ],
+    }),
+  })
+}
+
+/** The invented connector with a table of every line of every receipt: the list gives the receipts' keys, and each key's lines come in pages of its own. */
+export function withReceiptLines(): Connector {
+  const tables = armazem.tables
+  if (tables === undefined) throw new Error('armazem declares its tables')
+  return defineConnector({
+    ...armazem,
+    operations: [...armazem.operations, recibos, linhasRecibo],
+    tables: defineTables({
+      ...tables,
+      declared: [
+        ...tables.declared,
+        {
+          name: 'linhas',
+          label: { 'pt-BR': 'Linhas', en: 'Lines' },
+          description: { 'pt-BR': 'Cada linha de cada recibo.', en: 'Each line of each receipt.' },
+          group: 'vendas',
+          source: {
+            kind: 'OPERATION',
+            operation: 'recibos',
+            input: {},
+            detail: { operation: linhasRecibo, input: 'id', field: 'id' },
+          },
+          key: ['item'],
+          mode: { kind: 'FULL' },
+          history: false,
+          columns: {
+            kind: 'DECLARED',
+            columns: [
+              { name: 'item', type: 'text', description: null, path: 'item' },
+              { name: 'qtd', type: 'bigint', description: null, path: 'qtd' },
             ],
           },
         },

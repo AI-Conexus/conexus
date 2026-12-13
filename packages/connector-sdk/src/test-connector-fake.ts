@@ -20,6 +20,16 @@ const RECEIPTS = [
   { id: 'b', valor: '7.00', emitido: '2026-01-03T11:00:00.000Z' },
 ]
 
+/** The lines of each receipt, read a page at a time by the receipt's key. */
+const LINES: Readonly<Record<string, readonly { item: string; qtd: number }[]>> = {
+  a: [
+    { item: 'a1', qtd: 1 },
+    { item: 'a2', qtd: 2 },
+    { item: 'a3', qtd: 3 },
+  ],
+  b: [{ item: 'b1', qtd: 4 }],
+}
+
 const NOTES = {
   table: 'NOTAS',
   description: 'Notas.',
@@ -41,13 +51,22 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
-/** The receipts' list, by offset, of each key only, and each receipt whole or the status set for it. */
+/** The receipts' list, by offset, of each key only; each receipt whole, and its lines by offset; or the status set for that path (`b`, `a/linhas`). */
 function receiptsRead(url: URL, status: Readonly<Record<string, number>>): Response | null {
   if (url.pathname === '/recibos') {
     const offset = Number(url.searchParams.get('offset'))
     const limit = Number(url.searchParams.get('limit'))
     const keys = RECEIPTS.map(({ id }) => ({ id }))
     return json({ items: keys.slice(offset, offset + limit), total: keys.length, offset, limit })
+  }
+  const lines = /^\/recibos\/([a-z0-9]+)\/linhas$/.exec(url.pathname)?.[1]
+  if (lines !== undefined) {
+    const failing = status[`${lines}/linhas`]
+    if (failing !== undefined) return refused(failing, 'RECEIPT_REFUSED')
+    const offset = Number(url.searchParams.get('offset'))
+    const limit = Number(url.searchParams.get('limit'))
+    const held = LINES[lines] ?? []
+    return json({ items: held.slice(offset, offset + limit), total: held.length, offset, limit })
   }
   const receipt = RECEIPTS.find(({ id }) => url.pathname === `/recibos/${id}`)
   if (receipt === undefined) return null
