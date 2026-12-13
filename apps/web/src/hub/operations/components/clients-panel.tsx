@@ -6,7 +6,12 @@ import { useTranslation } from 'react-i18next'
 import { NavLink } from '../../../components/nav-main.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
-import { SidebarGroup, SidebarMenu, SidebarMenuSkeleton } from '../../../components/ui/sidebar.tsx'
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuSkeleton,
+} from '../../../components/ui/sidebar.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { clientsQuery } from '../api/queries.ts'
 import { stateText } from './clients.tsx'
@@ -43,6 +48,9 @@ export function ClientsPanel() {
         </Link>
       </SidebarGroup>
       <SidebarGroup>
+        {first.isSuccess && first.data.total > 0 && (
+          <SidebarGroupLabel>{t('list.count', { count: first.data.total })}</SidebarGroupLabel>
+        )}
         {first.isPending && <ClientsLoading />}
         {first.isError && (
           <div className="px-sm">
