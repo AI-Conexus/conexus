@@ -30,6 +30,11 @@ At Ligar the Hub mints the connection's `slug` from its name, unique in the comp
 changed (`connectionSlugOf` in `packages/hub-api/src/address.ts`; `slugs.ts` takes a company lock).
 `getConnectionBySlug` reads a connection by it, with the answer of the read by id.
 
+Connectors declare the names and descriptions they author in `pt-BR` and `en`. The Hub sends
+both to screens, including the check's label when Testar reports a refused read. Agents and
+lake metadata keep Portuguese. Provider names, provider-supplied text and lake identifiers are
+not translated.
+
 ```mermaid
 flowchart LR
   accTitle: The two paths of a connector

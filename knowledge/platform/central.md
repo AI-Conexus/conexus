@@ -63,7 +63,8 @@ hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer
 `/<nickname>` for a table that left, and `/companies/<id>` while the owner has chosen no nickname. A row or e-mail that fails is printed
 (`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these
 rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
-when the table no longer exists.
+when the table no longer exists. The bell uses `textOf` to show the table's label in the screen's
+language. The treatment e-mail uses `portugueseOf` and keeps the label in Portuguese.
 
 An automation's row is one per run; a new one for a scheduled run or a pause also sends an e-mail
 that names the automation, with none of the answer. Its link opens the run's conversation, the

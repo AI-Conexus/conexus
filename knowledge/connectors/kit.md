@@ -28,15 +28,20 @@ through the [lake](../../docs/glossary.md#lake) studies, not at the source. NK i
 
 ### The definition
 
-`definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connector) in one place: id, name, version, the one
-`https` origin, the login, the account kind, catalog fields (category, summary, logo), `perProject`,
-`callLimit`, subjects, operations, `readDoor`, `writes`, `tables`, `refusals`, `check`, `numbers` and the
-written [skill](../../docs/glossary.md#skill). It throws at import on a repeated id, a subject with no operation and no table, a `from` that is
-not earlier, a list read without `callLimit`, a check that needs an earlier read, a reported
-account without OAuth, or a written skill that names one of its tools.
+`definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connector) in one place:
+id, name, version, the one `https` origin, login, account kind, catalog fields, `perProject`,
+`callLimit`, subjects, operations, `readDoor`, `writes`, `tables`, `refusals`, `check`, `numbers`
+and written [skill](../../docs/glossary.md#skill). It throws at import on duplicate ids, subjects with no
+operation or table, `from` dependencies that are not earlier, checks with dependencies, uncapped
+list reads, reported accounts without OAuth and skills naming their own tools.
+
+[`text.ts`](../../packages/connector-sdk/src/text.ts) owns `LocalizedText`: non-blank `pt-BR` and
+`en` for declared catalog, operation, form and table texts. Refusals name the field and language,
+including on copy-only reads. `portugueseOf` serves agents, lake writers and treatment mail.
 
 Reference: Nango keeps one declarative entry per provider with a `verification` call
-(packages/providers/providers.yaml:5-14); Airbyte's manifest carries a `check`. Different: here the [Hub](../../docs/glossary.md#hub) runs it live, and the kit checks the set at load, being TypeScript.
+(packages/providers/providers.yaml:5-14); Airbyte's manifest carries a `check`. Here the
+[Hub](../../docs/glossary.md#hub) runs the check live, and the kit checks the definition at load.
 
 ### The operation
 
@@ -144,13 +149,11 @@ refuses the tool name at load.
 
 ### The conformance
 
-`conformance.ts`, `runConformance(connector, fake)`, the cases every connector passes: declared ids, version and skill size, the account and catalog fields, a class and probe per operation, each write as a
-write, each recorded refusal read, each probe answered in
-order, every page of each list walked once, a wrong key refused, and no credential in any request
-but the login. Airbyte's acceptance tests check `spec`, `connection`, `discovery` and `basic_read`
-against the real service (airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml).
-Different situation: the kit runs against a double with recorded refusals, and no reference proves
-the credential never leaks.
+`runConformance` checks ids, version, skill size, account, logo, help URLs and one-line
+summaries and help in both languages. It tests operation classes, writes, recorded refusals,
+ordered probes, every page of each list walked once, wrong keys and credential isolation. No reference proves the credential never leaks. Airbyte's live acceptance tests
+check `spec`, `connection`, `discovery` and `basic_read`
+(airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml); the kit uses a double.
 
 ### Tables for the copy
 
