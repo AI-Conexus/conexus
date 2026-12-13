@@ -96,44 +96,46 @@ function issue(state: State, scope: string, refresh: string | null): Response {
   })
 }
 
-async function token(state: State, request: Request): Promise<Response> {
-  const form = new URLSearchParams(await request.text())
-  if (form.get('client_secret') !== APP.clientSecret) return oauthRefusal('invalid_client', 401)
-  if (form.get('grant_type') === 'refresh_token') {
-    const refresh = form.get('refresh_token') ?? ''
-    if (state.renewals.get(refresh) !== true) return oauthRefusal('invalid_grant', 400)
-    if (state.rules.renewalEndsKeys) for (const key of state.keys.values()) key.ended = true
-    return issue(state, GMAIL, null)
-  }
+function renewed(state: State, form: URLSearchParams): Response {
+  if (state.renewals.get(form.get('refresh_token') ?? '') !== true)
+    return oauthRefusal('invalid_grant', 400)
+  if (state.rules.renewalEndsKeys) for (const key of state.keys.values()) key.ended = true
+  return issue(state, GMAIL, null)
+}
+
+/** The scope the nth login is given: the Agenda, nothing, then the mail box unless it was left unticked. */
+function scopeOf(state: State): string {
+  const byLogin = ['', CALENDAR, '', state.rules.mailBoxUnticked ? '' : GMAIL]
+  return byLogin[state.logins] ?? ''
+}
+
+function loggedIn(state: State, form: URLSearchParams): Response {
   if (!form.get('code')?.startsWith('code-invented')) return oauthRefusal('invalid_grant', 400)
   state.logins += 1
   if (state.rules.newLoginEndsOldRenewals)
     for (const name of state.renewals.keys()) state.renewals.set(name, false)
   if (state.rules.gmailLoginEndsAgendaKey && state.logins === 3)
     for (const key of state.keys.values()) key.ended = true
-  const scope = ['', CALENDAR, '', state.rules.mailBoxUnticked ? '' : GMAIL][state.logins] ?? ''
-  return issue(state, scope, `refresh-invented-${state.logins}`)
+  return issue(state, scopeOf(state), `refresh-invented-${state.logins}`)
+}
+
+async function token(state: State, request: Request): Promise<Response> {
+  const form = new URLSearchParams(await request.text())
+  if (form.get('client_secret') !== APP.clientSecret) return oauthRefusal('invalid_client', 401)
+  return form.get('grant_type') === 'refresh_token' ? renewed(state, form) : loggedIn(state, form)
 }
 
 function mails(state: State) {
-  return KINDS.map((kind, at) =>
-    mail(`real-message-${at + 1}`, state.rules.noFileMail && kind === 'file' ? 'text' : kind, 0),
-  )
+  return KINDS.map((_kind, at) => mailOf(state, at, 0))
 }
 
-function gmail(state: State, url: URL): Response {
-  const rows = mails(state)
-  const id = url.pathname.split('/messages/')[1]
-  if (id !== undefined) {
-    const at = rows.findIndex((row) => row.id === id)
-    if (at < 0) return refusal(404, 'notFound')
-    if (KINDS[at] === 'file') state.attachmentReads += 1
-    const reads = state.rules.attachmentIdChanges ? state.attachmentReads : 1
-    const kind = state.rules.noFileMail && KINDS[at] === 'file' ? 'text' : (KINDS[at] ?? 'text')
-    return Response.json(mail(id, kind, reads))
-  }
-  const q = url.searchParams.get('q')
-  const matching = q === null ? rows : []
+function mailOf(state: State, at: number, reads: number) {
+  const kind = state.rules.noFileMail && KINDS[at] === 'file' ? 'text' : (KINDS[at] ?? 'text')
+  return mail(`real-message-${at + 1}`, kind, reads)
+}
+
+function listed(state: State, url: URL): Response {
+  const matching = url.searchParams.get('q') === null ? mails(state) : []
   const from = Number(url.searchParams.get('pageToken')?.slice('page-'.length) ?? 0)
   const size = Number(url.searchParams.get('maxResults') ?? 100)
   const next = from + size < matching.length ? { nextPageToken: `page-${from + size}` } : {}
@@ -145,6 +147,17 @@ function gmail(state: State, url: URL): Response {
     ...next,
     resultSizeEstimate: matching.length,
   })
+}
+
+function gmail(state: State, url: URL): Response {
+  const id = url.pathname.split('/messages/')[1]
+  if (id === undefined) return listed(state, url)
+  const at = mails(state).findIndex((row) => row.id === id)
+  if (at < 0) return refusal(404, 'notFound')
+  if (KINDS[at] === 'file') state.attachmentReads += 1
+  return Response.json(
+    mailOf(state, at, state.rules.attachmentIdChanges ? state.attachmentReads : 1),
+  )
 }
 
 function api(state: State, request: Request, url: URL): Response {

@@ -24,7 +24,7 @@ export type RawCall = Readonly<{
   recordedAt: string
 }>
 
-export const INVENTED_ADDRESS = /conta\d+@example\.com/g
+const INVENTED_ADDRESS = /conta\d+@example\.com/g
 
 export function recordingOf(
   raw: RawCall,

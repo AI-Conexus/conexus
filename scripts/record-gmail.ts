@@ -67,7 +67,7 @@ function kindOf(payload: Part | undefined): Kind | null {
   return types.includes('text/html') ? 'email-html' : null
 }
 
-function get(path: string, query: Record<string, string>): ProviderRequest {
+function get(path: `/${string}`, query: Record<string, string>): ProviderRequest {
   return { method: 'GET', path, query, body: undefined }
 }
 
