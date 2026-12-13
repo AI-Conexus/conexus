@@ -1,4 +1,4 @@
-import { LakeTableId, LakeTableName, TreatedTables } from '@conexus/hub-api'
+import { LakeTableId, LakeTableName, ModelRunView, TreatedTables } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
@@ -19,6 +19,7 @@ function open(
 }
 
 function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, lastBuiltAt = null) {
+  const run = ModelRunView.nullable().parse(lastRun)
   return {
     layer,
     id: LakeTableId.parse(id),
@@ -28,7 +29,7 @@ function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, la
     description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
     columns: [],
     readBy: [],
-    lastRun,
+    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null },
     tests: [],
     lastBuiltAt,
     ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),

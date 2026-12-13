@@ -10,7 +10,7 @@ import { ANA_OWNER, call } from '../identity/test-hub.ts'
 import { lakeWorld } from '../lake/test-lake.ts'
 import { treatModelsOf } from './public.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { OF_NOTAS, tableOf, tableRuns, treatmentOn } from './test-treatment.ts'
+import { OF_NOTAS, plantRun, tableOf, tableRuns, treatmentOn } from './test-treatment.ts'
 
 function renamedPartners(): readonly Connector[] {
   return CONNECTORS.map((connector) => {
@@ -192,23 +192,6 @@ test('F15: o lago de uma receita anterior que ainda trata não está desatualiza
   assert.equal((await on.listed()).lake, 'OUTDATED')
 })
 
-async function plantRun(
-  on: TreatmentOn,
-  run: Readonly<{ lake: string; state: string; hours: number; rows: number | null }>,
-  name: string,
-) {
-  const id = randomUUID()
-  await on.rows(
-    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at, stopped_by)
-     values ($1, $2, $3, 'NOW', $4, '[]', 1, now() - make_interval(hours => $5), now() - make_interval(hours => $5), $6)`,
-    [id, on.companyId, run.lake, run.state, run.hours, run.state === 'STOPPED' ? on.ana.id : null],
-  )
-  await on.rows(
-    `insert into treatment.model_run (run_id, company_id, name, status, rows) values ($1, $2, $3, $4, $5)`,
-    [id, on.companyId, name, run.rows === null ? 'SKIPPED' : 'BUILT', run.rows],
-  )
-}
-
 test('rodadas de uma tabela: o histórico e a última rodada vêm só do lago atual', async (t) => {
   const on = await treatmentOn(t)
   await on.proposed(OF_NOTAS)
@@ -233,15 +216,29 @@ test('rodadas de uma tabela: o histórico e a última rodada vêm só do lago at
   )
 })
 
-test('lista: o modelo pulado na última rodada mostra as linhas da última boa', async (t) => {
+test('linhas da última que construiu, mesmo depois de uma rodada pulada, retida ou caída', async (t) => {
   const on = await treatmentOn(t)
   await on.proposed(OF_NOTAS)
-  const [lake] = await on.rows('select lake_id from lake.company_lake')
-  const now = String(Object(lake).lake_id)
-  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 7 }, 'gold__venda')
-  await plantRun(on, { lake: now, state: 'DONE', hours: 1, rows: null }, 'gold__venda')
+  const [current] = await on.rows('select lake_id from lake.company_lake')
+  const lake = String(current?.lake_id)
+  const name = 'gold__venda'
+  await plantRun(on, { lake, state: 'DONE', hours: 5, rows: 50 }, name)
+  await plantRun(on, { lake, state: 'DONE', hours: 4, rows: 120 }, name)
+  await plantRun(on, { lake: 'apagado', state: 'DONE', hours: 1, rows: 999 }, name)
+  await plantRun(on, { lake, state: 'DONE', hours: 3, rows: null }, name)
   const { lastRun } = tableOf(await on.listed(), 'gold', 'venda')
-  assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 7)
+  assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 120)
+
+  for (const [status, hours] of [
+    ['HELD', 2],
+    ['FAILED', 1],
+  ] as const) {
+    await plantRun(on, { lake, state: 'DONE', hours, rows: null, status }, name)
+    const view = await on.listed()
+    const venda = tableOf(view, 'gold', 'venda')
+    assert.deepEqual([venda.lastRun?.status, venda.rows], [status, 120])
+    assert.equal(tableOf(view, 'silver', 'sankhya__notas').rows, null)
+  }
 })
 
 async function plantTreatment(hub: Hub, company: string, person: string) {

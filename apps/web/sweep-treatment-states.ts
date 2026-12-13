@@ -111,6 +111,7 @@ export const NOTAS = {
   ],
   readBy: [{ layer: 'gold', table: 'venda' }],
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
+  rows: 128_402,
   tests: MOLD_TESTS,
   lastBuiltAt: null,
 } as const
@@ -122,6 +123,7 @@ const PEDIDOS = {
   description: { 'pt-BR': 'Pedidos do Sankhya', en: 'Sankhya orders' },
   readBy: [],
   lastRun: { status: 'FAILED', failure: 'COLUMN_NOT_FOUND', line: 3, at: AT },
+  rows: null,
   tests: [],
 } as const
 
@@ -134,6 +136,7 @@ const VENDA = {
   proposal: PROPOSAL,
   readBy: [],
   lastRun: { status: 'HELD', tests: [{ id: 'teste_2', outcome: 'FAIL', failures: 1 }], at: AT },
+  rows: 9_120,
   tests: [
     { origin: 'VERSION', test: TESTS[0], last: { id: 'teste_1', outcome: 'PASS' } },
     { origin: 'VERSION', test: TESTS[1], last: { id: 'teste_2', outcome: 'FAIL', failures: 1 } },
@@ -159,6 +162,7 @@ const COPIED = LakeTableSummary.parse({
   connection: { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector },
   name: 'sankhya__notas',
   label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+  description: { 'pt-BR': 'Cabeçalho das notas e pedidos', en: 'Invoice and order headers' },
   source: 'TGFCAB',
   mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
   interval: '24h',
@@ -217,10 +221,7 @@ export function withTreatments() {
     [`GET ${COMPANY_API}/lake-layers/bronze/folders`]: ok(listLakeFolders, [
       ListedFolder.parse({ path: 'sankhya', tables: [COPIED.name] }),
     ]),
-    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(
-      listLakeFolders,
-      SILVER_FOLDERS.map((folder) => ListedFolder.parse(folder)),
-    ),
+    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(listLakeFolders, SILVER_FOLDERS),
     [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse(TABLES)),
     [`GET ${TREATED}/models/${MODEL_ID}`]: ok(getTreatmentModel, TreatmentModel.parse(MODEL)),
   }

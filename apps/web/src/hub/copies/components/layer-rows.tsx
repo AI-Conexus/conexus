@@ -37,7 +37,7 @@ function bronzeRow(table: LakeTableSummary): CatalogRow {
   return {
     name: table.name,
     label: textOf(table.label),
-    description: '',
+    description: textOf(table.description),
     freshness: { kind: 'bronze', lastRun: table.lastRun },
     rows: table.rows,
     connectionId: table.connection.id,
@@ -52,7 +52,7 @@ function treatedRow(table: TreatedTable, all: readonly TreatedTable[]): CatalogR
     label: table.layer === 'silver' ? textOf(table.label) : sqlNameOf('gold', table.name),
     description: table.layer === 'silver' ? textOf(table.description) : table.description,
     freshness: { kind: table.layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
-    rows: table.lastRun?.status === 'BUILT' ? table.lastRun.rows : null,
+    rows: table.rows,
     connectionId: null,
     note: { text: rowText(table, all), bad: isBad(table) },
     model: table.layer === 'gold' ? table : null,

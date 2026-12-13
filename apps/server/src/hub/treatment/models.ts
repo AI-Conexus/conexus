@@ -244,10 +244,11 @@ async function standingOf(
     const model = modelNameOf(layer, name)
     const run = runs.find((each) => each.name === model)
     const lastRun = run === undefined ? null : modelRunViewOf(run)
-    const builtAt = lastRun?.status === 'HELD' ? built.get(model) : undefined
+    const build = built.get(model)
     return {
       ...{ readBy, lastRun, tests: testViewsOf(tests.of, tests.origin, lastRun) },
-      lastBuiltAt: builtAt?.toISOString() ?? null,
+      rows: build?.rows ?? null,
+      lastBuiltAt: lastRun?.status === 'HELD' ? (build?.builtAt?.toISOString() ?? null) : null,
     }
   }
 }

@@ -5,7 +5,6 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import { notas, venda } from '../../treatment/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER, treatedOf } from '../test-hub.tsx'
 
-// The freshness text of each table in the layer and folder lists.
 const server = hubServer()
 
 /** The main of Dados, once the frame with its tree is up and the opening screen is gone. */
@@ -88,6 +87,42 @@ test('a pasta traz as colunas Nome, Descrição, Frescor e Linhas', async () => 
   expect(heads).toEqual(['Nome', 'Descrição', 'Frescor', 'Linhas'])
 })
 
+async function cellText(column: string, rowName: RegExp) {
+  const main = await page()
+  const row = await main.findByRole('row', { name: rowName })
+  const headers = main.getAllByRole('columnheader').map((header) => header.textContent)
+  return within(row).getAllByRole('cell')[headers.indexOf(column)]?.textContent
+}
+
+test.each([
+  [`${LIST}/catalog?layer=bronze`, 'notas'],
+  [SANKHYA_FOLDER, 'sankhya__notas'],
+])('Dados: a descrição do Bronze em %s', async (path, name) => {
+  const description = { 'pt-BR': 'Cabeçalho das notas', en: 'Invoice headers' }
+  openData(server, { tables: [lakeTable({ name, description })] }, path)
+  expect(await cellText('Descrição', /Notas e pedidos/)).toBe(description['pt-BR'])
+})
+
+test('Dados: as linhas de uma tabela retida', async () => {
+  const held = notas({
+    rows: 120,
+    lastBuiltAt: '2026-11-01T13:00:00.000Z',
+    lastRun: { status: 'HELD', at: '2026-11-02T13:00:00.000Z', tests: [] },
+  })
+  const first = notas({
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'sankhya__parceiros',
+    label: { 'pt-BR': 'Parceiros', en: 'Partners' },
+  })
+  openData(
+    server,
+    { treated: treatedOf([held, first]) },
+    `${LIST}/catalog?layer=silver&folder=sankhya`,
+  )
+  expect(await cellText('Linhas', /Notas e pedidos/)).toBe('120')
+  expect(await cellText('Linhas', /Parceiros/)).toBe('')
+})
+
 test('uma pasta que não existe mostra não encontrada e o painel continua', async () => {
   openData(server, {}, `${LIST}/catalog?layer=silver&folder=nada`)
   const main = await page()
@@ -115,6 +150,7 @@ test.each(TREATED_RUNS)(
       name: 'clientes',
       label: { 'pt-BR': 'Clientes', en: 'Customers' },
       lastRun: run,
+      rows: rows === null ? null : Number(rows),
       lastBuiltAt: run.status === 'HELD' ? AT : null,
     })
     openData(server, { treated: treatedOf([table]) }, `${LIST}/catalog?layer=silver`)

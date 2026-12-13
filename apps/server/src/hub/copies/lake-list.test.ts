@@ -10,7 +10,7 @@ import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from '.
 
 const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
 
-test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado, as linhas, as colunas e o relógio', async (t) => {
+test('a lista de Dados: agrupada pela ligação, inclui a descrição do kit e os dados da cópia', async (t) => {
   const on = await lakeCopyOn(t)
   const { matriz } = await twoConnections(on)
   const tables = await listed(on)
@@ -30,6 +30,9 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
   assert.deepEqual([notas.connection.id, notas.connection.connector], [matriz, 'sankhya'])
   assert.deepEqual([notas.source, notas.interval, notas.rows], ['TGFCAB', '24h', 3])
   assert.deepEqual(notas.label, { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' })
+  const declared = on.viewOf(await on.get(matriz)).tables.find((table) => table.source === 'TGFCAB')
+  assert.ok(declared?.description)
+  assert.deepEqual(notas.description, declared.description)
   assert.deepEqual(notas.mode, { kind: 'CHANGED', column: 'DTALTER', registry: false })
   assert.equal(notas.startDate, SINCE, 'the date limits this table')
   assert.equal(notas.columns.length, 450)
