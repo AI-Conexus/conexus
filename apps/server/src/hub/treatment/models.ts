@@ -14,7 +14,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import {
   lastBuiltOf,
   lastModelRunsOf,
@@ -36,8 +36,8 @@ export type TreatmentReads = Readonly<{
 
 const VERSION_COLUMNS = {
   ...getTableColumns(treatmentVersion),
-  proposedByName: memberNameColumn(treatmentVersion.companyId, treatmentVersion.proposedBy),
-  approvedByName: memberNameColumn(treatmentVersion.companyId, treatmentVersion.approvedBy),
+  proposedByName: personNameColumn(treatmentVersion.proposedBy),
+  approvedByName: personNameColumn(treatmentVersion.approvedBy),
 }
 
 type VersionRow = typeof treatmentVersion.$inferSelect &

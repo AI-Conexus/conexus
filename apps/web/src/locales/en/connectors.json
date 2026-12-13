@@ -178,7 +178,6 @@
   "project.reconnectInCompany": "Connect again in the company’s Integrations",
   "notebook.noApproval": "Saved without approval",
   "notebook.approvedBy": "Approved by {{name}}",
-  "notebook.whoLeft": "someone who already left the company",
   "notebook.proved_one": "proven on {{day}} by {{by}}, with {{count}} row",
   "notebook.proved_other": "proven on {{day}} by {{by}}, with {{count}} rows",
   "notebook.proved_zero": "proven on {{day}} by {{by}}, with {{count}} rows",

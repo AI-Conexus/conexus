@@ -10,13 +10,13 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 /** The columns `createdOf` reads; the name is null once the person who marked the table left. */
 export const CREATED_COLUMNS = {
   createdAt: lakeTable.createdAt,
-  createdByName: memberNameColumn(lakeTable.companyId, lakeTable.createdBy),
+  createdByName: personNameColumn(lakeTable.createdBy),
 }
 
 /** Whole or null, never half: a table marked before the Hub recorded it has no date. */

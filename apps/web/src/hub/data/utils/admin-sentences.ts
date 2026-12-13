@@ -27,7 +27,7 @@ const ACCESS_WORDS = {
 /** Who did it: a member's name, or Conexus for the installation's operator. */
 export function actorOf({ actor }: AdminEntryView): string {
   if (actor.kind === 'OPERATOR') return i18n.t('data:admin.operator')
-  return actor.name ?? i18n.t('data:admin.personWhoLeft')
+  return actor.name
 }
 
 type Entry = NonNullable<AdminEntryView['entry']>
@@ -47,16 +47,16 @@ type PeopleKind =
 
 /** The words a sentence names things by: the person the line is about, and each thing by its name. */
 type Words = Readonly<{
-  person: string
+  person: string | undefined
   project: (id: ProjectId) => string
   connection: (id: ConnectionId) => string
   connector: (id: string) => string
   group: (id: TeamId) => string
-  target: (to: GrantTo) => string
+  target: (to: GrantTo) => string | undefined
 }>
 
 function wordsOf(line: AdminEntryView, names: AdminNames): Words {
-  const person = line.subject?.name ?? i18n.t('data:admin.aPersonWhoLeft')
+  const person = line.subject?.name
   function group(id: TeamId) {
     const name = names.team(id)
     return name === undefined

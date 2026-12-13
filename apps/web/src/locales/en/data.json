@@ -71,8 +71,6 @@
   "admin.columns.who": "Who",
   "admin.columns.what": "What they did",
   "admin.operator": "Conexus",
-  "admin.personWhoLeft": "Someone who left",
-  "admin.aPersonWhoLeft": "someone who left",
   "admin.deletedGroup": "a deleted group",
   "admin.theGroup": "the group {{name}}",
   "admin.wholeCompany": "the whole company",

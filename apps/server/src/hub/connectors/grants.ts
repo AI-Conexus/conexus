@@ -13,7 +13,7 @@ import { violatedConstraint, violatedReference } from '../../platform/database.t
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { MemberProof } from '../identity/public.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, usable, viewOf, whoOf } from './rows.ts'
@@ -43,7 +43,7 @@ function isRead(
 }
 
 const GRANT_COLUMNS = {
-  grantedByName: memberNameColumn(projectConnection.companyId, projectConnection.grantedBy),
+  grantedByName: personNameColumn(projectConnection.grantedBy),
   grantedAt: projectConnection.grantedAt,
 }
 

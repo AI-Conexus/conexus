@@ -15,7 +15,7 @@ import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { ToolCallKey } from './tools.ts'
 
-/** A Projeto's permission to read a connection: who gave it (null: they left) and when. */
+/** A Projeto's permission to read a connection: when it was given and who gave it, if recorded. */
 export const Grant = z.object({ by: z.string().nullable(), at: z.iso.datetime() })
 export type Grant = z.infer<typeof Grant>
 

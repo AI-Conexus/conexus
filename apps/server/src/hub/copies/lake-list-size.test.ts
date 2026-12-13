@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ANA_OWNER } from '../identity/test-hub.ts'
+import { removeMemberOf } from '../identity/test-library.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS } from './test-lake-copy.ts'
 import { listed, named } from './test-lake-list.ts'
 
@@ -73,7 +74,7 @@ test('created unknown: a removal list the Hub adds has no person, a table from b
   assert.deepEqual([old.created, old.bytes], [null, null])
 })
 
-test('creator left: the table keeps its date and loses the name', async (t) => {
+test('creator left: the table keeps its date and the name', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   const caio = await on.member('Caio', 'admin')
@@ -81,7 +82,8 @@ test('creator left: the table keeps its date and loses the name', async (t) => {
   const before = named(await listed(on), 'sankhya__notas').created
   assert.equal(before?.by?.name, 'Caio')
 
-  await on.rows(`delete from auth.member where user_id = $1`, [caio.id])
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, caio.id)
+  assert.equal(removed.statusCode, 200, removed.body)
   const after = named(await listed(on), 'sankhya__notas').created
-  assert.deepEqual(after, { at: before?.at, by: null })
+  assert.deepEqual(after, { at: before?.at, by: { name: 'Caio' } })
 })

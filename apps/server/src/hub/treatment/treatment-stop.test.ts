@@ -6,7 +6,7 @@ import { LakeTableName } from '@conexus/hub-api'
 import { until } from '../../platform/test-until.ts'
 import { TEST_LAKE } from '../copies/test-lake-run.ts'
 import { ANA_OWNER, BRUNO } from '../identity/test-hub.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import { codeOf, memberOn, removeMemberOf } from '../identity/test-library.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { built, treatmentOn, treatResult } from './test-treatment.ts'
 
@@ -89,6 +89,18 @@ test('parar com a rodada aberta: 202 sem esperar, quem pediu em stopped_by, o St
   })
   const view = (await on.listed()).lastRun
   assert.deepEqual(view?.state === 'STOPPED' && view.stoppedBy, { name: ANA_OWNER.name })
+})
+
+test('stopper left: the treatment run keeps the name', async (t) => {
+  const on = await treatmentOn(t)
+  const caio = await on.member('Caio', 'admin')
+  await taskless(on)
+  assert.deepEqual(await answerOf(on.stopRun(caio)), [202, { stopping: true }])
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, caio.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+
+  const view = (await on.listed()).lastRun
+  assert.deepEqual(view?.state === 'STOPPED' && view.stoppedBy, { name: 'Caio' })
 })
 
 test('parar sem rodada aberta: 200, nada escrito e nenhuma chamada à AWS', async (t) => {

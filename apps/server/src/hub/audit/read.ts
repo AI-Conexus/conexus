@@ -9,6 +9,7 @@ import {
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database, ReadTx } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { adminEntry } from './tables.ts'
 
@@ -19,11 +20,17 @@ type AuditIdentity = {
     action: 'readAdminEntries',
     work: (tx: ReadTx) => Promise<T>,
   ): Promise<T>
-  memberNamesOf(
-    tx: ReadTx,
-    companyId: CompanyId,
-    personIds: readonly PersonId[],
-  ): Promise<ReadonlyMap<PersonId, string>>
+  peopleNamed(tx: ReadTx, personIds: readonly PersonId[]): Promise<People>
+}
+
+type People = ReadonlyMap<PersonId, { name: string }>
+
+function nameOf(people: People, personId: PersonId): string {
+  const person = people.get(personId)
+  if (person === undefined) {
+    throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'ADMIN_ENTRY_PERSON' } })
+  }
+  return person.name
 }
 
 export type AuditDeps = { database: Database; identity: AuditIdentity }
@@ -38,11 +45,9 @@ const Stored = z.object({
   detail: z.record(z.string(), z.unknown()),
 })
 
-function viewOf(row: z.infer<typeof Stored>, names: ReadonlyMap<PersonId, string>): AdminEntryView {
-  const { subjectPersonId } = row
-  function named(personId: PersonId) {
-    return { personId, name: names.get(personId) ?? null }
-  }
+function viewOf(row: z.infer<typeof Stored>, names: People): AdminEntryView {
+  const { actorId, actorKind, subjectPersonId } = row
+  const actorName = actorKind === 'OPERATOR' ? 'Conexus' : nameOf(names, actorId)
   const entry = AdminEntry.safeParse({
     ...row.detail,
     kind: row.kind,
@@ -51,8 +56,11 @@ function viewOf(row: z.infer<typeof Stored>, names: ReadonlyMap<PersonId, string
   return {
     id: row.id,
     at: row.at.toISOString(),
-    actor: { ...named(row.actorId), kind: row.actorKind },
-    subject: subjectPersonId === null ? null : named(subjectPersonId),
+    actor: { personId: actorId, kind: actorKind, name: actorName },
+    subject:
+      subjectPersonId === null
+        ? null
+        : { personId: subjectPersonId, name: nameOf(names, subjectPersonId) },
     entry: entry.success ? entry.data : null,
   }
 }
@@ -85,7 +93,7 @@ export function listAdminEntries(
       (row) => row.id,
     )
     const people = page.rows.flatMap((row) => [row.actorId, row.subjectPersonId ?? row.actorId])
-    const names = await deps.identity.memberNamesOf(tx, companyId, [...new Set(people)])
+    const names = await deps.identity.peopleNamed(tx, [...new Set(people)])
     return { entries: page.rows.map((row) => viewOf(row, names)), next: page.next }
   })
 }

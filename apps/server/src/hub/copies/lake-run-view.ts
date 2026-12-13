@@ -5,14 +5,14 @@ import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { TablesRead } from '../identity/public.ts'
-import { memberNameColumn, readsTable } from '../identity/public.ts'
+import { personNameColumn, readsTable } from '../identity/public.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CopyTaskProgress } from './lake-task.ts'
 import { lakeRun, lakeTable } from './tables.ts'
 
 export const RUN_COLUMNS = {
   ...getTableColumns(lakeRun),
-  stoppedByName: memberNameColumn(lakeRun.companyId, lakeRun.stoppedBy),
+  stoppedByName: personNameColumn(lakeRun.stoppedBy),
 }
 
 type RunRow = typeof lakeRun.$inferSelect & Readonly<{ stoppedByName: string | null }>
