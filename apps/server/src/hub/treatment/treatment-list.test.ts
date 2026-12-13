@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { PAGE_SIZE } from '@conexus/hub-api'
+import { listTreatedTableRuns, PAGE_SIZE } from '@conexus/hub-api'
 import type { Connector } from '../connectors/public.ts'
 import { CONNECTORS } from '../connectors/public.ts'
 import { EARLIER_TEMPLATE } from '../copies/test-lake-copy.ts'
@@ -10,7 +10,7 @@ import { ANA_OWNER, call } from '../identity/test-hub.ts'
 import { lakeWorld } from '../lake/test-lake.ts'
 import { treatModelsOf } from './public.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { OF_NOTAS, tableOf, treatmentOn } from './test-treatment.ts'
+import { OF_NOTAS, tableOf, tableRuns, treatmentOn } from './test-treatment.ts'
 
 function renamedPartners(): readonly Connector[] {
   return CONNECTORS.map((connector) => {
@@ -209,9 +209,9 @@ async function plantRun(
   )
 }
 
-test('rodadas: a lista e o modelo mostram só as do lago de agora, a mais nova primeiro', async (t) => {
+test('rodadas de uma tabela: o histórico e a última rodada vêm só do lago atual', async (t) => {
   const on = await treatmentOn(t)
-  const { id } = await on.proposed(OF_NOTAS)
+  await on.proposed(OF_NOTAS)
   const [lake] = await on.rows('select lake_id from lake.company_lake')
   const now = String(Object(lake).lake_id)
   await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 1 }, 'gold__venda')
@@ -223,12 +223,14 @@ test('rodadas: a lista e o modelo mostram só as do lago de agora, a mais nova p
   })
   const { lastRun } = tableOf(view, 'gold', 'venda')
   assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 2)
-  const runs = (await on.read(id)).runs
+  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
+  const history = await tableRuns(on, 'gold', 'venda')
+  assert.equal(history.statusCode, 200, history.body)
+  const runs = listTreatedTableRuns.success.body.parse(history.json())
   assert.deepEqual(
-    runs.map((run) => (run.status === 'BUILT' ? run.rows : null)),
+    runs.map(({ result }) => (result.status === 'BUILT' ? result.rows : null)),
     [2, 1],
   )
-  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
 })
 
 test('lista: o modelo pulado na última rodada mostra as linhas da última boa', async (t) => {
@@ -286,25 +288,25 @@ test('apagar o cliente leva os tratamentos da empresa, e só os dela', async (t)
   )
 })
 
-test('rodadas: o modelo mostra uma página das rodadas do lago, a mais nova primeiro', async (t) => {
+test('rodadas de uma tabela: no máximo uma página', async (t) => {
   const on = await treatmentOn(t)
-  const { id } = await on.proposed(OF_NOTAS)
+  await on.proposed(OF_NOTAS)
   const [lake] = await on.rows('select lake_id from lake.company_lake')
   const lakeId = String(Object(lake).lake_id)
-  const total = PAGE_SIZE + 5
   await on.rows(
     `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
      select gen_random_uuid(), $1, $2, 'NOW', 'DONE', '[]', 1,
             now() - make_interval(mins => n), now() - make_interval(mins => n)
      from generate_series(1, $3::int) n`,
-    [on.companyId, lakeId, total],
+    [on.companyId, lakeId, PAGE_SIZE + 5],
   )
   await on.rows(
     `insert into treatment.model_run (run_id, company_id, name, status, rows)
      select id, company_id, 'gold__venda', 'BUILT', 1 from treatment.run`,
   )
-  const runs = (await on.read(id)).runs
-  assert.equal(runs.length, PAGE_SIZE)
+  const response = await tableRuns(on, 'gold', 'venda')
+  assert.equal(response.statusCode, 200, response.body)
+  assert.equal(response.json().length, PAGE_SIZE)
 })
 
 test('a lista diz silver e gold, e a camada com o nome antigo é um pedido malformado', async (t) => {

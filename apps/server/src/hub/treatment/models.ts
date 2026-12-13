@@ -1,6 +1,7 @@
 import type {
   CompanyId,
   LakeTableName,
+  TreatedTableRun,
   TreatedTables,
   TreatmentModelId,
   TreatTest,
@@ -20,6 +21,7 @@ import {
   lastRunOf,
   modelRunsOf,
   modelRunViewOf,
+  treatedTableRunViewOf,
 } from './model-runs.ts'
 import { tableReadsOf } from './sql.ts'
 import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentVersion } from './tables.ts'
@@ -296,17 +298,22 @@ export async function treatedTablesOf(
   }
 }
 
-export async function treatmentModelViewOf(
+export async function treatedTableRunsOf(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
-  modelId: TreatmentModelId,
-): Promise<TreatmentModel> {
-  const model = await businessModelOf(tx, modelId)
+  { layer, table }: Readonly<{ layer: 'silver' | 'gold'; table: LakeTableName }>,
+): Promise<TreatedTableRun[]> {
+  const exists =
+    layer === 'silver'
+      ? (await markedAndTemplatesOf(reads, tx, companyId)).templates.some(
+          ({ silverName }) => silverName === table,
+        )
+      : (await businessModelsOf(tx)).some(({ name }) => name === table)
+  if (!exists) throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
+
   const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
-  const runs = await modelRunsOf(tx, lakeId, modelNameOf('gold', model.name))
-  const { id, name, description, versions, active, proposal } = model
-  return { id, name, description, versions, active, proposal, runs: runs.map(modelRunViewOf) }
+  return (await modelRunsOf(tx, lakeId, modelNameOf(layer, table))).map(treatedTableRunViewOf)
 }
 
 export async function deleteCompanyTreatments(tx: CommandTx, companyId: CompanyId): Promise<void> {

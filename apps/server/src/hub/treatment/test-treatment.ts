@@ -176,6 +176,15 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
 
 export type TreatmentOn = Awaited<ReturnType<typeof treatmentOn>>
 
+export function tableRuns(on: TreatmentOn, layer: string, table: string, who: Person = on.ana) {
+  return call(
+    on.hub,
+    who,
+    'GET',
+    `/api/companies/${on.companyId}/lake-layers/${layer}/tables/${table}/runs`,
+  )
+}
+
 /** The result a treatment task writes at its end, read by the contract before it is written. */
 export function treatResult(
   run: string,

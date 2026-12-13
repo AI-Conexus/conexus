@@ -132,7 +132,6 @@ export const FOLDER_STATES: State[] = [
           versions: [moved],
           active: moved,
           proposal: null,
-          runs: [],
         }),
       ),
     },

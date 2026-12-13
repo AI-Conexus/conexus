@@ -177,7 +177,6 @@ export const MODEL = {
   versions: [PROPOSAL, BOUND],
   active: BOUND,
   proposal: PROPOSAL,
-  runs: [{ status: 'BUILT', rows: 9_120, at: AT }],
 } as const
 
 const NOTICES = {
