@@ -216,6 +216,8 @@ const COPIED = LakeTableSummary.parse({
   interval: '24h',
   startDate: null,
   rows: 118_402,
+  bytes: 6_100_000,
+  created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
   columns: [],
   lastRun: null,
   next: null,

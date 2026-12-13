@@ -52,6 +52,7 @@ def test_um_resultado_por_rodada(task: Task, metadata: Metadata) -> None:
             "written": rows[name],
             "rounded": rounded,
             "rows": rows[name],
+            "bytes": _total_files_size(task, name),
             "whole": True,
             "applied": True,
             "totals": {"before": rows[name], "after": rows[name], "lake": rows[name]},
@@ -676,3 +677,48 @@ def test_a_tabela_pedida_que_a_descoberta_nao_tem_fecha_a_rodada(task: Task) -> 
         "table": "sankhya__sumida",
         "system": None,
     }
+
+
+def _total_files_size(task: Task, name: str) -> int:
+    snapshot = task.lake.load_table(("bronze", name)).current_snapshot()
+    assert snapshot is not None
+    return int(str(snapshot.summary["total-files-size"]))  # type: ignore[index]
+
+
+def _unread(capfd: pytest.CaptureFixture[str]) -> list[dict[str, t.Any]]:
+    lines = "".join(capfd.readouterr()).splitlines()
+    events = [json.loads(line) for line in lines if line.startswith('{"event"')]
+    return [event for event in events if event["event"] == "LAKE_SIZE_UNREAD"]
+
+
+def test_size_unread_does_not_fail_the_round(task: Task, capfd: pytest.CaptureFixture[str]) -> None:
+    task.athena.refuse = lambda sql: "$snapshots" in sql
+    assert task.run(task.spec(NOTAS)) == 0
+    [result] = task.aws.sent
+    assert result["outcome"] == {"kind": "COMPLETE"}
+    [table] = result["tables"]
+    assert table["bytes"] is None
+    assert table["rows"] == len(task.source(task.spec(NOTAS))["sankhya__notas"])
+    assert [(event["area"], event["table"], event["error"]) for event in _unread(capfd)] == [
+        ("bronze", "sankhya__notas", "UpdateFailed")
+    ]
+
+
+def test_size_unread_when_the_summary_has_no_total(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    task.athena.unsized = True
+    assert task.run(task.spec(NOTAS)) == 0
+    [result] = task.aws.sent
+    assert result["outcome"] == {"kind": "COMPLETE"}
+    assert result["tables"][0]["bytes"] is None
+    assert [event["error"] for event in _unread(capfd)] == ["NO_TOTAL"]
+
+
+def test_a_table_the_round_did_not_apply_sends_no_size(task: Task) -> None:
+    _create_raw_the_lake_refuses(task, "sankhya__itens")
+    assert task.run(task.spec(NOTAS, ITENS, whole=False)) == 0
+    [result] = task.aws.sent
+    by_name = {table["name"]: table for table in result["tables"]}
+    assert by_name["sankhya__notas"]["bytes"] > 0
+    assert "bytes" not in by_name["sankhya__itens"]

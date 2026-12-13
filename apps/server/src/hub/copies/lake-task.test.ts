@@ -74,3 +74,18 @@ test('a especificação pede ao menos uma tabela', () => {
   assert.equal(CopyTaskSpec.safeParse(spec).success, true)
   assert.equal(CopyTaskSpec.safeParse({ ...spec, tables: [] }).success, false)
 })
+
+test('bytes refused: the size is a whole number of bytes, or null, or absent', () => {
+  const table = { name: 'sankhya__notas', read: 1, written: 1, rounded: 0, rows: 1, whole: true }
+  function result(bytes: unknown) {
+    return {
+      ...{ type: 'RESULT', version: 1, runId: randomUUID(), attempt: 1 },
+      outcome: { kind: 'COMPLETE' },
+      tables: [{ ...table, ...(bytes === undefined ? {} : { bytes }) }],
+    }
+  }
+  for (const bytes of [undefined, null, 0, 6_100_000])
+    assert.equal(CopyTaskResult.safeParse(result(bytes)).success, true, String(bytes))
+  for (const bytes of [-1, 1.5, '12'])
+    assert.equal(CopyTaskResult.safeParse(result(bytes)).success, false, String(bytes))
+})

@@ -79,7 +79,8 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
    company's writer role and the round id as `startedBy`.
 3. Meltano runs `tap-conexus` into `target-conexus`, which checks the parameter before writing
    every 32 pages, at table end or past 5 minutes, only while the parameter still exists.
-4. The updater merges pending rounds from `raw` into `bronze`. The state bucket gets counts and
+4. The updater merges pending rounds from `raw` into `bronze` and reads each applied table's size from
+   its Iceberg `$snapshots` (`size_of`, null and logged `LAKE_SIZE_UNREAD` when unread). The state bucket gets counts and
    [progress](../../apps/extraction/src/conexus_extraction/progress.py), never row content.
 5. ECS emits `STOPPED`; the event reaches the Hub's queue:
 

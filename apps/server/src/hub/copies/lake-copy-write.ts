@@ -2,7 +2,7 @@ import type { ConnectionId, ConnectorId, SetLakeCopy } from '@conexus/hub-api'
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { CopyColumn } from '../connectors/public.ts'
-import type { Added, CopyAt } from './lake-copy-rows.ts'
+import type { Added, CopyAt, Created } from './lake-copy-rows.ts'
 import { addRows } from './lake-copy-rows.ts'
 import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
 import { dropRetry } from './lake-retry.ts'
@@ -21,6 +21,7 @@ type Written = Readonly<{
   plan: Plan
   existing: Readonly<{ interval: string; startDate: string | null; fullRead: string }> | undefined
   connector: ConnectorId
+  created: Created
 }>
 
 export async function dropCopy(tx: CommandTx, connectionId: ConnectionId, existing: unknown) {
@@ -73,5 +74,5 @@ export async function writePlan(
 ) {
   await removeRows(tx, written.plan.remove)
   await writeCopyRow(tx, written)
-  await addRows(tx, written.at, written.plan.add, columns)
+  await addRows(tx, written.at, written.plan.add, columns, written.created)
 }
