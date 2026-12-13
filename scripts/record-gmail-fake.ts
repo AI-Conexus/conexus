@@ -32,8 +32,10 @@ type Rules = Readonly<{
   strangeAnswerStatus?: number
   /** The quota refusal comes as a 429 instead of a 403. */
   quotaAs429?: boolean
+  /** The refusal with a quota reason comes with status 500: it is no quota refusal. */
+  quotaAs500?: boolean
   /** A read of the burst fails the way a timeout does. */
-  burstCallThrows?: boolean
+  burstCallThrowsAt?: number
   /** The first list answers with this status. */
   listStatus?: number
   /** The second renewal is refused with invalid_grant. */
@@ -152,7 +154,7 @@ function quota(state: State): Response {
     : 'User-rate limit exceeded. Retry after 2026-12-12T10:00:00.000Z'
   const reason = state.rules.quotaWithoutRetryAfter ? 'rateLimitExceeded' : 'userRateLimitExceeded'
   const errors = [{ message, domain: 'usageLimits', reason }]
-  const code = state.rules.quotaAs429 ? 429 : 403
+  const code = state.rules.quotaAs500 ? 500 : state.rules.quotaAs429 ? 429 : 403
   return Response.json({ error: { code, message, errors } }, { status: code })
 }
 
@@ -173,7 +175,7 @@ async function message(state: State, id: string): Promise<Response> {
   state.inFlight -= 1
   if (crowded) return concurrent()
   state.reads += 1
-  if (state.rules.burstCallThrows && state.reads > 20) throw new TypeError('timeout')
+  if (state.reads === state.rules.burstCallThrowsAt) throw new TypeError('timeout')
   if (state.rules.strangeAnswerStatus !== undefined && state.reads > 20)
     return Response.json({ error: { message: 'x' } }, { status: state.rules.strangeAnswerStatus })
   if (!state.rules.noQuota && state.reads > QUOTA_AFTER_READS) return quota(state)

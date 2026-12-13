@@ -62,11 +62,6 @@ export async function quotaBurst(
       Array.from({ length: BATCH }, () => call(w, request, access)),
     )
     const batch = settled.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : []))
-    if (batch.length < settled.length) {
-      // A call that failed (a timeout) must not end the session: the burst stops and says so.
-      findings.burstStoppedByOtherAnswer = true
-      return
-    }
     reads += batch.filter((one) => one.status === 200).length
     const concurrent = batch.find((one) => refusalOf(one) === 'concurrency')
     if (concurrent !== undefined) {
@@ -82,10 +77,18 @@ export async function quotaBurst(
       return
     }
     const strange = batch.find((one) => one.status !== 200 && refusalOf(one) === null)
-    if (strange === undefined) continue
-    w.kept.save('medida-recusa-rajada', request, strange)
-    findings.burstStoppedByOtherAnswer = true
-    return
+    if (strange !== undefined) {
+      w.kept.save('medida-recusa-rajada', request, strange)
+      w.s.say(
+        '  The burst stopped on an answer the script does not know: read medida-recusa-rajada.raw.json before --swap.',
+      )
+    }
+    // A call that failed (a timeout) must not end the session, nor take the answers of its batch with it:
+    // they were all read above, and only now the burst stops.
+    if (strange !== undefined || batch.length < settled.length) {
+      findings.burstStoppedByOtherAnswer = true
+      return
+    }
   }
 }
 

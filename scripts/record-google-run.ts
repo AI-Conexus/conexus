@@ -16,12 +16,17 @@ export function assertCaseFits(a: Readonly<{ connector: string; case?: string; s
 }
 
 /**
- * Saves the recordings of one session. The folder is emptied of recordings first: a case that the new
- * session lacks must not stay beside ids invented for another run.
+ * Saves the recordings of one session. With `clear` the folder is emptied of recordings first: a case
+ * that the new session lacks must not stay beside ids invented for another run. Only a connector with
+ * one session asks for it; the Agenda's folder holds the recordings of two.
  */
-export function saveRecordings(folder: string, recordings: readonly Recording[]): number {
+export function saveRecordings(
+  folder: string,
+  recordings: readonly Recording[],
+  clear: boolean,
+): number {
   mkdirSync(folder, { recursive: true })
-  if (recordings.length > 0)
+  if (clear && recordings.length > 0)
     for (const name of readdirSync(folder).filter((one) => one.endsWith('.json')))
       rmSync(join(folder, name))
   for (const recording of recordings)

@@ -26,7 +26,7 @@
 // print yes or no; the 24-hour step deletes the file with the renewal key (revoke the grant after it).
 // `... --out <folder> --swap` makes the recordings in
 // `packages/connectors/src/gmail/recordings/` (`record-gmail-swap.ts`) and saves nothing when an
-// original value survives in any form. The measures' own raw files (`medida-*`) are never swapped.
+// original value survives in any form (`--into <folder>` saves into that folder instead). The measures' own raw files (`medida-*`) are never swapped.
 // For Mercado Livre, the credential comes from the environment only and never reaches a file or the output (security
 // S40): CONEXUS_RECORD_ML_TOKEN (a seller's access token) and CONEXUS_RECORD_ML_SELLER (the
 // seller's id, the account the read is for).
@@ -59,6 +59,7 @@ const Args = z.object({
   swap: z.boolean().default(false),
   copy: z.boolean().default(false),
   plan: z.boolean().default(false),
+  into: z.string().min(1).optional(),
 })
 const Seller = z.object({ CONEXUS_RECORD_ML_SELLER: z.string().min(1) })
 const Env = Seller.extend({ CONEXUS_RECORD_ML_TOKEN: z.string().min(1) })
@@ -73,6 +74,7 @@ const { values } = parseArgs({
     swap: { type: 'boolean' },
     copy: { type: 'boolean' },
     plan: { type: 'boolean' },
+    into: { type: 'string' },
   },
 })
 const args = Args.parse(values)
@@ -81,7 +83,8 @@ const AGENDA_PORT = 8765
 
 /** The recordings of one connector, where its double and its conformance import them from. */
 function recordingsOf(id: string): string {
-  const folder = join(ROOT, 'packages/connectors/src', id, 'recordings')
+  // `--into <folder>` saves elsewhere (the tests use it); it never points into a connector by mistake.
+  const folder = args.into ?? join(ROOT, 'packages/connectors/src', id, 'recordings')
   mkdirSync(folder, { recursive: true })
   return folder
 }
@@ -89,7 +92,9 @@ function recordingsOf(id: string): string {
 const GMAIL = { id: 'gmail', name: 'Gmail' }
 
 function saved(connectorId: string, recordings: readonly Recording[]): void {
-  console.log(`Saved ${saveRecordings(recordingsOf(connectorId), recordings)} recordings.`)
+  console.log(
+    `Saved ${saveRecordings(recordingsOf(connectorId), recordings, connectorId === GMAIL.id)} recordings.`,
+  )
 }
 
 /** Both Google sessions are built on the Agenda's connector: only its origin and its token address are used. */
