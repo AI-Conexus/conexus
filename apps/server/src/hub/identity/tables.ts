@@ -1,4 +1,4 @@
-import type { SQLWrapper } from 'drizzle-orm'
+import type { SQL, SQLWrapper } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
@@ -205,6 +205,11 @@ export function memberNameColumn(companyId: SQLWrapper, personId: SQLWrapper) {
   const named = sql`(select ${user.name} from ${member}
     join ${user} on ${user.id} = ${member.userId}
     where ${member.organizationId} = ${companyId} and ${member.userId} = ${personId})`
+  return sql<string | null>`${named}`
+}
+
+export function personNameColumn(personId: SQLWrapper): SQL<string | null> {
+  const named = sql`(select ${user.name} from ${user} where ${user.id} = ${personId})`
   return sql<string | null>`${named}`
 }
 

@@ -4,7 +4,7 @@ import { and, desc, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { treatmentModelRun, treatmentRun } from './tables.ts'
 import { ModelName } from './treat-task.ts'
 import type { BeforeStatus } from './treatment-notice.ts'
@@ -115,7 +115,7 @@ export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunV
   const [row] = await tx
     .select({
       ...getTableColumns(treatmentRun),
-      stoppedByName: memberNameColumn(treatmentRun.companyId, treatmentRun.stoppedBy),
+      stoppedByName: personNameColumn(treatmentRun.stoppedBy),
     })
     .from(treatmentRun)
     .where(eq(treatmentRun.lakeId, lakeId))

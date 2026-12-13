@@ -198,7 +198,7 @@ export const lakeTable = copies.table(
     bytes: bigint('bytes', { mode: 'number' }),
     /** When the table was marked; null for a table marked before the Hub recorded it. */
     createdAt: instant('created_at'),
-    /** Who marked it, with no foreign key: the name is read through `memberNameColumn`, so a person who leaves leaves no dangling key. */
+    /** Who marked it. The account supplies the name even after membership ends. */
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
