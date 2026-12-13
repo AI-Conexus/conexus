@@ -221,7 +221,7 @@ async function keyPage(
 /**
  * The keys of a list page read by the detail, in order and one call at a time (0058), as the
  * table's rows; a key gone is skipped. A key whose own list has more pages ends the table's page
- * there, with a `DETAIL` place in that list. A failure on the first call of an ask stops the page,
+ * there, with a `DETAIL` place in that list. The next list page asks as many keys as fit its bytes at the width of the keys just read. A failure on the first call of an ask stops the page,
  * so the tap's tries repeat that call; a later one ends the page with the rows read and a `DETAIL`
  * place at the failed call, so neither the list nor a key already read is asked again (Airbyte
  * repeats the one request that failed).
@@ -238,21 +238,23 @@ async function detailedPage(
   }>,
 ): Promise<TablePageRead> {
   const read: Record<string, string | null>[] = []
+  // Each key's rows, for the bytes the next list page asks by: a key, not a row, is what it counts.
+  const perKey: (readonly Record<string, string | null>[])[] = []
   for (const [at, key] of a.keys.entries()) {
     const within = at === 0 ? a.within : null
     const page = await keyPage(ask, a.detail, { key, within })
     if (page.kind === 'GONE') continue
-    const keys = a.keys.slice(at)
-    const place = { kind: 'DETAIL' as const, keys, list: a.list, rows: a.rows }
+    const place = { kind: 'DETAIL' as const, keys: a.keys.slice(at), list: a.list, rows: a.rows }
     if (page.kind === 'FAILED') {
       if (at === 0) return { ...page, rows: a.rows }
       return { kind: 'PAGE', rows: read, next: { ...place, within } }
     }
     read.push(...page.cells)
+    perKey.push(page.cells)
     if (page.within !== null)
       return { kind: 'PAGE', rows: read, next: { ...place, within: page.within } }
   }
-  const rows = rowsAfter(a.rows, read, OPERATION_PAGE_BYTES, a.max)
+  const rows = rowsAfter(a.rows, perKey, OPERATION_PAGE_BYTES, a.max)
   return { kind: 'PAGE', rows: read, next: a.list === null ? null : { ...a.list, rows } }
 }
 

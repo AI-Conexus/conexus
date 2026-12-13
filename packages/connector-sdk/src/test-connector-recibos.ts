@@ -142,6 +142,7 @@ export function withReceiptLines(): Connector {
             columns: [
               { name: 'item', type: 'text', description: null, path: 'item' },
               { name: 'qtd', type: 'bigint', description: null, path: 'qtd' },
+              { name: 'nota', type: 'text', description: null, path: 'nota' },
             ],
           },
         },

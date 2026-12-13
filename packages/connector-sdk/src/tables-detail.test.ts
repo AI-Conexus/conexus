@@ -8,6 +8,7 @@ import type {
 } from '@conexus/connector-sdk'
 import { readTablePage } from '@conexus/connector-sdk'
 import { tableReachOf } from '@conexus/connector-sdk/testing'
+import { OPERATION_PAGE_BYTES } from './tables.ts'
 import { armazemFake } from './test-connector-fake.ts'
 import {
   RECEIPT_DETAIL as DETAIL,
@@ -163,8 +164,11 @@ test('a declaração recusa o detalhe cuja entrada não é do detalhe', () => {
 })
 
 /** Every page of a table from its start, each failed page asked again from the same place, as the tap's tries; with the calls the double saw. */
-async function walked(connector: Connector, failOnce: (path: string) => boolean) {
-  const fake = armazemFake()
+async function walked(
+  connector: Connector,
+  failOnce: (path: string) => boolean,
+  fake = armazemFake(),
+) {
   const calls: string[] = []
   const failed = new Set<string>()
   const counted = {
@@ -187,14 +191,17 @@ async function walked(connector: Connector, failOnce: (path: string) => boolean)
   const columns: readonly TableColumn[] = [
     { name: 'item', type: 'text', description: null },
     { name: 'qtd', type: 'bigint', description: null },
+    { name: 'nota', type: 'text', description: null },
   ]
   const rows: string[] = []
+  const bytes: number[] = []
   let after: TablePosition | null = null
-  for (let asks = 0; asks < 20; asks++) {
+  for (let asks = 0; asks < 200; asks++) {
     const page = await readTablePage({ ...reach, table, columns, filter: { kind: 'ALL' }, after })
     if (page.kind === 'FAILED') continue
     rows.push(...page.rows.map((row) => `${row.item}:${row.qtd}`))
-    if (page.next === null) return { rows, calls }
+    bytes.push(Buffer.byteLength(JSON.stringify(page.rows)))
+    if (page.next === null) return { rows, calls, bytes }
     after = page.next
   }
   return assert.fail('the walk never ends')
@@ -202,7 +209,7 @@ async function walked(connector: Connector, failOnce: (path: string) => boolean)
 
 test('uma lista por chave: o detalhe que declara sua lista traz as linhas de cada chave, página a página', async () => {
   const { rows, calls } = await walked(withReceiptLines(), () => false)
-  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4'])
+  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
   assert.deepEqual(calls, [
     '/recibos@0',
     '/recibos/a/linhas@0',
@@ -213,7 +220,7 @@ test('uma lista por chave: o detalhe que declara sua lista traz as linhas de cad
 
 test('um 429 na segunda página da lista de uma chave pede de novo só essa página, sem a lista nem a primeira página', async () => {
   const { rows, calls } = await walked(withReceiptLines(), (call) => call === '/recibos/a/linhas@2')
-  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4'])
+  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
   assert.deepEqual(calls, [
     '/recibos@0',
     '/recibos/a/linhas@0',
@@ -221,4 +228,26 @@ test('um 429 na segunda página da lista de uma chave pede de novo só essa pág
     '/recibos/a/linhas@2',
     '/recibos/b/linhas@0',
   ])
+})
+
+test('retomada dentro da lista de uma chave: a chave seguinte começa do começo da sua, mesmo depois de um 429', async () => {
+  const { rows, calls } = await walked(withReceiptLines(), (call) => call === '/recibos/b/linhas@0')
+  assert.deepEqual(rows, ['a1:1', 'a2:2', 'a3:3', 'b1:4', 'b2:5'])
+  assert.deepEqual(calls, [
+    '/recibos@0',
+    '/recibos/a/linhas@0',
+    '/recibos/a/linhas@2',
+    '/recibos/b/linhas@0',
+    '/recibos/b/linhas@0',
+  ])
+})
+
+test('a página de uma lista por chave fica no teto de bytes: a lista seguinte pede chaves pela largura de cada chave, não de cada linha', async () => {
+  const fake = armazemFake()
+  fake.switches.receiptLines = { keys: 100, note: 100_000 }
+  const { rows, bytes } = await walked(withReceiptLines(), () => false, fake)
+  assert.equal(rows.length, 200)
+  // The first page asks the list's most keys, as any first page does: no width is known before it.
+  for (const [at, size] of bytes.slice(1).entries())
+    assert.ok(size <= OPERATION_PAGE_BYTES, `page ${at + 1}: ${size} bytes`)
 })

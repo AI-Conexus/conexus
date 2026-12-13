@@ -27,7 +27,10 @@ const LINES: Readonly<Record<string, readonly { item: string; qtd: number }[]>> 
     { item: 'a2', qtd: 2 },
     { item: 'a3', qtd: 3 },
   ],
-  b: [{ item: 'b1', qtd: 4 }],
+  b: [
+    { item: 'b1', qtd: 4 },
+    { item: 'b2', qtd: 5 },
+  ],
 }
 
 const NOTES = {
@@ -51,21 +54,40 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
+/** Many receipts instead of `a` and `b`: `keys` of them, each with two lines carrying a note of `note` characters. */
+export type ReceiptLines = Readonly<{ keys: number; note: number }>
+
+/** No wide receipts: the switch starts off. */
+function noLines(): ReceiptLines | null {
+  return null
+}
+
+function linesOf(key: string, wide: ReceiptLines | null) {
+  if (wide === null) return LINES[key] ?? []
+  const nota = 'x'.repeat(wide.note)
+  return [1, 2].map((at) => ({ item: `${key}-${at}`, qtd: at, nota }))
+}
+
 /** The receipts' list, by offset, of each key only; each receipt whole, and its lines by offset; or the status set for that path (`b`, `a/linhas`). */
-function receiptsRead(url: URL, status: Readonly<Record<string, number>>): Response | null {
+function receiptsRead(
+  url: URL,
+  status: Readonly<Record<string, number>>,
+  wide: ReceiptLines | null,
+): Response | null {
+  const offset = Number(url.searchParams.get('offset'))
+  const limit = Number(url.searchParams.get('limit'))
   if (url.pathname === '/recibos') {
-    const offset = Number(url.searchParams.get('offset'))
-    const limit = Number(url.searchParams.get('limit'))
-    const keys = RECEIPTS.map(({ id }) => ({ id }))
+    const keys =
+      wide === null
+        ? RECEIPTS.map(({ id }) => ({ id }))
+        : Array.from({ length: wide.keys }, (_, at) => ({ id: `k${at}` }))
     return json({ items: keys.slice(offset, offset + limit), total: keys.length, offset, limit })
   }
   const lines = /^\/recibos\/([a-z0-9]+)\/linhas$/.exec(url.pathname)?.[1]
   if (lines !== undefined) {
     const failing = status[`${lines}/linhas`]
     if (failing !== undefined) return refused(failing, 'RECEIPT_REFUSED')
-    const offset = Number(url.searchParams.get('offset'))
-    const limit = Number(url.searchParams.get('limit'))
-    const held = LINES[lines] ?? []
+    const held = linesOf(lines, wide)
     return json({ items: held.slice(offset, offset + limit), total: held.length, offset, limit })
   }
   const receipt = RECEIPTS.find(({ id }) => url.pathname === `/recibos/${id}`)
@@ -82,6 +104,7 @@ export function armazemFake() {
     endEveryToken: false,
     refuseReads: false,
     receiptStatus,
+    receiptLines: noLines(),
   }
   const live = new Set<string>()
   let logins = 0
@@ -111,7 +134,7 @@ export function armazemFake() {
         limit,
       })
     }
-    const receipts = receiptsRead(url, receiptStatus)
+    const receipts = receiptsRead(url, receiptStatus, switches.receiptLines)
     if (receipts !== null) return receipts
     if (url.pathname === '/dicionario') {
       const { tables: asked } = z.object({ tables: z.array(z.string()) }).parse(body)

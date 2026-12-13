@@ -41,7 +41,8 @@ declared columns' paths are read from the detail's rows. Then:
   those keys, and neither the list nor a key already read is asked again;
 - a list row without the key as text, or a detail with no list that answers no row or more than
   one, is `COPY_SOURCE_UNREADABLE`;
-- the next page is still sized by the bytes of the rows just read (`rowsAfter`).
+- the next page is still sized by the bytes of the rows just read (`rowsAfter`); with a list per
+  key, the next list page asks as many keys as fit at the width of each key's rows, not of each row.
 
 `defineConnector` refuses a detail whose input lacks the named one (`tables-declared.ts`). The
 conformance (`assertDetailsRead` in `conformance-tables.ts`) refuses a detail whose `from` does not
