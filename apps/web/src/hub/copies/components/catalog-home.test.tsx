@@ -26,6 +26,32 @@ test('a raiz do Catálogo mostra Catálogo, As camadas agora e o pé', async () 
   expect(main.queryByRole('region', { name: 'Precisa de você' })).toBeNull()
 })
 
+test('o cartão Apps vem depois do Ouro e abre a camada Apps', async () => {
+  openData(
+    server,
+    {
+      tables: [lakeTable()],
+      appTables: () => ({
+        apps: [
+          {
+            project: { id: 'a'.repeat(32), name: 'Arquivo' },
+            tables: { kind: 'COUNTED', count: 3 },
+          },
+        ],
+      }),
+    },
+    CATALOG_ROOT,
+  )
+  const main = await page()
+  const layers = within(await main.findByRole('region', { name: 'As camadas agora' }))
+  const apps = await layers.findByRole('link', { name: /^Apps\b/ })
+  expect(within(apps).getByText('3 tabelas em 1 app')).toBeTruthy()
+  expect(apps.getAttribute('href')).toBe(`${CATALOG_ROOT}?layer=apps`)
+  expect(
+    layers.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+  ).toEqual(['Bronze', 'Prata', 'Ouro', 'Apps'])
+})
+
 test('a raiz do Catálogo, com um sistema ligado e nenhuma tabela, mostra as camadas e não o ligar', async () => {
   openData(server, { tables: [] }, CATALOG_ROOT)
   const main = await page()

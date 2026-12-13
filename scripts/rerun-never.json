@@ -8,6 +8,7 @@
     "apps/server/src/hub/access/principal.test.ts",
     "apps/server/src/hub/access/tables.test.ts",
     "apps/server/src/hub/apps/app-access-journey.test.ts",
+    "apps/server/src/hub/apps/company-app-tables.test.ts",
     "apps/server/src/hub/apps/read-notice.test.ts",
     "apps/server/src/hub/audit/routes.test.ts",
     "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",

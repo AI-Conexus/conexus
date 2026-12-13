@@ -1,7 +1,7 @@
 import { LakeTableId, LakeTableName, TreatedTables } from '@conexus/hub-api'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { venda, version } from '../../treatment/test-hub.tsx'
@@ -51,6 +51,49 @@ async function page() {
 function card(name: string) {
   return within(screen.getByRole('link', { name: new RegExp(`^${name}\\b`) }))
 }
+
+const ARCHIVE = { id: 'a'.repeat(32), name: 'Arquivo' }
+function counted(project: typeof ARCHIVE, count: number) {
+  return { project, tables: { kind: 'COUNTED', count } } as const
+}
+const APPS = [
+  counted(ARCHIVE, 2),
+  counted({ id: 'b'.repeat(32), name: 'Pedidos' }, 3),
+  counted({ id: 'c'.repeat(32), name: 'Vazio' }, 0),
+]
+
+test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
+  const appTables = vi.fn(() => ({ apps: APPS }))
+  open('member', { tables: [lakeTable()], appTables })
+  const main = await page()
+  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
+  expect(appTables).not.toHaveBeenCalled()
+})
+
+test('o cartão Apps nomeia o projeto indisponível, tenta de novo e mantém as outras camadas', async () => {
+  let unavailable = true
+  open('owner', {
+    tables: [lakeTable()],
+    appTables: () => ({
+      apps: unavailable
+        ? [{ project: ARCHIVE, tables: { kind: 'UNAVAILABLE' } }, ...APPS.slice(1)]
+        : APPS,
+    }),
+  })
+  const main = await page()
+  expect(await main.findByText('Arquivo: O banco do app não respondeu.')).toBeTruthy()
+  for (const name of ['Bronze', 'Prata', 'Ouro']) {
+    expect(await main.findByRole('heading', { name })).toBeTruthy()
+  }
+  unavailable = false
+  fireEvent.click(main.getByRole('button', { name: 'Tentar de novo' }))
+  const apps = await main.findByRole('link', { name: /^Apps\b/ })
+  expect(apps.getAttribute('href')).toBe(`${HOME}/catalog?layer=apps`)
+  expect(within(apps).getByText('5 tabelas em 2 apps')).toBeTruthy()
+  expect(within(apps).queryByText(/em dia|Escrita às/)).toBeNull()
+  expect(main.getAllByRole('heading', { level: 3 })).toHaveLength(4)
+})
 
 function hoursAgo(hours: number) {
   return new Date(Date.now() - hours * 3_600_000).toISOString()

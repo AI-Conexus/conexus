@@ -1,6 +1,7 @@
 import type { CompanyNickname } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import type { DataLayer } from '../platform/data-search.ts'
 import { Badge } from './ui/badge.tsx'
 import { Card } from './ui/card.tsx'
 
@@ -12,8 +13,8 @@ export function LayerCard(props: {
   tone?: 'success' | 'warning' | 'danger' | 'neutral'
   write?: string | null
   description: string
-  schema: string
-  search: { layer: 'bronze' | 'silver' | 'gold'; folder?: string }
+  schema?: string
+  search: { layer: DataLayer; folder?: string }
   company: CompanyNickname
 }) {
   return (
@@ -35,7 +36,9 @@ export function LayerCard(props: {
         {props.state !== undefined && <Badge tone={props.tone ?? 'neutral'}>{props.state}</Badge>}
         {props.write != null && <p className="text-label text-text-2">{props.write}</p>}
         <p className="text-label text-text-2">{props.description}</p>
-        <p className="font-mono text-fact text-text-2">{props.schema}</p>
+        {props.schema !== undefined && (
+          <p className="font-mono text-fact text-text-2">{props.schema}</p>
+        )}
       </Card>
     </Link>
   )
