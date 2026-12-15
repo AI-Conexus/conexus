@@ -1,5 +1,5 @@
 ---
-description: The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
+description: The direction of Conexus, its 16 ordered milestones and its domain verticals, what is not done now, and where each old step went.
 ---
 
 # Roteiro do Conexus
@@ -70,6 +70,12 @@ O M0 ao M9 vêm em ordem, depois o M10 e, por último, o M11. Os quatro `P` anda
 | P2 Auto router e créditos | A empresa conversa sem trazer conta de modelo e paga com os créditos do plano | Depois do M4, antes do M11 |
 | P3 Documentação | Você, um sócio ou um agente entende o Conexus sem ler o código | Livre |
 | P4 Segurança pós-quântica | Os dados viajam com a troca de chaves pós-quântica em tudo que depende do Conexus | Livre |
+
+## Verticais de domínio
+
+A família G reúne verticais de domínio: guarda-chuvas para módulos especializados que usam as fundações compartilhadas do Conexus. Elas não são degraus adicionais da sequência M nem projetos de infraestrutura paralelos. Cada vertical começa por descoberta, conhecimento e definição de escopo; cards de execução só entram no quadro depois de MoSCoW e critérios aprovados.
+
+- **G1 Fiscal Intelligence & Tax Operations** — proposta em descoberta. Conecta legislação tributária, dados operacionais, auditoria, conformidade, Reforma Tributária e inteligência para decisões de negócio. O [marco G1 e seu estudo completo](https://github.com/AI-Conexus/conexus-notes/blob/main/marcos/G1-fiscal-intelligence.md) ficam no repositório privado de conhecimento. Nenhuma implementação ou card de execução foi aprovado nesta etapa.
 
 ## O que não se faz agora
 
