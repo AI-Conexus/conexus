@@ -1,0 +1,226 @@
+import { DESKTOP, PHONE } from './layout-harness.ts'
+import type { Accepted, Box, Capture, Region } from './parity.ts'
+import { CLOSE_LINE, P1, R3, WIDE_PANEL } from './parity-words.ts'
+import type { State } from './sweep-kit.ts'
+import { STATES } from './sweep-states.ts'
+
+// The pieces of the parity sheet (card #2265): the frame each round of the prototype draws, the
+// structure labels of its panels, and what the frame still lacks today, by the unit that brings it.
+
+const RAIL = '[data-slot=sidebar-container] [data-slot=sidebar-rail-column]'
+const PANEL = '[data-slot=sidebar-container] [data-sidebar=sidebar]'
+const SHEET = '[data-slot=sidebar-inset]'
+const DRAWER = 'role=dialog[name="Navegação"]'
+
+export function box(x: number, y: number, width: number, height: number): Box {
+  return { x, y, width, height }
+}
+
+export function title(x: number, y: number, width: number, height: number): Region {
+  return { locator: `${SHEET} h1`, box: box(x, y, width, height), text: true, page: true }
+}
+
+export function inSheet(locator: string, measured: Box): Region {
+  return { locator: `${SHEET} >> ${locator}`, box: measured, page: true }
+}
+
+const RAIL_LABELS = [
+  'Início',
+  'Conversas',
+  'Dados',
+  'Agentes',
+  'Apps',
+  'Buscar',
+  'Avisos',
+  'Ajustes',
+]
+export const PLACES = [
+  'Dados',
+  'Nova conversa',
+  'Buscar ou ir para…',
+  'Ctrl K',
+  'Visão geral',
+  'Trazer',
+  'Fontes',
+  'Execuções',
+  'Explorar',
+  'Catálogo',
+  'Consultas',
+  'Conhecimento',
+  'Transformar',
+  'Tratamentos',
+  'Linhagem',
+  'Governar',
+  'Registro de leituras',
+  'Permissões',
+]
+export const TREE_P1 = [
+  'Catálogo',
+  'Lugares de Dados',
+  'Buscar nos dados',
+  'Camadas',
+  'Bronze',
+  'Prata',
+  'Ouro',
+  'Nova pasta',
+]
+export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas']
+export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']
+
+export type Waiting = Capture['waiting']
+
+/** What the frame still lacks today, by the unit that brings it: the rail and the panel's width (U3), the panels (U2, U4). */
+const RAIL_WAITING: Waiting = { 'rail:Conversas': 'U3', 'rail:Agentes': 'U3', 'rail:Ajustes': 'U3' }
+const PLACES_WAITING: Waiting = {
+  'panel:Nova conversa': 'U2',
+  'panel:Buscar ou ir para…': 'U2',
+  'panel:Ctrl K': 'U2',
+  'panel:Trazer': 'U2',
+  'panel:Fontes': 'U2',
+  'panel:Execuções': 'U2',
+  'panel:Consultas': '#2194',
+  'panel:Conhecimento': 'U2',
+  'panel:Linhagem': 'U2',
+  'panel:Governar': 'U2',
+  'panel:Registro de leituras': 'U2',
+  'panel:Permissões': 'U2',
+}
+const TREE_WAITING: Waiting = { panel: 'U3', panelSearch: 'U3', 'panel:Camadas': 'U4' }
+const P1_TREE_WAITING: Waiting = {
+  ...TREE_WAITING,
+  'panel:Buscar nos dados': 'U4',
+  'panel:Nova pasta': 'U4',
+  sheet: 'U3',
+}
+
+/** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
+function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[]) {
+  const sheet = {
+    p1: box(360, 8, 998, 884),
+    r3: box(352, 8, 1006, 884),
+    'r3-narrow': box(312, 8, 1046, 884),
+  }
+  const width = round === 'r3-narrow' ? 240 : 280
+  const tree = panel !== PLACES
+  return {
+    regions: {
+      rail: { locator: RAIL, box: box(0, 0, 72, 900) },
+      panel: { locator: PANEL, box: box(72, 0, width, 900) },
+      sheet: { locator: SHEET, box: sheet[round] },
+      ...(tree
+        ? {
+            panelSearch: { locator: `${PANEL} [data-slot=input-group]`, box: box(81, 94, 264, 32) },
+          }
+        : {}),
+    },
+    labels: { rail: RAIL_LABELS, panel },
+  }
+}
+
+export function desktop(
+  name: string,
+  state: string,
+  round: 'p1' | 'r3' | 'r3-narrow',
+  page: {
+    panel: readonly string[]
+    regions?: Readonly<Record<string, Region>>
+    sheet: readonly string[]
+    accepted?: readonly Accepted[]
+    waiting?: Waiting
+  },
+): Capture {
+  const shell = frame(round, page.panel)
+  const regions = page.regions ?? {}
+  return {
+    name,
+    viewport: DESKTOP,
+    state,
+    regions: { ...shell.regions, ...regions },
+    labels: { ...shell.labels, sheet: page.sheet },
+    ...('title' in regions ? { anchor: 'title' } : {}),
+    accepted: [
+      ...(round === 'p1' ? P1 : R3),
+      ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
+      ...(page.accepted ?? []),
+    ],
+    waiting: {
+      ...RAIL_WAITING,
+      ...(page.panel === PLACES
+        ? PLACES_WAITING
+        : page.panel === TREE_P1
+          ? P1_TREE_WAITING
+          : TREE_WAITING),
+      ...page.waiting,
+    },
+  }
+}
+
+/** The phone's drawer open over a state: the rail and the panel together. */
+function withDrawer(state: string): State {
+  const under = STATES.find((one) => one.name === state)
+  if (under === undefined) throw new Error(`no state "${state}"`)
+  return {
+    ...under,
+    name: `${state}, a gaveta aberta`,
+    settle: async (page) => {
+      await under.settle(page)
+      await page.getByRole('button', { name: /^Abrir navegação/ }).click()
+      await page.getByRole('dialog', { name: 'Navegação' }).waitFor()
+    },
+  }
+}
+
+/** A table's page with its side panel open. */
+function withDetails(state: string): State {
+  const under = STATES.find((one) => one.name === state)
+  if (under === undefined) throw new Error(`no state "${state}"`)
+  return {
+    ...under,
+    name: `${state}, com o painel aberto`,
+    settle: async (page) => {
+      await under.settle(page)
+      await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+      await page.getByRole('complementary').waitFor()
+    },
+  }
+}
+
+/** The states only the captures read: a phone's drawer, a table's side panel, opened over a page. */
+export const PARITY_STATES: readonly State[] = [
+  withDetails('Dados, uma tabela do Bronze'),
+  withDrawer('Dados, a raiz do Catálogo'),
+  withDrawer('Dados, uma pasta da Prata com tabelas'),
+]
+
+const DRAWER_WAITING: Waiting = {
+  drawer: 'U3',
+  'drawer:Conversas': 'U3',
+  'drawer:Agentes': 'U3',
+  'drawer:Ajustes': 'U3',
+  'drawer:Camadas': 'U4',
+}
+
+export function drawer(
+  name: string,
+  state: string,
+  panel: readonly string[],
+  accepted: readonly Accepted[],
+  waiting: Waiting,
+): Capture {
+  return {
+    name,
+    viewport: PHONE,
+    state: `${state}, a gaveta aberta`,
+    regions: { drawer: { locator: DRAWER, box: box(0, 0, 352, 844) } },
+    labels: { drawer: [...RAIL_LABELS, ...panel] },
+    accepted: [...accepted, CLOSE_LINE],
+    waiting: { ...DRAWER_WAITING, ...waiting },
+  }
+}
+
+export const TOP = { locator: `${SHEET} > header`, box: box(0, 0, 390, 52) }
+export const PHONE_SHEET = { locator: SHEET, box: box(0, 0, 390, 844) }
+
+export const LAYER_LIST = ':is(table, [role=table], [role=grid])'
+export const GRID = '[role=grid]'
+export const DIALOG = 'role=dialog'
