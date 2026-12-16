@@ -22,7 +22,8 @@ code:
 An [operation](../../docs/glossary.md#operation) is one declaration with `defineOperation` in
 [`packages/hub-api`](../../packages/hub-api/src/operation.ts): its id, method, path, body limit,
 the Zod schemas of its input and success, and the failure codes it can answer. The server, the
-client and the OpenAPI document all read that declaration.
+client and the OpenAPI document all read that declaration. A reply may depend on who asks:
+`listSavedQueries` answers the asker's queries and the company's shared ones, each marked `mine`.
 
 A session is required unless the operation says otherwise: `session: 'optional'`,
 `session: 'none'` or `edge: true`. A create marked `attemptKey` takes the `Idempotency-Key`

@@ -15,7 +15,7 @@ export const SavedQuery = z.object({
   name: z.string(),
   sql: z.string(),
   createdAt: z.iso.datetime({ offset: true }),
-  /** Who saved it, by `memberNameColumn`; the row leaves with its member (cascade), so a listed owner is a member. */
+  /** Who saved it, by `personNameColumn`; the row leaves with its member (cascade), so a listed owner is a member. */
   owner: z.object({ id: PersonId, name: z.string() }),
   mine: z.boolean(),
   /** Da empresa: every member of the company lists it; else only its owner. */

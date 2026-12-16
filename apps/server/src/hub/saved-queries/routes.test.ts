@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { SavedQuery } from '@conexus/hub-api'
 import { call, personOn, post } from '../identity/test-hub.ts'
-import { companyOn, memberOn } from '../identity/test-library.ts'
+import { companyOn, memberOn, plantCompany } from '../identity/test-library.ts'
 
 const SQL = 'select vlrnota from bronze.sankhya__notas'
 
@@ -108,12 +108,14 @@ test('apagar a consulta da empresa de outra pessoa responde NOT_FOUND, e a linha
 test('uma consulta da empresa não aparece em outra empresa', async (t) => {
   const on = await world(t)
   await on.saved(on.ana, 'Da empresa', true)
-  const other = await companyOn(t)
+  const elsewhere = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
   const reply = await call(
-    other.hub,
-    other.ana,
+    on.hub,
+    on.ana,
     'GET',
-    `/api/companies/${other.companyId}/data/saved-queries`,
+    `/api/companies/${elsewhere}/data/saved-queries`,
   )
+  assert.equal(reply.statusCode, 200, reply.body)
   assert.deepEqual(Object(reply.json()).queries, [])
+  assert.equal((await on.listed(on.bia)).length, 1)
 })

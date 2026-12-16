@@ -86,9 +86,9 @@ function everyRow(test: Seeded) {
   )
 }
 
-function insertOf(company: string, person: string) {
-  return sql`insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at)
-    values (${randomUUID()}, ${company}, ${person}, 'Outra', 'select 2', now())`
+function insertOf(company: string, person: string, shared = false) {
+  return sql`insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at, shared)
+    values (${randomUUID()}, ${company}, ${person}, 'Outra', 'select 2', now(), ${shared})`
 }
 
 test('a linha de outra pessoa: cada uma lê as suas e as da empresa, grava e apaga só as suas, na sua empresa; nada muda uma linha', async (t) => {
@@ -110,10 +110,12 @@ test('a linha de outra pessoa: cada uma lê as suas e as da empresa, grava e apa
     [A, ANA],
     [B, BIA],
   ] as const) {
-    await assert.rejects(
-      database.command(BIA_IN_A, (tx) => tx.execute(insertOf(company, person))),
-      refused,
-    )
+    for (const shared of [false, true]) {
+      await assert.rejects(
+        database.command(BIA_IN_A, (tx) => tx.execute(insertOf(company, person, shared))),
+        refused,
+      )
+    }
   }
   await assert.rejects(
     database.command(ANA_IN_A, (tx) =>

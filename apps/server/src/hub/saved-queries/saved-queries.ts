@@ -5,7 +5,7 @@ import { desc, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { savedQuery } from './tables.ts'
 
 export type Deps = {
@@ -22,7 +22,7 @@ const columns = {
   createdAt: savedQuery.createdAt,
   shared: savedQuery.shared,
   ownerId: savedQuery.personId,
-  ownerName: memberNameColumn(savedQuery.companyId, savedQuery.personId),
+  ownerName: personNameColumn(savedQuery.personId),
 }
 
 type Row = {
@@ -63,11 +63,10 @@ export function createSavedQueries(deps: Deps) {
     save(who: Asker, query: NewSavedQuery) {
       return deps.identity.commandAs(who, 'keepSavedQueries', async (tx) => {
         const row = { id: randomUUID(), createdAt: new Date(), ...query }
-        await tx.insert(savedQuery).values({ ...who, ...row })
         const [owner] = await tx
-          .select({ name: memberNameColumn(savedQuery.companyId, savedQuery.personId) })
-          .from(savedQuery)
-          .where(eq(savedQuery.id, row.id))
+          .insert(savedQuery)
+          .values({ ...who, ...row })
+          .returning({ name: personNameColumn(savedQuery.personId) })
         return viewOf(
           { ...row, ownerId: who.personId, ownerName: owner?.name ?? null },
           who.personId,
