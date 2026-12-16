@@ -96,3 +96,31 @@ test(`o nome do SQL de 60 letras quebra em ${PHONE.width}px, e o botão de copia
   assert.deepEqual(page.problems, [])
   await page.close()
 })
+
+// The details panel of a treated table keeps every value inside it and inside the window: a long
+// run sentence wraps instead of running past the edge.
+for (const name of PAGES) {
+  test(`${name}: o painel aberto não corta nenhum valor em ${DESKTOP.width}px`, async () => {
+    const state = TREATMENT_STATES.find((one) => one.name === name)
+    assert.ok(state, `no sweep state named ${name}`)
+    const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+    await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+    const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+    await panel.waitFor()
+    const cut = await panel.evaluate((aside) => {
+      const edge = aside.getBoundingClientRect()
+      const width = document.documentElement.clientWidth
+      const inside = [...aside.querySelectorAll('dd')].filter((value) => {
+        const box = value.getBoundingClientRect()
+        return box.right > edge.right + 1 || value.scrollWidth > value.clientWidth
+      })
+      return {
+        values: inside.map((value) => value.textContent),
+        pastWindow: Math.max(0, edge.right - width),
+      }
+    })
+    assert.deepEqual(cut, { values: [], pastWindow: 0 })
+    assert.deepEqual(page.problems, [])
+    await page.close()
+  })
+}

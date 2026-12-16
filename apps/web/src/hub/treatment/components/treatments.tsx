@@ -9,9 +9,11 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { copiedTablesQuery, isOpen, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { runTopText } from '../utils/run-sentences.ts'
@@ -70,14 +72,14 @@ function Batch(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
   )
 }
 
-/** A list of treatments in its frame; on a phone its columns keep one line each and the frame scrolls sideways. */
+/** A list of treatments in its frame; on a phone "Lê de" and "Última" leave for the line under the name. */
 function ListTable(props: { label: string; children: ReactNode }) {
   const { t } = useTranslation('treatment')
   const columns = [
     { name: t('page.columnTreatment') },
-    { name: t('page.columnReadsFrom') },
+    { name: t('page.columnReadsFrom'), leavesOnPhone: true },
     { name: t('page.columnVersion'), width: 'lg:w-36' },
-    { name: t('page.columnLast'), width: 'lg:w-64' },
+    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true },
   ]
   return (
     <FramedTable aria-label={props.label} columns={columns} showHeader>
@@ -94,29 +96,49 @@ function lastOf(table: TreatedTable): string {
   })
 }
 
+/** One treatment in a list: its name, what it reads, its version and its last run. */
+function ListRow(props: { name: ReactNode; reads: ReactNode; version: ReactNode; last: string }) {
+  const phone = useIsMobile()
+  const last = <span className="text-text-2">{props.last}</span>
+  return (
+    <TableRow>
+      <TableCell className={cn(phone && 'whitespace-normal')}>
+        {props.name}
+        {phone && (
+          <span className="flex flex-col gap-xs text-label wrap-anywhere">
+            {props.reads}
+            {last}
+          </span>
+        )}
+      </TableCell>
+      {!phone && <TableCell>{props.reads}</TableCell>}
+      <TableCell>{props.version}</TableCell>
+      {!phone && <TableCell>{last}</TableCell>}
+    </TableRow>
+  )
+}
+
+const NAME = 'block font-mono text-fact underline-offset-2 hover:underline'
+
 function SilverRow(props: { table: Silver; readsFrom: string }) {
   const { table } = props
   const { company } = companyRoute.useParams()
   return (
-    <TableRow>
-      <TableCell>
+    <ListRow
+      name={
         <Link
           from="/$company"
           to="/$company/data/$layer/$table"
           params={{ company, layer: 'silver', table: table.name }}
-          className="font-mono text-fact underline-offset-2 hover:underline"
+          className={NAME}
         >
           {table.name}
         </Link>
-      </TableCell>
-      <TableCell>
-        <span className="font-mono text-fact">{props.readsFrom}</span>
-      </TableCell>
-      <TableCell>{NONE}</TableCell>
-      <TableCell>
-        <span className="text-text-2">{lastOf(table)}</span>
-      </TableCell>
-    </TableRow>
+      }
+      reads={<span className="font-mono text-fact">{props.readsFrom}</span>}
+      version={NONE}
+      last={lastOf(table)}
+    />
   )
 }
 
@@ -126,27 +148,27 @@ function GoldRow(props: { model: Gold }) {
   const { model } = props
   const shown = model.active ?? model.proposal
   return (
-    <TableRow>
-      <TableCell>
+    <ListRow
+      name={
         <Link
           from="/$company"
           to="/$company/data/treatments/$name"
           params={{ company, name: model.name }}
-          className="font-mono text-fact underline-offset-2 hover:underline"
+          className={NAME}
         >
           {model.name}
         </Link>
-      </TableCell>
-      <TableCell>
-        {shown === null || shown.inputs.length === 0 ? (
+      }
+      reads={
+        shown === null || shown.inputs.length === 0 ? (
           t('nothingRead')
         ) : (
           <span className="font-mono text-fact text-text-2">
             {shown.inputs.map((input) => sqlNameOf(input.layer, input.table)).join(LIST)}
           </span>
-        )}
-      </TableCell>
-      <TableCell>
+        )
+      }
+      version={
         <span className="flex flex-wrap items-center gap-sm">
           {model.active !== null && (
             <span>{t('version.number', { number: model.active.number })}</span>
@@ -158,11 +180,9 @@ function GoldRow(props: { model: Gold }) {
           )}
           {model.active === null && model.proposal === null && <span>{NONE}</span>}
         </span>
-      </TableCell>
-      <TableCell>
-        <span className="text-text-2">{lastOf(model)}</span>
-      </TableCell>
-    </TableRow>
+      }
+      last={lastOf(model)}
+    />
   )
 }
 

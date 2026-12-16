@@ -207,3 +207,29 @@ for (const [viewport, panel] of [
     await page.close()
   })
 }
+
+// The details panel keeps every value inside it and inside the window on a wide screen.
+test(`o painel aberto não corta nenhum valor em ${DESKTOP.width}px`, async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
+    viewport: DESKTOP,
+    replies,
+  })
+  await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+  const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+  await panel.waitFor()
+  const cut = await panel.evaluate((aside) => {
+    const edge = aside.getBoundingClientRect()
+    const width = document.documentElement.clientWidth
+    return [...aside.querySelectorAll('dd')]
+      .filter((value) => {
+        const box = value.getBoundingClientRect()
+        return (
+          box.right > edge.right + 1 || box.right > width || value.scrollWidth > value.clientWidth
+        )
+      })
+      .map((value) => value.textContent)
+  })
+  assert.deepEqual(cut, [])
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
