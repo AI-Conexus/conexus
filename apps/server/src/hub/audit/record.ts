@@ -1,11 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type { AdminEntry, CompanyId, PersonId } from '@conexus/hub-api'
+import { sql } from 'drizzle-orm'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { adminEntry } from './tables.ts'
 
 /** Who did the act, and how they entered. */
 export type Actor = Readonly<{ personId: PersonId; kind: 'MEMBER' | 'OPERATOR' | 'SELF' }>
+
+function snapshotName(personId: PersonId, maskOperator = false) {
+  const name = maskOperator ? sql`'Conexus'` : sql`account.name`
+  return sql`(select ${name} from auth."user" as account where account.id = ${personId})`
+}
 
 /** One entry, in the caller's transaction: the act and its line commit together. */
 export async function recordAdmin(
@@ -21,9 +27,11 @@ export async function recordAdmin(
     id: randomUUID(),
     companyId,
     actorId: actor.personId,
+    actorName: snapshotName(actor.personId, actor.kind === 'OPERATOR'),
     actorKind: actor.kind,
     kind,
     subjectPersonId: subjectPersonId ?? null,
+    subjectName: subjectPersonId === undefined ? null : snapshotName(subjectPersonId),
     detail,
   })
 }
