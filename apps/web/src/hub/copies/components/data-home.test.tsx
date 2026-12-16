@@ -1,5 +1,5 @@
 import { LakeTableId, LakeTableName, ModelRunView, TreatedTables } from '@conexus/hub-api'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
@@ -67,7 +67,9 @@ test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
   const appTables = vi.fn(() => ({ apps: APPS }))
   open('member', { tables: [lakeTable()], appTables })
   const main = await page()
-  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  await waitFor(() =>
+    expect(main.getAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3),
+  )
   expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
   expect(appTables).not.toHaveBeenCalled()
 })
@@ -199,14 +201,6 @@ test('com um sistema ligado e nenhuma tabela copiada a Visão geral mostra as ca
   expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
 })
 
-test('sem tabela do papel o membro lê a frase do papel, não a de ligar um sistema', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(await main.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
-  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
-  expect(main.queryByRole('link', { name: /sistemas? ·/ })).toBeNull()
-})
-
 test('uma cópia caída aparece em Precisa de você e leva a Religar', async () => {
   open('owner', {
     tables: [
@@ -226,18 +220,6 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )
-})
-
-test('quem não lê tabelas vê a frase de hoje e nenhum cartão com contagem', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(
-    await main.findByText(
-      'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.',
-    ),
-  ).toBeTruthy()
-  expect(main.queryByRole('heading', { name: 'Bronze' })).toBeNull()
-  expect(main.queryByText(/\d+ tabelas?/)).toBeNull()
 })
 
 const BRONZE_STATES: readonly [string, Record<string, unknown>, RegExp][] = [

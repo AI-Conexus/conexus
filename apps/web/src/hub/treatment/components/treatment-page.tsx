@@ -114,7 +114,8 @@ function Model(props: { companyId: CompanyId; entry: Gold }) {
 export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName }) {
   const { t } = useTranslation('treatment')
   const may = useMay()
-  const allowed = may.proposeTreatment || may.approveTreatment
+  // The Hub reads the treatments to who may propose one (`readTreatment`).
+  const allowed = may.proposeTreatment
   const treated = useTreatedTables(props.companyId, allowed)
   const entry = treated.data?.tables.find(
     (one): one is Gold => one.layer === 'gold' && one.name === props.name,

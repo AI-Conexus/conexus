@@ -153,7 +153,7 @@ export function refused(code: FailureCode, extra: Record<string, unknown> = {}) 
 
 const ROOT = `*/api/companies/${COMPANY.id}/data/treated`
 
-function handlers(view: View, answers: Answers, sent: Sent[]) {
+function handlers(view: View, answers: Answers, sent: Sent[], reads: boolean) {
   async function record(request: Request, withBody: boolean) {
     sent.push({
       method: request.method,
@@ -162,12 +162,16 @@ function handlers(view: View, answers: Answers, sent: Sent[]) {
     })
   }
   return [
-    http.get(ROOT, async () => (await answers.list?.()) ?? HttpResponse.json(view.list)),
+    // The Hub reads the treatments only to who may propose one (`readTreatment`), and answers the
+    // rest as it answers a name it does not hold.
+    http.get(ROOT, async () =>
+      reads ? ((await answers.list?.()) ?? HttpResponse.json(view.list)) : refused('NOT_FOUND'),
+    ),
     http.get(
       `${ROOT}/models/:modelId`,
       async ({ params }) =>
         (await answers.model?.()) ??
-        (view.models[String(params.modelId)] === undefined
+        (!reads || view.models[String(params.modelId)] === undefined
           ? refused('NOT_FOUND')
           : HttpResponse.json(view.models[String(params.modelId)])),
     ),
@@ -229,8 +233,9 @@ export function openTreatment(
 ) {
   const view = viewOf(held.view)
   const sent: Sent[] = []
+  const may = { ...mayOf(held.role ?? 'owner'), ...held.may }
   server.use(
-    ...handlers(view, held.answers ?? {}, sent),
+    ...handlers(view, held.answers ?? {}, sent, may.proposeTreatment),
     ...moveHandlers(view, held.answers ?? {}, sent),
     http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
       const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
@@ -253,7 +258,7 @@ export function openTreatment(
           company: COMPANY,
           role: held.role ?? 'owner',
           mayInviteAs: [],
-          may: { ...mayOf(held.role ?? 'owner'), ...held.may },
+          may,
         }),
       ),
     ),
@@ -265,7 +270,9 @@ export function openTreatment(
       ),
     ),
     http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table/runs`, () =>
-      HttpResponse.json(listTreatedTableRuns.success.body.parse(held.treatedRuns ?? [])),
+      may.proposeTreatment
+        ? HttpResponse.json(listTreatedTableRuns.success.body.parse(held.treatedRuns ?? []))
+        : refused('NOT_FOUND'),
     ),
     ...projectsRead({
       projects: [PEDIDOS],

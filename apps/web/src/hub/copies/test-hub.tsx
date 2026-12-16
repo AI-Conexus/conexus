@@ -17,7 +17,8 @@ import type { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
-import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
+import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
+import { mayOf } from '../../platform/test-may.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -173,8 +174,11 @@ export function openData(
               .map((table) => table.name)
       return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
     }),
+    // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      HttpResponse.json(held.treated ?? NOTHING_TREATED),
+      mayOf(role).proposeTreatment
+        ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
+        : refusal('NOT_FOUND'),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,

@@ -15,7 +15,8 @@ import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import type { useTreatedTables } from '../../treatment/api/queries.ts'
 
 export type LakeRead = UseQueryResult<LakeTableSummary[]>
-export type TreatedRead = ReturnType<typeof useTreatedTables>
+/** The treated tables, `null` for who does not read the treatments: the Hub refuses them the list, and their Prata and Ouro hold nothing they read. */
+export type TreatedRead = ReturnType<typeof useTreatedTables> | null
 
 function Loading() {
   return <Skeleton className="h-36 w-full" />
@@ -100,12 +101,12 @@ export function TreatedCard(props: {
 }) {
   const { t } = useTranslation('copies')
   const { layer, treated, company } = props
-  if (treated.isPending) return <Loading />
-  if (treated.isError)
+  if (treated?.isPending) return <Loading />
+  if (treated?.isError)
     return (
       <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
     )
-  const tables = treated.data.tables.filter((table) => table.layer === layer)
+  const tables = (treated?.data?.tables ?? []).filter((table) => table.layer === layer)
   const freshness = layerFreshness(
     layer,
     tables.map((table) => ({

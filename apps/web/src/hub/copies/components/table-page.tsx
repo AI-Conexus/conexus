@@ -148,35 +148,38 @@ function TreatedPage(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, layer, name } = props
-  const treated = useTreatedTables(companyId)
+  // The Hub lists the treated tables only to who reads the treatments; to the rest, as to a name it
+  // does not hold, the address is not found (S10).
+  const reads = useMay().proposeTreatment
+  const treated = useTreatedTables(companyId, reads)
   const copied = useQuery(lakeTablesListQuery(companyId))
-  if (treated.isPending) return <Skeleton className="h-24 w-full" />
-  if (treated.isError) {
-    return <ReadFailure text={t('catalogFailed')} onRetry={() => void treated.refetch()} />
-  }
-  const table = treated.data.tables.find((one) => one.layer === layer && one.name === name)
-  if (table === undefined) {
+  const table = treated.data?.tables.find((one) => one.layer === layer && one.name === name)
+  if (reads && table !== undefined) {
+    const copy =
+      table.layer === 'silver' ? copied.data?.find((one) => one.id === table.id) : undefined
     return (
-      <ObjectColumn
-        path={
-          <ObjectPath
-            links={folderLinks({ layer, folder: folderOf(name) })}
-            here={levelName(name)}
-          />
-        }
-      >
-        <Moved
-          companyId={companyId}
-          layer={layer}
-          table={name}
-          missing={<Empty>{t('table.notFound')}</Empty>}
-        />
-      </ObjectColumn>
+      <Page companyId={companyId} view={treatedView(table, copy, treated.data?.tables ?? [])} />
     )
   }
-  const copy =
-    table.layer === 'silver' ? copied.data?.find((one) => one.id === table.id) : undefined
-  return <Page companyId={companyId} view={treatedView(table, copy, treated.data.tables)} />
+  const notFound = <Empty>{t('table.notFound')}</Empty>
+  // A table just moved is not in the list until it is read again.
+  const reading = treated.isPending || treated.isFetching
+  return (
+    <ObjectColumn
+      path={
+        <ObjectPath links={folderLinks({ layer, folder: folderOf(name) })} here={levelName(name)} />
+      }
+    >
+      {!reads && notFound}
+      {reads && reading && <Skeleton className="h-24 w-full" />}
+      {reads && treated.isError && !reading && (
+        <ReadFailure text={t('catalogFailed')} onRetry={() => void treated.refetch()} />
+      )}
+      {reads && treated.isSuccess && !reading && (
+        <Moved companyId={companyId} layer={layer} table={name} missing={notFound} />
+      )}
+    </ObjectColumn>
+  )
 }
 
 /** One table of any layer, open on its rows, with the same six tabs. */

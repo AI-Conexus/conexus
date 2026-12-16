@@ -254,7 +254,8 @@ function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
 export function Treatments({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('treatment')
   const may = useMay()
-  const allowed = may.proposeTreatment || may.approveTreatment
+  // The Hub reads the treatments to who may propose one (`readTreatment`).
+  const allowed = may.proposeTreatment
   const treated = useTreatedTables(companyId, allowed)
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">

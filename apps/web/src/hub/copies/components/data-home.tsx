@@ -194,12 +194,14 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const companyName = companyRoute.useRouteContext().company.name
   const { t } = useTranslation('copies')
   const lake = useQuery(lakeTablesListQuery(companyId))
-  const treated = useTreatedTables(companyId)
+  const reads = useTreatedTables(companyId, may.proposeTreatment)
+  const treated: TreatedRead = may.proposeTreatment ? reads : null
   const connections = useQuery(connectionsQuery(companyId))
   const tables = lake.data ?? []
-  const treatedTables = treated.data?.tables ?? []
+  const treatedTables = treated?.data?.tables ?? []
   const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
-  const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
+  const treatedRead = treated === null || treated.isSuccess
+  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (

@@ -167,25 +167,18 @@ test('ações: tabela caída tem faixa vermelha e Religar como único botão ace
   expect(page.getByRole('link', { name: 'Consultar' }).className).not.toContain('lit')
 })
 
-test('mover: na Prata abre a janela; membro lê Mover desligado com a frase', async () => {
+test('mover: na Prata, Mover abre a janela de escolher a pasta', async () => {
   reads()
   openTreatment(server, {
     path: SILVER,
     rows: ROWS,
     treatedRuns: RUNS,
-    role: 'member',
     view: { list: listOf({ tables: [notas()] }) },
   })
   const page = await main()
   await page.findByRole('table')
-  const mover = page.getByRole('button', { name: 'Mover' })
-  expect(mover).toHaveProperty('disabled', true)
-  expect(
-    page.getByText(
-      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
-    ),
-  ).toBeTruthy()
-  expect(page.queryByRole('link', { name: 'Acessos' })).toBeNull()
+  fireEvent.click(page.getByRole('button', { name: 'Mover' }))
+  expect(await screen.findByRole('dialog')).toBeTruthy()
 })
 
 test('acessos: no alto, leva a Configurações › Acessos com a tabela escolhida', async () => {
@@ -215,18 +208,22 @@ test('painel: fechado por padrão; dona lê Leituras desta tabela, membro não',
   expect(link.getAttribute('href')).toContain('table=bronze.sankhya__notas')
 })
 
-test('sem acesso: o endereço diz não encontrada, sem nome de coluna', async () => {
+test.each([
+  ['membro', 'member'],
+  ['desenvolvedor', 'developer'],
+])('sem acesso: para o %s, a Prata diz não encontrada, sem coluna nem falha', async (_, role) => {
   reads()
   openTreatment(server, {
     path: SILVER,
     rows: ROWS,
     treatedRuns: RUNS,
-    role: 'member',
-    view: { list: listOf({ tables: [] }) },
+    role,
+    view: { list: listOf({ tables: [notas()] }) },
   })
   const page = await main()
-  expect(await page.findByText(/não encontrada|não existe mais/)).toBeTruthy()
+  expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
   expect(page.queryByRole('columnheader')).toBeNull()
+  expect(page.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
 })
 
 test('Abrir o tratamento leva à página do tratamento, não à aba Qualidade', async () => {

@@ -75,7 +75,7 @@ test('o item Tratamentos acende com o número de propostas à espera', async () 
   ).toBeTruthy()
 })
 
-test('sem approveTreatment não há Rodar agora; sem proposeTreatment não há Novo tratamento', async () => {
+test('sem approveTreatment não há Rodar agora, e Novo tratamento fica', async () => {
   openTreatment(server, {
     path: PAGE,
     view: { list: waiting() },
@@ -86,15 +86,13 @@ test('sem approveTreatment não há Rodar agora; sem proposeTreatment não há N
   expect(page.queryByRole('button', { name: 'Rodar agora' })).toBeNull()
 })
 
-test('quem só aprova vê Rodar agora e não Novo tratamento', async () => {
-  openTreatment(server, {
-    path: PAGE,
-    view: { list: waiting() },
-    may: { approveTreatment: true, proposeTreatment: false },
-  })
+test('quem não lê os tratamentos lê a frase do papel, sem botões nem falha', async () => {
+  openTreatment(server, { path: PAGE, view: { list: waiting() }, role: 'member' })
   const page = await main()
-  expect(await page.findByRole('button', { name: 'Rodar agora' })).toBeTruthy()
+  expect(await page.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Novo tratamento' })).toBeNull()
+  expect(page.queryByRole('button', { name: 'Rodar agora' })).toBeNull()
+  expect(page.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
 })
 
 test('a rodada aberta mostra Rodando e Parar; a parada diz por quem e às que horas', async () => {

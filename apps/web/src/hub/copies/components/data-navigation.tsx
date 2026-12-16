@@ -31,10 +31,7 @@ export function DataNavigation(props: {
 }) {
   const { t } = useTranslation('common')
   const places = placesFor(props.may).filter((place) => place.section === 'data')
-  const treated = useTreatedTables(
-    props.companyId,
-    props.may.proposeTreatment || props.may.approveTreatment,
-  )
+  const treated = useTreatedTables(props.companyId, props.may.proposeTreatment)
   const waiting =
     treated.data?.tables.filter((one) => one.layer === 'gold' && one.proposal !== null).length ?? 0
   const overview = places.find((place) => place.id === 'data')
