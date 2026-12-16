@@ -68,7 +68,6 @@
   "proposalLine": "Proposta: v{{number}}, à espera do sim",
   "version.number": "v{{number}}",
   "version.by": "{{name}} · {{when}}",
-  "tabs.overview": "Visão geral",
   "tabs.sql": "SQL",
   "tabs.from": "De onde vem",
   "tabs.readBy": "Quem lê",

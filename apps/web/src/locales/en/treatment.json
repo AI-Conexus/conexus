@@ -68,7 +68,6 @@
   "proposalLine": "Proposal: v{{number}}, waiting for approval",
   "version.number": "v{{number}}",
   "version.by": "{{name}} · {{when}}",
-  "tabs.overview": "Overview",
   "tabs.sql": "SQL",
   "tabs.from": "Where it comes from",
   "tabs.readBy": "Who reads it",
