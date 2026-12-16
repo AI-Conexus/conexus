@@ -1,5 +1,6 @@
 import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/hub-api'
 import { LayersIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
@@ -36,6 +37,19 @@ const SALES = [
 ]
 
 const COMPANY = CompanyNickname.parse('empresa')
+
+/** Closed until asked: an open panel is a sheet on a phone, and a sheet shuts the rest of the page. */
+function SidePanelSample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Detalhes</Button>
+      <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
+        Fatos da tabela.
+      </SidePanel>
+    </>
+  )
+}
 
 function LayerCardSample(props: { state: string; tone: 'success' | 'danger'; write: string }) {
   return (
@@ -230,10 +244,6 @@ export const DATA: readonly ShowcaseEntry[] = [
     'side-panel.tsx',
     'Dados',
     'Os detalhes ao lado de uma página, uma folha no celular.',
-    () => (
-      <SidePanel open title="Detalhes" onClose={() => undefined}>
-        Fatos da tabela.
-      </SidePanel>
-    ),
+    () => <SidePanelSample />,
   ),
 ]
