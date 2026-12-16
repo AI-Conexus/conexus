@@ -1,0 +1,84 @@
+# The source type, and the example that works
+
+Before any code, classify the source here, then find the example our connectors already run for
+each piece it needs. A row marked "not built" means stop and ask (part 3): no connector code is
+written for it outside the card that owns it. The paths follow the study's three ways (CF4 §4 of
+the Connector Foundation study,
+[conexus-notes PR 52](https://github.com/AI-Conexus/conexus-notes/pull/52) at `b72ac2b6`) and
+[0071](../../../../docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md), which
+reopens "when a client asks for a database source".
+
+## 1. The source type
+
+| Way | In `main` | Example and its test | Owner of what is missing |
+| --- | --- | --- | --- |
+| HTTP, live: an operation the agent or an app calls | Built | `mercado-livre/operations/vendas.ts#pedidos` (a list paged by `OFFSET`), `sankhya/door.ts#sankhyaDoor` (a read door), `sankhya/operations/vendas.ts#lancarPedido` (a write); `mercado-livre/mercado-livre.test.ts` | None |
+| HTTP, to the lake by query (`TABLE`) | Built | `sankhya/copy-tables.ts#sankhyaTables`, `sankhya/copy-reads.ts#lerTabela`; `sankhya/copy-tables.test.ts` | None |
+| HTTP, to the lake by paged read (`OPERATION`) | Built | `hubspot/definition.ts#hubspot` (a `FULL` table of a paged read), `google-agenda/copy-tables.ts#tables` (a `CHANGED` registry table); `packages/connectors/src/tables.test.ts`, `google-agenda/google-agenda.test.ts` | Discovered columns: [#1700](https://github.com/AI-Conexus/conexus/issues/1700) (K4 in [gaps](gaps.md)) |
+| Files by an HTTP API (Drive, SharePoint, spreadsheets) | Not built in `main` | None | [#1876](https://github.com/AI-Conexus/conexus/issues/1876) (in progress in [PR 2235](https://github.com/AI-Conexus/conexus/pull/2235)), [#2247](https://github.com/AI-Conexus/conexus/issues/2247), [#2244](https://github.com/AI-Conexus/conexus/issues/2244), [#2180](https://github.com/AI-Conexus/conexus/issues/2180); a text answer is K8. Stop and ask until one is in `main` |
+| A database reached directly | Not built | None | The database family, [#2277](https://github.com/AI-Conexus/conexus/issues/2277), as 0071's "Reopens when" asks. Stop and ask |
+| Documents (the original kept, the Conhecimento) | Not built | None | [#1683](https://github.com/AI-Conexus/conexus/issues/1683), [0082](../../../../docs/decisions/lakehouse/0082-the-lake-holds-tables-and-files.md). Stop and ask |
+
+`TABLE` is the provider's own query door, never a database driver: the Sankhya's tables are read
+through its gateway's SQL service over HTTP (`sankhya/copy-reads.ts`), with the login and limits of
+any other operation. A source with both doors, as TOTVS
+([#1875](https://github.com/AI-Conexus/conexus/issues/1875)), follows its REST API through the kit;
+through its database, it belongs to the database family.
+
+## 2. From a need to our example
+
+Open the file and copy its shape, not its provider's facts.
+
+| Need | Our example | Its test |
+| --- | --- | --- |
+| A login by pasted fields | `sankhya/definition.ts#sankhya` (`clientCredentials`) | `sankhya/sankhya.test.ts` |
+| An OAuth login | `mercado-livre/definition.ts#mercadoLivre`, `google-agenda/definition.ts#googleAgenda` | `mercado-livre/mercado-livre.test.ts`, `google-agenda/google-agenda.test.ts` |
+| A list paged by `OFFSET` | `mercado-livre/operations/vendas.ts#pedidos` | `mercado-livre/operations-list.test.ts` |
+| A list paged by `CURSOR` | `mercado-livre/operations/anuncios.ts#anuncios` | `mercado-livre/operations-list.test.ts` |
+| A write | `sankhya/operations/vendas.ts#lancarPedido` | `sankhya/sankhya.test.ts`, `sankhya/fake.test.ts` |
+| A read door, for a company's own tables | `sankhya/door.ts#sankhyaDoor` | `sankhya/operations.test.ts` |
+| Exact numbers | `mercado-livre/definition.ts#mercadoLivre` (`numbers: 'EXACT'`) | `mercado-livre/mercado-livre.test.ts` |
+| A recording and its double | `mercado-livre/recordings.ts`, `mercado-livre/fake.ts` | `mercado-livre/fake.test.ts` |
+| A table of a source table, discovered | `sankhya/copy-tables.ts#sankhyaTables` | `sankhya/copy-tables.test.ts` |
+| A table by month | `sankhya/copy-tables-accounting.ts#ACCOUNTING_TABLES` | `sankhya/copy-months.test.ts` |
+| A child read | `sankhya/copy-children.ts#ORDER_OF_A_LINKED_NOTE` | `sankhya/copy-children.test.ts` |
+| A removal list | `sankhya/copy-tables-removals.ts#REMOVAL_TABLES` | `sankhya/copy-tables-removals.test.ts` |
+| A treated table | `notas` in `sankhya/copy-tables.ts#sankhyaTables` | `sankhya/copy-tables-treated.test.ts` |
+| Sources the copy cannot read | `sankhya/definition.ts#sankhya` (`served`) | `sankhya/copy-engine.test.ts` |
+| A `FULL` table of a paged read | `hubspot/definition.ts#hubspot` | `packages/connectors/src/tables.test.ts` |
+| A `CHANGED` table of a paged read | `google-agenda/copy-tables.ts#tables` | `google-agenda/google-agenda.test.ts` |
+
+Each field of a table is in [tables](tables.md). No example yet, so stop and ask:
+
+| Need | Owner |
+| --- | --- |
+| A list that answers only keys, read by a detail per key | [#2224](https://github.com/AI-Conexus/conexus/issues/2224) |
+| Windows by interval for a first read | [#2225](https://github.com/AI-Conexus/conexus/issues/2225) |
+| A call budget, the provider's own wait | [#2226](https://github.com/AI-Conexus/conexus/issues/2226) |
+| An origin the company types | K5 in [gaps](gaps.md) |
+| A digital certificate | K6 in [gaps](gaps.md) |
+| SOAP and XML | K7 in [gaps](gaps.md) |
+| Paging by link or by page number | "Other gaps" in [gaps](gaps.md) |
+
+## 3. When to stop, and how to ask
+
+Stop, with no more code, when:
+
+- the source is a way marked "not built" above, or needs a piece with no example;
+- the system needs a kit piece no card names, such as a second origin or a certificate;
+- the class of the credential is unmeasured and something would treat it as shareable;
+- a read or write would need the Hub to know a provider fact;
+- a recording cannot be made without the founder's access;
+- the code does not show what a field does ([tables](tables.md)).
+
+Then open one issue in `AI-Conexus/conexus` with the `next-card` label (the founder's choice,
+2026-12-16) and the title "Kit: falta <piece> para <system>". Its body gives:
+
+1. the source type, a row of part 1;
+2. the missing piece, named for no provider;
+3. the link to the system's documentation page that needs it;
+4. what you already tried, with the evidence.
+
+Example: "Kit: falta login por certificado digital para Sicoob". The board keeps it, firstmate finds
+it, and the next card that touches the kit takes every `next-card` issue. Report the issue's link to
+whoever runs your stage.
