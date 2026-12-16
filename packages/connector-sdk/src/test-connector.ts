@@ -208,6 +208,7 @@ const tables = defineTables({
       source: { kind: 'TABLE', table: 'NOTAS' },
       key: ['NUNOTA'],
       mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
+      deletes: { kind: 'WHOLE_READ' },
       treated: {
         description: { 'pt-BR': 'Notas.', en: 'The invoices.' },
         columns: [{ column: 'nunota', as: 'nota', cast: 'KEEP' }],
@@ -223,6 +224,7 @@ const tables = defineTables({
       source: { kind: 'TABLE', table: 'TITULOS' },
       key: ['NUFIN'],
       mode: { kind: 'FULL' },
+      deletes: { kind: 'WHOLE_READ' },
     },
   ],
 })

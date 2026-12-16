@@ -1,9 +1,10 @@
 import type {
   LocalizedText,
   TableChildOf,
-  TableRemovals,
+  TableDeletes,
   TreatedTable,
 } from '@conexus/connector-sdk'
+import type { z } from 'zod'
 
 export function changed(column: string, registry: boolean) {
   return { kind: 'CHANGED', column, registry } as const
@@ -14,6 +15,15 @@ export function window(column: string, reread: number) {
 }
 
 export const FULL = { kind: 'FULL' } as const
+
+export const WHOLE_READ = { kind: 'WHOLE_READ' } as const
+
+export const REREAD = { kind: 'REREAD' } as const
+
+/** A table that loses rows by a list: the list's name, and its columns holding the table's key. */
+export function listed(list: string, key: readonly string[]) {
+  return { kind: 'LISTED', list, key } as const
+}
 
 export type Row = Readonly<{
   name: string
@@ -27,7 +37,7 @@ export type Row = Readonly<{
   exclude?: readonly string[]
   meanings?: Readonly<Record<string, 'NFE_XML'>>
   treated?: TreatedTable
-  removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
+  deletes: z.input<typeof TableDeletes>
 }>
 
 const EFD_KEY = ['CODEMP', 'DTREF', 'REGNIV1'] as const
@@ -57,6 +67,7 @@ function efd(
     table,
     key,
     mode: FULL,
+    deletes: WHOLE_READ,
   }
 }
 
@@ -73,6 +84,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFDIN',
     key: ['NUNOTA', 'SEQUENCIA', 'CODIMP', 'CODINC'],
     mode: changed('DHALTER', false),
+    deletes: WHOLE_READ,
   },
   {
     name: 'efd_st_media_diaria',
@@ -86,6 +98,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFEFDVMRSTDIA',
     key: ['CODEMP', 'DTREF', 'CODPROD', 'TIPIMPOSTO', 'TIPMEDIA', 'DTMOV'],
     mode: window('DTREF', 2),
+    deletes: REREAD,
   },
   {
     name: 'estoque_contagens',
@@ -108,6 +121,7 @@ export const FISCAL_TABLES: readonly Row[] = [
       'SEQUENCIA',
     ],
     mode: window('DTCONTAGEM', 2),
+    deletes: REREAD,
   },
   {
     name: 'livros_fiscais',
@@ -120,6 +134,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFLIV',
     key: ['NUNOTA', 'ORIGEM', 'SEQUENCIA', 'CODEMP'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'notas_nfe',
@@ -133,6 +148,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFNFE',
     key: ['NUNOTA'],
     mode: FULL,
+    deletes: WHOLE_READ,
     meanings: { XML: 'NFE_XML' },
   },
   {
@@ -155,6 +171,7 @@ export const FISCAL_TABLES: readonly Row[] = [
       'SEQUENCIA',
     ],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'aliquotas_ipi',
@@ -167,6 +184,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFIPI',
     key: ['CODIPI'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'cfops',
@@ -179,6 +197,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFCFO',
     key: ['CODCFO'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'apuracao_ajustes',
@@ -191,6 +210,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFAJA',
     key: ['NUAJA'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'estoque_contagens_serie',
@@ -203,6 +223,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     table: 'TGFCTS',
     key: ['DTCONTAGEM', 'TIPCONTAGEM', 'CODPROD', 'SERIE', 'CODEMP', 'CODLOCAL'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   efd(
     'efd_fiscal_participantes',

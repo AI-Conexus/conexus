@@ -46,8 +46,8 @@ A source's change cannot be declared in these modes.
 
 Incremental mode: a technical call (delivery L6) on measured proof. Founder, 2026-11-20: "de mês
 em mês" (the fiscal window), A0-c "okay". Amended by
-[0082](0082-the-lake-holds-tables-and-files.md), the first copy card and #1947 ("Pode sim",
-2026-12-08).
+[0082](0082-the-lake-holds-tables-and-files.md), the first copy card, #1947 ("Pode sim",
+2026-12-08) and [0091](0091-each-table-declares-how-a-deleted-row-leaves.md).
 
 [0063]: 0063-copy-models-proof.md
 [0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

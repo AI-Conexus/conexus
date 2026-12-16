@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { TableDeclaration } from '@conexus/connector-sdk'
-import { defineConnector, SourceTable } from '@conexus/connector-sdk'
-import { assertRemovalColumns, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import { defineConnector, listedOf, SourceTable } from '@conexus/connector-sdk'
+import { assertDeletesColumns, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { discoverTables } from '../index.ts'
 import { sankhyaFake } from '../testing.ts'
 import { sankhya } from './definition.ts'
 import { columnsOf, tableOf } from './test-copy-tables.ts'
 
-function removes(table: string, key: string[]) {
+function from(table: string, key: string[]) {
   return { table, key }
 }
 
@@ -21,7 +21,7 @@ const LISTS = [
     key: ['NUMNOTA', 'CODEMP', 'SERIENOTA', 'DTNEG', 'CODMAQ'],
     mode: 'FULL',
     columns: ['NUMNOTA', 'CODEMP', 'SERIENOTA', 'DTNEG', 'NUNOTA', 'DTCANC', 'MOTCANCEL', 'CODMAQ'],
-    removes: undefined,
+    from: undefined,
   },
   {
     name: 'notas_excluidas',
@@ -31,7 +31,7 @@ const LISTS = [
     key: ['NUNOTA', 'DHEXCLUSAO'],
     mode: 'DHEXCLUSAO',
     columns: ['NUNOTA', 'TIPMOV', 'DHEXCLUSAO', 'DTALTER'],
-    removes: removes('notas', ['NUNOTA']),
+    from: from('notas', ['NUNOTA']),
   },
   {
     name: 'notas_itens_excluidos',
@@ -41,7 +41,7 @@ const LISTS = [
     key: ['NUNOTA', 'SEQUENCIA', 'DHEXCLUSAO'],
     mode: 'DHEXCLUSAO',
     columns: ['NUNOTA', 'SEQUENCIA', 'DHEXCLUSAO'],
-    removes: removes('notas_itens', ['NUNOTA', 'SEQUENCIA']),
+    from: from('notas_itens', ['NUNOTA', 'SEQUENCIA']),
   },
   {
     name: 'financeiro_excluido',
@@ -51,12 +51,16 @@ const LISTS = [
     key: ['NUFIN', 'DHEXCLUSAO'],
     mode: 'DHEXCLUSAO',
     columns: ['NUFIN', 'DHEXCLUSAO'],
-    removes: removes('financeiro', ['NUFIN']),
+    from: from('financeiro', ['NUFIN']),
   },
 ]
 
 test('as listas do que saiu: a chave termina na data da exclusão, quem excluiu fica de fora e cada lista diz de que tabela tira', async () => {
   const found = await discoverTables(await tableReachOf(sankhya, sankhyaFake()))
+  function fromOf(list: TableDeclaration['name']) {
+    const listed = listedOf(sankhya.tables?.declared ?? [], list)
+    return listed === undefined ? undefined : from(listed.table.name, [...listed.key])
+  }
   const lists = [
     'notas_canceladas',
     'notas_excluidas',
@@ -65,7 +69,7 @@ test('as listas do que saiu: a chave termina na data da exclusão, quem excluiu 
   ]
   const seen = found
     .filter(({ declaration }) => lists.includes(declaration.name))
-    .map(({ declaration: { name, label, group, source, key, mode, removes }, columns }) => ({
+    .map(({ declaration: { name, label, group, source, key, mode }, columns }) => ({
       name,
       label: label['pt-BR'],
       group,
@@ -73,7 +77,7 @@ test('as listas do que saiu: a chave termina na data da exclusão, quem excluiu 
       key,
       mode: mode.kind === 'CHANGED' ? mode.column : mode.kind,
       columns: columns?.map((column) => column.name),
-      removes,
+      from: fromOf(name),
     }))
   assert.deepEqual(seen, LISTS)
 })
@@ -111,11 +115,9 @@ test('a conformidade recusa a lista cuja coluna não é a da chave da tabela del
     )
     return defineConnector({ ...sankhya, tables: { ...tables, declared } })
   }
-  function holding(column: string) {
-    return { removes: { table: tableOf('financeiro').name, key: [column] } }
-  }
   function listing(column: string) {
-    return withTable('financeiro_excluido', holding(column))
+    const list = tableOf('financeiro_excluido').name
+    return withTable('financeiro', { deletes: { kind: 'LISTED', list, key: [column] } })
   }
   const refused = [
     [listing('SEM_COLUNA'), /financeiro_excluido lists no column SEM_COLUNA/],
@@ -129,5 +131,5 @@ test('a conformidade recusa a lista cuja coluna não é a da chave da tabela del
     ],
   ] as const
   for (const [connector, said] of refused)
-    await assert.rejects(assertRemovalColumns(connector, sankhyaFake()), said)
+    await assert.rejects(assertDeletesColumns(connector, sankhyaFake()), said)
 })
