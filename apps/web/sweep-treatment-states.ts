@@ -251,10 +251,16 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, 'Espera aprovação'),
   },
   {
-    name: 'Dados, o tratamento e a proposta',
+    name: 'Dados, o tratamento com as versões ao lado',
     path: `${DATA}/treatments/venda`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'O que muda'),
+    settle: (p) => waitFor(p, 'venda.sql · v1, ligada'),
+  },
+  {
+    name: 'Dados, a proposta com a diferença',
+    path: `${DATA}/treatments/venda/proposal`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'SQL, da v1 ligada para a v2'),
   },
   {
     name: 'Dados, Novo tratamento aberto',
@@ -298,10 +304,10 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o cartão Ligar aberto',
-    path: `${DATA}/treatments/venda`,
+    path: `${DATA}/treatments/venda/proposal`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Ligar', exact: true }).click()
+      await page.getByRole('button', { name: 'Aprovar a v2' }).click()
       await page.getByRole('alertdialog').waitFor()
     },
   },
