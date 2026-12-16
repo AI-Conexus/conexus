@@ -3,7 +3,7 @@ import { TableName } from './tables-treated.ts'
 
 /**
  * How a row the source deleted leaves the lake; a whole read also removes what it did not bring,
- * whatever the kind. Parsed by `defineTables`, so a connector given as JSON or by `as` declares it too.
+ * whatever the kind. Parsed by `defineTables` and again at import, so a connector given as JSON or by `as` declares it too.
  */
 export const TableDeletes = z.discriminatedUnion('kind', [
   // the rows a whole read did not bring leave: every round of a FULL table; the copy's whole read of a CHANGED one
@@ -20,6 +20,13 @@ export const TableDeletes = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('MARKED'), column: z.string() }).readonly(),
 ])
 export type TableDeletes = z.infer<typeof TableDeletes>
+
+/** The table's `deletes` as declared, or the refusal that names the table: a declaration given by JSON or `as` may lack it. */
+export function deletesOf(name: string, deletes: unknown): TableDeletes {
+  const parsed = TableDeletes.safeParse(deletes)
+  if (!parsed.success) throw new Error(`${name} declares no way its deleted rows leave`)
+  return parsed.data
+}
 
 /** What the list checks read of a table declaration, which imports this file. */
 type Declared = Readonly<{

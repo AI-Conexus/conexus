@@ -8,6 +8,7 @@ import type {
 } from './tables.ts'
 import { PREFIX_MAX, SourceColumn, TableName, tablePrefixOf } from './tables.ts'
 import type { TableDeletes } from './tables-deletes.ts'
+import { assertListed, deletesOf } from './tables-deletes.ts'
 import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
@@ -203,6 +204,8 @@ export function assertTablesDeclared(connector: Declaring): void {
   const names = tables.declared.map(({ name }) => name)
   if (new Set(names).size !== names.length)
     throw new Error(`${connector.id} suggests one lake name twice`)
+  for (const table of tables.declared) deletesOf(table.name, table.deletes)
+  assertListed(tables.declared)
   for (const table of tables.declared) assertTable(connector, tables, table)
   assertSourcesApart(tables)
 }

@@ -323,6 +323,14 @@ def test_o_ponto_vem_depois_do_registro(task: Task) -> None:
     assert (record.get("reread"), record.get("source")) == (REREAD, SOURCE)
 
 
+def test_o_ponto_so_passa_depois_das_linhas_da_tabela_que_a_forma_nova_trocou(task: Task) -> None:
+    with _fed(task, _target(), pages_per_write=1000) as target:
+        target.send(_schema(), *_rows(0, 3), _schema(extra={"type": ["string", "null"]}))
+        target.send(*_rows(3, 3), _point(None))
+        assert target.handed_on() == _point(None)["value"]
+    assert sorted(_raw_keys(task)) == [0, 1, 2, 3, 4, 5]
+
+
 def _saved_point(task: Task, connection: str) -> int | None:
     """The last key the saved state says the next round starts after."""
     saved = task.state / COMPANY / connection / STATE_ID / "state.json"

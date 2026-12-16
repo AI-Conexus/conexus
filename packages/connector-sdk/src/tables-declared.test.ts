@@ -306,3 +306,29 @@ test('a classe da credencial: um login sem a classe é recusado', () => {
   const without = { ...rest, id: 'armazem', auth: { ...unclassed, credentialClass: undefined } }
   assert.throws(() => defineConnector(Object(without)), /credentialClass|Invalid/)
 })
+
+/** A declaration that reaches `defineConnector` without `defineTables`, as JSON or `as` does. */
+function imported(declared: readonly unknown[]) {
+  const { id: _id, tables, ...rest } = armazem
+  return () =>
+    defineConnector({
+      ...rest,
+      id: 'armazem',
+      tables: { ...tables, declared: [...(tables?.declared ?? []), ...declared] } as never,
+    })
+}
+
+test('a declaração que não passa por defineTables recusa o deletes mal feito, com a tabela', () => {
+  const branded = defineTables({ declared: [BASE] }).declared[0]
+  const { deletes: _deletes, ...without } = branded as unknown as Record<string, unknown>
+  assert.throws(imported([without]), /^Error: teste declares no way its deleted rows leave$/)
+  assert.throws(
+    imported([{ ...branded, deletes: { kind: 'SOFT' } }]),
+    /^Error: teste declares no way its deleted rows leave$/,
+  )
+  assert.throws(
+    imported([{ ...branded, deletes: { kind: 'LISTED', list: 'fantasma', key: ['NUNOTA'] } }]),
+    /^Error: fantasma removes from teste, not declared$/,
+  )
+  assert.doesNotThrow(imported([branded]))
+})

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
-import { assertListed, TableDeletes } from './tables-deletes.ts'
+import { assertListed, deletesOf, TableDeletes } from './tables-deletes.ts'
 import type { TreatedTable } from './tables-treated.ts'
 import { LakeTableName, TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
@@ -246,12 +246,6 @@ type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'deletes'> & {
   source:
     | Readonly<{ kind: 'TABLE'; table: string }>
     | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
-}
-
-function deletesOf(name: string, deletes: unknown): TableDeletes {
-  const parsed = TableDeletes.safeParse(deletes)
-  if (!parsed.success) throw new Error(`${name} declares no way its deleted rows leave`)
-  return parsed.data
 }
 
 /** Takes each table's name and source as plain strings and brands them; throws on a bad one. */
