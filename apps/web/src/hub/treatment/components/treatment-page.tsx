@@ -8,12 +8,15 @@ import { SectionTitle } from '../../../components/list.tsx'
 import { ObjectColumn, ObjectPath, ObjectTabs } from '../../../components/object-page.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
+import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { levelName } from '../../../platform/lake-folders.ts'
 import { tabOf } from '../../../platform/table-search.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
+import { noteOf } from '../utils/quality-sentences.ts'
+import { runText } from '../utils/run-sentences.ts'
 import { useModelHeader } from './model-header.tsx'
 import { Moved } from './moved-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
@@ -36,6 +39,24 @@ function Path({ name }: { name: LakeTableName }) {
       here={levelName(name)}
     />
   )
+}
+
+/**
+ * What the table's page says of the last run that did not simply swap it: the failure in its banner,
+ * or the hold or the warnings in a line. Rodar agora is already in the header.
+ */
+function RunNotice(props: { companyId: CompanyId; entry: Gold }) {
+  const tables = useTreatedTables(props.companyId).data?.tables ?? []
+  const run = props.entry.lastRun
+  if (run?.status === 'FAILED') {
+    return (
+      <AlertBox>
+        <Alert tone="danger">{runText(run)}</Alert>
+      </AlertBox>
+    )
+  }
+  const note = noteOf(props.entry, tables)
+  return note === null ? null : <p className="text-danger-text">{note}</p>
 }
 
 const route = getRouteApi('/_app/$company/data/treatments/$name/')
@@ -85,6 +106,7 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
   return (
     <ObjectColumn path={<Path name={data.name} />}>
       <PageHeader {...header} />
+      <RunNotice companyId={companyId} entry={entry} />
       {data.proposal !== null && <ProposalBand name={data.name} proposal={data.proposal} />}
       <div className="flex min-w-0 flex-col gap-xl lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
