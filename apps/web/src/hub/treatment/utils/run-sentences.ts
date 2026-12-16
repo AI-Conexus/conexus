@@ -1,6 +1,6 @@
 import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/hub-api'
 import { TreatmentRunFailure } from '@conexus/hub-api'
-import { clockOf, count, dayAndMonth, dayMonthAndHour } from '../../../platform/dates.ts'
+import { clockOf, count, dayMonthAndHour } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -43,22 +43,6 @@ export function renamedNames({ from, to }: NonNullable<VersionView['renamed']>) 
   return { from: sqlNameOf(from.layer, from.table), to: sqlNameOf(to.layer, to.table) }
 }
 
-type Bound = { number: number; approvedBy: string | null; approvedAt: string | null }
-
-/** The bound version without its label, for a place that already says Ligada: "v2 · ligada por Ana em 25/11". */
-export function activeValue({ number, approvedBy, approvedAt }: Bound): string {
-  const day = approvedAt === null ? null : dayAndMonth(approvedAt)
-  if (approvedBy === null) {
-    return day === null
-      ? i18n.t('treatment:version.number', { number })
-      : i18n.t('treatment:version.onAt', { number, day })
-  }
-  return day === null
-    ? i18n.t('treatment:version.onBy', { number, name: approvedBy })
-    : i18n.t('treatment:version.onByAt', { number, name: approvedBy, day })
-}
-
-/** The names a move swapped in a version, as SQL writes them. */
 /**
  * Who a version is, when a move wrote it and its only change is a table's name: the one the move
  * approved itself, or a proposal still open. A proposal approved later carries its author's changes.
