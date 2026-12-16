@@ -2,32 +2,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import {
-  bound,
-  LIST,
-  listOf,
-  MODEL_ID,
-  modelOf,
-  notas,
-  openTreatment,
-  venda,
-} from '../test-hub.tsx'
+import { LIST, listOf, MODEL_ID, modelOf, notas, openTreatment, venda } from '../test-hub.tsx'
 
 const server = hubServer()
 const NOTAS = `${LIST}/silver/sankhya__notas`
-const VENDA = `${LIST}/gold/venda`
 
 async function main() {
   await screen.findByRole('navigation', { name: 'Dados' })
   return within(screen.getByRole('main'))
-}
-
-const _FAILING = {
-  path: VENDA,
-  view: {
-    list: listOf({ tables: [venda({ active: bound() })] }),
-    models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
-  },
 }
 
 test('a aba fica no endereço, e um endereço com a aba abre nela', async () => {
