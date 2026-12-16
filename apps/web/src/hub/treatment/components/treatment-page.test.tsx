@@ -33,6 +33,7 @@ function held(fields: { path?: string; may?: { approveTreatment: boolean } } = {
       list: listOf({ tables: [venda({ active: ACTIVE, proposal: PROPOSAL, lastRun: built() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [PROPOSAL, ACTIVE] }) },
     },
+    treatedRunsLayer: 'gold' as const,
     treatedRuns: [
       {
         run: '55555555-5555-4555-8555-555555555555',
