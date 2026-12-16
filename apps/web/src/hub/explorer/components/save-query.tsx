@@ -28,7 +28,7 @@ function NameForm(props: { companyId: CompanyId; sql: string; onSaved: () => voi
       form={form}
       onSubmit={async ({ name }) => {
         try {
-          await save.mutateAsync({ params: { companyId }, body: { name, sql } })
+          await save.mutateAsync({ params: { companyId }, body: { name, sql, shared: false } })
         } catch (error) {
           setServerError(form, error)
           return

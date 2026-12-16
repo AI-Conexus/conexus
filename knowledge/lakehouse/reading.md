@@ -127,7 +127,7 @@ administration record is the owner's.
 
 ### Saved queries
 
-The Explorer keeps a query by name for one member (`hub/saved-queries`); nobody else reads it.
+The Explorer keeps a query by name (`hub/saved-queries`); its owner may share it with the company, and only the owner deletes it.
 
 ## Where it lives
 

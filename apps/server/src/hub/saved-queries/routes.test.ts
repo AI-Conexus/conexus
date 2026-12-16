@@ -11,8 +11,8 @@ async function world(t: Parameters<typeof companyOn>[0]) {
   const { hub, ana, companyId } = await companyOn(t)
   const bia = await memberOn(hub, companyId, { name: 'Bia', email: 'bia@example.test' }, 'member')
   const url = `/api/companies/${companyId}/data/saved-queries`
-  async function saved(person: typeof ana, name: string) {
-    const reply = await post(hub, person, url, { name, sql: SQL })
+  async function saved(person: typeof ana, name: string, shared = false) {
+    const reply = await post(hub, person, url, { name, sql: SQL, shared })
     assert.equal(reply.statusCode, 201, reply.body)
     return SavedQuery.parse(reply.json())
   }
@@ -52,10 +52,10 @@ test('a consulta de outra pessoa e a que não existe respondem NOT_FOUND, e a li
 test('nome vazio ou de 81 caracteres e SQL vazio são recusados, e nada é salvo', async (t) => {
   const on = await world(t)
   for (const body of [
-    { name: '   ', sql: SQL },
-    { name: 'x'.repeat(81), sql: SQL },
-    { name: 'Vendas', sql: '  ' },
-    { name: 'Vendas', sql: 'x'.repeat(4001) },
+    { name: '   ', sql: SQL, shared: false },
+    { name: 'x'.repeat(81), sql: SQL, shared: false },
+    { name: 'Vendas', sql: '  ', shared: false },
+    { name: 'Vendas', sql: 'x'.repeat(4001), shared: false },
   ]) {
     const reply = await post(on.hub, on.ana, on.url, body)
     assert.equal(reply.statusCode, 400, reply.body)
@@ -70,10 +70,50 @@ test('quem não é da empresa recebe NOT_FOUND nas três rotas', async (t) => {
   const stranger = await personOn(on.hub, { name: 'Ze Fora', email: 'ze@example.test' })
   for (const reply of [
     await call(on.hub, stranger, 'GET', on.url),
-    await post(on.hub, stranger, on.url, { name: 'Minha', sql: SQL }),
+    await post(on.hub, stranger, on.url, { name: 'Minha', sql: SQL, shared: false }),
     await call(on.hub, stranger, 'DELETE', `${on.url}/${ofAna.id}`),
   ]) {
     assert.equal(reply.statusCode, 404, reply.body)
   }
   assert.deepEqual(await on.listed(on.ana), [ofAna])
+})
+
+test('uma consulta da empresa aparece para os outros com o nome de quem salvou; a minha não', async (t) => {
+  const on = await world(t)
+  const shared = await on.saved(on.ana, 'Da empresa', true)
+  const mine = await on.saved(on.ana, 'Só minha')
+  assert.deepEqual(shared.owner.name, 'Ana Lima')
+  assert.deepEqual([shared.shared, shared.mine], [true, true])
+  assert.deepEqual([mine.shared, mine.mine], [false, true])
+  const seen = await on.listed(on.bia)
+  assert.deepEqual(
+    seen.map((query) => [query.name, query.owner.name, query.mine, query.shared]),
+    [['Da empresa', 'Ana Lima', false, true]],
+  )
+  assert.deepEqual(await on.listed(on.ana), [mine, shared])
+})
+
+test('apagar a consulta da empresa de outra pessoa responde NOT_FOUND, e a linha fica', async (t) => {
+  const on = await world(t)
+  const shared = await on.saved(on.ana, 'Da empresa', true)
+  const reply = await call(on.hub, on.bia, 'DELETE', `${on.url}/${shared.id}`)
+  assert.equal(reply.statusCode, 404, reply.body)
+  assert.equal(Object(reply.json()).code, 'NOT_FOUND')
+  assert.equal((await on.listed(on.bia)).length, 1)
+  const own = await call(on.hub, on.ana, 'DELETE', `${on.url}/${shared.id}`)
+  assert.equal(own.statusCode, 204, own.body)
+  assert.deepEqual(await on.listed(on.bia), [])
+})
+
+test('uma consulta da empresa não aparece em outra empresa', async (t) => {
+  const on = await world(t)
+  await on.saved(on.ana, 'Da empresa', true)
+  const other = await companyOn(t)
+  const reply = await call(
+    other.hub,
+    other.ana,
+    'GET',
+    `/api/companies/${other.companyId}/data/saved-queries`,
+  )
+  assert.deepEqual(Object(reply.json()).queries, [])
 })

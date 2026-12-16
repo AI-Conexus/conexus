@@ -18,6 +18,9 @@ function savedQuery(name: string, sql: string, at = 1): SavedQuery {
     name,
     sql,
     createdAt: '2026-12-10T12:00:00Z',
+    owner: { id: 'person-ana', name: 'Ana Lima' },
+    mine: true,
+    shared: false,
   })
 }
 
@@ -78,7 +81,7 @@ test('Salvar consulta pede um nome e põe a consulta em Consultas salvas, sem re
   const list = await screen.findByRole('list', { name: 'Consultas salvas' })
   expect(within(list).getByRole('button', { name: 'Vendedores' })).toBeTruthy()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(sent).toEqual([{ name: 'Vendedores', sql: SQL }])
+  expect(sent).toEqual([{ name: 'Vendedores', sql: SQL, shared: false }])
   expect(asked.length).toBe(reads)
 })
 

@@ -580,6 +580,14 @@
       "name": "a consulta de outra pessoa"
     },
     {
+      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "name": "apagar a consulta da empresa de outra pessoa"
+    },
+    {
+      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "name": "uma consulta da empresa não aparece em outra empresa"
+    },
+    {
       "file": "apps/server/src/hub/saved-queries/saved-query-table.test.ts",
       "name": "a linha de outra pessoa"
     },
