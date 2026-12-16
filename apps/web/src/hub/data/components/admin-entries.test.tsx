@@ -88,6 +88,7 @@ const lines = [
     entry: { kind: 'APP_PUBLISHER_LEFT', subjectPersonId: gone.personId, projectIds: [PEDIDOS.id] },
   }),
   line({ actor: { ...gone, kind: 'SELF' } }),
+  line({ entry: { kind: 'MEMBER_REMOVED', subjectPersonId: gone.personId } }),
 ]
 
 test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem fez', async () => {
@@ -113,6 +114,7 @@ test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem f
       `Com a saída de Caio Lima, os administradores passam a responder pelo app de ${PEDIDOS.name}.`,
     ],
     ['Caio Lima', 'Registro de formato antigo.'],
+    ['Bruno Reis', 'Registro de formato antigo.'],
   ])
   expect(router.state.location.search).toEqual({ tab: 'admin' })
   fireEvent.click(screen.getByRole('link', { name: 'Ver mais: Administração' }))

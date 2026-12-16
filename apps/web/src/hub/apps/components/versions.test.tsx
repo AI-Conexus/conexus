@@ -70,7 +70,6 @@ test('as marcas e o Publicar esta: Na Prévia, Publicada e as duas numa só; sem
   expect(rows[2]?.textContent).toContain('18/10/2026')
   expect(rows[2]?.textContent).toContain(' · Ana Lima')
   expect(rows[3]?.textContent).toContain('Versão 3 · Publicada')
-  // One who left the company is no longer named.
   expect(rows[3]?.textContent).not.toContain(' · Ana')
   expect(screen.getAllByRole('button', { name: 'Publicar esta' })).toHaveLength(2)
   expect(rows[3]?.querySelector('button')).toBeNull()
