@@ -228,6 +228,8 @@ export function openTreatment(
     may?: Partial<ReturnType<typeof mayOf>>
     rows?: Parameters<typeof readCompanyData.success.body.parse>[0]
     treatedRuns?: Parameters<typeof listTreatedTableRuns.success.body.parse>[0]
+    /** The layer whose runs `treatedRuns` are; the table of another layer has none. Silver when absent. */
+    treatedRunsLayer?: 'silver' | 'gold'
   } = {},
 ) {
   const view = viewOf(held.view)
@@ -268,9 +270,13 @@ export function openTreatment(
         ),
       ),
     ),
-    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table/runs`, () =>
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table/runs`, ({ params }) =>
       may.proposeTreatment
-        ? HttpResponse.json(listTreatedTableRuns.success.body.parse(held.treatedRuns ?? []))
+        ? HttpResponse.json(
+            listTreatedTableRuns.success.body.parse(
+              params.layer === (held.treatedRunsLayer ?? 'silver') ? (held.treatedRuns ?? []) : [],
+            ),
+          )
         : refused('NOT_FOUND'),
     ),
     ...projectsRead({
