@@ -208,6 +208,45 @@ for (const [viewport, panel] of [
   })
 }
 
+// The approved capture's table page (Q8, Q9 of #2182): the grid as tall as the window leaves, its
+// foot at the sheet's bottom, and the details docked as a column at the sheet's right edge, from the
+// grid's top down, with no title of its own.
+test(`a grade vai até o pé da janela e o painel fica encaixado à direita em ${DESKTOP.width}px`, async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
+    viewport: DESKTOP,
+    replies: gridReplies,
+  })
+  await page.locator('table').first().waitFor()
+  await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+  const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+  await panel.waitFor()
+  const drawn = await page.evaluate(() => {
+    const sheet = document.querySelector('main')?.getBoundingClientRect()
+    const box = document.querySelector('table')?.parentElement?.getBoundingClientRect()
+    const side = document.querySelector('aside[aria-label="Detalhes da tabela"]')
+    const aside = side?.getBoundingClientRect()
+    if (sheet === undefined || box === undefined || aside === undefined || side === null)
+      throw new Error('the sheet, the grid or the panel is not drawn')
+    const under = sheet.bottom - box.bottom
+    return {
+      gridToFoot: under > 0 && under < 64,
+      panelBesideGrid: Math.abs(aside.top - box.top) <= 1,
+      panelAtRight: Math.abs(aside.right - sheet.right) <= 1,
+      panelToBottom: Math.abs(aside.bottom - sheet.bottom) <= 1,
+      panelTitled: side.textContent?.includes('Detalhes da tabela') ?? false,
+    }
+  })
+  assert.deepEqual(drawn, {
+    gridToFoot: true,
+    panelBesideGrid: true,
+    panelAtRight: true,
+    panelToBottom: true,
+    panelTitled: false,
+  })
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
 // The details panel keeps every value inside it and inside the window on a wide screen.
 test(`o painel aberto não corta nenhum valor em ${DESKTOP.width}px`, async () => {
   const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {

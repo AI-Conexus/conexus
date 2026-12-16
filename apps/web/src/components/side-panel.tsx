@@ -1,8 +1,6 @@
-import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from './ui/button.tsx'
 import { Sheet, SheetContent } from './ui/sheet.tsx'
 
 const NARROW = '(max-width: 1023px)'
@@ -41,8 +39,9 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
 }
 
 /**
- * The panel beside a page: closed until asked, a column on a wide screen and a sheet over the
- * page below 1024 px, with Fechar.
+ * The panel beside a page: closed until asked, a column docked at the page's right on a wide
+ * screen, which the button that opened it closes, and a sheet over the page below 1024 px, with
+ * Fechar. `title` names it to a reader; the docked column draws none, as the approved capture.
  */
 export function SidePanel(props: {
   open: boolean
@@ -65,14 +64,8 @@ export function SidePanel(props: {
   return (
     <aside
       aria-label={props.title}
-      className="flex w-80 shrink-0 flex-col gap-md rounded-object bg-raised p-lg shadow-1"
+      className="flex w-80 shrink-0 flex-col gap-md overflow-y-auto border-line border-l p-lg"
     >
-      <div className="flex items-start justify-between gap-md">
-        <h2 className="font-display text-title">{props.title}</h2>
-        <Button variant="ghost" size="icon" aria-label={t('actions.close')} onClick={props.onClose}>
-          <XIcon aria-hidden="true" />
-        </Button>
-      </div>
       {props.children}
     </aside>
   )

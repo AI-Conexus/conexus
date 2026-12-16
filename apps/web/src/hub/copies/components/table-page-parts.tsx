@@ -158,6 +158,8 @@ function OpenTreatment({ view }: { view: TableView }) {
 export function TableActions(props: {
   companyId: CompanyId
   view: TableView
+  /** Whether the details panel is open: its button opens and closes it. */
+  panel: boolean
   onPanel: () => void
 }) {
   const { t } = useTranslation('copies')
@@ -189,7 +191,13 @@ export function TableActions(props: {
         />
       )}
       {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} />}
-      <Button variant="ghost" size="icon" aria-label={t('table.panel')} onClick={props.onPanel}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t('table.panel')}
+        aria-expanded={props.panel}
+        onClick={props.onPanel}
+      >
         <PanelRightIcon aria-hidden="true" />
       </Button>
     </>

@@ -84,8 +84,8 @@ function Head(props: { columns: readonly GridColumn[] }) {
               className="sticky top-0 z-10 h-10 bg-raised px-md text-left align-middle font-medium whitespace-nowrap text-label text-text-2"
             >
               <span className="flex items-center gap-xs" title={column.type ?? undefined}>
-                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="font-mono">{column.name}</span>
+                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
                 {column.type !== null && <span className="sr-only">{column.type}</span>}
               </span>
             </th>
@@ -111,7 +111,7 @@ function Foot(props: Pick<GridProps, 'total' | 'rows' | 'freshness' | 'written' 
     props.written === null ? null : t('grid.written', { clock: props.written }),
   ].filter((part) => part !== null)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs text-text-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs border-line border-t px-lg py-sm text-text-2 md:px-xl">
       {size.length > 0 && <span>{size.join(SEPARATOR)}</span>}
       <span>{fresh.join(SEPARATOR)}</span>
       {props.more}
@@ -201,7 +201,8 @@ function GridRow(props: {
  * The rows of a table as a grid: the header and the row number stay while the grid scrolls, a
  * number sits at the right, a missing value says so in italics, and choosing a cell tells the page.
  * The grid is one Tab stop; the arrows, Home and End move inside it and Enter or Space chooses
- * the cell, as the WAI-ARIA grid pattern does.
+ * the cell, as the WAI-ARIA grid pattern does. It fills the column it is given edge to edge, its
+ * foot at the bottom; on a phone, where the page scrolls, it is 32rem at most.
  */
 export function DataGrid(props: GridProps) {
   const { t } = useTranslation('common')
@@ -218,8 +219,8 @@ export function DataGrid(props: GridProps) {
     })
   })
   return (
-    <div className="flex min-w-0 flex-col gap-sm">
-      <div className="max-h-128 overflow-auto rounded-object border border-transparent bg-raised shadow-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-auto bg-raised max-md:max-h-128 md:min-h-64">
         <table
           ref={focus.table}
           // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a data table the arrows move through, as the WAI-ARIA APG "Data Grid" example marks it.

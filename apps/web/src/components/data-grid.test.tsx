@@ -102,3 +102,12 @@ test('com menos linhas numa nova leitura, a parada de Tab fica dentro da grade',
   const stops = table.getAllByRole('gridcell').filter((cell) => cell.tabIndex === 0)
   expect(stops.map((cell) => cell.textContent)).toEqual(['pix'])
 })
+
+test('o ícone do tipo vem depois do nome da coluna, como a captura aprovada', () => {
+  const { table } = grid()
+  const head = table.getAllByRole('columnheader')[1]
+  const drawn = [...(head?.querySelector('[title]')?.children ?? [])].map((one) =>
+    one.tagName === 'svg' ? 'icon' : one.textContent,
+  )
+  expect(drawn.slice(0, 2)).toEqual(['pagamento', 'icon'])
+})

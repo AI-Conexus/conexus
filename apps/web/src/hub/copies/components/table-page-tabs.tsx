@@ -1,4 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Suspense } from 'react'
@@ -38,6 +39,25 @@ function rowsQuery(companyId: CompanyId, view: TableView, enabled = true) {
   }
 }
 
+/** What the Linhas tab says in place of its grid, which draws edge to edge, in the page's padding. */
+function NoGrid(props: { view: TableView; rows: UseQueryResult<ReadAnswer> }) {
+  const { view, rows } = props
+  function retry() {
+    void rows.refetch()
+  }
+  const said =
+    view.freshness.lastRun === null || rows.data?.kind === 'NOT_IN_CATALOG' ? (
+      <Empty>{neverText(view.layer)}</Empty>
+    ) : rows.isError ? (
+      <ReadFailure text={sentenceOf(rows.error)} onRetry={retry} />
+    ) : rows.data !== undefined && rows.data.kind !== 'ROWS' ? (
+      <ReadFailure text={answerSentence(rows.data, 'TABLE')} onRetry={retry} />
+    ) : (
+      <Skeleton className="h-48 w-full" />
+    )
+  return <div className="px-lg py-lg md:px-xl">{said}</div>
+}
+
 export function RowsTab(props: {
   companyId: CompanyId
   view: TableView
@@ -46,17 +66,8 @@ export function RowsTab(props: {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   const rows = useQuery(rowsQuery(companyId, view))
-  if (view.freshness.lastRun === null || rows.data?.kind === 'NOT_IN_CATALOG') {
-    return <Empty>{neverText(view.layer)}</Empty>
-  }
-  if (rows.isPending) return <Skeleton className="h-48 w-full" />
-  if (rows.isError) {
-    return <ReadFailure text={sentenceOf(rows.error)} onRetry={() => void rows.refetch()} />
-  }
-  if (rows.data.kind !== 'ROWS') {
-    return (
-      <ReadFailure text={answerSentence(rows.data, 'TABLE')} onRetry={() => void rows.refetch()} />
-    )
+  if (rows.data?.kind !== 'ROWS' || view.freshness.lastRun === null) {
+    return <NoGrid view={view} rows={rows} />
   }
   const answer = rows.data
   const columns = answer.columns.map((column) => {

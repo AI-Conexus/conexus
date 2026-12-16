@@ -39,12 +39,14 @@ const SALES = [
 
 const COMPANY = CompanyNickname.parse('empresa')
 
-/** Closed until asked: an open panel is a sheet on a phone, and a sheet shuts the rest of the page. */
+/** Closed until asked: its button opens and closes the docked column; on a phone it is a sheet with Fechar. */
 function SidePanelSample() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Detalhes</Button>
+      <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+        Detalhes
+      </Button>
       <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
         <dl className="flex flex-col">
           <PanelFact label="Linhas">128.402</PanelFact>

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
-import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
+import { FilledColumn, FilledObjectPage, ObjectPath } from '../../../components/object-page.tsx'
 import { SidePanel } from '../../../components/side-panel.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -78,34 +78,38 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
     />
   )
   return (
-    <div className="flex items-start gap-xl">
-      <div className="min-w-0 flex-1">
-        <ObjectPage
-          path={path}
-          header={{
-            title: <SqlName name={view.sqlName} />,
-            actions: (
-              <TableActions companyId={companyId} view={view} onPanel={() => setPanel(true)} />
-            ),
-            description: <TableDescription companyId={companyId} view={view} />,
-          }}
-          tabs={TableTab.options.map((id) => ({
-            id,
-            label: labels[id],
-            content: contents[id],
-          }))}
-          tab={tab}
-          onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
-        />
-      </div>
-      <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
-        <PanelBody
-          view={view}
-          selection={selection}
-          onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
-        />
-      </SidePanel>
-    </div>
+    <FilledObjectPage
+      path={path}
+      header={{
+        title: <SqlName name={view.sqlName} />,
+        actions: (
+          <TableActions
+            companyId={companyId}
+            view={view}
+            panel={panel}
+            onPanel={() => setPanel(!panel)}
+          />
+        ),
+        description: <TableDescription companyId={companyId} view={view} />,
+      }}
+      tabs={TableTab.options.map((id) => ({
+        id,
+        label: labels[id],
+        content: contents[id],
+      }))}
+      tab={tab}
+      onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+      fill="rows"
+      side={
+        <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
+          <PanelBody
+            view={view}
+            selection={selection}
+            onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
+          />
+        </SidePanel>
+      }
+    />
   )
 }
 
@@ -115,17 +119,28 @@ function BronzePage(props: { companyId: CompanyId; name: string }) {
   const may = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))
-  if (lake.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
+  const layer = <ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />
+  if (lake.isPending || connections.isPending) {
+    return (
+      <FilledColumn path={layer}>
+        <Skeleton className="h-24 w-full" />
+      </FilledColumn>
+    )
+  }
   if (lake.isError || connections.isError) {
     const retry = lake.isError ? lake : connections
-    return <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
+    return (
+      <FilledColumn path={layer}>
+        <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
+      </FilledColumn>
+    )
   }
   const table = lake.data.find((one) => one.name === name)
   if (table === undefined) {
     return (
-      <ObjectColumn path={<ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />}>
+      <FilledColumn path={layer}>
         <Empty>{t('table.notFound')}</Empty>
-      </ObjectColumn>
+      </FilledColumn>
     )
   }
   const connection = connections.data.connections.find((one) => one.id === table.connection.id)
@@ -165,7 +180,7 @@ function TreatedPage(props: {
   // A table just moved is not in the list until it is read again.
   const reading = treated.isPending || treated.isFetching
   return (
-    <ObjectColumn
+    <FilledColumn
       path={
         <ObjectPath links={folderLinks({ layer, folder: folderOf(name) })} here={levelName(name)} />
       }
@@ -178,7 +193,7 @@ function TreatedPage(props: {
       {reads && treated.isSuccess && !reading && (
         <Moved companyId={companyId} layer={layer} table={name} missing={notFound} />
       )}
-    </ObjectColumn>
+    </FilledColumn>
   )
 }
 
