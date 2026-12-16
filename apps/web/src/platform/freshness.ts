@@ -53,7 +53,9 @@ function currentText(at: string, now: number): string {
 
 /** What a table no run has written says: no copy yet in the Bronze, not treated yet above it. */
 export function neverText(layer: LakeLayer): string {
-  return i18n.t(layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment')
+  return i18n.t(
+    layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment',
+  )
 }
 
 export function freshnessText(table: TableFreshness, now = Date.now()): string {

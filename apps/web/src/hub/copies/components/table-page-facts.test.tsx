@@ -66,7 +66,9 @@ test('uma tabela da Prata que caiu sem nunca ter sido escrita não diz escrita �
   openTreatment(server, {
     path: SILVER,
     rows: ROWS,
-    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED', null), rows: 3 })] }) },
+    view: {
+      list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED', null), rows: 3 })] }),
+    },
   })
   const page = await main()
   expect(await page.findByText(/^3 linhas · mostrando 1/)).toBeTruthy()

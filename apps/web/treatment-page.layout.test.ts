@@ -33,16 +33,22 @@ for (const width of [DESKTOP.width, 1440, 1920]) {
       actions.boundingBox(),
     ])
     assert.ok(heading && said && row, 'the title, its words and the actions are drawn')
-    assert.ok(Math.abs(middle(said) - middle(row)) <= 1, 'the actions sit on the middle of the words')
+    assert.ok(
+      Math.abs(middle(said) - middle(row)) <= 1,
+      'the actions sit on the middle of the words',
+    )
     assert.ok(row.x > heading.x + heading.width, 'the actions sit to the right of the title')
     assert.deepEqual(page.problems, [])
     await page.close()
   })
 }
 
-// Each list of Tratamentos shows every column on a phone: a column that has no room leaves the
-// table and its fact goes under the name, so nothing hides behind a sideways scroll (W31).
-for (const viewport of [PHONE, SMALL_PHONE]) {
+// Each list of Tratamentos shows every column on a phone and on a desktop: on a phone a column that
+// has no room leaves the table and its fact goes under the name; on a desktop the sweep's longest
+// Última, a held run's sentence, wraps. Nothing hides behind a sideways scroll (W31).
+const WIDE = { ...DESKTOP, width: 1440 }
+const WIDEST = { ...DESKTOP, width: 1920 }
+for (const viewport of [PHONE, SMALL_PHONE, DESKTOP, WIDE, WIDEST]) {
   test(`as listas de Tratamentos não escondem colunas em ${viewport.width}px`, async () => {
     const page = await harness.open(`/${COMPANY.nickname}/data/treatments`, {
       viewport,

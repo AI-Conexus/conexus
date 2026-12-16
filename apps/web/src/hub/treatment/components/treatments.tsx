@@ -72,7 +72,7 @@ function Batch(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
   )
 }
 
-/** A list of treatments in its frame; on a phone "Lê de" and "Última" leave for the line under the name. */
+/** A list of treatments in its frame; on a phone "Lê de" and "Última" leave for the line under the name, on a desktop they wrap. */
 function ListTable(props: { label: string; children: ReactNode }) {
   const { t } = useTranslation('treatment')
   const columns = [
@@ -111,9 +111,10 @@ function ListRow(props: { name: ReactNode; reads: ReactNode; version: ReactNode;
           </span>
         )}
       </TableCell>
-      {!phone && <TableCell>{props.reads}</TableCell>}
+      {!phone && <TableCell className="whitespace-normal wrap-anywhere">{props.reads}</TableCell>}
       <TableCell>{props.version}</TableCell>
-      {!phone && <TableCell>{last}</TableCell>}
+      {/* Última says a held or failed run in a whole sentence: it wraps in its column. */}
+      {!phone && <TableCell className="whitespace-normal">{last}</TableCell>}
     </TableRow>
   )
 }
