@@ -63,7 +63,9 @@ test('uma tabela da Prata que caiu depois de escrita diz escrita às da última 
   openTreatment(server, {
     path: SILVER,
     rows: WRITTEN,
-    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED'), rows: 3 })] }) },
+    view: {
+      list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED'), rows: 3 })] }),
+    },
   })
   const page = await main()
   expect(await page.findByText(new RegExp(`· escrita às ${clockOf(COPIED_AT)}$`))).toBeTruthy()
