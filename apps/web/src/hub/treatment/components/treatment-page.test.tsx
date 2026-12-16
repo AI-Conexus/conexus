@@ -48,25 +48,46 @@ async function main() {
   return within(screen.getByRole('main'))
 }
 
-test('o tratamento abre no SQL da versão ligada, com os testes, o que gera e lê, e as versões ao lado', async () => {
+test('o tratamento abre no SQL da versão ativa, com os testes, o que gera e lê, e as versões ao lado', async () => {
   openTreatment(server, held())
   const page = await main()
 
   expect(await page.findByRole('heading', { level: 1, name: 'venda' })).toBeTruthy()
-  expect(page.getByText('Gera gold.venda · lê bronze.sankhya__notas')).toBeTruthy()
+  const generates = page.getByText(
+    (_, node) =>
+      node?.tagName === 'P' && node.textContent === 'Gera gold.venda · lê bronze.sankhya__notas',
+  )
+  const table = within(generates).getByRole('link', { name: 'gold.venda' })
+  expect(table.getAttribute('href')).toBe(`${LIST}/gold/venda`)
   expect(page.getByRole('tab', { name: 'SQL', selected: true })).toBeTruthy()
-  expect(page.getByText('venda.sql · v1, ligada')).toBeTruthy()
-  const sql = within(page.getByRole('region', { name: 'SQL da versão ligada' }))
+  expect(page.getByText('venda.sql · v1, ativa')).toBeTruthy()
+  const sql = within(page.getByRole('region', { name: 'SQL da versão ativa' }))
   expect(sql.getByText('select nunota')).toBeTruthy()
   expect(page.getByRole('heading', { name: 'Testes' })).toBeTruthy()
 
   const versions = within(page.getByRole('region', { name: 'Versões' }))
   const [waiting, active] = versions.getAllByRole('listitem')
-  expect(waiting?.textContent).toContain('v2')
-  expect(waiting?.textContent).toContain('Proposta')
-  expect(active?.textContent).toContain('v1')
-  expect(active?.textContent).toContain('Ligada')
+  expect(waiting?.textContent).toMatch(/^v2PropostaBia · \d{2}\/\d{2} \d{2}:\d{2}$/)
+  expect(active?.textContent).toMatch(/^v1AtivaAna Lima · \d{2}\/\d{2} \d{2}:\d{2}$/)
   expect(active?.getAttribute('aria-current')).toBe('true')
+})
+
+test('o alto do tratamento é o da captura: o caminho de Tratamentos, o nome, o que gera e as duas ações', async () => {
+  openTreatment(server, held())
+  const page = await main()
+  await page.findByRole('heading', { level: 1, name: 'venda' })
+
+  const path = within(page.getByRole('navigation', { name: 'breadcrumb' }))
+  expect(path.getAllByRole('link').map((link) => link.textContent)).toEqual(['Tratamentos'])
+  const actions = page
+    .getAllByRole('button')
+    .concat(page.getAllByRole('link'))
+    .filter((one) => one.closest('[data-slot="page-header-actions"]') !== null)
+    .map((one) => one.textContent)
+  expect(actions).toEqual(['Propor mudança', 'Rodar agora'])
+  expect(page.queryByText('O que conta como venda')).toBeNull()
+  expect(page.queryByRole('link', { name: 'Acessos' })).toBeNull()
+  expect(page.queryByRole('button', { name: 'Mover' })).toBeNull()
 })
 
 test('cada aba é um valor do endereço: Execuções mostra as rodadas com início e duração', async () => {
@@ -89,7 +110,7 @@ test('o endereço com a aba Origem e linhagem abre nela: de onde vem e quem lê'
   const from = within(page.getByRole('region', { name: 'De onde vem' }))
   expect(from.getByText('Bronze › sankhya__notas')).toBeTruthy()
   expect(page.getByRole('region', { name: 'Quem lê' })).toBeTruthy()
-  expect(page.queryByRole('region', { name: 'SQL da versão ligada' })).toBeNull()
+  expect(page.queryByRole('region', { name: 'SQL da versão ativa' })).toBeNull()
 })
 
 test('a faixa da proposta abre a página dela; o tratamento não tem Aprovar', async () => {

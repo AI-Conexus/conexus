@@ -214,7 +214,7 @@ test('quem pode propor mas não ligar não vê Ligar em Tratamentos, e ainda vê
 test('quem pode propor mas não ligar vê a proposta, com a diferença, sem Aprovar', async () => {
   openTreatment(server, { ...waiting(), may: { approveTreatment: false } })
   expect(await screen.findByRole('heading', { name: 'v2 de venda' })).toBeTruthy()
-  expect(await screen.findByRole('region', { name: 'SQL, da v1 ligada para a v2' })).toBeTruthy()
+  expect(await screen.findByRole('region', { name: 'SQL, da v1 ativa para a v2' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: APPROVE })).toBeNull()
 })
 

@@ -58,7 +58,12 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre o tratamento �
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 
   expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
-  expect(screen.getByText('Gera gold.venda · lê bronze.sankhya__notas')).toBeTruthy()
+  expect(
+    screen.getByText(
+      (_, node) =>
+        node?.tagName === 'P' && node.textContent === 'Gera gold.venda · lê bronze.sankhya__notas',
+    ),
+  ).toBeTruthy()
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
@@ -219,7 +224,7 @@ function withBound() {
   }
 }
 
-test('Propor mudança abre o formulário com o SQL da versão ligada e envia a nova versão', async () => {
+test('Propor mudança abre o formulário com o SQL da versão ativa e envia a nova versão', async () => {
   const { sent, view } = openTreatment(server, withBound())
   const waiting = version({ number: 2, sql: 'select 2' })
   view.models[MODEL_ID] = modelOf({ versions: [waiting, bound()] })
@@ -246,7 +251,7 @@ test('Propor mudança abre o formulário com o SQL da versão ligada e envia a n
   expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
 })
 
-test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
+test('sem versão ativa, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
   const waiting = version({ number: 1, sql: 'select 2' })
   const { view } = openTreatment(server, { path: `${LIST}/treatments/venda` })
   view.models[MODEL_ID] = modelOf({ versions: [waiting] })

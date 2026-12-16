@@ -23,16 +23,12 @@ import { Runs, SqlTab, Versions } from './treatment-sections.tsx'
 
 type Gold = Extract<TreatedTable, { layer: 'gold' }>
 
-/** Dados › Tratamentos › <nome>: the path of a treatment's page. */
+/** Tratamentos › <nome>: the path of a treatment's page, as the approved capture draws it. */
 function Path({ name }: { name: LakeTableName }) {
   const { t } = useTranslation('treatment')
-  const { t: common } = useTranslation('common')
   return (
     <ObjectPath
       links={[
-        <Link key="data" from="/$company" to="/$company/data">
-          {common('nav.sectionData')}
-        </Link>,
         <Link key="treatments" from="/$company" to="/$company/data/treatments">
           {t('page.title')}
         </Link>,
@@ -64,14 +60,7 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
       description={data.description}
     />
   )
-  const header = useModelHeader({
-    companyId,
-    data,
-    entry,
-    propose,
-    grants: may.manageDataGrants,
-    runs: may.approveTreatment,
-  })
+  const header = useModelHeader({ companyId, data, propose, runs: may.approveTreatment })
   const contents: Record<TreatmentTab, ReactNode> = {
     sql: <SqlTab companyId={companyId} name={data.name} modelId={entry.id} active={data.active} />,
     lineage: (

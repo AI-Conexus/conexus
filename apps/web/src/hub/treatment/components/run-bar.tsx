@@ -13,8 +13,8 @@ import { StopRun } from './treatment-stop.tsx'
 export function RunBar(props: {
   companyId: CompanyId
   run: TreatedTables['lastRun']
-  /** Lit where a run is the one thing to do: the banner of a table that failed. */
-  lit?: boolean
+  /** The button's look where it stands: `primary` on the banner of a table that failed, the one thing to do there. */
+  variant?: 'default' | 'ghost' | 'primary'
 }) {
   const { companyId, run } = props
   const send = useMutation(sendTreatmentRun)
@@ -31,7 +31,7 @@ export function RunBar(props: {
     <div className="flex flex-wrap items-center gap-md">
       <Button
         ref={runNow}
-        variant={props.lit === true ? 'primary' : 'default'}
+        variant={props.variant ?? 'default'}
         disabled={open || send.isPending}
         onClick={() => send.mutate({ params: { companyId } })}
       >

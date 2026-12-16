@@ -69,10 +69,8 @@ test('a versão do mover diz que só o nome trocou', async () => {
     return lines.find((text) => text?.startsWith(`v${number}`)) ?? ''
   }
   expect(line(2)).toContain(`${MOVE} · por Ana em 11/12 14:05`)
-  expect(line(2)).not.toContain('ligada por')
   expect(line(3)).toContain(`${MOVE} · na proposta de Bruno`)
-  expect(line(1)).toContain('proposta por Bruno')
-  expect(line(1)).toContain('ligada por Carla')
+  expect(line(1)).toMatch(/Bruno · \d{2}\/\d{2} \d{2}:\d{2}$/)
   expect(line(1)).not.toContain('Só o nome')
 })
 

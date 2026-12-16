@@ -53,7 +53,7 @@ test('a proposta tem página própria: o caminho, quem propôs, o SQL inteiro co
   expect(page.getByText('Proposta v2')).toBeTruthy()
   expect(page.getByText(/^Bia propôs em .+\. Espera o dono ou o administrador\.$/)).toBeTruthy()
 
-  const sql = within(page.getByRole('region', { name: 'SQL, da v1 ligada para a v2' }))
+  const sql = within(page.getByRole('region', { name: 'SQL, da v1 ativa para a v2' }))
   const lines = sql.getAllByText(/select|from/).map((line) => line.closest('[data-change]'))
   expect(lines.map((line) => line?.getAttribute('data-change'))).toEqual(['gone', 'new', 'same'])
   expect(sql.getByText('- select nunota')).toBeTruthy()
@@ -63,7 +63,7 @@ test('a proposta tem página própria: o caminho, quem propôs, o SQL inteiro co
   expect(page.getByText('Bronze › sankhya__notas')).toBeTruthy()
 })
 
-test('sem versão ligada, a proposta é toda nova', async () => {
+test('sem versão ativa, a proposta é toda nova', async () => {
   openTreatment(server, held({ active: null }))
   const page = await main()
   const sql = within(await page.findByRole('region', { name: 'SQL da v2' }))
@@ -84,7 +84,7 @@ test('Aprovar a v2 liga a versão e leva ao tratamento, onde a faixa sai', async
   fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
 
   await waitFor(() => expect(opened.history.location.pathname).toBe(PAGE))
-  expect(await page.findByText('venda.sql · v2, ligada')).toBeTruthy()
+  expect(await page.findByText('venda.sql · v2, ativa')).toBeTruthy()
   expect(page.queryByRole('link', { name: /Espera aprovação/ })).toBeNull()
   const navigation = within(screen.getByRole('navigation', { name: 'Dados' }))
   expect(navigation.getByRole('link', { name: 'Tratamentos' }).textContent).not.toContain('1')

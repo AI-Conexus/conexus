@@ -121,7 +121,7 @@ test('os testes não vazio, único e existe em, com o nível que avisa, vão com
   })
 })
 
-test('Propor mudança abre com os testes da versão ligada, e envia o que foi mudado e sem o removido', async () => {
+test('Propor mudança abre com os testes da versão ativa, e envia o que foi mudado e sem o removido', async () => {
   const { sent } = openTreatment(server, withTests())
   const form = await openForm('Propor mudança')
   const first = within(form.getByRole('group', { name: 'Teste 1' }))

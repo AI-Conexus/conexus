@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import {
-  getTreatmentModel,
-  listTreatedTables,
-  TreatedTables,
-  TreatmentModel,
-} from '@conexus/hub-api'
-import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
+import { createHarness, DESKTOP, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
-import { MODEL, MODEL_ID, TABLES, withTreatments } from './sweep-treatment-states.ts'
+import { withTreatments } from './sweep-treatment-states.ts'
 
 const harness = createHarness(import.meta.dirname, { scrollbars: 'classic' })
 before(() => harness.start())
@@ -17,32 +11,34 @@ after(async () => {
   assert.deepEqual(harness.unanswered, [], 'the page asked the Hub for something no reply covers')
 })
 
-test(`as ações do tratamento ficam ao lado do título e do que ele gera em ${DESKTOP.width}px`, async () => {
-  const api = `/api/companies/${COMPANY.id}/data/treated`
-  const tables = TABLES.tables.map((one) =>
-    one.layer === 'gold' ? { ...one, lastRun: null } : one,
-  )
-  const page = await harness.open(`/${COMPANY.nickname}/data/treatments/venda`, {
-    viewport: DESKTOP,
-    replies: {
-      ...withTreatments(),
-      [`GET ${api}`]: ok(listTreatedTables, TreatedTables.parse({ ...TABLES, tables })),
-      [`GET ${api}/models/${MODEL_ID}`]: ok(
-        getTreatmentModel,
-        TreatmentModel.parse({ ...MODEL, description: '' }),
-      ),
-    },
+function middle(box: { y: number; height: number }) {
+  return box.y + box.height / 2
+}
+
+// Criterion 34 with the sweep's own longest state: the treatment has a description and its table a
+// hold and a failed test, which the page's header still leaves out (the capture draws none).
+for (const width of [DESKTOP.width, 1440, 1920]) {
+  test(`as ações do tratamento ficam na linha do nome e do que ele gera em ${width}px`, async () => {
+    const page = await harness.open(`/${COMPANY.nickname}/data/treatments/venda`, {
+      viewport: { ...DESKTOP, width },
+      replies: withTreatments(),
+    })
+    const title = page.getByRole('heading', { level: 1 })
+    await title.waitFor()
+    const words = page.locator('[data-slot="page-header-words"]')
+    const actions = page.locator('[data-slot="page-header-actions"]')
+    const [heading, said, row] = await Promise.all([
+      title.boundingBox(),
+      words.boundingBox(),
+      actions.boundingBox(),
+    ])
+    assert.ok(heading && said && row, 'the title, its words and the actions are drawn')
+    assert.ok(Math.abs(middle(said) - middle(row)) <= 1, 'the actions sit on the middle of the words')
+    assert.ok(row.x > heading.x + heading.width, 'the actions sit to the right of the title')
+    assert.deepEqual(page.problems, [])
+    await page.close()
   })
-  const title = page.getByRole('heading', { level: 1 })
-  await title.waitFor()
-  const actions = page.locator('[data-slot="page-header-actions"]')
-  const [heading, row] = await Promise.all([title.boundingBox(), actions.boundingBox()])
-  assert.ok(heading && row, 'the title and the actions are drawn')
-  assert.ok(row.y < heading.y + heading.height, 'the actions start beside the title, not under it')
-  assert.ok(row.x > heading.x + heading.width, 'the actions sit to the right of the title')
-  assert.deepEqual(page.problems, [])
-  await page.close()
-})
+}
 
 // Each list of Tratamentos shows every column on a phone: a column that has no room leaves the
 // table and its fact goes under the name, so nothing hides behind a sideways scroll (W31).

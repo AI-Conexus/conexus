@@ -61,6 +61,7 @@ function movedBy(
   })
 }
 
+/** A version's line in Versões, as the capture draws it: who proposed it and when, or the move that renamed it. */
 export function versionLine(
   version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
 ): string {
@@ -68,15 +69,9 @@ export function versionLine(
   if (version.renamed !== undefined && by !== null) {
     return `${i18n.t('treatment:version.renamed', renamedNames(version.renamed))} · ${by}`
   }
-  const proposed = i18n.t('treatment:version.proposed', {
+  return i18n.t('treatment:version.by', {
     name: version.proposedBy,
     when: dayMonthAndHour(version.proposedAt),
-  })
-  if (version.approvedBy === null || version.approvedAt === null) return proposed
-  return i18n.t('treatment:version.proposedAndOn', {
-    proposed,
-    name: version.approvedBy,
-    when: dayMonthAndHour(version.approvedAt),
   })
 }
 

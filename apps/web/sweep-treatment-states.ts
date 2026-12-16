@@ -197,7 +197,7 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, '2 tabelas'),
   },
   {
-    name: 'Dados, a camada Ouro com a versão ligada e a proposta',
+    name: 'Dados, a camada Ouro com a versão ativa e a proposta',
     path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Proposta: v2, à espera do sim'),
@@ -224,13 +224,13 @@ export const TREATMENT_STATES: State[] = [
     name: 'Dados, o tratamento com as versões ao lado',
     path: `${DATA}/treatments/venda`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'venda.sql · v1, ligada'),
+    settle: (p) => waitFor(p, 'venda.sql · v1, ativa'),
   },
   {
     name: 'Dados, a proposta com a diferença',
     path: `${DATA}/treatments/venda/proposal`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'SQL, da v1 ligada para a v2'),
+    settle: (p) => waitFor(p, 'SQL, da v1 ativa para a v2'),
   },
   {
     name: 'Dados, Novo tratamento aberto',
