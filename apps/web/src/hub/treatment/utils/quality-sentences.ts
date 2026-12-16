@@ -213,7 +213,7 @@ function warnedText(warnings: number): string | null {
 }
 
 /** What a table's page says under its title when the last run did not simply swap it; null when it did. */
-export function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
+function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
   const run = table.lastRun
   if (run?.status === 'HELD') return heldText(table, tables)
   if (run?.status === 'BUILT')
