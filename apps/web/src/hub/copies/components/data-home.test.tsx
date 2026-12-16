@@ -1,11 +1,11 @@
-import { LakeTableId, LakeTableName, ModelRunView, TreatedTables } from '@conexus/hub-api'
+import { TreatedTables } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { venda, version } from '../../treatment/test-hub.tsx'
-import { connection, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}/data`
@@ -18,23 +18,6 @@ function open(
   return openData(server, held, HOME, role, projects)
 }
 
-function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, lastBuiltAt = null) {
-  const run = ModelRunView.nullable().parse(lastRun)
-  return {
-    layer,
-    id: LakeTableId.parse(id),
-    name: LakeTableName.parse(`sankhya__t${id.slice(0, 1)}`),
-    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
-    connectionId: connection().id,
-    description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
-    columns: [],
-    readBy: [],
-    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null, bytes: null },
-    tests: [],
-    lastBuiltAt,
-    ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),
-  }
-}
 const AT = '2026-11-02T13:02:14.000Z'
 const BUILT = { status: 'BUILT', rows: 118402, at: AT }
 const OTHER_ID = '33333333-3333-4333-8333-333333333333'

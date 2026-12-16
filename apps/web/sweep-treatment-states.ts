@@ -1,4 +1,3 @@
-import type { TreatTest } from '@conexus/hub-api'
 import {
   getTreatmentModel,
   LakeTableSummary,
@@ -19,6 +18,7 @@ import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 import { notices, tableReplies } from './sweep-table-replies.ts'
+import { MOLD_TESTS, TESTS } from './sweep-treatment-tests.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const DATA = `/${COMPANY.nickname}/data`
@@ -41,38 +41,6 @@ const MATRIZ = {
 
 export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 const AT = '2026-11-26T17:05:00.000Z'
-
-/** The tests a version of Venda runs, with the longest words a test can show. */
-const TESTS = [
-  { id: 'teste_1', level: 'BLOCK', kind: 'ACCEPTED_VALUES', column: 'tipmov', values: ['V', 'P'] },
-  {
-    id: 'teste_2',
-    level: 'BLOCK',
-    kind: 'MATCH',
-    measure: { kind: 'SUM', column: 'vlrnota' },
-    control: 'select sum(vlrnota)\nfrom bronze.sankhya__notas',
-  },
-  {
-    id: 'teste_3',
-    level: 'WARN',
-    kind: 'RELATIONSHIP',
-    column: 'codparc',
-    to: { layer: 'silver', table: 'sankhya__notas', column: 'codparc' },
-  },
-] satisfies z.input<typeof TreatTest>[]
-
-const MOLD_TESTS = [
-  {
-    origin: 'MOLD',
-    test: { id: 'chave_nao_vazia_nunota', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' },
-    last: { id: 'chave_nao_vazia_nunota', outcome: 'PASS' },
-  },
-  {
-    origin: 'MOLD',
-    test: { id: 'chave_unica', level: 'BLOCK', kind: 'UNIQUE', columns: ['nunota'] },
-    last: { id: 'chave_unica', outcome: 'PASS' },
-  },
-] as const
 
 const BOUND = {
   tests: TESTS,
@@ -111,6 +79,7 @@ export const NOTAS = {
     { name: 'dtalter', type: { 'pt-BR': 'data e hora', en: 'date and time' }, description: null },
   ],
   readBy: [{ layer: 'gold', table: 'venda' }],
+  created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
   ...{ rows: 128_402, bytes: 6_100_000 },
   tests: MOLD_TESTS,
@@ -136,6 +105,7 @@ const VENDA = {
   active: BOUND,
   proposal: PROPOSAL,
   readBy: [],
+  created: { at: '2026-11-25T17:00:00.000Z', by: { name: 'Ana Lima' } },
   lastRun: { status: 'HELD', tests: [{ id: 'teste_2', outcome: 'FAIL', failures: 1 }], at: AT },
   ...{ rows: 9_120, bytes: 812_000 },
   tests: [
