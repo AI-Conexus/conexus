@@ -27,6 +27,7 @@ export function bronzeView(
   system: string,
   slug: TableView['connectionAddress'],
   tablesInRound: number | null,
+  readBy: TableView['readBy'],
 ): TableView {
   const run = table.lastRun
   return {
@@ -44,7 +45,7 @@ export function bronzeView(
     freshness: { kind: 'bronze', lastRun: run },
     failed: run?.outcome === 'ERROR',
     writtenAt: run?.outcome === 'COMPLETE' ? run.endedAt : null,
-    readBy: [],
+    readBy,
     from: [],
     generatedBy: null,
     proposal: null,

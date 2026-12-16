@@ -31,6 +31,7 @@ import {
   useColumnCount,
 } from './table-page-tabs.tsx'
 import type { TableView } from './table-page-view.ts'
+import { bronzeReaders } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
@@ -119,6 +120,9 @@ function BronzePage(props: { companyId: CompanyId; name: string }) {
   const may = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))
+  // The Hub lists the treated tables only to who reads the treatments: to the rest, who reads a
+  // Bronze table is not known.
+  const treated = useTreatedTables(companyId, may.proposeTreatment)
   const layer = <ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />
   if (lake.isPending || connections.isPending) {
     return (
@@ -152,6 +156,7 @@ function BronzePage(props: { companyId: CompanyId; name: string }) {
     system,
     connection?.slug ?? null,
     may.manageCopies ? named.length : null,
+    treated.data === undefined ? null : bronzeReaders(table, treated.data.tables),
   )
   return <Page companyId={companyId} view={view} />
 }

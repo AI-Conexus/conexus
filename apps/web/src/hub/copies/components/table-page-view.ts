@@ -29,7 +29,8 @@ export type TableView = {
   failed: boolean
   /** When a run last wrote the table; null when none did, or the list does not tell. */
   writtenAt: string | null
-  readBy: readonly TableRef[]
+  /** The tables built from this one; null when the person does not read the treatments, so it is not known. */
+  readBy: readonly TableRef[] | null
   from: readonly TableRef[]
   generatedBy: string | null
   proposal: { number: number; name: string } | null
@@ -41,4 +42,23 @@ export type TableView = {
   place: Place
   named: readonly LakeTableSummary[]
   tablesInRound: number | null
+}
+
+/**
+ * Who reads a Bronze table: the Prata table treated from it (the same table id) and each Ouro
+ * treatment whose version in use, or waiting, reads it.
+ */
+export function bronzeReaders(
+  table: LakeTableSummary,
+  treated: readonly TreatedTable[],
+): readonly TableRef[] {
+  return treated.flatMap((one): TableRef[] => {
+    if (one.layer === 'silver')
+      return one.id === table.id ? [{ layer: 'silver', table: one.name }] : []
+    const shown = one.active ?? one.proposal
+    const reads = shown?.inputs.some(
+      (input) => input.layer === 'bronze' && input.table === table.name,
+    )
+    return reads === true ? [{ layer: 'gold', table: one.name }] : []
+  })
 }

@@ -72,6 +72,7 @@
   "runs.label": "Rodadas da tabela",
   "columns.label": "Colunas da tabela",
   "runs.never": "Esta tabela ainda não rodou.",
+  "runs.noneToday": "Nenhuma rodada hoje.",
   "runs.failed": "Não deu para ler as rodadas agora. Tente de novo em instantes.",
   "fact.origin": "Origem",
   "fact.connection": "Ligação",

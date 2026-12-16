@@ -136,10 +136,12 @@ export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
         <SectionTitle>{t('table.fromWhere')}</SectionTitle>
         <Refs companyId={companyId} refs={view.from} none={t('table.noFrom')} />
       </section>
-      <section className="flex flex-col gap-sm">
-        <SectionTitle>{t('table.readBy')}</SectionTitle>
-        <Refs companyId={companyId} refs={view.readBy} none={t('table.noReadBy')} />
-      </section>
+      {view.readBy !== null && (
+        <section className="flex flex-col gap-sm">
+          <SectionTitle>{t('table.readBy')}</SectionTitle>
+          <Refs companyId={companyId} refs={view.readBy} none={t('table.noReadBy')} />
+        </section>
+      )}
     </div>
   )
 }
@@ -159,7 +161,13 @@ function TreatedRuns(props: { companyId: CompanyId; view: TableView; today?: boo
           (run) => new Date(run.startedAt).toDateString() === new Date().toDateString(),
         )
       : runs.data
-  if (shown.length === 0) return <Empty>{t('runs.never')}</Empty>
+  if (shown.length === 0) {
+    return (
+      <Empty>
+        {props.today === true && runs.data.length > 0 ? t('runs.noneToday') : t('runs.never')}
+      </Empty>
+    )
+  }
   return (
     <ul className="flex flex-col divide-y divide-line">
       {shown.map((run) => (

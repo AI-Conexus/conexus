@@ -4,8 +4,16 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import {
+  bound,
+  built,
+  failed,
+  listOf,
+  notas,
+  openTreatment,
+  venda,
+} from '../../treatment/test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 
 // What the old table pages told and the new one keeps: the source that lost the table, why a
 // treated table failed, each past run as it ended, and the copy's facts in the panel.
@@ -145,4 +153,46 @@ test('Qualidade do Bronze mostra as execuções de hoje, uma barra por execuçã
     '09:00 · Em dia',
   ])
   expect(page.getByText('Regras por coluna ainda não existem no Bronze.')).toBeTruthy()
+})
+
+const READERS = treatedOf([notas({ lastRun: built() }), venda({ active: bound() })])
+
+test('Linhagem do Bronze diz quem lê a tabela: a Prata feita dela e o Ouro que a lê', async () => {
+  openData(server, { tables: [lakeTable()], rows: ROWS, treated: READERS }, `${BRONZE}?tab=lineage`)
+  const page = await main()
+  expect(await page.findByText('Prata › Notas e pedidos')).toBeTruthy()
+  expect(page.getByText('Ouro › venda')).toBeTruthy()
+  expect(page.queryByText('Nenhuma tabela lê esta.')).toBeNull()
+})
+
+test('Linhagem do Bronze para quem não lê os tratamentos não diz que ninguém lê a tabela', async () => {
+  openData(
+    server,
+    { tables: [lakeTable()], rows: ROWS, treated: READERS },
+    `${BRONZE}?tab=lineage`,
+    'member',
+  )
+  const page = await main()
+  expect(await page.findByText('De onde vem')).toBeTruthy()
+  expect(page.queryByText('Lida por')).toBeNull()
+  expect(page.queryByText('Nenhuma tabela lê esta.')).toBeNull()
+})
+
+test('Qualidade de uma tabela da Prata que não rodou hoje diz isso, não que nunca rodou', async () => {
+  reads()
+  openTreatment(server, {
+    path: `${SILVER}?tab=quality`,
+    rows: ROWS,
+    treatedRuns: [
+      {
+        run: '66666666-6666-4666-8666-666666666666',
+        startedAt: '2026-11-25T17:00:00.000Z',
+        result: built(128_402, '2026-11-25T17:05:00.000Z'),
+      },
+    ],
+    view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
+  })
+  const page = await main()
+  expect(await page.findByText('Nenhuma rodada hoje.')).toBeTruthy()
+  expect(page.queryByText('Esta tabela ainda não rodou.')).toBeNull()
 })

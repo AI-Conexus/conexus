@@ -72,6 +72,7 @@
   "runs.label": "Table runs",
   "columns.label": "Table columns",
   "runs.never": "This table has not run yet.",
+  "runs.noneToday": "No run today.",
   "runs.failed": "The runs could not be read right now. Try again in a moment.",
   "fact.origin": "Origin",
   "fact.connection": "Connection",
