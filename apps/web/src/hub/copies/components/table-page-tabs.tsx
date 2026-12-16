@@ -11,7 +11,7 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf } from '../../../platform/dates.ts'
-import { freshnessText } from '../../../platform/freshness.ts'
+import { freshnessText, neverText } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
 import { WhoReads } from '../../access/components/who-reads.tsx'
@@ -27,6 +27,17 @@ import { Runs } from './lake-runs.tsx'
 import { missingOf } from './table-page-parts.tsx'
 import type { TableView } from './table-page-view.ts'
 
+/**
+ * The first rows of the table. A table no run has written has no file in the lake, so it is not
+ * read; the lake not holding a table the page found in the person's own list means the same.
+ */
+function rowsQuery(companyId: CompanyId, view: TableView, enabled = true) {
+  return {
+    ...firstRowsQuery(companyId, view.sqlName),
+    enabled: enabled && view.freshness.lastRun !== null,
+  }
+}
+
 export function RowsTab(props: {
   companyId: CompanyId
   view: TableView
@@ -34,7 +45,10 @@ export function RowsTab(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  const rows = useQuery(firstRowsQuery(companyId, view.sqlName))
+  const rows = useQuery(rowsQuery(companyId, view))
+  if (view.freshness.lastRun === null || rows.data?.kind === 'NOT_IN_CATALOG') {
+    return <Empty>{neverText(view.layer)}</Empty>
+  }
   if (rows.isPending) return <Skeleton className="h-48 w-full" />
   if (rows.isError) {
     return <ReadFailure text={sentenceOf(rows.error)} onRetry={() => void rows.refetch()} />
@@ -76,10 +90,7 @@ export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   // A Prata table lists its columns; an Ouro one's come with its rows.
-  const rows = useQuery({
-    ...firstRowsQuery(companyId, view.sqlName),
-    enabled: view.columns.length === 0,
-  })
+  const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
   const columns =
     view.columns.length > 0
       ? view.columns
@@ -235,10 +246,7 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
 
 /** How many columns the tab names: an Ouro table lists none, so its rows carry them. */
 export function useColumnCount(companyId: CompanyId, view: TableView): number {
-  const rows = useQuery({
-    ...firstRowsQuery(companyId, view.sqlName),
-    enabled: view.columns.length === 0,
-  })
+  const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
   if (view.columns.length > 0) return view.columns.length
   return rows.data?.kind === 'ROWS' ? rows.data.columns.length : 0
 }

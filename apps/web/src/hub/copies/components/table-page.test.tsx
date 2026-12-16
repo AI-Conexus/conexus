@@ -175,7 +175,7 @@ test('mover: na Prata, Mover abre a janela de escolher a pasta', async () => {
     path: SILVER,
     rows: ROWS,
     treatedRuns: RUNS,
-    view: { list: listOf({ tables: [notas()] }) },
+    view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
   })
   const page = await main()
   await page.findByRole('grid')
@@ -189,7 +189,7 @@ test('acessos: no alto, leva a Configurações › Acessos com a tabela escolhid
     path: GOLD,
     rows: ROWS,
     treatedRuns: RUNS,
-    view: { list: listOf({ tables: [venda()] }) },
+    view: { list: listOf({ tables: [venda({ lastRun: built() })] }) },
   })
   const page = await main()
   await page.findByRole('grid')

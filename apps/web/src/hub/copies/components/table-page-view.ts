@@ -27,6 +27,7 @@ export type TableView = {
   total: number | null
   freshness: TableFreshness
   failed: boolean
+  /** When a run last wrote the table; null when none did, or the list does not tell. */
   writtenAt: string | null
   readBy: readonly TableRef[]
   from: readonly TableRef[]

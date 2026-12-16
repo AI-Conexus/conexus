@@ -51,6 +51,11 @@ function currentText(at: string, now: number): string {
   return i18n.t('copies:freshness.current', { age: ageOf(at, now) })
 }
 
+/** What a table no run has written says: no copy yet in the Bronze, not treated yet above it. */
+export function neverText(layer: LakeLayer): string {
+  return i18n.t(layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment')
+}
+
 export function freshnessText(table: TableFreshness, now = Date.now()): string {
   const state = stateOf(table)
   switch (state.kind) {
@@ -77,9 +82,7 @@ export function freshnessText(table: TableFreshness, now = Date.now()): string {
     case 'skipped':
       return i18n.t('copies:freshness.skipped')
     case 'never':
-      return i18n.t(
-        table.kind === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment',
-      )
+      return neverText(table.kind)
   }
 }
 

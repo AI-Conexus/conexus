@@ -61,6 +61,18 @@ test('uma tabela da Prata que caiu diz o motivo e a linha do SQL na faixa', asyn
   ).toBeTruthy()
 })
 
+test('uma tabela da Prata que caiu sem nunca ter sido escrita não diz escrita às', async () => {
+  reads()
+  openTreatment(server, {
+    path: SILVER,
+    rows: ROWS,
+    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED', null), rows: 3 })] }) },
+  })
+  const page = await main()
+  expect(await page.findByText(/^3 linhas · mostrando 1/)).toBeTruthy()
+  expect(page.queryByText(/escrita às/)).toBeNull()
+})
+
 test('Execuções da Prata: cada rodada diz como ela terminou, não o frescor de hoje', async () => {
   reads()
   openTreatment(server, {

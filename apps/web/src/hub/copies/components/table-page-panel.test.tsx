@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { LIST, lakeTable, openData } from '../test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // The side panel and the grid's cells on a Bronze table: what the panel shows to whom, how it
 // closes, the sheet of a narrow screen, and the record of the chosen row.
@@ -88,6 +88,23 @@ test('grade: o número fica à direita e o texto à esquerda', async () => {
 test('pé da grade: escrita às <hora> da última rodada', async () => {
   const { page } = await open()
   expect(await page.findByText(/ · escrita às \d{2}:\d{2}$/)).toBeTruthy()
+})
+
+test('uma tabela do Bronze que caiu não diz escrita às nem Atualizada: a rodada não escreveu', async () => {
+  const fell = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: null,
+    system: null,
+  })
+  openData(server, { tables: [lakeTable({ lastRun: fell })], rows: ROWS }, BRONZE)
+  await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })
+  const page = within(screen.getByRole('main'))
+  expect(await page.findByText(/^118\.402 linhas · mostrando 2/)).toBeTruthy()
+  expect(page.queryByText(/escrita às/)).toBeNull()
+  fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
+  const details = within(await page.findByRole('region', { name: 'Detalhes' }))
+  expect(details.getByText('Atualizada').nextSibling?.textContent).toBe('—')
 })
 
 test('Qualidade do Bronze diz que regras por coluna ainda não existem', async () => {
