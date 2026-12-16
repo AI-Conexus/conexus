@@ -1,0 +1,101 @@
+import { listDataGrants, listTeams } from '@conexus/hub-api'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
+import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
+import { LIST, lakeTable, openData } from '../test-hub.tsx'
+
+// What the old table pages told and the new one keeps: the source that lost the table, why a
+// treated table failed, each past run as it ended, and the copy's facts in the panel.
+const server = hubServer()
+const BASE = `*/api/companies/${COMPANY.id}`
+const BRONZE = `${LIST}/bronze/sankhya__notas`
+const SILVER = `${LIST}/silver/sankhya__notas`
+const ROWS = {
+  kind: 'ROWS' as const,
+  columns: [{ name: 'NUNOTA', type: 'bigint' }],
+  rows: [['1']],
+  more: false,
+  copiedAt: null,
+}
+
+function reads() {
+  server.use(
+    http.get(`${BASE}/teams`, () => HttpResponse.json(listTeams.success.body.parse({ teams: [] }))),
+    http.get(`${BASE}/data-grants`, () =>
+      HttpResponse.json(listDataGrants.success.body.parse({ targets: [], apps: [] })),
+    ),
+  )
+}
+
+async function main() {
+  await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })
+  return within(screen.getByRole('main'))
+}
+
+const GONE =
+  'O Conexus não encontrou Notas e pedidos (TGFCAB) neste Sankhya. A cópia segue sem ela e volta a lê-la quando ela aparecer.'
+
+test('uma tabela que sumiu da origem diz Não encontrada e por quê, no alto e em Colunas', async () => {
+  openData(server, { tables: [lakeTable({ missing: { kind: 'TABLE' } })], rows: ROWS }, BRONZE)
+  const page = await main()
+  expect(await page.findByText('Não encontrada')).toBeTruthy()
+  expect(page.getByText(GONE)).toBeTruthy()
+  fireEvent.click(page.getByRole('tab', { name: /Colunas/ }))
+  await waitFor(() => expect(page.getAllByText(GONE)).toHaveLength(2))
+})
+
+test('uma tabela da Prata que caiu diz o motivo e a linha do SQL na faixa', async () => {
+  reads()
+  openTreatment(server, {
+    path: SILVER,
+    rows: ROWS,
+    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED', 3) })] }) },
+  })
+  const page = await main()
+  const banner = within(await page.findByRole('alert'))
+  expect(
+    banner.getByText('A última rodada falhou: o motor de tratamento falhou, na linha 3'),
+  ).toBeTruthy()
+})
+
+test('Execuções da Prata: cada rodada diz como ela terminou, não o frescor de hoje', async () => {
+  reads()
+  openTreatment(server, {
+    path: `${SILVER}?tab=runs`,
+    rows: ROWS,
+    treatedRuns: [
+      {
+        run: '55555555-5555-4555-8555-555555555555',
+        startedAt: '2026-11-26T17:00:00.000Z',
+        result: { status: 'HELD', tests: [], at: '2026-11-26T17:05:00.000Z' },
+      },
+      {
+        run: '66666666-6666-4666-8666-666666666666',
+        startedAt: '2026-11-25T17:00:00.000Z',
+        result: built(128_402, '2026-11-25T17:05:00.000Z'),
+      },
+    ],
+    view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
+  })
+  const page = await main()
+  expect(await page.findByText('Retida na última rodada')).toBeTruthy()
+  expect(page.getByText(/^128\.402 linhas · tratada às /)).toBeTruthy()
+  expect(page.queryByText(/^Em dia/)).toBeNull()
+})
+
+test('o painel do Bronze traz Linhas, Atualizada e a Fonte com Gatilho, Próxima e Modo', async () => {
+  openData(server, { tables: [lakeTable({ interval: 'MANUAL' })], rows: ROWS }, BRONZE)
+  const page = await main()
+  fireEvent.click(await page.findByRole('button', { name: 'Detalhes da tabela' }))
+  const details = within(await page.findByRole('region', { name: 'Detalhes' }))
+  expect(details.getByText('Linhas').nextSibling?.textContent).toBe('118.402')
+  expect(details.getByText('Atualizada').nextSibling?.textContent).toMatch(/^02\/11 /)
+  const source = within(page.getByRole('region', { name: 'Fonte' }))
+  expect(source.getByText('Gatilho').nextSibling?.textContent).toBe('Só manual')
+  expect(source.getByText('Próxima').nextSibling?.textContent).toBe('Só manual')
+  expect(source.getByText('Modo').nextSibling?.textContent).toBe('Só o que mudou, por DTALTER')
+  expect(source.getByText('TGFCAB')).toBeTruthy()
+})

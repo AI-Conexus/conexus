@@ -197,9 +197,12 @@
   "table.readsOfTable": "Leituras desta tabela ›",
   "table.lastRun": "Última execução",
   "table.source": "Fonte",
-  "table.connection": "Ligação",
-  "table.failedBanner": "Esta tabela caiu na última rodada.",
   "table.notFound": "Esta tabela não existe mais",
   "table.runsFailed": "Não deu para ler as execuções agora.",
-  "table.runAt": "{{state}} · {{when}}"
+  "table.runAt": "{{state}} · {{when}}",
+  "table.details": "Detalhes",
+  "table.rows": "Linhas",
+  "table.updated": "Atualizada",
+  "table.trigger": "Gatilho",
+  "table.nextRun": "Próxima"
 }

@@ -11,9 +11,12 @@ import { textOf } from '../../../platform/i18n.ts'
 import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
+import { MissingBadge } from '../../connectors/components/run-badge.tsx'
+import { missingText } from '../../connectors/utils/lake-run-sentences.ts'
 import { sendTreatmentRun } from '../../treatment/api/queries.ts'
 import { MoveButton, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { noteOf } from '../../treatment/utils/quality-sentences.ts'
+import { runText } from '../../treatment/utils/run-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
 import type { TableView } from './table-page-view.ts'
@@ -181,7 +184,7 @@ function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
         {view.bronze?.lastRun?.outcome === 'ERROR' ? (
           <Failed plain run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
         ) : (
-          <span>{t('table.failedBanner')}</span>
+          <span>{runText(view.treated?.lastRun ?? null)}</span>
         )}
         {view.layer === 'bronze' && view.connectionAddress !== null ? (
           <Link
@@ -210,14 +213,29 @@ function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
 
 const SEPARATOR = ' · '
 
+/** Why a marked Bronze table is not copied, when its source no longer has it. */
+export function missingOf(view: TableView): string | null {
+  const bronze = view.bronze
+  if (bronze?.missing == null) return null
+  return missingText(bronze.missing, bronze, view.system ?? '')
+}
+
 export function TableDescription(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
+  const missing = missingOf(view)
   return (
     <div className="flex flex-col gap-xs">
-      <p className="text-text-2">
-        {[layerName(view.layer), freshnessText(view.freshness)].join(SEPARATOR)}
-      </p>
+      {missing === null ? (
+        <p className="text-text-2">
+          {[layerName(view.layer), freshnessText(view.freshness)].join(SEPARATOR)}
+        </p>
+      ) : (
+        <div className="flex flex-col items-start gap-xs">
+          <MissingBadge />
+          <p className="max-w-message text-text-2">{missing}</p>
+        </div>
+      )}
       {view.description !== '' && <p className="text-text-2">{view.description}</p>}
       {view.generatedBy !== null && (
         <p className="flex flex-wrap gap-x-xs text-text-2">

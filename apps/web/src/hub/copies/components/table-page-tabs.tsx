@@ -20,8 +20,10 @@ import type { Place } from '../../access/utils/reach.ts'
 import { treatedTableRunsQuery } from '../../treatment/api/queries.ts'
 import { Refs } from '../../treatment/components/table-refs.tsx'
 import { Tests } from '../../treatment/components/treated-tests.tsx'
+import { runText } from '../../treatment/utils/run-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Runs } from './lake-runs.tsx'
+import { missingOf } from './table-page-parts.tsx'
 import type { TableView } from './table-page-view.ts'
 
 export function RowsTab(props: {
@@ -87,14 +89,18 @@ export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
             description: null,
           }))
         : []
-  if (columns.length === 0) return <Empty>{t('table.emptyColumns')}</Empty>
+  const missing = missingOf(view)
+  if (columns.length === 0) return <Empty>{missing ?? t('table.emptyColumns')}</Empty>
   return (
-    <ColumnsTable
-      label={t('columns.label')}
-      heads={[t('columns.column'), t('columns.type'), t('columns.description')]}
-      columns={columns}
-      padded
-    />
+    <div className="flex flex-col gap-md">
+      {missing !== null && <p className="max-w-message text-text-2">{missing}</p>}
+      <ColumnsTable
+        label={t('columns.label')}
+        heads={[t('columns.column'), t('columns.type'), t('columns.description')]}
+        columns={columns}
+        padded
+      />
+    </div>
   )
 }
 
@@ -135,17 +141,16 @@ function TreatedRuns(props: { companyId: CompanyId; view: TableView; today?: boo
     <ul className="flex flex-col divide-y divide-line">
       {shown.map((run) => (
         <li key={run.run} className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-          <span>
-            {freshnessText({
-              kind: layer,
-              lastRun: run.result,
-              lastBuiltAt: view.treated?.lastBuiltAt ?? null,
-            })}
-          </span>
           <span className="text-text-2 tabular-nums">{clockOf(run.startedAt)}</span>
-          {run.result.status === 'BUILT' && (
-            <span className="text-text-2 tabular-nums">{run.result.rows}</span>
-          )}
+          <span
+            className={
+              run.result.status === 'FAILED' || run.result.status === 'HELD'
+                ? 'text-danger-text'
+                : undefined
+            }
+          >
+            {runText(run.result)}
+          </span>
         </li>
       ))}
     </ul>
