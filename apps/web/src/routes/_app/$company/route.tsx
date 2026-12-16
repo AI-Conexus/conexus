@@ -81,15 +81,16 @@ function useSections(props: {
   const reached = placesFor(props.may)
   return sectionsFor(props.may)
     .filter((section) => section.slot === props.slot)
-    .flatMap((section) => {
+    .flatMap((section): NavMainItem[] => {
+      const face = { id: section.id, label: t(section.label), icon: section.icon }
+      if (section.status.kind === 'planned') {
+        return [{ ...face, planned: section.status.card, current: false }]
+      }
       const entry = reached.find((place) => place.section === section.id)
       if (entry === undefined) return []
       return [
         {
-          id: section.id,
-          label: t(section.label),
-          ...(section.rail === undefined ? {} : { shown: t(section.rail) }),
-          icon: section.icon,
+          ...face,
           link: placeLink({ to: entry.to, params: { company: props.company } }),
           current: section.id === props.current,
         },

@@ -152,14 +152,14 @@ spacing:
   control-sm: "28px"
   row: "32px"
 containers:
-  drawer: "19.5rem"
+  drawer: "22rem"
   column: "24rem"
   message: "28rem"
   page: "64rem"
   wide: "48rem"
   sidebar-icon: "4.5rem"
-  list: "15rem"
-  sidebar: "19.5rem"
+  list: "17.5rem"
+  sidebar: "22rem"
   axis: "45rem"
   axis-wide: "55rem"
   half: "22rem"
@@ -408,9 +408,8 @@ names a piece, or a part of one, that the code does not have yet.
 
 **Noite e ipê, in graphite** (direction B; founder, 2026-11-26: "Fecha"). The Hub is an Operate
 surface: a company owner or administrator comes to ask about the company's data, pick up a
-conversation and see what is built and what broke. The screen is a lit sheet of work set in a dark
-frame, the way a desk lamp cuts a page out of a room at night, and the one warm colour on it is the
-ipê.
+conversation and see what is built and what broke. The screen is a lit sheet of work set in a quiet
+frame, and the one warm colour on it is the ipê.
 
 Two regions (V19). The frame (the sidebar and the margin around the sheet) is the canvas in the light
 theme and graphite in the dark one; the sheet sits inset in it with a 16px corner, near white in the light theme and one step
@@ -492,7 +491,7 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 ## Layout
 
 **Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
-(`list`, 240px) are together the `sidebar` (312px): fixed, on the frame, with a `line` between the
+(`list`, 280px) are together the `sidebar` (352px): fixed, on the frame, with a `line` between the
 two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
 list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at
 its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
@@ -505,10 +504,11 @@ whole screen, with no margin and no corner.
   Collapsed, the button reads "Expandir o painel" and takes the mark's place (the pointer within the
   mark or the keyboard on it), and the focus it holds follows it (V30). On touch it stays visible
   below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
-  sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
+  sections, Início, Conversas, Dados, Agentes and, for whoever builds, Apps, `sm` apart; Conversas and
+  Agentes (for whoever builds) are planned, muted and inert, with no address (web W36). Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
-  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Configurações, Estado do Hub) wraps to a second line, centred; a catalog may mark where a name breaks with a soft hyphen (`nav.settingsRail`, Configurações after "Configura"), the link keeping the whole name. At the foot, Buscar, Avisos (the bell, its count on the
-  icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Estado do Hub) wraps to a second line, centred. At the foot, Buscar, Avisos (the bell, its count on the
+  icon's corner), Ajustes on one line, which opens Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
   in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
   slides to the next by its top and bottom on the two springs; the current icon is `accent-text` in
@@ -541,7 +541,7 @@ whole screen, with no margin and no corner.
 | a box below 320px | the composer row wraps: the left group takes its own line |
 | a box below 416px | the composer row drops words, never controls; measured on the box, so the Builder's narrow box too (V60) |
 | below 640px | `display` becomes `display-narrow` |
-| below 768px (390 reference) | the rail and the panel move together into the left drawer, 312px, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
+| below 768px (390 reference) | the rail and the panel move together into the left drawer, 352px (the screen's width when narrower) with its top-right corner `object`, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
 | 768px and up | rail and panel fixed; from 768 to 1023px the panel opens collapsed; popovers; Projetos and Ligações side by side |
 | 1600px and up | the axis widens to `axis-wide` |
 

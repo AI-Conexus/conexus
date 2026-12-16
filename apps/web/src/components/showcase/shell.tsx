@@ -132,7 +132,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'sidebar.tsx',
     'Navegação',
-    'O trilho e o painel ao lado da página; num celular vira a gaveta de 312px.',
+    'O trilho e o painel ao lado da página; num celular vira a gaveta de 352px.',
     () => (
       <Shell>
         <Sidebar label="Navegação">

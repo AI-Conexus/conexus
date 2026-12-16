@@ -69,15 +69,14 @@ export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade'
 
 export type Waiting = Capture['waiting']
 
-/** What the frame still lacks today, by the unit that brings it: the rail and the panel's width (U3), the panels (U2, U4). */
-const RAIL_WAITING: Waiting = { 'rail:Conversas': 'U3', 'rail:Agentes': 'U3', 'rail:Ajustes': 'U3' }
+/** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194' }
-const TREE_WAITING: Waiting = { panel: 'U3', panelSearch: 'U3', 'panel:Camadas': 'U4' }
+const TREE_WAITING: Waiting = { panelSearch: 'U4', 'panel:Camadas': 'U4' }
 const P1_TREE_WAITING: Waiting = {
   ...TREE_WAITING,
   'panel:Buscar nos dados': 'U4',
   'panel:Nova pasta': 'U4',
-  sheet: 'U3',
+  sheet: 'U7',
 }
 
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
@@ -131,7 +130,6 @@ export function desktop(
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...RAIL_WAITING,
       ...(page.panel === PLACES
         ? PLACES_WAITING
         : page.panel === TREE_P1
@@ -180,10 +178,6 @@ export const PARITY_STATES: readonly State[] = [
 ]
 
 const DRAWER_WAITING: Waiting = {
-  drawer: 'U3',
-  'drawer:Conversas': 'U3',
-  'drawer:Agentes': 'U3',
-  'drawer:Ajustes': 'U3',
   'drawer:Camadas': 'U4',
 }
 

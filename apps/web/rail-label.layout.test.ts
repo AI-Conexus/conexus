@@ -21,7 +21,7 @@ function open(path: string, viewport: Viewport, replies: Replies) {
 }
 
 for (const [path, replies, label] of [
-  ['/', HOUSE, 'Configurações'],
+  ['/', HOUSE, 'Ajustes'],
   ['/operations/clients/new', central('NONE'), 'Estado do Hub'],
 ] as const) {
   for (const viewport of [DESKTOP, PHONE]) {
@@ -55,7 +55,7 @@ for (const [path, replies, label] of [
           )
         )
       })
-      assert.ok(lines >= 1 && lines <= 2, `rail label lines: ${lines}`)
+      assert.ok(lines >= 1 && lines <= (label === 'Ajustes' ? 1 : 2), `rail label lines: ${lines}`)
       // Never squeezed: every name in the rail keeps the `eyebrow` size (12px) and no transform.
       const squeezed = await page.evaluate(() =>
         [...document.querySelectorAll('[data-slot="rail-icon"] + span')]

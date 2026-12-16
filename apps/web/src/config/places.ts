@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ActivityIcon,
   BookOpenIcon,
+  BotIcon,
   CableIcon,
   DatabaseIcon,
   HistoryIcon,
@@ -13,6 +14,7 @@ import {
   LayoutDashboardIcon,
   LayoutGridIcon,
   LibraryBigIcon,
+  MessagesSquareIcon,
   PlugIcon,
   ScrollTextIcon,
   SettingsIcon,
@@ -31,7 +33,7 @@ import {
 // Types come from the router's `LinkProps`, never from `routeTree.gen.ts`, which imports the routes
 // that import this file.
 
-export type SectionId = 'home' | 'data' | 'apps' | 'settings'
+export type SectionId = 'home' | 'chats' | 'data' | 'agents' | 'apps' | 'settings'
 
 /** A panel's groups, in the panel's order. */
 export const PLACE_GROUPS = [
@@ -94,27 +96,37 @@ export const NEW_CONVERSATION = {
 const LIVE = { kind: 'live' } as const
 const LINK = { kind: 'link' } as const
 
+/** A section is reached through its places, or is planned: drawn in the rail, muted and inert (web W36). */
+type SectionStatus = { readonly kind: 'live' } | (Planned & { readonly needs?: keyof CompanyMay })
+
 export type Section = {
   readonly id: SectionId
   readonly slot: 'top' | 'foot'
   readonly label: ParseKeys<'common'>
-  /** The rail's own text when the name has to break in the tile (a soft hyphen where it may), the name itself staying `label`. */
-  readonly rail?: ParseKeys<'common'>
   readonly icon: LucideIcon
+  readonly status: SectionStatus
 }
 
 /** The rail's sections, in their order; the foot's sit under the places, above the account. */
 export const SECTIONS: readonly Section[] = [
-  { id: 'home', slot: 'top', label: 'nav.sectionHome', icon: HouseIcon },
-  { id: 'data', slot: 'top', label: 'nav.sectionData', icon: DatabaseIcon },
-  { id: 'apps', slot: 'top', label: 'nav.sectionApps', icon: LayoutGridIcon },
+  { id: 'home', slot: 'top', label: 'nav.sectionHome', icon: HouseIcon, status: LIVE },
   {
-    id: 'settings',
-    slot: 'foot',
-    label: 'nav.settings',
-    rail: 'nav.settingsRail',
-    icon: SettingsIcon,
+    id: 'chats',
+    slot: 'top',
+    label: 'nav.sectionChats',
+    icon: MessagesSquareIcon,
+    status: { kind: 'planned', card: '#1679' },
   },
+  { id: 'data', slot: 'top', label: 'nav.sectionData', icon: DatabaseIcon, status: LIVE },
+  {
+    id: 'agents',
+    slot: 'top',
+    label: 'nav.sectionAgents',
+    icon: BotIcon,
+    status: { kind: 'planned', card: '#1708', needs: 'build' },
+  },
+  { id: 'apps', slot: 'top', label: 'nav.sectionApps', icon: LayoutGridIcon, status: LIVE },
+  { id: 'settings', slot: 'foot', label: 'nav.sectionSettings', icon: SettingsIcon, status: LIVE },
 ]
 
 /** Each place of the company, in its panel's order; a section's first live place is where its rail link goes. */
@@ -277,10 +289,17 @@ export function panelPlacesFor(may: CompanyMay, section: SectionId): readonly Pl
   return PLACES.filter((place) => place.section === section && mayReach(may, place))
 }
 
-/** The sections that keep at least one place for this person. */
+/**
+ * The rail's sections for this person: each live one that keeps a place, and each planned one
+ * whose permission they hold; the palette reads `placesFor`, so a planned section is never in it.
+ */
 export function sectionsFor(may: CompanyMay): readonly Section[] {
   const reached = placesFor(may)
-  return SECTIONS.filter((section) => reached.some((place) => place.section === section.id))
+  return SECTIONS.filter((section) =>
+    section.status.kind === 'planned'
+      ? section.status.needs === undefined || may[section.status.needs]
+      : reached.some((place) => place.section === section.id),
+  )
 }
 
 /** A place's address after `/$company`, as path segments. */

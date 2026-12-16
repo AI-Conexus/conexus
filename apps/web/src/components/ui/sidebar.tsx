@@ -142,7 +142,7 @@ export function Sidebar({
           closeClassName="relative inset-auto order-first mt-sm mr-md self-end"
           data-sidebar="sidebar"
           data-mobile="true"
-          className="frame-ground w-full max-w-drawer gap-0 p-0"
+          className="frame-ground w-full max-w-drawer gap-0 rounded-tr-object p-0"
         >
           <div className="flex min-h-0 flex-1">
             {rail && <RailColumn rail={rail} steps />}

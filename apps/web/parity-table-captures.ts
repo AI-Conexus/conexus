@@ -58,7 +58,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     regions: { title: title(372, 135, 163, 14), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
     sheet: ['Catálogo', 'Abrir o tratamento', 'Consultar', ...TABS, 'Ver mais em Consultas'],
     waiting: {
-      title: 'U7',
       grid: 'U9',
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
@@ -70,7 +69,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     regions: { title: title(373, 135, 193, 15), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
     sheet: ['Catálogo', 'Rodar agora', 'Consultar', ...TABS, 'Ver mais em Consultas'],
     waiting: {
-      title: 'U7',
       grid: 'U9',
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
@@ -101,7 +99,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       ],
       accepted: [NO_WEEK],
       waiting: {
-        title: 'U7',
         grid: 'U9',
         details: 'U9',
         'sheet:Catálogo': 'U7',
@@ -116,7 +113,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     regions: { title: title(372, 134, 184, 16), grid: inSheet(GRID, box(352, 310, 1006, 545)) },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
     waiting: {
-      title: 'U7',
       grid: 'U9',
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
@@ -128,7 +124,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     regions: { title: title(373, 134, 232, 16) },
     sheet: ['Catálogo', ...TABS],
-    waiting: { title: 'U7', 'sheet:Catálogo': 'U7', 'sheet:Colunas': 'U9' },
+    waiting: { 'sheet:Catálogo': 'U7', 'sheet:Colunas': 'U9' },
   }),
   desktop(
     'r3-tabela-qualidade-claro-1366x900',
@@ -139,7 +135,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       regions: { title: title(372, 134, 184, 16) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
       waiting: {
-        title: 'U7',
         'sheet:Catálogo': 'U7',
         'sheet:Colunas': 'U9',
         'sheet:Religar': 'U9',

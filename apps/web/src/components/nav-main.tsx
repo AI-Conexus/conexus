@@ -3,23 +3,39 @@ import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { Badge } from './ui/badge.tsx'
-import { CURRENT, RailButton, RailLink, TileFace } from './ui/rail-tile.tsx'
+import { CURRENT, RailButton, RailLink, RailPlanned, TileFace } from './ui/rail-tile.tsx'
 import { SidebarMenuButton, SidebarMenuItem } from './ui/sidebar.tsx'
 
-export type NavMainItem = {
+/** A place reached by its link, in the rail or on its own line of a panel. */
+export type NavMainLink = {
   id: string
   label: string
-  /** What the tile shows when it differs from the name (a soft hyphen marks where it may break). */
-  shown?: string
   icon: LucideIcon
   /** The route's link to the section's first place. */
   link: ReactElement
   current: boolean
 }
 
+/** A rail section: reached by its link, or planned, held by the card that builds it. */
+export type NavMainItem =
+  | NavMainLink
+  | { id: string; label: string; icon: LucideIcon; planned: string; current: false }
+
 /** The rail's sections (shadcn `sidebar-07`'s `NavMain`), each a tile; the route says which is current. */
 export function NavMain({ items }: { items: readonly NavMainItem[] }) {
-  return items.map(({ id, ...item }) => <RailLink key={id} {...item} />)
+  return items.map((item) =>
+    'planned' in item ? (
+      <RailPlanned key={item.id} icon={item.icon} label={item.label} card={item.planned} />
+    ) : (
+      <RailLink
+        key={item.id}
+        link={item.link}
+        icon={item.icon}
+        label={item.label}
+        current={item.current}
+      />
+    ),
+  )
 }
 
 /** A rail tile that acts instead of going somewhere, as "Buscar". */

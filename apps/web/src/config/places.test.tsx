@@ -46,14 +46,16 @@ function serve(role: string) {
   )
 }
 
-/** The rail's section names, and the addresses of every link in the rail and the panel. */
+/** The rail's section names, planned ones included, and the addresses of every link in the rail and the panel. */
 async function seen(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
   render(<Conexus conexus={conexus} />)
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   const rail = nav.querySelector<HTMLElement>('[data-slot="sidebar-sections"]')
-  const names = [...(rail?.querySelectorAll('a') ?? [])].map((link) => link.textContent)
+  const names = [...(rail?.querySelectorAll('a, [role=link]') ?? [])].map(
+    (link) => link.textContent,
+  )
   const foot = [...nav.querySelectorAll<HTMLElement>('[data-slot="sidebar-rail-column"] a')]
   const panel = [...nav.querySelectorAll<HTMLElement>('[data-sidebar="sidebar"] a')]
   const hrefs = [...foot, ...panel].map((link) => link.getAttribute('href'))
@@ -146,18 +148,29 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(placeOf('/empresa-a/data/explorer')?.id).toBe('explorer')
 })
 
-test('placesFor é o único filtro: Apps só para quem constrói', () => {
+test('placesFor é o único filtro: Apps e Agentes só para quem constrói, e as seções planejadas no trilho e nunca na busca (critério 9)', () => {
   expect(placesFor(mayOf('member')).map((place) => place.id)).not.toContain('apps')
   expect(placesFor(mayOf('owner')).map((place) => place.id)).toContain('apps')
   expect(sectionsFor(mayOf('member')).map((section) => section.id)).toEqual([
     'home',
+    'chats',
     'data',
     'settings',
   ])
+  expect(sectionsFor(mayOf('owner')).map((section) => section.id)).toEqual([
+    'home',
+    'chats',
+    'data',
+    'agents',
+    'apps',
+    'settings',
+  ])
+  const sections = new Set(placesFor(mayOf('owner')).map((place) => place.section))
+  expect(sections.has('chats') || sections.has('agents')).toBe(false)
 })
 
-test('cada seção de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
-  for (const section of SECTIONS) {
+test('cada seção viva de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
+  for (const section of SECTIONS.filter((one) => one.status.kind === 'live')) {
     expect(
       PLACES.some((place) => place.section === section.id),
       section.id,

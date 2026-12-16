@@ -42,7 +42,7 @@ async function centreOf(locator: Locator): Promise<number> {
 const PROJECT = `/${COMPANY.nickname}/projects/${PROJECT_ID}`
 const MARK = 'Conexus, ir ao Início'
 
-test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho e o lugar atual tem aria-current', async () => {
+test('a moldura: a 1366 px o trilho tem 72, o painel 280, a marca abre o trilho, Conversas e Agentes estão no seu lugar apagados e sem endereço, e o lugar atual tem aria-current (critérios 8 e 9)', async () => {
   const page = await open(PROJECT, DESKTOP, owner())
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   const panel = nav.locator('[data-sidebar=sidebar]')
@@ -50,11 +50,27 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho 
   await atRest(page)
   const rail = await nav.locator('[data-slot=sidebar-rail-column]').boundingBox()
   const column = await panel.boundingBox()
-  assert.deepEqual([rail?.width, column?.width], [72, 240])
+  assert.deepEqual([rail?.width, column?.width], [72, 280])
   const places = await nav
-    .locator('[data-slot=sidebar-rail-column] a')
+    .locator('[data-slot=sidebar-rail-column] a[href]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
-  assert.deepEqual(places, [MARK, 'Início', 'Dados', 'Apps', 'Configurações'])
+  assert.deepEqual(places, [MARK, 'Início', 'Dados', 'Apps', 'Ajustes'])
+  const sections = await nav
+    .locator('[data-slot=sidebar-sections] > :is(a, [role=link])')
+    .evaluateAll((all) =>
+      all.map((one) => [
+        one.textContent,
+        one.getAttribute('aria-disabled'),
+        one.hasAttribute('href'),
+      ]),
+    )
+  assert.deepEqual(sections, [
+    ['Início', null, true],
+    ['Conversas', 'true', false],
+    ['Dados', null, true],
+    ['Agentes', 'true', false],
+    ['Apps', null, true],
+  ])
   const apps = nav.getByRole('link', { name: 'Apps' })
   assert.equal(await apps.getAttribute('aria-current'), 'page')
   assert.equal(
@@ -64,7 +80,7 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho 
   await page.close()
 })
 
-test('o lugar atual é um só: em Integrações o trilho marca Configurações e o painel de Configurações marca Integrações (critério 12)', async () => {
+test('o lugar atual é um só: em Integrações o trilho marca Ajustes e o painel de Configurações marca Integrações (critério 12)', async () => {
   const state = INTEGRATIONS_STATES.find((one) => one.name === 'Integrações vazia do dono')
   if (state === undefined) throw new Error('the empty Integrações state is gone')
   const page = await open(state.path, DESKTOP, { ...owner(), ...state.replies })
@@ -73,7 +89,7 @@ test('o lugar atual é um só: em Integrações o trilho marca Configurações e
   const current = await nav
     .locator('[aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
-  assert.deepEqual(current, ['Configurações', 'Integrações'])
+  assert.deepEqual(current, ['Ajustes', 'Integrações'])
   await page.close()
 })
 
@@ -86,7 +102,7 @@ test('Acessos marca Ajustes: o atalho Permissões de Dados abre uma página de C
   const current = await nav
     .locator('[data-slot=sidebar-rail-column] [aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
-  assert.deepEqual(current, ['Configurações'])
+  assert.deepEqual(current, ['Ajustes'])
   assert.equal(await nav.getByRole('navigation', { name: 'Dados' }).count(), 0)
   await page.close()
 })
@@ -100,7 +116,7 @@ test('a casca em inglês: o trilho diz Home, Data e Settings (critério 17)', as
   const nav = page.getByRole('navigation', { name: 'Navigation' })
   await nav.getByRole('link', { name: 'Settings' }).waitFor()
   const places = await nav
-    .locator('[data-slot=sidebar-rail-column] a')
+    .locator('[data-slot=sidebar-rail-column] a[href]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
   assert.deepEqual(places, ['Conexus, go to Home', 'Home', 'Data', 'Apps', 'Settings'])
   await page.close()
@@ -145,7 +161,7 @@ for (const viewport of [PHONE, ZOOMED_PHONE]) {
     )
     assert.ok(rail && list && panel, 'the drawer is not laid out')
     assert.ok(rail.x + rail.width <= list.x, 'the rail and the list are not side by side')
-    assert.equal(panel.width, Math.min(312, viewport.width), `the drawer is ${panel.width}px wide`)
+    assert.equal(panel.width, Math.min(352, viewport.width), `the drawer is ${panel.width}px wide`)
     const mark = await drawer.getByRole('link', { name: MARK }).boundingBox()
     assert.ok(mark && mark.y < rail.y, 'the mark is not at the top of the drawer')
     assert.equal(await drawer.getByRole('button', { name: /o painel$/ }).count(), 0)
