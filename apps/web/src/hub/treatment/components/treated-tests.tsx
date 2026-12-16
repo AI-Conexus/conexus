@@ -1,38 +1,53 @@
 import type { CompanyId, TestView, TreatedTable } from '@conexus/hub-api'
+import { CheckIcon, MinusIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { List, Row } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { useTreatedTables } from '../api/queries.ts'
-import { levelName, resultText, testName } from '../utils/quality-sentences.ts'
+import { levelName, resultText, ruleSentence } from '../utils/quality-sentences.ts'
 
-function toneOf({ test, last }: TestView) {
-  if (last === null) return 'neutral'
-  if (last.outcome === 'PASS') return 'success'
-  return test.level === 'BLOCK' ? 'danger' : 'warning'
+/** The sign before a rule: kept, broken (red when it blocks, amber when it warns) or not yet run. */
+function Sign({ view }: { view: TestView }) {
+  const { test, last } = view
+  if (last === null) return <MinusIcon className="size-4 shrink-0 text-text-2" aria-hidden="true" />
+  if (last.outcome === 'PASS')
+    return <CheckIcon className="size-4 shrink-0 text-success-text" aria-hidden="true" />
+  return (
+    <TriangleAlertIcon
+      className={cn(
+        'size-4 shrink-0',
+        test.level === 'BLOCK' ? 'text-danger-text' : 'text-warning-text',
+      )}
+      aria-hidden="true"
+    />
+  )
 }
 
 function Line(props: { view: TestView; tables: readonly TreatedTable[] }) {
   const { t } = useTranslation('treatment')
   const { test, origin, last } = props.view
+  const after = [
+    levelName(test.level),
+    ...(origin === 'MOLD' ? [t('tests.fromTemplate')] : []),
+    resultText(test, last),
+  ]
   return (
-    <Row>
-      <div className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-        <span className="min-w-0 basis-full wrap-anywhere sm:grow sm:basis-0">
-          {testName(test, props.tables)}
-        </span>
-        <Badge>{levelName(test.level)}</Badge>
-        {origin === 'MOLD' && <span className="text-text-2">{t('tests.fromTemplate')}</span>}
-        <Badge tone={toneOf(props.view)}>{resultText(test, last)}</Badge>
-      </div>
-    </Row>
+    <li className="flex items-start gap-sm">
+      <span className="flex h-lh items-center">
+        <Sign view={props.view} />
+      </span>
+      <span className="flex min-w-0 flex-wrap gap-x-sm">
+        <span className="wrap-anywhere">{ruleSentence(test, props.tables)}</span>
+        <span className="text-text-2">{after.join(' · ')}</span>
+      </span>
+    </li>
   )
 }
 
 /**
- * The Qualidade tab: each test of the table `is` finds, with its level and its last result. Nothing is
+ * The Qualidade tab's rules: each test of the table `is` finds as a sentence with its sign, its level and its last result. Nothing is
  * edited here; `action` is what an empty table offers.
  */
 export function Tests(props: {
@@ -58,10 +73,10 @@ export function Tests(props: {
     )
   }
   return (
-    <List>
+    <ul aria-label={t('tests.rules')} className="flex flex-col gap-sm">
       {tests.map((view) => (
         <Line key={view.test.id} view={view} tables={tables} />
       ))}
-    </List>
+    </ul>
   )
 }

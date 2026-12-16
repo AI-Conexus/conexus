@@ -104,6 +104,35 @@ export function testName(test: TreatTest, tables: readonly TreatedTable[]): stri
   }
 }
 
+/** The rule a test keeps, as the sentence the Qualidade tab says it in (capture r3-tabela-qualidade). */
+export function ruleSentence(test: TreatTest, tables: readonly TreatedTable[]): string {
+  switch (test.kind) {
+    case 'NOT_NULL':
+      return i18n.t('treatment:tests.rule.notNull', { column: test.column })
+    case 'UNIQUE':
+      return i18n.t('treatment:tests.rule.unique', {
+        count: test.columns.length,
+        columns: test.columns.join(', '),
+      })
+    case 'ACCEPTED_VALUES':
+      return i18n.t('treatment:tests.rule.accepted', {
+        column: test.column,
+        values: test.values.join(', '),
+      })
+    case 'RELATIONSHIP':
+      return i18n.t('treatment:tests.rule.relationship', {
+        column: test.column,
+        table: tableNamed(tables, test.to),
+      })
+    case 'MATCH':
+      return test.measure.kind === 'COUNT'
+        ? i18n.t('treatment:tests.rule.checkCount')
+        : i18n.t('treatment:tests.rule.checkSum', { column: test.measure.column })
+    default:
+      return test satisfies never
+  }
+}
+
 function failedWith(test: TreatTest, failures: number): string {
   // The Conferência compares two numbers: there is no count of rows to say.
   if (test.kind === 'MATCH') return i18n.t('treatment:tests.result.mismatch')

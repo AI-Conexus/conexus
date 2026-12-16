@@ -18,13 +18,11 @@ import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
 import { WhoReads } from '../../access/components/who-reads.tsx'
 import { useAccessData } from '../../access/hooks/use-access-data.ts'
 import type { Place } from '../../access/utils/reach.ts'
-import { treatedTableRunsQuery } from '../../treatment/api/queries.ts'
 import { Refs } from '../../treatment/components/table-refs.tsx'
-import { Runs as TreatedTableRuns } from '../../treatment/components/treatment-sections.tsx'
 import { Tests } from '../../treatment/components/treated-tests.tsx'
-import { runText } from '../../treatment/utils/run-sentences.ts'
+import { Runs as TreatedTableRuns } from '../../treatment/components/treatment-sections.tsx'
 import { useMay } from '../utils/member.ts'
-import { DayStrip } from './day-strip.tsx'
+import { DayStrip, TreatedDayStrip } from './day-strip.tsx'
 import { Runs } from './lake-runs.tsx'
 import { missingOf } from './table-page-parts.tsx'
 import type { TableView } from './table-page-view.ts'
@@ -147,48 +145,6 @@ export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
   )
 }
 
-function TreatedRuns(props: { companyId: CompanyId; view: TableView; today?: boolean }) {
-  const { t } = useTranslation('copies')
-  const { companyId, view } = props
-  const layer = view.layer === 'gold' ? 'gold' : 'silver'
-  const runs = useQuery(treatedTableRunsQuery(companyId, layer, view.name))
-  if (runs.isPending) return <Skeleton className="h-24 w-full" />
-  if (runs.isError) {
-    return <ReadFailure text={t('table.runsFailed')} onRetry={() => void runs.refetch()} />
-  }
-  const shown =
-    props.today === true
-      ? runs.data.filter(
-          (run) => new Date(run.startedAt).toDateString() === new Date().toDateString(),
-        )
-      : runs.data
-  if (shown.length === 0) {
-    return (
-      <Empty>
-        {props.today === true && runs.data.length > 0 ? t('runs.noneToday') : t('runs.never')}
-      </Empty>
-    )
-  }
-  return (
-    <ul className="flex flex-col divide-y divide-line">
-      {shown.map((run) => (
-        <li key={run.run} className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-          <span className="text-text-2 tabular-nums">{clockOf(run.startedAt)}</span>
-          <span
-            className={
-              run.result.status === 'FAILED' || run.result.status === 'HELD'
-                ? 'text-danger-text'
-                : undefined
-            }
-          >
-            {runText(run.result)}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
   const { companyId, view } = props
   if (view.bronze !== null) {
@@ -225,7 +181,11 @@ export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
   }
   return (
     <div className="flex flex-col gap-xl">
-      <TreatedRuns companyId={companyId} view={view} today />
+      <TreatedDayStrip
+        companyId={companyId}
+        layer={view.layer === 'gold' ? 'gold' : 'silver'}
+        name={view.name}
+      />
       <Tests
         companyId={companyId}
         is={(one) => one.layer === view.layer && one.name === view.name}
