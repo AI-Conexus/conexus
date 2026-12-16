@@ -16,7 +16,7 @@ import { readsTable } from '../identity/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
-import { RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
+import { RUN_COLUMNS, runViewOf, sumsOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
@@ -56,7 +56,12 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
   return deps.identity.readAs(who, 'readConnections', async (tx, proof) => {
     const between = await boundsOf(tx, day)
     const copied = await tx
-      .select({ id: lakeTable.id, connectionId: lakeTable.connectionId, name: lakeTable.name })
+      .select({
+        id: lakeTable.id,
+        connectionId: lakeTable.connectionId,
+        source: lakeTable.sourceTable,
+        name: lakeTable.name,
+      })
       .from(lakeTable)
     const ids = copied.map((table) => LakeTableId.parse(table.id))
     const read = await deps.identity.mayReadTables(tx, proof, ids)
@@ -99,6 +104,7 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
 }
 
 type Stored = Awaited<ReturnType<typeof storedOf>>
+type Found = Extract<Awaited<ReturnType<DayRunsDeps['source']['connection']>>, { kind: 'FOUND' }>
 
 /** The connections the viewer sees a copy of: an owner or an administrator every one, anyone else one whose table they read. */
 function seenConnections(stored: Stored) {
@@ -107,26 +113,21 @@ function seenConnections(stored: Stored) {
   return new Set(seen.map((table) => table.connectionId))
 }
 
-function copyRunOf(stored: Stored, run: Stored['runs'][number]) {
-  const reader = {
-    read: stored.read,
-    copied: stored.copied.filter((table) => table.connectionId === run.connectionId),
-  }
-  const own = stored.carried.filter(
-    (row) => row.runId === run.id && readsTable(stored.read, LakeTableId.parse(row.tableId)),
+function copyRunOf(stored: Stored, run: Stored['runs'][number], found: Found) {
+  const copied = stored.copied.filter((table) => table.connectionId === run.connectionId)
+  const counted = copied.filter(
+    (table) =>
+      readsTable(stored.read, LakeTableId.parse(table.id)) &&
+      found.tables.some((declared) => declared.source === table.source),
   )
-  const sums = {
-    read: own.reduce((sum, row) => sum + row.read, 0),
-    written: own.reduce((sum, row) => sum + row.written, 0),
-    whole: run.whole,
-  }
-  return runViewOf(run, sums, reader)
+  const sums = sumsOf(run, stored.carried, new Set(counted.map((table) => table.id)))
+  return runViewOf(run, sums, { read: stored.read, copied })
 }
 
 async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Promise<DataRun[]> {
   const seen = seenConnections(stored)
   const runs = stored.runs.filter((run) => seen.has(run.connectionId))
-  const connections = new Map<string, Readonly<{ name: string; connector: string }> | null>()
+  const connections = new Map<string, Found | null>()
   for (const connectionId of new Set(runs.map((run) => run.connectionId))) {
     const at = { companyId: viewer.companyId, connectionId: ConnectionId.parse(connectionId) }
     const found = await deps.source.connection(at)
@@ -137,7 +138,9 @@ async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Prom
     if (!found) return []
     const id = ConnectionId.parse(run.connectionId)
     const connection = { id, name: found.name, connector: found.connector }
-    return [{ kind: 'copy', connection, interval: run.interval, run: copyRunOf(stored, run) }]
+    return [
+      { kind: 'copy', connection, interval: run.interval, run: copyRunOf(stored, run, found) },
+    ]
   })
 }
 

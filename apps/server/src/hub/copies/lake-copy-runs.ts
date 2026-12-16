@@ -11,7 +11,14 @@ import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { closedTableState, progressOf, RUN_COLUMNS, readerOf, runViewOf } from './lake-run-view.ts'
+import {
+  closedTableState,
+  progressOf,
+  RUN_COLUMNS,
+  readerOf,
+  runViewOf,
+  sumsOf,
+} from './lake-run-view.ts'
 import { lakeRun, lakeTableRun } from './tables.ts'
 
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>
@@ -80,25 +87,18 @@ function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs']
     if (own === undefined) return []
     const state = closedTableState(run.failedTable, timed, { ...own, name: table.name })
     return {
-      row: own,
-      table: {
-        ...table,
-        state,
-        read: state === 'NOT_REACHED' ? null : own.read,
-        startedAt: own.startedAt?.toISOString() ?? null,
-        endedAt: own.endedAt?.toISOString() ?? null,
-        totals: totalsOf(own),
-      },
+      ...table,
+      state,
+      read: state === 'NOT_REACHED' ? null : own.read,
+      startedAt: own.startedAt?.toISOString() ?? null,
+      endedAt: own.endedAt?.toISOString() ?? null,
+      totals: totalsOf(own),
     }
   })
-  const sums = {
-    read: rows.reduce((sum, { row }) => sum + row.read, 0),
-    written: rows.reduce((sum, { row }) => sum + row.written, 0),
-    whole: run.whole,
-  }
+  const sums = sumsOf(run, stored.carried, new Set(tables.map((table) => table.id)))
   return {
     run: runViewOf(run, sums, stored.reader),
-    tables: carried.length === 0 ? null : rows.map(({ table }) => table),
+    tables: carried.length === 0 ? null : rows,
   }
 }
 

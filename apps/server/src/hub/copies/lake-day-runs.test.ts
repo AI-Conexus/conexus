@@ -5,12 +5,12 @@ import type { DataRun } from '@conexus/hub-api'
 import { DataRuns, LakeTableName } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read } from './test-lake-list.ts'
 import type { RunEnd } from './test-lake-rounds.ts'
-import { again, closed, counted, opened, openRun } from './test-lake-rounds.ts'
+import { again, closed, counted, opened, openRun, rounds } from './test-lake-rounds.ts'
 
 const DAY = '2026-12-10'
 const FAILED_ON_PARCEIROS = {
@@ -187,6 +187,21 @@ test('o que a pessoa lê: a cópia de uma ligação que ela não lê não vem; a
   )
   assert.equal(/parceiros|24904|segredo|Filial/.test(mine.body), false, mine.body)
   assert.deepEqual(countedHours(mine.hours), [[10, 0, 1]])
+
+  await on.rows(`update copies.lake_table set source_table = 'TGFGONE' where name = $1`, [
+    PARCEIROS.name,
+  ])
+  const [round] = await rounds(on, matriz)
+  const undeclared = (await dayOf(on)).runs.find(
+    (run) => run.kind === 'copy' && run.connection.id === matriz,
+  )
+  assert.ok(undeclared?.kind === 'copy' && undeclared.run.outcome === 'ERROR')
+  assert.ok(round?.run.outcome === 'ERROR')
+  assert.deepEqual(
+    [undeclared.run.read, round.run.read],
+    [7, 7],
+    'a tabela que o kit não declara não soma',
+  )
 })
 
 test('recusas: outra empresa não acha, o dia fora do formato é malformado, e o banco fora diz que está fora', async (t) => {
@@ -194,8 +209,10 @@ test('recusas: outra empresa não acha, o dia fora do formato é malformado, e o
   const stranger = await personOn(on.hub, { name: 'Fora', email: 'fora@example.test' })
   const outside = await read(on, urlOf(on, DAY), stranger)
   assert.deepEqual([outside.statusCode, codeOf(outside)], [404, 'NOT_FOUND'])
-  const malformed = await read(on, urlOf(on, '12-12-2026'), on.ana)
-  assert.deepEqual([malformed.statusCode, codeOf(malformed)], [400, 'REQUEST_MALFORMED'])
+  for (const day of ['12-12-2026', '0000-01-01', '9999-12-31']) {
+    const malformed = await read(on, urlOf(on, day), on.ana)
+    assert.deepEqual([malformed.statusCode, codeOf(malformed)], [400, 'REQUEST_MALFORMED'], day)
+  }
 
   await opened(on, 'Matriz', [NOTAS])
   await on.rows(`create function copies.refuse_read() returns boolean language plpgsql as $$
@@ -205,6 +222,28 @@ test('recusas: outra empresa não acha, o dia fora do formato é malformado, e o
   )
   const down = await read(on, urlOf(on, DAY), on.ana)
   assert.deepEqual([down.statusCode, codeOf(down)], [503, 'DATABASE_UNAVAILABLE'])
+})
+
+test('outra empresa no mesmo Hub: a dona dela não recebe nem conta as rodadas da primeira, e o dia da primeira não a acha', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  await ranAt(on, matriz, { kind: 'COMPLETE' }, '2026-12-10T12:00:00.000Z', [counted(NOTAS, 5)])
+  await treated(on, {
+    state: 'FAILED',
+    at: '2026-12-10T13:00:00.000Z',
+    failure: 'TREAT_START_FAILED',
+  })
+  const eva = await personOn(on.hub, { name: 'Eva', email: 'eva@example.test' })
+  const other = await plantCompany(on.hub.test, eva.id, 'Outra Empresa')
+
+  const own = await read(on, `/api/companies/${other}/data-runs?day=${DAY}`, eva)
+  const theirs = await read(on, urlOf(on, DAY), eva)
+
+  assert.equal(own.statusCode, 200, own.body)
+  const day = DataRuns.parse(own.json())
+  assert.deepEqual([day.runs, countedHours(day.hours)], [[], []])
+  assert.deepEqual([theirs.statusCode, codeOf(theirs)], [404, 'NOT_FOUND'])
+  assert.equal((await dayOf(on)).runs.length, 2)
 })
 
 test('tratamentos que a pessoa lê: só as tabelas que ela alcança, e a rodada sem nenhuma, nem a frase da falha, não chega; quem administra vê tudo, até a rodada sem tabela', async (t) => {

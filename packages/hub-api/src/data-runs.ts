@@ -9,6 +9,12 @@ import { ModelRunView, RunView, TreatmentRunId } from './treatment.ts'
 /** The hours of a day the strip of Execuções counts, Brasília. */
 export const DAY_HOURS = 24
 
+/**
+ * A day the Hub can cut in Brasília: Postgres has no year 0, and the day after 9999-12-31 has a
+ * five-digit year no instant on the wire carries.
+ */
+const RunsDay = z.iso.date().refine((day) => day >= '0001-01-01' && day <= '9999-12-30')
+
 export const DataTreatmentRun = z.object({
   kind: z.literal('treatment'),
   id: TreatmentRunId,
@@ -69,7 +75,7 @@ export const listDataRuns = defineOperation({
   path: '/api/companies/{companyId}/data-runs',
   bodyLimit: 1024,
   // A `day` the schema refuses answers REQUEST_MALFORMED (400), which the platform adds to every operation.
-  input: { params: InCompany, query: z.object({ day: z.iso.date() }) },
+  input: { params: InCompany, query: z.object({ day: RunsDay }) },
   success: { status: 200, body: DataRuns },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
