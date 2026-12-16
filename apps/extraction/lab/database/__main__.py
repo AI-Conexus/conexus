@@ -248,7 +248,8 @@ def end_proof(lines: list[str]) -> Proof:
             steps[case] = each.applied
             equal[case] = each.bronze("lago_clientes", "id", "nome") == truth
     ended = "lago_clientes" in report["ended"]
-    whole = all(rows == len(truth) for done in steps.values() for *_, rows in done)
+    ran = all([order for order, *_ in done] == [1_000, 2_000, 3_000] for done in steps.values())
+    whole = ran and all(rows == len(truth) for done in steps.values() for *_, rows in done)
     counted = all(
         read == len(truth) for done in steps.values() for _, complete, read, _ in done if complete
     )
@@ -396,6 +397,7 @@ def version_proof() -> Proof:
             first = tapped(lone, **config)
             source("DELETE FROM prova.pedidos WHERE cliente = 1 AND numero = 1")
             second = tapped(lone, **config)
+            truth = sorted(source("SELECT cliente, numero FROM prova.pedidos"))
             source("INSERT INTO prova.pedidos VALUES (1, 1, 101.1234, 0.2857142857)")
             versions = [of(r, "ACTIVATE_VERSION")[0]["version"] for r in (first, second)]
             if case == "draft, ms" or versions[0] == versions[1]:
@@ -404,8 +406,12 @@ def version_proof() -> Proof:
             for lines in (first, second):
                 each.feed(lines, lone)
             each.update("lago_pedidos", ["cliente", "numero"])
-            gone[case] = (1, 1) not in each.bronze("lago_pedidos", "cliente", "numero")
-        said.append(f"{case}: versions {versions}, the deleted row left bronze: {gone[case]}")
+            rows = sorted(each.bronze("lago_pedidos", "cliente", "numero"))
+            gone[case] = (1, 1) not in rows and rows == truth
+        said.append(
+            f"{case}: versions {versions}, the deleted row left bronze and bronze equals the "
+            f"source: {gone[case]}"
+        )
     return not gone["SDK, seconds"] and gone["draft, ms"], "; ".join(said)
 
 
