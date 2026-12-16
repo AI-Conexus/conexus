@@ -101,7 +101,8 @@ test('cada aba é um valor do endereço: Execuções mostra as rodadas com iníc
   // The tab names them: the list draws no title of its own under "Execuções".
   expect(page.queryByRole('heading', { name: 'Rodadas' })).toBeNull()
   expect(await runs.findByText(/2 min 14 s/)).toBeTruthy()
-  expect(runs.getAllByText(/^(14:00|17:00)$/).length).toBeGreaterThan(0)
+  // Runs of different days must tell their day apart, as Bronze's do.
+  expect(runs.getAllByText(/^\d{2}\/\d{2} (14:00|17:00)$/).length).toBeGreaterThan(0)
 })
 
 test('o endereço com a aba Origem e linhagem abre nela: de onde vem e quem lê', async () => {

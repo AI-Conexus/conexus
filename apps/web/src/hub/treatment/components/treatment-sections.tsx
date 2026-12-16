@@ -19,7 +19,7 @@ import {
 } from '../../../components/ui/code-block.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { clockOf, lengthText } from '../../../platform/dates.ts'
+import { dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
 import { treatedTableRunsQuery } from '../api/queries.ts'
 import { runText, versionLine } from '../utils/run-sentences.ts'
 import { Tests } from './treated-tests.tsx'
@@ -101,10 +101,14 @@ export function Versions({ data }: { data: TreatmentModel }) {
   )
 }
 
-/** The treatment's runs, newest first, each with its start and how long it took (U6 #2231). */
-export function Runs(props: { companyId: CompanyId; name: LakeTableName }) {
+/** A treated table's runs, newest first, each with its day, its start and how long it took (U6 #2231). */
+export function Runs(props: {
+  companyId: CompanyId
+  layer: 'silver' | 'gold'
+  name: LakeTableName
+}) {
   const { t } = useTranslation('treatment')
-  const runs = useQuery(treatedTableRunsQuery(props.companyId, 'gold', props.name))
+  const runs = useQuery(treatedTableRunsQuery(props.companyId, props.layer, props.name))
   return (
     // The tab Execuções names the list: it draws no title of its own.
     <section aria-label={t('page.runs')} className="flex min-w-0 flex-col gap-sm">
@@ -116,7 +120,7 @@ export function Runs(props: { companyId: CompanyId; name: LakeTableName }) {
           {runs.data.map((run) => (
             <Row key={run.run}>
               <div className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-                <span className="tabular-nums">{clockOf(run.startedAt)}</span>
+                <span className="tabular-nums">{dayMonthAndHour(run.startedAt)}</span>
                 <span className="text-text-2 tabular-nums">
                   {lengthText(run.startedAt, run.result.at)}
                 </span>

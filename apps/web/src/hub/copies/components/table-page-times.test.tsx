@@ -36,3 +36,22 @@ test('uma tabela da Prata em dia diz escrita às no pé e Atualizada no painel, 
     `${dayAndMonth(BUILT_AT)} ${clockOf(BUILT_AT)}`,
   )
 })
+
+test('Execuções da Prata diz o dia e a hora de cada rodada e quanto ela levou', async () => {
+  openTreatment(server, {
+    path: `${SILVER}?tab=runs`,
+    rows: ROWS,
+    treatedRuns: [
+      {
+        run: '66666666-6666-4666-8666-666666666666',
+        startedAt: '2026-11-25T17:00:00.000Z',
+        result: built(128_402, '2026-11-25T17:02:14.000Z'),
+      },
+    ],
+    view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
+  })
+  const page = await main()
+  const started = '2026-11-25T17:00:00.000Z'
+  expect(await page.findByText(`${dayAndMonth(started)} ${clockOf(started)}`)).toBeTruthy()
+  expect(page.getByText('2 min 14 s')).toBeTruthy()
+})

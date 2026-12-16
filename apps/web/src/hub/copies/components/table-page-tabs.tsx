@@ -20,6 +20,7 @@ import { useAccessData } from '../../access/hooks/use-access-data.ts'
 import type { Place } from '../../access/utils/reach.ts'
 import { treatedTableRunsQuery } from '../../treatment/api/queries.ts'
 import { Refs } from '../../treatment/components/table-refs.tsx'
+import { Runs as TreatedTableRuns } from '../../treatment/components/treatment-sections.tsx'
 import { Tests } from '../../treatment/components/treated-tests.tsx'
 import { runText } from '../../treatment/utils/run-sentences.ts'
 import { useMay } from '../utils/member.ts'
@@ -202,7 +203,13 @@ export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
       />
     )
   }
-  return <TreatedRuns companyId={companyId} view={view} />
+  return (
+    <TreatedTableRuns
+      companyId={companyId}
+      layer={view.layer === 'gold' ? 'gold' : 'silver'}
+      name={view.name}
+    />
+  )
 }
 
 export function QualityTab(props: { companyId: CompanyId; view: TableView }) {

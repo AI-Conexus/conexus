@@ -75,7 +75,7 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
         </section>
       </div>
     ),
-    runs: <Runs companyId={companyId} name={data.name} />,
+    runs: <Runs companyId={companyId} layer="gold" name={data.name} />,
   }
   const labels: Record<TreatmentTab, string> = {
     sql: t('tabs.sql'),
