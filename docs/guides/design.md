@@ -74,8 +74,8 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   T23](testing.md) lists the widths looked at. Under `md` a text field's text is 16px, so a phone
   does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `fields.layout.test.ts`, review]
 - **V56.** Narrow navigation **should** retain every destination and the account, with the approved
-  top-bar drawer ("Abrir navegação"), mark and current place; the drawer, 312px wide, holds the
-  whole sidebar, its places and groups, and closes with "Fechar navegação". Failure: a frame overflows at 320px
+  top-bar drawer ("Abrir navegação"), mark and current place; the drawer, 352px wide, holds the
+  whole sidebar, its places and groups, and closes with "Fechar navegação" (decisão 2). Failure: a frame overflows at 320px
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side

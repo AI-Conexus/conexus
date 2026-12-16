@@ -615,3 +615,11 @@ The founder approved the collapse button of choice M A on 2026-12-10, "Segue com
 Documents only, two edits to web W30: the tiles carry their names and the foot says Configurações; on a fine pointer, with the sidebar open, a click on the mark goes to Início and the collapse button waits beside it, shown near the pointer or on the keyboard, and collapsed the expand button takes the mark's place and keeps its focus; on touch from 768px a visible button stays below the mark. The product pull request that builds it is [#2159](https://github.com/AI-Conexus/conexus/pull/2159).
 
 This replaces "the collapse button sits beside the mark, replacing it on hover when collapsed" in the entry above, which [PR #2122](https://github.com/AI-Conexus/conexus/pull/2122) followed.
+
+## Method change: the Dados frame follows the prototype (card #2265)
+
+On 2026-12-16 the founder opened [card #2265](https://github.com/AI-Conexus/conexus/issues/2265) with: "Mesmo que a gente não tenha por agora todasd opções na side bar a estrutura layout, e design tem que se manter igual o protótipo." He approved the card, [recorded on it](https://github.com/AI-Conexus/conexus/issues/2265#issuecomment-7785377432): "1: A. Aprovo", and, for the drawer, decision 2: "3: A. Fica, como diferença aceita" ("Fechar navegação" stays in the drawer). The panel's width, decision 1: "2: A. Todas as barras com 280 px" (L20).
+
+Documents only, four guide lines: web W30 says a 280px panel, the sections Início, Conversas, Dados, Agentes and Apps with a planned one drawn muted, and "Ajustes" at the foot. W31 keeps "only when its step exists" for a Projeto, and a planned place in the company's rail and panels follows W36. W36 also declares each section's panel and each place's status: a planned place keeps its position, muted and inert, with no address, out of the palette and of `placeOf`. Design V56: the drawer is 352px wide, with "Fechar navegação". To keep web.md under its word ceiling, three sentences that repeated other lines (W1's note on `config/`, W12's note on TanStack, W17's note on property names), one that restated W28 and a pointer sentence under W37 were shortened. `DESIGN.md` changes inside the card's units, not here.
+
+This replaces the 240px panel of W30 and the 312px drawer of V56 above, and W31's "never as 'em breve'" for the company's frame.
