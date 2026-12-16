@@ -85,22 +85,29 @@ function hoursAgo(hours: number) {
   return new Date(Date.now() - hours * 3_600_000).toISOString()
 }
 
-test('Dados abre a Visão geral e agrupa apenas os lugares já existentes', async () => {
+test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de hoje como links e os planejados sem endereço', async () => {
   open()
   const navigation = await screen.findByRole('navigation', { name: 'Dados' })
-  expect(within(navigation).getByRole('link', { name: 'Visão geral' })).toBeTruthy()
-  expect(within(navigation).getByRole('group', { name: 'Explorar' })).toBeTruthy()
-  expect(within(navigation).getByRole('link', { name: 'Catálogo' })).toBeTruthy()
+  function place(name: string) {
+    return within(navigation).getByRole('link', { name })
+  }
+  expect(place('Visão geral').getAttribute('aria-current')).toBe('page')
+  for (const group of ['Trazer', 'Explorar', 'Transformar', 'Governar']) {
+    expect(within(navigation).getByRole('group', { name: group })).toBeTruthy()
+  }
+  for (const name of [
+    'Catálogo',
+    'Explorer',
+    'Tratamentos',
+    'Registro de leituras',
+    'Permissões',
+  ]) {
+    expect(place(name).hasAttribute('href'), name).toBe(true)
+  }
+  for (const name of ['Fontes', 'Execuções', 'Conhecimento', 'Linhagem']) {
+    expect(place(name).hasAttribute('href'), name).toBe(false)
+  }
   expect(within(navigation).queryByRole('link', { name: 'Consultas' })).toBeNull()
-  expect(within(navigation).getByRole('link', { name: 'Tratamentos' })).toBeTruthy()
-  expect(
-    within(navigation).queryByRole('link', {
-      name: /Fontes|Execuções|Conhecimento|Linhagem|Registro de leituras|Permissões/,
-    }),
-  ).toBeNull()
-  expect(
-    within(navigation).getByRole('link', { name: 'Visão geral' }).getAttribute('aria-current'),
-  ).toBe('page')
 })
 
 test('Visão geral mostra o estado e a contagem das três camadas', async () => {

@@ -12,9 +12,15 @@ import type { NavMainItem } from '../../../components/nav-main.tsx'
 import { NavMain } from '../../../components/nav-main.tsx'
 import type { PaletteGroup } from '../../../components/palette.tsx'
 import type { SectionId } from '../../../config/places.ts'
-import { placeOf, placesFor, sectionOf, sectionsFor } from '../../../config/places.ts'
-import { DataNavigation } from '../../../hub/copies/components/data-navigation.tsx'
-import { DataTree } from '../../../hub/copies/components/data-tree.tsx'
+import {
+  PANELS,
+  placeOf,
+  placesFor,
+  SECTIONS,
+  sectionOf,
+  sectionsFor,
+} from '../../../config/places.ts'
+import { DataPanel } from '../../../hub/copies/components/data-panel.tsx'
 import { companyQuery } from '../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../hub/identity/components/company-switcher.tsx'
@@ -124,6 +130,7 @@ function usePanel(props: {
   projectId: ProjectId | undefined
   may: CompanyMay
   pathname: string
+  onSearch: () => void
 }) {
   const { t } = useTranslation('common')
   const { section, companyId, projectId } = props
@@ -139,14 +146,24 @@ function usePanel(props: {
       body: <RecentProjectsList companyId={companyId} personId={props.personId} />,
     }
   }
-  if (section === 'data') {
-    const catalog = placeOf(props.pathname)?.id === 'catalog'
+  const spec = section === undefined ? undefined : PANELS[section]
+  const declared = SECTIONS.find((one) => one.id === section)
+  if (section !== undefined && spec !== undefined && declared !== undefined) {
+    const open = placeOf(props.pathname)
+    const label = t(open?.panel === undefined ? declared.label : open.label)
     return {
-      head: <PanelTitle>{t(catalog ? 'nav.catalog' : 'nav.sectionData')}</PanelTitle>,
-      body: catalog ? (
-        <DataTree companyId={companyId} />
-      ) : (
-        <DataNavigation companyId={companyId} company={props.company} may={props.may} />
+      head: <PanelTitle>{label}</PanelTitle>,
+      body: (
+        <DataPanel
+          section={section}
+          spec={spec}
+          label={t(declared.label)}
+          companyId={companyId}
+          company={props.company}
+          may={props.may}
+          current={open?.id}
+          onSearch={props.onSearch}
+        />
       ),
     }
   }
@@ -262,6 +279,7 @@ function HouseFrame() {
   const current = sectionOf(pathname)
   const top = useSections({ company, may, current, slot: 'top' })
   const foot = useSections({ company, may, current, slot: 'foot' })
+  const [searching, setSearching] = useState(false)
   const panel = usePanel({
     section: current,
     companyId,
@@ -270,9 +288,9 @@ function HouseFrame() {
     projectId,
     may,
     pathname,
+    onSearch: () => setSearching(true),
   })
   const menuNote = unreadNote(useUnread(companyId))
-  const [searching, setSearching] = useState(false)
   const groups = useSearch({ companyId, company, personId: person.id, may, open: searching })
   return (
     <HubLayout

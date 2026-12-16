@@ -7,6 +7,7 @@ import { NOW, owner } from './frame-replies.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE, ZOOMED_PHONE } from './layout-harness.ts'
 import { ANA, COMPANY } from './src/platform/fixtures.ts'
+import { ACCESS_STATES } from './sweep-access-states.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
 
@@ -73,6 +74,20 @@ test('o lugar atual é um só: em Integrações o trilho marca Configurações e
     .locator('[aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
   assert.deepEqual(current, ['Configurações', 'Integrações'])
+  await page.close()
+})
+
+test('Acessos marca Ajustes: o atalho Permissões de Dados abre uma página de Configurações, com o painel dela (critério 26)', async () => {
+  const state = ACCESS_STATES.find((one) => one.name === 'Acessos, quem lê uma pasta da Prata')
+  if (state === undefined) throw new Error('the Acessos state is gone')
+  const page = await open(state.path, DESKTOP, { ...owner(), ...state.replies })
+  await state.settle(page)
+  const nav = page.getByRole('navigation', { name: 'Navegação' })
+  const current = await nav
+    .locator('[data-slot=sidebar-rail-column] [aria-current]')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
+  assert.deepEqual(current, ['Configurações'])
+  assert.equal(await nav.getByRole('navigation', { name: 'Dados' }).count(), 0)
   await page.close()
 })
 

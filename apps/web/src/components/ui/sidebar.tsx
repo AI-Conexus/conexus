@@ -240,12 +240,13 @@ export function SidebarGroup({ className, ...props }: ComponentProps<'div'>) {
   )
 }
 
+/** A group's title; `data-current` lights it while one of its places is open. */
 export function SidebarGroupLabel({ className, ...props }: ComponentProps<'h2'>) {
   return (
     <h2
       data-slot="sidebar-group-label"
       className={cn(
-        'flex min-h-row shrink-0 items-center px-sm py-xs text-eyebrow text-text-2 group-data-[collapsible=icon]:hidden',
+        'flex min-h-row shrink-0 items-center px-sm py-xs text-eyebrow text-text-2 data-current:text-accent-text group-data-[collapsible=icon]:hidden',
         className,
       )}
       {...props}
@@ -257,7 +258,7 @@ export function SidebarMenu({ className, ...props }: ComponentProps<'ul'>) {
   return (
     <ul
       data-slot="sidebar-menu"
-      className={cn('flex w-full min-w-0 flex-col gap-xs', className)}
+      className={cn('flex w-full min-w-0 flex-col', className)}
       {...props}
     />
   )
@@ -274,17 +275,22 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 }
 
 // The router marks the current place `data-status="active"`: a lighter fill and its icon in ipê
-// (design V5); a menu marks its open trigger.
+// (design V5); a menu marks its open trigger. Off (`disabled`, or `aria-disabled` on a place with
+// no address yet) it is muted and takes no pointer; `room: 'arrow'` leaves the space of a tree's arrow.
 export const menuButton = cva(
-  'peer/menu-button flex w-full items-center gap-sm overflow-hidden rounded-control px-sm text-left font-body text-label text-text-2 relative transition-colors duration-row hover:bg-surface-3 hover:text-text data-popup-open:bg-surface-4 data-[status=active]:frame-current data-[status=active]:text-text data-[status=active]:[&_svg]:text-accent-text dark:data-[status=active]:[&_svg]:text-accent-to group-data-[collapsible=icon]:size-row! group-data-[collapsible=icon]:pointer-coarse:size-11! group-data-[collapsible=icon]:p-sm! [&_svg]:size-[18px] [&_svg]:shrink-0 [&>span:last-child]:truncate',
+  'peer/menu-button flex w-full items-center gap-sm overflow-hidden rounded-control px-sm text-left font-body text-label text-text-2 relative transition-colors duration-row hover:bg-surface-3 hover:text-text data-popup-open:bg-surface-4 data-[status=active]:frame-current data-[status=active]:text-text data-[status=active]:[&_svg]:text-accent-text dark:data-[status=active]:[&_svg]:text-accent-to group-data-[collapsible=icon]:size-row! group-data-[collapsible=icon]:pointer-coarse:size-11! group-data-[collapsible=icon]:p-sm! [&_svg]:size-[18px] [&_svg]:shrink-0 [&>span:last-child]:truncate disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
   {
     variants: {
       size: {
         default: 'h-row pointer-coarse:h-11',
         lg: 'h-12 group-data-[collapsible=icon]:p-0!',
       },
+      room: {
+        none: '',
+        arrow: 'pl-8 pointer-coarse:pl-11',
+      },
     },
-    defaultVariants: { size: 'default' },
+    defaultVariants: { size: 'default', room: 'none' },
   },
 )
 
@@ -292,6 +298,7 @@ export const menuButton = cva(
 export function SidebarMenuButton({
   render,
   size,
+  room,
   tooltip,
   className,
   ...props
@@ -300,7 +307,7 @@ export function SidebarMenuButton({
   const { isMobile, state } = useSidebar()
   const button = useRender({
     defaultTagName: 'button',
-    props: mergeProps<'button'>({ className: cn(menuButton({ size }), className) }, props),
+    props: mergeProps<'button'>({ className: cn(menuButton({ size, room }), className) }, props),
     render: tooltip === undefined ? render : <TooltipTrigger render={render} />,
     state: { slot: 'sidebar-menu-button', size },
   })

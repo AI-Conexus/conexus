@@ -71,20 +71,7 @@ export type Waiting = Capture['waiting']
 
 /** What the frame still lacks today, by the unit that brings it: the rail and the panel's width (U3), the panels (U2, U4). */
 const RAIL_WAITING: Waiting = { 'rail:Conversas': 'U3', 'rail:Agentes': 'U3', 'rail:Ajustes': 'U3' }
-const PLACES_WAITING: Waiting = {
-  'panel:Nova conversa': 'U2',
-  'panel:Buscar ou ir para…': 'U2',
-  'panel:Ctrl K': 'U2',
-  'panel:Trazer': 'U2',
-  'panel:Fontes': 'U2',
-  'panel:Execuções': 'U2',
-  'panel:Consultas': '#2194',
-  'panel:Conhecimento': 'U2',
-  'panel:Linhagem': 'U2',
-  'panel:Governar': 'U2',
-  'panel:Registro de leituras': 'U2',
-  'panel:Permissões': 'U2',
-}
+const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194' }
 const TREE_WAITING: Waiting = { panel: 'U3', panelSearch: 'U3', 'panel:Camadas': 'U4' }
 const P1_TREE_WAITING: Waiting = {
   ...TREE_WAITING,

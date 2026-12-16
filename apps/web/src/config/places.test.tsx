@@ -9,8 +9,16 @@ import { COMPANY } from '../platform/fixtures.ts'
 import { i18n } from '../platform/i18n.ts'
 import { hubServer, projectsRead } from '../platform/test-hub.tsx'
 import { mayOf } from '../platform/test-may.ts'
-import type { Place } from './places.ts'
-import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
+import type { LivePlace, Place } from './places.ts'
+import {
+  PLACES,
+  panelPlacesFor,
+  placeOf,
+  placesFor,
+  SECTIONS,
+  sectionOf,
+  sectionsFor,
+} from './places.ts'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}`
@@ -80,7 +88,7 @@ const OPENS: Record<string, string> = {
   settings: `${HOME}/integrations`,
 }
 
-function hrefOf(place: Place) {
+function hrefOf(place: LivePlace) {
   return (place.to ?? '').replace('$company', COMPANY.nickname)
 }
 
@@ -105,6 +113,7 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
   const network: Place = {
     id: 'network',
     section: 'settings',
+    status: { kind: 'live' },
     to: '/$company/settings/network',
     label: 'nav.recent',
     icon: NetworkIcon,
@@ -154,4 +163,48 @@ test('cada seção de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela 
       section.id,
     ).toBe(true)
   }
+})
+
+test('um lugar planejado não é lugar de endereço nem entrada da busca, e nenhuma seção repete um ícone (critério 4)', () => {
+  const planned = PLACES.filter((place) => place.status.kind === 'planned')
+  expect(planned.map((place) => place.id)).toEqual(['sources', 'runs', 'knowledge', 'lineage'])
+  const reached = placesFor(mayOf('owner')).map((place) => place.id)
+  for (const place of planned) expect(reached, place.id).not.toContain(place.id)
+  expect(placeOf('/empresa-a/data/sources')?.id).toBe('data')
+  for (const section of SECTIONS) {
+    const icons = PLACES.filter((place) => place.section === section.id).map((place) => place.icon)
+    expect(new Set(icons).size, section.id).toBe(icons.length)
+  }
+})
+
+test('o atalho não é lugar de endereço: Registro de leituras e Permissões são de Configurações, e só na busca de Configurações (critério 26)', async () => {
+  expect(placeOf('/empresa-a/settings/data-reads')?.id).toBe('settings')
+  expect(placeOf('/empresa-a/settings/access')?.id).toBe('settings')
+  expect(sectionOf('/empresa-a/settings/access')).toBe('settings')
+  const reached = placesFor(mayOf('owner')).map((place) => place.id)
+  expect(reached).not.toContain('readRecord')
+  expect(reached).not.toContain('permissions')
+  serve('owner')
+  const hrefs = await goTo(HOME)
+  expect(hrefs).not.toContain(`/${COMPANY.nickname}/settings/data-reads`)
+})
+
+test('o painel declarado lê o mesmo filtro: Governar só para quem lê o registro ou dá permissões (critério 6)', () => {
+  function ids(role: string) {
+    return panelPlacesFor(mayOf(role), 'data').map((place) => place.id)
+  }
+  expect(ids('owner')).toEqual([
+    'data',
+    'sources',
+    'runs',
+    'catalog',
+    'explorer',
+    'knowledge',
+    'treatments',
+    'lineage',
+    'readRecord',
+    'permissions',
+  ])
+  expect(ids('member')).not.toContain('readRecord')
+  expect(ids('member')).not.toContain('permissions')
 })
