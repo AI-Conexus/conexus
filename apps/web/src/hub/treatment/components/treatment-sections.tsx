@@ -68,7 +68,7 @@ export function Versions({ data }: { data: TreatmentModel }) {
   return (
     <section
       aria-label={t('tabs.versions')}
-      className="flex min-w-0 flex-col gap-sm rounded-card bg-raised p-md shadow-1"
+      className="flex min-w-0 flex-col gap-sm rounded-card bg-raised p-md shadow-1 lg:w-72 lg:shrink-0"
     >
       <h2 className="font-medium text-label text-text-2">{t('tabs.versions')}</h2>
       <ul className="flex flex-col gap-xs">
@@ -80,7 +80,7 @@ export function Versions({ data }: { data: TreatmentModel }) {
               aria-current={active ? 'true' : undefined}
               className={cn(
                 'flex flex-col gap-xs rounded-control border border-transparent p-sm',
-                active && 'border-line bg-surface-2',
+                active && 'border-line bg-surface-3/50',
               )}
             >
               <span className="flex flex-wrap items-center justify-between gap-sm">

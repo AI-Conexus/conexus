@@ -40,15 +40,21 @@ export function DayStrip(props: { companyId: CompanyId; table: LakeTableSummary 
     >
       <h2 className="text-text-2">{t('table.today', { count: shown.length })}</h2>
       <ol className="flex gap-xs">
-        {shown.map((run) => (
-          <li
-            key={run.id}
-            title={`${clockOf(run.startedAt)} · ${t(OUTCOME[run.outcome])}`}
-            className={cn('h-5 min-w-0 flex-1 rounded-control', TONE[run.outcome])}
-          >
-            <span className="sr-only">{`${clockOf(run.startedAt)} · ${t(OUTCOME[run.outcome])}`}</span>
-          </li>
-        ))}
+        {shown.map((run) => {
+          const said = t('table.dayRun', {
+            clock: clockOf(run.startedAt),
+            outcome: t(OUTCOME[run.outcome]),
+          })
+          return (
+            <li
+              key={run.id}
+              title={said}
+              className={cn('h-5 min-w-0 flex-1 rounded-control', TONE[run.outcome])}
+            >
+              <span className="sr-only">{said}</span>
+            </li>
+          )
+        })}
       </ol>
     </section>
   )

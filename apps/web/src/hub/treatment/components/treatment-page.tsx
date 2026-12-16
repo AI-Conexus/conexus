@@ -97,16 +97,18 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
     <ObjectColumn path={<Path name={data.name} />}>
       <PageHeader {...header} />
       {data.proposal !== null && <ProposalBand name={data.name} proposal={data.proposal} />}
-      <div className="grid min-w-0 grid-cols-1 items-start gap-xl lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <ObjectTabs
-          tabs={TreatmentTab.options.map((id) => ({
-            id,
-            label: labels[id],
-            content: contents[id],
-          }))}
-          tab={tab}
-          onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
-        />
+      <div className="flex min-w-0 flex-col gap-xl lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <ObjectTabs
+            tabs={TreatmentTab.options.map((id) => ({
+              id,
+              label: labels[id],
+              content: contents[id],
+            }))}
+            tab={tab}
+            onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+          />
+        </div>
         <Versions data={data} />
       </div>
     </ObjectColumn>

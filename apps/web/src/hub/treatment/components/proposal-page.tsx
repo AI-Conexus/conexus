@@ -14,7 +14,6 @@ import {
   CodeBlockTitle,
 } from '../../../components/ui/code-block.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { cn } from '../../../platform/cn.ts'
 import { dayMonthAndHour } from '../../../platform/dates.ts'
 import { HubFailure } from '../../../platform/hub.ts'
 import { levelName } from '../../../platform/lake-folders.ts'
@@ -27,7 +26,6 @@ const route = getRouteApi('/_app/$company/data/treatments/$name/proposal')
 
 type Gold = Extract<TreatedTable, { layer: 'gold' }>
 
-const LINE_TONE = { gone: 'bg-danger/10', new: 'bg-success/10', same: '' } as const
 const LINE_MARK = { gone: '- ', new: '+ ', same: '  ' } as const
 
 /** Dados › Tratamentos › <nome> › Proposta v<n>: the path of a proposal's page. */
@@ -85,7 +83,7 @@ function Difference(props: {
         </CodeBlockHeader>
         <CodeBlockContent role="region" aria-label={title} tabIndex={0}>
           {[...lines.entries()].map(([at, line]) => (
-            <CodeBlockLine key={at} data-change={line.kind} className={cn(LINE_TONE[line.kind])}>
+            <CodeBlockLine key={at} change={line.kind}>
               {LINE_MARK[line.kind] + line.text}
             </CodeBlockLine>
           ))}
