@@ -159,6 +159,7 @@ export async function tap(
   const handle = a.fetch ?? ((request: Request) => double.fake.handle(request))
   const deps: TapDeps = {
     fetch: async (input, init) => handle(new Request(input, init)),
+    connectorOf: (id) => (id === double.connector.id ? double.connector : undefined),
     timeoutMs: a.timeoutMs ?? 60_000,
     log: (line) => {
       logs.push(z.record(z.string(), z.unknown()).parse(JSON.parse(line)))
