@@ -2,11 +2,14 @@ import type { Connection, LakeLayer } from '@conexus/hub-api'
 import {
   ConnectionId,
   LakeRun,
+  LakeTableId,
+  LakeTableName,
   LakeTableSummary,
   ListedFolder,
   listCompanyAppTables,
   listConnections,
   listLakeFolders,
+  ModelRunView,
   TreatedTables,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -184,4 +187,29 @@ export function openData(
   const history = createMemoryHistory({ initialEntries: [path] })
   render(<Conexus conexus={createConexus(history)} />)
   return history
+}
+
+/** A treated table as the list serves it, named after the first letter of its id. */
+export function treatedTable(
+  layer: 'silver' | 'gold',
+  id: string,
+  lastRun: unknown,
+  lastBuiltAt = null,
+) {
+  const run = ModelRunView.nullable().parse(lastRun)
+  return {
+    layer,
+    id: LakeTableId.parse(id),
+    name: LakeTableName.parse(`sankhya__t${id.slice(0, 1)}`),
+    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+    connectionId: connection().id,
+    description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
+    columns: [],
+    readBy: [],
+    created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
+    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null, bytes: null },
+    tests: [],
+    lastBuiltAt,
+    ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),
+  }
 }
