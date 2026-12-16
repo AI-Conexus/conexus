@@ -12,6 +12,7 @@ code:
   - apps/server/src/platform/aws-reader.ts
   - apps/web/src/hub/data/
   - apps/web/src/hub/explorer/
+  - apps/web/src/platform/lake-read.ts
 ---
 
 # Reading company data
@@ -129,6 +130,13 @@ administration record is the owner's.
 
 The Explorer keeps a query by name for one member (`hub/saved-queries`); nobody else reads it.
 
+### The first rows of a table
+
+The Explorer and a table's page in Dados read a table's first rows through one query,
+[`lake-read.ts`](../../apps/web/src/platform/lake-read.ts): the same cache key, so opening one after
+the other reads the lake once. The same file says why a read brought no rows (busy, not granted, over
+the company's reads) in one sentence per answer, for both screens.
+
 ## Where it lives
 
 | Part | Where |
@@ -137,6 +145,7 @@ The Explorer keeps a query by name for one member (`hub/saved-queries`); nobody 
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | The Explorer | [`apps/web/src/hub/explorer`](../../apps/web/src/hub/explorer/) |
+| A table's first rows and why there are none, for the Explorer and the table page | [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
