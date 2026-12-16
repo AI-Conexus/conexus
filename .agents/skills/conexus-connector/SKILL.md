@@ -58,8 +58,7 @@ order of the work, each with its step in [add](references/add.md):
 ## Read in this order
 
 1. [sources](references/sources.md): the source type, our example for each need, how to ask.
-2. [kit](../../../knowledge/connectors/kit.md): each shared piece of the kit, its reference at a
-   commit and line, and the difference.
+2. [kit](../../../knowledge/connectors/kit.md): each kit piece, its reference and the difference.
 3. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
    the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.
 4. [lake](references/lake.md): what a table needs proved, and whole or by date.
@@ -69,9 +68,10 @@ order of the work, each with its step in [add](references/add.md):
 8. [add](references/add.md): the steps to add a connector.
 9. [checklist](references/checklist.md): what a review applies.
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
+11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
 
-A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables. A review reads 9 and the
-parts it names. A study or card reads 1 and 10 before it promises a system.
+A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, and 11 when the connector is
+in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
 
@@ -120,4 +120,4 @@ building it.
 Stop on each case of [sources, part 3](references/sources.md#3-when-to-stop-and-how-to-ask): a way
 not built, a kit piece no card names, an unmeasured credential class treated as shareable, a
 provider fact the Hub would need, a recording that needs the founder's access. Stop means no more
-code: open the request that part describes, and report it to whoever runs the stage.
+code: open that part's request and report it to whoever runs the stage.

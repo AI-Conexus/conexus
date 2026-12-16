@@ -69,7 +69,7 @@ Stop, with no more code, when:
 - the class of the credential is unmeasured and something would treat it as shareable;
 - a read or write would need the Hub to know a provider fact;
 - a recording cannot be made without the founder's access;
-- the code does not show what a field does ([tables](tables.md)).
+- the code does not show what a field or a change does ([tables](tables.md), [changes](changes.md)).
 
 Then open one issue in `AI-Conexus/conexus` with the `next-card` label (the founder's choice,
 2026-12-16) and the title "Kit: falta <piece> para <system>". Its body gives:
