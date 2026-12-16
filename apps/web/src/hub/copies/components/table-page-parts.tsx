@@ -106,7 +106,8 @@ export function treatedView(
     total: table.rows,
     freshness: { kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
     failed,
-    writtenAt: table.lastBuiltAt,
+    // The Hub sends lastBuiltAt only while a run holds the table; a run that built it wrote it then.
+    writtenAt: table.lastRun?.status === 'BUILT' ? table.lastRun.at : table.lastBuiltAt,
     readBy: table.readBy,
     from: fromOf(table, copy),
     generatedBy: generatedByOf(table, copy),
