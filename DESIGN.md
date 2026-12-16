@@ -850,7 +850,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
   the chosen cell takes `surface-3`. Its foot spreads the size (the total only when known), the
   freshness and the link to read more.
-- **Side panel** (`components/side-panel.tsx`). Facts beside a page, closed until asked: a `raised`
+- **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: a `raised`
   column of 20rem with shadow `1` and **Fechar** on a wide screen, a sheet from the right below
   1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
   runs past the panel.

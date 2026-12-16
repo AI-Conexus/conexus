@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
+import { PanelFact, PanelFactButton } from '../../../components/side-panel.tsx'
 import { count } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -12,16 +13,6 @@ import { NO_VALUE } from '../utils/copied-table-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { whenText } from './lake-state.tsx'
 import type { TableView } from './table-page-view.ts'
-
-/** One fact of the panel: its label at the left and its value at the right, both wrapping in the narrow column. */
-function Row(props: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-md border-line border-b py-sm last:border-b-0">
-      <dt className="shrink-0 text-text-2">{props.label}</dt>
-      <dd className="min-w-0 text-right wrap-anywhere">{props.children}</dd>
-    </div>
-  )
-}
 
 /** When the copy reads the table next: by hand only, its retry when that comes first, or its time. */
 function nextText(table: LakeTableSummary): string {
@@ -43,20 +34,20 @@ function Source(props: { table: LakeTableSummary; system: string; last: ReactNod
       <div className="flex flex-col gap-xs rounded-card border border-line p-md">
         <p className="font-medium">{props.system}</p>
         <dl className="flex flex-col">
-          <Row label={t('table.trigger')}>{intervalText(table.interval)}</Row>
-          <Row label={t('table.lastRun')}>{props.last}</Row>
-          <Row label={t('table.nextRun')}>{nextText(table)}</Row>
-          <Row label={t('fact.origin')}>
+          <PanelFact label={t('table.trigger')}>{intervalText(table.interval)}</PanelFact>
+          <PanelFact label={t('table.lastRun')}>{props.last}</PanelFact>
+          <PanelFact label={t('table.nextRun')}>{nextText(table)}</PanelFact>
+          <PanelFact label={t('fact.origin')}>
             <span className="font-mono text-fact">{table.source}</span>
-          </Row>
-          <Row label={t('fact.connection')}>{table.connection.name}</Row>
-          <Row label={t('fact.mode')}>{modeText(table.mode)}</Row>
-          <Row label={t('fact.start')}>
+          </PanelFact>
+          <PanelFact label={t('fact.connection')}>{table.connection.name}</PanelFact>
+          <PanelFact label={t('fact.mode')}>{modeText(table.mode)}</PanelFact>
+          <PanelFact label={t('fact.start')}>
             {table.startDate === null
               ? t('connectors:since.wholeHistory')
               : sinceOfTableText(table.startDate)}
-          </Row>
-          <Row label={t('fact.history')}>{t('noHistory')}</Row>
+          </PanelFact>
+          <PanelFact label={t('fact.history')}>{t('noHistory')}</PanelFact>
         </dl>
       </div>
     </section>
@@ -78,11 +69,11 @@ function Chosen({ selection }: { selection: GridSelection }) {
       <h3 className="text-text-2">{t('table.record', { row: selection.row })}</h3>
       <dl className="flex flex-col">
         {selection.columns.map((column, at) => (
-          <Row key={column} label={column}>
+          <PanelFact key={column} label={column}>
             {selection.record[at] ?? (
               <span className="text-text-2 italic">{t('common:grid.null')}</span>
             )}
-          </Row>
+          </PanelFact>
         ))}
       </dl>
     </section>
@@ -98,32 +89,26 @@ export function PanelBody(props: {
   const { view, selection } = props
   const may = useMay()
   const last = (
-    <button
-      type="button"
-      className="cursor-pointer text-right underline-offset-2 hover:underline"
-      onClick={props.onRuns}
-    >
-      {freshnessText(view.freshness)}
-    </button>
+    <PanelFactButton onClick={props.onRuns}>{freshnessText(view.freshness)}</PanelFactButton>
   )
   return (
     <div className="flex flex-col gap-lg">
       <section aria-label={t('table.details')} className="flex flex-col gap-sm">
         <h3 className="font-medium text-label text-text-2">{t('table.details')}</h3>
         <dl className="flex flex-col">
-          <Row label={t('table.rows')}>
+          <PanelFact label={t('table.rows')}>
             <span className="tabular-nums">
               {view.total === null ? NO_VALUE : count(view.total)}
             </span>
-          </Row>
-          <Row label={t('table.updated')}>
+          </PanelFact>
+          <PanelFact label={t('table.updated')}>
             <span className="tabular-nums">
               {view.writtenAt === null ? NO_VALUE : whenText(view.writtenAt)}
             </span>
-          </Row>
-          {view.bronze === null && <Row label={t('table.lastRun')}>{last}</Row>}
+          </PanelFact>
+          {view.bronze === null && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
           {view.generatedBy !== null && (
-            <Row label={t('table.generatedByLabel')}>{view.generatedBy}</Row>
+            <PanelFact label={t('table.generatedByLabel')}>{view.generatedBy}</PanelFact>
           )}
         </dl>
       </section>

@@ -17,6 +17,29 @@ function narrow(): boolean {
   return globalThis.matchMedia(NARROW).matches
 }
 
+/** One fact of the panel's `<dl>`: its label at the left and its value at the right, both wrapping in the narrow column. */
+export function PanelFact(props: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-md border-line border-b py-sm last:border-b-0">
+      <dt className="shrink-0 text-text-2">{props.label}</dt>
+      <dd className="min-w-0 text-right wrap-anywhere">{props.children}</dd>
+    </div>
+  )
+}
+
+/** A fact's value that opens what it tells, drawn as the value's own text. */
+export function PanelFactButton(props: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className="cursor-pointer text-right underline-offset-2 hover:underline"
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
+  )
+}
+
 /**
  * The panel beside a page: closed until asked, a column on a wide screen and a sheet over the
  * page below 1024 px, with Fechar.

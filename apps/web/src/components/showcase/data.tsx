@@ -12,7 +12,7 @@ import { LayerCard } from '../layer-card.tsx'
 import { LayerGlyph } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
-import { SidePanel } from '../side-panel.tsx'
+import { PanelFact, PanelFactButton, SidePanel } from '../side-panel.tsx'
 import { SqlName } from '../sql-name.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
@@ -46,7 +46,12 @@ function SidePanelSample() {
     <>
       <Button onClick={() => setOpen(true)}>Detalhes</Button>
       <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
-        Fatos da tabela.
+        <dl className="flex flex-col">
+          <PanelFact label="Linhas">128.402</PanelFact>
+          <PanelFact label="Última execução">
+            <PanelFactButton onClick={() => setOpen(false)}>há 2 h</PanelFactButton>
+          </PanelFact>
+        </dl>
       </SidePanel>
     </>
   )
