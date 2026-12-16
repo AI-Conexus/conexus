@@ -1,9 +1,10 @@
 import type { CompanyId, LakeTableName, LocalizedText } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
+import { businessModelsOf } from './business-models.ts'
 import { lastBuiltOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
-import { businessModelsOf, markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
+import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { modelNameOf } from './treat-task.ts'
 
 /** A table the treatment keeps in the lake, with when a run last built it under this name. */
