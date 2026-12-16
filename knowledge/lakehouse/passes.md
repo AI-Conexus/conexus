@@ -55,7 +55,7 @@ person with `manageCopies` then confirms that the table is empty, which starts o
 window table read under a start date still keeps the months before that date.
 
 A change pass does not see a row the system deleted. A table whose `deletes` is `LISTED` names a
-[removal list](../../packages/connector-sdk/src/tables.ts), the system's own record of the keys that
+[removal list](../../packages/connector-sdk/src/tables-deletes.ts), the system's own record of the keys that
 left it. A key in it is only a candidate, so as the [tap](../../apps/extraction/tap/src/pass.ts)
 reads a list it asks the source which of those keys the table still has, as many at a time as the
 connector's `KEYS` filter takes, and marks each list row. The updater then removes from `bronze` a

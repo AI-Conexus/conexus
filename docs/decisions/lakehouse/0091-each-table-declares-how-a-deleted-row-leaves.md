@@ -19,7 +19,7 @@ Each connector card wrote its own "Exclusão" column by hand.
   - `LISTED`: the source keeps the deleted keys in a list, another declared table read after it,
     by the table's whole key. A changed table. The table that loses rows names the list.
   - `MARKED`: the source keeps the row with a mark in a column, and so does the lake, as Airbyte's
-    `SOFT_DELETE`. A changed table.
+    CDC deletion mode `SOFT_DELETE` ("Keep record with deletion timestamp"). A changed table.
 - The wire does not change: the list still sends `conexus-removes`.
 
 ## Criterion
