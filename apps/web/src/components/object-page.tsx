@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Fragment } from 'react'
-import type { PageHeaderProps } from './page-header.tsx'
 import { cn } from '../platform/cn.ts'
+import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {
   Breadcrumb,

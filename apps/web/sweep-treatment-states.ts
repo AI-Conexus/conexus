@@ -10,7 +10,6 @@ import {
   TreatedTables,
   TreatmentModel,
 } from '@conexus/hub-api'
-import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -147,7 +146,7 @@ const COPIED = LakeTableSummary.parse({
   missing: null,
 })
 
-export const MODEL = {
+const MODEL = {
   id: MODEL_ID,
   name: 'venda',
   description: 'O que conta como venda',

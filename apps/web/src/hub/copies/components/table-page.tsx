@@ -35,6 +35,21 @@ import { bronzeReaders } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
+/** The table's path: its layer, its folders and, for a copy, its system. */
+function TablePath(props: { view: TableView }) {
+  const { view } = props
+  return (
+    <ObjectPath
+      links={folderLinks({
+        layer: view.layer,
+        folder: folderOf(view.name),
+        ...(view.system !== null && { source: view.system }),
+      })}
+      here={view.label ?? undefined}
+    />
+  )
+}
+
 function Page(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
@@ -68,19 +83,9 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
     quality: t('table.tabs.quality'),
     access: t('table.tabs.access'),
   }
-  const path = (
-    <ObjectPath
-      links={folderLinks({
-        layer: view.layer,
-        folder: folderOf(view.name),
-        ...(view.system !== null && { source: view.system }),
-      })}
-      here={view.label ?? undefined}
-    />
-  )
   return (
     <FilledObjectPage
-      path={path}
+      path={<TablePath view={view} />}
       header={{
         title: <SqlName name={view.sqlName} />,
         actions: (
