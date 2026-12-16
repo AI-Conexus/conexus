@@ -2,8 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { built, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
-import { LIST } from '../test-hub.tsx'
+import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // When a treated table was written and when each of its runs started, as the page says them.
 const server = hubServer()
@@ -54,4 +54,33 @@ test('Execuções da Prata diz o dia e a hora de cada rodada e quanto ela levou'
   const started = '2026-11-25T17:00:00.000Z'
   expect(await page.findByText(`${dayAndMonth(started)} ${clockOf(started)}`)).toBeTruthy()
   expect(page.getByText('2 min 14 s')).toBeTruthy()
+})
+
+const COPIED_AT = '2026-11-26T09:41:00.000Z'
+const WRITTEN = { ...ROWS, copiedAt: COPIED_AT }
+
+test('uma tabela da Prata que caiu depois de escrita diz escrita às da última escrita boa', async () => {
+  openTreatment(server, {
+    path: SILVER,
+    rows: WRITTEN,
+    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED'), rows: 3 })] }) },
+  })
+  const page = await main()
+  expect(await page.findByText(new RegExp(`· escrita às ${clockOf(COPIED_AT)}$`))).toBeTruthy()
+})
+
+test('uma tabela do Bronze que caiu depois de escrita diz escrita às da última escrita boa', async () => {
+  const fell = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: null,
+    system: null,
+  })
+  openData(
+    server,
+    { tables: [lakeTable({ lastRun: fell })], rows: WRITTEN },
+    `${LIST}/bronze/sankhya__notas`,
+  )
+  const page = await main()
+  expect(await page.findByText(new RegExp(`· escrita às ${clockOf(COPIED_AT)}$`))).toBeTruthy()
 })

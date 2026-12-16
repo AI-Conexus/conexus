@@ -69,6 +69,8 @@ export function RowsTab(props: {
     return <NoGrid view={view} rows={rows} />
   }
   const answer = rows.data
+  // A run that failed wrote nothing; the lake's own copy time still says when the table last was.
+  const writtenAt = view.writtenAt ?? answer.copiedAt
   const columns = answer.columns.map((column) => {
     const known = view.columns.find((one) => one.name === column.name)
     return { name: column.name, type: known?.type ?? column.type }
@@ -80,7 +82,7 @@ export function RowsTab(props: {
       rows={answer.rows}
       total={view.total}
       freshness={freshnessText(view.freshness)}
-      written={view.writtenAt === null ? null : clockOf(view.writtenAt)}
+      written={writtenAt === null ? null : clockOf(writtenAt)}
       more={
         <Link
           from="/$company"
