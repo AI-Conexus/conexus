@@ -55,7 +55,7 @@ function Pane(props: {
       <QueryForm
         key={opened?.times ?? 0}
         companyId={companyId}
-        start={opened?.sql ?? (table === undefined ? '' : `select * from ${table.table} limit 200`)}
+        start={opened?.sql ?? (table === undefined ? '' : `select * from ${table.table} limit 100`)}
         treatmentButton={props.treatmentButton}
       />
     </div>

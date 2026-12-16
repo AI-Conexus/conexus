@@ -7,6 +7,7 @@ import {
   listCompanyAppTables,
   listConnections,
   listLakeFolders,
+  readCompanyData,
   TreatedTables,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -118,6 +119,7 @@ type Held = {
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
   runsAnswer?: () => Response | undefined
+  rows?: z.input<(typeof readCompanyData)['success']['body']>
 }
 
 /** A company whose lake treats and that has nothing treated yet. */
@@ -178,6 +180,13 @@ export function openData(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,
       ({ params }) =>
         held.runsAnswer?.() ?? HttpResponse.json(held.runs?.[String(params.tableId)] ?? []),
+    ),
+    http.post(`*/api/companies/${COMPANY.id}/data/read`, () =>
+      HttpResponse.json(
+        readCompanyData.success.body.parse(
+          held.rows ?? { kind: 'ROWS', columns: [], rows: [], more: false, copiedAt: null },
+        ),
+      ),
     ),
     ...projectsRead({ projects, databaseReady: true, mayDelete: false, role }),
   )

@@ -12,6 +12,7 @@ import {
   listLakeFolders,
   listLakeTables,
   listTableReaders,
+  listTreatedTableRuns,
   listTreatedTables,
   moveLakeTable,
   proposeTreatment,
@@ -42,6 +43,15 @@ export function useTreatedTables(companyId: CompanyId, enabled = true) {
     isOpen(data?.lastRun ?? null),
   )
   return useQuery({ ...treatedTablesQuery(companyId), refetchInterval, enabled })
+}
+
+/** The runs of one Prata or Ouro table, newest first (U6 #2231): the table page's Execuções. */
+export function treatedTableRunsQuery(
+  companyId: CompanyId,
+  layer: 'silver' | 'gold',
+  table: LakeTableName,
+) {
+  return queryOptions(hubQuery(listTreatedTableRuns, { params: { companyId, layer, table } }))
 }
 
 export function treatmentModelQuery(companyId: CompanyId, modelId: TreatmentModelId) {

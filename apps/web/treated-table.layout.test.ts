@@ -32,7 +32,7 @@ after(async () => {
   assert.deepEqual(harness.unanswered, [], 'the page asked the Hub for something no reply covers')
 })
 
-const PAGES = ['Dados, a tabela tratada', 'Dados, a página do tratamento']
+const PAGES = ['Dados, a tabela tratada', 'Dados, a tabela do Ouro']
 
 for (const name of PAGES) {
   for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {

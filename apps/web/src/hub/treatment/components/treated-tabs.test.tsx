@@ -22,7 +22,7 @@ async function main() {
   return within(screen.getByRole('main'))
 }
 
-const FAILING = {
+const _FAILING = {
   path: VENDA,
   view: {
     list: listOf({ tables: [venda({ active: bound() })] }),
@@ -36,13 +36,13 @@ test('a aba fica no endereço, e um endereço com a aba abre nela', async () => 
     view: { list: listOf({ tables: [notas()] }) },
   })
   const page = await main()
-  expect((await page.findByRole('tab', { name: 'Colunas' })).getAttribute('aria-selected')).toBe(
+  expect((await page.findByRole('tab', { name: /Colunas/ })).getAttribute('aria-selected')).toBe(
     'true',
   )
-  fireEvent.click(page.getByRole('tab', { name: 'Quem lê' }))
-  await waitFor(() => expect(history.location.search).toBe('?tab=readBy'))
+  fireEvent.click(page.getByRole('tab', { name: 'Linhagem' }))
+  await waitFor(() => expect(history.location.search).toBe('?tab=lineage'))
   expect(history.length).toBe(1)
-  expect(page.getByRole('tab', { name: 'Quem lê' }).getAttribute('aria-selected')).toBe('true')
+  expect(page.getByRole('tab', { name: 'Linhagem' }).getAttribute('aria-selected')).toBe('true')
 })
 
 test('um endereço com uma aba que a página não tem abre na primeira', async () => {
@@ -51,12 +51,12 @@ test('um endereço com uma aba que a página não tem abre na primeira', async (
     view: { list: listOf({ tables: [notas()] }) },
   })
   const page = await main()
-  expect(
-    (await page.findByRole('tab', { name: 'Visão geral' })).getAttribute('aria-selected'),
-  ).toBe('true')
+  expect((await page.findByRole('tab', { name: 'Linhas' })).getAttribute('aria-selected')).toBe(
+    'true',
+  )
 })
 
-test('o tratamento guarda a aba no endereço, e voltar do link de Quem lê reabre a mesma aba', async () => {
+test('a tabela guarda a aba no endereço, e voltar do link de Lida por reabre a mesma aba', async () => {
   const { history } = openTreatment(server, {
     path: NOTAS,
     view: {
@@ -67,19 +67,10 @@ test('o tratamento guarda a aba no endereço, e voltar do link de Quem lê reabr
     },
   })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
+  fireEvent.click(await page.findByRole('tab', { name: 'Linhagem' }))
   fireEvent.click(await page.findByRole('link', { name: 'Ouro › venda' }))
   await waitFor(() => expect(history.location.pathname).toContain('/data/gold/'))
   history.back()
-  const back = await within(await screen.findByRole('main')).findByRole('tab', { name: 'Quem lê' })
+  const back = await within(await screen.findByRole('main')).findByRole('tab', { name: 'Linhagem' })
   expect(back.getAttribute('aria-selected')).toBe('true')
-})
-
-test('a página do tratamento guarda a aba SQL no endereço', async () => {
-  const { history } = openTreatment(server, {
-    ...FAILING,
-    path: VENDA,
-  })
-  fireEvent.click(await (await main()).findByRole('tab', { name: 'SQL' }))
-  await waitFor(() => expect(history.location.search).toBe('?tab=sql'))
 })

@@ -29,12 +29,11 @@ const NOTES = lakeTable({ lastRun: STOPPED })
 const HELD = { tables: [NOTES, lakeTable({ ...PARTNERS, lastRun: STOPPED })] }
 const CLICK = `clique Ler de novo em ${LABEL}.`
 
-test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rodadas', async () => {
+test('a página da outra tabela nomeia pelo rótulo na aba Execuções', async () => {
   openData(server, { ...HELD, runs: { [NOTES.id]: [STOPPED] } }, `${LIST}/bronze/${NOTES.name}`)
   const main = within(await screen.findByRole('main'))
-  await main.findAllByText('Com erro')
-  expect(main.getByRole('tabpanel').textContent).toContain(CLICK)
-  fireEvent.click(main.getByRole('tab', { name: 'Rodadas' }))
+  await main.findByRole('tab', { name: 'Linhas' })
+  fireEvent.click(main.getByRole('tab', { name: /Execuções/ }))
   await main.findByRole('table', { name: i18n.t('copies:runs.label') })
   const panel = main.getByRole('tabpanel').textContent
   expect(panel).toContain(CLICK)

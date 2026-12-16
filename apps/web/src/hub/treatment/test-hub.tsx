@@ -3,8 +3,10 @@ import {
   FAILURES,
   getCompany,
   listLakeFolders,
+  listTreatedTableRuns,
   PROBLEM_MEDIA_TYPE,
   ProposedTreatment,
+  readCompanyData,
   TreatedTable,
   TreatedTables,
   TreatmentModel,
@@ -221,6 +223,8 @@ export function openTreatment(
     path?: string
     role?: string
     may?: Partial<ReturnType<typeof mayOf>>
+    rows?: Parameters<typeof readCompanyData.success.body.parse>[0]
+    treatedRuns?: Parameters<typeof listTreatedTableRuns.success.body.parse>[0]
   } = {},
 ) {
   const view = viewOf(held.view)
@@ -252,6 +256,16 @@ export function openTreatment(
           may: { ...mayOf(held.role ?? 'owner'), ...held.may },
         }),
       ),
+    ),
+    http.post(`*/api/companies/${COMPANY.id}/data/read`, () =>
+      HttpResponse.json(
+        readCompanyData.success.body.parse(
+          held.rows ?? { kind: 'ROWS', columns: [], rows: [], more: false, copiedAt: null },
+        ),
+      ),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table/runs`, () =>
+      HttpResponse.json(listTreatedTableRuns.success.body.parse(held.treatedRuns ?? [])),
     ),
     ...projectsRead({
       projects: [PEDIDOS],

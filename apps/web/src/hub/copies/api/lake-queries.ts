@@ -4,6 +4,7 @@ import {
   listLakeFolders,
   listLakeTableRuns,
   listLakeTables,
+  readCompanyData,
 } from '@conexus/hub-api'
 import { queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
@@ -45,6 +46,24 @@ export function lakeFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
 }
 
 export const sendLakeFolder = hubMutation(createLakeFolder)
+
+/** Above the 30 s the Hub gives a screen's query, so the Hub's answer is the one that arrives. */
+const READ_DEADLINE_MS = 40_000
+/** A read costs a query of the lake, a line in the data log and one of the 30 a minute. */
+const ROWS_STAY_FOR = 60_000
+
+const readRows = hubMutation(readCompanyData, { deadlineMs: READ_DEADLINE_MS })
+
+/** The first rows of one table (`<layer>.<name>`), by the TABLE read the Explorer also makes. */
+export function tableRowsQuery(companyId: CompanyId, table: string) {
+  return queryOptions({
+    queryKey: [readCompanyData.id, { params: { companyId } }, table],
+    queryFn: () => readRows.mutationFn({ params: { companyId }, body: { kind: 'TABLE', table } }),
+    staleTime: ROWS_STAY_FOR,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+}
 
 /**
  * The rounds of the copy that carried one table, read again every 5 s while one runs: in its own

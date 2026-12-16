@@ -13,7 +13,7 @@ const server = hubServer()
 const ON_NOTAS = `${EXPLORER}?table=${NOTAS.table}`
 const COPIED = `Atualizada ${dayAndHour('2026-11-02T13:02:00.000Z')}`
 const NOT_IN_CATALOG = 'Não há tabela com esse nome no lake que você lê.'
-const START = 'select * from bronze.sankhya__notas limit 200'
+const START = 'select * from bronze.sankhya__notas limit 100'
 
 async function main() {
   await screen.findByRole('heading', { name: 'Explorer', level: 1 })
@@ -257,7 +257,7 @@ test('trocar de tabela troca o SQL de partida e tira o resultado anterior', asyn
   await waitFor(() =>
     expect(page.getByRole('textbox', { name: 'Consulta' })).toHaveProperty(
       'value',
-      `select * from ${VENDEDORES.table} limit 200`,
+      `select * from ${VENDEDORES.table} limit 100`,
     ),
   )
   expect(page.queryByRole('table', { name: 'Consulta' })).toBeNull()

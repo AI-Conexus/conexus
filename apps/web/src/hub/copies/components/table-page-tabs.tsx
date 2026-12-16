@@ -1,0 +1,229 @@
+import type { CompanyId } from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ColumnsTable } from '../../../components/columns-table.tsx'
+import type { GridSelection } from '../../../components/data-grid.tsx'
+import { DataGrid } from '../../../components/data-grid.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { clockOf } from '../../../platform/dates.ts'
+import { WhoReads } from '../../access/components/who-reads.tsx'
+import { useAccessData } from '../../access/hooks/use-access-data.ts'
+import type { Place } from '../../access/utils/reach.ts'
+import { treatedTableRunsQuery } from '../../treatment/api/queries.ts'
+import { Refs } from '../../treatment/components/table-refs.tsx'
+import { Tests } from '../../treatment/components/treated-tests.tsx'
+import { tableRowsQuery } from '../api/lake-queries.ts'
+import { freshnessText } from '../utils/freshness.ts'
+import { useMay } from '../utils/member.ts'
+import { Runs } from './lake-runs.tsx'
+import type { TableView } from './table-page-view.ts'
+
+export function RowsTab(props: {
+  companyId: CompanyId
+  view: TableView
+  onSelect: (selection: GridSelection) => void
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  const rows = useQuery(tableRowsQuery(companyId, view.sqlName))
+  if (rows.isPending) return <Skeleton className="h-48 w-full" />
+  if (rows.isError) {
+    return <ReadFailure text={t('table.rowsFailed')} onRetry={() => void rows.refetch()} />
+  }
+  if (rows.data.kind !== 'ROWS') return <Empty>{t('table.emptyRows')}</Empty>
+  const answer = rows.data
+  const columns = answer.columns.map((column) => {
+    const known = view.columns.find((one) => one.name === column.name)
+    return { name: column.name, type: known?.type ?? column.type }
+  })
+  return (
+    <DataGrid
+      label={view.sqlName}
+      columns={columns}
+      rows={answer.rows}
+      total={view.total}
+      freshness={freshnessText(view.freshness)}
+      written={view.writtenAt === null ? null : clockOf(view.writtenAt)}
+      more={
+        <Link
+          from="/$company"
+          to="/$company/data/explorer"
+          search={{ table: view.sqlName }}
+          className="underline-offset-2 hover:underline"
+        >
+          {t('table.moreInQueries')}
+        </Link>
+      }
+      onSelect={props.onSelect}
+    />
+  )
+}
+
+export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  // A Prata table lists its columns; an Ouro one's come with its rows.
+  const rows = useQuery({
+    ...tableRowsQuery(companyId, view.sqlName),
+    enabled: view.columns.length === 0,
+  })
+  const columns =
+    view.columns.length > 0
+      ? view.columns
+      : rows.data?.kind === 'ROWS'
+        ? rows.data.columns.map((column) => ({
+            name: column.name,
+            type: column.type,
+            description: null,
+          }))
+        : []
+  if (columns.length === 0) return <Empty>{t('table.emptyColumns')}</Empty>
+  return (
+    <ColumnsTable
+      label={t('columns.label')}
+      heads={[t('columns.column'), t('columns.type'), t('columns.description')]}
+      columns={columns}
+      padded
+    />
+  )
+}
+
+export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  return (
+    <div className="flex flex-col gap-xl">
+      <section className="flex flex-col gap-sm">
+        <SectionTitle>{t('table.fromWhere')}</SectionTitle>
+        <Refs companyId={companyId} refs={view.from} none={t('table.noFrom')} />
+      </section>
+      <section className="flex flex-col gap-sm">
+        <SectionTitle>{t('table.readBy')}</SectionTitle>
+        <Refs companyId={companyId} refs={view.readBy} none={t('table.noReadBy')} />
+      </section>
+    </div>
+  )
+}
+
+function TreatedRuns(props: { companyId: CompanyId; view: TableView; today?: boolean }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  const layer = view.layer === 'gold' ? 'gold' : 'silver'
+  const runs = useQuery(treatedTableRunsQuery(companyId, layer, view.name))
+  if (runs.isPending) return <Skeleton className="h-24 w-full" />
+  if (runs.isError) {
+    return <ReadFailure text={t('table.runsFailed')} onRetry={() => void runs.refetch()} />
+  }
+  const shown =
+    props.today === true
+      ? runs.data.filter(
+          (run) => new Date(run.startedAt).toDateString() === new Date().toDateString(),
+        )
+      : runs.data
+  if (shown.length === 0) return <Empty>{t('runs.never')}</Empty>
+  return (
+    <ul className="flex flex-col">
+      {shown.map((run) => (
+        <li
+          key={run.run}
+          className="flex flex-wrap items-center gap-x-md gap-y-xs border-line border-b px-sm py-md"
+        >
+          <span>
+            {freshnessText({
+              kind: layer,
+              lastRun: run.result,
+              lastBuiltAt: view.treated?.lastBuiltAt ?? null,
+            })}
+          </span>
+          <span className="text-text-2 tabular-nums">{clockOf(run.startedAt)}</span>
+          {run.result.status === 'BUILT' && (
+            <span className="text-text-2 tabular-nums">{run.result.rows}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
+  const { companyId, view } = props
+  if (view.bronze !== null) {
+    return (
+      <Runs
+        companyId={companyId}
+        table={view.bronze}
+        named={view.named}
+        system={view.system ?? ''}
+        tables={view.tablesInRound}
+        running={view.bronze.lastRun?.outcome === 'RUNNING'}
+      />
+    )
+  }
+  return <TreatedRuns companyId={companyId} view={view} />
+}
+
+export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  if (view.layer === 'bronze') return <Empty>{t('table.qualityBronze')}</Empty>
+  return (
+    <div className="flex flex-col gap-xl">
+      <TreatedRuns companyId={companyId} view={view} today />
+      <Tests
+        companyId={companyId}
+        is={(one) => one.layer === view.layer && one.name === view.name}
+      />
+    </div>
+  )
+}
+
+function WhoReadsHere(props: { companyId: CompanyId; place: Place }) {
+  const data = useAccessData(props.companyId)
+  return <WhoReads companyId={props.companyId} data={data} place={props.place} />
+}
+
+export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  const may = useMay()
+  const place = view.place
+  return (
+    <div className="flex flex-col gap-md">
+      <div className="flex flex-wrap items-center justify-between gap-md">
+        <SectionTitle>{t('table.whoReads')}</SectionTitle>
+        {may.manageDataGrants && (
+          <Link
+            from="/$company"
+            to="/$company/settings/access"
+            search={{ tab: 'resource', layer: view.layer, table: view.name }}
+            className={buttonVariants()}
+          >
+            {t('table.giveAccess')}
+          </Link>
+        )}
+      </div>
+      {may.manageDataGrants ? (
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <WhoReadsHere companyId={companyId} place={place} />
+        </Suspense>
+      ) : (
+        <Empty>{t('table.whoReadsNone')}</Empty>
+      )}
+    </div>
+  )
+}
+
+/** How many columns the tab names: an Ouro table lists none, so its rows carry them. */
+export function useColumnCount(companyId: CompanyId, view: TableView): number {
+  const rows = useQuery({
+    ...tableRowsQuery(companyId, view.sqlName),
+    enabled: view.columns.length === 0,
+  })
+  if (view.columns.length > 0) return view.columns.length
+  return rows.data?.kind === 'ROWS' ? rows.data.columns.length : 0
+}

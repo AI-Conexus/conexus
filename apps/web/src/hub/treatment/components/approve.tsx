@@ -15,7 +15,7 @@ import { levelName, matchSentence, testName } from '../utils/quality-sentences.t
 import { refText, renamedNames } from '../utils/run-sentences.ts'
 
 /** The SQL of a version, read-only, line by line; `label` names it where it is not the version's own. */
-export function Sql({ sql, label }: { sql: string; label?: string }) {
+function Sql({ sql, label }: { sql: string; label?: string }) {
   const { t } = useTranslation('treatment')
   return (
     <CodeBlock>
@@ -29,7 +29,7 @@ export function Sql({ sql, label }: { sql: string; label?: string }) {
 }
 
 /** The tables a version reads, a treated one by its label, as De onde vem names it. */
-export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs'] }) {
+function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs'] }) {
   const { t } = useTranslation('treatment')
   const { inputs } = props
   const treated = useTreatedTables(props.companyId)

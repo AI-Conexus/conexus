@@ -51,7 +51,7 @@ export function ObjectColumn(props: { path: ReactNode; children: ReactNode }) {
   )
 }
 
-export type ObjectTab<Tab extends string> = { id: Tab; label: ReactNode; content: ReactNode }
+type ObjectTab<Tab extends string> = { id: Tab; label: ReactNode; content: ReactNode }
 
 export type ObjectPageProps<Tab extends string> = {
   path: ReactNode
@@ -68,8 +68,8 @@ export function ObjectPage<Tab extends string>(props: ObjectPageProps<Tab>) {
     <ObjectColumn path={props.path}>
       <PageHeader {...props.header} />
       <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
-        {/* On a phone the strip takes part of the page's side padding: six tabs need it at 390px. */}
-        <div className="overflow-x-auto max-md:-mr-sm max-md:-ml-xs">
+        {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
+        <div className="overflow-x-auto max-md:-mx-lg">
           <TabsList className="min-w-full border-b border-line">
             {props.tabs.map((one) => (
               <TabsTrigger key={one.id} value={one.id}>

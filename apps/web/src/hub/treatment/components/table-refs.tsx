@@ -1,4 +1,4 @@
-import type { CompanyId, TableRef } from '@conexus/hub-api'
+import type { CompanyId, TableRef, TreatedTable } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'
@@ -6,7 +6,8 @@ import { Empty } from '../../../components/states.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
 import { refText } from '../utils/run-sentences.ts'
-import type { Treated } from './treated-columns.tsx'
+
+type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
 const LINK = 'underline-offset-2 hover:underline'
 

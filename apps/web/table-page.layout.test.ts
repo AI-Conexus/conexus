@@ -5,6 +5,7 @@ import {
   listConnections,
   listLakeTableRuns,
   listLakeTables,
+  readCompanyData,
 } from '@conexus/hub-api'
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -76,6 +77,13 @@ const replies = {
     mayManage: true,
   }),
   [`GET ${API}/lake-tables`]: ok(listLakeTables, [TABLE]),
+  [`POST ${API}/data/read`]: ok(readCompanyData, {
+    kind: 'ROWS',
+    columns: [{ name: 'NUNOTA', type: 'inteiro' }],
+    rows: [['1']],
+    more: false,
+    copiedAt: '2026-11-02T13:02:14.000Z',
+  }),
   [`GET ${API}/lake-tables/${TABLE.id}/runs`]: ok(listLakeTableRuns, [
     {
       id: '33333333-3333-4333-8333-333333333333',
@@ -102,7 +110,7 @@ test(`"tentativa 3 de 3" fica numa linha só em ${DESKTOP.width}px`, async () =>
     viewport: DESKTOP,
     replies,
   })
-  await page.getByRole('tab', { name: 'Rodadas' }).click()
+  await page.getByRole('tab', { name: 'Execuções' }).click()
   const kind = page.getByText(/tentativa\s3\sde\s3$/)
   await kind.waitFor()
   const lines = await kind.evaluate((cell) => {
@@ -137,6 +145,64 @@ for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {
       }
     })
     assert.deepEqual(drawn, { scrollbarWidth: 0, scrollbarHeight: 0, pageOverflow: 0 })
+    assert.deepEqual(page.problems, [])
+    await page.close()
+  })
+}
+
+const WIDE = Array.from({ length: 14 }, (_, at) => ({ name: `COLUNA_${at}`, type: 'texto' }))
+const gridReplies = {
+  ...replies,
+  [`POST ${API}/data/read`]: ok(readCompanyData, {
+    kind: 'ROWS',
+    columns: WIDE,
+    rows: Array.from({ length: 60 }, (_, row) => WIDE.map((_, at) => `valor ${row}.${at}`)),
+    more: false,
+    copiedAt: '2026-11-02T13:02:14.000Z',
+  }),
+}
+
+// The grid keeps its header and its row numbers in view while it scrolls, with the details panel
+// closed or open, and the page itself never scrolls sideways (criterion 18 of #2182).
+for (const [viewport, panel] of [
+  [DESKTOP, false],
+  [DESKTOP, true],
+  [PHONE, true],
+] as const) {
+  test(`a grade segura o cabeçalho e o número da linha em ${viewport.width}px, painel ${panel ? 'aberto' : 'fechado'}`, async () => {
+    const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
+      viewport,
+      replies: gridReplies,
+    })
+    const grid = page.locator('table').first()
+    await grid.waitFor()
+    if (panel) await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+    const held = await grid.evaluate(async (table) => {
+      const box = table.parentElement
+      if (!(box instanceof HTMLElement)) throw new Error('the grid has no scrolling box')
+      box.scrollTo({ top: 200, left: 300 })
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const edge = box.getBoundingClientRect()
+      const header = table.querySelector('thead th:not(:first-child)')
+      const number = table.querySelector('tbody th')
+      if (header === null || number === null)
+        throw new Error('the grid has no header or row number')
+      return {
+        scrolled: box.scrollTop > 0 && box.scrollLeft > 0,
+        headerAtTop: Math.abs(header.getBoundingClientRect().top - edge.top) < 2,
+        numberAtLeft: Math.abs(number.getBoundingClientRect().left - edge.left) < 2,
+        pageOverflow: Math.max(
+          0,
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      }
+    })
+    assert.deepEqual(held, {
+      scrolled: true,
+      headerAtTop: true,
+      numberAtLeft: true,
+      pageOverflow: 0,
+    })
     assert.deepEqual(page.problems, [])
     await page.close()
   })

@@ -1,0 +1,188 @@
+import type { CompanyId, LakeTableName } from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { GridSelection } from '../../../components/data-grid.tsx'
+import { folderLinks } from '../../../components/folder-links.tsx'
+import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
+import { SidePanel } from '../../../components/side-panel.tsx'
+import { SqlName } from '../../../components/sql-name.tsx'
+import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { folderOf, levelName } from '../../../platform/lake-folders.ts'
+import { TableTab, tabOf } from '../../../platform/table-search.ts'
+import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { connectorName } from '../../connectors/utils/connection-sentences.ts'
+import { useTreatedTables } from '../../treatment/api/queries.ts'
+import { Moved } from '../../treatment/components/moved-table.tsx'
+import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { useMay } from '../utils/member.ts'
+import { PanelBody } from './table-page-panel.tsx'
+import { bronzeView, TableActions, TableDescription, treatedView } from './table-page-parts.tsx'
+import {
+  AccessTab,
+  ColumnsTab,
+  LineageTab,
+  QualityTab,
+  RowsTab,
+  RunsTab,
+  useColumnCount,
+} from './table-page-tabs.tsx'
+import type { TableView } from './table-page-view.ts'
+
+const route = getRouteApi('/_app/$company/data/$layer/$table')
+
+function Page(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  const tab = tabOf(TableTab, route.useSearch().tab) ?? 'rows'
+  const navigate = route.useNavigate()
+  const [panel, setPanel] = useState(false)
+  const [selection, setSelection] = useState<GridSelection | null>(null)
+  const columnCount = useColumnCount(companyId, view)
+  const contents: Record<TableTab, ReactNode> = {
+    rows: (
+      <RowsTab
+        companyId={companyId}
+        view={view}
+        onSelect={(next) => {
+          setSelection(next)
+          setPanel(true)
+        }}
+      />
+    ),
+    columns: <ColumnsTab companyId={companyId} view={view} />,
+    lineage: <LineageTab companyId={companyId} view={view} />,
+    runs: <RunsTab companyId={companyId} view={view} />,
+    quality: <QualityTab companyId={companyId} view={view} />,
+    access: <AccessTab companyId={companyId} view={view} />,
+  }
+  const labels: Record<TableTab, string> = {
+    rows: t('table.tabs.rows'),
+    columns: t('table.tabs.columns', { count: columnCount }),
+    lineage: t('table.tabs.lineage'),
+    runs: view.failed ? t('table.tabs.runsFailed') : t('table.tabs.runs'),
+    quality: t('table.tabs.quality'),
+    access: t('table.tabs.access'),
+  }
+  const path = (
+    <ObjectPath
+      links={folderLinks({
+        layer: view.layer,
+        folder: folderOf(view.name),
+        ...(view.system !== null && { source: view.system }),
+      })}
+      here={view.label ?? undefined}
+    />
+  )
+  return (
+    <div className="flex items-start gap-xl">
+      <div className="min-w-0 flex-1">
+        <ObjectPage
+          path={path}
+          header={{
+            title: <SqlName name={view.sqlName} />,
+            actions: (
+              <TableActions companyId={companyId} view={view} onPanel={() => setPanel(true)} />
+            ),
+            description: <TableDescription companyId={companyId} view={view} />,
+          }}
+          tabs={TableTab.options.map((id) => ({
+            id,
+            label: labels[id],
+            content: contents[id],
+          }))}
+          tab={tab}
+          onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+        />
+      </div>
+      <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
+        <PanelBody
+          view={view}
+          selection={selection}
+          onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
+        />
+      </SidePanel>
+    </div>
+  )
+}
+
+function BronzePage(props: { companyId: CompanyId; name: string }) {
+  const { t } = useTranslation('copies')
+  const { companyId, name } = props
+  const may = useMay()
+  const lake = useQuery(lakeTablesListQuery(companyId))
+  const connections = useQuery(connectionsQuery(companyId))
+  if (lake.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
+  if (lake.isError || connections.isError) {
+    const retry = lake.isError ? lake : connections
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
+  }
+  const table = lake.data.find((one) => one.name === name)
+  if (table === undefined) {
+    return (
+      <ObjectColumn path={<ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />}>
+        <Empty>{t('table.notFound')}</Empty>
+      </ObjectColumn>
+    )
+  }
+  const connection = connections.data.connections.find((one) => one.id === table.connection.id)
+  const system = connectorName(connections.data.connectors, table.connection.connector)
+  const named = lake.data.filter((one) => one.connection.id === table.connection.id)
+  const view = bronzeView(
+    table,
+    named,
+    system,
+    connection?.slug ?? null,
+    may.manageCopies ? named.length : null,
+  )
+  return <Page companyId={companyId} view={view} />
+}
+
+function TreatedPage(props: {
+  companyId: CompanyId
+  layer: 'silver' | 'gold'
+  name: LakeTableName
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId, layer, name } = props
+  const treated = useTreatedTables(companyId)
+  const copied = useQuery(lakeTablesListQuery(companyId))
+  if (treated.isPending) return <Skeleton className="h-24 w-full" />
+  if (treated.isError) {
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void treated.refetch()} />
+  }
+  const table = treated.data.tables.find((one) => one.layer === layer && one.name === name)
+  if (table === undefined) {
+    return (
+      <ObjectColumn
+        path={
+          <ObjectPath
+            links={folderLinks({ layer, folder: folderOf(name) })}
+            here={levelName(name)}
+          />
+        }
+      >
+        <Moved
+          companyId={companyId}
+          layer={layer}
+          table={name}
+          missing={<Empty>{t('table.notFound')}</Empty>}
+        />
+      </ObjectColumn>
+    )
+  }
+  const copy =
+    table.layer === 'silver' ? copied.data?.find((one) => one.id === table.id) : undefined
+  return <Page companyId={companyId} view={treatedView(table, copy, treated.data.tables)} />
+}
+
+/** One table of any layer, open on its rows, with the same six tabs. */
+export function TablePage() {
+  const { companyId } = route.useRouteContext()
+  const { layer, table } = route.useParams()
+  if (layer === 'bronze') return <BronzePage companyId={companyId} name={table} />
+  return <TreatedPage companyId={companyId} layer={layer} name={table} />
+}

@@ -18,6 +18,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
+import { notices, tableReplies } from './sweep-table-replies.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const DATA = `/${COMPANY.nickname}/data`
@@ -185,31 +186,6 @@ export const MODEL = {
   proposal: PROPOSAL,
 } as const
 
-const NOTICES = {
-  notifications: [
-    {
-      id: '77777777-7777-4777-8777-777777777777',
-      createdAt: AT,
-      read: false,
-      kind: 'TREATMENT_HELD',
-      table: { layer: 'gold', name: 'venda' },
-    },
-    {
-      id: '88888888-8888-4888-8888-888888888888',
-      createdAt: AT,
-      read: true,
-      kind: 'TREATMENT_BACK',
-      table: {
-        layer: 'silver',
-        name: 'sankhya__notas',
-        label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
-      },
-    },
-  ],
-  unread: 1,
-  next: { kind: 'END' },
-} satisfies z.input<(typeof listNotifications)['success']['body']>
-
 export function withTreatments() {
   return {
     ...OWNER,
@@ -226,6 +202,7 @@ export function withTreatments() {
     [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(listLakeFolders, SILVER_FOLDERS),
     [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse(TABLES)),
     [`GET ${TREATED}/models/${MODEL_ID}`]: ok(getTreatmentModel, TreatmentModel.parse(MODEL)),
+    ...tableReplies(COMPANY_API, AT),
   }
 }
 
@@ -259,13 +236,13 @@ export const TREATMENT_STATES: State[] = [
     name: 'Dados, a tabela tratada',
     path: `${DATA}/silver/sankhya__notas`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Colunas'),
+    settle: (p) => waitFor(p, 'Linhas'),
   },
   {
-    name: 'Dados, a página do tratamento',
+    name: 'Dados, a tabela do Ouro',
     path: `${DATA}/gold/venda`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Versões'),
+    settle: (p) => waitFor(p, 'Linhas'),
   },
   {
     name: 'Dados, Novo tratamento aberto',
@@ -283,12 +260,12 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
   },
   {
-    name: 'Dados, Propor mudança com testes',
+    name: 'Dados, o painel da tabela aberto',
     path: `${DATA}/gold/venda`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Propor mudança' }).click()
-      await page.getByRole('group', { name: 'Teste 3' }).waitFor()
+      await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+      await page.getByText('Leituras desta tabela').waitFor()
     },
   },
   {
@@ -296,7 +273,7 @@ export const TREATMENT_STATES: State[] = [
     path: `${PAGE}?layer=gold`,
     replies: {
       ...withTreatments(),
-      [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, NOTICES),
+      [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, notices(AT)),
     },
     settle: async (page) => {
       await waitFor(page, 'Proposta: v2, à espera do sim')

@@ -193,7 +193,7 @@ export function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): st
 }
 
 /** A swap that failed says the same on the header as on the last run's line, so the line is left out. */
-export function swapFailed({ lastRun }: Pick<TreatedTable, 'lastRun'>): boolean {
+function swapFailed({ lastRun }: Pick<TreatedTable, 'lastRun'>): boolean {
   return lastRun?.status === 'FAILED' && lastRun.failure === 'TREAT_SWAP_FAILED'
 }
 
