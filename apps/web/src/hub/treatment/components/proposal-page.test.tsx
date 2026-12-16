@@ -119,6 +119,8 @@ test('o endereço de uma proposta que não espera mais abre a página do tratame
   const page = await main()
   expect(await page.findByText('venda.sql · v1, ativa')).toBeTruthy()
   expect(opened.history.location.pathname).toBe(PAGE)
+  // Replaced, not pushed: Back must not return to the address that sends the person forward again.
+  expect(opened.history.length).toBe(1)
   expect(page.queryByRole('heading', { name: /Não encontramos/ })).toBeNull()
 })
 

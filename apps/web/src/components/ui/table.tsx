@@ -35,7 +35,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-line border-b transition-colors duration-control hover:bg-surface-3/50 data-[state=selected]:bg-surface-3',
+        'border-line border-b transition-colors duration-control hover:bg-surface-3/50 data-[state=selected]:bg-surface-4',
         className,
       )}
       {...props}

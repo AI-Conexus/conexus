@@ -80,11 +80,11 @@ export function versionLine(
  * for the version a move approved itself.
  */
 export function approvalLine(
-  version: Pick<VersionView, 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
 ): string | null {
   const { approvedBy, approvedAt } = version
   if (approvedBy === null || approvedAt === null) return null
-  if (version.renamed !== undefined && approvedAt === version.proposedAt) return null
+  if (version.renamed !== undefined && movedBy(version) !== null) return null
   return i18n.t('treatment:version.approvedBy', {
     name: approvedBy,
     when: dayMonthAndHour(approvedAt),

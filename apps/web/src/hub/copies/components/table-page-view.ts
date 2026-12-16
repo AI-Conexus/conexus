@@ -9,6 +9,7 @@ import type {
 } from '@conexus/hub-api'
 import type { TableFreshness } from '../../../platform/freshness.ts'
 import type { Place } from '../../access/utils/reach.ts'
+import type { Notice } from '../../treatment/utils/quality-sentences.ts'
 
 type TableColumn = {
   name: string
@@ -34,7 +35,8 @@ export type TableView = {
   from: readonly TableRef[]
   generatedBy: string | null
   proposal: { number: number; name: string } | null
-  partial: string | null
+  /** The treated table's failure or hold; null for a Bronze table and for one the last run swapped. */
+  notice: Notice | null
   bronze: LakeTableSummary | null
   treated: TreatedTable | null
   system: string | null

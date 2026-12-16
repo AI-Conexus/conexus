@@ -31,7 +31,7 @@ export function isOpen(run: TreatedTables['lastRun']): run is NonNullable<typeof
 }
 
 /** The company's treated and business tables, with the lake's recipe and the last run. `useTreatedTables` is the one reader that follows a run. */
-function treatedTablesQuery(companyId: CompanyId) {
+export function treatedTablesQuery(companyId: CompanyId) {
   return queryOptions(hubQuery(listTreatedTables, { params: { companyId } }))
 }
 

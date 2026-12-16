@@ -221,6 +221,15 @@ export function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): st
   return swapFailed(table) ? runText(run) : null
 }
 
+/** What a treated table's pages say of its last run, when it did not simply swap the table: a failed run once, as a failure, and a hold or the warnings as a note. */
+export type Notice = { kind: 'failed' | 'note'; text: string }
+
+export function noticeOf(table: TreatedTable, tables: readonly TreatedTable[]): Notice | null {
+  if (table.lastRun?.status === 'FAILED') return { kind: 'failed', text: runText(table.lastRun) }
+  const text = noteOf(table, tables)
+  return text === null ? null : { kind: 'note', text }
+}
+
 /** A swap that failed says the same on the header as on the last run's line, so the line is left out. */
 function swapFailed({ lastRun }: Pick<TreatedTable, 'lastRun'>): boolean {
   return lastRun?.status === 'FAILED' && lastRun.failure === 'TREAT_SWAP_FAILED'
