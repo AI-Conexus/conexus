@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import { ProjectId } from '@conexus/hub-api'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
-import { ANA_OWNER, BRUNO, call, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn, removeMemberOf } from '../identity/test-library.ts'
 import { companyForVersions, folder, listed, MIGRATION, send } from './test-versions.ts'
 
 test('envio: a versão do Builder vai ao ar com o número dele, enviada por dono ou membro; a rota de envio saiu (35)', async (t) => {
@@ -122,18 +122,23 @@ test('envio: Neon ou Cloudflare fora "falhou"; código que não inicia e migraç
   )
 })
 
-test('versões: cada uma diz quem a enviou; quem saiu da empresa fica sem nome', async (t) => {
+test('versions keep naming the sender after membership ends', async (t) => {
   const subject = await companyForVersions(t)
-  const { hub, ana, bruno, companyId } = subject
+  const { hub, ana, bruno, companyId, versions } = subject
   await send(subject, ana)
   await send(subject, bruno, folder({}, '#6b2fa3'))
   async function names() {
     return (await listed(subject)).map((version) => version.sentByName)
   }
   assert.deepEqual(await names(), [BRUNO.name, ANA_OWNER.name])
-  await hub.test.asOwner('delete from auth.member where user_id = $1 and company_id = $2', [
-    bruno.id,
-    companyId,
-  ])
-  assert.deepEqual(await names(), [null, ANA_OWNER.name])
+  const removed = await removeMemberOf(hub, ana, companyId, bruno.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+  const nonReader = await memberOn(hub, companyId, CARLA, 'member')
+  for (const person of [bruno, nonReader]) {
+    const refused = await call(hub, person, 'GET', versions)
+    assert.equal(refused.statusCode, 404, refused.body)
+    assert.equal(codeOf(refused), 'NOT_FOUND')
+    assert.equal(refused.body.includes(BRUNO.name), false)
+  }
+  assert.deepEqual(await names(), [BRUNO.name, ANA_OWNER.name])
 })
