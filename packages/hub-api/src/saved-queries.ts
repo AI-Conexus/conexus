@@ -40,7 +40,7 @@ const FAILURES = [
 export const listSavedQueries = defineOperation({
   id: 'listSavedQueries',
   summary:
-    'Lists the asking member’s saved queries and the company’s shared ones of others, newest first.',
+    'Lists the asking member’s saved queries and the company’s shared ones of others when they read the lake, newest first.',
   method: 'GET',
   path: '/api/companies/{companyId}/data/saved-queries',
   bodyLimit: 1024,

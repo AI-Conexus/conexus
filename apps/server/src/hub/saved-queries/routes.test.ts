@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { SavedQuery } from '@conexus/hub-api'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { call, personOn, post } from '../identity/test-hub.ts'
 import { companyOn, memberOn, plantCompany } from '../identity/test-library.ts'
 
@@ -21,7 +22,16 @@ async function world(t: Parameters<typeof companyOn>[0]) {
     assert.equal(reply.statusCode, 200, reply.body)
     return SavedQuery.array().parse(Object(reply.json()).queries)
   }
-  return { hub, ana, bia, url, saved, listed }
+  /** The company lets the person read the whole bronze layer, which is one lake table or more. */
+  async function reads(person: typeof ana) {
+    const set = await grantsOf(hub, companyId).lake(
+      ana,
+      { kind: 'PERSON', personId: person.id },
+      { ...NO_LAKE, bronze: { kind: 'LAYER' } },
+    )
+    assert.equal(set.statusCode, 204, set.body)
+  }
+  return { hub, ana, bia, url, saved, listed, reads }
 }
 
 test('cada membro salva, lista da mais nova para a mais antiga e apaga as próprias consultas', async (t) => {
@@ -80,6 +90,7 @@ test('quem não é da empresa recebe NOT_FOUND nas três rotas', async (t) => {
 
 test('uma consulta da empresa aparece para os outros com o nome de quem salvou; a minha não', async (t) => {
   const on = await world(t)
+  await on.reads(on.bia)
   const shared = await on.saved(on.ana, 'Da empresa', true)
   const mine = await on.saved(on.ana, 'Só minha')
   assert.deepEqual(shared.owner.name, 'Ana Lima')
@@ -95,6 +106,7 @@ test('uma consulta da empresa aparece para os outros com o nome de quem salvou; 
 
 test('apagar a consulta da empresa de outra pessoa responde NOT_FOUND, e a linha fica', async (t) => {
   const on = await world(t)
+  await on.reads(on.bia)
   const shared = await on.saved(on.ana, 'Da empresa', true)
   const reply = await call(on.hub, on.bia, 'DELETE', `${on.url}/${shared.id}`)
   assert.equal(reply.statusCode, 404, reply.body)
@@ -107,10 +119,23 @@ test('apagar a consulta da empresa de outra pessoa responde NOT_FOUND, e a linha
 
 test('uma consulta da empresa não aparece em outra empresa', async (t) => {
   const on = await world(t)
+  await on.reads(on.bia)
   await on.saved(on.ana, 'Da empresa', true)
   const elsewhere = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
   const reply = await call(on.hub, on.ana, 'GET', `/api/companies/${elsewhere}/data/saved-queries`)
   assert.equal(reply.statusCode, 200, reply.body)
   assert.deepEqual(Object(reply.json()).queries, [])
   assert.equal((await on.listed(on.bia)).length, 1)
+})
+
+test('quem não lê nenhuma tabela do lake lista só as suas; com uma tabela legível, lista as da empresa', async (t) => {
+  const on = await world(t)
+  const shared = await on.saved(on.ana, 'Da empresa', true)
+  const ofBia = await on.saved(on.bia, 'Da Bia')
+  assert.deepEqual(await on.listed(on.bia), [ofBia])
+  await on.reads(on.bia)
+  assert.deepEqual(
+    (await on.listed(on.bia)).map(({ id }) => id),
+    [ofBia.id, shared.id],
+  )
 })

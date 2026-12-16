@@ -10,7 +10,7 @@ import { savedQuery } from './tables.ts'
 
 export type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'readAs'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'mayReadLake'>
 }
 
 type Asker = { personId: PersonId; companyId: CompanyId }
@@ -46,16 +46,22 @@ function viewOf(row: Row, asker: PersonId): SavedQuery {
 }
 
 /**
- * A member's saved queries and the company's shared ones. The row policies keep a read to the
- * asker's rows and the shared ones of their company, and a write or delete to the asker's own.
+ * A member's saved queries and, for who reads the lake, the company's shared ones. The row policies
+ * keep a read to the asker's rows and the shared ones of their company, and a write or delete to the
+ * asker's own.
  */
 export function createSavedQueries(deps: Deps) {
   return Object.freeze({
     list(who: Asker) {
-      return deps.identity.readAs(who, 'readSavedQueries', async (tx) => {
+      return deps.identity.readAs(who, 'readSavedQueries', async (tx, proof) => {
+        // The shared ones go to who reads at least one lake table (founder, 2026-12-16, "2: B"); the
+        // grants are another subject's, so the row policy keeps the company and this keeps the reader.
+        const reach = await deps.identity.mayReadLake(tx, proof)
+        const readsLake = reach.kind === 'ALL' || reach.containers.length > 0
         const rows = await tx
           .select(columns)
           .from(savedQuery)
+          .where(readsLake ? undefined : eq(savedQuery.personId, who.personId))
           .orderBy(desc(savedQuery.createdAt), desc(savedQuery.id))
         return rows.map((row) => viewOf(row, who.personId))
       })
