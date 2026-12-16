@@ -127,7 +127,7 @@ export function treatedView(
   }
 }
 
-/** Abrir o tratamento: an Ouro table's own treatment, or the Tratamentos list a Prata table's batch lives on. */
+/** Abrir o tratamento: an Ouro table's own treatment, or a Prata table's row in the Tratamentos list. */
 function OpenTreatment({ view }: { view: TableView }) {
   const { t } = useTranslation('copies')
   const look = buttonVariants({ variant: 'default' })
@@ -151,7 +151,7 @@ function OpenTreatment({ view }: { view: TableView }) {
     )
   }
   return (
-    <Link from="/$company" to="/$company/data/treatments" className={look}>
+    <Link from="/$company" to="/$company/data/treatments" hash={view.name} className={look}>
       {label}
     </Link>
   )

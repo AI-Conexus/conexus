@@ -31,3 +31,7 @@ class NoLayoutObserver {
   disconnect = () => undefined
 }
 globalThis.ResizeObserver ??= NoLayoutObserver
+
+// jsdom has no scrollIntoView, which the router calls to bring the address's hash into view; the
+// real browser scrolls.
+Element.prototype.scrollIntoView ??= () => undefined

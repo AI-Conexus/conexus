@@ -1,7 +1,17 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { bound, built, LIST, listOf, notas, openTreatment, venda, version } from '../test-hub.tsx'
+import {
+  bound,
+  built,
+  LIST,
+  listOf,
+  NEW_ID,
+  notas,
+  openTreatment,
+  venda,
+  version,
+} from '../test-hub.tsx'
 
 // Tratamentos (#2193, critério 20): a proposta à espera no alto, as duas listas e quem pode o quê.
 const server = hubServer()
@@ -147,4 +157,37 @@ test('a Última de cada estado segue a tabela de frescor', async () => {
   openTreatment(server, { path: PAGE, view: { list: listOf({ tables: [held] }) } })
   const page = await main()
   expect(await page.findByText(/Retida na última rodada/)).toBeTruthy()
+})
+
+// Founder, 2026-12-16 ("15: A"): on a Prata table, Abrir o tratamento opens Tratamentos on its row.
+test('Abrir o tratamento de uma tabela da Prata abre Tratamentos na linha dela', async () => {
+  const list = listOf({
+    tables: [
+      notas({ lastRun: built() }),
+      notas({ id: NEW_ID, name: 'sankhya__itens', lastRun: built() }),
+    ],
+  })
+  const opened = openTreatment(server, { path: `${LIST}/silver/sankhya__notas`, view: { list } })
+  const page = await main()
+  fireEvent.click(await page.findByRole('link', { name: 'Abrir o tratamento' }))
+
+  const silver = within(await page.findByRole('table', { name: 'Do Bronze à Prata' }))
+  expect(opened.history.location.pathname).toBe(PAGE)
+  function row(name: string) {
+    return silver.getByRole('link', { name }).closest('tr')
+  }
+  expect(row('sankhya__notas')?.getAttribute('aria-current')).toBe('true')
+  expect(row('sankhya__itens')?.getAttribute('aria-current')).toBeNull()
+})
+
+test('Tratamentos sem tabela no endereço não marca linha nenhuma', async () => {
+  openTreatment(server, { path: PAGE, view: { list: waiting() } })
+  const page = await main()
+  const silver = within(await page.findByRole('table', { name: 'Do Bronze à Prata' }))
+  expect(
+    silver
+      .getByRole('link', { name: 'sankhya__notas' })
+      .closest('tr')
+      ?.getAttribute('aria-current'),
+  ).toBeNull()
 })

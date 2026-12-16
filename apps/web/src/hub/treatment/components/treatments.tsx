@@ -1,6 +1,6 @@
 import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi, Link, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
@@ -96,12 +96,26 @@ function lastOf(table: TreatedTable): string {
   })
 }
 
-/** One treatment in a list: its name, what it reads, its version and its last run. */
-function ListRow(props: { name: ReactNode; reads: ReactNode; version: ReactNode; last: string }) {
+/**
+ * One treatment in a list: its name, what it reads, its version and its last run. The row the
+ * address's hash names is marked, as a Prata table's Abrir o tratamento opens it.
+ */
+function ListRow(props: {
+  id?: string
+  name: ReactNode
+  reads: ReactNode
+  version: ReactNode
+  last: string
+}) {
   const phone = useIsMobile()
+  const here = useLocation({ select: (location) => location.hash }) === props.id
   const last = <span className="text-text-2">{props.last}</span>
   return (
-    <TableRow>
+    <TableRow
+      id={props.id}
+      aria-current={here ? 'true' : undefined}
+      data-state={here ? 'selected' : undefined}
+    >
       <TableCell className={cn(phone && 'whitespace-normal')}>
         {props.name}
         {phone && (
@@ -126,6 +140,7 @@ function SilverRow(props: { table: Silver; readsFrom: string }) {
   const { company } = companyRoute.useParams()
   return (
     <ListRow
+      id={table.name}
       name={
         <Link
           from="/$company"
