@@ -25,6 +25,23 @@ test('created: a Prata table carries its copied table marking, an Ouro table its
   assert.deepEqual(gold.created, { at: version.proposedAt, by: { name: 'Caio' } })
 })
 
+test('created: a later version by someone else leaves the Ouro creation with the first proposer', async (t) => {
+  const on = await treatmentOn(t)
+  const caio = await on.member('Caio', 'admin')
+  const first = await on.propose(OF_NOTAS, 'venda', caio)
+  assert.equal(first.statusCode, 201, first.body)
+  const { id, version } = ProposedTreatment.parse(first.json())
+  const dora = await on.member('Dora', 'admin')
+  const second = await on.change(id, 'select nunota from silver.sankhya__notas', dora)
+  assert.equal(second.statusCode, 201, second.body)
+
+  const gold = tableOf(await on.listed(), 'gold', 'venda')
+  assert.ok(gold.layer === 'gold')
+  assert.equal(gold.proposal?.number, 2)
+  assert.equal(gold.proposal?.proposedBy, 'Dora')
+  assert.deepEqual(gold.created, { at: version.proposedAt, by: { name: 'Caio' } })
+})
+
 test('created: a creator who left the company is still named, on Prata and on Ouro', async (t) => {
   const on = await treatmentOn(t)
   const caio = await on.member('Caio', 'admin')
