@@ -109,12 +109,7 @@ test('uma consulta da empresa não aparece em outra empresa', async (t) => {
   const on = await world(t)
   await on.saved(on.ana, 'Da empresa', true)
   const elsewhere = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
-  const reply = await call(
-    on.hub,
-    on.ana,
-    'GET',
-    `/api/companies/${elsewhere}/data/saved-queries`,
-  )
+  const reply = await call(on.hub, on.ana, 'GET', `/api/companies/${elsewhere}/data/saved-queries`)
   assert.equal(reply.statusCode, 200, reply.body)
   assert.deepEqual(Object(reply.json()).queries, [])
   assert.equal((await on.listed(on.bia)).length, 1)
