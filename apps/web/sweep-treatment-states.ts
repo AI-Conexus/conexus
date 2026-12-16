@@ -245,8 +245,20 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, 'Linhas'),
   },
   {
+    name: 'Dados, Tratamentos com a proposta à espera',
+    path: `${DATA}/treatments`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Espera aprovação'),
+  },
+  {
+    name: 'Dados, o tratamento e a proposta',
+    path: `${DATA}/treatments/venda`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'O que muda'),
+  },
+  {
     name: 'Dados, Novo tratamento aberto',
-    path: `${PAGE}?layer=gold`,
+    path: `${DATA}/treatments`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Novo tratamento' }).click()
@@ -270,13 +282,13 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o sino com os avisos do tratamento',
-    path: `${PAGE}?layer=gold`,
+    path: `${DATA}/treatments`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, notices(AT)),
     },
     settle: async (page) => {
-      await waitFor(page, 'Proposta: v2, à espera do sim')
+      await waitFor(page, 'Espera aprovação')
       // A phone keeps the bell inside the navigation.
       const menu = page.getByRole('button', { name: /^Abrir navegação/ })
       if (await menu.isVisible()) await menu.click()
@@ -286,7 +298,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, o cartão Ligar aberto',
-    path: `${PAGE}?layer=gold`,
+    path: `${DATA}/treatments/venda`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Ligar', exact: true }).click()

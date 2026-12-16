@@ -70,8 +70,9 @@ test('sem linha no resultado, o motivo não leva a linha', async () => {
   ).toBeTruthy()
 })
 
-test('uma rodada que não terminou mostra o motivo dela no topo de Prata', async () => {
+test('uma rodada que não terminou mostra o motivo dela em Tratamentos', async () => {
   openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: {
       list: listOf({
         lastRun: { state: 'FAILED', failure: 'TREAT_START_FAILED', at: '2026-11-26T17:05:00.000Z' },

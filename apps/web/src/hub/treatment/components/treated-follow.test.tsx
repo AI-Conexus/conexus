@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { built, listOf, notas, openTreatment } from '../test-hub.tsx'
+import { built, LIST, listOf, notas, openTreatment } from '../test-hub.tsx'
 
-// Prata reads on while a run is open, so the table shows its rows without a reload.
+// Tratamentos reads on while a run is open, so the list shows the result without a reload.
 const server = hubServer()
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
@@ -18,11 +18,12 @@ const OPEN = { state: 'RUNNING', since: '2026-11-26T17:00:00.000Z', stopping: fa
 
 test('com a rodada aberta, a lista é lida de novo a cada 5 s, e a tabela mostra as linhas quando a rodada fecha', async () => {
   const { view } = openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: { list: listOf({ lastRun: OPEN, tables: [atTop()] }) },
   })
   await screen.findByRole('navigation', { name: 'Dados' })
   const main = within(screen.getByRole('main'))
-  expect(await main.findByText('Esperando a próxima cópia')).toBeTruthy()
+  expect(await main.findByText('Rodando')).toBeTruthy()
   expect(main.getByRole('button', { name: 'Parar' })).toBeTruthy()
 
   view.list = listOf({
@@ -31,12 +32,13 @@ test('com a rodada aberta, a lista é lida de novo a cada 5 s, e a tabela mostra
   })
   await vi.advanceTimersByTimeAsync(5_100)
 
-  expect(await main.findByText('128.402 linhas · tratada às 14:05')).toBeTruthy()
+  expect(await main.findByText(/Última rodada/)).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Parar' })).toBeNull()
 })
 
-test('quando a rodada fecha com o foco no Parar, o foco vai para Tratar agora, não para o body', async () => {
+test('quando a rodada fecha com o foco no Parar, o foco vai para Rodar agora, não para o body', async () => {
   const { view } = openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: { list: listOf({ lastRun: OPEN, tables: [atTop()] }) },
   })
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -50,11 +52,12 @@ test('quando a rodada fecha com o foco no Parar, o foco vai para Tratar agora, n
   await vi.advanceTimersByTimeAsync(5_100)
 
   await waitFor(() => expect(main.queryByRole('button', { name: 'Parar' })).toBeNull())
-  expect(document.activeElement).toBe(main.getByRole('button', { name: 'Tratar agora' }))
+  expect(document.activeElement).toBe(main.getByRole('button', { name: 'Rodar agora' }))
 })
 
 test('quando a rodada fecha com o foco em outro lugar, o foco fica onde está', async () => {
   const { view } = openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: { list: listOf({ lastRun: OPEN, tables: [atTop()] }) },
   })
   await screen.findByRole('navigation', { name: 'Dados' })
@@ -73,8 +76,11 @@ test('quando a rodada fecha com o foco em outro lugar, o foco fica onde está', 
 })
 
 test('com nenhuma rodada aberta, a página abre sem tirar o foco de onde está', async () => {
-  openTreatment(server, { view: { list: listOf({ tables: [atTop()] }) } })
+  openTreatment(server, {
+    path: `${LIST}/treatments`,
+    view: { list: listOf({ tables: [atTop()] }) },
+  })
   await screen.findByRole('navigation', { name: 'Dados' })
-  await within(screen.getByRole('main')).findByRole('button', { name: 'Tratar agora' })
+  await within(screen.getByRole('main')).findByRole('button', { name: 'Rodar agora' })
   expect(document.activeElement).toBe(document.body)
 })

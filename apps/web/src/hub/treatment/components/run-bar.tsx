@@ -6,10 +6,9 @@ import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { isOpen, sendTreatmentRun } from '../api/queries.ts'
-import { runTopText } from '../utils/run-sentences.ts'
 import { StopRun } from './treatment-stop.tsx'
 
-/** Tratar agora, and Parar beside it while a run is open; a request the Hub refuses says its sentence. */
+/** Rodar agora, and Parar beside it while a run is open; a request the Hub refuses says its sentence. The run's own line is the section's. */
 export function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
   const { companyId, run } = props
   const send = useMutation(sendTreatmentRun)
@@ -22,7 +21,6 @@ export function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRu
       runNow.current?.focus()
     wasOpen.current = open
   }, [open])
-  const top = runTopText(run)
   return (
     <div className="flex flex-wrap items-center gap-md">
       <Button
@@ -34,14 +32,6 @@ export function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRu
         {i18n.t('treatment:runNow')}
       </Button>
       {open && <StopRun companyId={companyId} run={run} />}
-      {top !== null &&
-        (run?.state === 'FAILED' ? (
-          <Alert tone="danger" className="basis-full">
-            {top}
-          </Alert>
-        ) : (
-          <p className="basis-full text-text-2">{top}</p>
-        ))}
       {send.isError && (
         <Alert tone="danger" className="basis-full">
           {sentenceOf(send.error)}

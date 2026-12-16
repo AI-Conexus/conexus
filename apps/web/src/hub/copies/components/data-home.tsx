@@ -13,6 +13,7 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -20,7 +21,6 @@ import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
-import { freshnessText, systemsCurrent } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
@@ -38,8 +38,8 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
   return (
     <Link
       from="/$company"
-      to="/$company/data/$layer/$table"
-      params={{ company, layer: 'gold', table: model.name }}
+      to="/$company/data/treatments/$name"
+      params={{ company, name: model.name }}
       className="flex min-h-row items-center justify-between gap-md rounded-control px-sm hover:bg-surface-3"
     >
       <span className="flex min-w-0 flex-col">

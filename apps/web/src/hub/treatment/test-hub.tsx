@@ -281,13 +281,6 @@ export function openTreatment(
   return { view, sent, history }
 }
 
-/** Clicks a tab and waits until it is the open one: the tab lives in the address, so it opens after the router moves. */
-export async function openTab(page: ReturnType<typeof within>, name: string) {
-  const tab = await page.findByRole('tab', { name })
-  fireEvent.click(tab)
-  await waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'))
-}
-
 // The Testes section of a proposal's form, as the screen tests drive it.
 export type Page = ReturnType<typeof within>
 
@@ -312,7 +305,7 @@ export function save(form: Page) {
 export function withTests(tests = [notNull('nunota'), accepted('tipmov', ['V', 'P'], 'teste_2')]) {
   const active = bound({ tests })
   return {
-    path: `${LIST}/gold/venda`,
+    path: `${LIST}/treatments/venda`,
     view: {
       list: listOf({ tables: [venda({ active })] }),
       models: { [MODEL_ID]: modelOf({ versions: [active] }) },

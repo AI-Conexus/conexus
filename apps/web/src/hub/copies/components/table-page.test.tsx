@@ -228,3 +228,15 @@ test('sem acesso: o endereço diz não encontrada, sem nome de coluna', async ()
   expect(await page.findByText(/não encontrada|não existe mais/)).toBeTruthy()
   expect(page.queryByRole('columnheader')).toBeNull()
 })
+
+test('Abrir o tratamento leva à página do tratamento, não à aba Qualidade', async () => {
+  reads()
+  openTreatment(server, {
+    path: GOLD,
+    rows: ROWS,
+    view: { list: listOf({ tables: [venda({ lastRun: built(), rows: 3 })] }) },
+  })
+  const page = await main()
+  const link = await page.findByRole('link', { name: 'Abrir o tratamento' })
+  expect(link.getAttribute('href')).toBe(`${LIST}/treatments/venda`)
+})

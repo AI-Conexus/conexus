@@ -181,8 +181,8 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
           onSaved={(table) =>
             void navigate({
               from: '/$company',
-              to: '/$company/data/$layer/$table',
-              params: { layer: 'gold', table },
+              to: '/$company/data/treatments/$name',
+              params: { name: table },
             })
           }
         />

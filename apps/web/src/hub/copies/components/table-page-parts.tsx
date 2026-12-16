@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { freshnessText } from '../../../platform/freshness.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -13,7 +14,6 @@ import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { sendTreatmentRun } from '../../treatment/api/queries.ts'
 import { MoveButton, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { noteOf } from '../../treatment/utils/quality-sentences.ts'
-import { freshnessText } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
 import type { TableView } from './table-page-view.ts'
@@ -208,25 +208,38 @@ function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
   )
 }
 
+const SEPARATOR = ' · '
+
 export function TableDescription(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   return (
     <div className="flex flex-col gap-xs">
-      <p className="text-text-2">{`${layerName(view.layer)} · ${freshnessText(view.freshness)}`}</p>
+      <p className="text-text-2">
+        {[layerName(view.layer), freshnessText(view.freshness)].join(SEPARATOR)}
+      </p>
       {view.description !== '' && <p className="text-text-2">{view.description}</p>}
       {view.generatedBy !== null && (
         <p className="flex flex-wrap gap-x-xs text-text-2">
           {t('table.generatedBy', { what: view.generatedBy })}
-          <Link
-            from="/$company"
-            to="/$company/data/$layer/$table"
-            params={{ layer: view.layer, table: view.name }}
-            search={{ tab: 'quality' }}
-            className="underline-offset-2 hover:underline"
-          >
-            {t('table.openTreatment')}
-          </Link>
+          {view.layer === 'gold' ? (
+            <Link
+              from="/$company"
+              to="/$company/data/treatments/$name"
+              params={{ name: view.name }}
+              className="underline-offset-2 hover:underline"
+            >
+              {t('table.openTreatment')}
+            </Link>
+          ) : (
+            <Link
+              from="/$company"
+              to="/$company/data/treatments"
+              className="underline-offset-2 hover:underline"
+            >
+              {t('table.openTreatment')}
+            </Link>
+          )}
         </p>
       )}
       {view.proposal !== null && (

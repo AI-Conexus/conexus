@@ -26,6 +26,7 @@ import {
 } from '../../../components/ui/sidebar-tree.tsx'
 import type { DataLayer } from '../../../platform/data-search.ts'
 import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
+import { layerFreshness } from '../../../platform/freshness.ts'
 import {
   folderOf,
   foldersIn,
@@ -41,7 +42,6 @@ import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
 import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
-import { layerFreshness } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'

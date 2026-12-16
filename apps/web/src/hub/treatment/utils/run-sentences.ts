@@ -1,6 +1,6 @@
 import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/hub-api'
 import { TreatmentRunFailure } from '@conexus/hub-api'
-import { clockOf, count } from '../../../platform/dates.ts'
+import { clockOf, count, dayAndMonth, dayMonthAndHour } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -41,6 +41,59 @@ export function proposalLine(number: number): string {
 /** The names a move swapped in a version, as SQL writes them. */
 export function renamedNames({ from, to }: NonNullable<VersionView['renamed']>) {
   return { from: sqlNameOf(from.layer, from.table), to: sqlNameOf(to.layer, to.table) }
+}
+
+type Bound = { number: number; approvedBy: string | null; approvedAt: string | null }
+
+/** The bound version without its label, for a place that already says Ligada: "v2 · ligada por Ana em 25/11". */
+export function activeValue({ number, approvedBy, approvedAt }: Bound): string {
+  const day = approvedAt === null ? null : dayAndMonth(approvedAt)
+  if (approvedBy === null) {
+    return day === null
+      ? i18n.t('treatment:version.number', { number })
+      : i18n.t('treatment:version.onAt', { number, day })
+  }
+  return day === null
+    ? i18n.t('treatment:version.onBy', { number, name: approvedBy })
+    : i18n.t('treatment:version.onByAt', { number, name: approvedBy, day })
+}
+
+/** The names a move swapped in a version, as SQL writes them. */
+/**
+ * Who a version is, when a move wrote it and its only change is a table's name: the one the move
+ * approved itself, or a proposal still open. A proposal approved later carries its author's changes.
+ */
+function movedBy(
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt'>,
+): string | null {
+  const { approvedBy, approvedAt } = version
+  if (approvedBy === null) {
+    return i18n.t('treatment:version.renamedIn', { name: version.proposedBy })
+  }
+  if (approvedAt === null || approvedAt !== version.proposedAt) return null
+  return i18n.t('treatment:version.renamedBy', {
+    name: approvedBy,
+    when: dayMonthAndHour(approvedAt),
+  })
+}
+
+export function versionLine(
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
+): string {
+  const by = version.renamed === undefined ? null : movedBy(version)
+  if (version.renamed !== undefined && by !== null) {
+    return `${i18n.t('treatment:version.renamed', renamedNames(version.renamed))} · ${by}`
+  }
+  const proposed = i18n.t('treatment:version.proposed', {
+    name: version.proposedBy,
+    when: dayMonthAndHour(version.proposedAt),
+  })
+  if (version.approvedBy === null || version.approvedAt === null) return proposed
+  return i18n.t('treatment:version.proposedAndOn', {
+    proposed,
+    name: version.approvedBy,
+    when: dayMonthAndHour(version.approvedAt),
+  })
 }
 
 /** A table the SQL reads by its place: a treated table shows its label when the list gives it. */

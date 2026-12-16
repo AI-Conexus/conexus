@@ -7,12 +7,12 @@ import { LayerCard } from '../../../components/layer-card.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
+import { layerFreshness } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import type { useTreatedTables } from '../../treatment/api/queries.ts'
-import { layerFreshness } from '../utils/freshness.ts'
 
 export type LakeRead = UseQueryResult<LakeTableSummary[]>
 export type TreatedRead = ReturnType<typeof useTreatedTables>

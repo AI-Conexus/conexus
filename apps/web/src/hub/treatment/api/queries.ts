@@ -37,7 +37,7 @@ function treatedTablesQuery(companyId: CompanyId) {
 
 const OWN_WRITES: ReadonlySet<unknown> = new Set([runTreatmentNow.id])
 
-/** The same read, read again every 5 s while a run is open, and for a bounded time after a Tratar agora of this browser (web W12). */
+/** The same read, read again every 5 s while a run is open, and for a bounded time after a Rodar agora of this browser (web W12). */
 export function useTreatedTables(companyId: CompanyId, enabled = true) {
   const refetchInterval = useFollowRun<TreatedTables>(OWN_WRITES, (data) =>
     isOpen(data?.lastRun ?? null),

@@ -107,7 +107,7 @@ test('Dados abre a Visão geral e agrupa apenas os lugares já existentes', asyn
   expect(within(navigation).getByRole('group', { name: 'Explorar' })).toBeTruthy()
   expect(within(navigation).getByRole('link', { name: 'Catálogo' })).toBeTruthy()
   expect(within(navigation).queryByRole('link', { name: 'Consultas' })).toBeNull()
-  expect(within(navigation).queryByRole('link', { name: 'Tratamentos' })).toBeNull()
+  expect(within(navigation).getByRole('link', { name: 'Tratamentos' })).toBeTruthy()
   expect(
     within(navigation).queryByRole('link', {
       name: /Fontes|Execuções|Conhecimento|Linhagem|Registro de leituras|Permissões/,
@@ -174,7 +174,7 @@ test('uma proposta de Ouro espera aprovação em Precisa de você, com a versão
   expect(attention.getByText('Espera aprovação')).toBeTruthy()
   expect(attention.getByText(/Proposta: v2.* · por Ana/)).toBeTruthy()
   const link = attention.getByRole('link', { name: /Ver proposta/ })
-  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/gold/venda`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
 })
 
 test('sem nenhum sistema ligado a Visão geral manda ligar um, e não conta camadas nem sistemas', async () => {

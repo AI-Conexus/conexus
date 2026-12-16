@@ -118,16 +118,17 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
   expect(await selectedTab()).toBe('Qualidade')
 })
 
-test('uma tabela sem testes diz a frase; a do Ouro oferece Propor mudança', async () => {
+test('um tratamento sem testes diz a frase e oferece Propor mudança', async () => {
   openTreatment(server, {
-    path: VENDA,
+    path: `${LIST}/treatments/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
     },
   })
 
-  const page = await panel()
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const page = within(screen.getByRole('main'))
   expect(await page.findByText('Esta tabela não tem testes.')).toBeTruthy()
   expect(page.getByRole('button', { name: 'Propor mudança' })).toBeTruthy()
 })

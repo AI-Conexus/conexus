@@ -54,7 +54,7 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, a pági
   expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', SQL)
   save(form)
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(history.location.pathname).toBe(`/${COMPANY.nickname}/data/gold/venda`)
+  expect(history.location.pathname).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
   expect(sent).toEqual([{ name: 'venda', description: '', sql: SQL, tests: [] }])
 })
 

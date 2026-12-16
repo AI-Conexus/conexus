@@ -7,7 +7,6 @@ import {
   listOf,
   MODEL_ID,
   modelOf,
-  openTab,
   openTreatment,
   venda,
   version,
@@ -15,7 +14,7 @@ import {
 
 // A version a move wrote says that only a table's name changed (#2145).
 const server = hubServer()
-const VENDA = `${LIST}/gold/venda`
+const VENDA = `${LIST}/treatments/venda`
 const renamed = {
   from: { layer: 'silver', table: 'sankhya__notas' },
   to: { layer: 'silver', table: 'vendas__notas' },
@@ -64,8 +63,8 @@ async function main() {
 test('a versão do mover diz que só o nome trocou', async () => {
   open()
   const page = await main()
-  await openTab(page, 'Versões')
-  const lines = (await page.findAllByRole('listitem')).map((item) => item.textContent)
+  const versions = within(await page.findByRole('region', { name: 'Versões' }))
+  const lines = versions.getAllByRole('listitem').map((item) => item.textContent)
   function line(number: number) {
     return lines.find((text) => text?.startsWith(`v${number}`)) ?? ''
   }

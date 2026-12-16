@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { Fact } from '../../../components/fact.tsx'
-import { freshnessText } from '../utils/freshness.ts'
+import { freshnessText } from '../../../platform/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import type { TableView } from './table-page-view.ts'
 

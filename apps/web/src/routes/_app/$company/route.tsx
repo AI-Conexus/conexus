@@ -146,7 +146,7 @@ function usePanel(props: {
       body: catalog ? (
         <DataTree companyId={companyId} />
       ) : (
-        <DataNavigation company={props.company} may={props.may} />
+        <DataNavigation companyId={companyId} company={props.company} may={props.may} />
       ),
     }
   }

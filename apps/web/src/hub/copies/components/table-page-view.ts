@@ -7,8 +7,8 @@ import type {
   TableRef,
   TreatedTable,
 } from '@conexus/hub-api'
+import type { TableFreshness } from '../../../platform/freshness.ts'
 import type { Place } from '../../access/utils/reach.ts'
-import type { TableFreshness } from '../utils/freshness.ts'
 
 type TableColumn = {
   name: string

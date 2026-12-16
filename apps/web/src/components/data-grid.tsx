@@ -134,7 +134,7 @@ export function DataGrid(props: GridProps) {
   })
   return (
     <div className="flex min-w-0 flex-col gap-sm">
-      <div className="max-h-[32rem] overflow-auto rounded-object border border-transparent bg-raised shadow-1">
+      <div className="max-h-128 overflow-auto rounded-object border border-transparent bg-raised shadow-1">
         <table aria-label={props.label} className="w-full caption-bottom text-body">
           <Head columns={props.columns} />
           <tbody>

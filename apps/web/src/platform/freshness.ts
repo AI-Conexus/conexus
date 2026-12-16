@@ -1,6 +1,6 @@
 import type { LakeLayer, LakeRun, LakeTableSummary, ModelRunView } from '@conexus/hub-api'
-import { clockOf, lengthText } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { clockOf, lengthText } from './dates.ts'
+import { i18n } from './i18n.ts'
 
 export type TableFreshness =
   | { kind: 'bronze'; lastRun: LakeRun | null }

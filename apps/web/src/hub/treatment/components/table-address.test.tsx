@@ -35,8 +35,8 @@ test.each([
   [
     'uma tabela Ouro pelo id',
     `${LIST}/business/${MODEL_ID}?tab=sql`,
-    `${LIST}/gold/venda`,
-    '?tab=sql',
+    `${LIST}/treatments/venda`,
+    '',
   ],
   [
     'uma tabela pela empresa pelo id e por inteiro',
