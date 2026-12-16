@@ -18,7 +18,7 @@ import {
 
 // Novo tratamento and Propor mudança: the form, what each refusal says on its field, and the proposal that waits for the yes.
 const server = hubServer()
-const BUSINESS = `${LIST}/catalog?layer=gold`
+const BUSINESS = `${LIST}/treatments`
 const SQL = 'select nunota\nfrom bronze.sankhya__notas'
 
 async function openForm(label = 'Novo tratamento') {
@@ -34,14 +34,15 @@ function fill(form: ReturnType<typeof within>, values: Record<string, string>) {
 
 const TYPED = { Nome: 'venda', 'O que conta como esta tabela': 'Nota que virou venda', SQL }
 
-test('sem tratamento, Ouro diz a frase do vazio e oferece Novo tratamento', async () => {
+test('sem tratamento, Tratamentos oferece Novo tratamento e só a lista do Bronze à Prata', async () => {
   openTreatment(server, { path: BUSINESS })
-  expect(await screen.findByText('Nenhum tratamento ainda')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Do Bronze à Prata' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Da Prata ao Ouro' })).toBeNull()
   expect(screen.queryByText(/Nenhum conceito/)).toBeNull()
   expect(await screen.findByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
 })
 
-test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à espera do sim com as tabelas que o SQL lê', async () => {
+test('Novo tratamento envia o nome, a descrição e o SQL, e abre o tratamento à espera do sim com as tabelas que o SQL lê', async () => {
   const { view, sent } = openTreatment(server, { path: BUSINESS })
   view.models[NEW_ID] = modelOf({ id: NEW_ID, versions: [version()] })
   view.list = listOf({ tables: [venda({ id: NEW_ID, proposal: version() })] })
@@ -56,8 +57,13 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à 
   fill(form, TYPED)
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 
-  expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(screen.getByText('Bronze › sankhya__notas')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
+  expect(
+    screen.getByText(
+      (_, node) =>
+        node?.tagName === 'P' && node.textContent === 'Gera gold.venda · lê bronze.sankhya__notas',
+    ),
+  ).toBeTruthy()
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
@@ -210,7 +216,7 @@ test('enquanto salva, o botão fica ocupado', async () => {
 
 function withBound() {
   return {
-    path: `${LIST}/gold/venda`,
+    path: `${LIST}/treatments/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
@@ -218,7 +224,7 @@ function withBound() {
   }
 }
 
-test('Propor mudança abre o formulário com o SQL da versão ligada e envia a nova versão', async () => {
+test('Propor mudança abre o formulário com o SQL da versão ativa e envia a nova versão', async () => {
   const { sent, view } = openTreatment(server, withBound())
   const waiting = version({ number: 2, sql: 'select 2' })
   view.models[MODEL_ID] = modelOf({ versions: [waiting, bound()] })
@@ -242,12 +248,12 @@ test('Propor mudança abre o formulário com o SQL da versão ligada e envia a n
       },
     },
   ])
-  expect(screen.getByRole('button', { name: 'Ligar' })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
 })
 
-test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
+test('sem versão ativa, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
   const waiting = version({ number: 1, sql: 'select 2' })
-  const { view } = openTreatment(server, { path: `${LIST}/gold/venda` })
+  const { view } = openTreatment(server, { path: `${LIST}/treatments/venda` })
   view.models[MODEL_ID] = modelOf({ versions: [waiting] })
   view.list = listOf({ tables: [venda({ proposal: waiting })] })
   const form = await openForm('Propor mudança')
@@ -277,7 +283,7 @@ test('uma proposta ao mesmo tempo diz que a versão já não é a de agora, e o 
 })
 
 test('um modelo cujo endereço não existe dá não encontrado e não abre o formulário', async () => {
-  openTreatment(server, { path: `${LIST}/gold/venda` })
+  openTreatment(server, { path: `${LIST}/treatments/venda` })
   expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Propor mudança' })).toBeNull()
 })

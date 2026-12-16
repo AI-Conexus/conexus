@@ -8,8 +8,8 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { catalogQuery, firstRowsQuery, inScreenLanguage } from '../api/queries.ts'
-import { answerSentence } from '../utils/answer-sentence.ts'
+import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
+import { catalogQuery, inScreenLanguage } from '../api/queries.ts'
 import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
 import { QueryForm } from './query-form.tsx'
@@ -55,7 +55,7 @@ function Pane(props: {
       <QueryForm
         key={opened?.times ?? 0}
         companyId={companyId}
-        start={opened?.sql ?? (table === undefined ? '' : `select * from ${table.table} limit 200`)}
+        start={opened?.sql ?? (table === undefined ? '' : `select * from ${table.table} limit 100`)}
         treatmentButton={props.treatmentButton}
       />
     </div>

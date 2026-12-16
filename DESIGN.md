@@ -805,7 +805,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   conversation screen, through `shadcn add`.
 - **Empty, loading, error.** Empty is one sentence row or a centred column of 448 at most; loading is
   skeletons with a pulse (none under reduced motion) and `role="status"`; an error is `danger-text`
-  with `role="alert"` and an action.
+  with `role="alert"` and an action. What stopped a whole object (a table whose run failed) is the
+  same sentence in a box with the alert icon (`alert-box`), the action inside it, under the tab strip.
 - **Notice.** A `role="status"` line in the body colour, in the page's flow; the toast is its form
   for what was done away from the eye, announced by its own live region.
 - **Separator.** A 1px `line` rule between two blocks of a column; a region's own edge stays a
@@ -823,11 +824,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
+  `FilledObjectPage` fills the sheet edge to edge, as a table's rows do (the frame's `fills`): the
+  path, header and tab strip keep the page's padding, the tab that fills (the grid) draws to the
+  edges and as tall as the window leaves, the others keep the padding, and the side panel docks at
+  the right under the strip.
 - **Folder path** (`components/folder-links.tsx`). The links of an object page's path in Dados:
   Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
   each opening that folder's list.
 - **SQL name** (`components/sql-name.tsx`). A table's whole name in SQL, `silver.vendas__metas`, in
-  mono `fact` that breaks anywhere, with the code block's quiet copy button at its end (44 of touch
+  mono at the size of the heading it titles, breaking anywhere, with the code block's quiet copy button at its end (44 of touch
   area), which says "Copiado" or the code block's refusal.
 - **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
   in Dados: a default button that opens Settings › Acessos at that place.
@@ -840,6 +845,22 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
   how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
   successful write, the layer's sentence and its SQL schema in mono `fact`.
+- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
+  text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
+  state line names it (the Tratamentos lists, a table's state line); the name always follows it.
+- **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
+  column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
+  where the page scrolls): the header and the narrow row-number column stay while it scrolls both
+  ways, a column's type shows as its icon after the name, a number sits at
+  the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
+  WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
+  the chosen cell takes `surface-3`. Its foot, under a hairline at the column's bottom, spreads the
+  size (the total only when known), the freshness and the link to read more.
+- **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: on a wide
+  screen a column of 20rem docked at the page's right edge under a hairline, with no title, which
+  the button that opened it closes (`aria-expanded`); a sheet from the right with **Fechar** below
+  1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
+  runs past the panel.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

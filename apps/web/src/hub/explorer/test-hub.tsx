@@ -44,7 +44,7 @@ export function rows(fields: Partial<Extract<ReadAnswer, { kind: 'ROWS' }>> = {}
 type Asked = { kind: 'TABLE'; table: string } | { kind: 'QUERY'; sql: string }
 
 /** The catalog of a person who reads `tables`. */
-export function catalogRead(tables: CatalogTable[]) {
+function catalogRead(tables: CatalogTable[]) {
   return http.get(`*/api/companies/${COMPANY.id}/data/catalog`, () =>
     HttpResponse.json(
       describeCompanyData.success.body.parse({

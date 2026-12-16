@@ -120,7 +120,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Versões com a que o mover gravou',
-    path: `${DATA}/gold/venda?tab=versions`,
+    path: `${DATA}/treatments/venda`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/data/treated/models/${MODEL_ID}`]: ok(

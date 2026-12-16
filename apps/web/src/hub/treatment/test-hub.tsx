@@ -3,28 +3,27 @@ import {
   FAILURES,
   getCompany,
   listLakeFolders,
+  listTreatedTableRuns,
   PROBLEM_MEDIA_TYPE,
   ProposedTreatment,
+  readCompanyData,
   TreatedTable,
   TreatedTables,
   TreatmentModel,
   VersionView,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
-import { pickOption } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
 import { moveHandlers } from './test-hub-moves.tsx'
-import { accepted, notNull } from './test-tests.ts'
 
 export const LIST = `/${COMPANY.nickname}/data`
 /** The Prata folder of the Sankhya, where `notas` sits. */
@@ -153,7 +152,7 @@ export function refused(code: FailureCode, extra: Record<string, unknown> = {}) 
 
 const ROOT = `*/api/companies/${COMPANY.id}/data/treated`
 
-function handlers(view: View, answers: Answers, sent: Sent[]) {
+function handlers(view: View, answers: Answers, sent: Sent[], reads: boolean) {
   async function record(request: Request, withBody: boolean) {
     sent.push({
       method: request.method,
@@ -162,12 +161,16 @@ function handlers(view: View, answers: Answers, sent: Sent[]) {
     })
   }
   return [
-    http.get(ROOT, async () => (await answers.list?.()) ?? HttpResponse.json(view.list)),
+    // The Hub reads the treatments only to who may propose one (`readTreatment`), and answers the
+    // rest as it answers a name it does not hold.
+    http.get(ROOT, async () =>
+      reads ? ((await answers.list?.()) ?? HttpResponse.json(view.list)) : refused('NOT_FOUND'),
+    ),
     http.get(
       `${ROOT}/models/:modelId`,
       async ({ params }) =>
         (await answers.model?.()) ??
-        (view.models[String(params.modelId)] === undefined
+        (!reads || view.models[String(params.modelId)] === undefined
           ? refused('NOT_FOUND')
           : HttpResponse.json(view.models[String(params.modelId)])),
     ),
@@ -223,12 +226,17 @@ export function openTreatment(
     path?: string
     role?: string
     may?: Partial<ReturnType<typeof mayOf>>
+    rows?: Parameters<typeof readCompanyData.success.body.parse>[0]
+    treatedRuns?: Parameters<typeof listTreatedTableRuns.success.body.parse>[0]
+    /** The layer whose runs `treatedRuns` are; the table of another layer has none. Silver when absent. */
+    treatedRunsLayer?: 'silver' | 'gold'
   } = {},
 ) {
   const view = viewOf(held.view)
   const sent: Sent[] = []
+  const may = { ...mayOf(held.role ?? 'owner'), ...held.may }
   server.use(
-    ...handlers(view, held.answers ?? {}, sent),
+    ...handlers(view, held.answers ?? {}, sent, may.proposeTreatment),
     ...moveHandlers(view, held.answers ?? {}, sent),
     http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
       const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
@@ -251,9 +259,25 @@ export function openTreatment(
           company: COMPANY,
           role: held.role ?? 'owner',
           mayInviteAs: [],
-          may: { ...mayOf(held.role ?? 'owner'), ...held.may },
+          may,
         }),
       ),
+    ),
+    http.post(`*/api/companies/${COMPANY.id}/data/read`, () =>
+      HttpResponse.json(
+        readCompanyData.success.body.parse(
+          held.rows ?? { kind: 'ROWS', columns: [], rows: [], more: false, copiedAt: null },
+        ),
+      ),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table/runs`, ({ params }) =>
+      may.proposeTreatment
+        ? HttpResponse.json(
+            listTreatedTableRuns.success.body.parse(
+              params.layer === (held.treatedRunsLayer ?? 'silver') ? (held.treatedRuns ?? []) : [],
+            ),
+          )
+        : refused('NOT_FOUND'),
     ),
     ...projectsRead({
       projects: [PEDIDOS],
@@ -267,43 +291,4 @@ export function openTreatment(
   })
   render(<Conexus conexus={createConexus(history)} />)
   return { view, sent, history }
-}
-
-/** Clicks a tab and waits until it is the open one: the tab lives in the address, so it opens after the router moves. */
-export async function openTab(page: ReturnType<typeof within>, name: string) {
-  const tab = await page.findByRole('tab', { name })
-  fireEvent.click(tab)
-  await waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'))
-}
-
-// The Testes section of a proposal's form, as the screen tests drive it.
-export type Page = ReturnType<typeof within>
-
-export async function openForm(label = 'Novo tratamento') {
-  fireEvent.click(await screen.findByRole('button', { name: label }))
-  return within(await screen.findByRole('dialog', { name: label }))
-}
-
-export function type(page: Page, label: string, value: string) {
-  fireEvent.change(page.getByRole('textbox', { name: label }), { target: { value } })
-}
-
-export async function choose(page: Page, label: string, option: string) {
-  await pickOption(label, option, page)
-  await waitFor(() => expect(page.getByLabelText(label).textContent).toContain(option))
-}
-
-export function save(form: Page) {
-  fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
-}
-
-export function withTests(tests = [notNull('nunota'), accepted('tipmov', ['V', 'P'], 'teste_2')]) {
-  const active = bound({ tests })
-  return {
-    path: `${LIST}/gold/venda`,
-    view: {
-      list: listOf({ tables: [venda({ active })] }),
-      models: { [MODEL_ID]: modelOf({ versions: [active] }) },
-    },
-  }
 }

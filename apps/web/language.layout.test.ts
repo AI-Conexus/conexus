@@ -11,6 +11,7 @@ import {
   listLakeTableRuns,
   listLakeTables,
   listTreatedTables,
+  readCompanyData,
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, sessionReply } from './layout-harness.ts'
@@ -232,6 +233,13 @@ const DATA_HUB: Replies = {
     ListedFolder.parse({ path: 'sankhya', tables: [COPIED.name] }),
   ]),
   [`GET /api/companies/${COMPANY.id}/lake-tables/${COPIED.id}/runs`]: ok(listLakeTableRuns, []),
+  [`POST /api/companies/${COMPANY.id}/data/read`]: ok(readCompanyData, {
+    kind: 'ROWS',
+    columns: [{ name: 'NUNOTA', type: 'inteiro' }],
+    rows: [['1']],
+    more: false,
+    copiedAt: null,
+  }),
   [`GET /api/companies/${COMPANY.id}/data/treated`]: ok(listTreatedTables, {
     lake: 'CURRENT',
     lastRun: null,
@@ -257,8 +265,8 @@ test('em inglês, uma tabela copiada: o título, o grupo e a aba das rodadas', a
     replies: DATA_HUB,
     locale: 'en-US',
   })
-  await page.getByRole('heading', { name: 'Invoices and orders' }).waitFor()
-  await page.getByText('Matriz · Lake', { exact: true }).waitFor()
+  await page.getByRole('heading', { name: `bronze.${COPIED.name}` }).waitFor()
+  await page.getByText('Invoice and order headers', { exact: true }).waitFor()
   await page.getByRole('tab', { name: 'Runs' }).waitFor()
   await page.close()
 })
@@ -271,7 +279,7 @@ test('em inglês, uma tabela tratada: o título e o nome de uma coluna dela', as
     replies: state.replies,
     locale: 'en-US',
   })
-  await page.getByRole('heading', { name: 'Invoices and orders' }).waitFor()
+  await page.getByRole('heading', { name: 'silver.sankhya__notas' }).waitFor()
   await page.getByRole('tab', { name: 'Columns' }).click()
   await page
     .getByRole('table', { name: 'Table columns' })

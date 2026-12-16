@@ -90,6 +90,15 @@ export const PLACES: readonly Place[] = [
     block: 'explore',
   },
   {
+    id: 'treatments',
+    section: 'data',
+    to: '/$company/data/treatments',
+    label: 'nav.treatments',
+    icon: DatabaseIcon,
+    block: 'transform',
+    needs: 'proposeTreatment',
+  },
+  {
     id: 'apps',
     section: 'apps',
     to: '/$company/projects',

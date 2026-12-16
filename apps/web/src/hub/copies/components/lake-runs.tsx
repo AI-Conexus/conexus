@@ -15,6 +15,8 @@ import { FramedTable, TableBody, TableCell, TableRow } from '../../../components
 import { count, lengthText } from '../../../platform/dates.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { nativeText } from '../../connectors/utils/connection-sentences.ts'
+import { labelOf, stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
 import { lakeTableRunsQuery } from '../api/lake-queries.ts'
 import {
   cpuPeakText,
@@ -23,16 +25,36 @@ import {
   NO_VALUE,
   runColumns,
   runKindText,
+  systemAnswered,
   wholeRoundText,
 } from '../utils/copied-table-sentences.ts'
 import { whenText } from './lake-state.tsx'
-import { Failed } from './lake-tabs.tsx'
 
 type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
 /** What the machine spent in the round, said for the round and never for one table; a round that was not measured says so. */
 /** The table the page shows: its label names it in a round that stopped on it. */
 type Named = Readonly<{ name: string; label: LocalizedText }>
+
+/** What a round that ended with an error says: the sentence of its code, where it stopped, and the system's own answer. */
+export function Failed(props: {
+  run: Extract<LakeRun, { outcome: 'ERROR' }>
+  system: string
+  /** The connection's tables, whose labels name the one the round stopped on. */
+  tables: readonly Readonly<{ name: string; label: LocalizedText }>[]
+}) {
+  const { run } = props
+  return (
+    <span role="alert" className="flex flex-col gap-xs">
+      <span className="text-danger-text">
+        {stoppedRunText(run, props.system, { label: labelOf(run, props.tables) })}
+      </span>
+      {run.system !== null && systemAnswered(run.code) && (
+        <span className="text-text-2">{nativeText(run.system, props.system)}</span>
+      )}
+    </span>
+  )
+}
 
 function MachineBody(props: { run: Ended; tables: number | null }) {
   const { t } = useTranslation('copies')
@@ -139,7 +161,7 @@ function RunRows(props: {
         <TableRow>
           <TableCell
             colSpan={phone ? 1 : runColumns().length}
-            className="whitespace-normal px-sm pt-0"
+            className="whitespace-normal px-sm pt-xs"
           >
             {detail.outcome === 'ERROR' && (
               <Failed run={detail} system={props.system} tables={props.named} />

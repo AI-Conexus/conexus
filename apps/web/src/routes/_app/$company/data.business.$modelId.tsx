@@ -15,6 +15,13 @@ export const Route = createFileRoute('/_app/$company/data/business/$modelId')({
     const model = await readOrNotFound(
       context.queryClient.ensureQueryData(treatmentModelQuery(context.companyId, params.modelId)),
     )
+    if (search.tab === 'sql' || search.tab === 'versions') {
+      throw redirect({
+        to: '/$company/data/treatments/$name',
+        params: { company: params.company, name: model.name },
+        replace: true,
+      })
+    }
     throw redirect({
       to: '/$company/data/$layer/$table',
       params: { company: params.company, layer: 'gold', table: model.name },

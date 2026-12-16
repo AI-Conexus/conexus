@@ -15,6 +15,7 @@ import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import { Attention } from './data-home.tsx'
+import type { TreatedRead } from './data-home-cards.tsx'
 import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
@@ -41,11 +42,13 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
   const lake = useQuery(lakeTablesListQuery(companyId))
-  const treated = useTreatedTables(companyId)
+  const reads = useTreatedTables(companyId, may.proposeTreatment)
+  const treated: TreatedRead = may.proposeTreatment ? reads : null
   const connections = useQuery(connectionsQuery(companyId))
   const tables = lake.data ?? []
-  const treatedTables = treated.data?.tables ?? []
-  const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
+  const treatedTables = treated?.data?.tables ?? []
+  const treatedRead = treated === null || treated.isSuccess
+  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   const total = tables.length + treatedTables.length
@@ -102,7 +105,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           </div>
         </section>
       )}
-      {!noSystem && !noReadableTables && lake.isSuccess && treated.isSuccess && (
+      {!noSystem && !noReadableTables && lake.isSuccess && treatedRead && (
         <p className="text-label text-text-2">
           {t('catalog.foot', {
             tables: t('tables', { count: total }),
