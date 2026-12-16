@@ -228,7 +228,11 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
     if (sheet === undefined || box === undefined || aside === undefined || side === null)
       throw new Error('the sheet, the grid or the panel is not drawn')
     const under = sheet.bottom - box.bottom
+    const strip = document.querySelector('[role="tablist"]')?.getBoundingClientRect()
+    if (strip === undefined) throw new Error('the tab strip is not drawn')
     return {
+      // A healthy table has no notice: the grid starts right under the strip, as the capture draws.
+      gridUnderStrip: box.top - strip.bottom >= 0 && box.top - strip.bottom < 16,
       gridToFoot: under > 0 && under < 64,
       panelBesideGrid: Math.abs(aside.top - box.top) <= 1,
       panelAtRight: Math.abs(aside.right - sheet.right) <= 1,
@@ -237,6 +241,7 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
     }
   })
   assert.deepEqual(drawn, {
+    gridUnderStrip: true,
     gridToFoot: true,
     panelBesideGrid: true,
     panelAtRight: true,
