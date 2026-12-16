@@ -8,6 +8,7 @@ import type { CompanyScope, TreatmentHooks } from '../copies/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
+import { dayRunsOf } from './model-runs.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
 import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
@@ -137,6 +138,7 @@ function hooksOf(line: Line): TreatmentHooks {
       const end = stoppedEnd(stopped, 'ECS_STOPPED')
       await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
     },
+    runsOn: dayRunsOf,
   }
 }
 

@@ -64,7 +64,7 @@ export function lakeCopiesOf(deps: {
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
     treatable: deps.config.aws.treatable,
-    treatedNames: deps.treatedNames,
+    ...{ treatedNames: deps.treatedNames, treatment: deps.treatment },
   })
   /** The clock's start, then the pass over the left parameters, which nothing waits for. */
   async function start() {
