@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from conexus_extraction.target import ROUND_PREFIX
 from tests.conftest import COMPANY, Task
 
 NOTAS = ("TGFCAB", "sankhya__notas")
@@ -253,6 +254,73 @@ def test_o_fim_da_tabela_nao_e_dito_durante_a_ultima_gravacao(task: Task) -> Non
         report = json.loads(target.report.read_text())
         assert report["ended"] == []
         assert report["times"][STREAM]["endedAt"] is None
+
+
+REREAD = {"from": "2026-11", "to": "2026-12", "version": 1}
+SOURCE = {"version": 1, "before": 5, "after": 5}
+
+
+def _closed() -> dict[str, t.Any]:
+    """The tap's state that ends a window table's pass, with the months it reread and the counts."""
+    bookmark = {"reread": REREAD, "source": SOURCE}
+    return {"type": "STATE", "value": {"bookmarks": {STREAM: bookmark}}}
+
+
+def _wrapped(*lines: str) -> str:
+    starts = "from conexus_extraction.target import TargetConexus"
+    return "\n".join([f"#!{sys.executable}", *lines, starts, "TargetConexus.cli()", ""])
+
+
+def test_o_ponto_nao_passa_a_frente_dos_meses_relidos(task: Task) -> None:
+    script = task.dumps / "failing-mark"
+    script.write_text(
+        _wrapped(
+            "from conexus_extraction.target import LakeSink",
+            "mark = LakeSink.mark",
+            "def failing(self, **said):",
+            "    if 'reread' in said:",
+            "        raise RuntimeError('the catalog is out')",
+            "    mark(self, **said)",
+            "LakeSink.mark = failing",
+        )
+    )
+    with _fed(task, [sys.executable, str(script)]) as target:
+        target.send(_schema(), *_rows(0, 5), _closed())
+        assert target.process.stdout is not None
+        target.process.wait(timeout=30)
+        handed = [json.loads(line) for line in target.process.stdout.read().splitlines()]
+    assert _closed()["value"] not in handed
+    assert target.process.returncode != 0
+
+
+def test_o_ponto_vem_depois_do_registro(task: Task) -> None:
+    notes = task.dumps / "notes.jsonl"
+    script = task.dumps / "noting-target"
+    script.write_text(
+        _wrapped(
+            "import json, pathlib",
+            "from conexus_extraction.target import TargetConexus as Noted",
+            "write = Noted._write_state_message",
+            "def noting(self, state):",
+            f"    raw = self.catalog.load_table(('raw', {STREAM!r}))",
+            "    note = {'state': state, 'properties': dict(raw.properties)}",
+            f"    with pathlib.Path({str(notes)!r}).open('a') as file:",
+            "        file.write(json.dumps(note) + '\\n')",
+            "    write(self, state)",
+            "Noted._write_state_message = noting",
+        )
+    )
+    with _fed(task, [sys.executable, str(script)]) as target:
+        target.send(_schema(), *_rows(0, 5), _closed())
+        assert target.handed_on() == _closed()["value"]
+    [note] = [json.loads(line) for line in notes.read_text().splitlines()]
+    [record] = [
+        json.loads(value)
+        for name, value in note["properties"].items()
+        if name.startswith(ROUND_PREFIX)
+    ]
+    assert note["state"] == _closed()["value"]
+    assert (record.get("reread"), record.get("source")) == (REREAD, SOURCE)
 
 
 def _saved_point(task: Task, connection: str) -> int | None:
