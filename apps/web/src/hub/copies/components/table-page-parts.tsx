@@ -85,6 +85,7 @@ export function treatedView(
   tables: readonly TreatedTable[],
 ): TableView {
   const layer = table.layer
+  const failed = table.lastRun?.status === 'FAILED'
   return {
     layer,
     name: table.name,
@@ -98,13 +99,14 @@ export function treatedView(
     })),
     total: table.rows,
     freshness: { kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
-    failed: table.lastRun?.status === 'FAILED',
+    failed,
     writtenAt: table.lastBuiltAt ?? table.lastRun?.at ?? null,
     readBy: table.readBy,
     from: fromOf(table, copy),
     generatedBy: generatedByOf(table, copy),
     proposal: proposalOf(table),
-    partial: noteOf(table, tables),
+    // A failed run is said once, by the banner; the note carries a hold or the warnings.
+    partial: failed ? null : noteOf(table, tables),
     bronze: null,
     treated: table,
     system: null,
