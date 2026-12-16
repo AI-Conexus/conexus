@@ -1,0 +1,54 @@
+{"library": "singer-sdk 0.54.9 SQLTap, sqlalchemy 2.0.58 postgresql+psycopg 3.3.9", "version": "apps/extraction/lab/database/tap.py (the draft, decimal_scale, version_ms)", "source": "U1 of #2277: a round stopped after the first STATE in the middle of clientes, Postgres 18.6, invented rows (seed.sql)", "recordedAt": "2026-12-16"}
+{"type":"SCHEMA","stream":"lago_clientes","schema":{"properties":{"id":{"type":["integer"]},"nome":{"type":["string","null"]}},"type":"object","required":["id"],"$schema":"https://json-schema.org/draft/2020-12/schema"},"key_properties":["id"]}
+{"type":"ACTIVATE_VERSION","stream":"lago_clientes","version":1797458319050}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":1,"nome":"Cliente 1"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.100517+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":2,"nome":"Cliente 2"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.101398+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":3,"nome":"Cliente 3"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.101474+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":4,"nome":"Cliente 4"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.101499+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":5,"nome":"Cliente 5"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.101516+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":6,"nome":"Cliente 6"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.101532+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":7,"nome":"Cliente 7"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102230+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":8,"nome":"Cliente 8"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102301+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":9,"nome":"Cliente 9"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102330+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":10,"nome":"Cliente 10"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102348+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":11,"nome":"Cliente 11"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102365+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":12,"nome":"Cliente 12"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102381+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":13,"nome":"Cliente 13"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102396+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":14,"nome":"Cliente 14"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102410+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":15,"nome":"Cliente 15"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102424+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":16,"nome":"Cliente 16"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102436+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":17,"nome":"Cliente 17"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102449+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":18,"nome":"Cliente 18"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102463+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":19,"nome":"Cliente 19"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102475+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":20,"nome":"Cliente 20"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102489+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":21,"nome":"Cliente 21"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102502+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":22,"nome":"Cliente 22"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102515+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":23,"nome":"Cliente 23"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102527+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":24,"nome":"Cliente 24"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102541+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":25,"nome":"Cliente 25"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102554+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":26,"nome":"Cliente 26"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102569+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":27,"nome":"Cliente 27"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102583+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":28,"nome":"Cliente 28"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102595+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":29,"nome":"Cliente 29"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102612+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":30,"nome":"Cliente 30"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102625+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":31,"nome":"Cliente 31"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.102637+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":32,"nome":"Cliente 32"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103346+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":33,"nome":"Cliente 33"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103432+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":34,"nome":"Cliente 34"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103458+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":35,"nome":"Cliente 35"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103478+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":36,"nome":"Cliente 36"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103552+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":37,"nome":"Cliente 37"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103581+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":38,"nome":"Cliente 38"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103606+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":39,"nome":"Cliente 39"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103624+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":40,"nome":"Cliente 40"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103640+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":41,"nome":"Cliente 41"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103655+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":42,"nome":"Cliente 42"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103670+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":43,"nome":"Cliente 43"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103688+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":44,"nome":"Cliente 44"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103702+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":45,"nome":"Cliente 45"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103717+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":46,"nome":"Cliente 46"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103730+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":47,"nome":"Cliente 47"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103743+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":48,"nome":"Cliente 48"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103757+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":49,"nome":"Cliente 49"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103776+00:00"}
+{"type":"RECORD","stream":"lago_clientes","record":{"id":50,"nome":"Cliente 50"},"version":1797458319050,"time_extracted":"2026-12-16T21:58:39.103789+00:00"}
+{"type":"STATE","value":{"bookmarks":{"lago_clientes":{}}}}
