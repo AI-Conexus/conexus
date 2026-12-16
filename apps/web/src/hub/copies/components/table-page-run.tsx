@@ -48,5 +48,5 @@ export function TreatedRun({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const batch = useTreatedTables(companyId, may.approveTreatment).data?.lastRun ?? null
   if (!may.approveTreatment) return null
-  return <RunBar companyId={companyId} run={batch} />
+  return <RunBar companyId={companyId} run={batch} lit />
 }

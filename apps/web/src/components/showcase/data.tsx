@@ -9,6 +9,7 @@ import { DataGrid } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerCard } from '../layer-card.tsx'
+import { LayerGlyph } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
 import { SidePanel } from '../side-panel.tsx'
@@ -88,6 +89,18 @@ export const DATA: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
+  ),
+  entry(
+    'layer-glyph.tsx',
+    'Dados',
+    'O círculo de uma camada antes do seu nome: vazio no Bronze, pela metade na Prata, cheio no Ouro.',
+    () => (
+      <span className="flex gap-md">
+        <LayerGlyph layer="bronze" />
+        <LayerGlyph layer="silver" />
+        <LayerGlyph layer="gold" />
+      </span>
+    ),
   ),
   entry(
     'sql-name.tsx',

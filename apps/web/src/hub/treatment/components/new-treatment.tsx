@@ -8,6 +8,7 @@ import {
 } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -142,12 +143,19 @@ function ChangeForm(props: {
   )
 }
 
-function Opened(props: { label: string; children: (close: () => void) => ReactNode }) {
+function Opened(props: {
+  label: string
+  icon?: ReactNode
+  children: (close: () => void) => ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>{props.label}</DialogTrigger>
+      <DialogTrigger render={<Button />}>
+        {props.icon}
+        {props.label}
+      </DialogTrigger>
       <DialogContent
         ref={popup}
         title={props.label}
@@ -173,7 +181,7 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
   const { companyId, sql = '', label = t('newTreatment') } = props
   const navigate = useNavigate()
   return (
-    <Opened label={label}>
+    <Opened label={label} icon={<PlusIcon aria-hidden="true" />}>
       {() => (
         <NewForm
           companyId={companyId}

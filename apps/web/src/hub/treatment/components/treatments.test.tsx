@@ -37,8 +37,9 @@ test('Tratamentos mostra a proposta à espera, as duas listas e as colunas aprov
     ),
   ).toBeTruthy()
   const band = within(page.getByRole('region', { name: 'Espera aprovação' }))
+  expect(band.queryByRole('heading')).toBeNull()
   const proposal = band.getByRole('link', { name: /venda/ })
-  expect(proposal.getAttribute('href')).toBe(`${PAGE}/venda`)
+  expect(proposal.getAttribute('href')).toBe(`${PAGE}/venda/proposal`)
   expect(band.getByText(/v2/)).toBeTruthy()
   expect(band.getByText(/Bia/)).toBeTruthy()
 
@@ -51,15 +52,17 @@ test('Tratamentos mostra a proposta à espera, as duas listas e as colunas aprov
   for (const head of ['Tratamento', 'Lê de', 'Versão', 'Última']) {
     expect(silver.getByRole('columnheader', { name: head })).toBeTruthy()
   }
-  expect(silver.getByText('Notas e pedidos')).toBeTruthy()
+  expect(silver.getByRole('link', { name: 'sankhya__notas' })).toBeTruthy()
   expect(silver.getByText('—')).toBeTruthy()
   expect(silver.getByText(/Em dia/)).toBeTruthy()
 
   expect(page.getByRole('heading', { name: 'Da Prata ao Ouro' })).toBeTruthy()
   const gold = within(page.getByRole('table', { name: 'Da Prata ao Ouro' }))
-  expect(gold.getByRole('link', { name: /venda/ }).getAttribute('href')).toBe(`${PAGE}/venda`)
+  expect(gold.getByRole('link', { name: 'venda' }).getAttribute('href')).toBe(`${PAGE}/venda`)
   expect(gold.getByText('v2 espera')).toBeTruthy()
-  expect(gold.getByText(/bronze\.sankhya__notas/)).toBeTruthy()
+  // What a treatment reads is said once, by its SQL name.
+  expect(gold.getByText('bronze.sankhya__notas')).toBeTruthy()
+  expect(gold.queryByText(/Bronze ›/)).toBeNull()
 })
 
 test('o item Tratamentos acende com o número de propostas à espera', async () => {

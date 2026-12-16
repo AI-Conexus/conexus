@@ -33,7 +33,7 @@ function save(form: ReturnType<typeof within>) {
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 }
 
-test('Salvar como tratamento abre o formulário com a consulta e, salvo, a página da proposta', async () => {
+test('Salvar como tratamento abre o formulário com a consulta e, salvo, o tratamento à espera do sim', async () => {
   const sent: unknown[] = []
   const { history } = openExplorer(server)
   server.use(
@@ -53,7 +53,7 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, a pági
   const form = await openForm()
   expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', SQL)
   save(form)
-  expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
   expect(history.location.pathname).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
   expect(sent).toEqual([{ name: 'venda', description: '', sql: SQL, tests: [] }])
 })

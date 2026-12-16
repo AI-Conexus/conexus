@@ -840,6 +840,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
   how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
   successful write, the layer's sentence and its SQL schema in mono `fact`.
+- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
+  text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
+  state line names it (the Tratamentos lists, a table's state line); the name always follows it.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

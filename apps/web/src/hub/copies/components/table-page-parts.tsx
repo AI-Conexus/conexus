@@ -1,14 +1,14 @@
 import type { CompanyId, LakeTableSummary, TableRef, TreatedTable } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { PanelRightIcon } from 'lucide-react'
+import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
+import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { freshnessText } from '../../../platform/freshness.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
 import { MissingBadge } from '../../connectors/components/run-badge.tsx'
 import { missingText } from '../../connectors/utils/lake-run-sentences.ts'
 import { MoveButton, WhoMoves } from '../../treatment/components/move-table.tsx'
@@ -68,10 +68,15 @@ function fromOf(table: TreatedTable, copy: LakeTableSummary | undefined): readon
   return copy === undefined ? [] : [{ layer: 'bronze', table: copy.name }]
 }
 
+/** "venda v2 · lê silver.notas": the treatment that writes the table, its version and what it reads. */
 function generatedByOf(table: TreatedTable, copy: LakeTableSummary | undefined): string {
-  if (table.layer === 'silver') return copy?.name ?? table.name
+  const reads = fromOf(table, copy)
+    .map((ref) => sqlNameOf(ref.layer, ref.table))
+    .join(', ')
+  if (table.layer === 'silver') return i18n.t('copies:table.generatedBySilver', { reads })
   const shown = shownOf(table)
-  return shown === null ? table.name : `${table.name} · v${shown.number}`
+  if (shown === null) return table.name
+  return i18n.t('copies:table.generatedByGold', { name: table.name, number: shown.number, reads })
 }
 
 function proposalOf(table: TreatedTable): TableView['proposal'] {
@@ -120,6 +125,36 @@ export function treatedView(
   }
 }
 
+/** Abrir o tratamento: an Ouro table's own treatment, or the Tratamentos list a Prata table's batch lives on. */
+function OpenTreatment({ view }: { view: TableView }) {
+  const { t } = useTranslation('copies')
+  const look = buttonVariants({ variant: 'default' })
+  const label = (
+    <>
+      <SquareFunctionIcon aria-hidden="true" />
+      {t('table.openTreatment')}
+    </>
+  )
+  if (view.layer === 'bronze') return null
+  if (view.layer === 'gold') {
+    return (
+      <Link
+        from="/$company"
+        to="/$company/data/treatments/$name"
+        params={{ name: view.name }}
+        className={look}
+      >
+        {label}
+      </Link>
+    )
+  }
+  return (
+    <Link from="/$company" to="/$company/data/treatments" className={look}>
+      {label}
+    </Link>
+  )
+}
+
 export function TableActions(props: {
   companyId: CompanyId
   view: TableView
@@ -136,12 +171,14 @@ export function TableActions(props: {
       search={{ table: view.sqlName }}
       className={buttonVariants({ variant: view.failed ? 'default' : 'primary' })}
     >
+      <SquareTerminalIcon aria-hidden="true" />
       {t('table.consult')}
     </Link>
   )
   return (
     <>
       <RunCopy companyId={companyId} view={view} />
+      <OpenTreatment view={view} />
       {consult}
       {view.layer !== 'bronze' && (
         <MoveButton
@@ -204,8 +241,9 @@ export function TableDescription(props: { companyId: CompanyId; view: TableView 
   return (
     <div className="flex flex-col gap-xs">
       {missing === null ? (
-        <p className="text-text-2">
-          {[layerName(view.layer), freshnessText(view.freshness)].join(SEPARATOR)}
+        <p className="flex flex-wrap items-center gap-x-xs text-text-2">
+          <LayerGlyph layer={view.layer} />
+          <span>{SEPARATOR + freshnessText(view.freshness)}</span>
         </p>
       ) : (
         <div className="flex flex-col items-start gap-xs">
@@ -214,29 +252,6 @@ export function TableDescription(props: { companyId: CompanyId; view: TableView 
         </div>
       )}
       {view.description !== '' && <p className="text-text-2">{view.description}</p>}
-      {view.generatedBy !== null && (
-        <p className="flex flex-wrap gap-x-xs text-text-2">
-          {t('table.generatedBy', { what: view.generatedBy })}
-          {view.layer === 'gold' ? (
-            <Link
-              from="/$company"
-              to="/$company/data/treatments/$name"
-              params={{ name: view.name }}
-              className="underline-offset-2 hover:underline"
-            >
-              {t('table.openTreatment')}
-            </Link>
-          ) : (
-            <Link
-              from="/$company"
-              to="/$company/data/treatments"
-              className="underline-offset-2 hover:underline"
-            >
-              {t('table.openTreatment')}
-            </Link>
-          )}
-        </p>
-      )}
       {view.proposal !== null && (
         <p className="text-text-2">{t('table.proposalWaiting', view.proposal)}</p>
       )}

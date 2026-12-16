@@ -62,28 +62,37 @@ export type ObjectPageProps<Tab extends string> = {
   onTab: (id: Tab) => void
 }
 
+/** The tabs of an object's page, the open one a value of the address (web W18). */
+export function ObjectTabs<Tab extends string>(
+  props: Pick<ObjectPageProps<Tab>, 'tabs' | 'tab' | 'onTab'>,
+) {
+  return (
+    <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
+      {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
+      <div className="overflow-x-auto max-md:-mx-lg">
+        <TabsList className="min-w-full border-b border-line">
+          {props.tabs.map((one) => (
+            <TabsTrigger key={one.id} value={one.id}>
+              {one.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      {props.tabs.map((one) => (
+        <TabsContent key={one.id} value={one.id} className="mt-md">
+          {one.content}
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}
+
 /** The page of one object: its path, its header and its tabs. */
 export function ObjectPage<Tab extends string>(props: ObjectPageProps<Tab>) {
   return (
     <ObjectColumn path={props.path}>
       <PageHeader {...props.header} />
-      <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
-        {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
-        <div className="overflow-x-auto max-md:-mx-lg">
-          <TabsList className="min-w-full border-b border-line">
-            {props.tabs.map((one) => (
-              <TabsTrigger key={one.id} value={one.id}>
-                {one.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        {props.tabs.map((one) => (
-          <TabsContent key={one.id} value={one.id} className="mt-md">
-            {one.content}
-          </TabsContent>
-        ))}
-      </Tabs>
+      <ObjectTabs tabs={props.tabs} tab={props.tab} onTab={props.onTab} />
     </ObjectColumn>
   )
 }

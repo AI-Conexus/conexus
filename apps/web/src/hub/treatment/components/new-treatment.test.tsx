@@ -42,7 +42,7 @@ test('sem tratamento, Tratamentos oferece Novo tratamento e só a lista do Bronz
   expect(await screen.findByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
 })
 
-test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à espera do sim com as tabelas que o SQL lê', async () => {
+test('Novo tratamento envia o nome, a descrição e o SQL, e abre o tratamento à espera do sim com as tabelas que o SQL lê', async () => {
   const { view, sent } = openTreatment(server, { path: BUSINESS })
   view.models[NEW_ID] = modelOf({ id: NEW_ID, versions: [version()] })
   view.list = listOf({ tables: [venda({ id: NEW_ID, proposal: version() })] })
@@ -57,8 +57,8 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à 
   fill(form, TYPED)
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 
-  expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(screen.getAllByText('Bronze › sankhya__notas').length).toBeGreaterThan(0)
+  expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
+  expect(screen.getByText('Gera gold.venda · lê bronze.sankhya__notas')).toBeTruthy()
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
@@ -243,7 +243,7 @@ test('Propor mudança abre o formulário com o SQL da versão ligada e envia a n
       },
     },
   ])
-  expect(screen.getByRole('button', { name: 'Ligar' })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
 })
 
 test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera o sim', async () => {

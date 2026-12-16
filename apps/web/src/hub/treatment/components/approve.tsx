@@ -112,6 +112,10 @@ export function Approve(props: {
   modelId: TreatmentModelId
   name: string
   proposal: VersionView | null
+  /** The button's words where the version is named beside it: "Aprovar a v4". */
+  label?: string
+  /** After the Hub said yes: the proposal's own page leaves for the treatment's. */
+  onApproved?: () => void
 }) {
   const { t } = useTranslation('treatment')
   const { companyId, modelId, name } = props
@@ -140,6 +144,7 @@ export function Approve(props: {
         body: { hash: shown.hash },
       })
       setAsking(false)
+      props.onApproved?.()
     } catch (error) {
       if (error instanceof HubFailure && error.code === 'TREATMENT_VERSION_CHANGED') {
         setChanged(true)
@@ -150,7 +155,7 @@ export function Approve(props: {
   return (
     <>
       <Button variant="primary" disabled={props.proposal === null} onClick={open}>
-        {t('approve.button')}
+        {props.label ?? t('approve.button')}
       </Button>
       <AlertDialog open={asking} onOpenChange={(next) => next || setAsking(false)}>
         <AlertDialogContent

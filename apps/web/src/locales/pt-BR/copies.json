@@ -184,7 +184,6 @@
   "table.whoReadsNone": "Só quem gere acessos vê quem lê esta tabela.",
   "table.cell": "Linha {{row}} · {{column}} = {{value}}",
   "table.record": "Registro da linha {{row}}",
-  "table.generatedBy": "Gerada por {{what}}",
   "table.generatedByLabel": "Gerada por",
   "table.openTreatment": "Abrir o tratamento",
   "table.proposalWaiting": "Proposta à espera: versão {{number}}, de {{name}}",
@@ -204,5 +203,7 @@
   "table.rows": "Linhas",
   "table.updated": "Atualizada",
   "table.trigger": "Gatilho",
-  "table.nextRun": "Próxima"
+  "table.nextRun": "Próxima",
+  "table.generatedBySilver": "Do Bronze à Prata · lê {{reads}}",
+  "table.generatedByGold": "{{name}} v{{number}} · lê {{reads}}"
 }

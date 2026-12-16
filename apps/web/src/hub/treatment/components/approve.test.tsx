@@ -32,9 +32,11 @@ function APPROVE_PATH(number: number): string {
   return `/api/companies/${COMPANY.id}/data/treated/models/${MODEL_ID}/versions/${number}/approve`
 }
 
+const APPROVE = /^Aprovar a v\d+$/
+
 function waiting(proposal = TWO) {
   return {
-    path: `${LIST}/treatments/venda`,
+    path: `${LIST}/treatments/venda/proposal`,
     view: {
       list: listOf({ tables: [venda({ active: bound(), proposal })] }),
       models: { [MODEL_ID]: modelOf({ versions: [proposal, bound()] }) },
@@ -43,7 +45,7 @@ function waiting(proposal = TWO) {
 }
 
 async function openCard() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar' }))
+  fireEvent.click(await screen.findByRole('button', { name: APPROVE }))
   return within(await screen.findByRole('alertdialog', { name: 'Ligar venda v2?' }))
 }
 
@@ -197,7 +199,8 @@ test('sem proposta à espera não há Ligar', async () => {
     },
   })
   expect(await screen.findByRole('button', { name: 'Propor mudança' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()
+  expect(screen.queryByRole('button', { name: APPROVE })).toBeNull()
+  expect(screen.queryByRole('link', { name: /Espera aprovação/ })).toBeNull()
 })
 
 test('quem pode propor mas não ligar não vê Ligar em Tratamentos, e ainda vê Novo tratamento', async () => {
@@ -205,14 +208,14 @@ test('quem pode propor mas não ligar não vê Ligar em Tratamentos, e ainda vê
   openTreatment(server, { ...held, path: `${LIST}/treatments` })
   expect(await screen.findByRole('region', { name: 'Espera aprovação' })).toBeTruthy()
   expect(await screen.findByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()
+  expect(screen.queryByRole('button', { name: APPROVE })).toBeNull()
 })
 
-test('quem pode propor mas não ligar vê a proposta na página do tratamento e Propor mudança, sem Ligar', async () => {
+test('quem pode propor mas não ligar vê a proposta, com a diferença, sem Aprovar', async () => {
   openTreatment(server, { ...waiting(), may: { approveTreatment: false } })
-  expect(await screen.findByRole('button', { name: 'Propor mudança' })).toBeTruthy()
-  expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()
+  expect(await screen.findByRole('heading', { name: 'v2 de venda' })).toBeTruthy()
+  expect(await screen.findByRole('region', { name: 'SQL, da v1 ligada para a v2' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: APPROVE })).toBeNull()
 })
 
 test('o cartão lista os testes da proposta, com o nível e o SELECT da Conferência', async () => {

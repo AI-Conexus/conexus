@@ -1,99 +1,102 @@
-import type { CompanyId, LakeTableName, TreatmentModel, VersionView } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeTableName,
+  TreatmentModel,
+  TreatmentModelId,
+  VersionView,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { List, Row, SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../components/ui/code-block.tsx'
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockLine,
+  CodeBlockTitle,
+} from '../../../components/ui/code-block.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { clockOf, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
+import { cn } from '../../../platform/cn.ts'
+import { clockOf, lengthText } from '../../../platform/dates.ts'
 import { treatedTableRunsQuery } from '../api/queries.ts'
 import { runText, versionLine } from '../utils/run-sentences.ts'
-import { sqlDiff } from '../utils/sql-diff.ts'
-import { Reads, Sql } from './approve.tsx'
+import { Tests } from './treated-tests.tsx'
 
-const DIFF_TONE = { gone: 'text-danger-text', new: 'text-success-text', same: '' } as const
-const DIFF_MARK = { gone: '- ', new: '+ ', same: '  ' } as const
-
-/** The proposal: who proposed it, what its SQL changes against the version in use, and what it reads. */
-export function Proposal(props: {
+/** The SQL of the version in use with its tests under it, or the sentence that none is. */
+export function SqlTab(props: {
   companyId: CompanyId
+  name: LakeTableName
+  modelId: TreatmentModelId
   active: VersionView | null
-  proposal: VersionView
 }) {
   const { t } = useTranslation('treatment')
-  const { proposal } = props
-  const lines = sqlDiff(props.active?.sql ?? null, proposal.sql)
+  const { active } = props
   return (
-    <section aria-label={t('proposal')} className="flex min-w-0 flex-col gap-md">
-      <div className="flex flex-wrap items-center gap-md">
-        <SectionTitle>{t('proposal')}</SectionTitle>
-        <Badge tone="warning">{t('page.versionWaiting', { number: proposal.number })}</Badge>
-      </div>
-      <p className="text-text-2">
-        {t('page.proposalBy', {
-          number: proposal.number,
-          name: proposal.proposedBy,
-          when: dayMonthAndHour(proposal.proposedAt),
-        })}
-      </p>
-      <div className="flex min-w-0 flex-col gap-sm">
-        <h3 className="font-medium">{t('page.diff')}</h3>
-        <CodeBlock>
-          <CodeBlockContent role="region" aria-label={t('page.diff')} tabIndex={0}>
-            {[...lines.entries()].map(([at, line]) => (
-              <CodeBlockLine key={at}>
-                <span className={DIFF_TONE[line.kind]}>{DIFF_MARK[line.kind] + line.text}</span>
-              </CodeBlockLine>
-            ))}
-          </CodeBlockContent>
-        </CodeBlock>
-      </div>
-      <div className="flex flex-col gap-sm">
-        <h3 className="font-medium">{t('reads')}</h3>
-        <Reads companyId={props.companyId} inputs={proposal.inputs} />
-      </div>
-    </section>
-  )
-}
-
-/** The SQL of the version in use, or the sentence that none is. */
-export function ActiveSql({ active }: { active: VersionView | null }) {
-  const { t } = useTranslation('treatment')
-  return (
-    <section className="flex min-w-0 flex-col gap-sm">
-      <SectionTitle>{t('page.activeSql')}</SectionTitle>
+    <div className="flex min-w-0 flex-col gap-xl">
       {active === null ? (
         <p className="text-text-2">{t('noActive')}</p>
       ) : (
-        <Sql sql={active.sql} label={t('page.activeSql')} />
+        <CodeBlock>
+          <CodeBlockHeader>
+            <CodeBlockTitle>
+              {t('page.sqlFile', { name: props.name, number: active.number })}
+            </CodeBlockTitle>
+          </CodeBlockHeader>
+          <CodeBlockContent role="region" aria-label={t('page.activeSql')} tabIndex={0}>
+            {[...active.sql.split('\n').entries()].map(([at, line]) => (
+              <CodeBlockLine key={at}>{line}</CodeBlockLine>
+            ))}
+          </CodeBlockContent>
+        </CodeBlock>
       )}
-    </section>
+      <section aria-label={t('tests.title')} className="flex min-w-0 flex-col gap-sm">
+        <SectionTitle>{t('tests.title')}</SectionTitle>
+        <Tests
+          companyId={props.companyId}
+          is={(one) => one.layer === 'gold' && one.id === props.modelId}
+        />
+      </section>
+    </div>
   )
 }
 
-/** Every version, newest first, the one in use marked. */
+/** Every version, newest first, as the card beside the tabs: the one in use and the one waiting marked. */
 export function Versions({ data }: { data: TreatmentModel }) {
   const { t } = useTranslation('treatment')
   return (
-    <section aria-label={t('tabs.versions')} className="flex min-w-0 flex-col gap-sm">
-      <SectionTitle>{t('tabs.versions')}</SectionTitle>
-      <List>
-        {data.versions.map((version) => (
-          <Row key={version.number}>
-            <div className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-              <span className="font-medium">{t('version.number', { number: version.number })}</span>
-              {version.number === data.active?.number && (
-                <Badge tone="success">{t('active')}</Badge>
+    <section
+      aria-label={t('tabs.versions')}
+      className="flex min-w-0 flex-col gap-sm rounded-card bg-raised p-md shadow-1"
+    >
+      <h2 className="font-medium text-label text-text-2">{t('tabs.versions')}</h2>
+      <ul className="flex flex-col gap-xs">
+        {data.versions.map((version) => {
+          const active = version.number === data.active?.number
+          return (
+            <li
+              key={version.number}
+              aria-current={active ? 'true' : undefined}
+              className={cn(
+                'flex flex-col gap-xs rounded-control border border-transparent p-sm',
+                active && 'border-line bg-surface-2',
               )}
-              {version.number === data.proposal?.number && (
-                <Badge tone="warning">{t('page.waitsApproval')}</Badge>
-              )}
-              <span className="text-text-2">{versionLine(version)}</span>
-            </div>
-          </Row>
-        ))}
-      </List>
+            >
+              <span className="flex flex-wrap items-center justify-between gap-sm">
+                <span className="font-medium">
+                  {t('version.number', { number: version.number })}
+                </span>
+                {active && <Badge tone="success">{t('active')}</Badge>}
+                {version.number === data.proposal?.number && (
+                  <Badge tone="warning">{t('page.proposalBadge')}</Badge>
+                )}
+              </span>
+              <span className="text-label text-text-2">{versionLine(version)}</span>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }

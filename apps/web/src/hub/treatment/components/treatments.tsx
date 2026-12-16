@@ -2,66 +2,40 @@ import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../../components/ui/table.tsx'
-import { clockOf, dayMonthAndHour } from '../../../platform/dates.ts'
+import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { clockOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
-import { textOf } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { copiedTablesQuery, isOpen, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
-import { refText, runTopText } from '../utils/run-sentences.ts'
+import { runTopText } from '../utils/run-sentences.ts'
 import { NewTreatment } from './new-treatment.tsx'
+import { ProposalBand } from './proposal-band.tsx'
 import { RunBar } from './run-bar.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
-const SEPARATOR = ' · '
+const LIST = ', '
 const NONE = '—'
 type Silver = Extract<TreatedTable, { layer: 'silver' }>
 type Gold = Extract<TreatedTable, { layer: 'gold' }>
 
-/** The proposals waiting for the yes, at the top: the table, the version, who and when. */
+/** The proposals waiting for the yes, at the top, each a band that opens it. */
 function Waiting(props: { waiting: readonly Gold[] }) {
   const { t } = useTranslation('treatment')
-  const { company } = companyRoute.useParams()
   if (props.waiting.length === 0) return null
   return (
     <section aria-label={t('page.waitsApproval')} className="flex min-w-0 flex-col gap-sm">
-      <h2 className="text-label font-semibold">{t('page.waitsApproval')}</h2>
-      <div className="flex min-w-0 flex-col rounded-card bg-raised shadow-1">
-        {props.waiting.map((model) =>
-          model.proposal === null ? null : (
-            <Link
-              key={model.id}
-              from="/$company"
-              to="/$company/data/treatments/$name"
-              params={{ company, name: model.name }}
-              className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-control px-sm py-sm hover:bg-surface-3"
-            >
-              <span className="font-mono text-fact">{sqlNameOf('gold', model.name)}</span>
-              <span className="flex flex-wrap items-center gap-sm text-label text-text-2">
-                <Badge tone="warning">{t('page.waitsApproval')}</Badge>
-                {t('page.proposalBy', {
-                  number: model.proposal.number,
-                  name: model.proposal.proposedBy,
-                  when: dayMonthAndHour(model.proposal.proposedAt),
-                })}
-              </span>
-            </Link>
-          ),
-        )}
-      </div>
+      {props.waiting.map((model) =>
+        model.proposal === null ? null : (
+          <ProposalBand key={model.id} name={model.name} proposal={model.proposal} />
+        ),
+      )}
     </section>
   )
 }
@@ -96,20 +70,19 @@ function Batch(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
   )
 }
 
+/** A list of treatments in its frame; on a phone its columns keep one line each and the frame scrolls sideways. */
 function ListTable(props: { label: string; children: ReactNode }) {
   const { t } = useTranslation('treatment')
+  const columns = [
+    { name: t('page.columnTreatment') },
+    { name: t('page.columnReadsFrom') },
+    { name: t('page.columnVersion'), width: 'lg:w-36' },
+    { name: t('page.columnLast'), width: 'lg:w-64' },
+  ]
   return (
-    <Table aria-label={props.label}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('page.columnTreatment')}</TableHead>
-          <TableHead>{t('page.columnReadsFrom')}</TableHead>
-          <TableHead>{t('page.columnVersion')}</TableHead>
-          <TableHead>{t('page.columnLast')}</TableHead>
-        </TableRow>
-      </TableHeader>
+    <FramedTable aria-label={props.label} columns={columns} showHeader>
       <TableBody>{props.children}</TableBody>
-    </Table>
+    </FramedTable>
   )
 }
 
@@ -126,66 +99,54 @@ function SilverRow(props: { table: Silver; readsFrom: string }) {
   const { company } = companyRoute.useParams()
   return (
     <TableRow>
-      <TableCell className="whitespace-normal">
+      <TableCell>
         <Link
           from="/$company"
           to="/$company/data/$layer/$table"
           params={{ company, layer: 'silver', table: table.name }}
-          className="font-medium underline-offset-2 hover:underline"
+          className="font-mono text-fact underline-offset-2 hover:underline"
         >
-          {textOf(table.label)}
+          {table.name}
         </Link>
-        <span className="block font-mono text-fact text-text-2">
-          {sqlNameOf('silver', table.name)}
-        </span>
       </TableCell>
       <TableCell>
         <span className="font-mono text-fact">{props.readsFrom}</span>
       </TableCell>
       <TableCell>{NONE}</TableCell>
-      <TableCell className="whitespace-normal">
+      <TableCell>
         <span className="text-text-2">{lastOf(table)}</span>
       </TableCell>
     </TableRow>
   )
 }
 
-function GoldRow(props: { model: Gold; tables: readonly TreatedTable[] }) {
+function GoldRow(props: { model: Gold }) {
   const { t } = useTranslation('treatment')
   const { company } = companyRoute.useParams()
   const { model } = props
   const shown = model.active ?? model.proposal
-  function labelOf(table: string): string | null {
-    const found = props.tables.find((one) => one.layer === 'silver' && one.name === table)
-    return found?.layer === 'silver' ? textOf(found.label) : null
-  }
   return (
     <TableRow>
-      <TableCell className="whitespace-normal">
+      <TableCell>
         <Link
           from="/$company"
           to="/$company/data/treatments/$name"
           params={{ company, name: model.name }}
-          className="font-mono text-fact font-medium underline-offset-2 hover:underline"
+          className="font-mono text-fact underline-offset-2 hover:underline"
         >
-          {sqlNameOf('gold', model.name)}
+          {model.name}
         </Link>
-        {model.description !== '' && <span className="block text-text-2">{model.description}</span>}
       </TableCell>
-      <TableCell className="whitespace-normal">
-        {shown === null || shown.inputs.length === 0
-          ? t('nothingRead')
-          : shown.inputs.map((input) => (
-              <span key={`${input.layer}.${input.table}`} className="block font-mono text-fact">
-                {refText(input, input.layer === 'silver' ? labelOf(input.table) : null)}
-                <span className="text-text-2">
-                  {SEPARATOR}
-                  {sqlNameOf(input.layer, input.table)}
-                </span>
-              </span>
-            ))}
+      <TableCell>
+        {shown === null || shown.inputs.length === 0 ? (
+          t('nothingRead')
+        ) : (
+          <span className="font-mono text-fact text-text-2">
+            {shown.inputs.map((input) => sqlNameOf(input.layer, input.table)).join(LIST)}
+          </span>
+        )}
       </TableCell>
-      <TableCell className="whitespace-normal">
+      <TableCell>
         <span className="flex flex-wrap items-center gap-sm">
           {model.active !== null && (
             <span>{t('version.number', { number: model.active.number })}</span>
@@ -198,11 +159,18 @@ function GoldRow(props: { model: Gold; tables: readonly TreatedTable[] }) {
           {model.active === null && model.proposal === null && <span>{NONE}</span>}
         </span>
       </TableCell>
-      <TableCell className="whitespace-normal">
+      <TableCell>
         <span className="text-text-2">{lastOf(model)}</span>
       </TableCell>
     </TableRow>
   )
+}
+
+/** The layers' circles a list's title names, "Do ○ Bronze à ◐ Prata". */
+const GLYPHS = {
+  bronze: <LayerGlyph layer="bronze" />,
+  silver: <LayerGlyph layer="silver" />,
+  gold: <LayerGlyph layer="gold" />,
 }
 
 function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
@@ -216,7 +184,9 @@ function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
       <Waiting waiting={gold.filter((model) => model.proposal !== null)} />
       <section aria-label={t('page.bronzeToSilver')} className="flex min-w-0 flex-col gap-sm">
         <div className="flex flex-wrap items-center justify-between gap-md">
-          <h2 className="text-label font-semibold">{t('page.bronzeToSilver')}</h2>
+          <h2 className="text-label font-semibold">
+            <Trans t={t} i18nKey="page.bronzeToSilverTitle" components={GLYPHS} />
+          </h2>
           <Batch companyId={props.companyId} run={data.lastRun} />
         </div>
         {silver.length === 0 ? (
@@ -238,10 +208,12 @@ function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
       </section>
       {gold.length > 0 && (
         <section aria-label={t('page.silverToGold')} className="flex min-w-0 flex-col gap-sm">
-          <h2 className="text-label font-semibold">{t('page.silverToGold')}</h2>
+          <h2 className="text-label font-semibold">
+            <Trans t={t} i18nKey="page.silverToGoldTitle" components={GLYPHS} />
+          </h2>
           <ListTable label={t('page.silverToGold')}>
             {gold.map((model) => (
-              <GoldRow key={model.id} model={model} tables={data.tables} />
+              <GoldRow key={model.id} model={model} />
             ))}
           </ListTable>
         </section>

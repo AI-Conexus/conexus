@@ -13,8 +13,8 @@ import {
   version,
 } from '../test-hub.tsx'
 
-// O tratamento e a proposta (#2193, critério 21): SQL da versão ligada, versões, testes,
-// rodadas com início e duração, a diferença da proposta e o Ligar de quem aprova.
+// O tratamento (#2193, critério 21): as abas SQL, Origem e linhagem e Execuções no endereço, o
+// cartão Versões ao lado, a faixa da proposta e Rodar agora para quem aprova.
 const server = hubServer()
 const PAGE = `${LIST}/treatments/venda`
 const ACTIVE = bound({ sql: 'select nunota\nfrom bronze.sankhya__notas' })
@@ -25,10 +25,10 @@ const PROPOSAL = version({
   proposedBy: 'Bia',
 })
 
-function held(may?: { approveTreatment: boolean }) {
+function held(fields: { path?: string; may?: { approveTreatment: boolean } } = {}) {
   return {
-    path: PAGE,
-    ...(may === undefined ? {} : { may }),
+    path: fields.path ?? PAGE,
+    ...(fields.may === undefined ? {} : { may: fields.may }),
     view: {
       list: listOf({ tables: [venda({ active: ACTIVE, proposal: PROPOSAL, lastRun: built() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [PROPOSAL, ACTIVE] }) },
@@ -48,63 +48,79 @@ async function main() {
   return within(screen.getByRole('main'))
 }
 
-test('a página mostra o SQL da versão ligada, as versões, os testes e as rodadas com início e duração', async () => {
+test('o tratamento abre no SQL da versão ligada, com os testes, o que gera e lê, e as versões ao lado', async () => {
   openTreatment(server, held())
   const page = await main()
 
-  expect(await page.findByRole('heading', { name: /gold\.venda/ })).toBeTruthy()
+  expect(await page.findByRole('heading', { level: 1, name: 'venda' })).toBeTruthy()
+  expect(page.getByText('Gera gold.venda · lê bronze.sankhya__notas')).toBeTruthy()
+  expect(page.getByRole('tab', { name: 'SQL', selected: true })).toBeTruthy()
+  expect(page.getByText('venda.sql · v1, ligada')).toBeTruthy()
   const sql = within(page.getByRole('region', { name: 'SQL da versão ligada' }))
   expect(sql.getByText('select nunota')).toBeTruthy()
-  expect(page.getByRole('heading', { name: 'Versões' })).toBeTruthy()
-  expect(page.getByText('v1')).toBeTruthy()
   expect(page.getByRole('heading', { name: 'Testes' })).toBeTruthy()
-  const runs = within(page.getByRole('region', { name: 'Rodadas' }))
+
+  const versions = within(page.getByRole('region', { name: 'Versões' }))
+  const [waiting, active] = versions.getAllByRole('listitem')
+  expect(waiting?.textContent).toContain('v2')
+  expect(waiting?.textContent).toContain('Proposta')
+  expect(active?.textContent).toContain('v1')
+  expect(active?.textContent).toContain('Ligada')
+  expect(active?.getAttribute('aria-current')).toBe('true')
+})
+
+test('cada aba é um valor do endereço: Execuções mostra as rodadas com início e duração', async () => {
+  const { history } = openTreatment(server, held())
+  const page = await main()
+
+  fireEvent.click(await page.findByRole('tab', { name: 'Execuções' }))
+
+  await waitFor(() => expect(history.location.search).toContain('tab=runs'))
+  const runs = within(await page.findByRole('region', { name: 'Rodadas' }))
   expect(await runs.findByText(/2 min 14 s/)).toBeTruthy()
   expect(runs.getAllByText(/^(14:00|17:00)$/).length).toBeGreaterThan(0)
 })
 
-test('a proposta mostra a diferença, quem propôs e Ligar para quem aprova; aprovar some com o número do item', async () => {
-  const opened = openTreatment(server, held())
+test('o endereço com a aba Origem e linhagem abre nela: de onde vem e quem lê', async () => {
+  openTreatment(server, held({ path: `${PAGE}?tab=lineage` }))
   const page = await main()
 
-  const proposal = within(await page.findByRole('region', { name: /Proposta/ }))
-  expect(proposal.getByText(/Bia/)).toBeTruthy()
-  expect(proposal.getByText('- select nunota')).toBeTruthy()
-  expect(proposal.getByText('+ select nunota, vlrnota')).toBeTruthy()
-  const navigation = within(screen.getByRole('navigation', { name: 'Dados' }))
-  expect((await navigation.findByRole('link', { name: /Tratamentos/ })).textContent).toContain('1')
-
-  fireEvent.click(page.getByRole('button', { name: 'Ligar' }))
-  const card = within(await screen.findByRole('alertdialog', { name: 'Ligar venda v2?' }))
-  // The Hub now answers the proposal as the active version, as approving leaves it.
-  opened.view.list = listOf({
-    tables: [
-      venda({ active: { ...PROPOSAL, approvedBy: 'Ana', approvedAt: PROPOSAL.proposedAt } }),
-    ],
-  })
-  opened.view.models[MODEL_ID] = modelOf({
-    versions: [{ ...PROPOSAL, approvedBy: 'Ana', approvedAt: PROPOSAL.proposedAt }, ACTIVE],
-  })
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
-
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  await waitFor(() =>
-    expect(navigation.getByRole('link', { name: 'Tratamentos' }).textContent).not.toContain('1'),
-  )
-  expect((await page.findAllByText(/v2/)).length).toBeGreaterThan(0)
+  expect(await page.findByRole('tab', { name: 'Origem e linhagem', selected: true })).toBeTruthy()
+  const from = within(page.getByRole('region', { name: 'De onde vem' }))
+  expect(from.getByText('Bronze › sankhya__notas')).toBeTruthy()
+  expect(page.getByRole('region', { name: 'Quem lê' })).toBeTruthy()
+  expect(page.queryByRole('region', { name: 'SQL da versão ligada' })).toBeNull()
 })
 
-test('quem só propõe vê a proposta sem Ligar', async () => {
-  openTreatment(server, held({ approveTreatment: false }))
+test('a faixa da proposta abre a página dela; o tratamento não tem Aprovar', async () => {
+  openTreatment(server, held())
   const page = await main()
-  expect(await page.findByRole('region', { name: /Proposta/ })).toBeTruthy()
-  expect(page.queryByRole('button', { name: 'Ligar' })).toBeNull()
-  expect(page.getByRole('button', { name: 'Propor mudança' })).toBeTruthy()
+
+  const band = await page.findByRole('link', { name: /Espera aprovação/ })
+  expect(band.textContent).toContain('v2 · proposta por Bia')
+  expect(band.getAttribute('href')).toBe(`${PAGE}/proposal`)
+  expect(page.queryByRole('button', { name: /Aprovar|Ligar/ })).toBeNull()
 })
 
-test('um tratamento que não existe dá não encontrado', async () => {
-  openTreatment(server, { path: `${LIST}/treatments/nada` })
+test('quem aprova tem Rodar agora no cabeçalho', async () => {
+  openTreatment(server, held())
+  const owner = await main()
+  expect(await owner.findByRole('button', { name: 'Rodar agora' })).toBeTruthy()
+})
+
+test('quem só propõe vê Propor mudança e a faixa, sem Rodar agora', async () => {
+  openTreatment(server, held({ may: { approveTreatment: false } }))
+  const page = await main()
+  expect(await page.findByRole('button', { name: 'Propor mudança' })).toBeTruthy()
+  expect(page.getByRole('link', { name: /Espera aprovação/ })).toBeTruthy()
+  expect(page.queryByRole('button', { name: 'Rodar agora' })).toBeNull()
+})
+
+test('um nome que nenhum tratamento tem dá não encontrado, no caminho de Tratamentos', async () => {
+  openTreatment(server, held({ path: `${LIST}/treatments/nada` }))
   const page = await main()
   expect(await page.findByRole('heading', { name: /Não encontramos/ })).toBeTruthy()
+  // The page's own path, not the router's 404: the treatments' list was read and has no "nada".
+  expect(page.getByRole('link', { name: 'Tratamentos' })).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Propor mudança' })).toBeNull()
 })

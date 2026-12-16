@@ -1,5 +1,6 @@
 import type { CompanyId, TreatedTables } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -9,7 +10,12 @@ import { isOpen, sendTreatmentRun } from '../api/queries.ts'
 import { StopRun } from './treatment-stop.tsx'
 
 /** Rodar agora, and Parar beside it while a run is open; a request the Hub refuses says its sentence. The run's own line is the section's. */
-export function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
+export function RunBar(props: {
+  companyId: CompanyId
+  run: TreatedTables['lastRun']
+  /** Lit where a run is the one thing to do: the banner of a table that failed. */
+  lit?: boolean
+}) {
   const { companyId, run } = props
   const send = useMutation(sendTreatmentRun)
   const open = isOpen(run)
@@ -25,10 +31,11 @@ export function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRu
     <div className="flex flex-wrap items-center gap-md">
       <Button
         ref={runNow}
-        variant="primary"
+        variant={props.lit === true ? 'primary' : 'default'}
         disabled={open || send.isPending}
         onClick={() => send.mutate({ params: { companyId } })}
       >
+        <RefreshCwIcon aria-hidden="true" />
         {i18n.t('treatment:runNow')}
       </Button>
       {open && <StopRun companyId={companyId} run={run} />}
