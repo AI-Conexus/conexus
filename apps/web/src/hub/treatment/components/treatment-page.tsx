@@ -139,7 +139,7 @@ export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName
     <ObjectColumn path={<Path name={props.name} />}>
       {!allowed && <p className="font-medium">{t('noAccess')}</p>}
       {allowed && reading && <Skeleton className="h-24 w-full" />}
-      {allowed && treated.isError && (
+      {allowed && treated.isError && !reading && (
         <ReadFailure text={t('readFailed')} onRetry={() => void treated.refetch()} />
       )}
       {allowed && treated.isSuccess && !reading && (

@@ -98,6 +98,8 @@ test('cada aba é um valor do endereço: Execuções mostra as rodadas com iníc
 
   await waitFor(() => expect(history.location.search).toContain('tab=runs'))
   const runs = within(await page.findByRole('region', { name: 'Rodadas' }))
+  // The tab names them: the list draws no title of its own under "Execuções".
+  expect(page.queryByRole('heading', { name: 'Rodadas' })).toBeNull()
   expect(await runs.findByText(/2 min 14 s/)).toBeTruthy()
   expect(runs.getAllByText(/^(14:00|17:00)$/).length).toBeGreaterThan(0)
 })

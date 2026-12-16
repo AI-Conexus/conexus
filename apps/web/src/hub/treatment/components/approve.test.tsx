@@ -17,7 +17,7 @@ import {
 } from '../test-hub.tsx'
 import { accepted, match } from '../test-tests.ts'
 
-// Ligar: the card with the SQL, the tables it reads and what happens after the yes.
+// Aprovar: the card with the SQL, the tables it reads and what happens after the yes.
 const server = hubServer()
 const SQL_TWO = "select nunota, vlrnota\nfrom bronze.sankhya__notas\nwhere status <> 'C'"
 const TWO = version({ number: 2, hash: 'c'.repeat(64), sql: SQL_TWO })
@@ -46,7 +46,7 @@ function waiting(proposal = TWO) {
 
 async function openCard() {
   fireEvent.click(await screen.findByRole('button', { name: APPROVE }))
-  return within(await screen.findByRole('alertdialog', { name: 'Ligar venda v2?' }))
+  return within(await screen.findByRole('alertdialog', { name: 'Aprovar venda v2?' }))
 }
 
 test('o SQL largo do cartão rola e recebe o foco do teclado', async () => {
@@ -56,7 +56,7 @@ test('o SQL largo do cartão rola e recebe o foco do teclado', async () => {
   expect(sql.tabIndex).toBe(0)
 })
 
-test('Ligar abre o cartão com o SQL, as tabelas que ele lê e o que acontece depois', async () => {
+test('Aprovar abre o cartão com o SQL, as tabelas que ele lê e o que acontece depois', async () => {
   openTreatment(server, waiting())
   const card = await openCard()
 
@@ -72,7 +72,7 @@ test('Ligar abre o cartão com o SQL, as tabelas que ele lê e o que acontece de
 test('o cartão ocupa a tela abaixo de sm, pelo tamanho page de ui/alert-dialog', async () => {
   openTreatment(server, waiting())
   await openCard()
-  const popup = screen.getByRole('alertdialog', { name: 'Ligar venda v2?' })
+  const popup = screen.getByRole('alertdialog', { name: 'Aprovar venda v2?' })
   expect(popup.getAttribute('data-slot')).toBe('alert-dialog-content')
   expect(popup.classList.contains('inset-0')).toBe(true)
 })
@@ -88,11 +88,11 @@ test('o cartão nomeia a tabela tratada pelo rótulo, como De onde vem', async (
   expect(card.queryByText('Prata › sankhya__notas')).toBeNull()
 })
 
-test('Ligar no cartão manda o hash que a tela leu e a versão, e fecha o cartão', async () => {
+test('Aprovar no cartão manda o hash que a tela leu e a versão, e fecha o cartão', async () => {
   const { sent } = openTreatment(server, waiting())
   const card = await openCard()
 
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(sent).toEqual([{ method: 'POST', path: APPROVE_PATH(2), body: { hash: 'c'.repeat(64) } }])
@@ -114,7 +114,7 @@ test('a faixa de Tratamentos abre a proposta, onde se liga', async () => {
   fireEvent.click(band.getByRole('link', { name: /venda/ }))
   const card = await openCard()
 
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]?.path).toBe(APPROVE_PATH(2))
@@ -134,9 +134,9 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
   })
   const card = await openCard()
 
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
-  const changed = within(await screen.findByRole('alertdialog', { name: 'Ligar venda v3?' }))
+  const changed = within(await screen.findByRole('alertdialog', { name: 'Aprovar venda v3?' }))
   expect(
     changed.getByText(
       'A proposta mudou enquanto você lia. Esta é a nova. A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.',
@@ -146,7 +146,7 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
   expect(changed.getByText('Prata › sankhya__notas')).toBeTruthy()
   expect(changed.queryByText("where status <> 'C'")).toBeNull()
 
-  fireEvent.click(changed.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(changed.getByRole('button', { name: 'Aprovar' }))
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(held.sent.map((one) => [one.path, one.body])).toEqual([
@@ -162,15 +162,15 @@ test('uma falha do Hub fica acima dos botões e o cartão não fecha', async () 
   })
   const card = await openCard()
 
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
   const alert = await card.findByRole('alert')
   expect(alert.textContent).toContain('banco')
-  expect(screen.getByRole('alertdialog', { name: 'Ligar venda v2?' })).toBeTruthy()
-  expect(card.getByRole('button', { name: 'Ligar' }).hasAttribute('disabled')).toBe(false)
+  expect(screen.getByRole('alertdialog', { name: 'Aprovar venda v2?' })).toBeTruthy()
+  expect(card.getByRole('button', { name: 'Aprovar' }).hasAttribute('disabled')).toBe(false)
 })
 
-test('enquanto liga, o botão do cartão fica ocupado', async () => {
+test('enquanto aprova, o botão do cartão fica ocupado', async () => {
   openTreatment(server, {
     ...waiting(),
     answers: {
@@ -182,15 +182,15 @@ test('enquanto liga, o botão do cartão fica ocupado', async () => {
   })
   const card = await openCard()
 
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
-  expect((await card.findByRole('button', { name: 'Ligando…' })).hasAttribute('disabled')).toBe(
+  expect((await card.findByRole('button', { name: 'Aprovando…' })).hasAttribute('disabled')).toBe(
     true,
   )
   await card.findByRole('alert')
 })
 
-test('sem proposta à espera não há Ligar', async () => {
+test('sem proposta à espera não há Aprovar', async () => {
   openTreatment(server, {
     path: `${LIST}/treatments/venda`,
     view: {
@@ -203,7 +203,7 @@ test('sem proposta à espera não há Ligar', async () => {
   expect(screen.queryByRole('link', { name: /Espera aprovação/ })).toBeNull()
 })
 
-test('quem pode propor mas não ligar não vê Ligar em Tratamentos, e ainda vê Novo tratamento', async () => {
+test('quem pode propor mas não aprovar não vê Aprovar em Tratamentos, e ainda vê Novo tratamento', async () => {
   const held = { ...waiting(), may: { approveTreatment: false } }
   openTreatment(server, { ...held, path: `${LIST}/treatments` })
   expect(await screen.findByRole('region', { name: 'Espera aprovação' })).toBeTruthy()

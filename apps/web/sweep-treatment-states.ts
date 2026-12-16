@@ -273,7 +273,7 @@ export const TREATMENT_STATES: State[] = [
     },
   },
   {
-    name: 'Dados, o cartão Ligar aberto',
+    name: 'Dados, o cartão Aprovar aberto',
     path: `${DATA}/treatments/venda/proposal`,
     replies: withTreatments(),
     settle: async (page) => {

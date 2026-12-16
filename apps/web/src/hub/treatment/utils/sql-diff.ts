@@ -25,15 +25,20 @@ function runLengths(
   return at
 }
 
+/** A SQL's lines as a person sees them: CRLF or LF ends a line, and the last line end adds none. */
+function linesOf(sql: string): string[] {
+  return sql.replace(/\r?\n$/, '').split(/\r?\n/)
+}
+
 /**
  * The lines of `next` against `before`, by their longest common run of lines: a line only in
  * `before` is `gone`, only in `next` is `new`, in both `same`. With no version in use every
  * line is new.
  */
 export function sqlDiff(before: string | null, next: string): DiffLine[] {
-  const nextLines = next.split('\n')
+  const nextLines = linesOf(next)
   if (before === null) return nextLines.map((text) => ({ kind: 'new', text }))
-  const beforeLines = before.split('\n')
+  const beforeLines = linesOf(before)
   if (beforeLines.length * nextLines.length > MOST_PAIRS) {
     return [
       ...beforeLines.map((text): DiffLine => ({ kind: 'gone', text })),

@@ -86,11 +86,11 @@ test('Aprovar a v2 liga a versão e leva ao tratamento, onde a faixa sai', async
   const page = await main()
 
   fireEvent.click(await page.findByRole('button', { name: 'Aprovar a v2' }))
-  const card = within(await screen.findByRole('alertdialog', { name: 'Ligar venda v2?' }))
+  const card = within(await screen.findByRole('alertdialog', { name: 'Aprovar venda v2?' }))
   // The Hub now answers the proposal as the active version, as approving leaves it.
   opened.view.list = listOf({ tables: [venda({ active: APPROVED })] })
   opened.view.models[MODEL_ID] = modelOf({ versions: [APPROVED, ACTIVE] })
-  fireEvent.click(card.getByRole('button', { name: 'Ligar' }))
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
   await waitFor(() => expect(opened.history.location.pathname).toBe(PAGE))
   expect(await page.findByText('venda.sql · v2, ativa')).toBeTruthy()

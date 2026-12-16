@@ -106,8 +106,8 @@ export function Runs(props: { companyId: CompanyId; name: LakeTableName }) {
   const { t } = useTranslation('treatment')
   const runs = useQuery(treatedTableRunsQuery(props.companyId, 'gold', props.name))
   return (
+    // The tab Execuções names the list: it draws no title of its own.
     <section aria-label={t('page.runs')} className="flex min-w-0 flex-col gap-sm">
-      <SectionTitle>{t('page.runs')}</SectionTitle>
       {runs.isPending && <Skeleton className="h-24 w-full" />}
       {runs.isError && <ReadFailure text={t('readFailed')} onRetry={() => void runs.refetch()} />}
       {runs.data !== undefined && runs.data.length === 0 && <Empty>{t('page.noRuns')}</Empty>}
