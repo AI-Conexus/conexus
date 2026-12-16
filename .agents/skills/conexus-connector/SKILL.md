@@ -51,8 +51,7 @@ the order of the work, each with its step in [add](references/add.md):
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
 5. Replace what `catalog.test.ts` still lists (steps 5 to 8).
-6. Answer the [four questions](references/lake.md#before-a-table-goes-to-the-lake), then declare its
-   tables, so it can appear in Dados (step 6). An `EXCLUSIVE` credential, the template's, copies nothing until #1672.
+6. Declare its tables, so it can appear in Dados (step 6), from [lake](references/lake.md).
 7. Check it and open the pull request.
 
 ## Read in this order
@@ -61,14 +60,15 @@ the order of the work, each with its step in [add](references/add.md):
    commit and line, and the difference.
 2. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
    the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.
-3. [lake](references/lake.md): the table declaration, the Singer adapter and the copy task.
-4. [add](references/add.md): the steps to add a connector, from the folder to the docs.
-5. [checklist](references/checklist.md): what a review of connector work applies.
-6. [gaps](references/gaps.md): what the kit lacks for the next connectors, and where each piece
-   gets built.
+3. [lake](references/lake.md): what a table needs proved, whole or by date, and the copy.
+4. [sync strategies](references/sync-strategies.md): which read by date, and how a deleted row leaves.
+5. [passes](../../../knowledge/lakehouse/passes.md): what a copy pass keeps, removes and saves.
+6. [add](references/add.md): the steps to add a connector.
+7. [checklist](references/checklist.md): what a review applies.
+8. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
 
-A build reads 1, 2 and 4, and 3 when the card declares tables. A review reads 5 and the parts it
-names. A study or card reads 6 before it promises a system.
+A build reads 1, 2 and 6, and 3 to 5 when the card declares tables. A review reads 7 and the parts
+it names. A study or card reads 8 before it promises a system.
 
 ## Rules that decide most cases
 

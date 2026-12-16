@@ -33,8 +33,9 @@ A date column that exists proves nothing. The founder approved on 2026-12-08, fo
 
 The 200 calls are for one table in one round. A table with no date and no month is read whole
 ([0080](../../../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md)). The
-weekly whole read is [#1460](https://github.com/AI-Conexus/conexus/issues/1460): check that it is in
-`main` before you count on it.
+weekly whole read is built ([#1460](https://github.com/AI-Conexus/conexus/issues/1460),
+`apps/server/src/hub/copies/lake-due.ts#NEXT_FULL`). Among the reads by date,
+[sync strategies](sync-strategies.md) chooses which.
 
 **An offset list needs the source's total or next mark.** In a copy, an empty page after the first is
 `PAGE_MISSING`, not the end (`nextOf` in `packages/connector-sdk/src/tables-operation.ts`). With no
@@ -75,12 +76,12 @@ A new file in the kit, `tables.ts`, gives `Connector` an optional `tables`:
   - `columns`: `DISCOVERED` from the source's dictionary, less an exclude list, or `DECLARED` with a
     path into the row.
 - **One discovery**, `discoverTables`, read by both the connection window and `tap --discover`.
-- **One page reader**, `readTablePage`, for both sources and every filter (`ALL`, `SINCE`, `MONTH`),
+- **One page reader**, `readTablePage`, for both sources and every filter (`ALL`, `SINCE`, `MONTHS`, `KEYS`),
   with a page in rows and bytes (default 500 rows and 1 MiB; the Sankhya declares 5,000 rows).
 - **One name rule**, `lakeNameOf` and `suggestedLakeName`: the prefix plus the name, at most 60.
 - **Source failures** as kit codes (`COPY_SOURCE_NEEDS_REAUTH`, `COPY_SOURCE_REFUSED`,
   `COPY_SOURCE_UNREACHABLE`, `COPY_SOURCE_UNREADABLE`), never a body.
-- The Sankhya gets its 42 tables in its folder's `copy-tables.ts`; the generated skill gains the table
+- The Sankhya gets its tables in the `sankhya/copy-tables*.ts` files; the generated skill gains the table
   list; the conformance gains the table declaration; the old copy leftovers leave.
 
 ## U4, the adapter
@@ -102,10 +103,11 @@ reads a `CopyTaskResult`.
 ## The treated table (step `T1`)
 
 A table may declare `treated` (the kit's `tables-treated.ts`): the table's description and its columns,
-each a source `column`, a new name `as` and a `cast`. The kit writes the one `SELECT`, from
-`"current"."<lake name>"`, with no filter and no join. A treated column carries no description of its
-own: it shows the copied column's. The treatment run builds the table in the `tratado` area after a
-copy; a table with no `treated` shows nothing in Tratado. The step's card is in `main`'s history at
+each a source `column`, a new name `as` and a `cast`. The kit writes the one `SELECT`
+(`connector-sdk/src/tables-treated.ts#treatedSelect`), from `"bronze"."<lake name>"`, with no filter
+and no join. A treated column carries no description of its own: it shows the copied column's. The
+treatment run builds the table in the `silver` layer after a copy; a table with no `treated` shows
+nothing in Prata. The step's card is in `main`'s history at
 commit `9e1f7ca2`.
 
 ## What a connector author does for the lake
@@ -117,7 +119,7 @@ commit `9e1f7ca2`.
   and copies nothing, until [#1672](https://github.com/AI-Conexus/conexus/issues/1672)
   (milestone P1) designs how the task asks the Hub. A shareable one copies, an OAuth login included,
   as Agenda Google does.
-- Declare tables in the connector's `tables`, as the Sankhya's `copy-tables.ts` does. The adapter in
+- Declare tables in the connector's `tables`, as the `sankhya/copy-tables*.ts` files do. The adapter in
   `apps/extraction/` names no connector.
 
 ## Known holes
