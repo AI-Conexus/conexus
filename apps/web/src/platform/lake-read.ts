@@ -1,7 +1,34 @@
-import type { ReadAnswer } from '@conexus/hub-api'
-import { i18n } from '../../../platform/i18n.ts'
+import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
+import { readCompanyData } from '@conexus/hub-api'
+import { queryOptions } from '@tanstack/react-query'
+import { hubMutation } from './hub.ts'
+import { i18n } from './i18n.ts'
 
-type Refused = Exclude<ReadAnswer, { kind: 'ROWS' }>
+/** Above the 30 s the Hub gives a screen's query, so the Hub's answer is the one that arrives. */
+const READ_DEADLINE_MS = 40_000
+/** A read costs a query of the lake, a line in the data log and one of the 30 a minute. */
+const ROWS_STAY_FOR = 60_000
+
+/** One read of the company's lake: the first rows of a table, or a query. */
+export const lakeRead = hubMutation(readCompanyData, { deadlineMs: READ_DEADLINE_MS })
+
+/**
+ * The first rows of one table (`<layer>.<name>`): the Explorer and the table page read them by this
+ * one key, so the same table costs one of the 30 reads a minute. The Hub reads by POST, so the key
+ * is written here.
+ */
+export function firstRowsQuery(companyId: CompanyId, table: string) {
+  return queryOptions({
+    queryKey: [readCompanyData.id, { params: { companyId }, table }],
+    queryFn: () => lakeRead.mutationFn({ params: { companyId }, body: { kind: 'TABLE', table } }),
+    staleTime: ROWS_STAY_FOR,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+}
+
+/** An answer of the lake that brought no rows. */
+export type Refused = Exclude<ReadAnswer, { kind: 'ROWS' }>
 /** The read the answer is for: each stops at its own time. */
 export type Verb = 'TABLE' | 'QUERY'
 

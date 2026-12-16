@@ -32,7 +32,6 @@
   "overview.connectionsFailed": "Não deu para ler as ligações agora.",
   "freshness.current": "Em dia · há {{age}}",
   "freshness.written": "Escrita às {{clock}}, há {{age}}",
-
   "freshness.failed": "Caiu às {{clock}}",
   "freshness.retry": " · nova tentativa às {{clock}}",
   "freshness.stoppedBy": " por {{name}}",
@@ -46,7 +45,6 @@
   "freshness.neverTreatment": "Ainda não tratada",
   "freshness.layerFailed_one": "{{count}} caiu às {{clock}}",
   "freshness.layerFailed_other": "{{count}} caíram às {{clock}}",
-
   "freshness.layerHeld_one": "{{count}} retida",
   "freshness.layerHeld_other": "{{count}} retidas",
   "freshness.layerStopped_one": "{{count}} parada",
@@ -184,7 +182,6 @@
   "table.noFrom": "Não vem de nenhuma tabela.",
   "table.noReadBy": "Nenhuma tabela lê esta.",
   "table.whoReadsNone": "Só quem gere acessos vê quem lê esta tabela.",
-  "table.rowsFailed": "Não deu para ler as linhas agora.",
   "table.cell": "Linha {{row}} · {{column}} = {{value}}",
   "table.record": "Registro da linha {{row}}",
   "table.generatedBy": "Gerada por {{what}}",

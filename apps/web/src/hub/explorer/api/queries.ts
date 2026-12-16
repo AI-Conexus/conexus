@@ -3,19 +3,12 @@ import {
   deleteSavedQuery,
   describeCompanyData,
   listSavedQueries,
-  readCompanyData,
   saveQuery,
 } from '@conexus/hub-api'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
-
-/** Above the 30 s the Hub gives a screen's query, so the Hub's answer is the one that arrives. */
-const READ_DEADLINE_MS = 40_000
-/** A read costs a query of the lake, a line in the data log and one of the 30 a minute. */
-const ROWS_STAY_FOR = 60_000
-
-const read = hubMutation(readCompanyData, { deadlineMs: READ_DEADLINE_MS })
+import { lakeRead } from '../../../platform/lake-read.ts'
 
 /** The lake tables the person reads: the Explorer lists them and each Explorar asks them. */
 export function catalogQuery(companyId: CompanyId) {
@@ -33,27 +26,16 @@ export function inScreenLanguage(tables: readonly CatalogTable[]): readonly Cata
   )
 }
 
-/** The first rows of one table of the catalog. The Hub reads by POST, so the key is written here. */
-export function firstRowsQuery(companyId: CompanyId, table: string) {
-  return queryOptions({
-    queryKey: [readCompanyData.id, { params: { companyId }, table }],
-    queryFn: () => read.mutationFn({ params: { companyId }, body: { kind: 'TABLE', table } }),
-    staleTime: ROWS_STAY_FOR,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
-}
-
 type Ran = { answer: ReadAnswer; ms: number }
 
 /** One query, with how long the browser waited for it. It reads, so it leaves the cache as it was. */
 export function runQueryMutation(companyId: CompanyId) {
   return mutationOptions({
-    mutationKey: read.mutationKey,
+    mutationKey: lakeRead.mutationKey,
     meta: { keepCache: true },
     mutationFn: async (sql: string): Promise<Ran> => {
       const started = performance.now()
-      const answer = await read.mutationFn({
+      const answer = await lakeRead.mutationFn({
         params: { companyId },
         body: { kind: 'QUERY', sql },
       })

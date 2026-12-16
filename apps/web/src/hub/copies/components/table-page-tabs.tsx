@@ -12,13 +12,14 @@ import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
 import { WhoReads } from '../../access/components/who-reads.tsx'
 import { useAccessData } from '../../access/hooks/use-access-data.ts'
 import type { Place } from '../../access/utils/reach.ts'
 import { treatedTableRunsQuery } from '../../treatment/api/queries.ts'
 import { Refs } from '../../treatment/components/table-refs.tsx'
 import { Tests } from '../../treatment/components/treated-tests.tsx'
-import { tableRowsQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 import { Runs } from './lake-runs.tsx'
 import type { TableView } from './table-page-view.ts'
@@ -30,12 +31,16 @@ export function RowsTab(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  const rows = useQuery(tableRowsQuery(companyId, view.sqlName))
+  const rows = useQuery(firstRowsQuery(companyId, view.sqlName))
   if (rows.isPending) return <Skeleton className="h-48 w-full" />
   if (rows.isError) {
-    return <ReadFailure text={t('table.rowsFailed')} onRetry={() => void rows.refetch()} />
+    return <ReadFailure text={sentenceOf(rows.error)} onRetry={() => void rows.refetch()} />
   }
-  if (rows.data.kind !== 'ROWS') return <Empty>{t('table.emptyRows')}</Empty>
+  if (rows.data.kind !== 'ROWS') {
+    return (
+      <ReadFailure text={answerSentence(rows.data, 'TABLE')} onRetry={() => void rows.refetch()} />
+    )
+  }
   const answer = rows.data
   const columns = answer.columns.map((column) => {
     const known = view.columns.find((one) => one.name === column.name)
@@ -69,7 +74,7 @@ export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
   const { companyId, view } = props
   // A Prata table lists its columns; an Ouro one's come with its rows.
   const rows = useQuery({
-    ...tableRowsQuery(companyId, view.sqlName),
+    ...firstRowsQuery(companyId, view.sqlName),
     enabled: view.columns.length === 0,
   })
   const columns =
@@ -218,7 +223,7 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
 /** How many columns the tab names: an Ouro table lists none, so its rows carry them. */
 export function useColumnCount(companyId: CompanyId, view: TableView): number {
   const rows = useQuery({
-    ...tableRowsQuery(companyId, view.sqlName),
+    ...firstRowsQuery(companyId, view.sqlName),
     enabled: view.columns.length === 0,
   })
   if (view.columns.length > 0) return view.columns.length
