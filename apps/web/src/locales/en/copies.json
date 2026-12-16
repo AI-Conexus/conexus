@@ -200,5 +200,7 @@
   "table.trigger": "Trigger",
   "table.nextRun": "Next",
   "table.generatedBySilver": "Bronze to Silver · reads {{reads}}",
-  "table.generatedByGold": "{{name}} v{{number}} · reads {{reads}}"
+  "table.generatedByGold": "{{name}} v{{number}} · reads {{reads}}",
+  "table.today_one": "The last run, today",
+  "table.today_other": "The last {{count}} runs, today"
 }

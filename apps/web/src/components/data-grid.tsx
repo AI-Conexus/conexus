@@ -167,7 +167,7 @@ export function DataGrid(props: GridProps) {
   }
   return (
     <div className="flex min-w-0 flex-col gap-sm">
-      <div className="max-h-128 overflow-auto rounded-object border border-transparent bg-raised shadow-1">
+      <div className="max-h-[max(16rem,calc(100dvh-20rem))] overflow-auto rounded-object border border-transparent bg-raised shadow-1">
         <table
           ref={table}
           role="grid"

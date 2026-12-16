@@ -22,6 +22,7 @@ import { Refs } from '../../treatment/components/table-refs.tsx'
 import { Tests } from '../../treatment/components/treated-tests.tsx'
 import { runText } from '../../treatment/utils/run-sentences.ts'
 import { useMay } from '../utils/member.ts'
+import { DayStrip } from './day-strip.tsx'
 import { Runs } from './lake-runs.tsx'
 import { missingOf } from './table-page-parts.tsx'
 import type { TableView } from './table-page-view.ts'
@@ -177,7 +178,14 @@ export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
 export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  if (view.layer === 'bronze') return <Empty>{t('table.qualityBronze')}</Empty>
+  if (view.bronze !== null) {
+    return (
+      <div className="flex flex-col gap-xl">
+        <DayStrip companyId={companyId} table={view.bronze} />
+        <Empty>{t('table.qualityBronze')}</Empty>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col gap-xl">
       <TreatedRuns companyId={companyId} view={view} today />

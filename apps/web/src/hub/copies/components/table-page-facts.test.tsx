@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
-import { LIST, lakeTable, openData } from '../test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // What the old table pages told and the new one keeps: the source that lost the table, why a
 // treated table failed, each past run as it ended, and the copy's facts in the panel.
@@ -98,4 +98,35 @@ test('o painel do Bronze traz Linhas, Atualizada e a Fonte com Gatilho, Próxima
   expect(source.getByText('Próxima').nextSibling?.textContent).toBe('Só manual')
   expect(source.getByText('Modo').nextSibling?.textContent).toBe('Só o que mudou, por DTALTER')
   expect(source.getByText('TGFCAB')).toBeTruthy()
+})
+
+test('Qualidade do Bronze mostra as execuções de hoje, uma barra por execução, e a frase das regras', async () => {
+  const at = (hour: number) => new Date(new Date().setHours(hour, 0, 0, 0)).toISOString()
+  const table = lakeTable()
+  const runs = [
+    lakeRun({ id: '33333333-3333-4333-8333-333333333333', startedAt: at(9), endedAt: at(9) }),
+    lakeRun({
+      id: '44444444-4444-4444-8444-444444444444',
+      startedAt: at(8),
+      endedAt: at(8),
+      outcome: 'ERROR',
+      code: 'COPY_SOURCE_UNREACHABLE',
+      failedTable: null,
+      system: null,
+    }),
+    lakeRun({ startedAt: '2026-01-02T13:00:00.000Z' }),
+  ]
+  openData(
+    server,
+    { tables: [table], rows: ROWS, runs: { [table.id]: runs } },
+    `${BRONZE}?tab=quality`,
+  )
+  const page = await main()
+
+  const strip = within(await page.findByRole('region', { name: 'As últimas 2 execuções, de hoje' }))
+  expect(strip.getAllByRole('listitem').map((bar) => bar.textContent)).toEqual([
+    '08:00 · Com erro',
+    '09:00 · Em dia',
+  ])
+  expect(page.getByText('Regras por coluna ainda não existem no Bronze.')).toBeTruthy()
 })
