@@ -708,9 +708,12 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the expand button in the mark's place; and the rail's sections with the sliding marker, as in
   Layout.
 - **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
-  `SidebarMenuAction`). The branches under a line of a panel's list: indented by a left hairline,
-  each a link of `spacing.control` (44 on touch), current as the list's own; a branch that holds
-  more has its arrow as a second button at the line's end, and the name leaves room for it.
+  `SidebarMenuAction`, the `Collapsible` of block `sidebar-11`). The branches under a line of a
+  panel's list: indented by `md`, with no line, each a row of `spacing.row` (44 on touch), current
+  as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
+  `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
+  Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
+  count, and "Nova pasta" at its foot, off with the words of who may.
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's

@@ -71,13 +71,8 @@ export type Waiting = Capture['waiting']
 
 /** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194' }
-const TREE_WAITING: Waiting = { panelSearch: 'U4', 'panel:Camadas': 'U4' }
-const P1_TREE_WAITING: Waiting = {
-  ...TREE_WAITING,
-  'panel:Buscar nos dados': 'U4',
-  'panel:Nova pasta': 'U4',
-  sheet: 'U7',
-}
+/** The p1 pages keep the frame's margin at the sheet's left, the sheet's mode (U7). */
+const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
 function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[]) {
@@ -130,11 +125,8 @@ export function desktop(
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(page.panel === PLACES
-        ? PLACES_WAITING
-        : page.panel === TREE_P1
-          ? P1_TREE_WAITING
-          : TREE_WAITING),
+      ...(page.panel === PLACES ? PLACES_WAITING : {}),
+      ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
       ...page.waiting,
     },
   }
@@ -177,10 +169,6 @@ export const PARITY_STATES: readonly State[] = [
   withDrawer('Dados, uma pasta da Prata com tabelas'),
 ]
 
-const DRAWER_WAITING: Waiting = {
-  'drawer:Camadas': 'U4',
-}
-
 export function drawer(
   name: string,
   state: string,
@@ -195,7 +183,7 @@ export function drawer(
     regions: { drawer: { locator: DRAWER, box: box(0, 0, 352, 844) } },
     labels: { drawer: [...RAIL_LABELS, ...panel] },
     accepted: [...accepted, CLOSE_LINE],
-    waiting: { ...DRAWER_WAITING, ...waiting },
+    waiting,
   }
 }
 

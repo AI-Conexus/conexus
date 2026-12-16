@@ -98,7 +98,7 @@ export const FOLDER_STATES: State[] = [
     path: `${PAGE}?layer=silver`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Nova pasta' }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Nova pasta' }).click()
       await page.getByRole('dialog', { name: 'Nova pasta' }).waitFor()
     },
   },

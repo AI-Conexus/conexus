@@ -1,13 +1,6 @@
 import { CompanyNickname } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
-import {
-  BellIcon,
-  ChevronRightIcon,
-  HomeIcon,
-  PlugIcon,
-  PlusIcon,
-  SettingsIcon,
-} from 'lucide-react'
+import { BellIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
@@ -22,7 +15,7 @@ import { PageHeader } from '../page-header.tsx'
 import { SectionPanel } from '../section-panel.tsx'
 import { TeamSwitcher, TeamSwitcherFace } from '../team-switcher.tsx'
 import { Button } from '../ui/button.tsx'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx'
+import { Collapsible, CollapsibleContent } from '../ui/collapsible.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import { RailButton, RailLink, TileFace } from '../ui/rail-tile.tsx'
@@ -38,7 +31,7 @@ import {
 } from '../ui/sidebar.tsx'
 import { SidebarBrand, SidebarSections } from '../ui/sidebar-brand.tsx'
 import {
-  SidebarMenuAction,
+  SidebarMenuArrow,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -110,10 +103,10 @@ function OpenBranch() {
     <SidebarMenu>
       <SidebarMenuSub>
         <Collapsible defaultOpen render={<SidebarMenuSubItem />}>
-          <SidebarMenuSubButton render={<Link to="/" />}>vendas</SidebarMenuSubButton>
-          <CollapsibleTrigger render={<SidebarMenuAction />} aria-label="Abrir ou fechar vendas">
-            <ChevronRightIcon aria-hidden className="rotate-90" />
-          </CollapsibleTrigger>
+          <SidebarMenuArrow label="Abrir ou fechar vendas" open />
+          <SidebarMenuSubButton className="pl-8" render={<Link to="/" />}>
+            vendas
+          </SidebarMenuSubButton>
           <CollapsibleContent>
             <SidebarMenuSub>
               <SidebarMenuSubItem>
@@ -183,7 +176,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'sidebar-tree.tsx',
     'Navegação',
-    'Um ramo de árvore na barra: o nome leva à página, e a seta ao lado abre e fecha o que há dentro.',
+    'Um ramo de árvore na barra, sem linha: a seta antes do nome abre e fecha só o que há dentro, e o nome leva à página.',
     () => (
       <Shell>
         <OpenBranch />

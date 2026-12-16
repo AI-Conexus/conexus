@@ -196,10 +196,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     'Dados, uma pasta da Prata com tabelas',
     TREE_P1,
     P1,
-    {
-      'drawer:Buscar nos dados': 'U4',
-      'drawer:Nova pasta': 'U4',
-    },
+    {},
   ),
   {
     name: 'r3-camada-claro-390x844',
