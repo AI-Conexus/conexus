@@ -21,7 +21,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
 import { treatedTableRunsQuery } from '../api/queries.ts'
-import { runText, versionLine } from '../utils/run-sentences.ts'
+import { approvalLine, runText, versionLine } from '../utils/run-sentences.ts'
 import { Tests } from './treated-tests.tsx'
 
 /** The SQL of the version in use with its tests under it, or the sentence that none is. */
@@ -62,7 +62,7 @@ export function SqlTab(props: {
   )
 }
 
-/** Every version, newest first, as the card beside the tabs: the one in use and the one waiting marked. */
+/** Every version, newest first, as the card beside the tabs: the one in use, with who approved it, and the one waiting marked. */
 export function Versions({ data }: { data: TreatmentModel }) {
   const { t } = useTranslation('treatment')
   return (
@@ -74,6 +74,7 @@ export function Versions({ data }: { data: TreatmentModel }) {
       <ul className="flex flex-col gap-xs">
         {data.versions.map((version) => {
           const active = version.number === data.active?.number
+          const approved = active ? approvalLine(version) : null
           return (
             <li
               key={version.number}
@@ -93,6 +94,7 @@ export function Versions({ data }: { data: TreatmentModel }) {
                 )}
               </span>
               <span className="text-label text-text-2">{versionLine(version)}</span>
+              {approved !== null && <span className="text-label text-text-2">{approved}</span>}
             </li>
           )
         })}

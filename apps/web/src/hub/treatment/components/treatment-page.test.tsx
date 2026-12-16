@@ -69,8 +69,31 @@ test('o tratamento abre no SQL da versão ativa, com os testes, o que gera e lê
   const versions = within(page.getByRole('region', { name: 'Versões' }))
   const [waiting, active] = versions.getAllByRole('listitem')
   expect(waiting?.textContent).toMatch(/^v2PropostaBia · \d{2}\/\d{2} \d{2}:\d{2}$/)
-  expect(active?.textContent).toMatch(/^v1AtivaAna Lima · \d{2}\/\d{2} \d{2}:\d{2}$/)
+  expect(active?.textContent).toMatch(
+    /^v1AtivaAna Lima · \d{2}\/\d{2} \d{2}:\d{2}Aprovada por Ana Lima em \d{2}\/\d{2} \d{2}:\d{2}$/,
+  )
   expect(active?.getAttribute('aria-current')).toBe('true')
+})
+
+// Founder, 2026-12-16 ("16: A"): the active version shows who approved it and when.
+test('a versão ativa diz quem a aprovou e quando; a proposta, não', async () => {
+  const active = bound({
+    proposedBy: 'Bia',
+    approvedBy: 'Caio',
+    approvedAt: '2026-11-25T17:30:00.000Z',
+  })
+  openTreatment(server, {
+    path: PAGE,
+    view: {
+      list: listOf({ tables: [venda({ active, proposal: PROPOSAL, lastRun: built() })] }),
+      models: { [MODEL_ID]: modelOf({ versions: [PROPOSAL, active] }) },
+    },
+  })
+  const page = await main()
+  const versions = within(await page.findByRole('region', { name: 'Versões' }))
+  const [waiting, shown] = versions.getAllByRole('listitem')
+  expect(shown?.textContent).toBe('v1AtivaBia · 25/11 14:00Aprovada por Caio em 25/11 14:30')
+  expect(waiting?.textContent).not.toContain('Aprovada')
 })
 
 test('o alto do tratamento é o da captura: o caminho de Tratamentos, o nome, o que gera e as duas ações', async () => {
