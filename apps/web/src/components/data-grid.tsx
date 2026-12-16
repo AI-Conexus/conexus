@@ -122,6 +122,82 @@ function Foot(props: Pick<GridProps, 'total' | 'rows' | 'freshness' | 'written' 
 const SEPARATOR = ' · '
 
 /**
+ * The one Tab stop of the grid and the chosen cell: the arrows, Home and End move the stop, Enter
+ * or Space chooses, and the stop stays inside the grid when a new read brings fewer rows or columns.
+ */
+function useGridFocus(rows: number, columns: number, onChoose: (at: Cell) => void) {
+  const [chosen, setChosen] = useState<Cell | null>(null)
+  const [focus, setFocus] = useState<Cell>({ row: 0, column: 0 })
+  const table = useRef<HTMLTableElement>(null)
+  const stop = { row: Math.min(focus.row, rows - 1), column: Math.min(focus.column, columns - 1) }
+  function choose(at: Cell) {
+    setChosen(at)
+    setFocus(at)
+    onChoose(at)
+  }
+  function move(event: KeyboardEvent, at: Cell) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      choose(at)
+      return
+    }
+    const next = nextCell(event.key, at, rows, columns)
+    if (next === null) return
+    event.preventDefault()
+    setFocus(next)
+    table.current
+      ?.querySelector<HTMLElement>(`[data-row="${next.row}"][data-column="${next.column}"]`)
+      ?.focus()
+  }
+  return { chosen, stop, table, choose, move }
+}
+
+function GridRow(props: {
+  at: number
+  row: readonly (string | null)[]
+  columns: readonly GridColumn[]
+  focus: ReturnType<typeof useGridFocus>
+}) {
+  const { t } = useTranslation('common')
+  const { at, focus } = props
+  return (
+    <tr className="border-line border-b transition-colors hover:bg-surface-3/50">
+      <th
+        scope="row"
+        className="sticky left-0 z-10 w-px bg-raised px-sm py-md text-right align-middle font-normal text-text-2 tabular-nums"
+      >
+        {at + 1}
+      </th>
+      {props.columns.map((column, index) => {
+        const value = props.row[index] ?? null
+        const here = { row: at, column: index }
+        const selected = focus.chosen?.row === at && focus.chosen.column === index
+        return (
+          <td
+            key={column.name}
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a cell of a data grid, as the WAI-ARIA APG "Data Grid" example marks it.
+            role="gridcell"
+            data-row={at}
+            data-column={index}
+            tabIndex={focus.stop.row === at && focus.stop.column === index ? 0 : -1}
+            aria-selected={selected}
+            className={cn(
+              'cursor-pointer whitespace-nowrap px-md py-md align-middle',
+              isNumber(column.type, value) && 'text-right tabular-nums',
+              selected && 'bg-surface-3',
+            )}
+            onClick={() => focus.choose(here)}
+            onKeyDown={(event) => focus.move(event, here)}
+          >
+            {value === null ? <span className="text-text-2 italic">{t('grid.null')}</span> : value}
+          </td>
+        )
+      })}
+    </tr>
+  )
+}
+
+/**
  * The rows of a table as a grid: the header and the row number stay while the grid scrolls, a
  * number sits at the right, a missing value says so in italics, and choosing a cell tells the page.
  * The grid is one Tab stop; the arrows, Home and End move inside it and Enter or Space chooses
@@ -129,17 +205,7 @@ const SEPARATOR = ' · '
  */
 export function DataGrid(props: GridProps) {
   const { t } = useTranslation('common')
-  const [chosen, setChosen] = useState<Cell | null>(null)
-  const [focus, setFocus] = useState<Cell>({ row: 0, column: 0 })
-  const table = useRef<HTMLTableElement>(null)
-  // The one Tab stop stays inside the grid when a new read brings fewer rows or columns.
-  const stop = {
-    row: Math.min(focus.row, props.rows.length - 1),
-    column: Math.min(focus.column, props.columns.length - 1),
-  }
-  function choose(at: Cell) {
-    setChosen(at)
-    setFocus(at)
+  const focus = useGridFocus(props.rows.length, props.columns.length, (at) => {
     const column = props.columns[at.column]
     const row = props.rows[at.row]
     if (column === undefined || row === undefined) return
@@ -150,26 +216,13 @@ export function DataGrid(props: GridProps) {
       record: row,
       columns: props.columns.map((one) => one.name),
     })
-  }
-  function move(event: KeyboardEvent, at: Cell) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      choose(at)
-      return
-    }
-    const next = nextCell(event.key, at, props.rows.length, props.columns.length)
-    if (next === null) return
-    event.preventDefault()
-    setFocus(next)
-    table.current
-      ?.querySelector<HTMLElement>(`[data-row="${next.row}"][data-column="${next.column}"]`)
-      ?.focus()
-  }
+  })
   return (
     <div className="flex min-w-0 flex-col gap-sm">
       <div className="max-h-[max(16rem,calc(100dvh-20rem))] overflow-auto rounded-object border border-transparent bg-raised shadow-1">
         <table
-          ref={table}
+          ref={focus.table}
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a data table the arrows move through, as the WAI-ARIA APG "Data Grid" example marks it.
           role="grid"
           aria-label={props.label}
           className="w-full caption-bottom text-body"
@@ -178,42 +231,7 @@ export function DataGrid(props: GridProps) {
           <tbody>
             {props.rows.map((row, at) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a row of a read has no identity.
-              <tr key={at} className="border-line border-b transition-colors hover:bg-surface-3/50">
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 w-px bg-raised px-sm py-md text-right align-middle font-normal text-text-2 tabular-nums"
-                >
-                  {at + 1}
-                </th>
-                {props.columns.map((column, index) => {
-                  const value = row[index] ?? null
-                  const here = { row: at, column: index }
-                  const selected = chosen?.row === at && chosen.column === index
-                  return (
-                    <td
-                      key={column.name}
-                      role="gridcell"
-                      data-row={at}
-                      data-column={index}
-                      tabIndex={stop.row === at && stop.column === index ? 0 : -1}
-                      aria-selected={selected}
-                      className={cn(
-                        'cursor-pointer whitespace-nowrap px-md py-md align-middle',
-                        isNumber(column.type, value) && 'text-right tabular-nums',
-                        selected && 'bg-surface-3',
-                      )}
-                      onClick={() => choose(here)}
-                      onKeyDown={(event) => move(event, here)}
-                    >
-                      {value === null ? (
-                        <span className="text-text-2 italic">{t('grid.null')}</span>
-                      ) : (
-                        value
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
+              <GridRow key={at} at={at} row={row} columns={props.columns} focus={focus} />
             ))}
           </tbody>
         </table>

@@ -100,7 +100,9 @@ test('pé da grade: total, mostrando, frescor, escrita e a célula escolhida', a
   expect(await page.findByText(/128\.402 linhas · mostrando 3/)).toBeTruthy()
   expect(page.getAllByText(/Retida na última rodada/).length).toBeGreaterThan(0)
   expect(page.getByRole('link', { name: /Ver mais em Consultas/ })).toBeTruthy()
-  fireEvent.click((await page.findAllByRole('gridcell', { name: 'pix' }))[0] as HTMLElement)
+  const [first] = await page.findAllByRole('gridcell', { name: 'pix' })
+  if (first === undefined) throw new Error('the grid has no pix cell')
+  fireEvent.click(first)
   expect(await page.findByText('Linha 1 · pagamento = pix')).toBeTruthy()
 })
 

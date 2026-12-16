@@ -101,7 +101,9 @@ test('o painel do Bronze traz Linhas, Atualizada e a Fonte com Gatilho, Próxima
 })
 
 test('Qualidade do Bronze mostra as execuções de hoje, uma barra por execução, e a frase das regras', async () => {
-  const at = (hour: number) => new Date(new Date().setHours(hour, 0, 0, 0)).toISOString()
+  function at(hour: number) {
+    return new Date(new Date().setHours(hour, 0, 0, 0)).toISOString()
+  }
   const table = lakeTable()
   const runs = [
     lakeRun({ id: '33333333-3333-4333-8333-333333333333', startedAt: at(9), endedAt: at(9) }),

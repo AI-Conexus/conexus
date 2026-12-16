@@ -74,9 +74,9 @@ test('grade: a célula escolhida abre o registro da linha, campo a campo, nulo e
   expect(panel.getByText('Linha 2 · pagamento = boleto')).toBeTruthy()
   expect(panel.getByText('Registro da linha 2')).toBeTruthy()
   expect(panel.getByText('pagamento').nextSibling?.textContent).toBe('boleto')
-  const missing = panel.getByText('valor').nextSibling?.firstChild
-  expect(missing?.textContent).toBe('nulo')
-  expect((missing as HTMLElement).className).toContain('italic')
+  const missing = panel.getByText('nulo')
+  expect(panel.getByText('valor').nextSibling?.firstChild).toBe(missing)
+  expect(missing.className).toContain('italic')
 })
 
 test('grade: o número fica à direita e o texto à esquerda', async () => {
