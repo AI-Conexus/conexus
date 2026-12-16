@@ -1,5 +1,4 @@
 import type { CompanyId, LakeTableSummary, TableRef, TreatedTable } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { PanelRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -10,15 +9,14 @@ import { freshnessText } from '../../../platform/freshness.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { MissingBadge } from '../../connectors/components/run-badge.tsx'
 import { missingText } from '../../connectors/utils/lake-run-sentences.ts'
-import { sendTreatmentRun } from '../../treatment/api/queries.ts'
 import { MoveButton, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { noteOf } from '../../treatment/utils/quality-sentences.ts'
 import { runText } from '../../treatment/utils/run-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
+import { RunCopy, TreatedRun } from './table-page-run.tsx'
 import type { TableView } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
@@ -129,8 +127,6 @@ export function TableActions(props: {
   const { companyId, view } = props
   const may = useMay()
   const navigate = route.useNavigate()
-  const runCopy = useMutation(sendLakeRun)
-  const bronze = view.bronze
   const consult = (
     <Link
       from="/$company"
@@ -143,19 +139,7 @@ export function TableActions(props: {
   )
   return (
     <>
-      {view.layer === 'bronze' && may.manageCopies && bronze !== null && (
-        <Button
-          disabled={runCopy.isPending}
-          onClick={() =>
-            runCopy.mutate({
-              params: { companyId, connectionId: bronze.connection.id },
-              body: {},
-            })
-          }
-        >
-          {t('table.runNow')}
-        </Button>
-      )}
+      <RunCopy companyId={companyId} view={view} />
       {consult}
       {view.layer !== 'bronze' && (
         <MoveButton
@@ -176,38 +160,29 @@ export function TableActions(props: {
 function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  const runTreatment = useMutation(sendTreatmentRun)
   if (!view.failed) return null
   return (
-    <Alert tone="danger">
-      <div className="flex flex-wrap items-center justify-between gap-md">
-        {view.bronze?.lastRun?.outcome === 'ERROR' ? (
-          <Failed plain run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
-        ) : (
-          <span>{runText(view.treated?.lastRun ?? null)}</span>
-        )}
-        {view.layer === 'bronze' && view.connectionAddress !== null ? (
-          <Link
-            from="/$company"
-            to="/$company/integrations/$connection"
-            params={{
-              connection: view.connectionAddress,
-            }}
-            className={buttonVariants({ variant: 'primary' })}
-          >
-            {t('overview.reconnect')}
-          </Link>
-        ) : (
-          <Button
-            variant="primary"
-            disabled={runTreatment.isPending}
-            onClick={() => runTreatment.mutate({ params: { companyId } })}
-          >
-            {t('overview.reconnect')}
-          </Button>
-        )}
-      </div>
-    </Alert>
+    <div className="flex flex-wrap items-center justify-between gap-md">
+      {view.bronze?.lastRun?.outcome === 'ERROR' ? (
+        <Failed run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
+      ) : (
+        <Alert tone="danger">{runText(view.treated?.lastRun ?? null)}</Alert>
+      )}
+      {view.layer === 'bronze' && view.connectionAddress !== null ? (
+        <Link
+          from="/$company"
+          to="/$company/integrations/$connection"
+          params={{
+            connection: view.connectionAddress,
+          }}
+          className={buttonVariants({ variant: 'primary' })}
+        >
+          {t('overview.reconnect')}
+        </Link>
+      ) : (
+        <TreatedRun companyId={companyId} />
+      )}
+    </div>
   )
 }
 

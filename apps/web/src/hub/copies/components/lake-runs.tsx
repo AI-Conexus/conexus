@@ -42,12 +42,10 @@ export function Failed(props: {
   system: string
   /** The connection's tables, whose labels name the one the round stopped on. */
   tables: readonly Readonly<{ name: string; label: LocalizedText }>[]
-  /** Inside a banner that already alerts, the sentence does not alert again. */
-  plain?: boolean
 }) {
   const { run } = props
   return (
-    <span role={props.plain ? undefined : 'alert'} className="mt-xs flex flex-col gap-xs">
+    <span role="alert" className="mt-xs flex flex-col gap-xs">
       <span className="text-danger-text">
         {stoppedRunText(run, props.system, { label: labelOf(run, props.tables) })}
       </span>
