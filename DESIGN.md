@@ -805,7 +805,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   conversation screen, through `shadcn add`.
 - **Empty, loading, error.** Empty is one sentence row or a centred column of 448 at most; loading is
   skeletons with a pulse (none under reduced motion) and `role="status"`; an error is `danger-text`
-  with `role="alert"` and an action.
+  with `role="alert"` and an action. What stopped a whole object (a table whose run failed) is the
+  same sentence in a box with the alert icon (`alert-box`), the action inside it, under the tab strip.
 - **Notice.** A `role="status"` line in the body colour, in the page's flow; the toast is its form
   for what was done away from the eye, announced by its own live region.
 - **Separator.** A 1px `line` rule between two blocks of a column; a region's own edge stays a
