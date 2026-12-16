@@ -162,6 +162,7 @@
   "proposal.here": "Proposta v{{number}}",
   "proposal.title": "v{{number}} de {{name}}",
   "proposal.lead": "{{name}} propôs em {{when}}. Espera o dono ou o administrador.",
+  "proposal.whoApproves": "Só o dono ou o administrador aprova. Você pode ler a proposta.",
   "proposal.sqlFrom": "SQL, da v{{from}} ativa para a v{{number}}",
   "proposal.sqlNew": "SQL da v{{number}}",
   "proposal.file": "{{name}}.sql",

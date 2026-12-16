@@ -162,6 +162,7 @@
   "proposal.here": "Proposal v{{number}}",
   "proposal.title": "v{{number}} of {{name}}",
   "proposal.lead": "{{name}} proposed it on {{when}}. It waits for the owner or an administrator.",
+  "proposal.whoApproves": "Only the owner or an administrator approves. You can read the proposal.",
   "proposal.sqlFrom": "SQL, from the active v{{from}} to v{{number}}",
   "proposal.sqlNew": "SQL of v{{number}}",
   "proposal.file": "{{name}}.sql",

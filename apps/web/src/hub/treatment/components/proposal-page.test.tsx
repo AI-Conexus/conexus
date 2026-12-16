@@ -39,6 +39,8 @@ function held(fields: { may?: { approveTreatment: boolean }; active?: typeof ACT
   }
 }
 
+const BAND = 'Só o dono ou o administrador aprova. Você pode ler a proposta.'
+
 async function main() {
   await screen.findByRole('navigation', { name: 'Dados' })
   return within(screen.getByRole('main'))
@@ -49,8 +51,14 @@ test('a proposta tem página própria: o caminho, quem propôs, o SQL inteiro co
   const page = await main()
 
   expect(await page.findByRole('heading', { level: 1, name: 'v2 de venda' })).toBeTruthy()
-  expect(page.getByRole('link', { name: 'venda' }).getAttribute('href')).toBe(PAGE)
+  const path = within(page.getByRole('navigation', { name: 'breadcrumb' }))
+  expect(path.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Tratamentos',
+    'venda',
+  ])
+  expect(path.getByRole('link', { name: 'venda' }).getAttribute('href')).toBe(PAGE)
   expect(page.getByText('Proposta v2')).toBeTruthy()
+  expect(page.queryByText(BAND)).toBeNull()
   expect(page.getByText(/^Bia propôs em .+\. Espera o dono ou o administrador\.$/)).toBeTruthy()
 
   const sql = within(page.getByRole('region', { name: 'SQL, da v1 ativa para a v2' }))
@@ -60,7 +68,8 @@ test('a proposta tem página própria: o caminho, quem propôs, o SQL inteiro co
   expect(sql.getByText('+ select nunota, vlrnota')).toBeTruthy()
   expect(page.getByText('+1')).toBeTruthy()
   expect(page.getByText('−1')).toBeTruthy()
-  expect(page.getByText('Bronze › sankhya__notas')).toBeTruthy()
+  // The capture draws no list of what the SQL reads; the treatment's Origem e linhagem has it.
+  expect(page.queryByText('Tabelas que o SQL lê')).toBeNull()
 })
 
 test('sem versão ativa, a proposta é toda nova', async () => {
@@ -90,11 +99,12 @@ test('Aprovar a v2 liga a versão e leva ao tratamento, onde a faixa sai', async
   expect(navigation.getByRole('link', { name: 'Tratamentos' }).textContent).not.toContain('1')
 })
 
-test('quem só propõe lê a proposta sem Aprovar', async () => {
+test('quem só propõe lê a proposta sem Aprovar, com a faixa de quem aprova', async () => {
   openTreatment(server, held({ may: { approveTreatment: false } }))
   const page = await main()
   expect(await page.findByRole('heading', { level: 1, name: 'v2 de venda' })).toBeTruthy()
   expect(page.queryByRole('button', { name: /Aprovar/ })).toBeNull()
+  expect(page.getByText(BAND)).toBeTruthy()
 })
 
 test('um tratamento sem proposta à espera não tem página de proposta', async () => {

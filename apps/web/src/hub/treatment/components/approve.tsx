@@ -29,7 +29,7 @@ function Sql({ sql, label }: { sql: string; label?: string }) {
 }
 
 /** The tables a version reads, a treated one by its label, as De onde vem names it. */
-export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs'] }) {
+function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs'] }) {
   const { t } = useTranslation('treatment')
   const { inputs } = props
   const treated = useTreatedTables(props.companyId)

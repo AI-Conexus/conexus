@@ -20,7 +20,7 @@ import { levelName } from '../../../platform/lake-folders.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { sqlDiff } from '../utils/sql-diff.ts'
-import { Approve, Reads } from './approve.tsx'
+import { Approve } from './approve.tsx'
 
 const route = getRouteApi('/_app/$company/data/treatments/$name/proposal')
 
@@ -28,16 +28,12 @@ type Gold = Extract<TreatedTable, { layer: 'gold' }>
 
 const LINE_MARK = { gone: '- ', new: '+ ', same: '  ' } as const
 
-/** Dados › Tratamentos › <nome> › Proposta v<n>: the path of a proposal's page. */
+/** Tratamentos › <nome> › Proposta v<n>: the path of a proposal's page, as the approved capture draws it. */
 function Path(props: { name: LakeTableName; number: number | null }) {
   const { t } = useTranslation('treatment')
-  const { t: common } = useTranslation('common')
   return (
     <ObjectPath
       links={[
-        <Link key="data" from="/$company" to="/$company/data">
-          {common('nav.sectionData')}
-        </Link>,
         <Link key="treatments" from="/$company" to="/$company/data/treatments">
           {t('page.title')}
         </Link>,
@@ -97,6 +93,7 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
   const { t } = useTranslation('treatment')
   const { companyId, entry } = props
   const navigate = route.useNavigate()
+  const may = useMay()
   const model = useQuery(treatmentModelQuery(companyId, entry.id))
   const proposal = model.data?.proposal ?? null
   const gone = model.error instanceof HubFailure && model.error.code === 'NOT_FOUND'
@@ -130,11 +127,12 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
               />
             }
           />
+          {!may.approveTreatment && (
+            <p className="rounded-card bg-surface-3/50 px-md py-sm text-text-2">
+              {t('proposal.whoApproves')}
+            </p>
+          )}
           <Difference name={entry.name} active={model.data?.active ?? null} proposal={proposal} />
-          <section className="flex min-w-0 flex-col gap-sm">
-            <SectionTitle>{t('reads')}</SectionTitle>
-            <Reads companyId={companyId} inputs={proposal.inputs} />
-          </section>
         </>
       )}
     </ObjectColumn>
@@ -142,8 +140,8 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
 }
 
 /**
- * The proposal of one treatment: who proposed it, its SQL against the version in use, what it
- * reads, and Aprovar for who approves. A name with nothing waiting is not found (S10).
+ * The proposal of one treatment: who proposed it, its SQL against the version in use, and Aprovar
+ * for who approves, or the band that says who does. A name with nothing waiting is not found (S10).
  */
 export function ProposalPage(props: { companyId: CompanyId; name: LakeTableName }) {
   const { t } = useTranslation('treatment')
