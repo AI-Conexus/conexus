@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
+import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // A failed table as the approved capture draws it: a box with the alert icon under the tab strip,
@@ -72,4 +72,15 @@ test('Prata caída: a mesma caixa, sob as abas, e o sinal nas duas abas', async 
   expect(within(failure).getByRole('button', { name: 'Rodar agora' })).toBeTruthy()
   expect(page.getByRole('tab', { name: 'Execuções caiu' })).toBeTruthy()
   expect(page.getByRole('tab', { name: 'Qualidade caiu' })).toBeTruthy()
+})
+
+test('uma tabela sem falha não abre espaço vazio entre as abas e a grade', async () => {
+  openTreatment(server, {
+    path: SILVER,
+    rows: ROWS,
+    view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
+  })
+  const page = await main()
+  const strip = (await page.findByRole('tablist')).parentElement?.nextElementSibling
+  expect(strip?.childElementCount).toBeGreaterThan(0)
 })

@@ -126,7 +126,7 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
       fill="rows"
-      notice={<FailureBanner companyId={companyId} view={view} />}
+      notice={view.failed ? <FailureBanner companyId={companyId} view={view} /> : undefined}
       side={
         <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
           <PanelBody
