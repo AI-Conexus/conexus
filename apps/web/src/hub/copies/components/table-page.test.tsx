@@ -104,7 +104,7 @@ test('pé da grade: total, mostrando, frescor, escrita e a célula escolhida', a
   expect(await page.findByText('Linha 1 · pagamento = pix')).toBeTruthy()
 })
 
-test('abas: as seis, a aba no endereço, Execuções da Prata e Qualidade', async () => {
+test('abas: as seis, a aba no endereço, Execuções, Linhagem e Permissões da Prata', async () => {
   reads()
   const { history } = openTreatment(server, {
     path: SILVER,
@@ -197,7 +197,7 @@ test('acessos: no alto, leva a Configurações › Acessos com a tabela escolhid
   expect(page.getByRole('button', { name: 'Mover' })).toBeTruthy()
 })
 
-test('painel: fechado por padrão; dona lê Leituras desta tabela, membro não', async () => {
+test('painel: fechado por padrão; a dona lê Leituras desta tabela', async () => {
   reads()
   openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE)
   const page = await main()
