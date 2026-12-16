@@ -11,11 +11,12 @@ import itertools
 import json
 import logging
 import os
+import socket
 import subprocess
 import sys
 import tempfile
 import typing as t
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import psycopg
@@ -24,15 +25,15 @@ from pyiceberg.catalog import load_catalog
 
 from conexus_extraction.contract import Spec
 from conexus_extraction.entry import _chosen
-from conexus_extraction.target import TargetConexus
-from conexus_extraction.update import Athena, UpdateFailed, Updater
+from conexus_extraction.target import ROUND_PREFIX, TargetConexus
+from conexus_extraction.update import Athena, Mode, Record, UpdateFailed, Updater
 from lab.database.tap import DatabaseTap
 from tests.athena_double import AthenaDouble
 
 EXTRACTION = Path(__file__).parents[2]
 RECORDINGS = EXTRACTION / "tests/recordings/database"
 ASKED = {"clientes": "lago_clientes", "pedidos": "lago_pedidos"}
-DRAFT = {"decimal_scale": True, "version_ms": True}
+DRAFT = {"decimal_scale": True, "version_ms": True, "version_at_end": True}
 Proof = tuple[bool, str]
 
 
@@ -106,6 +107,8 @@ class Lake:
         for namespace in ("raw", "bronze"):
             self.catalog.create_namespace(namespace)
         self.orders = itertools.count(1_000, 1_000)
+        # Each pending round an update applies: (order, its `complete`, its `read`, bronze rows).
+        self.applied: list[tuple[int, int | None, int | None, int]] = []
 
     def feed(self, lines: list[str], asked: dict[str, str]) -> dict[str, t.Any]:
         report = self.folder / "report.json"
@@ -129,9 +132,18 @@ class Lake:
 
     def update(self, name: str, key: list[str]) -> None:
         athena = Athena(DoubleClient(AthenaDouble(self.catalog)), "lab", "lab")
-        Updater(self.catalog, athena, lambda *_a, **_f: None).update(
+        Counted(self, self.catalog, athena, lambda *_a, **_f: None).update(
             name, key=key, mode={"kind": "FULL"}, history=False, since=None
         )
+
+    def rounds(self, name: str) -> dict[int, Record]:
+        """The round records the target wrote into the raw table, by order."""
+        held = self.catalog.load_table(("raw", name)).properties
+        return {
+            int(k.removeprefix(ROUND_PREFIX)): json.loads(v)
+            for k, v in held.items()
+            if k.startswith(ROUND_PREFIX)
+        }
 
     def bronze(self, name: str, *columns: str) -> list[tuple[t.Any, ...]]:
         rows = self.catalog.load_table(("bronze", name)).scan().to_arrow().to_pylist()
@@ -139,6 +151,31 @@ class Lake:
 
     def raw_type(self, name: str, column: str) -> str:
         return str(self.catalog.load_table(("raw", name)).schema().find_field(column).field_type)
+
+
+class Counted(Updater):
+    """The Updater as it is, counting `bronze` after each pending round it applies, so a proof sees
+    every step and not only the end."""
+
+    def __init__(self, lab: Lake, *args: t.Any) -> None:
+        super().__init__(*args)
+        self.lab = lab
+
+    def _apply(
+        self,
+        table: str,
+        order: int,
+        record: Record,
+        key: Sequence[str],
+        columns: Sequence[str],
+        mode: Mode,
+        since: str | None,
+        may_empty: bool,
+    ) -> bool:
+        kept = super()._apply(table, order, record, key, columns, mode, since, may_empty)
+        rows = self.lab.catalog.load_table(("bronze", table)).scan().to_arrow().num_rows
+        self.lab.applied.append((order, record["complete"], record.get("read"), rows))
+        return kept
 
 
 @contextlib.contextmanager
@@ -186,34 +223,61 @@ def stopped_lines(lines: list[str]) -> list[str]:
 
 
 def end_proof(lines: list[str]) -> Proof:
+    """A round stopped in the middle of `clientes` must not take a row out of `bronze`, at any step:
+    applied at once (today's rule for a table its STATE ended) or with the next good round (F3)."""
     # A round of its own, so its version is newer than the good round's.
     stopped = stopped_lines(tapped(ASKED, **DRAFT))
     states = [m["value"]["bookmarks"].get("lago_clientes") for m in of(lines, "STATE")]
+    kinds = [(m["type"], m.get("stream")) for m in map(json.loads, lines)]
+    last = {s: max(i for i, k in enumerate(kinds) if k == ("RECORD", s)) for s in ASKED.values()}
+    after = all(kinds.index(("ACTIVATE_VERSION", s)) > at for s, at in last.items())
+    unannounced = not of(stopped, "ACTIVATE_VERSION")
     key = ["id"]
-    with lake() as kept, lake() as today:
-        for each in (kept, today):
+    truth = sorted(source("SELECT id, nome FROM prova.clientes"))
+    steps, records, equal = {}, {}, {}
+    for case in ("applied at once", "with the next good round"):
+        with lake() as each:
             each.feed(lines, ASKED)
             each.update("lago_clientes", key)
             report = each.feed(stopped, ASKED)
-        today.update("lago_clientes", key)
-        lost = 25_000 - len(today.bronze("lago_clientes", "id"))
-        held = len(kept.bronze("lago_clientes", "id"))
-        kept.feed(tapped(ASKED, **DRAFT), ASKED)
-        kept.update("lago_clientes", key)
-        after = kept.bronze("lago_clientes", "id", "nome")
+            records[case] = each.rounds("lago_clientes")[2_000]
+            if case == "applied at once":
+                each.update("lago_clientes", key)
+            each.feed(tapped(ASKED, **DRAFT), ASKED)
+            each.update("lago_clientes", key)
+            steps[case] = each.applied
+            equal[case] = each.bronze("lago_clientes", "id", "nome") == truth
     ended = "lago_clientes" in report["ended"]
-    equal = after == sorted(source("SELECT id, nome FROM prova.clientes"))
-    ok = ended and lost > 0 and held == 25_000 and equal
+    whole = all(rows == len(truth) for done in steps.values() for *_, rows in done)
+    counted = all(
+        read == len(truth) for done in steps.values() for _, complete, read, _ in done if complete
+    )
+    unmarked = all(record["complete"] is None for record in records.values())
+    ok = after and unannounced and unmarked and whole and counted and all(equal.values())
     return ok, (
-        f"bookmarks of clientes, each STATE: {states}; the stopped round ({report['tables']}) is "
-        f"ended today: {ended}; applied as today, bronze loses {lost} rows; with F3 bronze keeps "
-        f"{held}; the next good round leaves bronze equal to the source: {equal}"
+        f"ACTIVATE_VERSION after the stream's last RECORD: {after}, in the stopped round: "
+        f"{not unannounced}; bookmarks of clientes, each STATE: {states}; the stopped round "
+        f"({report['tables']}) is ended by its STATE: {ended}, its round record "
+        f"{records['applied at once']}; each pending round applied, (order, complete, read, "
+        f"bronze rows): {steps}; bronze equal to the source at the end: {equal}"
     )
 
 
-def code_of(cause: BaseException) -> str:
+def reached(host: str, port: int) -> str | None:
+    """Why a plain TCP connection to the address fails, by the socket error's class; None when it
+    connects. libpq's own text for these follows the client's locale."""
+    try:
+        socket.create_connection((host, port), timeout=5).close()
+    except OSError as failed:
+        return type(failed).__name__
+    return None
+
+
+def code_of(cause: BaseException, config: dict[str, t.Any]) -> str:
     """The code U2 would give, from what psycopg raises: a connection failure has no SQLSTATE."""
     if isinstance(cause, psycopg.errors.ConnectionTimeout):
+        return "COPY_SOURCE_UNREACHABLE"
+    if reached(config["host"], config["port"]) is not None:
         return "COPY_SOURCE_UNREACHABLE"
     if "password authentication failed" in str(cause):
         return "COPY_SOURCE_LOGIN_REFUSED"
@@ -222,14 +286,29 @@ def code_of(cause: BaseException) -> str:
     return "UNKNOWN"
 
 
+@contextlib.contextmanager
+def refusing() -> Iterator[int]:
+    """A loopback port bound with no listener: the kernel answers a connection with a reset. A
+    port nothing holds may instead drop the packets, as on WSL, and then times out."""
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        yield held.getsockname()[1]
+
+
 def error_proof() -> Proof:
+    with refusing() as port:
+        return error_cases(port)
+
+
+def error_cases(refused: int) -> Proof:
     cases: dict[str, tuple[dict[str, t.Any], str]] = {
         "wrong password": ({"password": "errada-inventada"}, "COPY_SOURCE_LOGIN_REFUSED"),
-        "closed port": ({"port": 1}, "COPY_SOURCE_UNREACHABLE"),
+        "refused port": ({"host": "127.0.0.1", "port": refused}, "COPY_SOURCE_UNREACHABLE"),
         "no answer": ({"host": "192.0.2.1"}, "COPY_SOURCE_UNREACHABLE"),
         "TLS refused": ({"sslmode": "require"}, "COPY_SOURCE_TLS_REFUSED"),
     }
-    said, right = [], True
+    probe = reached("127.0.0.1", refused)
+    said, right = [f"a socket to the refused port: {probe}"], probe == "ConnectionRefusedError"
     for case, (change, expected) in cases.items():
         config = {**login(), **change}
         try:
@@ -251,7 +330,7 @@ def error_proof() -> Proof:
                 check=False,
             )
         leaks = [n for n in ("host", "user", "password") if str(config[n]) in run.stderr]
-        code = code_of(cause)
+        code = code_of(cause, config)
         right = right and code == expected
         said.append(
             f"{case}: sqlalchemy OperationalError <- {type(cause).__module__}."
@@ -338,7 +417,8 @@ def record(good: list[str], stopped: list[str]) -> None:
     ):
         header = {
             "library": "singer-sdk 0.54.9 SQLTap, sqlalchemy 2.0.58 postgresql+psycopg 3.3.9",
-            "version": "apps/extraction/lab/database/tap.py (the draft, decimal_scale, version_ms)",
+            "version": "apps/extraction/lab/database/tap.py "
+            "(the draft, decimal_scale, version_ms, version_at_end)",
             "source": f"U1 of #2277: {what}, Postgres 18.6, invented rows (seed.sql)",
             "recordedAt": "2026-12-16",
         }

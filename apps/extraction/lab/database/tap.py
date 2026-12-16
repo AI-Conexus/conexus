@@ -1,17 +1,22 @@
 """The draft of the thin database tap (U1 of #2277): the Singer SDK's `SQLTap` over SQLAlchemy's
-`postgresql+psycopg` dialect, with the two changes the card names, each behind a setting so the
-laboratory can compare it with the SDK's own behaviour."""
+`postgresql+psycopg` dialect, with its changes each behind a setting so the laboratory can compare
+it with the SDK's own behaviour."""
 
 from __future__ import annotations
 
 import functools
+import time
 import typing as t
 
 import sqlalchemy as sa
 from singer_sdk import typing as th
-from singer_sdk.singerlib import SchemaMessage
+from singer_sdk.io_base import SingerWriter
+from singer_sdk.singerlib import ActivateVersionMessage, Message, RecordMessage, SchemaMessage
 from singer_sdk.sql import SQLConnector, SQLStream, SQLTap
 from singer_sdk.sql.connector import SQLToJSONSchema
+
+if t.TYPE_CHECKING:
+    from singer_sdk.helpers.types import Context
 
 
 class Types(SQLToJSONSchema):
@@ -61,16 +66,54 @@ class Connector(SQLConnector):
         )
 
 
+class Writer(SingerWriter):
+    """The tap's message writer (the SDK's `message_writer_class`). The SDK sends
+    `ACTIVATE_VERSION` before a stream's first RECORD, in seconds (`streams/core.py:1338-1345`);
+    our target reads it as "the table was read whole" (`target.py:275-280`), as `tap-conexus`
+    sends it, after the pass (`tap/src/pass.ts:254-255`). With `at_end` the writer holds it until
+    the stream's `get_records` ends; with `ms` it gives the stream its own version in milliseconds,
+    on the message and on every RECORD."""
+
+    at_end = False
+    ms = False
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.versions: dict[str, int] = {}
+        self.held: dict[str, ActivateVersionMessage] = {}
+
+    def write_message(self, message: Message) -> None:
+        if isinstance(message, ActivateVersionMessage):
+            if self.ms:
+                message = ActivateVersionMessage(
+                    stream=message.stream, version=time.time_ns() // 1_000_000
+                )
+            self.versions[message.stream] = message.version
+            if self.at_end:
+                self.held[message.stream] = message
+                return
+        elif isinstance(message, RecordMessage) and message.stream in self.versions:
+            message.version = self.versions[message.stream]
+        super().write_message(message)
+
+    def release(self, stream: str) -> None:
+        if held := self.held.pop(stream, None):
+            super().write_message(held)
+
+
 class Stream(SQLStream):
     connector_class = Connector
 
-    def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
-        super().__init__(*args, **kwargs)
+    def __init__(self, tap: DatabaseTap, *args: t.Any, **kwargs: t.Any) -> None:
+        super().__init__(tap, *args, **kwargs)
+        self.writer = t.cast("Writer", tap.message_writer)
         # Lowered only to keep the recordings small; the proofs run the SDK's 10,000.
         self.STATE_MSG_FREQUENCY = self.config.get("state_every", self.STATE_MSG_FREQUENCY)
-        if self.config.get("version_ms"):
-            # The SDK's version is this over 1000 (`streams/core.py:1344`): seconds become ms.
-            self._initialized_at *= 1000
+
+    def get_records(self, context: Context | None) -> t.Iterable[dict[str, t.Any]]:
+        yield from super().get_records(context)
+        # Reached only once the last row was written: a tap that dies in the middle sends none.
+        self.writer.release(self.name)
 
     def _generate_schema_messages(self) -> t.Generator[SchemaMessage]:
         # The message comes from the stream maps, which read the catalog's `Schema`: the scale is
@@ -84,6 +127,7 @@ class Stream(SQLStream):
 class DatabaseTap(SQLTap):
     name = "tap-conexus-banco-rascunho"
     default_stream_class = Stream
+    message_writer_class = Writer
     exclude_schemas = ("information_schema", "pg_catalog")
     config_jsonschema = th.PropertiesList(
         th.Property("host", th.StringType, required=True),
@@ -94,9 +138,16 @@ class DatabaseTap(SQLTap):
         th.Property("sslmode", th.StringType, default="require"),
         th.Property("decimal_scale", th.BooleanType, default=False),
         th.Property("version_ms", th.BooleanType, default=False),
+        th.Property("version_at_end", th.BooleanType, default=False),
         th.Property("state_every", th.IntegerType),
         th.Property("emit_activate_version_messages", th.BooleanType, default=True),
     ).to_dict()
+
+    def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
+        super().__init__(*args, **kwargs)
+        writer = t.cast("Writer", self.message_writer)
+        writer.at_end = self.config.get("version_at_end", False)
+        writer.ms = self.config.get("version_ms", False)
 
 
 if __name__ == "__main__":
