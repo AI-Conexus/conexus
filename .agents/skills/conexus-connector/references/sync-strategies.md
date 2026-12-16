@@ -24,7 +24,7 @@ that decides.
 1. **Can we read the source's change log** (CDC, Change Tracking, a change feed)? Change capture
    after a first snapshot: not built (#1961). Sankhya is read through its gateway's SQL, so its
    database log is out of reach; the deletion lists it keeps count only for deletes (below).
-2. **Does a source document promise a change column filled on every create and edit**, and does a
+2. **Does a source document promise a change column filled on every create and edit**, batch jobs and triggers included, and does a
    count find it never empty? `CHANGED`: read `>=`, take the ceiling before the first page, step
    back a margin (`apps/extraction/tap/src/point.ts`), plus the weekly whole read.
 3. **Beside `CHANGED`: can a row change when its parent does, with its own date unmoved** (items of

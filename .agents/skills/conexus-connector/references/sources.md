@@ -35,9 +35,9 @@ Open the file and copy its shape, not its provider's facts.
 | An OAuth login | `mercado-livre/definition.ts#mercadoLivre`, `google-agenda/definition.ts#googleAgenda` | `mercado-livre/mercado-livre.test.ts`, `google-agenda/google-agenda.test.ts` |
 | A list paged by `OFFSET` | `mercado-livre/operations/vendas.ts#pedidos` | `mercado-livre/operations-list.test.ts` |
 | A list paged by `CURSOR` | `mercado-livre/operations/anuncios.ts#anuncios` | `mercado-livre/operations-list.test.ts` |
-| A write | `sankhya/operations/vendas.ts#lancarPedido` | `sankhya/sankhya.test.ts`, `sankhya/fake.test.ts` |
+| A write | `sankhya/operations/vendas.ts#lancarPedido` | `sankhya/operations.test.ts` |
 | A read door, for a company's own tables | `sankhya/door.ts#sankhyaDoor` | `sankhya/operations.test.ts` |
-| Exact numbers | `mercado-livre/definition.ts#mercadoLivre` (`numbers: 'EXACT'`) | `mercado-livre/mercado-livre.test.ts` |
+| Exact numbers | `mercado-livre/definition.ts#mercadoLivre` (`numbers: 'EXACT'`) | `connector-sdk/src/exact-json.test.ts` (the parse) |
 | A recording and its double | `mercado-livre/recordings.ts`, `mercado-livre/fake.ts` | `mercado-livre/fake.test.ts` |
 | A table of a source table, discovered | `sankhya/copy-tables.ts#sankhyaTables` | `sankhya/copy-tables.test.ts` |
 | A table by month | `sankhya/copy-tables-accounting.ts#ACCOUNTING_TABLES` | `sankhya/copy-months.test.ts` |
