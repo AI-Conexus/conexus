@@ -4,11 +4,13 @@ import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
+import { DataGrid } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerCard } from '../layer-card.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
+import { SidePanel } from '../side-panel.tsx'
 import { SqlName } from '../sql-name.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
@@ -201,4 +203,37 @@ export const DATA: readonly ShowcaseEntry[] = [
       <CollapsibleContent>Aberto</CollapsibleContent>
     </Collapsible>
   )),
+  entry(
+    'data-grid.tsx',
+    'Dados',
+    'As linhas de uma tabela, com o cabeçalho e o número da linha à vista.',
+    () => (
+      <DataGrid
+        label="Linhas"
+        columns={[
+          { name: 'nunota', type: 'número' },
+          { name: 'dtneg', type: 'data' },
+        ]}
+        rows={[
+          ['1001', '2026-11-02'],
+          ['1002', null],
+        ]}
+        total={2}
+        freshness="Em dia"
+        written={null}
+        more={null}
+        onSelect={() => undefined}
+      />
+    ),
+  ),
+  entry(
+    'side-panel.tsx',
+    'Dados',
+    'Os detalhes ao lado de uma página, uma folha no celular.',
+    () => (
+      <SidePanel open title="Detalhes" onClose={() => undefined}>
+        Fatos da tabela.
+      </SidePanel>
+    ),
+  ),
 ]

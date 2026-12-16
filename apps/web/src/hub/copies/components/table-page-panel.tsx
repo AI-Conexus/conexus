@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { Fact } from '../../../components/fact.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import type { TableView } from './table-page-view.ts'
@@ -18,13 +19,9 @@ export function PanelBody(props: {
     <div className="flex flex-col gap-md">
       <dl className="flex flex-col">
         <Fact label={t('table.lastRun')}>
-          <button
-            type="button"
-            className="underline-offset-2 hover:underline"
-            onClick={props.onRuns}
-          >
+          <Button variant="ghost" size="sm" onClick={props.onRuns}>
             {freshnessText(view.freshness)}
-          </button>
+          </Button>
         </Fact>
         {view.bronze !== null && (
           <>

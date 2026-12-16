@@ -127,12 +127,9 @@ function TreatedRuns(props: { companyId: CompanyId; view: TableView; today?: boo
       : runs.data
   if (shown.length === 0) return <Empty>{t('runs.never')}</Empty>
   return (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col divide-y divide-line">
       {shown.map((run) => (
-        <li
-          key={run.run}
-          className="flex flex-wrap items-center gap-x-md gap-y-xs border-line border-b px-sm py-md"
-        >
+        <li key={run.run} className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
           <span>
             {freshnessText({
               kind: layer,
