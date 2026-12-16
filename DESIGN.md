@@ -843,6 +843,17 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
   text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
+- **Data grid** (`components/data-grid.tsx`). The rows of a read in a `raised` box with shadow `1`,
+  as tall as the window leaves (at least 16rem): the header and the narrow row-number column stay
+  while it scrolls both ways, a column's type shows as its icon before the name, a number sits at
+  the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
+  WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
+  the chosen cell takes `surface-3`. Its foot spreads the size (the total only when known), the
+  freshness and the link to read more.
+- **Side panel** (`components/side-panel.tsx`). Facts beside a page, closed until asked: a `raised`
+  column of 20rem with shadow `1` and **Fechar** on a wide screen, a sheet from the right below
+  1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
+  runs past the panel.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).
