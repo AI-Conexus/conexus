@@ -65,21 +65,23 @@ function Source(props: { table: LakeTableSummary; system: string; last: ReactNod
 
 /** The cell chosen in the grid, and its whole row field by field. */
 function Chosen({ selection }: { selection: GridSelection }) {
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation(['copies', 'common'])
   return (
     <section className="flex flex-col gap-sm">
       <p className="font-medium">
         {t('table.cell', {
           row: selection.row,
           column: selection.column,
-          value: selection.value ?? t('table.null'),
+          value: selection.value ?? t('common:grid.null'),
         })}
       </p>
       <h3 className="text-text-2">{t('table.record', { row: selection.row })}</h3>
       <dl className="flex flex-col">
         {selection.columns.map((column, at) => (
           <Row key={column} label={column}>
-            {selection.record[at] ?? <span className="text-text-2 italic">{t('table.null')}</span>}
+            {selection.record[at] ?? (
+              <span className="text-text-2 italic">{t('common:grid.null')}</span>
+            )}
           </Row>
         ))}
       </dl>

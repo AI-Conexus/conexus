@@ -27,7 +27,7 @@ async function open(role = 'owner') {
   openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE, role)
   await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })
   const page = within(screen.getByRole('main'))
-  return { page, grid: within(await page.findByRole('table', { name: /bronze\.sankhya__notas/ })) }
+  return { page, grid: within(await page.findByRole('grid', { name: /bronze\.sankhya__notas/ })) }
 }
 
 test.each([
@@ -40,11 +40,11 @@ test.each([
   expect(page.queryByRole('link', { name: /Leituras desta tabela/ })).toBeNull()
 })
 
-test('painel: Fechar detalhes fecha o painel', async () => {
+test('painel: Fechar fecha o painel', async () => {
   const { page } = await open()
   fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
   const panel = await page.findByRole('complementary', { name: 'Detalhes da tabela' })
-  fireEvent.click(within(panel).getByRole('button', { name: 'Fechar detalhes' }))
+  fireEvent.click(within(panel).getByRole('button', { name: 'Fechar' }))
   await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
 })
 
@@ -63,7 +63,7 @@ test('painel: abaixo de 1024 px é uma folha sobre a página, com Fechar', async
   fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
   const sheet = await screen.findByRole('dialog', { name: 'Detalhes da tabela' })
   expect(page.queryByRole('complementary')).toBeNull()
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Fechar detalhes' }))
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Fechar' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 

@@ -48,7 +48,7 @@ test('em Ouro, a rodada que deu certo não sai em vermelho', async () => {
       list: listOf({ tables: [venda({ active: bound(), lastRun: built(), rows: 128_402 })] }),
     },
   })
-  const line = await (await main()).findByText(/128\.402 linhas · mostrando/)
+  const line = await (await main()).findByText(/^128\.402 linhas/)
   expect(line.className).not.toContain('text-danger-text')
 })
 

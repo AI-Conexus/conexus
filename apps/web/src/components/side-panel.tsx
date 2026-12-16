@@ -27,13 +27,13 @@ export function SidePanel(props: {
   onClose: () => void
   children: ReactNode
 }) {
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation('common')
   const isNarrow = useSyncExternalStore(subscribe, narrow)
   if (!props.open) return null
   if (isNarrow) {
     return (
       <Sheet open onOpenChange={(open) => !open && props.onClose()}>
-        <SheetContent side="right" title={props.title} closeLabel={t('table.closePanel')}>
+        <SheetContent side="right" title={props.title} closeLabel={t('actions.close')}>
           {props.children}
         </SheetContent>
       </Sheet>
@@ -46,12 +46,7 @@ export function SidePanel(props: {
     >
       <div className="flex items-start justify-between gap-md">
         <h2 className="font-display text-title">{props.title}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('table.closePanel')}
-          onClick={props.onClose}
-        >
+        <Button variant="ghost" size="icon" aria-label={t('actions.close')} onClick={props.onClose}>
           <XIcon aria-hidden="true" />
         </Button>
       </div>

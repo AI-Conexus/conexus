@@ -65,7 +65,7 @@ test('linhas: uma tabela da Prata abre na grade, com cabeçalho, número da linh
   })
   const page = await main()
   const grid = within(
-    await page.findByRole('table', { name: /silver\.sankhya__notas/ }, { timeout: 25_000 }),
+    await page.findByRole('grid', { name: /silver\.sankhya__notas/ }, { timeout: 25_000 }),
   )
   expect(
     grid
@@ -100,7 +100,7 @@ test('pé da grade: total, mostrando, frescor, escrita e a célula escolhida', a
   expect(await page.findByText(/128\.402 linhas · mostrando 3/)).toBeTruthy()
   expect(page.getAllByText(/Retida na última rodada/).length).toBeGreaterThan(0)
   expect(page.getByRole('link', { name: /Ver mais em Consultas/ })).toBeTruthy()
-  fireEvent.click(await page.findByRole('button', { name: '1 pagamento' }))
+  fireEvent.click((await page.findAllByRole('gridcell', { name: 'pix' }))[0] as HTMLElement)
   expect(await page.findByText('Linha 1 · pagamento = pix')).toBeTruthy()
 })
 
@@ -113,7 +113,7 @@ test('abas: as seis, a aba no endereço, Execuções, Linhagem e Permissões da 
     view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
   })
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   for (const name of ['Linhas', 'Colunas 2', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']) {
     expect(page.getByRole('tab', { name })).toBeTruthy()
   }
@@ -132,7 +132,7 @@ test('ações: Consultar é o principal; no Bronze Rodar agora só de quem gere 
   reads()
   openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE)
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   const consultar = page.getByRole('link', { name: 'Consultar' })
   expect(consultar.getAttribute('href')).toContain('table=bronze.sankhya__notas')
   expect(page.getByRole('button', { name: 'Rodar agora' })).toBeTruthy()
@@ -160,7 +160,7 @@ test('ações: tabela caída tem faixa vermelha e Religar como único botão ace
     BRONZE,
   )
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   expect(page.getByRole('alert')).toBeTruthy()
   const religar = page.getByRole('link', { name: 'Religar' })
   expect(religar.className).toContain('lit')
@@ -176,7 +176,7 @@ test('mover: na Prata, Mover abre a janela de escolher a pasta', async () => {
     view: { list: listOf({ tables: [notas()] }) },
   })
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   fireEvent.click(page.getByRole('button', { name: 'Mover' }))
   expect(await screen.findByRole('dialog')).toBeTruthy()
 })
@@ -190,7 +190,7 @@ test('acessos: no alto, leva a Configurações › Acessos com a tabela escolhid
     view: { list: listOf({ tables: [venda()] }) },
   })
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   const acessos = page.getByRole('link', { name: 'Acessos' })
   expect(acessos.getAttribute('href')).toContain('/settings/access')
   expect(acessos.getAttribute('href')).toContain('table=venda')
@@ -201,7 +201,7 @@ test('painel: fechado por padrão; a dona lê Leituras desta tabela', async () =
   reads()
   openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE)
   const page = await main()
-  await page.findByRole('table')
+  await page.findByRole('grid')
   expect(page.queryByRole('link', { name: /Leituras desta tabela/ })).toBeNull()
   fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
   const link = await page.findByRole('link', { name: /Leituras desta tabela/ })
