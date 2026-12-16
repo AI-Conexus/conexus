@@ -13,7 +13,7 @@ import type { CopySource } from '../connectors/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
-/** The columns `createdOf` reads; the name is null once the person who marked the table left. */
+/** The columns `createdOf` reads; the name is null when no person was recorded. */
 export const CREATED_COLUMNS = {
   createdAt: lakeTable.createdAt,
   createdByName: personNameColumn(lakeTable.createdBy),

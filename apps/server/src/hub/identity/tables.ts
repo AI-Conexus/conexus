@@ -195,19 +195,6 @@ export const teamMember = auth.table(
   ],
 )
 
-/**
- * The name of a person while they are a member of the company, read beside another subject's row:
- * one who has left is no longer named.
- */
-export function memberNameColumn(companyId: SQLWrapper, personId: SQLWrapper) {
-  // Nested, so a select from one table keeps every column qualified: Drizzle strips the table only
-  // from a selected field's own columns, and a bare "company_id" here would name auth.member's.
-  const named = sql`(select ${user.name} from ${member}
-    join ${user} on ${user.id} = ${member.userId}
-    where ${member.organizationId} = ${companyId} and ${member.userId} = ${personId})`
-  return sql<string | null>`${named}`
-}
-
 export function personNameColumn(personId: SQLWrapper): SQL<string | null> {
   const named = sql`(select ${user.name} from ${user} where ${user.id} = ${personId})`
   return sql<string | null>`${named}`

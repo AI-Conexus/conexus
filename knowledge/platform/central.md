@@ -82,8 +82,9 @@ publication. A [subject](../../docs/glossary.md#subject) calls `recordAdmin` in 
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
 
-A line holds ids, [roles](../../docs/glossary.md#role), numbers and fixed codes; the one free text is a group's name, on its
-creation and renaming. Other names are read when the line is shown. Only the
+A line stores the actor's name and, when there is a subject, the subject's name. It stores
+**Conexus** for an operator, not the operator's personal name. The migration fills older lines
+from the accounts on record. Later account changes do not rewrite those names. Only the
 company's owner reads it, 50 lines a page, newest first, in the **Administração** tab of
 **Registro de dados**.
 

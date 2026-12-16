@@ -139,6 +139,9 @@ test('a Central age e a linha diz operador', async (t) => {
   assert.equal(canceled.statusCode, 204, canceled.body)
 
   const lines = await recorded(hub, ana, companyId)
+  assert.deepEqual(await hub.test.asOwner('select distinct actor_name from audit.admin_entry'), [
+    { actor_name: 'Conexus' },
+  ])
   for (const line of lines) assert.deepEqual(line.actor, by(central, 'Conexus', 'OPERATOR'))
   assert.deepEqual(
     lines.map(({ subject }) => subject),
