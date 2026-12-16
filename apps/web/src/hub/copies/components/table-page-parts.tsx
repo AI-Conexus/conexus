@@ -4,7 +4,7 @@ import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-r
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
+import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
@@ -206,12 +206,13 @@ export function TableActions(props: {
   )
 }
 
-function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
+/** What stopped the table, under the tab strip on every tab, with what brings it back (#2192, capture r3-tabela-bruta-falha). */
+export function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   if (!view.failed) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-md">
+    <AlertBox>
       {view.bronze?.lastRun?.outcome === 'ERROR' ? (
         <Failed run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
       ) : (
@@ -231,7 +232,7 @@ function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
       ) : (
         <TreatedRun companyId={companyId} />
       )}
-    </div>
+    </AlertBox>
   )
 }
 
@@ -244,9 +245,9 @@ export function missingOf(view: TableView): string | null {
   return missingText(bronze.missing, bronze, view.system ?? '')
 }
 
-export function TableDescription(props: { companyId: CompanyId; view: TableView }) {
+export function TableDescription(props: { view: TableView }) {
   const { t } = useTranslation('copies')
-  const { companyId, view } = props
+  const { view } = props
   const missing = missingOf(view)
   return (
     <div className="flex flex-col gap-xs">
@@ -267,7 +268,6 @@ export function TableDescription(props: { companyId: CompanyId; view: TableView 
       )}
       {view.partial !== null && <p className="text-danger-text">{view.partial}</p>}
       {view.layer !== 'bronze' && <WhoMoves />}
-      <FailureBanner companyId={companyId} view={view} />
     </div>
   )
 }

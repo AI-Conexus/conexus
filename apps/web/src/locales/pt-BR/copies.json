@@ -152,7 +152,7 @@
   "table.tabs.columns": "Colunas {{count}}",
   "table.tabs.lineage": "Linhagem",
   "table.tabs.runs": "Execuções",
-  "table.tabs.runsFailed": "Execuções caiu",
+  "table.tabs.fell": "caiu",
   "table.tabs.quality": "Qualidade",
   "table.tabs.access": "Permissões",
   "table.consult": "Consultar",

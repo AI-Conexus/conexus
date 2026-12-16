@@ -101,10 +101,11 @@ export function FilledColumn(props: { path: ReactNode; children: ReactNode }) {
  * The page of one object that fills the sheet edge to edge, as the approved table page does: the
  * path, the header and the tab strip in the page's padding; under them the open tab, as tall as the
  * window leaves, with `side` docked at its right. The `fill` tab draws to the edges (a grid); every
- * other tab keeps the padding. On a phone the whole page scrolls.
+ * other tab keeps the padding. `notice` stands under the strip on every tab, in the padding. On a
+ * phone the whole page scrolls.
  */
 export function FilledObjectPage<Tab extends string>(
-  props: ObjectPageProps<Tab> & { fill: Tab; side: ReactNode },
+  props: ObjectPageProps<Tab> & { fill: Tab; side: ReactNode; notice?: ReactNode },
 ) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -128,6 +129,7 @@ export function FilledObjectPage<Tab extends string>(
             ))}
           </TabsList>
         </div>
+        {props.notice != null && <div className="px-lg pt-lg md:px-xl">{props.notice}</div>}
         <div className="flex min-h-0 flex-1">
           {props.tabs.map((one) => (
             <TabsContent

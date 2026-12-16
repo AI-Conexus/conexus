@@ -152,7 +152,7 @@
   "table.tabs.columns": "Columns {{count}}",
   "table.tabs.lineage": "Lineage",
   "table.tabs.runs": "Runs",
-  "table.tabs.runsFailed": "Runs failed",
+  "table.tabs.fell": "failed",
   "table.tabs.quality": "Quality",
   "table.tabs.access": "Permissions",
   "table.consult": "Query",

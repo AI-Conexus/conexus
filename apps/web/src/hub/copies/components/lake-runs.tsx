@@ -45,7 +45,7 @@ export function Failed(props: {
 }) {
   const { run } = props
   return (
-    <span role="alert" className="mt-xs flex flex-col gap-xs">
+    <span role="alert" className="flex flex-col gap-xs">
       <span className="text-danger-text">
         {stoppedRunText(run, props.system, { label: labelOf(run, props.tables) })}
       </span>
@@ -161,7 +161,7 @@ function RunRows(props: {
         <TableRow>
           <TableCell
             colSpan={phone ? 1 : runColumns().length}
-            className="whitespace-normal px-sm pt-0"
+            className="whitespace-normal px-sm pt-xs"
           >
             {detail.outcome === 'ERROR' && (
               <Failed run={detail} system={props.system} tables={props.named} />

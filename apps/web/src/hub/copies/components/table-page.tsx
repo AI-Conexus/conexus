@@ -10,6 +10,7 @@ import { FilledColumn, FilledObjectPage, ObjectPath } from '../../../components/
 import { SidePanel } from '../../../components/side-panel.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { folderOf, levelName } from '../../../platform/lake-folders.ts'
 import { TableTab, tabOf } from '../../../platform/table-search.ts'
@@ -20,7 +21,13 @@ import { Moved } from '../../treatment/components/moved-table.tsx'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 import { PanelBody } from './table-page-panel.tsx'
-import { bronzeView, TableActions, TableDescription, treatedView } from './table-page-parts.tsx'
+import {
+  bronzeView,
+  FailureBanner,
+  TableActions,
+  TableDescription,
+  treatedView,
+} from './table-page-parts.tsx'
 import {
   AccessTab,
   ColumnsTab,
@@ -50,6 +57,19 @@ function TablePath(props: { view: TableView }) {
   )
 }
 
+/** A tab's name with the chip the capture puts on Execuções and Qualidade of a failed table. */
+function Signalled(props: { label: string; failed: boolean }) {
+  const { t } = useTranslation('copies')
+  return (
+    <>
+      {props.label}
+      {/* The trigger's gap draws the space; this one keeps it in the tab's name. */}
+      {props.failed && ' '}
+      {props.failed && <Badge>{t('table.tabs.fell')}</Badge>}
+    </>
+  )
+}
+
 function Page(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
@@ -75,12 +95,12 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
     quality: <QualityTab companyId={companyId} view={view} />,
     access: <AccessTab companyId={companyId} view={view} />,
   }
-  const labels: Record<TableTab, string> = {
+  const labels: Record<TableTab, ReactNode> = {
     rows: t('table.tabs.rows'),
     columns: t('table.tabs.columns', { count: columnCount }),
     lineage: t('table.tabs.lineage'),
-    runs: view.failed ? t('table.tabs.runsFailed') : t('table.tabs.runs'),
-    quality: t('table.tabs.quality'),
+    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
+    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
     access: t('table.tabs.access'),
   }
   return (
@@ -96,7 +116,7 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
             onPanel={() => setPanel(!panel)}
           />
         ),
-        description: <TableDescription companyId={companyId} view={view} />,
+        description: <TableDescription view={view} />,
       }}
       tabs={TableTab.options.map((id) => ({
         id,
@@ -106,6 +126,7 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
       fill="rows"
+      notice={<FailureBanner companyId={companyId} view={view} />}
       side={
         <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
           <PanelBody
