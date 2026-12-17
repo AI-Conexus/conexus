@@ -10,10 +10,13 @@ import { OWNER, projectsPage } from './sweep-replies.ts'
 const API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data/queries`
 const AT = '2026-11-02T13:02:00.000Z'
-/** The saved queries are from yesterday whenever the harness runs, as the captures say. */
-const YESTERDAY = () => new Date(Date.now() - 86_400_000).toISOString()
 const NOTAS = 'bronze.sankhya__notas'
 const SAVED = '00000000-0000-4000-8000-000000000001'
+
+/** The saved queries are from yesterday whenever the harness runs, as the captures say. */
+function yesterday() {
+  return new Date(Date.now() - 86_400_000).toISOString()
+}
 
 const COLUMNS = ['nunota', 'dtneg', 'codparc', 'codvend', 'vlrnota', 'observacao_da_nota']
 
@@ -68,7 +71,7 @@ function consultas() {
         id: query.id,
         name: query.name,
         sql: `select * from ${NOTAS}`,
-        createdAt: YESTERDAY(),
+        createdAt: yesterday(),
         owner: { id: query.owner[0], name: query.owner[1] },
         mine: query.mine,
         shared: false,
