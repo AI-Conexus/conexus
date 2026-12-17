@@ -63,7 +63,7 @@ test('o painel: Salvas em Minhas e Da empresa, com quem salvou, e a volta a Luga
   expect(side.queryByText('Recentes')).toBeNull()
 })
 
-test('o painel: só a consulta que é da pessoa traz Apagar, e a da empresa de outra não', async () => {
+test('o painel: Apagar só vem na consulta que a pessoa salvou', async () => {
   openQueries(server, {
     saved: [
       savedQuery({ name: 'Minha', at: 1 }),
