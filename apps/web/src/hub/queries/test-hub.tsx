@@ -13,7 +13,7 @@ export const QUERIES = `/${COMPANY.nickname}/data/queries`
 const COPIED_AT = '2026-11-02T13:02:00.000Z'
 
 /** A table of the lake the person reads, in the layer the catalog tree opens first. */
-export const NOTAS = lakeTable()
+const NOTAS = lakeTable()
 export const NOTAS_SQL = `bronze.${NOTAS.name}`
 
 export function rows(fields: Partial<Extract<ReadAnswer, { kind: 'ROWS' }>> = {}): ReadAnswer {
