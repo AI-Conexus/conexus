@@ -7,7 +7,7 @@ Status: Accepted
 The copy reaches public endpoints only ([connectivity](../../../knowledge/connectors/connectivity.md)).
 Card [#2277](https://github.com/AI-Conexus/conexus/issues/2277), in M2, opens the database family,
 and companies keep systems in private networks. The study compared Nekt, Airbyte and Databricks:
-[the references](https://github.com/AI-Conexus/conexus-notes/blob/edd0a584b4156c007dbc31b02c779b43cd57f915/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
+[the references](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
 
 ## Decision
 
@@ -19,7 +19,7 @@ and companies keep systems in private networks. The study compared Nekt, Airbyte
   plane, agents).
 - **M2:** the direct connection, and Cloudflare Tunnel as the private path, in a separate
   Cloudflare account with the smallest API scope. Failures use the existing retry.
-- **Future:** SSH; a fixed egress address (a study suggestion; the founder did not name it).
+- **Not decided:** SSH is not built in M2 and was not discarded; a later card may take it up on a concrete need. A fixed egress address is a study suggestion; the founder did not name it.
 - **Only on concrete need:** classes three and four; a universal tunnel manager; checkpoints or
   resumable and chunked reads.
 

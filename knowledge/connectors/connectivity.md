@@ -40,7 +40,8 @@ Hub. A company cannot allow-list the copy by address, because the address change
 No private path is built. The plan is card
 [#2277](https://github.com/AI-Conexus/conexus/issues/2277) in milestone
 [M2](https://github.com/AI-Conexus/conexus/milestone/6); its classes of path, its scope and its
-limits are in decision [0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md).
+limits are in decision [0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md) and in
+[the study](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
 
 ## How to change it
 
