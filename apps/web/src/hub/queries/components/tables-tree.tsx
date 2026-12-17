@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchField } from '../../../components/search-field.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -51,16 +52,16 @@ export function TablesTree({ companyId }: { companyId: CompanyId }) {
             <ul aria-label={layerName(layer)} className="flex flex-col">
               {inLayer.map((table) => (
                 <li key={table.table}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     title={table.label}
                     aria-label={t('tables.write', { name: table.table })}
                     onClick={() => askEdit({ kind: 'write', text: table.table })}
-                    className="flex min-h-row w-full items-center gap-sm rounded-control px-sm text-left hover:bg-surface-3 [&_svg]:size-4 [&_svg]:shrink-0"
+                    className="w-full justify-start gap-sm px-sm text-text"
                   >
                     <TableIcon aria-hidden="true" />
                     <span className="min-w-0 truncate font-mono text-fact">{table.table}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

@@ -128,7 +128,7 @@ administration record is the owner's.
 
 ### Saved queries
 
-Consultas keeps a query by name (`hub/saved-queries`); its owner may mark it `shared`, and members of the company who read the lake list it with the owner's name. Only the owner deletes it.
+Consultas keeps a query by name (`hub/saved-queries`); its owner may share it with the lake's readers.
 
 
 ## Where it lives
@@ -138,7 +138,7 @@ Consultas keeps a query by name (`hub/saved-queries`); its owner may mark it `sh
 | Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
-| Consultas and the lake read it shares | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
+| Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
