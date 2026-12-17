@@ -59,6 +59,7 @@ export {
   type LoggedOut,
   type LoginRefused,
   lakeNameOf,
+  listedOf,
   listInputNames,
   locateOf,
   loggedOutBy,

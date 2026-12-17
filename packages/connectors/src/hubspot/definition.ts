@@ -39,6 +39,7 @@ const tables = defineTables({
       source: { kind: 'OPERATION', operation: 'negocios', input: {} },
       key: ['id'],
       mode: { kind: 'FULL' },
+      deletes: { kind: 'WHOLE_READ' },
       history: false,
       columns: {
         kind: 'DECLARED',

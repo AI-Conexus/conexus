@@ -5,6 +5,7 @@ import type {
   TableSourceFailure,
 } from '@conexus/connectors'
 import {
+  listedOf,
   portugueseOf,
   sourceOf,
   startDateLimits,
@@ -130,15 +131,15 @@ export function schemaOf(columns: readonly TableColumn[], removalList = false): 
 
 /** A removal list as the task reads it: the source of the table its rows leave, and the lake's spelling of the columns. */
 function removalOf(
-  { removes }: TableDeclaration,
+  { name }: TableDeclaration,
   declared: readonly TableDeclaration[],
 ): Readonly<{ 'conexus-removes'?: unknown }> {
-  const target = declared.find((each) => each.name === removes?.table)
-  if (removes === undefined || target === undefined) return {}
+  const listed = listedOf(declared, name)
+  if (listed === undefined) return {}
   return {
     'conexus-removes': {
-      source: sourceOf(target),
-      key: removes.key.map((name) => name.toLowerCase()),
+      source: sourceOf(listed.table),
+      key: listed.key.map((column) => column.toLowerCase()),
     },
   }
 }

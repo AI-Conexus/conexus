@@ -13,8 +13,8 @@ export {
   signIn,
 } from './conformance-session.ts'
 export {
+  assertDeletesColumns,
   assertListsWalk,
-  assertRemovalColumns,
   assertTreatedColumns,
   sendTo,
   tableReachOf,

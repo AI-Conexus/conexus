@@ -6,10 +6,16 @@ import type {
   TableReach,
   TableReadFailed,
 } from '@conexus/connectors'
+import { listedOf } from '@conexus/connectors'
 import type { PassDeps } from './tries.ts'
 import { pageOf } from './tries.ts'
 
 type Row = Extract<TablePageRead, { kind: 'PAGE' }>['rows'][number]
+
+/** The table a removal list removes from, and its columns holding that table's key; undefined for any other table. */
+export function removedFrom(reach: TableReach, table: TableDeclaration) {
+  return listedOf(reach.connector.tables?.declared ?? [], table.name)
+}
 
 /**
  * For a page of a removal list, whether the source no longer has each row's key in the table the list
@@ -23,18 +29,17 @@ export async function absentOf(
   rows: readonly Row[],
   deps: PassDeps,
 ): Promise<Readonly<{ kind: 'ASKED'; absent: readonly boolean[] }> | TableReadFailed> {
-  const { removes } = run.table
-  const target = reach.connector.tables?.declared.find((each) => each.name === removes?.table)
+  const removal = removedFrom(reach, run.table)
   const most = reach.connector.tables?.readTable?.keys
-  if (removes === undefined || target === undefined || most === undefined)
-    return { kind: 'ASKED', absent: [] }
-  const listed = removes.key.map((name) => run.columns.find((column) => column.name === name))
+  if (removal === undefined || most === undefined) return { kind: 'ASKED', absent: [] }
+  const target = removal.table
+  const listed = removal.key.map((name) => run.columns.find((column) => column.name === name))
   const columns = target.key.flatMap((name, at) => {
     const column = listed[at]
     return column === undefined ? [] : [{ ...column, name }]
   })
   const keys = rows.map((row) => {
-    const key = removes.key.map((name) => row[name])
+    const key = removal.key.map((name) => row[name])
     return key.every((cell): cell is string => typeof cell === 'string') ? key : null
   })
   const asked = [...new Map(keys.flatMap((key) => (key ? [[JSON.stringify(key), key]] : [])))]

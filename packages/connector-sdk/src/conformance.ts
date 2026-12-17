@@ -12,8 +12,8 @@ import {
   verifierAndChallenge,
 } from './conformance-session.ts'
 import {
+  assertDeletesColumns,
   assertListsWalk,
-  assertRemovalColumns,
   assertTreatedColumns,
 } from './conformance-tables.ts'
 import type { Connector } from './definition.ts'
@@ -223,8 +223,8 @@ export function runConformance(connector: Connector, fake: Fake): void {
       await assertTreatedColumns(connector, fake)
     })
 
-    it('names in each removal list only columns of it and of the table its rows leave', async () => {
-      await assertRemovalColumns(connector, fake)
+    it("names in each table's deletes only columns of its double's dictionary", async () => {
+      await assertDeletesColumns(connector, fake)
     })
 
     it('refuses a wrong key at the login', async () => {
