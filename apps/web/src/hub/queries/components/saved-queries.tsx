@@ -85,8 +85,8 @@ function Line({ companyId, query }: { companyId: CompanyId; query: SavedQuery })
       >
         <BookmarkIcon aria-hidden="true" className="mt-0.5" />
         <span className="flex min-w-0 flex-col whitespace-normal">
-          <span className="wrap-anywhere">{query.name}</span>
-          <span className="text-eyebrow text-text-2">
+          <span className="whitespace-normal wrap-anywhere">{query.name}</span>
+          <span className="whitespace-normal text-eyebrow text-text-2">
             {t('saved.by', { name: query.owner.name, when: dayAndMonth(query.createdAt) })}
           </span>
         </span>
