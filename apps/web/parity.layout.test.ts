@@ -95,6 +95,36 @@ describe('o teste acusa o que muda na tela', () => {
     await page.close()
   })
 
+  test('um lugar repetido no painel, com um nome que a lista já tem', async () => {
+    const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
+      page.evaluate(() => {
+        const item = document.querySelector('[data-sidebar=sidebar] [data-planned]')?.closest('li')
+        const copy = item?.cloneNode(true)
+        if (!(copy instanceof HTMLElement) || !item?.parentElement)
+          throw new Error('no planned place')
+        for (const node of copy.querySelectorAll('span')) node.textContent = 'Linhagem'
+        item.parentElement.append(copy)
+      }),
+    )
+    assert.ok(found.includes('panel:+Linhagem'), found.join(', '))
+    await page.close()
+  })
+
+  test('o cabeçalho do painel deslocado', async () => {
+    const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
+      page.evaluate(() => {
+        const head = document.querySelector(
+          '[data-sidebar=sidebar] [data-slot=panel-search]',
+        )?.parentElement
+        if (!(head instanceof HTMLElement)) throw new Error('no head')
+        head.style.paddingTop = '24px'
+      }),
+    )
+    assert.ok(found.includes('newChat'), found.join(', '))
+    assert.ok(found.includes('panelSearch'), found.join(', '))
+    await page.close()
+  })
+
   test('a folha deslocada', async () => {
     for (const name of [
       'r3-catalogo-hoje-normal-claro-1366x900',

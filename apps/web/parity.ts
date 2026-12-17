@@ -26,12 +26,16 @@ export type Region = {
   readonly page?: true
 }
 
-/** A difference the founder accepted, in his words; `keys` are the elements it excuses. */
+/**
+ * A difference the founder accepted, in his words; `keys` are the elements it excuses and `shows`
+ * the labels it lets a closed region draw beyond the prototype's, each as many times as listed.
+ */
 export type Accepted = {
   readonly what: string
   readonly words: string
   readonly link: `https://${string}`
   readonly keys: readonly string[]
+  readonly shows?: readonly string[]
 }
 
 export type Capture = {
@@ -165,9 +169,18 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
       else from = at + 1
     }
     if (capture.closed?.includes(key)) {
+      // Each label is allowed as many times as the prototype (or an accepted difference) draws it:
+      // a second "Linhagem" is an extra element, whatever its name.
+      const allowed = new Map<string, number>()
+      for (const label of [...expected, ...capture.accepted.flatMap((row) => row.shows ?? [])]) {
+        allowed.set(label, (allowed.get(label) ?? 0) + 1)
+      }
       for (const line of lines) {
         const isData = /^\d+$/.test(line) || (capture.data ?? []).some((one) => one.test(line))
-        if (!(isData || expected.includes(line))) differing.push(`${key}:+${line}`)
+        if (isData) continue
+        const left = allowed.get(line) ?? 0
+        if (left === 0) differing.push(`${key}:+${line}`)
+        else allowed.set(line, left - 1)
       }
     }
   }

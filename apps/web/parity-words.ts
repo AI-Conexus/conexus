@@ -33,6 +33,7 @@ const LAYER_NAMES: Accepted = {
   words: 'O nome das camadas é Bronze, Prata, Ouro e "lake"',
   link: WORDS.layers,
   keys: [],
+  shows: ['Bronze', 'Prata', 'Ouro'],
 }
 const NO_PINNED: Accepted = {
   what: 'Sem Fixadas na árvore (r3)',
@@ -45,12 +46,20 @@ const P1_TREE: Accepted = {
   words: '1: A. Aprovo',
   link: WORDS.approval,
   keys: [],
+  shows: ['Buscar nos dados', 'Nova pasta'],
+}
+/** The head's boxes are measured; only the fill of "Nova conversa" is left to this line, which no box can see. */
+export const PLANNED_LOOK: Accepted = {
+  what: '"Nova conversa" apagada, sem o botão cheio e elevado da r3',
+  words: '2: A. No lugar, apagado e sem clique',
+  link: WORDS.study,
+  keys: [],
 }
 export const WIDE_PANEL: Accepted = {
   what: 'O painel tem 280 px, e não os 240 da Visão geral e de Tratamentos na r3',
   words: '3: A. 280 px sempre',
   link: WORDS.study,
-  keys: ['panel', 'sheet', 'newChat', 'panelSearch'],
+  keys: ['panel', 'sheet'],
 }
 export const CLOSE_LINE: Accepted = {
   what: 'A gaveta tem a linha "Fechar navegação"',

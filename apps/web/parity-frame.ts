@@ -1,6 +1,6 @@
 import { DESKTOP, PHONE } from './layout-harness.ts'
 import type { Accepted, Box, Capture, Region } from './parity.ts'
-import { CLOSE_LINE, P1, R3, WIDE_PANEL } from './parity-words.ts'
+import { CLOSE_LINE, P1, PLANNED_LOOK, R3, WIDE_PANEL } from './parity-words.ts'
 import type { State } from './sweep-kit.ts'
 import { STATES } from './sweep-states.ts'
 
@@ -72,8 +72,6 @@ const DATA = [
   /^(vendas|notas|pedidos|venda)$/,
   /^regiao_/,
 ]
-/** What r3's tree lacks and the founder accepted: the layer names and the p1 tree's search and foot. */
-const ACCEPTED_TREE = [/^(Bronze|Prata|Ouro|Buscar nos dados|Nova pasta)$/]
 export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas']
 export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']
 
@@ -81,8 +79,9 @@ export type Waiting = Capture['waiting']
 
 /** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194', 'panel:+Explorer': '#2194' }
-/** The tree draws Apps as a fourth layer, which p1 does not and r3 draws with a sign and a count; the lake read of the three layers closes it. */
-const TREE_WAITING: Waiting = { 'panel:+Apps': 'U5' }
+/** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
+const APPS_LINE = 'U8'
+const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
 /** The p1 pages keep the frame's margin at the sheet's left, the sheet's mode (U7). */
 const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
@@ -102,10 +101,12 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[]) {
       sheet: { locator: SHEET, box: sheet[round] },
       ...(!tree
         ? {
-            newChat: { locator: `${PANEL} [data-planned]`, box: box(80, 56, 226, 36) },
+            // r3's head sits in its 240 px panel at 226 px; the 280 px panel (WIDE_PANEL) gives the
+            // same head 264 px, so the width is the one the build must draw and y and height are r3's.
+            newChat: { locator: `${PANEL} [data-planned]`, box: box(80, 56, 264, 36) },
             panelSearch: {
               locator: `${PANEL} [data-slot=panel-search]`,
-              box: box(80, 100, 226, 32),
+              box: box(80, 100, 264, 32),
             },
           }
         : {}),
@@ -140,11 +141,12 @@ export function desktop(
     regions: { ...shell.regions, ...regions },
     labels: { ...shell.labels, sheet: page.sheet },
     closed: ['rail', 'panel'],
-    data: round === 'r3' || round === 'r3-narrow' ? [...DATA, ...ACCEPTED_TREE] : DATA,
+    data: DATA,
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
+      ...(page.panel === PLACES ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),
     ],
     waiting: {
@@ -206,9 +208,9 @@ export function drawer(
     regions: { drawer: { locator: DRAWER, box: box(0, 0, 352, 844) } },
     labels: { drawer: [...RAIL_LABELS, ...panel] },
     closed: ['drawer'],
-    data: [...DATA, /^Navegação$/, ...(panel === TREE_R3 ? ACCEPTED_TREE : [])],
+    data: [...DATA, /^Navegação$/],
     accepted: [...accepted, CLOSE_LINE],
-    waiting,
+    waiting: { 'drawer:+Apps': APPS_LINE, ...waiting },
   }
 }
 
