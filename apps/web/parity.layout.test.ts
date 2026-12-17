@@ -79,36 +79,28 @@ function named(name: string): Capture {
 
 // The test of the test (card #2265, criterion 1): the regressions the sheet must turn red, made on
 // the page itself, one by one, and the stale excuse it must refuse.
-describe('o teste acusa o que muda na tela', () => {
-  test('um lugar a mais no painel', async () => {
-    const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
-      page.evaluate(() => {
-        const item = document.querySelector('[data-sidebar=sidebar] [data-planned]')?.closest('li')
-        const copy = item?.cloneNode(true)
-        if (!(copy instanceof HTMLElement) || !item?.parentElement)
-          throw new Error('no planned place')
-        for (const node of copy.querySelectorAll('span')) node.textContent = 'Lugar novo'
-        item.parentElement.append(copy)
-      }),
-    )
-    assert.ok(found.includes('panel:+Lugar novo'), found.join(', '))
-    await page.close()
-  })
-
-  test('um lugar repetido no painel, com um nome que a lista já tem', async () => {
-    const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
-      page.evaluate(() => {
-        const item = document.querySelector('[data-sidebar=sidebar] [data-planned]')?.closest('li')
-        const copy = item?.cloneNode(true)
-        if (!(copy instanceof HTMLElement) || !item?.parentElement)
-          throw new Error('no planned place')
-        for (const node of copy.querySelectorAll('span')) node.textContent = 'Linhagem'
-        item.parentElement.append(copy)
-      }),
-    )
-    assert.ok(found.includes('panel:+Linhagem'), found.join(', '))
-    await page.close()
-  })
+describe('o teste acusa o que muda no painel', () => {
+  for (const [what, name] of [
+    ['um lugar a mais no painel', 'Lugar novo'],
+    ['um lugar repetido no painel, com um nome que a lista já tem', 'Linhagem'],
+  ] as const) {
+    test(what, async () => {
+      const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
+        page.evaluate((label) => {
+          const item = document
+            .querySelector('[data-sidebar=sidebar] [data-planned]')
+            ?.closest('li')
+          const copy = item?.cloneNode(true)
+          if (!(copy instanceof HTMLElement) || !item?.parentElement)
+            throw new Error('no planned place')
+          for (const node of copy.querySelectorAll('span')) node.textContent = label
+          item.parentElement.append(copy)
+        }, name),
+      )
+      assert.ok(found.includes(`panel:+${name}`), found.join(', '))
+      await page.close()
+    })
+  }
 
   test('o cabeçalho do painel deslocado', async () => {
     const { page, found } = await differences(named('r3-visao-a-normal-claro-1366x900'), (page) =>
@@ -124,7 +116,9 @@ describe('o teste acusa o que muda na tela', () => {
     assert.ok(found.includes('panelSearch'), found.join(', '))
     await page.close()
   })
+})
 
+describe('o teste acusa o que muda na folha', () => {
   test('a folha deslocada', async () => {
     for (const name of [
       'r3-catalogo-hoje-normal-claro-1366x900',
