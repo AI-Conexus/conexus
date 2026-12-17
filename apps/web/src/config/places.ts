@@ -61,7 +61,7 @@ type PlaceBase = {
   /** The number its panel line shows, which the route reads. */
   readonly count?: 'treatmentsWaiting'
   /** What the panel draws while this place is open, instead of the places. */
-  readonly panel?: 'catalogTree'
+  readonly panel?: 'catalogTree' | 'queriesPanel'
 }
 
 /**
@@ -175,13 +175,14 @@ export const PLACES: readonly Place[] = [
     panel: 'catalogTree',
   },
   {
-    id: 'explorer',
+    id: 'queries',
     section: 'data',
     status: LIVE,
-    to: '/$company/data/explorer',
-    label: 'nav.explorer',
+    to: '/$company/data/queries',
+    label: 'nav.queries',
     icon: SquareTerminalIcon,
     group: 'explore',
+    panel: 'queriesPanel',
   },
   {
     id: 'knowledge',

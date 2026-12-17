@@ -60,7 +60,7 @@ test('o membro: a busca não tem Apps em "Ir para" nem o grupo Projetos; Ctrl K 
     'Início',
     'Visão geral',
     'Catálogo',
-    'Explorer',
+    'Consultas',
     'Configurações',
     'Integrações',
   ])

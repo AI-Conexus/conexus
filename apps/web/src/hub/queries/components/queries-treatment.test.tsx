@@ -6,7 +6,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { pickOption } from '../../../platform/test-hub-access.tsx'
 import { listOf, modelOf, NEW_ID, refused, venda, version } from '../../treatment/test-hub.tsx'
-import { openExplorer, rows } from '../test-hub.tsx'
+import { openQueries, rows } from '../test-hub.tsx'
 
 // Salvar como tratamento: the query on screen becomes a proposal through Novo tratamento's own form.
 const server = hubServer()
@@ -15,12 +15,12 @@ const SAVE_AS = 'Salvar como tratamento'
 const MODELS = `*/api/companies/${COMPANY.id}/data/treated/models`
 
 async function run(sql: string) {
-  await screen.findByRole('heading', { name: 'Explorer', level: 1 })
+  await screen.findByRole('heading', { level: 1 })
   fireEvent.change(await screen.findByRole('textbox', { name: 'Consulta' }), {
     target: { value: sql },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Consultar' }))
-  await screen.findByRole('table', { name: 'Consulta' })
+  fireEvent.click(screen.getByRole('button', { name: /^Rodar/ }))
+  await screen.findByRole('grid', { name: 'Resultado' })
 }
 
 async function openForm() {
@@ -35,7 +35,7 @@ function save(form: ReturnType<typeof within>) {
 
 test('Salvar como tratamento abre o formulário com a consulta e, salvo, o tratamento à espera do sim', async () => {
   const sent: unknown[] = []
-  const { history } = openExplorer(server)
+  const { history } = openQueries(server)
   server.use(
     http.post(MODELS, async ({ request }) => {
       sent.push(await request.json())
@@ -59,7 +59,7 @@ test('Salvar como tratamento abre o formulário com a consulta e, salvo, o trata
 })
 
 test('escolher o teste "existe em" mantém o formulário e a consulta enquanto as tabelas chegam', async () => {
-  openExplorer(server)
+  openQueries(server)
   const held = Promise.withResolvers<void>()
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, async () => {
@@ -81,24 +81,24 @@ test('escolher o teste "existe em" mantém o formulário e a consulta enquanto a
 })
 
 test('um membro vê o resultado sem Salvar como tratamento', async () => {
-  openExplorer(server, { role: 'member' })
+  openQueries(server, { role: 'member' })
   await run(SQL)
   expect(screen.queryByRole('button', { name: SAVE_AS })).toBeNull()
 })
 
 test('um resultado sem linhas não oferece Salvar como tratamento', async () => {
-  openExplorer(server, { read: () => rows({ rows: [] }) })
-  await screen.findByRole('heading', { name: 'Explorer', level: 1 })
+  openQueries(server, { read: () => rows({ rows: [] }) })
+  await screen.findByRole('heading', { level: 1 })
   fireEvent.change(await screen.findByRole('textbox', { name: 'Consulta' }), {
     target: { value: SQL },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Consultar' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Rodar/ }))
   await screen.findByText('A consulta não trouxe linhas.')
   expect(screen.queryByRole('button', { name: SAVE_AS })).toBeNull()
 })
 
 test('nome sem área: a recusa do Hub aparece no campo SQL do formulário', async () => {
-  openExplorer(server)
+  openQueries(server)
   server.use(
     http.post(MODELS, () => refused('TREATMENT_INPUT_UNQUALIFIED', { table: 'sankhya__notas' })),
   )

@@ -43,6 +43,7 @@ import {
   useRecentProjects,
 } from '../../../hub/projects/components/recent-projects.tsx'
 import { RecentProjectsList } from '../../../hub/projects/components/recent-projects-list.tsx'
+import { QueriesPanel } from '../../../hub/queries/components/queries-panel.tsx'
 
 export const Route = createFileRoute('/_app/$company')({
   params: houseParams,
@@ -163,6 +164,7 @@ function usePanel(props: {
           company={props.company}
           may={props.may}
           current={open?.id}
+          lent={{ queriesPanel: <QueriesPanel companyId={companyId} /> }}
           onSearch={props.onSearch}
         />
       ),

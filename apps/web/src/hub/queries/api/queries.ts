@@ -10,7 +10,7 @@ import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { lakeRead } from '../../../platform/lake-read.ts'
 
-/** The lake tables the person reads: the Explorer lists them and each Explorar asks them. */
+/** The lake tables the person reads: the panel of Consultas lists them. */
 export function catalogQuery(companyId: CompanyId) {
   return queryOptions(hubQuery(describeCompanyData, { params: { companyId } }))
 }

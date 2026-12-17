@@ -86,7 +86,7 @@ export function RowsTab(props: {
       more={
         <Link
           from="/$company"
-          to="/$company/data/explorer"
+          to="/$company/data/queries"
           search={{ table: view.sqlName }}
           className="underline-offset-2 hover:underline"
         >

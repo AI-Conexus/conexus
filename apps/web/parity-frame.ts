@@ -78,7 +78,7 @@ export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade'
 export type Waiting = Capture['waiting']
 
 /** What each panel still lacks today, by the unit or card that brings it. */
-const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194', 'panel:+Explorer': '#2194' }
+const PLACES_WAITING: Waiting = {}
 /** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
 const APPS_LINE = 'U8'
 const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }

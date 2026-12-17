@@ -13,7 +13,7 @@ const ROWS_STAY_FOR = 60_000
 export const lakeRead = hubMutation(readCompanyData, { deadlineMs: READ_DEADLINE_MS })
 
 /**
- * The first rows of one table (`<layer>.<name>`): the Explorer and the table page read them by this
+ * The first rows of one table (`<layer>.<name>`): the table page reads them by this
  * one key, so the same table costs one of the 30 reads a minute. The Hub reads by POST, so the key
  * is written here.
  */
@@ -34,24 +34,24 @@ export type Verb = 'TABLE' | 'QUERY'
 
 type Say = (answer: Refused, verb: Verb) => string
 
-const other: Say = () => i18n.t('explorer:refusal.other')
-const unreachable: Say = () => i18n.t('explorer:refusal.unreachable')
+const other: Say = () => i18n.t('queries:refusal.other')
+const unreachable: Say = () => i18n.t('queries:refusal.unreachable')
 
 const SENTENCE: { [Kind in Refused['kind']]: Say } = {
-  NOT_IN_CATALOG: () => i18n.t('explorer:refusal.notInCatalog'),
+  NOT_IN_CATALOG: () => i18n.t('queries:refusal.notInCatalog'),
   QUERY_REFUSED: (answer) =>
     answer.kind === 'QUERY_REFUSED'
-      ? i18n.t('explorer:refusal.queryRefused', { reason: answer.message })
+      ? i18n.t('queries:refusal.queryRefused', { reason: answer.message })
       : other(answer, 'QUERY'),
   DEADLINE: (_, verb) =>
     verb === 'TABLE'
-      ? i18n.t('explorer:refusal.tableDeadline')
-      : i18n.t('explorer:refusal.queryDeadline'),
-  BUSY: () => i18n.t('explorer:refusal.busy'),
-  LAKE_NOT_READY: () => i18n.t('explorer:refusal.notReady'),
+      ? i18n.t('queries:refusal.tableDeadline')
+      : i18n.t('queries:refusal.queryDeadline'),
+  BUSY: () => i18n.t('queries:refusal.busy'),
+  LAKE_NOT_READY: () => i18n.t('queries:refusal.notReady'),
   UNREACHABLE: unreachable,
   CATALOG_UNAVAILABLE: unreachable,
-  TABLE_UNAVAILABLE: () => i18n.t('explorer:refusal.unrecorded'),
+  TABLE_UNAVAILABLE: () => i18n.t('queries:refusal.unrecorded'),
   // The kinds only a live read of a system answers; the lake never does.
   LIVE: other,
   NOT_GRANTED: other,

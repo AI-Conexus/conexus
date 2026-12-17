@@ -58,6 +58,8 @@ type GridProps = {
   columns: readonly GridColumn[]
   rows: readonly (readonly (string | null)[])[]
   total: number | null
+  /** What the foot says of the size in place of the count and the rows shown: a read that has its own words for it. */
+  size?: string
   freshness: string
   written: string | null
   more: ReactNode
@@ -97,15 +99,20 @@ function Head(props: { columns: readonly GridColumn[] }) {
 }
 
 /** The grid's foot: how many rows and how many shown, how fresh, and the way to read more. */
-function Foot(props: Pick<GridProps, 'total' | 'rows' | 'freshness' | 'written' | 'more'>) {
+function Foot(
+  props: Pick<GridProps, 'total' | 'size' | 'rows' | 'freshness' | 'written' | 'more'>,
+) {
   const { t } = useTranslation('common')
   const shown = props.rows.length
-  const size = [
-    props.total === null
-      ? null
-      : t('grid.total', { count: props.total, total: count(props.total) }),
-    shown === 0 ? null : t('grid.shown', { count: shown }),
-  ].filter((part) => part !== null)
+  const size =
+    props.size === undefined
+      ? [
+          props.total === null
+            ? null
+            : t('grid.total', { count: props.total, total: count(props.total) }),
+          shown === 0 ? null : t('grid.shown', { count: shown }),
+        ].filter((part) => part !== null)
+      : [props.size]
   const fresh = [
     props.freshness,
     props.written === null ? null : t('grid.written', { clock: props.written }),
@@ -240,6 +247,7 @@ export function DataGrid(props: GridProps) {
       </div>
       <Foot
         total={props.total}
+        size={props.size}
         rows={props.rows}
         freshness={props.freshness}
         written={props.written}

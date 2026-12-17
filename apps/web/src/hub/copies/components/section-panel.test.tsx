@@ -34,7 +34,7 @@ test('o painel de Dados: a cabeça, Visão geral e os quatro blocos na ordem do 
     'Execuções',
     'Explorar',
     'Catálogo',
-    'Explorer',
+    'Consultas',
     'Conhecimento',
     'Transformar',
     'Tratamentos',
@@ -82,10 +82,10 @@ test('Governar leva ao Registro de leituras e às Permissões de Configurações
 })
 
 test('o título do bloco aberto se acende, e só ele (critério 7)', async () => {
-  const { navigation } = await panel('owner', `${HOME}/explorer`)
+  const { navigation } = await panel('owner', `${HOME}/treatments`)
   const lit = [...navigation.querySelectorAll('[data-slot=sidebar-group-label][data-current]')]
-  expect(lit.map((label) => label.textContent)).toEqual(['Explorar'])
+  expect(lit.map((label) => label.textContent)).toEqual(['Transformar'])
   expect(
-    within(navigation).getByRole('link', { name: 'Explorer' }).getAttribute('aria-current'),
+    within(navigation).getByRole('link', { name: 'Tratamentos' }).getAttribute('aria-current'),
   ).toBe('page')
 })
