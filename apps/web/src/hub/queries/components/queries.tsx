@@ -1,13 +1,14 @@
 import type { CompanyId, SavedQuery, SavedQueryId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+import { PanelLeftIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { savedQueriesQuery } from '../api/queries.ts'
@@ -38,6 +39,18 @@ function Fresh() {
   )
 }
 
+/** On a phone the panel is a drawer; this opens it over the page, on its Consultas and Tabelas. */
+function OpenPanel() {
+  const { t } = useTranslation('queries')
+  const { setOpenMobile } = useSidebar()
+  return (
+    <Button className="self-start md:hidden" onClick={() => setOpenMobile(true)}>
+      <PanelLeftIcon aria-hidden="true" />
+      {t('openPanel')}
+    </Button>
+  )
+}
+
 function Page(props: {
   companyId: CompanyId
   table: string | undefined
@@ -61,6 +74,7 @@ function Page(props: {
           </div>
         }
       />
+      <OpenPanel />
       {/* Another query, or another table, starts its own text and result. */}
       <QueryForm
         key={`${props.saved?.id ?? ''}/${props.table ?? ''}/${times}`}

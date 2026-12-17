@@ -2,13 +2,17 @@ import type { ReadAnswer } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { NOTAS, openQueries, QUERIES, rows, savedQuery, VENDA, VENDEDORES } from '../test-hub.tsx'
 
 const server = hubServer()
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 async function main() {
   await screen.findByRole('heading', { level: 1 })
@@ -313,4 +317,24 @@ test('a lista de salvas fora do ar não impede a página em branco de rodar', as
   const page = await main()
   await run(page, 'select 1')
   expect(await page.findByRole('grid', { name: 'Resultado' })).toBeTruthy()
+})
+
+test('a 390 px, "Tabelas e salvas" acima do editor abre o painel por cima', async () => {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: 390 <= Number(/max-width: (\d+)px/.exec(media)?.[1] ?? Number.NEGATIVE_INFINITY),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+  openQueries(server, { saved: [savedQuery({ name: 'Vendas de hoje por loja' })] })
+  const page = await main()
+  expect(screen.queryByRole('dialog', { name: 'Navegação' })).toBeNull()
+  fireEvent.click(page.getByRole('button', { name: 'Tabelas e salvas' }))
+  const drawer = within(await screen.findByRole('dialog', { name: 'Navegação' }))
+  expect(await drawer.findByRole('link', { name: /Vendas de hoje por loja/ })).toBeTruthy()
+  expect(drawer.getByRole('tab', { name: 'Tabelas' })).toBeTruthy()
 })

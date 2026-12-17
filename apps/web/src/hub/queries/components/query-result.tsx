@@ -19,7 +19,7 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   })
   const copiedAt = rows.copiedAt
   return (
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-object bg-raised shadow-1">
+    <div className="flex max-h-128 min-h-0 min-w-0 flex-col overflow-hidden rounded-object bg-raised shadow-1">
       <DataGrid
         label={t('result.label')}
         columns={rows.columns}
@@ -66,7 +66,9 @@ export function Waiting(props: { companyId: CompanyId; saved: readonly SavedQuer
               from="/$company"
               to="/$company/data/queries"
               search={{ saved: query.id }}
-              className={buttonVariants()}
+              className={buttonVariants({
+                className: 'h-auto min-h-control max-w-full py-xs whitespace-normal wrap-anywhere',
+              })}
             >
               {query.name}
             </Link>

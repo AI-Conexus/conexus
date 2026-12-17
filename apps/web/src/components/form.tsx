@@ -143,6 +143,8 @@ export function CodeField(props: {
   invalid?: string
   maxLength?: number
   placeholder?: string
+  /** The label names the field to a screen reader only: the page around it already says what it is. */
+  labelHidden?: boolean
   inputRef?: Ref<HTMLTextAreaElement>
 }) {
   const { register, watch } = useFormContext()
@@ -153,7 +155,9 @@ export function CodeField(props: {
   const { ref, ...bound } = register(props.name)
   return (
     <Field {...shown.field}>
-      <FieldLabel htmlFor={shown.id}>{props.label}</FieldLabel>
+      <FieldLabel htmlFor={shown.id} className={props.labelHidden ? 'sr-only' : undefined}>
+        {props.label}
+      </FieldLabel>
       <div className="flex min-w-0 overflow-hidden rounded-control bg-raised shadow-1 focus-within:focus-field">
         <Gutter lines={lines} scrolled={scrolled} />
         <Textarea

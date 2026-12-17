@@ -90,6 +90,7 @@ export function QueryForm(props: {
             <CodeField
               name="sql"
               label={t('query.label')}
+              labelHidden
               maxLength={QUERY_SQL_MAX}
               placeholder={t('query.placeholder')}
               inputRef={field}
