@@ -3,12 +3,21 @@ export {
   type ClientCredentialsAuth,
   type Credential,
   clientCredentials,
+  type Field,
+  type Fields,
   loggedOutBy,
   logoutRequest,
   readToken,
   tokenRequest,
 } from './auth.ts'
 export { CredentialClass } from './credential-class.ts'
+export {
+  DATABASE_DIALECTS,
+  type DatabaseDialect,
+  type DatabaseFields,
+  type DatabaseSource,
+  defineDatabaseSource,
+} from './database.ts'
 export {
   type Connector,
   ConnectorId,
