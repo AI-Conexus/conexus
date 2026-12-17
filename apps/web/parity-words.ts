@@ -11,10 +11,10 @@ const WORDS = {
 } as const
 
 const LIGHT: Accepted = {
-  what: 'Moldura clara, e não grafite (r3): na clara a folha tem a margem da moldura também à esquerda',
+  what: 'Moldura clara, e não grafite (r3)',
   words: '1: B. Clara, como na rodada de 10/12',
   link: WORDS.study,
-  keys: ['sheet'],
+  keys: [],
 }
 const MARK: Accepted = {
   what: 'A marca do Conexus no alto do trilho, e não a empresa (r3)',
@@ -50,7 +50,7 @@ export const WIDE_PANEL: Accepted = {
   what: 'O painel tem 280 px, e não os 240 da Visão geral e de Tratamentos na r3',
   words: '3: A. 280 px sempre',
   link: WORDS.study,
-  keys: ['panel', 'sheet'],
+  keys: ['panel', 'sheet', 'newChat', 'panelSearch'],
 }
 export const CLOSE_LINE: Accepted = {
   what: 'A gaveta tem a linha "Fechar navegação"',

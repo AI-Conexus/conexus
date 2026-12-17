@@ -64,13 +64,25 @@ export const TREE_P1 = [
   'Ouro',
   'Nova pasta',
 ]
+/** The made-up data the closed regions show: the company, its initials, the folders and the tables. */
+const DATA = [
+  /^[A-Z]{1,2}$/,
+  /^Empresa de Nome/,
+  /^[Ss]ankhya$/,
+  /^(vendas|notas|pedidos|venda)$/,
+  /^regiao_/,
+]
+/** What r3's tree lacks and the founder accepted: the layer names and the p1 tree's search and foot. */
+const ACCEPTED_TREE = [/^(Bronze|Prata|Ouro|Buscar nos dados|Nova pasta)$/]
 export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas']
 export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']
 
 export type Waiting = Capture['waiting']
 
 /** What each panel still lacks today, by the unit or card that brings it. */
-const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194' }
+const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194', 'panel:+Explorer': '#2194' }
+/** The tree draws Apps as a fourth layer, which p1 does not and r3 draws with a sign and a count; the lake read of the three layers closes it. */
+const TREE_WAITING: Waiting = { 'panel:+Apps': 'U5' }
 /** The p1 pages keep the frame's margin at the sheet's left, the sheet's mode (U7). */
 const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
@@ -88,6 +100,15 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[]) {
       rail: { locator: RAIL, box: box(0, 0, 72, 900) },
       panel: { locator: PANEL, box: box(72, 0, width, 900) },
       sheet: { locator: SHEET, box: sheet[round] },
+      ...(!tree
+        ? {
+            newChat: { locator: `${PANEL} [data-planned]`, box: box(80, 56, 226, 36) },
+            panelSearch: {
+              locator: `${PANEL} [data-slot=panel-search]`,
+              box: box(80, 100, 226, 32),
+            },
+          }
+        : {}),
       ...(tree
         ? {
             panelSearch: { locator: `${PANEL} [data-slot=input-group]`, box: box(81, 94, 264, 32) },
@@ -118,6 +139,8 @@ export function desktop(
     state,
     regions: { ...shell.regions, ...regions },
     labels: { ...shell.labels, sheet: page.sheet },
+    closed: ['rail', 'panel'],
+    data: round === 'r3' || round === 'r3-narrow' ? [...DATA, ...ACCEPTED_TREE] : DATA,
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
@@ -125,7 +148,7 @@ export function desktop(
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(page.panel === PLACES ? PLACES_WAITING : {}),
+      ...(page.panel === PLACES ? PLACES_WAITING : TREE_WAITING),
       ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
       ...page.waiting,
     },
@@ -182,6 +205,8 @@ export function drawer(
     state: `${state}, a gaveta aberta`,
     regions: { drawer: { locator: DRAWER, box: box(0, 0, 352, 844) } },
     labels: { drawer: [...RAIL_LABELS, ...panel] },
+    closed: ['drawer'],
+    data: [...DATA, /^Navegação$/, ...(panel === TREE_R3 ? ACCEPTED_TREE : [])],
     accepted: [...accepted, CLOSE_LINE],
     waiting,
   }

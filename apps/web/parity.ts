@@ -43,6 +43,10 @@ export type Capture = {
   readonly regions: Readonly<Record<string, Region>>
   /** Region to the structure labels it shows, in order; never the text of the made-up data. */
   readonly labels: Readonly<Record<string, readonly string[]>>
+  /** The labelled regions that draw nothing but structure and made-up data: a word in none of them is an extra element. */
+  readonly closed?: readonly string[]
+  /** The made-up data of a closed region, which is no structure (counts are always data). */
+  readonly data?: readonly RegExp[]
   /** The `page` region the others' heights are read from. */
   readonly anchor?: string
   readonly accepted: readonly Accepted[]
@@ -128,8 +132,9 @@ function checkAccepted(capture: Capture): void {
 
 /**
  * Measures the page and returns the keys of the elements that differ from the PNG: a region whose
- * box is off by more than 4px, or is missing; a structure label missing or out of order. Keys an
- * accepted difference excuses are left out.
+ * box is off by more than 4px, or is missing; a structure label missing or out of order; a word an
+ * extra element draws in a closed region (`region:+word`). Keys an accepted difference excuses are
+ * left out, and one that excuses nothing is refused.
  */
 export async function differencesOf(page: Page, capture: Capture): Promise<readonly string[]> {
   checkAccepted(capture)
@@ -159,7 +164,23 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
       if (at === -1) differing.push(`${key}:${label}`)
       else from = at + 1
     }
+    if (capture.closed?.includes(key)) {
+      for (const line of lines) {
+        const isData = /^\d+$/.test(line) || (capture.data ?? []).some((one) => one.test(line))
+        if (!(isData || expected.includes(line))) differing.push(`${key}:+${line}`)
+      }
+    }
+  }
+  const all = new Set(differing)
+  for (const row of capture.accepted) {
+    for (const key of row.keys) {
+      if (!all.has(key)) {
+        throw new Error(
+          `${capture.name}: the accepted difference "${row.what}" excuses "${key}", which does not differ`,
+        )
+      }
+    }
   }
   const excused = new Set(capture.accepted.flatMap((row) => row.keys))
-  return differing.filter((key) => !excused.has(key)).toSorted()
+  return [...all].filter((key) => !excused.has(key)).toSorted()
 }

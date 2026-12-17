@@ -149,7 +149,7 @@ export function SectionPanel(props: {
   }
   return (
     <nav aria-label={props.label} className="flex flex-col">
-      <div className="flex flex-col gap-sm p-sm">
+      <div className="flex flex-col gap-sm p-sm pt-0">
         {spec.head.newConversation && (
           <SidebarMenu>
             <PlannedLine
