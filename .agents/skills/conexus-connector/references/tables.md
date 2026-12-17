@@ -27,7 +27,7 @@ other rule below). The smallest example is `google-agenda/copy-tables.ts#tables`
 | `meanings` | Metadata on a column, written to the table's properties: `NFE_XML` | Optional | `sankhya/copy-tables-fiscal.ts#FISCAL_TABLES` |
 | `columns` | `DISCOVERED` from the dictionary, less `exclude`; or `DECLARED`, each with `name`, `type`, `description`, `path` (the field in an `OPERATION` row) and, for a numeric column, an optional `decimal` (`precision`, `scale`: [0083](../../../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)); the `type` is one of `text`, `numeric`, `bigint`, `date`, `timestamp`, `boolean`, `json`, `binary` | Always. `DISCOVERED` needs `discover`, and `exclude` may not hold a key or mode column. `DECLARED`: not empty, no repeat, no name starting with `_`, the key and mode column among them, a `WINDOW` column a `date` or `timestamp`. An `OPERATION` table declares its columns | `DISCOVERED` in Sankhya; `DECLARED` in `google-agenda/copy-tables.ts#tables` |
 | `treated` | The cleaned `silver` table: `description`, `columns` (`column`, `as`, `cast`) and `tests`; the kit writes its one `SELECT` from `bronze` (`connector-sdk/src/tables-treated.ts#treatedSelect`) and the key's tests (`tables-treated.ts#moldTests`) | Optional; the conformance refuses a column its source lacks, a repeated `as`, a key column it does not read, and a relation to a table with no `treated` | `notas` in `sankhya/copy-tables.ts#sankhyaTables` |
-| `removes` | A removal list: `table`, the kit name of the table its rows leave, and `key`, its columns holding that table's key in order | Optional; `defineTables` refuses a table not declared, declared after the list, that is no `TABLE` source, or a key of another length; the conformance refuses a column of another type | `sankhya/copy-tables-removals.ts#REMOVAL_TABLES` |
+| `deletes` | How a deleted row leaves the lake, one of four kinds: `WHOLE_READ`; `REREAD`; `LISTED` (`list`, the kit name of the table that keeps the deleted keys, and `key`, its columns holding this table's key in order); `MARKED` (`column`, the mark, kept as data) | Always. The import refuses none, a kind its mode cannot keep (`FULL`: `WHOLE_READ`; `WINDOW`: `REREAD`; `CHANGED`: `WHOLE_READ`, `LISTED` or `MARKED`), a `DECLARED` mark that is no column, and a list not declared, declared before its table, of a non-`TABLE` source, with a key of another length, or shared by two tables; the conformance refuses a column of another type | `sankhya/copy-tables-removals.ts#REMOVAL_TABLES`; `MARKED` in `google-agenda/copy-tables.ts#tables` |
 
 Two tables of one source share only key columns, and a discovered one is read once
 (`assertTablesDeclared`).
@@ -70,8 +70,8 @@ or `CURSOR` (an operation's own paging).
 
 - `runConformance` (`connector-sdk/src/conformance.ts#runConformance`) walks every list read
   of the double to its end through the copy's page reader (`assertListsWalk`), checks each
-  `treated` (`assertTreatedColumns`) and each removal list's column types (`assertRemovalColumns`),
-  all in `connector-sdk/src/conformance-tables.ts`. `walkTable` and `tableReachOf` there read a
+  `treated` (`assertTreatedColumns`), and each removal list's column types and each `MARKED`
+  column (`assertDeletesColumns`), all in `connector-sdk/src/conformance-tables.ts`. `walkTable` and `tableReachOf` there read a
   declared table against the double in a connector's own test.
 - `packages/connectors/src/tables.test.ts` compares the Sankhya's and HubSpot's discovery with the
   expected lists in `packages/connectors/src/tables-fixture.ts`: the tables, sources, keys, modes
