@@ -1,6 +1,6 @@
 import type { Capture, Region } from './parity.ts'
 import { box, desktop, inSheet, PANEL, SHEET, title } from './parity-frame.ts'
-import { NO_ERROR_MARK } from './parity-words.ts'
+import { FOOT_NO_TABLE, NO_ERROR_MARK, PANEL_TABS, RUN_200 } from './parity-words.ts'
 
 // The three captures of Consultas of card #2182 (U5), measured on the PNG in `conexus-notes`: the
 // frame is the r3's, the page is the query, its buttons and what the lake answered.
@@ -18,7 +18,7 @@ const PANEL_WORDS = [
 ]
 const SAVED_NAMES =
   /^(Vendas de hoje por loja|Hoje por forma de pagamento|O que está acabando|Vendas por vendedor no mês.*)$/
-const OWNERS = /^(Rafael|Marina), \d\d\/\d\d$/
+const OWNERS = /^(Rafael|Marina), ontem$/
 
 /** What the three captures share: the editor, its two buttons and the panel's tabs. */
 function shared(name: string, newTitle: Region): Record<string, Region> {
@@ -41,10 +41,7 @@ function shared(name: string, newTitle: Region): Record<string, Region> {
 }
 
 const WAITING = {
-  tabs: '#2182',
   'panel:Recentes': 'U9',
-  'panel:Rafael, ontem': '#2182',
-  'sheet:Rodar · 100 linhas': '#2182',
 } as const
 
 function capture(
@@ -64,7 +61,7 @@ function capture(
     data: [SAVED_NAMES, OWNERS],
     regions: { ...shared(name, heading), ...page.regions },
     sheet: page.sheet,
-    accepted: page.accepted ?? [],
+    accepted: [PANEL_TABS, RUN_200, ...(page.accepted ?? [])],
     waiting: { ...WAITING, ...page.waiting },
   })
 }
@@ -84,7 +81,7 @@ export const QUERIES_CAPTURES: readonly Capture[] = [
         },
       },
       sheet: ['Salva', 'Nova', RUN, 'Salvar', ...HINT],
-      waiting: { foot: '#2182' },
+      accepted: [FOOT_NO_TABLE],
     },
   ),
   capture('vazio', 'Consultas, a página em branco', title(372, 72, 101, 16), {

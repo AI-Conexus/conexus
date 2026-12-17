@@ -41,13 +41,14 @@ export function savedQuery(fields: {
   mine?: boolean
   shared?: boolean
   at?: number
+  createdAt?: string
 }): SavedQuery {
   const at = fields.at ?? 1
   return SavedQuery.parse({
     id: `00000000-0000-4000-8000-00000000000${at}`,
     name: fields.name,
     sql: fields.sql ?? 'select 1',
-    createdAt: '2026-12-10T12:00:00Z',
+    createdAt: fields.createdAt ?? '2026-12-10T12:00:00Z',
     owner: { id: 'person-ana', name: fields.owner ?? 'Ana Lima' },
     mine: fields.mine ?? true,
     shared: fields.shared ?? false,

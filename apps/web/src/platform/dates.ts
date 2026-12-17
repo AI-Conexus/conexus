@@ -61,6 +61,12 @@ function daysBetween(instant: string, now: Date): number {
   return Math.round((to - from) / MS_PER_DAY)
 }
 
+/** A day as people say it from `now`: "hoje", "ontem", "há 3 dias". */
+export function relativeDayOf(instant: string, now: Date): string {
+  const days = Math.max(0, daysBetween(instant, now))
+  return new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto' }).format(-days, 'day')
+}
+
 /** The group a conversation falls in: today, yesterday, up to 7 days back, or before. */
 export function dayGroupOf(instant: string, now: Date): DayGroup {
   const days = daysBetween(instant, now)

@@ -9,6 +9,7 @@ const server = hubServer()
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 async function main() {
@@ -32,7 +33,26 @@ function textarea(page: Page) {
   return editor
 }
 
+test('o painel: a data de uma salva é relativa, "ontem" e "há 3 dias" (founder, 2026-12-17, I: B)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-11T15:00:00Z'))
+  openQueries(server, {
+    saved: [
+      savedQuery({ name: 'De ontem', at: 1, createdAt: '2026-12-10T12:00:00Z' }),
+      savedQuery({ name: 'De há três dias', at: 2, createdAt: '2026-12-08T12:00:00Z' }),
+    ],
+  })
+  const side = await panel()
+  const mine = within(await side.findByRole('list', { name: 'Minhas' }))
+  expect(mine.getAllByRole('link').map((one) => one.textContent)).toEqual([
+    'De ontemAna Lima, ontem',
+    'De há três diasAna Lima, há 3 dias',
+  ])
+})
+
 test('o painel: Salvas em Minhas e Da empresa, com quem salvou, e a volta a Lugares de Dados (critério 23)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-11T15:00:00Z'))
   openQueries(server, {
     saved: [
       savedQuery({ name: 'Vendas de hoje por loja', at: 1 }),
@@ -49,12 +69,12 @@ test('o painel: Salvas em Minhas e Da empresa, com quem salvou, e a volta a Luga
   const side = await panel()
   const mine = within(await side.findByRole('list', { name: 'Minhas' }))
   expect(mine.getAllByRole('link').map((one) => one.textContent)).toEqual([
-    'Vendas de hoje por lojaAna Lima, 10/12',
-    'Minha para todosAna Lima, 10/12',
+    'Vendas de hoje por lojaAna Lima, ontem',
+    'Minha para todosAna Lima, ontem',
   ])
   const company = within(side.getByRole('list', { name: 'Da empresa' }))
   expect(company.getAllByRole('link').map((one) => one.textContent)).toEqual([
-    'O que está acabandoMarina Dias, 10/12',
+    'O que está acabandoMarina Dias, ontem',
   ])
   expect(side.getByRole('link', { name: 'Lugares de Dados' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/data`,

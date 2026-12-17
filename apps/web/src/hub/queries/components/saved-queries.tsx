@@ -11,7 +11,7 @@ import { FieldError } from '../../../components/ui/field.tsx'
 import { SidebarMenuButton } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { dayAndMonth } from '../../../platform/dates.ts'
+import { relativeDayOf } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { deleteSavedQueryMutation, savedQueriesQuery } from '../api/queries.ts'
 
@@ -87,7 +87,10 @@ function Line({ companyId, query }: { companyId: CompanyId; query: SavedQuery })
         <span className="flex min-w-0 flex-col whitespace-normal">
           <span className="whitespace-normal wrap-anywhere">{query.name}</span>
           <span className="whitespace-normal text-eyebrow text-text-2">
-            {t('saved.by', { name: query.owner.name, when: dayAndMonth(query.createdAt) })}
+            {t('saved.by', {
+              name: query.owner.name,
+              when: relativeDayOf(query.createdAt, new Date()),
+            })}
           </span>
         </span>
       </SidebarMenuButton>
