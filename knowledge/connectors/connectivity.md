@@ -43,10 +43,8 @@ No private path is built. The plan is card
 limits are in decision [0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md) and in
 [the study](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
 
-The planned bridges (`ponte-*`) will sit on `conexus.fun`, in the current Cloudflare account, not
-in a separate one (founder, 2026-12-17). Cloudflare grants tunnel permissions per account and DNS
-per zone, so the `ponte-*` limit is in the Hub's code and Cloudflare does not enforce it; the
-founder accepted that risk for now. A dedicated domain and account are optional later.
+The planned bridges sit on `conexus.fun` in the current Cloudflare account; decision
+[0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md), "Account and domain", holds the permissions and the accepted risk.
 
 ## How to change it
 
