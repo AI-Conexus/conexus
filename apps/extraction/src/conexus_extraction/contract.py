@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import itertools
 import json
-import re
 import typing as t
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import best_match
 
 PROJECT = Path(__file__).parents[2]
 _SCHEMA = json.loads((PROJECT / "contract" / "copy-task.schema.json").read_text())
@@ -379,45 +379,14 @@ def _parsed(text: str, schema: Draft202012Validator) -> object:
         value = json.loads(text)
     except json.JSONDecodeError:
         raise SpecInvalid("not JSON") from None
-    wrong = next(iter(schema.iter_errors(value)), None)
+    wrong = best_match(schema.iter_errors(value))
     if wrong is not None:
         raise SpecInvalid(str(wrong.absolute_path[0]) if wrong.absolute_path else "(root)")
     return value
 
 
-DIRECT_PORT = "5432"
-_PORT = re.compile(r"[1-9]\d{0,4}")
-_LOGIN = {"host", "port", "database", "user", "password"}
-_BRIDGE_TOKEN = {"bridge_client_id", "bridge_client_secret"}
-
-
 def parse_spec(text: str) -> Spec:
-    spec = t.cast("Spec", _parsed(text, _SPEC))
-    if not spec["tables"] and spec.get("discover") is not True:
-        raise SpecInvalid("tables")
-    source = spec.get("source")
-    if source is not None and source["kind"] == "DATABASE" and not _login_fits(spec, source):
-        raise SpecInvalid("credential")
-    return spec
-
-
-def _login_fits(spec: Spec, source: DatabaseSource) -> bool:
-    """The `credential` of a database source, as `lake-task.ts` refines it: a bridge brings its
-    machine token and any port; the internet brings none and leaves by 5432."""
-    login = spec["credential"]
-    tokens = _BRIDGE_TOKEN & login.keys()
-    port = login.get("port", "")
-    return (
-        _LOGIN <= login.keys() <= _LOGIN | _BRIDGE_TOKEN
-        and bool(login["database"] and login["user"])
-        and _PORT.fullmatch(port) is not None
-        and int(port) <= 65535
-        and (
-            tokens == _BRIDGE_TOKEN
-            if source["reach"]["kind"] == "CLOUDFLARE"
-            else port == DIRECT_PORT and not tokens
-        )
-    )
+    return t.cast("Spec", _parsed(text, _SPEC))
 
 
 def parse_publish_plan(text: str) -> PublishPlan:

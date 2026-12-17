@@ -66,7 +66,9 @@ class Endpoint:
 
 
 def is_public_address(ip: str) -> bool:
-    return ipaddress.IPv4Address(ip).is_global
+    """A unicast address of the internet: `is_global` also holds for the multicast ranges."""
+    address = ipaddress.IPv4Address(ip)
+    return address.is_global and not address.is_multicast
 
 
 def https_connection(hostname: str) -> http.client.HTTPSConnection:

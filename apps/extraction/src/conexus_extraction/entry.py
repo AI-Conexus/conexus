@@ -256,13 +256,14 @@ def _chosen_database(
     renamed to the lake's name, so the STATE and the target agree on it, and its key is the
     database's own."""
     asked = {table["source"]: table for table in spec["tables"]}
-    found = {_source_id(stream): stream for stream in catalog["streams"]}
+    named = [(_source_id(stream), stream) for stream in catalog["streams"]]
+    found = {source for source, _ in named}
     missing = next(
         (table["name"] for table in spec["tables"] if table["source"] not in found), None
     )
     tables: dict[str, object] = {}
     plans: dict[str, Plan] = {}
-    for source, stream in found.items():
+    for source, stream in named:
         top = _root_of(stream)
         top["selected"] = source in asked
         if source is not None and source in asked:

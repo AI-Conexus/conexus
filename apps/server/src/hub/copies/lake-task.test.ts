@@ -90,7 +90,8 @@ test('bytes refused: the size is a whole number of bytes, or null, or absent', (
     assert.equal(CopyTaskResult.safeParse(result(bytes)).success, false, String(bytes))
 })
 
-test('refuses a database spec off the contract', () => {
+/** A database round as the Hub sends it, and a way to ask whether the contract takes a change of it. */
+function databaseRound() {
   const bridge = 'ponte-00000000-0000-4000-8000-000000000001.conexus.fun'
   const login = {
     host: 'banco.example.com',
@@ -123,24 +124,44 @@ test('refuses a database spec off the contract', () => {
   function accepted(change: object) {
     return CopyTaskSpec.safeParse({ ...spec, ...change }).success
   }
+  return { login, token, direct, bridged, accepted }
+}
+
+test('the credential of a database spec follows its reach', () => {
+  const { login, token, bridged, accepted } = databaseRound()
   assert.equal(accepted({}), true, 'direct, port 5432')
   assert.equal(accepted({ source: undefined, credential: { usuario: 'x' } }), true, 'the kit')
   assert.equal(
     accepted({ source: bridged, credential: { ...login, port: '1433', ...token } }),
     true,
   )
+  for (const [port, taken] of [
+    ['65535', true],
+    ['65536', false],
+    ['70000', false],
+    ['0', false],
+  ] as const)
+    assert.equal(accepted({ source: bridged, credential: { ...login, ...token, port } }), taken)
   assert.equal(accepted({ credential: { ...login, port: '3306' } }), false, 'direct leaves by 5432')
   assert.equal(accepted({ credential: { ...login, ...token } }), false, 'direct has no token')
   assert.equal(accepted({ source: bridged, credential: login }), false, 'a bridge needs its token')
-  assert.equal(accepted({ source: bridged, credential: { ...login, ...token, port: '0' } }), false)
-  assert.equal(
-    accepted({ source: bridged, credential: { ...login, ...token, port: '70000' } }),
-    false,
-  )
   assert.equal(accepted({ credential: { ...login, extra: 'x' } }), false, 'only the known fields')
-  const other = { ...bridged, reach: { kind: 'CLOUDFLARE', hostname: 'ponte-x.conexus.fun' } }
-  assert.equal(accepted({ source: other, credential: { ...login, ...token } }), false, 'hostname')
+  assert.equal(accepted({ credential: { ...login, user: '' } }), false, 'a login names its user')
+})
+
+test('the reach, the dialect and the tables of a database spec follow the contract', () => {
+  const { login, token, direct, bridged, accepted } = databaseRound()
+  function named(hostname: string) {
+    return {
+      source: { ...bridged, reach: { kind: 'CLOUDFLARE', hostname } },
+      credential: { ...login, ...token },
+    }
+  }
+  assert.equal(accepted(named('ponte-x.conexus.fun')), false, 'hostname')
+  for (const hostname of [`${randomUUID()}.conexus.fun`, `hub-${randomUUID()}.conexus.fun`])
+    assert.equal(accepted(named(hostname)), false, hostname)
   assert.equal(accepted({ tables: [] }), false, 'a round with no table must discover')
+  assert.equal(accepted({ tables: [], discover: false }), false)
   assert.equal(accepted({ tables: [], discover: true }), true)
   assert.equal(accepted({ source: { ...direct, dialect: 'mysql' } }), false, 'dialect')
 })

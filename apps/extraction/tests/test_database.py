@@ -22,6 +22,7 @@ import boto3
 import psycopg
 import pytest
 import sqlalchemy as sa
+from jsonschema import Draft202012Validator, FormatChecker
 from pyiceberg.types import DecimalType
 from singer_sdk.sql import SQLStream
 
@@ -44,6 +45,12 @@ LOGIN = {"id": "id-sentinela-8f2a", "secret": "segredo-sentinela-b71c"}
 
 
 FAKE = Path(__file__).parent / "fake_cloudflared.py"
+SPEC_SCHEMA = Draft202012Validator(
+    json.loads((Path(__file__).parents[1] / "contract" / "copy-task.schema.json").read_text())[
+        "spec"
+    ],
+    format_checker=FormatChecker(),
+)
 
 
 @dataclass(frozen=True)
@@ -336,6 +343,26 @@ def test_a_tabela_do_banco_chega_igual_a_fonte(
     ]
 
 
+def test_as_tabelas_de_nome_estranho_nao_derrubam_a_rodada(
+    task: Task, bridge: Bridge, make_source: Callable[[int], Source]
+) -> None:
+    """Two tables no one can mark are never read, and the marked one still arrives."""
+    source = make_source(5)
+    for statement in (
+        'CREATE TABLE prova."Itens Pedido" (id integer PRIMARY KEY)',
+        'INSERT INTO prova."Itens Pedido" VALUES (1)',
+        'CREATE TABLE prova."nota-fiscal" (id integer PRIMARY KEY)',
+        'INSERT INTO prova."nota-fiscal" VALUES (1)',
+        f"GRANT SELECT ON ALL TABLES IN SCHEMA prova TO {source.user}",
+    ):
+        source.query(statement)
+    spec = database_spec(task, source, bridge.reach(), bridge.credential(source), CLIENTES)
+    assert task.run(spec) == 0
+    assert result_of(task)["outcome"] == {"kind": "COMPLETE"}
+    assert [each["name"] for each in result_of(task)["tables"]] == ["lago_clientes"]
+    assert current(task, "lago_clientes", "id") == [(n,) for n in range(1, 6)]
+
+
 def test_a_linha_apagada_no_banco_sai_na_rodada_seguinte(
     task: Task, tmp_path: Path, make_source: Callable[[int], Source]
 ) -> None:
@@ -431,7 +458,9 @@ def refused_round(task: Task, source: Source, host: str) -> str:
     return failure_of(task)
 
 
-@pytest.mark.parametrize("host", ["127.0.0.1", "169.254.169.254", "10.0.0.5"])
+@pytest.mark.parametrize(
+    "host", ["127.0.0.1", "169.254.169.254", "10.0.0.5", "224.0.0.1", "239.1.1.1"]
+)
 def test_o_endereco_privado_e_recusado_na_tarefa(
     task: Task, make_source: Callable[[int], Source], host: str
 ) -> None:
@@ -474,6 +503,40 @@ def test_a_tarefa_conecta_no_ip_conferido(tmp_path: Path) -> None:
     assert (where.host, where.hostaddr, where.port) == ("banco.example.com", PUBLIC, 5432)
     assert where.sslmode == "require"
     assert next(answers) == ["127.0.0.1"]
+
+
+def test_o_tap_conecta_no_ip_conferido_e_nao_no_nome(
+    task: Task, loopback_reach: Postgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A name that no one resolves still reaches the database: the tap is given the address the
+    task checked, so libpq never asks the name again."""
+    on = loopback_reach
+    asked: list[str] = []
+
+    def resolver(host: str, port: int, **_asked: object) -> list[tuple[t.Any, ...]]:
+        asked.append(host)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(
+        entry,
+        "open_reach",
+        lambda where, credential, folder: reach.open_reach(
+            where, credential, folder, resolve=resolver
+        ),
+    )
+    credential = {
+        "host": "banco.nao-resolve.invalid",
+        "port": "5432",
+        "database": on.database,
+        "user": on.user,
+        "password": on.password,
+    }
+    source = Source("prova", on.user, on.password)
+    spec = database_spec(task, source, {"kind": "DIRECT"}, credential, CLIENTES)
+    assert task.run(spec) == 0
+    assert result_of(task)["outcome"] == {"kind": "COMPLETE"}
+    assert asked == ["banco.nao-resolve.invalid"]
+    assert current(task, "lago_clientes", "id") == [(n,) for n in range(1, 31)]
 
 
 # Criterion 8: the tap only reads, in its discovery and in its streams.
@@ -566,6 +629,13 @@ def test_cada_recusa_do_banco_tem_o_seu_codigo(
     )
     monkeypatch.setattr(reach, "DIRECT_PORT", free_port())
     assert direct_round(task, other, on) == "COPY_SOURCE_UNREACHABLE"
+    with socket.socket() as silent:
+        silent.bind(("127.0.0.1", 0))
+        silent.listen()
+        monkeypatch.setattr(reach, "DIRECT_PORT", silent.getsockname()[1])
+        started = time.monotonic()
+        assert direct_round(task, other, on) == "COPY_SOURCE_UNREACHABLE"
+        assert time.monotonic() - started >= 5, "a database that never answers ends by the timeout"
     monkeypatch.setattr(reach, "DIRECT_PORT", on.port)
     postgres_without_tls()
     assert direct_round(task, other, on) == "COPY_SOURCE_TLS_REFUSED"
@@ -617,23 +687,33 @@ def test_a_ponte_desligada_e_o_banco_que_fecha(
 def test_o_spec_fora_do_contrato_e_recusado(
     task: Task, make_source: Callable[[int], Source]
 ) -> None:
+    """The generated schema refuses on its own: the task keeps no second copy of its rules."""
     source = make_source(1)
     hostname = f"ponte-{uuid.uuid4()}.conexus.fun"
     bridged = source.credential(bridge_client_id="i", bridge_client_secret="s")
 
     def refused(
-        where: dict[str, t.Any], credential: dict[str, str], dialect: str = "postgresql+psycopg"
+        where: dict[str, t.Any],
+        credential: dict[str, str],
+        dialect: str = "postgresql+psycopg",
+        **change: t.Any,
     ) -> bool:
         spec = database_spec(task, source, where, credential, CLIENTES)
         spec["source"] = {"kind": "DATABASE", "dialect": dialect, "reach": where}  # type: ignore[typeddict-item]
+        text = json.dumps({**spec, **change})
+        by_schema = not SPEC_SCHEMA.is_valid(json.loads(text))
         try:
-            parse_spec(json.dumps(spec))
+            parse_spec(text)
         except SpecInvalid:
+            assert by_schema
             return True
+        assert not by_schema
         return False
 
     assert not refused({"kind": "DIRECT"}, source.credential())
     assert not refused({"kind": "CLOUDFLARE", "hostname": hostname}, bridged)
+    assert not refused({"kind": "DIRECT"}, source.credential(), tables=[], discover=True)
+    assert not refused({"kind": "CLOUDFLARE", "hostname": hostname}, {**bridged, "port": "65535"})
     assert refused({"kind": "DIRECT"}, source.credential(), dialect="mysql")
     assert refused({"kind": "TUNNEL"}, source.credential())
     assert refused({"kind": "DIRECT"}, source.credential(port="1433"))
@@ -642,6 +722,15 @@ def test_o_spec_fora_do_contrato_e_recusado(
     assert refused({"kind": "CLOUDFLARE"}, bridged)
     assert refused({"kind": "CLOUDFLARE", "hostname": "ponte-x.conexus.fun"}, bridged)
     assert refused({"kind": "CLOUDFLARE", "hostname": hostname}, source.credential())
+    assert refused({"kind": "CLOUDFLARE", "hostname": hostname}, {**bridged, "port": "0"})
+    assert refused({"kind": "CLOUDFLARE", "hostname": hostname}, {**bridged, "port": "65536"})
+    assert refused({"kind": "CLOUDFLARE", "hostname": hostname}, {**bridged, "extra": "x"})
+    assert refused({"kind": "DIRECT"}, source.credential(user=""))
+    # Only a `ponte-` name is a bridge: the company's own hostnames are not.
+    for other in (f"{uuid.uuid4()}.conexus.fun", f"hub-{uuid.uuid4()}.conexus.fun"):
+        assert refused({"kind": "CLOUDFLARE", "hostname": other}, bridged)
+    assert refused({"kind": "DIRECT"}, source.credential(), tables=[])
+    assert refused({"kind": "DIRECT"}, source.credential(), tables=[], discover=False)
 
 
 # Criterion 30: the round passes through the bridge.

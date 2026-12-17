@@ -37,97 +37,100 @@ export type PublishTable = z.infer<typeof PublishTable>
 export const PublishPlan = z.object({ tables: z.array(PublishTable).min(1) })
 export type PublishPlan = z.infer<typeof PublishPlan>
 
-/** How the task reaches a database, which is the connection's and not the source's (decision 0092). */
-const Reach = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('DIRECT') }),
-  /** `ponte-<id of the connection>.conexus.fun`: the bridge the Hub made for that one connection. */
-  z.object({
-    kind: z.literal('CLOUDFLARE'),
-    hostname: z.string().regex(/^ponte-[0-9a-f-]{36}\.conexus\.fun$/),
-  }),
-])
-
-/** `KIT`: the kit's HTTP calls through `tap-conexus`; `DATABASE`: the database tap. */
-const Source = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('KIT') }),
-  z.object({ kind: z.literal('DATABASE'), dialect: z.enum(DATABASE_DIALECTS), reach: Reach }),
-])
-
-/** A database source's `credential`: where the reach leaves from, and the machine token of a bridge. */
-const DatabaseCredential = z.strictObject({
-  host: z.string(),
-  port: z
-    .string()
-    .regex(/^[1-9]\d{0,4}$/)
-    .refine((port) => Number(port) <= 65535),
-  database: z.string().min(1),
-  user: z.string().min(1),
-  password: z.string(),
-  bridge_client_id: z.string().optional(),
-  bridge_client_secret: z.string().optional(),
-})
-
 /** The port a connection through the internet reaches: the copy's network leaves by no other. */
 const DIRECT_PORT = '5432'
 
-/** A bridge brings its machine token and any port; the internet brings none and leaves by 5432. */
-function credentialFits(reach: z.infer<typeof Reach>, credential: Record<string, string>) {
-  const login = DatabaseCredential.safeParse(credential)
-  if (!login.success) return false
-  const { port, bridge_client_id: id, bridge_client_secret: secret } = login.data
-  if (reach.kind === 'CLOUDFLARE') return id !== undefined && secret !== undefined
-  return port === DIRECT_PORT && id === undefined && secret === undefined
+/** How the task reaches a database, which is the connection's and not the source's (decision 0092). */
+const DirectReach = z.object({ kind: z.literal('DIRECT') })
+/** `ponte-<id of the connection>.conexus.fun`: the bridge the Hub made for that one connection. */
+const BridgeReach = z.object({
+  kind: z.literal('CLOUDFLARE'),
+  hostname: z.string().regex(/^ponte-[0-9a-f-]{36}\.conexus\.fun$/),
+})
+
+/** `KIT`: the kit's HTTP calls through `tap-conexus`; `DATABASE`: the database tap. */
+const KitSource = z.object({ kind: z.literal('KIT') })
+function databaseSource<Reach extends z.ZodType>(reach: Reach) {
+  return z.object({ kind: z.literal('DATABASE'), dialect: z.enum(DATABASE_DIALECTS), reach })
 }
 
-export const CopyTaskSpec = z
-  .object({
-    version: z.literal(1),
-    runId: LakeRunId,
-    attempt: z.int().min(1),
-    /** The round's place among the copy's rounds: its row's `started_at` in ms, the Hub database's clock. */
-    order: z.int().min(0),
-    companyId: CompanyId,
-    connector: ConnectorId,
-    connectionId: ConnectionId,
-    account: AccountRef.nullable(),
-    startDate: z.iso.date().nullable(),
-    credential: z.record(z.string(), z.string()),
-    /**
-     * `whole`: the Hub asks the table read from the start. `mayEmpty`: a person said the table is
-     * empty, so a pass with no row removes its rows; the Hub asks that table `whole` too. Sent only
-     * when true, since the parameter holds 8 KB and an older image refuses a field it does not know.
-     */
-    tables: z.array(
-      z.object({
-        source: SourceTableId,
-        name: LakeTableName,
-        whole: z.boolean(),
-        mayEmpty: z.literal(true).optional(),
-      }),
-    ),
-    lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
-    /** Where the task writes its result before it exits: the Hub reads it when ECS reports the stop. */
-    resultObject: z.url(),
-    /**
-     * The apps' published data after the lake's update: the publisher's address, a secret as
-     * `credential` is, and the plan's object. Null: no app of a ready database reads a table of the round.
-     */
-    publish: z.object({ database: z.url(), plan: z.url() }).nullable(),
-    /** Absent: `KIT`, so a round of the kit reads as before and an older image reads the spec. */
-    source: Source.optional(),
-    /** A round that only lists the database's tables, with `tables` empty. */
-    discover: z.literal(true).optional(),
-  })
-  .superRefine((spec, ctx) => {
-    if (spec.tables.length === 0 && spec.discover !== true)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['tables'],
-        message: 'a round with no table must discover',
-      })
-    if (spec.source?.kind === 'DATABASE' && !credentialFits(spec.source.reach, spec.credential))
-      ctx.addIssue({ code: 'custom', path: ['credential'], message: 'off the database contract' })
-  })
+/** A database source's `credential`: where the reach leaves from, and the machine token of a bridge. */
+const login = {
+  host: z.string(),
+  database: z.string().min(1),
+  user: z.string().min(1),
+  password: z.string(),
+}
+/** A TCP port, 1 to 65535: a pattern, so that the generated schema carries the bound. */
+const PORT = /^([1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/
+
+/**
+ * The spec is a union, not a refinement: the generated JSON Schema is the task's only copy of these
+ * rules, which a `superRefine` would leave to a hand-written mirror in the task.
+ * Which source a round reads decides its credential: a bridge brings its machine token and any port;
+ * the internet brings none and leaves by 5432; the kit's is free.
+ */
+const sources = [
+  { source: KitSource.optional(), credential: z.record(z.string(), z.string()) },
+  {
+    source: databaseSource(DirectReach),
+    credential: z.strictObject({ ...login, port: z.literal(DIRECT_PORT) }),
+  },
+  {
+    source: databaseSource(BridgeReach),
+    credential: z.strictObject({
+      ...login,
+      port: z.string().regex(PORT),
+      bridge_client_id: z.string(),
+      bridge_client_secret: z.string(),
+    }),
+  },
+]
+
+const CopyTable = z.object({
+  source: SourceTableId,
+  name: LakeTableName,
+  whole: z.boolean(),
+  mayEmpty: z.literal(true).optional(),
+})
+
+/** A round with no table must discover, and one that discovers has no table to read. */
+const rounds = [
+  { tables: z.array(CopyTable).min(1), discover: z.literal(true).optional() },
+  { tables: z.array(CopyTable).max(0), discover: z.literal(true) },
+]
+
+const spec = {
+  version: z.literal(1),
+  runId: LakeRunId,
+  attempt: z.int().min(1),
+  /** The round's place among the copy's rounds: its row's `started_at` in ms, the Hub database's clock. */
+  order: z.int().min(0),
+  companyId: CompanyId,
+  connector: ConnectorId,
+  connectionId: ConnectionId,
+  account: AccountRef.nullable(),
+  startDate: z.iso.date().nullable(),
+  lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
+  /** Where the task writes its result before it exits: the Hub reads it when ECS reports the stop. */
+  resultObject: z.url(),
+  /**
+   * The apps' published data after the lake's update: the publisher's address, a secret as
+   * `credential` is, and the plan's object. Null: no app of a ready database reads a table of the round.
+   */
+  publish: z.object({ database: z.url(), plan: z.url() }).nullable(),
+}
+
+/**
+ * `tables`: `whole`: the Hub asks the table read from the start. `mayEmpty`: a person said the table is
+ * empty, so a pass with no row removes its rows; the Hub asks that table `whole` too. Sent only
+ * when true, since the parameter holds 8 KB and an older image refuses a field it does not know.
+ * `source` absent: `KIT`, so a round of the kit reads as before and an older image reads the spec.
+ * `discover`: a round that only lists the database's tables, with `tables` empty.
+ */
+export const CopyTaskSpec = z.union(
+  rounds.flatMap((round) => sources.map((source) => z.object({ ...spec, ...round, ...source }))),
+)
 export type CopyTaskSpec = z.infer<typeof CopyTaskSpec>
 
 /** When a table's copy began and ended, by the task's clock; absent from an image that does not say. */
@@ -192,7 +195,7 @@ export const COPY_TASK_SCHEMA = new URL(
 
 export function copyTaskSchema() {
   return {
-    spec: z.toJSONSchema(CopyTaskSpec),
+    spec: z.toJSONSchema(CopyTaskSpec, { reused: 'ref' }),
     result: z.toJSONSchema(CopyTaskResult),
     publish: z.toJSONSchema(PublishPlan),
     progress: z.toJSONSchema(CopyTaskProgress),

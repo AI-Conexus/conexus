@@ -165,11 +165,11 @@ def code_of(error: Exception) -> str | None:
     cause = error.orig if isinstance(error, sa.exc.DBAPIError) else error
     if not isinstance(cause, psycopg.OperationalError):
         return None
+    if isinstance(cause, psycopg.errors.ConnectionTimeout):
+        return "COPY_SOURCE_UNREACHABLE"
     text = str(cause)
     if "connection failed:" not in text:
         return "COPY_SOURCE_CONNECTION_DROPPED"
-    if isinstance(cause, psycopg.errors.ConnectionTimeout):
-        return "COPY_SOURCE_UNREACHABLE"
     if any(each in text for each in PASSWORD_REFUSED):
         return "COPY_SOURCE_LOGIN_REFUSED"
     if "does not support SSL" in text:
