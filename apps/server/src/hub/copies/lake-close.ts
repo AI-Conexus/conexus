@@ -2,6 +2,7 @@ import type {
   ChangedColumn,
   CompanyId,
   ConnectionId,
+  DataTreatmentRun,
   LakeRunFailureCode,
   LakeRunId,
   LakeRunMachine,
@@ -18,6 +19,7 @@ import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import type { LakeReach } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
 import type { RunTableCounts } from './lake-counted.ts'
@@ -120,6 +122,16 @@ export type TreatmentHooks = Readonly<{
     run: string,
     stopped: Readonly<{ exitCode: number | null; result: unknown }>,
   ): Promise<void>
+  /**
+   * The company's treatment runs that started in `[from, to)`, newest first, in the reader's
+   * transaction, each with only the tables `reach` covers.
+   */
+  runsOn(
+    tx: ReadTx,
+    companyId: CompanyId,
+    between: readonly [Date, Date],
+    reach: LakeReach,
+  ): Promise<readonly DataTreatmentRun[]>
 }>
 
 export type CloseDeps = {

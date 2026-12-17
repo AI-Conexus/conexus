@@ -23,7 +23,7 @@ import {
   versionView,
 } from '../test-tests.ts'
 
-// The Qualidade tab of a treated table and of a treatment: each test with its level and last result.
+// The Qualidade tab of a treated table and of a treatment: each test as a sentence, with its level and last result.
 const server = hubServer()
 const NOTAS = `${LIST}/silver/sankhya__notas?tab=quality`
 const VENDA = `${LIST}/gold/venda?tab=quality`
@@ -38,15 +38,15 @@ async function selectedTab() {
   return screen.getByRole('tab', { selected: true }).textContent
 }
 
-/** The text of each test's row, its parts apart. */
+/** Each rule's sentence and what follows it, apart. */
 async function rows() {
   const items = await (await panel()).findAllByRole('listitem')
   return items.map((item) =>
-    [...item.querySelectorAll('span')].map((part) => part.textContent).join(' | '),
+    [...item.querySelectorAll('span span')].map((part) => part.textContent).join(' | '),
   )
 }
 
-test('os testes do molde dizem o nome, o nível, do molde e o resultado, e não se editam', async () => {
+test('os testes do molde dizem a regra em frase, o nível, do molde e o resultado, e não se editam', async () => {
   openTreatment(server, {
     path: NOTAS,
     view: {
@@ -65,8 +65,8 @@ test('os testes do molde dizem o nome, o nível, do molde e o resultado, e não 
   })
 
   expect(await rows()).toEqual([
-    'nunota: não vazio | Trava | do molde | Passou',
-    'nunota: único | Trava | do molde | Passou',
+    'A coluna nunota nunca vem vazia. | Trava · do molde · Passou',
+    'A coluna nunota nunca se repete. | Trava · do molde · Passou',
   ])
   expect(await selectedTab()).toBe('Qualidade')
   expect((await panel()).queryByRole('button')).toBeNull()
@@ -106,28 +106,29 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
   })
 
   expect(await rows()).toEqual([
-    'tipmov: valores aceitos V, P | Trava | Passou',
-    'codparc: não vazio | Trava | Falhou: 12 linhas',
-    'codparc: existe em Parceiros | Avisa | Avisou: 3 linhas',
-    'nunota, sequencia: único | Trava | Deu erro ao rodar',
-    'nunota: não vazio | Trava | Não rodou',
-    'Conferência: soma de vlrnota | Trava | Falhou: o número não bateu',
-    'Conferência: contagem | Trava | Não rodou',
-    'vlrnota: não vazio | Trava | Falhou: 1 linha',
+    'A coluna tipmov só traz V, P. | Trava · Passou',
+    'A coluna codparc nunca vem vazia. | Trava · Falhou: 12 linhas',
+    'Cada valor de codparc existe em Parceiros. | Avisa · Avisou: 3 linhas',
+    'As colunas nunota, sequencia, juntas, nunca se repetem. | Trava · Deu erro ao rodar',
+    'A coluna nunota nunca vem vazia. | Trava · Não rodou',
+    'A soma de vlrnota bate com a da conferência. | Trava · Falhou: o número não bateu',
+    'A contagem de linhas bate com a da conferência. | Trava · Não rodou',
+    'A coluna vlrnota nunca vem vazia. | Trava · Falhou: 1 linha',
   ])
   expect(await selectedTab()).toBe('Qualidade')
 })
 
-test('uma tabela sem testes diz a frase; a do Ouro oferece Propor mudança', async () => {
+test('um tratamento sem testes diz a frase e oferece Propor mudança', async () => {
   openTreatment(server, {
-    path: VENDA,
+    path: `${LIST}/treatments/venda`,
     view: {
       list: listOf({ tables: [venda({ active: bound() })] }),
       models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
     },
   })
 
-  const page = await panel()
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const page = within(screen.getByRole('main'))
   expect(await page.findByText('Esta tabela não tem testes.')).toBeTruthy()
   expect(page.getByRole('button', { name: 'Propor mudança' })).toBeTruthy()
 })

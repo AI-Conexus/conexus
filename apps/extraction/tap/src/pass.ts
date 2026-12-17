@@ -7,7 +7,7 @@ import type {
   TableReadFailed,
 } from '@conexus/connectors'
 import { childFilters, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
-import { absentOf } from './absent.ts'
+import { absentOf, removedFrom } from './absent.ts'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
@@ -198,7 +198,7 @@ export async function readTable(
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
-    schema: schemaOf(run.columns, run.table.removes !== undefined),
+    schema: schemaOf(run.columns, removedFrom(reach, run.table) !== undefined),
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null

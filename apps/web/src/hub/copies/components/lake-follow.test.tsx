@@ -28,9 +28,9 @@ test('Dados: a rodada aberta é seguida e a lista passa a Em dia · há quando o
 test('Rodadas da tabela: a rodada aberta é seguida e a linha passa a Completa quando o Hub a fecha', async () => {
   const held = { tables: [TABLE], runs: { [TABLE.id]: [lakeRun(OPEN)] } }
   openData(server, held, `${LIST}/bronze/${TABLE.name}`)
-  await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
+  await screen.findByRole('tab', { name: 'Linhas' })
   const main = within(screen.getByRole('main'))
-  fireEvent.click(main.getByRole('tab', { name: 'Rodadas' }))
+  fireEvent.click(main.getByRole('tab', { name: 'Execuções' }))
   const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
   expect(within(table).getByText('Rodando…')).toBeTruthy()
   held.runs = { [TABLE.id]: [lakeRun()] }
@@ -99,9 +99,9 @@ test('Dados esquecida: um horário que passou sem rodada é perguntado por 2 min
 
 test('Rodadas da tabela em dia: a rodada que a lista de Dados vê aparece na aba', async () => {
   const held = openScheduled(MINUTE, `${LIST}/bronze/${TABLE.name}`)
-  await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
+  await screen.findByRole('tab', { name: 'Linhas' })
   const main = within(screen.getByRole('main'))
-  fireEvent.click(main.getByRole('tab', { name: 'Rodadas' }))
+  fireEvent.click(main.getByRole('tab', { name: 'Execuções' }))
   const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
   held.tables = [lakeTable({ lastRun: lakeRun(OPEN), next: null })]
   held.runs = { [TABLE.id]: [lakeRun(OPEN)] }

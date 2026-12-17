@@ -1,12 +1,14 @@
-import type { TreatedTableRun } from '@conexus/hub-api'
+import type { CompanyId, DataTreatmentRun, TreatedTableRun } from '@conexus/hub-api'
 import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/hub-api'
-import { and, desc, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, gte, inArray, lt, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
-import { personNameColumn } from '../identity/public.ts'
-import { treatmentModelRun, treatmentRun } from './tables.ts'
-import { ModelName } from './treat-task.ts'
+import type { LakeReach } from '../identity/public.ts'
+import { personNameColumn, reachesTable } from '../identity/public.ts'
+import { treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
+import { ModelName, modelTableOf } from './treat-task.ts'
 import type { BeforeStatus } from './treatment-notice.ts'
 
 const RUN_COLUMNS = { ...getTableColumns(treatmentModelRun), at: treatmentRun.endedAt }
@@ -110,18 +112,13 @@ export function treatedTableRunViewOf(
   }
 }
 
-export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {
-  if (lakeId === null) return null
-  const [row] = await tx
-    .select({
-      ...getTableColumns(treatmentRun),
-      stoppedByName: personNameColumn(treatmentRun.stoppedBy),
-    })
-    .from(treatmentRun)
-    .where(eq(treatmentRun.lakeId, lakeId))
-    .orderBy(desc(treatmentRun.startedAt))
-    .limit(1)
-  if (row === undefined) return null
+const RUN_ROW = {
+  ...getTableColumns(treatmentRun),
+  stoppedByName: personNameColumn(treatmentRun.stoppedBy),
+}
+
+/** A run as the contract states it; who stopped it is named even after they left the company. */
+function runViewOf(row: Awaited<ReturnType<typeof runsAt>>[number]): RunView {
   return RunView.parse({
     state: row.state,
     since: row.startedAt.toISOString(),
@@ -130,4 +127,55 @@ export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunV
     failure: row.failure,
     stoppedBy: row.stoppedByName === null ? null : { name: row.stoppedByName },
   })
+}
+
+function runsAt(tx: ReadTx, where: SQL | undefined) {
+  return tx.select(RUN_ROW).from(treatmentRun).where(where).orderBy(desc(treatmentRun.startedAt))
+}
+
+export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {
+  if (lakeId === null) return null
+  const [row] = await runsAt(tx, eq(treatmentRun.lakeId, lakeId)).limit(1)
+  return row === undefined ? null : runViewOf(row)
+}
+
+/**
+ * The company's runs that started in `[from, to)`, newest first, each with the tables of `reach`
+ * it built, held, skipped or failed; a run left with none says so by an empty list.
+ */
+export async function dayRunsOf(
+  tx: ReadTx,
+  companyId: CompanyId,
+  [from, to]: readonly [Date, Date],
+  reach: LakeReach,
+): Promise<DataTreatmentRun[]> {
+  const between = and(
+    eq(treatmentRun.companyId, companyId),
+    gte(treatmentRun.startedAt, from),
+    lt(treatmentRun.startedAt, to),
+  )
+  const runs = await runsAt(tx, between)
+  const models =
+    runs.length === 0
+      ? []
+      : await tx
+          .select({ ...RUN_COLUMNS, version: treatmentVersion.number })
+          .from(treatmentModelRun)
+          .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
+          .leftJoin(treatmentVersion, eq(treatmentVersion.id, treatmentModelRun.versionId))
+          .where(between)
+          .orderBy(treatmentModelRun.name)
+  return runs.map((run) => ({
+    kind: 'treatment',
+    id: TreatmentRunId.parse(run.id),
+    cause: run.cause,
+    run: runViewOf(run),
+    startedAt: run.startedAt.toISOString(),
+    models: models.flatMap((model) => {
+      if (model.runId !== run.id) return []
+      const table = modelTableOf(ModelName.parse(model.name))
+      if (!reachesTable(reach, table.layer, table.name)) return []
+      return { ...table, version: model.version, result: modelRunViewOf(model) }
+    }),
+  }))
 }

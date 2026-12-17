@@ -113,7 +113,6 @@ export {
   TablePageInput,
   TablePosition,
   type TableReadFailed,
-  type TableRemovals,
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
@@ -127,6 +126,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
+export { listedOf, TableDeletes } from './tables-deletes.ts'
 export {
   discoverTables,
   readTablePage,

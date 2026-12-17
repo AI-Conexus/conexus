@@ -78,13 +78,11 @@ export function FailedNotice(props: {
           params: { company, connection: connection.slug ?? connection.id },
         }).href
   return (
-    <Alert tone="danger">
-      <div className="flex flex-wrap items-center justify-between gap-md">
-        <span>{t('layerPage.failed', { count: failed.length })}</span>
-        <Link to={href} className="font-medium underline underline-offset-2">
-          {connection === undefined ? t('overview.openTable') : t('overview.reconnect')}
-        </Link>
-      </div>
-    </Alert>
+    <div className="flex flex-wrap items-center justify-between gap-md">
+      <Alert tone="danger">{t('layerPage.failed', { count: failed.length })}</Alert>
+      <Link to={href} className="font-medium underline underline-offset-2">
+        {connection === undefined ? t('overview.openTable') : t('overview.reconnect')}
+      </Link>
+    </div>
   )
 }

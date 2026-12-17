@@ -124,4 +124,18 @@ export const DATA_STATES: State[] = [
     replies: dataPage('clientes', failure('APP_DATABASE_UNAVAILABLE')),
     settle: (p) => waitFor(p, 'O banco do app não respondeu.'),
   },
+  // The shapes of two approved captures (card #2265): a Bronze layer with a system's folder, and a
+  // table the copy wrote, both read by `parity.layout.test.ts`.
+  {
+    name: 'Dados, a camada Bronze com a pasta de um sistema',
+    path: `${OVERVIEW}/catalog?layer=bronze`,
+    replies: withTreatments(),
+    settle: (p) => p.getByRole('heading', { level: 1, name: 'Bronze' }).waitFor(),
+  },
+  {
+    name: 'Dados, uma tabela do Bronze',
+    path: `${OVERVIEW}/bronze/sankhya__notas`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Linhas'),
+  },
 ]

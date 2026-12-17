@@ -67,12 +67,21 @@ export function CodeBlockContent({ className, children, ...props }: ComponentPro
   )
 }
 
-export function CodeBlockLine({ className, children, ...props }: ComponentProps<'span'>) {
+/** A line of a difference: kept, gone (red) or new (green). */
+type LineChange = 'same' | 'gone' | 'new'
+
+export function CodeBlockLine({
+  className,
+  children,
+  change,
+  ...props
+}: ComponentProps<'span'> & { change?: LineChange }) {
   return (
     <span
       data-slot="code-block-line"
+      data-change={change}
       className={cn(
-        'col-span-2 grid min-h-lh grid-cols-subgrid gap-x-md [counter-increment:line] before:min-w-6 before:text-end before:text-text-2 before:select-none before:content-[counter(line)_/_""]',
+        'col-span-2 grid min-h-lh grid-cols-subgrid gap-x-md [counter-increment:line] before:min-w-6 before:text-end before:text-text-2 before:select-none before:content-[counter(line)_/_""] data-[change=gone]:bg-danger/10 data-[change=new]:bg-success/10',
         className,
       )}
       {...props}

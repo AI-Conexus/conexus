@@ -7,15 +7,16 @@ import { LayerCard } from '../../../components/layer-card.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
+import { layerFreshness } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import type { useTreatedTables } from '../../treatment/api/queries.ts'
-import { layerFreshness } from '../utils/freshness.ts'
 
 export type LakeRead = UseQueryResult<LakeTableSummary[]>
-export type TreatedRead = ReturnType<typeof useTreatedTables>
+/** The treated tables, `null` for who does not read the treatments: the Hub refuses them the list, and their Prata and Ouro hold nothing they read. */
+export type TreatedRead = ReturnType<typeof useTreatedTables> | null
 
 function Loading() {
   return <Skeleton className="h-36 w-full" />
@@ -100,12 +101,12 @@ export function TreatedCard(props: {
 }) {
   const { t } = useTranslation('copies')
   const { layer, treated, company } = props
-  if (treated.isPending) return <Loading />
-  if (treated.isError)
+  if (treated?.isPending) return <Loading />
+  if (treated?.isError)
     return (
       <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
     )
-  const tables = treated.data.tables.filter((table) => table.layer === layer)
+  const tables = (treated?.data?.tables ?? []).filter((table) => table.layer === layer)
   const freshness = layerFreshness(
     layer,
     tables.map((table) => ({

@@ -131,6 +131,7 @@ test('a timestamp whose offset has no colon is read with one; an offset of other
     source: { kind: 'OPERATION', operation: pedidos.id, input: {} },
     key: ['id'],
     mode: { kind: 'FULL' },
+    deletes: { kind: 'WHOLE_READ' },
     history: false,
     columns: {
       kind: 'DECLARED',

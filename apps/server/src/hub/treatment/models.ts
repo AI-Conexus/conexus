@@ -3,18 +3,17 @@ import type {
   LakeTableName,
   TreatedTableRun,
   TreatedTables,
-  TreatmentModelId,
   TreatTest,
 } from '@conexus/hub-api'
-import { TableRef, TreatmentModel, VersionView } from '@conexus/hub-api'
-import { asc, desc, eq, getTableColumns } from 'drizzle-orm'
+import { TableRef } from '@conexus/hub-api'
+import { eq } from 'drizzle-orm'
 import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { businessModelsOf } from './business-models.ts'
 import {
   lastBuiltOf,
   lastModelRunsOf,
@@ -24,7 +23,7 @@ import {
   treatedTableRunViewOf,
 } from './model-runs.ts'
 import { tableReadsOf } from './sql.ts'
-import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentVersion } from './tables.ts'
+import { treatmentModel, treatmentMovedTable, treatmentRun } from './tables.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
 import { moldTestsOf, testViewsOf } from './treatment-tests.ts'
 
@@ -33,57 +32,6 @@ export type TreatmentReads = Readonly<{
   /** The recipes whose lakes have the treatment's areas (card F15). */
   treatable: ReadonlySet<string>
 }>
-
-const VERSION_COLUMNS = {
-  ...getTableColumns(treatmentVersion),
-  proposedByName: personNameColumn(treatmentVersion.proposedBy),
-  approvedByName: personNameColumn(treatmentVersion.approvedBy),
-}
-
-type VersionRow = typeof treatmentVersion.$inferSelect &
-  Readonly<{ proposedByName: string | null; approvedByName: string | null }>
-
-function versionViewOf(row: VersionRow): VersionView {
-  return VersionView.parse({
-    ...row,
-    renamed: row.renamed ?? undefined,
-    proposedBy: row.proposedByName,
-    proposedAt: row.proposedAt.toISOString(),
-    approvedBy: row.approvedByName,
-    approvedAt: row.approvedAt?.toISOString() ?? null,
-  })
-}
-
-export async function businessModelsOf(tx: ReadTx) {
-  const models = await tx.select().from(treatmentModel).orderBy(asc(treatmentModel.name))
-  const rows = await tx
-    .select(VERSION_COLUMNS)
-    .from(treatmentVersion)
-    .orderBy(desc(treatmentVersion.number))
-  return models.map((model) => {
-    const versions = rows.filter((row) => row.modelId === model.id).map(versionViewOf)
-    const [newest] = versions
-    return {
-      ...TreatmentModel.pick({ id: true, name: true, description: true }).parse(model),
-      versions,
-      active: versions.find((version) => version.approvedAt !== null) ?? null,
-      proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
-    }
-  })
-}
-
-export async function businessModelOf(tx: ReadTx, modelId: TreatmentModelId) {
-  const model = (await businessModelsOf(tx)).find((each) => each.id === modelId)
-  if (model === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'MODEL' } })
-  return model
-}
-
-export async function versionOf(tx: ReadTx, modelId: TreatmentModelId, number: number) {
-  const model = await businessModelOf(tx, modelId)
-  const version = model.versions.find((each) => each.number === number)
-  if (version === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'MODEL' } })
-  return version
-}
 
 export async function markedAndTemplatesOf(
   reads: Pick<TreatmentReads, 'source'>,
@@ -271,12 +219,13 @@ export async function treatedTablesOf(
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
       ...templates.map((template) => {
-        const { id, silverName: name, connectionId, columns, treated } = template
+        const { id, silverName: name, connectionId, columns, created, treated } = template
         return {
           layer: 'silver' as const,
           id,
           name,
           connectionId,
+          created,
           label: treated.label,
           description: treated.description,
           columns: treated.columns.map(({ column, as, cast }) => {
@@ -290,9 +239,9 @@ export async function treatedTablesOf(
           ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
         }
       }),
-      ...business.map(({ id, name, description, active, proposal }) => ({
+      ...business.map(({ id, name, description, created, active, proposal }) => ({
         layer: 'gold' as const,
-        ...{ id, name, description, active, proposal },
+        ...{ id, name, description, created, active, proposal },
         ...standing('gold', name, { of: active?.tests ?? [], origin: 'VERSION' }),
       })),
     ],

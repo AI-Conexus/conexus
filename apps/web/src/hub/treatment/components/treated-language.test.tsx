@@ -37,10 +37,10 @@ for (const [language, shown] of [
       view: { list: listOf({ tables: [notas()] }) },
     })
     const [label, description, type, column, tab, name] = shown
-    expect(await screen.findByRole('heading', { name: label })).toBeTruthy()
+    expect(await screen.findByText(label)).toBeTruthy()
     const page = within(screen.getByRole('main'))
     expect(page.getByText(description)).toBeTruthy()
-    fireEvent.click(page.getByRole('tab', { name: tab }))
+    fireEvent.click(page.getByRole('tab', { name: new RegExp(tab) }))
     const table = await page.findByRole('table', { name })
     expect(within(table).getAllByText(type).length).toBeGreaterThan(0)
     expect(within(table).getAllByText(column).length).toBeGreaterThan(0)

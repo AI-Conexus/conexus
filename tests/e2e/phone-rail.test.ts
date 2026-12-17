@@ -24,7 +24,7 @@ const PLACES = [
   { link: 'Início', path: '' },
   { link: 'Dados', path: '/data' },
   { link: 'Apps', path: '/projects' },
-  { link: 'Configurações', path: '/settings' },
+  { link: 'Ajustes', path: '/settings' },
 ]
 
 /** Opens the drawer and returns its rail, whose tiles the Projeto's own list never repeats. */

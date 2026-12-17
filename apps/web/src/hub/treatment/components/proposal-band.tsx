@@ -1,0 +1,36 @@
+import type { LakeTableName, VersionView } from '@conexus/hub-api'
+import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Badge } from '../../../components/ui/badge.tsx'
+import { dayMonthAndHour } from '../../../platform/dates.ts'
+
+/** A proposal waiting for the yes, as one band that opens it: the table, the version, who and when. */
+export function ProposalBand(props: {
+  name: LakeTableName
+  proposal: Pick<VersionView, 'number' | 'proposedBy' | 'proposedAt'>
+}) {
+  const { t } = useTranslation('treatment')
+  const { name, proposal } = props
+  return (
+    <Link
+      from="/$company"
+      to="/$company/data/treatments/$name/proposal"
+      params={{ name }}
+      className="flex min-h-row items-center gap-md rounded-card bg-raised px-md py-sm shadow-1 hover:shadow-2"
+    >
+      <Badge tone="warning" className="shrink-0">
+        {t('page.waitsApproval')}
+      </Badge>
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-sm wrap-anywhere">
+        <span className="font-mono text-fact">{name}</span>
+        {t('page.proposalBy', {
+          number: proposal.number,
+          name: proposal.proposedBy,
+          when: dayMonthAndHour(proposal.proposedAt),
+        })}
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+    </Link>
+  )
+}

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { built, listOf, notas, openTreatment } from '../test-hub.tsx'
+import { built, LIST, listOf, notas, openTreatment } from '../test-hub.tsx'
 
 const server = hubServer()
 const STOP_PATH = '/data/treated/run/stop'
@@ -27,14 +27,18 @@ async function askToStop(main: ReturnType<typeof within>) {
 }
 
 test('sem rodada aberta não há Parar', async () => {
-  openTreatment(server, { view: { list: listOf({ tables: [notas()] }) } })
+  openTreatment(server, {
+    path: `${LIST}/treatments`,
+    view: { list: listOf({ tables: [notas()] }) },
+  })
   const main = await layer()
-  expect(await main.findByRole('button', { name: 'Tratar agora' })).toBeTruthy()
+  expect(await main.findByRole('button', { name: 'Rodar agora' })).toBeTruthy()
   expect(main.queryByRole('button', { name: /^Par/ })).toBeNull()
 })
 
-test('com a rodada começando, Parar já aparece ao lado de Tratar agora', async () => {
+test('com a rodada começando, Parar já aparece ao lado de Rodar agora', async () => {
   openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: {
       list: listOf({
         lastRun: { state: 'STARTING', since: '2026-11-26T17:00:00.000Z', stopping: false },
@@ -43,15 +47,18 @@ test('com a rodada começando, Parar já aparece ao lado de Tratar agora', async
     },
   })
   const main = await layer()
-  const tratar = await main.findByRole('button', { name: 'Tratar agora' })
+  const tratar = await main.findByRole('button', { name: 'Rodar agora' })
   expect(tratar.hasAttribute('disabled')).toBe(true)
   expect(tratar.nextElementSibling?.textContent).toBe('Parar')
 })
 
-test('com a rodada aberta, Parar fica ao lado de Tratar agora, confirma, envia o pedido sem corpo e vira Parando…', async () => {
-  const { view, sent } = openTreatment(server, { view: { list: running() } })
+test('com a rodada aberta, Parar fica ao lado de Rodar agora, confirma, envia o pedido sem corpo e vira Parando…', async () => {
+  const { view, sent } = openTreatment(server, {
+    path: `${LIST}/treatments`,
+    view: { list: running() },
+  })
   const main = await layer()
-  const tratar = await main.findByRole('button', { name: 'Tratar agora' })
+  const tratar = await main.findByRole('button', { name: 'Rodar agora' })
   expect(tratar.nextElementSibling?.textContent).toBe('Parar')
   const dialog = await askToStop(main)
 
@@ -72,7 +79,7 @@ test('com a rodada aberta, Parar fica ao lado de Tratar agora, confirma, envia o
 })
 
 test('o cartão do Parar abre com o foco em Cancelar, não no Parar vermelho', async () => {
-  openTreatment(server, { view: { list: running() } })
+  openTreatment(server, { path: `${LIST}/treatments`, view: { list: running() } })
   const dialog = await askToStop(await layer())
   await waitFor(() =>
     expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Cancelar' })),
@@ -80,7 +87,7 @@ test('o cartão do Parar abre com o foco em Cancelar, não no Parar vermelho', a
 })
 
 test('Cancelar não pede nada ao Hub', async () => {
-  const { sent } = openTreatment(server, { view: { list: running() } })
+  const { sent } = openTreatment(server, { path: `${LIST}/treatments`, view: { list: running() } })
   const main = await layer()
   const dialog = await askToStop(main)
 
@@ -92,7 +99,7 @@ test('Cancelar não pede nada ao Hub', async () => {
 })
 
 test('quem abre a página com a parada já pedida vê Parando… desligado', async () => {
-  openTreatment(server, { view: { list: running(true) } })
+  openTreatment(server, { path: `${LIST}/treatments`, view: { list: running(true) } })
   const main = await layer()
   const button = await main.findByRole('button', { name: 'Parando…' })
   expect(button.getAttribute('aria-disabled')).toBe('true')
@@ -103,6 +110,7 @@ test('quem abre a página com a parada já pedida vê Parando… desligado', asy
 test('o pedido recusado diz a frase e o botão volta a pedir, mesmo com a parada gravada no Hub', async () => {
   let asked = 0
   const held = openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: { list: running() },
     answers: {
       stop: () => {
@@ -132,6 +140,7 @@ test('o pedido recusado diz a frase e o botão volta a pedir, mesmo com a parada
 
 test('a recusa de uma rodada não vale para a seguinte, que já tem a parada pedida', async () => {
   const held = openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: { list: running() },
     answers: {
       stop: () => {
@@ -152,6 +161,7 @@ test('a recusa de uma rodada não vale para a seguinte, que já tem a parada ped
 
 test('a rodada parada por alguém diz no topo quem parou e a que horas, e não há mais Parar', async () => {
   openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: {
       list: listOf({
         lastRun: {
@@ -170,6 +180,7 @@ test('a rodada parada por alguém diz no topo quem parou e a que horas, e não h
 
 test('uma rodada parada sem quem parou diz só Parada., sem inventar um nome', async () => {
   openTreatment(server, {
+    path: `${LIST}/treatments`,
     view: {
       list: listOf({
         lastRun: { state: 'STOPPED', stoppedBy: null, at: '2026-11-26T10:05:00.000Z' },

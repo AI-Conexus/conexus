@@ -9,7 +9,7 @@ import { sentenceOf } from '../../../platform/hub.ts'
 import { sendTreatmentStop } from '../api/queries.ts'
 
 /**
- * Parar, beside Tratar agora while a run is open: it asks first, and once the Hub keeps the request
+ * Parar, beside Rodar agora while a run is open: it asks first, and once the Hub keeps the request
  * the button reads "Parando…" and keeps the keyboard focus until the run closes. A refused request
  * says its sentence and the button asks again; a run the Hub still holds as asked is refused for
  * this run only, so the next one starts clean.

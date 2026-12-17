@@ -1,15 +1,10 @@
+import { CompanyNickname } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
-import {
-  BellIcon,
-  ChevronRightIcon,
-  HomeIcon,
-  PlugIcon,
-  PlusIcon,
-  SettingsIcon,
-} from 'lucide-react'
+import { BellIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
+import { PANELS, PLACES } from '../../config/places.ts'
 import { AppSidebar } from '../app-sidebar.tsx'
 import { AuthLayout } from '../layouts/auth-layout.tsx'
 import { HubLayout } from '../layouts/hub-layout.tsx'
@@ -17,9 +12,10 @@ import { SettingsIndex } from '../layouts/settings-index.tsx'
 import { WelcomeLayout } from '../layouts/welcome-layout.tsx'
 import { NavLink, NavMain } from '../nav-main.tsx'
 import { PageHeader } from '../page-header.tsx'
+import { SectionPanel } from '../section-panel.tsx'
 import { TeamSwitcher, TeamSwitcherFace } from '../team-switcher.tsx'
 import { Button } from '../ui/button.tsx'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx'
+import { Collapsible, CollapsibleContent } from '../ui/collapsible.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import { RailButton, RailLink, TileFace } from '../ui/rail-tile.tsx'
@@ -35,7 +31,7 @@ import {
 } from '../ui/sidebar.tsx'
 import { SidebarBrand, SidebarSections } from '../ui/sidebar-brand.tsx'
 import {
-  SidebarMenuAction,
+  SidebarMenuArrow,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -107,10 +103,10 @@ function OpenBranch() {
     <SidebarMenu>
       <SidebarMenuSub>
         <Collapsible defaultOpen render={<SidebarMenuSubItem />}>
-          <SidebarMenuSubButton render={<Link to="/" />}>vendas</SidebarMenuSubButton>
-          <CollapsibleTrigger render={<SidebarMenuAction />} aria-label="Abrir ou fechar vendas">
-            <ChevronRightIcon aria-hidden className="rotate-90" />
-          </CollapsibleTrigger>
+          <SidebarMenuArrow label="Abrir ou fechar vendas" open />
+          <SidebarMenuSubButton className="pl-8" render={<Link to="/" />}>
+            vendas
+          </SidebarMenuSubButton>
           <CollapsibleContent>
             <SidebarMenuSub>
               <SidebarMenuSubItem>
@@ -129,7 +125,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
   entry(
     'sidebar.tsx',
     'Navegação',
-    'O trilho e o painel ao lado da página; num celular vira a gaveta de 312px.',
+    'O trilho e o painel ao lado da página; num celular vira a gaveta de 352px.',
     () => (
       <Shell>
         <Sidebar label="Navegação">
@@ -155,9 +151,32 @@ export const SHELL: readonly ShowcaseEntry[] = [
     ],
   ),
   entry(
+    'section-panel.tsx',
+    'Navegação',
+    'O painel de uma seção lido da sua declaração: a cabeça com Nova conversa e a busca, os lugares em blocos, o planejado apagado e sem endereço, o título do bloco aberto aceso.',
+    () => (
+      <Shell>
+        <Sidebar label="Navegação">
+          <SidebarContent>
+            <SectionPanel
+              label="Dados"
+              spec={PANELS.data ?? { head: { newConversation: false, search: false } }}
+              places={PLACES.filter((place) => place.section === 'data')}
+              current="explorer"
+              company={CompanyNickname.parse('empresa')}
+              counts={{ treatmentsWaiting: { value: 2, label: '2 propostas à espera' } }}
+              bodies={{}}
+              onSearch={() => undefined}
+            />
+          </SidebarContent>
+        </Sidebar>
+      </Shell>
+    ),
+  ),
+  entry(
     'sidebar-tree.tsx',
     'Navegação',
-    'Um ramo de árvore na barra: o nome leva à página, e a seta ao lado abre e fecha o que há dentro.',
+    'Um ramo de árvore na barra, sem linha: a seta antes do nome abre e fecha só o que há dentro, e o nome leva à página.',
     () => (
       <Shell>
         <OpenBranch />

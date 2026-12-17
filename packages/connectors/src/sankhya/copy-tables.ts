@@ -5,7 +5,7 @@ import { contarLinhas } from './copy-count.ts'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
 import { ACCOUNTING_TABLES } from './copy-tables-accounting.ts'
 import type { Row } from './copy-tables-fiscal.ts'
-import { changed, FISCAL_TABLES, FULL } from './copy-tables-fiscal.ts'
+import { changed, FISCAL_TABLES, FULL, listed, WHOLE_READ } from './copy-tables-fiscal.ts'
 import { REGISTRY_TABLES } from './copy-tables-registries.ts'
 import { REMOVAL_TABLES } from './copy-tables-removals.ts'
 
@@ -49,6 +49,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFCAB',
     key: ['NUNOTA'],
     mode: changed('DTALTER', false),
+    deletes: listed('notas_excluidas', ['NUNOTA']),
     childOf: ORDER_OF_A_LINKED_NOTE,
     treated: {
       description: {
@@ -74,6 +75,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFITE',
     key: ['NUNOTA', 'SEQUENCIA'],
     mode: changed('DTALTER', false),
+    deletes: listed('notas_itens_excluidos', ['NUNOTA', 'SEQUENCIA']),
     childOf: ORDER_OF_A_LINKED_NOTE,
     treated: {
       description: {
@@ -110,6 +112,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFFIN',
     key: ['NUFIN'],
     mode: changed('DTALTER', false),
+    deletes: listed('financeiro_excluido', ['NUFIN']),
   },
   {
     name: 'notas_origens',
@@ -123,6 +126,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFVAR',
     key: ['NUNOTA', 'SEQUENCIA', 'NUNOTAORIG', 'SEQUENCIAORIG'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   ...REMOVAL_TABLES,
   {
@@ -136,6 +140,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFEXC',
     key: ['NUTAB', 'CODPROD', 'CODLOCAL', 'CONTROLE'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'parceiros',
@@ -152,6 +157,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFPAR',
     key: ['CODPARC'],
     mode: changed('DTALTER', true),
+    deletes: WHOLE_READ,
     treated: {
       description: {
         'pt-BR': 'Parceiros (TGFPAR), limpos: uma linha por parceiro.',
@@ -181,6 +187,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFPRO',
     key: ['CODPROD'],
     mode: changed('DTALTER', true),
+    deletes: WHOLE_READ,
     exclude: ['IMAGEM'],
     treated: {
       description: {
@@ -210,6 +217,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFVEN',
     key: ['CODVEND'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'estoque',
@@ -222,6 +230,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFEST',
     key: ['CODEMP', 'CODPROD', 'CODLOCAL', 'CONTROLE', 'CODPARC', 'TIPO'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'precos_tabelas',
@@ -234,6 +243,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFTAB',
     key: ['NUTAB'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   ...REGISTRY_TABLES,
 ]

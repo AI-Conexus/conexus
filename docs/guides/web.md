@@ -37,8 +37,7 @@ brand/            tokens, fonts, mark
 ```
 
 The shape follows Bulletproof React's project structure and shadcn's `components.json`
-([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)). `config/` arrives
-with card #2045.
+([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)).
 
 The router plugin owns the generated tree and route tokens. [Code C26](code.md) owns shared
 behavior and [testing T6](testing.md) tests beside the owner.
@@ -67,8 +66,7 @@ behavior and [testing T6](testing.md) tests beside the owner.
   write]
 - **W12.** Cache updates after writes **should** be centralized in `MutationCache`, retaining the
   current invalidate-all policy with explicit `meta` exceptions and the conversation outside it.
-  Failure: saving in one screen leaves another displaying an old version. TanStack does not
-  invalidate that data automatically. A loader that decides whether an item exists **must** read
+  Failure: saving in one screen leaves another displaying an old version. A loader that decides whether an item exists **must** read
   fresh (`queryClient.query`), never `ensureQueryData`, which returns data a write marked stale. A
   write whose effect appears later (Rodar agora, Ligar) **must** be followed for a bounded time: its
   own re-read can come first, so `refetchInterval` also watches the person's request. [review]
@@ -87,16 +85,13 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   [review]
 - **W17.** A route **should** load its main read in its `loader`, setting shared pending, error and
   not-found components and explicit pending delays. Failure: a failed loader displays
-  "Something went wrong" in English or a blank first second. Native router options serve this;
-  checking property names cannot prove the experience. [review]
+  "Something went wrong" in English or a blank first second. Native router options serve this. [review]
 - **W18.** Shareable list state **should** live in the address, including page and filter. Failure:
   copying a link opens a different page/filter. `validateSearch` cannot choose meaningful filters
   for the product. [review]
 - **W28.** After sign-in the session entry **must** be removed from the cache, not only invalidated,
   before `router.invalidate()`; after sign-out the cache **must** be cleared. [review, and a test per
   flow]
-
-`ensureQueryData` can return a cached session even when stale; the flow tests keep that.
 
 ## 5. Pieces and forms
 
@@ -125,8 +120,7 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   an English browser. [rule to write: oxlint `react/jsx-no-literals`, #2047; review]
 
 [Design V23](design.md) owns style reuse and the width-token collision; its existing GritQL plugin
-stays enabled. [Code C37](code.md) owns attempt identity end to end, while the mixed rule above
-retains the form/socket proof already required.
+stays enabled. [Code C37](code.md) owns attempt identity end to end.
 
 ## 6. Information architecture
 
@@ -139,10 +133,10 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   (`/<nickname>/projects/<name>/<tab>`, with its conversations with the Assistant); Configurações
   (`/<nickname>/settings/<section>`); Central (`/operations/…`). A person who only uses an app
   sees only "Seus apps" at `/` and never enters them. [review]
-- **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
-  with the Conexus mark, a link to Início, and the company below it; then the sections that exist
-  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Configurações and the
-  account, each tile named under its icon. An empty section has no panel. Open, the mark goes to Início and the collapse
+- **W30.** The frame **should** be a 72px rail and a 280px panel the area swaps. The rail opens
+  with the Conexus mark, a link to Início, and the company below it; then the sections Início,
+  Conversas, Dados, Agentes and Apps, a planned one drawn muted (W36); at the foot, Buscar, Avisos,
+  Ajustes and the account, each tile named under its icon. An empty section has no panel. Open, the mark goes to Início and the collapse
   button waits beside it, shown near or by keyboard; collapsed, the expand button takes the mark's
   place and keeps the focus; on touch from 768px, below.
   Ctrl+B collapses, not from a text field; the choice is not kept. A Projeto,
@@ -154,11 +148,13 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
   Abrir app and Publicar on the right. It keeps the rail, Apps current; its panel opens with "Todos
   os projetos" and the Projeto's name with the switcher, the app's state below, in groups:
-  Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre. A control
-  appears only when its step exists, never as "em breve". Sobre's parts, each added by its step:
+  Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre. In a Projeto a control
+  appears only when its step exists; in the company's rail and panels a planned place follows W36. Sobre's parts, each added by its step:
   Sobre, Versões, Publicação. [review]
 - **W36.** The rail's sections and places **must** be declared in `places.ts`, in `config/`, which
-  the rail, drawer and palette read through `placesFor`, one permission filter (W34);
+  the rail, drawer and palette read through `placesFor`, one permission filter (W34), and so are
+  each section's panel (groups, head) and each place's status: a planned place keeps its position,
+  muted and inert, with no address, out of the palette and of `placeOf`;
   Configurações' sections stay in their routes. Failure: the search forgets a place the rail has. [Vitest: the places test, review]
 - **W32.** Configurações **should** keep the rail, Configurações current, with no "← Voltar". Its panel
   holds a search; the company's group, under its name and by task: Geral, Pessoas e acesso, Modelos

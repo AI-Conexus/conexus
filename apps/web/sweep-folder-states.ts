@@ -98,7 +98,7 @@ export const FOLDER_STATES: State[] = [
     path: `${PAGE}?layer=silver`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Nova pasta' }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Nova pasta' }).click()
       await page.getByRole('dialog', { name: 'Nova pasta' }).waitFor()
     },
   },
@@ -120,7 +120,7 @@ export const FOLDER_STATES: State[] = [
   },
   {
     name: 'Dados, Versões com a que o mover gravou',
-    path: `${DATA}/gold/venda?tab=versions`,
+    path: `${DATA}/treatments/venda`,
     replies: {
       ...withTreatments(),
       [`GET ${COMPANY_API}/data/treated/models/${MODEL_ID}`]: ok(

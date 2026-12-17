@@ -25,6 +25,8 @@ export const tables = defineTables({
       key: ['id'],
       // `registry`: the point is when the event last changed, so a start date has no meaning here.
       mode: { kind: 'CHANGED', column: 'updated', registry: true },
+      // read with showDeleted: a cancelled event comes back with its status, and stays in the lake
+      deletes: { kind: 'MARKED', column: 'status' },
       history: false,
       columns: {
         kind: 'DECLARED',
