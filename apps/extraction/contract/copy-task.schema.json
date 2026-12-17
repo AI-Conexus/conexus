@@ -68,7 +68,6 @@
         }
       },
       "tables": {
-        "minItems": 1,
         "type": "array",
         "items": {
           "type": "object",
@@ -132,6 +131,70 @@
             "type": "null"
           }
         ]
+      },
+      "source": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "KIT"
+              }
+            },
+            "required": ["kind"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "DATABASE"
+              },
+              "dialect": {
+                "type": "string",
+                "enum": ["postgresql+psycopg"]
+              },
+              "reach": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "DIRECT"
+                      }
+                    },
+                    "required": ["kind"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "CLOUDFLARE"
+                      },
+                      "hostname": {
+                        "type": "string",
+                        "pattern": "^ponte-[0-9a-f-]{36}\\.conexus\\.fun$"
+                      }
+                    },
+                    "required": ["kind", "hostname"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": ["kind", "dialect", "reach"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "discover": {
+        "type": "boolean",
+        "const": true
       }
     },
     "required": [
@@ -207,7 +270,14 @@
                   "COPY_PUBLISH_FAILED",
                   "COPY_SOURCE_EMPTIED",
                   "COPY_COLUMN_TYPE_CHANGED",
-                  "COPY_SOURCE_NOT_SERVED"
+                  "COPY_SOURCE_NOT_SERVED",
+                  "COPY_SOURCE_ADDRESS_REFUSED",
+                  "COPY_SOURCE_LOGIN_REFUSED",
+                  "COPY_SOURCE_TLS_REFUSED",
+                  "COPY_SOURCE_NOTHING_READABLE",
+                  "COPY_SOURCE_BRIDGE_REFUSED",
+                  "COPY_SOURCE_BRIDGE_OFFLINE",
+                  "COPY_SOURCE_CONNECTION_DROPPED"
                 ]
               },
               "table": {
@@ -390,6 +460,26 @@
             "additionalProperties": false
           }
         ]
+      },
+      "discovered": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,59}$"
+            },
+            "key": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["source", "key"],
+          "additionalProperties": false
+        }
       },
       "tables": {
         "type": "array",

@@ -97,6 +97,8 @@ for (const code of [
   'COPY_LAKE_UNAVAILABLE',
   'COPY_TASK_LOST',
   'COPY_LAKE_WRITE_FAILED',
+  'COPY_SOURCE_BRIDGE_OFFLINE',
+  'COPY_SOURCE_CONNECTION_DROPPED',
 ] as const) {
   test(`${code}: a segunda tentativa 3 minutos depois, a terceira 9 depois da segunda, e nenhuma quarta`, async (t) => {
     const on = await lakeRunOn(t)

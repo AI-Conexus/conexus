@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 import typing as t
 from pathlib import Path
 
@@ -60,6 +61,31 @@ class Publish(t.TypedDict):
     plan: str
 
 
+class DirectReach(t.TypedDict):
+    kind: t.Literal["DIRECT"]
+
+
+class BridgeReach(t.TypedDict):
+    kind: t.Literal["CLOUDFLARE"]
+    hostname: str
+
+
+Reach = DirectReach | BridgeReach
+
+
+class KitSource(t.TypedDict):
+    kind: t.Literal["KIT"]
+
+
+class DatabaseSource(t.TypedDict):
+    kind: t.Literal["DATABASE"]
+    dialect: str
+    reach: Reach
+
+
+Source = KitSource | DatabaseSource
+
+
 class Spec(t.TypedDict):
     version: t.Literal[1]
     runId: str
@@ -75,6 +101,8 @@ class Spec(t.TypedDict):
     lake: Lake
     resultObject: str
     publish: Publish | None
+    source: t.NotRequired[Source]
+    discover: t.NotRequired[bool]
 
 
 class SystemMessage(t.TypedDict):
@@ -158,6 +186,13 @@ class Machine(t.TypedDict):
     samples: list[list[float]]
 
 
+class Discovered(t.TypedDict):
+    """A table the login reads and its key, as the database says it."""
+
+    source: str
+    key: list[str]
+
+
 class Result(t.TypedDict):
     type: t.Literal["RESULT"]
     version: t.Literal[1]
@@ -165,6 +200,7 @@ class Result(t.TypedDict):
     attempt: int
     outcome: Complete | Failed | Interrupted
     tables: list[TableCounts]
+    discovered: t.NotRequired[list[Discovered]]
     machine: t.NotRequired[Machine | None]
 
 
@@ -349,8 +385,39 @@ def _parsed(text: str, schema: Draft202012Validator) -> object:
     return value
 
 
+DIRECT_PORT = "5432"
+_PORT = re.compile(r"[1-9]\d{0,4}")
+_LOGIN = {"host", "port", "database", "user", "password"}
+_BRIDGE_TOKEN = {"bridge_client_id", "bridge_client_secret"}
+
+
 def parse_spec(text: str) -> Spec:
-    return t.cast("Spec", _parsed(text, _SPEC))
+    spec = t.cast("Spec", _parsed(text, _SPEC))
+    if not spec["tables"] and spec.get("discover") is not True:
+        raise SpecInvalid("tables")
+    source = spec.get("source")
+    if source is not None and source["kind"] == "DATABASE" and not _login_fits(spec, source):
+        raise SpecInvalid("credential")
+    return spec
+
+
+def _login_fits(spec: Spec, source: DatabaseSource) -> bool:
+    """The `credential` of a database source, as `lake-task.ts` refines it: a bridge brings its
+    machine token and any port; the internet brings none and leaves by 5432."""
+    login = spec["credential"]
+    tokens = _BRIDGE_TOKEN & login.keys()
+    port = login.get("port", "")
+    return (
+        _LOGIN <= login.keys() <= _LOGIN | _BRIDGE_TOKEN
+        and bool(login["database"] and login["user"])
+        and _PORT.fullmatch(port) is not None
+        and int(port) <= 65535
+        and (
+            tokens == _BRIDGE_TOKEN
+            if source["reach"]["kind"] == "CLOUDFLARE"
+            else port == DIRECT_PORT and not tokens
+        )
+    )
 
 
 def parse_publish_plan(text: str) -> PublishPlan:

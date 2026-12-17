@@ -4,7 +4,9 @@ import itertools
 import json
 import os
 import re
+import shutil
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -14,7 +16,7 @@ import typing as t
 import urllib.parse
 import urllib.request
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -559,3 +561,122 @@ def company() -> Iterator[Company]:
         admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
         for login in (publisher, reader):
             admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(login)))
+
+
+@dataclass(frozen=True)
+class Postgres:
+    """A synthetic PostgreSQL the test started, as a company's database that wants TLS."""
+
+    host: str
+    port: int
+    database: str
+    user: str
+    password: str
+    folder: Path
+    bin: Path
+
+    def url(self) -> str:
+        return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.database}"
+
+    def ctl(self, *args: str) -> None:
+        subprocess.run(
+            [str(self.bin / "pg_ctl"), "-D", str(self.folder / "data"), *args], check=True
+        )
+
+
+def _postgres_bin() -> Path:
+    found = sorted(Path("/usr/lib/postgresql").glob("*/bin"), reverse=True)
+    if found:
+        return found[0]
+    on_path = shutil.which("initdb")
+    if on_path is None:
+        pytest.fail(
+            "PostgreSQL's initdb and pg_ctl are on neither /usr/lib/postgresql/*/bin nor the PATH: "
+            "the runner image ubuntu-24.04 has them. The TLS test does not skip."
+        )
+    return Path(on_path).parent
+
+
+def certificate(folder: Path) -> tuple[Path, Path]:
+    """A self-signed certificate for `localhost`, with its key at mode 0600."""
+    cert, key = folder / "server.crt", folder / "server.key"
+    subprocess.run(
+        [
+            *["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1"],
+            *["-subj", "/CN=localhost", "-keyout", str(key), "-out", str(cert)],
+        ],
+        check=True,
+        capture_output=True,
+    )
+    key.chmod(0o600)
+    return cert, key
+
+
+def free_port() -> int:
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        return int(held.getsockname()[1])
+
+
+@pytest.fixture(scope="session")
+def postgres_tls(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Postgres]:
+    """A PostgreSQL with `ssl=on` and a certificate made here: the runner has the server, not a
+    service that takes a command. The TLS settings go in `postgresql.conf`."""
+    folder = tmp_path_factory.mktemp("postgres_tls")
+    bin_ = _postgres_bin()
+    cert, key = certificate(folder)
+    (folder / "senha").write_text("senha-inventada-tls")
+    subprocess.run(
+        [
+            *[str(bin_ / "initdb"), "-D", str(folder / "data"), "-U", "fonte"],
+            *["--pwfile", str(folder / "senha"), "--auth-host=scram-sha-256", "--auth-local=trust"],
+        ],
+        check=True,
+        capture_output=True,
+    )
+    port = free_port()
+    with (folder / "data" / "postgresql.conf").open("a") as conf:
+        conf.write(
+            f"listen_addresses = '127.0.0.1'\nport = {port}\nunix_socket_directories = '{folder}'\n"
+            f"ssl = on\nssl_cert_file = '{cert}'\nssl_key_file = '{key}'\nfsync = off\n"
+        )
+    served = Postgres("localhost", port, "postgres", "fonte", "senha-inventada-tls", folder, bin_)
+    served.ctl("-w", "-l", str(folder / "log"), "start")
+    with psycopg.connect(served.url(), sslmode="require", autocommit=True) as db:
+        db.execute("CREATE SCHEMA prova")
+        db.execute("CREATE TABLE prova.clientes (id integer PRIMARY KEY, nome text NOT NULL)")
+        db.execute(
+            "INSERT INTO prova.clientes SELECT n, 'Cliente ' || n FROM generate_series(1, 30) n"
+        )
+    yield served
+    served.ctl("-m", "immediate", "stop")
+
+
+@pytest.fixture
+def postgres_without_tls(postgres_tls: Postgres) -> Iterator[Callable[[], None]]:
+    """Turns the same server to `ssl=off`, which a reload applies, and puts it back on the way."""
+
+    def off() -> None:
+        with psycopg.connect(postgres_tls.url(), sslmode="require", autocommit=True) as db:
+            db.execute("ALTER SYSTEM SET ssl = off")
+        postgres_tls.ctl("reload")
+        time.sleep(0.5)
+
+    yield off
+    with psycopg.connect(postgres_tls.url(), sslmode="prefer", autocommit=True) as db:
+        db.execute("ALTER SYSTEM RESET ssl")
+    postgres_tls.ctl("reload")
+    time.sleep(0.5)
+
+
+@pytest.fixture
+def loopback_reach(monkeypatch: pytest.MonkeyPatch, postgres_tls: Postgres) -> Postgres:
+    """The seam of the test of a direct connection: the address guard accepts `127.0.0.1`, the only
+    address the one server has, and the rest goes through the production guard; the port is the
+    server's. The round, the checked address and the TLS mode are the production ones."""
+    from conexus_extraction import reach
+
+    guard = reach.is_public_address
+    monkeypatch.setattr(reach, "is_public_address", lambda ip: ip == "127.0.0.1" or guard(ip))
+    monkeypatch.setattr(reach, "DIRECT_PORT", postgres_tls.port)
+    return postgres_tls

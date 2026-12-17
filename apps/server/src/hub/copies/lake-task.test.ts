@@ -89,3 +89,58 @@ test('bytes refused: the size is a whole number of bytes, or null, or absent', (
   for (const bytes of [-1, 1.5, '12'])
     assert.equal(CopyTaskResult.safeParse(result(bytes)).success, false, String(bytes))
 })
+
+test('refuses a database spec off the contract', () => {
+  const bridge = 'ponte-00000000-0000-4000-8000-000000000001.conexus.fun'
+  const login = {
+    host: 'banco.example.com',
+    port: '5432',
+    database: 'erp',
+    user: 'leitor',
+    password: 'inventada',
+  }
+  const token = { bridge_client_id: 'id-inventado', bridge_client_secret: 'segredo-inventado' }
+  const direct = { kind: 'DATABASE', dialect: 'postgresql+psycopg', reach: { kind: 'DIRECT' } }
+  const bridged = { ...direct, reach: { kind: 'CLOUDFLARE', hostname: bridge } }
+  const spec = {
+    version: 1,
+    runId: randomUUID(),
+    attempt: 1,
+    order: 1_800_000_000_000,
+    companyId: 'Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk',
+    connector: 'postgresql',
+    connectionId: randomUUID(),
+    account: null,
+    startDate: null,
+    credential: login,
+    tables: [{ source: 'prova__clientes', name: 'erp__clientes', whole: true }],
+    lake: { bucketArn: 'arn:aws:s3tables:us-east-2:111122223333:bucket/x', region: 'us-east-2' },
+    resultObject:
+      's3://conexus-estado-111122223333-us-east-2/EmpresaTesteA0000000000000000001/runs/00000000-0000-4000-8000-000000000001.json',
+    publish: null,
+    source: direct,
+  }
+  function accepted(change: object) {
+    return CopyTaskSpec.safeParse({ ...spec, ...change }).success
+  }
+  assert.equal(accepted({}), true, 'direct, port 5432')
+  assert.equal(accepted({ source: undefined, credential: { usuario: 'x' } }), true, 'the kit')
+  assert.equal(
+    accepted({ source: bridged, credential: { ...login, port: '1433', ...token } }),
+    true,
+  )
+  assert.equal(accepted({ credential: { ...login, port: '3306' } }), false, 'direct leaves by 5432')
+  assert.equal(accepted({ credential: { ...login, ...token } }), false, 'direct has no token')
+  assert.equal(accepted({ source: bridged, credential: login }), false, 'a bridge needs its token')
+  assert.equal(accepted({ source: bridged, credential: { ...login, ...token, port: '0' } }), false)
+  assert.equal(
+    accepted({ source: bridged, credential: { ...login, ...token, port: '70000' } }),
+    false,
+  )
+  assert.equal(accepted({ credential: { ...login, extra: 'x' } }), false, 'only the known fields')
+  const other = { ...bridged, reach: { kind: 'CLOUDFLARE', hostname: 'ponte-x.conexus.fun' } }
+  assert.equal(accepted({ source: other, credential: { ...login, ...token } }), false, 'hostname')
+  assert.equal(accepted({ tables: [] }), false, 'a round with no table must discover')
+  assert.equal(accepted({ tables: [], discover: true }), true)
+  assert.equal(accepted({ source: { ...direct, dialect: 'mysql' } }), false, 'dialect')
+})
