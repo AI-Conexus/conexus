@@ -53,7 +53,7 @@ const NAMES = [
   'Visão geral',
   'Fontes',
   'Execuções',
-  'Explorer',
+  'Consultas',
   'Conhecimento',
   'Linhagem',
   'Registro de leituras',

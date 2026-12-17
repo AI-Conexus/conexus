@@ -4,7 +4,6 @@ import enCommon from './en/common.json' with { type: 'json' }
 import enConnectors from './en/connectors.json' with { type: 'json' }
 import enCopies from './en/copies.json' with { type: 'json' }
 import enData from './en/data.json' with { type: 'json' }
-import enExplorer from './en/explorer.json' with { type: 'json' }
 import enFailures from './en/failures.json' with { type: 'json' }
 import enIdentity from './en/identity.json' with { type: 'json' }
 import enModelAccounts from './en/model-accounts.json' with { type: 'json' }
@@ -13,6 +12,7 @@ import enNotifications from './en/notifications.json' with { type: 'json' }
 import enObservationalMemory from './en/observational-memory.json' with { type: 'json' }
 import enOperations from './en/operations.json' with { type: 'json' }
 import enProjects from './en/projects.json' with { type: 'json' }
+import enQueries from './en/queries.json' with { type: 'json' }
 import enStatus from './en/status.json' with { type: 'json' }
 import enTreatment from './en/treatment.json' with { type: 'json' }
 import ptAccess from './pt-BR/access.json' with { type: 'json' }
@@ -21,7 +21,6 @@ import ptCommon from './pt-BR/common.json' with { type: 'json' }
 import ptConnectors from './pt-BR/connectors.json' with { type: 'json' }
 import ptCopies from './pt-BR/copies.json' with { type: 'json' }
 import ptData from './pt-BR/data.json' with { type: 'json' }
-import ptExplorer from './pt-BR/explorer.json' with { type: 'json' }
 import ptFailures from './pt-BR/failures.json' with { type: 'json' }
 import ptIdentity from './pt-BR/identity.json' with { type: 'json' }
 import ptModelAccounts from './pt-BR/model-accounts.json' with { type: 'json' }
@@ -30,6 +29,7 @@ import ptNotifications from './pt-BR/notifications.json' with { type: 'json' }
 import ptObservationalMemory from './pt-BR/observational-memory.json' with { type: 'json' }
 import ptOperations from './pt-BR/operations.json' with { type: 'json' }
 import ptProjects from './pt-BR/projects.json' with { type: 'json' }
+import ptQueries from './pt-BR/queries.json' with { type: 'json' }
 import ptStatus from './pt-BR/status.json' with { type: 'json' }
 import ptTreatment from './pt-BR/treatment.json' with { type: 'json' }
 
@@ -42,7 +42,7 @@ export const resources = {
     connectors: enConnectors,
     apps: enApps,
     common: enCommon,
-    explorer: enExplorer,
+    queries: enQueries,
     failures: enFailures,
     identity: enIdentity,
     'model-accounts': enModelAccounts,
@@ -61,7 +61,7 @@ export const resources = {
     connectors: ptConnectors,
     apps: ptApps,
     common: ptCommon,
-    explorer: ptExplorer,
+    queries: ptQueries,
     failures: ptFailures,
     identity: ptIdentity,
     'model-accounts': ptModelAccounts,

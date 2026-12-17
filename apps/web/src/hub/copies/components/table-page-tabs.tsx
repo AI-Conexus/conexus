@@ -2,6 +2,7 @@ import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
@@ -86,11 +87,12 @@ export function RowsTab(props: {
       more={
         <Link
           from="/$company"
-          to="/$company/data/explorer"
+          to="/$company/data/queries"
           search={{ table: view.sqlName }}
-          className="underline-offset-2 hover:underline"
+          className="inline-flex items-center underline-offset-2 hover:underline"
         >
           {t('table.moreInQueries')}
+          <ChevronRightIcon aria-hidden="true" className="inline size-3.5" />
         </Link>
       }
       onSelect={props.onSelect}

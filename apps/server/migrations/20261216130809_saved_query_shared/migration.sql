@@ -1,0 +1,6 @@
+-- contract: the one policy company_all is replaced by three that let the previous image read and write its own rows as before; the new column has a default (data D6).
+DROP POLICY "company_all" ON "saved_queries"."saved_query";--> statement-breakpoint
+ALTER TABLE "saved_queries"."saved_query" ADD COLUMN "shared" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE POLICY "company_select" ON "saved_queries"."saved_query" AS PERMISSIVE FOR SELECT TO "hub_company" USING (company_id = nullif(current_setting('conexus.company_id', true), '') and (person_id = nullif(current_setting('conexus.person_id', true), '') or shared));--> statement-breakpoint
+CREATE POLICY "company_insert" ON "saved_queries"."saved_query" AS PERMISSIVE FOR INSERT TO "hub_company" WITH CHECK (company_id = nullif(current_setting('conexus.company_id', true), '') and person_id = nullif(current_setting('conexus.person_id', true), ''));--> statement-breakpoint
+CREATE POLICY "company_delete" ON "saved_queries"."saved_query" AS PERMISSIVE FOR DELETE TO "hub_company" USING (company_id = nullif(current_setting('conexus.company_id', true), '') and person_id = nullif(current_setting('conexus.person_id', true), ''));

@@ -8,8 +8,8 @@ import { STATES } from './sweep-states.ts'
 // structure labels of its panels, and what the frame still lacks today, by the unit that brings it.
 
 const RAIL = '[data-slot=sidebar-container] [data-slot=sidebar-rail-column]'
-const PANEL = '[data-slot=sidebar-container] [data-sidebar=sidebar]'
-const SHEET = '[data-slot=sidebar-inset]'
+export const PANEL = '[data-slot=sidebar-container] [data-sidebar=sidebar]'
+export const SHEET = '[data-slot=sidebar-inset]'
 const DRAWER = 'role=dialog[name="Navegação"]'
 
 export function box(x: number, y: number, width: number, height: number): Box {
@@ -78,7 +78,7 @@ export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade'
 export type Waiting = Capture['waiting']
 
 /** What each panel still lacks today, by the unit or card that brings it. */
-const PLACES_WAITING: Waiting = { 'panel:Consultas': '#2194', 'panel:+Explorer': '#2194' }
+const PLACES_WAITING: Waiting = {}
 /** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
 const APPS_LINE = 'U8'
 const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
@@ -86,20 +86,21 @@ const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
 const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
-function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[]) {
+function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: boolean) {
   const sheet = {
     p1: box(360, 8, 998, 884),
     r3: box(352, 8, 1006, 884),
     'r3-narrow': box(312, 8, 1046, 884),
   }
   const width = round === 'r3-narrow' ? 240 : 280
-  const tree = panel !== PLACES
+  const tree = panel !== PLACES && !own
+  const places = panel === PLACES
   return {
     regions: {
       rail: { locator: RAIL, box: box(0, 0, 72, 900) },
       panel: { locator: PANEL, box: box(72, 0, width, 900) },
       sheet: { locator: SHEET, box: sheet[round] },
-      ...(!tree
+      ...(places
         ? {
             // r3's head sits in its 240 px panel at 226 px; the 280 px panel (WIDE_PANEL) gives the
             // same head 264 px, so the width is the one the build must draw and y and height are r3's.
@@ -130,9 +131,13 @@ export function desktop(
     sheet: readonly string[]
     accepted?: readonly Accepted[]
     waiting?: Waiting
+    /** The panel is the place's own, with neither Dados' search nor its Apps line. */
+    own?: true
+    /** More made-up data the closed regions show. */
+    data?: readonly RegExp[]
   },
 ): Capture {
-  const shell = frame(round, page.panel)
+  const shell = frame(round, page.panel, page.own === true)
   const regions = page.regions ?? {}
   return {
     name,
@@ -141,7 +146,7 @@ export function desktop(
     regions: { ...shell.regions, ...regions },
     labels: { ...shell.labels, sheet: page.sheet },
     closed: ['rail', 'panel'],
-    data: DATA,
+    data: [...DATA, ...(page.data ?? [])],
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
@@ -150,7 +155,7 @@ export function desktop(
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(page.panel === PLACES ? PLACES_WAITING : TREE_WAITING),
+      ...(page.panel === PLACES ? PLACES_WAITING : page.own === true ? {} : TREE_WAITING),
       ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
       ...page.waiting,
     },

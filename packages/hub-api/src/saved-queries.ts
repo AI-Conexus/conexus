@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { QUERY_SQL_MAX } from './company-data.ts'
 import type { FailureCode } from './failures.ts'
+import { PersonId } from './identity.ts'
 import { defineOperation } from './operation.ts'
 
 export const SavedQueryId = z.uuid().brand<'SavedQueryId'>()
@@ -14,12 +15,18 @@ export const SavedQuery = z.object({
   name: z.string(),
   sql: z.string(),
   createdAt: z.iso.datetime({ offset: true }),
+  /** Who saved it, by `personNameColumn`; the row leaves with its member (cascade), so a listed owner is a member. */
+  owner: z.object({ id: PersonId, name: z.string() }),
+  mine: z.boolean(),
+  /** Da empresa: the company's members who read at least one lake table list it; else only its owner. */
+  shared: z.boolean(),
 })
 export type SavedQuery = z.infer<typeof SavedQuery>
 
 export const NewSavedQuery = z.object({
   name: z.string().trim().min(1).max(SAVED_QUERY_NAME_MAX),
   sql: z.string().trim().min(1).max(QUERY_SQL_MAX),
+  shared: z.boolean(),
 })
 export type NewSavedQuery = z.infer<typeof NewSavedQuery>
 
@@ -32,7 +39,8 @@ const FAILURES = [
 
 export const listSavedQueries = defineOperation({
   id: 'listSavedQueries',
-  summary: 'Lists the asking member’s saved queries in the company, newest first.',
+  summary:
+    'Lists the asking member’s saved queries and the company’s shared ones of others when they read the lake, newest first.',
   method: 'GET',
   path: '/api/companies/{companyId}/data/saved-queries',
   bodyLimit: 1024,
@@ -43,7 +51,8 @@ export const listSavedQueries = defineOperation({
 
 export const saveQuery = defineOperation({
   id: 'saveQuery',
-  summary: 'Keeps a query with a name for the asking member.',
+  summary:
+    'Keeps a query with a name for the asking member, for them alone or shared with the company.',
   method: 'POST',
   path: '/api/companies/{companyId}/data/saved-queries',
   // The SQL at its longest, six bytes a character in JSON, and room for the name.

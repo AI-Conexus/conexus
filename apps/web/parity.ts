@@ -24,6 +24,11 @@ export type Region = {
   readonly box: Box
   readonly text?: true
   readonly page?: true
+  /**
+   * Sits in the middle of the room the page leaves from its top down to the sheet's bottom, which
+   * the prototype's strip shortens: it moves by half of what the page's top moves.
+   */
+  readonly centered?: true
 }
 
 /**
@@ -111,6 +116,14 @@ async function wordsOf(page: Page, locator: string): Promise<readonly string[]> 
 
 function matches(region: Region, measured: Box, origin: { png: number; page: number }): boolean {
   const { box } = region
+  if (region.centered) {
+    return (
+      near(measured.x, box.x) &&
+      near(measured.y, box.y - (origin.png - origin.page) / 2) &&
+      near(measured.width, box.width) &&
+      near(measured.height, box.height)
+    )
+  }
   const shift = region.page ? origin : { png: 0, page: 0 }
   if (region.text) {
     return near(measured.x, box.x) && near(middle(measured) - shift.page, middle(box) - shift.png)

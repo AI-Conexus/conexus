@@ -1,6 +1,7 @@
 import type { CompanyId, CompanyMay, CompanyNickname } from '@conexus/hub-api'
+import type { ReactNode } from 'react'
 import { SectionPanel } from '../../../components/section-panel.tsx'
-import type { SectionId, SectionPanelSpec } from '../../../config/places.ts'
+import type { Place, SectionId, SectionPanelSpec } from '../../../config/places.ts'
 import { panelPlacesFor } from '../../../config/places.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
@@ -18,6 +19,8 @@ export function DataPanel(props: {
   company: CompanyNickname
   may: CompanyMay
   current: string | undefined
+  /** The bodies of other subjects' places, which the route draws (web W6). */
+  lent?: Partial<Record<NonNullable<Place['panel']>, ReactNode>>
   onSearch: () => void
 }) {
   const { companyId, may } = props
@@ -39,7 +42,7 @@ export function DataPanel(props: {
           label: i18n.t('treatment:page.waitingCount', { count: waiting }),
         },
       }}
-      bodies={{ catalogTree: <DataTree companyId={companyId} /> }}
+      bodies={{ catalogTree: <DataTree companyId={companyId} />, ...props.lent }}
       onSearch={props.onSearch}
     />
   )

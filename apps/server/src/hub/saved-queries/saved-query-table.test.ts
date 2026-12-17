@@ -14,7 +14,7 @@ const BIA_IN_A = { kind: 'COMPANY', companyId: A, personId: BIA } as const
 const ANA_IN_B = { kind: 'COMPANY', companyId: B, personId: ANA } as const
 const NO_ONE_IN_A = { kind: 'COMPANY', companyId: A, personId: null } as const
 
-/** Two companies, Ana in both and Bia in the first, a saved query of each of the three. */
+/** Two companies, Ana in both and Bia in the first, a saved query of each of the three; Ana's two are shared. */
 async function seeded(t: Parameters<typeof createTestDatabase>[0]) {
   const test = await createTestDatabase(t)
   for (const [id, name] of [
@@ -48,9 +48,9 @@ async function seeded(t: Parameters<typeof createTestDatabase>[0]) {
       [randomUUID(), company, person],
     )
     await test.asOwner(
-      `insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at)
-        values ($1, $2, $3, 'Vendas por vendedor', 'select 1', now())`,
-      [randomUUID(), company, person],
+      `insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at, shared)
+        values ($1, $2, $3, 'Vendas por vendedor', 'select 1', now(), $4)`,
+      [randomUUID(), company, person, person === ANA],
     )
   }
   return test
@@ -72,7 +72,11 @@ function readBy(
   return database.read(
     scope,
     async (tx) =>
-      (await tx.execute(sql`select person_id, company_id from saved_queries.saved_query`)).rows,
+      (
+        await tx.execute(
+          sql`select person_id, company_id from saved_queries.saved_query order by person_id`,
+        )
+      ).rows,
   )
 }
 
@@ -82,27 +86,36 @@ function everyRow(test: Seeded) {
   )
 }
 
-function insertOf(company: string, person: string) {
-  return sql`insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at)
-    values (${randomUUID()}, ${company}, ${person}, 'Outra', 'select 2', now())`
+function insertOf(company: string, person: string, shared = false) {
+  return sql`insert into saved_queries.saved_query (id, company_id, person_id, name, sql, created_at, shared)
+    values (${randomUUID()}, ${company}, ${person}, 'Outra', 'select 2', now(), ${shared})`
 }
 
-test('a linha de outra pessoa: cada uma lê, grava e apaga só as suas, na sua empresa; nada muda uma linha', async (t) => {
+test('a linha de outra pessoa: cada uma lê as suas e as da empresa, grava e apaga só as suas, na sua empresa; nada muda uma linha', async (t) => {
   const test = await seeded(t)
   const { database } = test
   assert.deepEqual(await readBy(database, ANA_IN_A), [{ person_id: ANA, company_id: A }])
-  assert.deepEqual(await readBy(database, BIA_IN_A), [{ person_id: BIA, company_id: A }])
+  assert.deepEqual(await readBy(database, BIA_IN_A), [
+    { person_id: ANA, company_id: A },
+    { person_id: BIA, company_id: A },
+  ])
   assert.deepEqual(await readBy(database, ANA_IN_B), [{ person_id: ANA, company_id: B }])
-  assert.deepEqual(await readBy(database, NO_ONE_IN_A), [])
+  assert.deepEqual(
+    await readBy(database, NO_ONE_IN_A),
+    [{ person_id: ANA, company_id: A }],
+    'no person: only the shared',
+  )
 
   for (const [company, person] of [
     [A, ANA],
     [B, BIA],
   ] as const) {
-    await assert.rejects(
-      database.command(BIA_IN_A, (tx) => tx.execute(insertOf(company, person))),
-      refused,
-    )
+    for (const shared of [false, true]) {
+      await assert.rejects(
+        database.command(BIA_IN_A, (tx) => tx.execute(insertOf(company, person, shared))),
+        refused,
+      )
+    }
   }
   await assert.rejects(
     database.command(ANA_IN_A, (tx) =>
@@ -121,7 +134,10 @@ test('a linha de outra pessoa: cada uma lê, grava e apaga só as suas, na sua e
   ])
 
   await database.command(BIA_IN_A, (tx) => tx.execute(insertOf(A, BIA)))
-  assert.deepEqual(await readBy(database, BIA_IN_A), [{ person_id: BIA, company_id: A }])
+  assert.deepEqual(await readBy(database, BIA_IN_A), [
+    { person_id: ANA, company_id: A },
+    { person_id: BIA, company_id: A },
+  ])
 })
 
 test('o nome tem de 1 a 80 caracteres sem espaço nas pontas, e a consulta cabe no limite da leitura', async (t) => {

@@ -19,6 +19,8 @@ export type PageHeaderProps = {
    * first entry.
    */
   level?: 'page' | 'settings' | 'section' | 'hero' | 'display'
+  /** A small chip beside the title, on its line: what the thing is, as "Salva". */
+  mark?: ReactNode
   /** A title that may be cut to one line: the whole text, kept for a hover. */
   fullTitle?: string
   /** Where the header sits in its page; never its type or colour. */
@@ -48,17 +50,27 @@ function headingOf(level: NonNullable<PageHeaderProps['level']>) {
 // The one header of a page: the path, the title with what it is under it, and the actions at the
 // end. On a phone the actions go under the title.
 export function PageHeader(props: PageHeaderProps) {
-  const { title, description, actions, path, level = 'page', fullTitle, className } = props
+  const { title, description, actions, path, level = 'page', fullTitle, className, mark } = props
   const align = props.align ?? (description ? 'start' : 'center')
   const { Heading, size } = headingOf(level)
+  const heading = (
+    <Heading
+      title={fullTitle}
+      className={cn('font-display break-words', size, fullTitle !== undefined && 'truncate')}
+    >
+      {title}
+    </Heading>
+  )
   const words = (
     <>
-      <Heading
-        title={fullTitle}
-        className={cn('font-display break-words', size, fullTitle !== undefined && 'truncate')}
-      >
-        {title}
-      </Heading>
+      {mark === undefined ? (
+        heading
+      ) : (
+        <div className="flex min-w-0 flex-wrap items-center gap-sm">
+          {heading}
+          {mark}
+        </div>
+      )}
       {description}
     </>
   )

@@ -145,7 +145,7 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(placeOf('/empresa-a/data')?.id).toBe('data')
   expect(placeOf('/empresa-a/data/catalog')?.id).toBe('catalog')
   expect(placeOf('/empresa-a/data/bronze/notas')?.id).toBe('catalog')
-  expect(placeOf('/empresa-a/data/explorer')?.id).toBe('explorer')
+  expect(placeOf('/empresa-a/data/queries')?.id).toBe('queries')
 })
 
 test('placesFor é o único filtro: Apps e Agentes só para quem constrói, e as seções planejadas no trilho e nunca na busca (critério 9)', () => {
@@ -211,7 +211,7 @@ test('o painel declarado lê o mesmo filtro: Governar só para quem lê o regist
     'sources',
     'runs',
     'catalog',
-    'explorer',
+    'queries',
     'knowledge',
     'treatments',
     'lineage',

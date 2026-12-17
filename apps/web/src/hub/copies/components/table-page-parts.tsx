@@ -171,7 +171,7 @@ export function TableActions(props: {
   const consult = (
     <Link
       from="/$company"
-      to="/$company/data/explorer"
+      to="/$company/data/queries"
       search={{ table: view.sqlName }}
       className={buttonVariants({ variant: view.failed ? 'default' : 'primary' })}
     >

@@ -161,7 +161,7 @@ lake data exist by layer, by folder and by table for a group, a person or the wh
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
-that read each connection. The screens' Silver and Gold lists are not filtered. The Explorer reads a
+that read each connection. The screens' Silver and Gold lists are not filtered. Consultas reads a
 table's rows through the lake read route; no agent reads them yet.
 
 ## How to change it

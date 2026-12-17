@@ -61,7 +61,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       grid: 'U9',
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
-      'sheet:Ver mais em Consultas': '#2194',
     },
   }),
   desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Dados, uma tabela do Bronze', 'r3', {
@@ -72,7 +71,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       grid: 'U9',
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
-      'sheet:Ver mais em Consultas': '#2194',
+      'sheet:Ver mais em Consultas': 'U9',
     },
   }),
   desktop(
@@ -117,7 +116,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
       'sheet:Religar': 'U9',
-      'sheet:Ver mais em Consultas': '#2194',
+      'sheet:Ver mais em Consultas': 'U9',
     },
   }),
   desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {

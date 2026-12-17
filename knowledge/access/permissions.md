@@ -135,6 +135,8 @@ operations. The data catalog uses it ([reading company data](../lakehouse/readin
 PostgreSQL row policies bound each [scope](../../docs/glossary.md#scope) to its company on the Hub's tables
 ([0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md)). Better Auth's
 own tables have no policy, so reads of them filter by the person or company in the query.
+Saved queries (`readSavedQueries`, `keepSavedQueries`) show it: a member writes and deletes only their own, the policies also
+let the company's members read those marked shared, and the list gives them only to who reads some lake table.
 
 ## Where it lives
 

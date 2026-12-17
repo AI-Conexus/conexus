@@ -162,7 +162,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
               label="Dados"
               spec={PANELS.data ?? { head: { newConversation: false, search: false } }}
               places={PLACES.filter((place) => place.section === 'data')}
-              current="explorer"
+              current="queries"
               company={CompanyNickname.parse('empresa')}
               counts={{ treatmentsWaiting: { value: 2, label: '2 propostas à espera' } }}
               bodies={{}}

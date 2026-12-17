@@ -1,7 +1,7 @@
 import type { FailureCode } from '@conexus/hub-api'
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
-import type { ReactNode } from 'react'
-import { useId } from 'react'
+import type { ReactNode, Ref } from 'react'
+import { useId, useState } from 'react'
 import type { DefaultValues, FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { FormProvider, useForm, useFormContext } from 'react-hook-form'
 import type { z } from 'zod'
@@ -111,26 +111,72 @@ export function TextField(props: {
   )
 }
 
-/** A field for code: a longer text in the mono face, grown with it, with no spell check. */
+/** The lines a code field numbers at least, so an empty one still shows its room. */
+const GUTTER_MIN = 6
+
+/** The line numbers beside a code field, kept level with the text when it scrolls. */
+function Gutter({ lines, scrolled }: { lines: number; scrolled: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="code-gutter"
+      ref={(node) => {
+        if (node !== null) node.scrollTop = scrolled
+      }}
+      className="max-h-48 min-h-36 shrink-0 select-none overflow-hidden border-line border-r bg-surface-3/40 px-md py-md text-right font-mono text-base leading-5 text-text-2 tabular-nums md:text-body"
+    >
+      {Array.from({ length: Math.max(lines, GUTTER_MIN) }, (_, at) => at + 1).map((number) => (
+        <div key={number}>{number}</div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A field for code: a longer text in the mono face, grown with it, with no spell check and the
+ * number of each line beside it. `inputRef` lends the text's own element, for what a caller does at
+ * the cursor.
+ */
 export function CodeField(props: {
   name: string
   label: string
   invalid?: string
   maxLength?: number
+  placeholder?: string
+  /** The label names the field to a screen reader only: the page around it already says what it is. */
+  labelHidden?: boolean
+  inputRef?: Ref<HTMLTextAreaElement>
 }) {
-  const { register } = useFormContext()
+  const { register, watch } = useFormContext()
   const shown = useFieldError(props.name, props.invalid)
+  const [scrolled, setScrolled] = useState(0)
+  const written: unknown = watch(props.name)
+  const lines = typeof written === 'string' ? written.split('\n').length : 1
+  const { ref, ...bound } = register(props.name)
   return (
     <Field {...shown.field}>
-      <FieldLabel htmlFor={shown.id}>{props.label}</FieldLabel>
-      <Textarea
-        id={shown.id}
-        spellCheck={false}
-        className="min-h-40 font-mono"
-        maxLength={props.maxLength}
-        {...shown.control}
-        {...register(props.name)}
-      />
+      <FieldLabel htmlFor={shown.id} className={props.labelHidden ? 'sr-only' : undefined}>
+        {props.label}
+      </FieldLabel>
+      <div className="flex min-w-0 overflow-hidden rounded-control bg-raised shadow-1 focus-within:focus-field">
+        <Gutter lines={lines} scrolled={scrolled} />
+        <Textarea
+          id={shown.id}
+          spellCheck={false}
+          wrap="off"
+          className="min-h-36 rounded-none bg-transparent py-md font-mono leading-5 shadow-none"
+          maxLength={props.maxLength}
+          placeholder={props.placeholder}
+          {...shown.control}
+          {...bound}
+          ref={(node) => {
+            ref(node)
+            if (typeof props.inputRef === 'function') props.inputRef(node)
+            else if (props.inputRef) props.inputRef.current = node
+          }}
+          onScroll={(event) => setScrolled(event.currentTarget.scrollTop)}
+        />
+      </div>
       <FieldError id={shown.errorId}>{shown.message}</FieldError>
     </Field>
   )

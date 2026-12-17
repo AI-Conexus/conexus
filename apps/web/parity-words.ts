@@ -8,6 +8,7 @@ const WORDS = {
   shell: 'https://github.com/AI-Conexus/conexus/issues/2045',
   collapse: 'https://github.com/AI-Conexus/conexus/issues/2045#issuecomment-7619020801',
   layers: 'https://github.com/AI-Conexus/conexus/issues/2182',
+  consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
 } as const
 
 const LIGHT: Accepted = {
@@ -76,3 +77,32 @@ export const NO_WEEK: Accepted = {
 
 export const R3 = [MARK, COLLAPSE, LAYER_NAMES, NO_PINNED, P1_TREE, LIGHT]
 export const P1 = [COLLAPSE]
+
+/** The error's marked line and its "Trocar por from" are left for their own card. */
+export const NO_ERROR_MARK: Accepted = {
+  what: 'Sem a linha marcada no SQL e sem "Trocar por from" na recusa: a caixa é mais baixa',
+  words: '6. A',
+  link: WORDS.study,
+  keys: ['alert'],
+}
+
+/** The founder's answers of 2026-12-17 on Consultas (#2194): "As Consultas ficam com F A, G A, H A, I B e o caminho A?" - "Sim". */
+export const FOOT_NO_TABLE: Accepted = {
+  what: 'O pé da grade não diz de que tabela vêm as linhas',
+  words:
+    'F — Nome da tabela no rodapé: A. Evitar atribuir uma única tabela a uma consulta SQL que pode utilizar múltiplas tabelas.',
+  link: WORDS.consultas,
+  keys: ['foot'],
+}
+export const RUN_200: Accepted = {
+  what: 'O botão diz "Rodar", e não "Rodar · 100 linhas": o limite é de 200 linhas',
+  words: 'G — Limite de linhas: A. Manter 200 linhas, coerente com o contrato do backend.',
+  link: WORDS.consultas,
+  keys: ['sheet:Rodar · 100 linhas'],
+}
+export const PANEL_TABS: Accepted = {
+  what: 'As abas do painel seguem o padrão visual do Hub, e não as da captura',
+  words: 'H — Abas: A. Preservar o padrão visual já estabelecido no Hub.',
+  link: WORDS.consultas,
+  keys: ['tabs'],
+}

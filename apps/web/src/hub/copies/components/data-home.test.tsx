@@ -97,7 +97,7 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
   }
   for (const name of [
     'Catálogo',
-    'Explorer',
+    'Consultas',
     'Tratamentos',
     'Registro de leituras',
     'Permissões',
@@ -107,7 +107,6 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
   for (const name of ['Fontes', 'Execuções', 'Conhecimento', 'Linhagem']) {
     expect(place(name).hasAttribute('href'), name).toBe(false)
   }
-  expect(within(navigation).queryByRole('link', { name: 'Consultas' })).toBeNull()
 })
 
 test('Visão geral mostra o estado e a contagem das três camadas', async () => {
