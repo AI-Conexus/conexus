@@ -53,7 +53,7 @@ test('a dialect off the list is refused', () => {
     () =>
       defineDatabaseSource({
         ...BASE,
-        dialect: Reflect.get({ dialect: 'mssql+pyodbc' }, 'dialect'),
+        ...JSON.parse('{"dialect":"mssql+pyodbc"}'),
       }),
     /Dialect not supported in biblioteca: mssql\+pyodbc/,
   )
