@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defineDatabaseSource } from '@conexus/connector-sdk'
 
-const field = (name: string, maxLength = 63) => ({
-  label: { 'pt-BR': name, en: name },
-  maxLength,
-  help: { text: { 'pt-BR': name, en: name }, url: 'https://example.invalid/help' as const },
-  visible: true,
-})
+function field(name: string, maxLength = 63) {
+  return {
+    label: { 'pt-BR': name, en: name },
+    maxLength,
+    help: { text: { 'pt-BR': name, en: name }, url: 'https://example.invalid/help' as const },
+    visible: true,
+  }
+}
 const FIELDS = {
   host: field('host', 253),
   port: field('port', 5),
@@ -48,7 +50,11 @@ test('a port out of range is refused, in the declaration', () => {
 
 test('a dialect off the list is refused', () => {
   assert.throws(
-    () => defineDatabaseSource({ ...BASE, dialect: 'mssql+pyodbc' as never }),
+    () =>
+      defineDatabaseSource({
+        ...BASE,
+        dialect: Reflect.get({ dialect: 'mssql+pyodbc' }, 'dialect'),
+      }),
     /Dialect not supported in biblioteca: mssql\+pyodbc/,
   )
 })
@@ -65,7 +71,10 @@ test('a text empty in one of the two languages is refused, naming the field', ()
   const label = { 'pt-BR': 'Senha', en: '' }
   assert.throws(
     () =>
-      defineDatabaseSource({ ...BASE, fields: { ...FIELDS, password: { ...FIELDS.password, label } } }),
+      defineDatabaseSource({
+        ...BASE,
+        fields: { ...FIELDS, password: { ...FIELDS.password, label } },
+      }),
     /biblioteca: fields\.password\.label\.en$/,
   )
   const help = { ...FIELDS.host.help, text: { 'pt-BR': '', en: 'The server' } }

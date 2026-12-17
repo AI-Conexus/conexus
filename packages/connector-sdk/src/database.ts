@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { type Credential, type Field, oneLine } from './auth.ts'
+import type { Credential, Field } from './auth.ts'
+import { oneLine } from './auth.ts'
 import { ConnectorId } from './definition.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
@@ -35,11 +36,13 @@ const Version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
 const Port = z.number().int().min(1).max(65535)
 
 /** A host name or an IPv4 address: no port, slash, comma or space (libpq reads a comma as a list of hosts and a slash as a socket directory). */
-const HOST = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/
+const HOST =
+  /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/
 
 function credentialOf(fields: DatabaseFields, defaultPort: number): z.ZodType<Credential> {
-  const text = (name: keyof DatabaseFields) =>
-    z.string().min(1).max(fields[name].maxLength).regex(oneLine)
+  function text(name: keyof DatabaseFields) {
+    return z.string().min(1).max(fields[name].maxLength).regex(oneLine)
+  }
   const port = text('port')
     .regex(/^[1-9]\d*$/)
     .refine((value) => Port.safeParse(Number(value)).success)
