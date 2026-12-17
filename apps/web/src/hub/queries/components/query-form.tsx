@@ -102,10 +102,10 @@ export function QueryForm(props: {
             {rows > 0 &&
               may.proposeTreatment &&
               props.treatmentButton({ sql, label: t('result.saveAsTreatment') })}
-            <p className="text-label text-text-2">
+            <p className="flex flex-wrap items-center gap-xs text-label text-text-2">
               <kbd className="rounded-control bg-surface-3 px-xs font-mono text-eyebrow">
                 {t('query.keys')}
-              </kbd>{' '}
+              </kbd>
               {t('query.hint')}
             </p>
           </div>

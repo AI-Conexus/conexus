@@ -25,20 +25,24 @@ export function QueriesPanel({ companyId }: { companyId: CompanyId }) {
           {t('panel.back')}
         </Link>
       </div>
-      <Tabs defaultValue="queries" className="px-sm">
-        <TabsList>
-          <TabsTrigger value="queries">{t('panel.queries')}</TabsTrigger>
-          <TabsTrigger value="tables">{t('panel.tables')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="queries" className="flex flex-col gap-md">
-          <h2 className="px-sm text-eyebrow text-text-2">{t('saved.title')}</h2>
-          <SavedQueries companyId={companyId} />
-          <div data-slot="recent-queries" />
-        </TabsContent>
-        <TabsContent value="tables">
-          <TablesTree companyId={companyId} />
-        </TabsContent>
-      </Tabs>
+      <div className="px-sm">
+        <Tabs defaultValue="queries">
+          <TabsList>
+            <TabsTrigger value="queries">{t('panel.queries')}</TabsTrigger>
+            <TabsTrigger value="tables">{t('panel.tables')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="queries">
+            <div className="flex flex-col gap-md">
+              <h2 className="px-sm text-eyebrow text-text-2">{t('saved.title')}</h2>
+              <SavedQueries companyId={companyId} />
+              <div data-slot="recent-queries" />
+            </div>
+          </TabsContent>
+          <TabsContent value="tables">
+            <TablesTree companyId={companyId} />
+          </TabsContent>
+        </Tabs>
+      </div>
     </nav>
   )
 }

@@ -125,8 +125,8 @@ function Gutter({ lines, scrolled }: { lines: number; scrolled: number }) {
       }}
       className="max-h-48 min-h-40 shrink-0 select-none overflow-hidden border-line border-r bg-surface-3/40 px-md py-sm text-right font-mono text-base leading-6 text-text-2 tabular-nums md:text-body"
     >
-      {Array.from({ length: Math.max(lines, GUTTER_MIN) }, (_, at) => (
-        <div key={at + 1}>{at + 1}</div>
+      {Array.from({ length: Math.max(lines, GUTTER_MIN) }, (_, at) => at + 1).map((number) => (
+        <div key={number}>{number}</div>
       ))}
     </div>
   )

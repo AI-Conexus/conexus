@@ -9,7 +9,7 @@ import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
-import { MEMBER, OWNER, projectsPage } from './sweep-replies.ts'
+import { OWNER, projectsPage } from './sweep-replies.ts'
 
 const API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data/queries`

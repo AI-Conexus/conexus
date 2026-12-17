@@ -5,6 +5,7 @@ import { DataGrid } from '../../../components/data-grid.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { clockOf, lengthText } from '../../../platform/dates.ts'
 import { answerSentence } from '../../../platform/lake-read.ts'
 
@@ -66,9 +67,10 @@ export function Waiting(props: { companyId: CompanyId; saved: readonly SavedQuer
               from="/$company"
               to="/$company/data/queries"
               search={{ saved: query.id }}
-              className={buttonVariants({
-                className: 'h-auto min-h-control max-w-full py-xs whitespace-normal wrap-anywhere',
-              })}
+              className={cn(
+                buttonVariants(),
+                'h-auto min-h-control max-w-full py-xs whitespace-normal wrap-anywhere',
+              )}
             >
               {query.name}
             </Link>

@@ -27,10 +27,6 @@ const SILVER: CatalogTable = {
   localizedLabel: { 'pt-BR': 'Notas e pedidos tratadas', en: 'Clean invoices' },
 }
 
-function textsOf(elements: HTMLElement[]) {
-  return elements.map((one) => one.textContent)
-}
-
 function titlesOf(elements: HTMLElement[]) {
   return elements.map((one) => one.getAttribute('title'))
 }

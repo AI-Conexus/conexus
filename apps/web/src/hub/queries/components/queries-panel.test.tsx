@@ -1,0 +1,161 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { NOTAS, openQueries, savedQuery, VENDA, VENDEDORES } from '../test-hub.tsx'
+
+// The panel of Consultas: Salvas, Tabelas, and what it asks of the page beside it.
+const server = hubServer()
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+async function main() {
+  await screen.findByRole('heading', { level: 1 })
+  return within(screen.getByRole('main'))
+}
+
+type Page = Awaited<ReturnType<typeof main>>
+
+async function panel() {
+  return within(await screen.findByRole('navigation', { name: 'Consultas e tabelas' }))
+}
+
+function field(page: Page) {
+  return page.getByRole('textbox', { name: 'Consulta' })
+}
+
+function textarea(page: Page) {
+  const editor = field(page)
+  if (!(editor instanceof HTMLTextAreaElement)) throw new Error('the editor is not a textarea')
+  return editor
+}
+
+test('o painel: Salvas em Minhas e Da empresa, com quem salvou, e a volta a Lugares de Dados (critério 23)', async () => {
+  openQueries(server, {
+    saved: [
+      savedQuery({ name: 'Vendas de hoje por loja', at: 1 }),
+      savedQuery({
+        name: 'O que está acabando',
+        owner: 'Marina Dias',
+        mine: false,
+        shared: true,
+        at: 2,
+      }),
+      savedQuery({ name: 'Minha para todos', shared: true, at: 3 }),
+    ],
+  })
+  const side = await panel()
+  const mine = within(await side.findByRole('list', { name: 'Minhas' }))
+  expect(mine.getAllByRole('link').map((one) => one.textContent)).toEqual([
+    'Vendas de hoje por lojaAna Lima, 10/12',
+    'Minha para todosAna Lima, 10/12',
+  ])
+  const company = within(side.getByRole('list', { name: 'Da empresa' }))
+  expect(company.getAllByRole('link').map((one) => one.textContent)).toEqual([
+    'O que está acabandoMarina Dias, 10/12',
+  ])
+  expect(side.getByRole('link', { name: 'Lugares de Dados' }).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/data`,
+  )
+  // Recentes is the server's (U9): this panel keeps its place and nothing of it in the browser.
+  expect(side.queryByText('Recentes')).toBeNull()
+})
+
+test('o painel: só a consulta que é da pessoa traz Apagar, e a da empresa de outra não', async () => {
+  openQueries(server, {
+    saved: [
+      savedQuery({ name: 'Minha', at: 1 }),
+      savedQuery({ name: 'De outra', owner: 'Marina Dias', mine: false, shared: true, at: 2 }),
+    ],
+  })
+  const side = await panel()
+  expect(await side.findByRole('button', { name: 'Apagar Minha' })).toBeTruthy()
+  expect(side.queryByRole('button', { name: 'Apagar De outra' })).toBeNull()
+})
+
+test('o painel: uma salva abre na página com o nome e Salva, sem rodar; + Nova volta ao branco', async () => {
+  const { asked } = openQueries(server, {
+    saved: [savedQuery({ name: 'Vendas de hoje por loja', sql: 'select loja from vendas' })],
+  })
+  const page = await main()
+  fireEvent.click(await (await panel()).findByRole('link', { name: /Vendas de hoje por loja/ }))
+  expect(
+    await page.findByRole('heading', { name: 'Vendas de hoje por loja', level: 1 }),
+  ).toBeTruthy()
+  expect(page.getByText('Salva')).toBeTruthy()
+  expect(field(page)).toHaveProperty('value', 'select loja from vendas')
+  expect(asked).toEqual([])
+  fireEvent.click(page.getByRole('link', { name: 'Nova' }))
+  expect(await page.findByRole('heading', { name: 'Nova consulta', level: 1 })).toBeTruthy()
+  expect(field(page)).toHaveProperty('value', '')
+  expect(page.queryByText('Salva')).toBeNull()
+})
+
+test('o painel: as tabelas por camada, e clicar numa escreve o nome onde o cursor está (critério 23)', async () => {
+  openQueries(server)
+  const page = await main()
+  const side = await panel()
+  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
+  const bronze = within(await side.findByRole('list', { name: 'Bronze' }))
+  expect(bronze.getAllByRole('button').map((one) => one.textContent)).toEqual([
+    NOTAS.table,
+    VENDEDORES.table,
+  ])
+  expect(
+    within(side.getByRole('list', { name: 'Ouro' }))
+      .getAllByRole('button')
+      .map((one) => one.textContent),
+  ).toEqual([VENDA.table])
+  const text = textarea(page)
+  fireEvent.change(text, { target: { value: 'select * from  limit 5' } })
+  text.setSelectionRange('select * from '.length, 'select * from '.length)
+  fireEvent.click(bronze.getByRole('button', { name: `Escrever ${NOTAS.table} na consulta` }))
+  await waitFor(() => expect(text.value).toBe(`select * from ${NOTAS.table} limit 5`))
+  expect(text.selectionStart).toBe(`select * from ${NOTAS.table}`.length)
+})
+
+test('as tabelas: a busca acha por rótulo e por nome, e quem lê só a sua tabela vê só ela', async () => {
+  openQueries(server, { role: 'member', tables: [NOTAS] })
+  const side = await panel()
+  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
+  expect(
+    (await side.findAllByRole('button', { name: /^Escrever/ })).map((one) => one.textContent),
+  ).toEqual([NOTAS.table])
+  fireEvent.change(side.getByRole('searchbox', { name: 'Buscar tabela' }), {
+    target: { value: 'pedidos' },
+  })
+  expect(side.getAllByRole('button', { name: /^Escrever/ })).toHaveLength(1)
+  fireEvent.change(side.getByRole('searchbox', { name: 'Buscar tabela' }), {
+    target: { value: 'nada' },
+  })
+  expect(side.queryByRole('button', { name: /^Escrever/ })).toBeNull()
+})
+
+test('sem nenhuma tabela, as Tabelas dizem que a pessoa ainda não lê nenhuma', async () => {
+  openQueries(server, { role: 'member', tables: [] })
+  const side = await panel()
+  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
+  expect(await side.findByText('Você ainda não lê nenhuma tabela do lake.')).toBeTruthy()
+})
+
+test('a 390 px, "Tabelas e salvas" acima do editor abre o painel por cima', async () => {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: 390 <= Number(/max-width: (\d+)px/.exec(media)?.[1] ?? Number.NEGATIVE_INFINITY),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+  openQueries(server, { saved: [savedQuery({ name: 'Vendas de hoje por loja' })] })
+  const page = await main()
+  expect(screen.queryByRole('dialog', { name: 'Navegação' })).toBeNull()
+  fireEvent.click(page.getByRole('button', { name: 'Tabelas e salvas' }))
+  const drawer = within(await screen.findByRole('dialog', { name: 'Navegação' }))
+  expect(await drawer.findByRole('link', { name: /Vendas de hoje por loja/ })).toBeTruthy()
+  expect(drawer.getByRole('tab', { name: 'Tabelas' })).toBeTruthy()
+})
