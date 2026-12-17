@@ -9,11 +9,12 @@ which read by date, and how a deleted row leaves.
 (`connector-sdk/src/tables.ts#TableMode`); the child read (`connector-sdk/src/tables.ts#TableChildOf`,
 `connector-sdk/src/tables-child.ts#childFilters`, as
 `sankhya/copy-children.ts#ORDER_OF_A_LINKED_NOTE`); the removal list
-(`connector-sdk/src/tables.ts#TableRemovals`, as `sankhya/copy-tables-removals.ts#REMOVAL_TABLES`);
+(`connector-sdk/src/tables-deletes.ts#TableDeletes`, kind `LISTED`, as `sankhya/copy-tables-removals.ts#REMOVAL_TABLES`);
 and the weekly whole read (`apps/server/src/hub/copies/lake-due.ts#NEXT_FULL`). A row leaves
 `bronze` through a whole pass or a reread month (`conexus_extraction/update.py#_leaving`) or through
-a removal list (`conexus_extraction/update.py#_removes`). The key comparison, a delete mark in the
-row, change capture and a declared delete strategy are **not built**
+a removal list (`conexus_extraction/update.py#_removes`). Each table declares how its deleted rows leave
+(`deletes`, four kinds); the import refuses one without. The key comparison, a delete mark the copy
+acts on, and change capture are **not built**
 ([#1961](https://github.com/AI-Conexus/conexus/issues/1961)). A table that needs one is a stop.
 
 ## How the table is read
@@ -42,12 +43,14 @@ that decides.
 
 ## How a deleted row leaves
 
-A `FULL` table needs nothing more. For any other:
+A `FULL` table declares `WHOLE_READ` and needs nothing more. For any other:
 
 1. **Does the source mark the delete in the row** (a status, `archived`)? Keep it as data for the
-   treated layer; a copy that reads it as a delete mark is not built (#1961).
+   treated layer and declare it `MARKED` (`google-agenda/copy-tables.ts#tables`); a copy that reads it
+   as a delete mark is not built.
 2. **Does the source keep a list of deleted keys** (Sankhya: `TGFCAN`, `TGFCAB_EXC`, `TGFITE_EXC`,
-   `TGFFIN_EXC`)? Declare it as a removal list (`removes`), after the table it removes from. Each
+   `TGFFIN_EXC`)? Declare it as a removal list: the `deletes` of the table that loses rows is `LISTED`, naming the
+   list (declared after that table) and its key columns. Each
    round reads it, asks the source which listed keys its table still has, and a key leaves `bronze`
    only after the source confirms it is gone (decided 2026-12-08 for
    [#1941](https://github.com/AI-Conexus/conexus/issues/1941)). A list may not cover every delete,
@@ -57,7 +60,7 @@ A `FULL` table needs nothing more. For any other:
 4. **Otherwise** the weekly whole read
    ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)).
 
-A `WINDOW` table loses rows only in the months it rereads. Say what happens to older ones.
+A `WINDOW` table declares `REREAD` and loses rows only in the months it rereads. Say what happens to older ones.
 
 Always: the kit's resumable pages, the provider's rate limit, and the schema (only new columns
 enter by themselves).

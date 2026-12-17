@@ -30,7 +30,7 @@ when the table was marked, in `copies.lake_table` (`apps/server/src/hub/copies/t
 | A table taken out of `declared` | A copy that marked it asks for it every round, and the source is missing from the discovered catalog, so the round fails | `conexus_extraction/entry.py#_chosen`; [A table the source does not have](../../../../knowledge/lakehouse/missing-tables.md). Stop and ask |
 | `credentialClass` | `EXCLUSIVE` shows the lake as unavailable for the connector (`copy-source.ts#unavailableFor`); what a copy already marked does next is not proved | Stop and ask |
 | `treated` | The treatment reads the current declaration, so its `silver` table follows the new `SELECT` | `copy-source.ts#treatedLookupIn`. Stop and ask when an app reads that table |
-| A new removal list (`removes`) | The Hub marks it with its table at the next start, and its keys leave `bronze` from then on | `apps/server/src/hub/copies/lake-lists.ts`, `conexus_extraction/update.py#_removes` |
+| A table's `deletes` set to `LISTED` (a new removal list) | The Hub marks it with its table at the next start, and its keys leave `bronze` from then on | `apps/server/src/hub/copies/lake-lists.ts`, `conexus_extraction/update.py#_removes` |
 
 Two rows are failures of a running copy, not choices: a changed `source` and a table taken out of
 `declared` fail every round of a copy that marked it. Stop and ask before either.
