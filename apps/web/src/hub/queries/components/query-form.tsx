@@ -82,9 +82,9 @@ export function QueryForm(props: {
   }
   const rows = run.isSuccess && run.data.answer.kind === 'ROWS' ? run.data.answer.rows.length : 0
   return (
-    <div className="flex min-w-0 flex-col gap-lg">
-      <FormProvider {...form}>
-        <div className="flex flex-col gap-lg">
+    <>
+      <div className="flex min-w-0 flex-col gap-sm px-lg md:px-5">
+        <FormProvider {...form}>
           {/* biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+Enter is the shortcut the Run button's hint names, caught where the text is typed. */}
           <div onKeyDown={runWithKeys}>
             <CodeField
@@ -109,14 +109,23 @@ export function QueryForm(props: {
               {t('query.hint')}
             </p>
           </div>
-        </div>
-      </FormProvider>
-      {run.isPending && <Skeleton className="h-48 w-full" />}
-      {run.isError && !run.isPending && (
-        <ReadFailure text={sentenceOf(run.error)} onRetry={() => run.mutate(run.variables)} />
-      )}
-      {run.isSuccess && <Answered answer={run.data.answer} ms={run.data.ms} />}
-      {run.isIdle && <Waiting companyId={companyId} saved={props.saved} />}
-    </div>
+        </FormProvider>
+      </div>
+      {/* What the lake answered takes the rest of the sheet, the grid edge to edge. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {run.isPending && (
+          <div className="px-lg md:px-5">
+            <Skeleton className="h-48 w-full" />
+          </div>
+        )}
+        {run.isError && !run.isPending && (
+          <div className="px-lg md:px-5">
+            <ReadFailure text={sentenceOf(run.error)} onRetry={() => run.mutate(run.variables)} />
+          </div>
+        )}
+        {run.isSuccess && <Answered answer={run.data.answer} ms={run.data.ms} />}
+        {run.isIdle && <Waiting companyId={companyId} saved={props.saved} />}
+      </div>
+    </>
   )
 }

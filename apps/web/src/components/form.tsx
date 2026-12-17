@@ -123,7 +123,7 @@ function Gutter({ lines, scrolled }: { lines: number; scrolled: number }) {
       ref={(node) => {
         if (node !== null) node.scrollTop = scrolled
       }}
-      className="max-h-48 min-h-40 shrink-0 select-none overflow-hidden border-line border-r bg-surface-3/40 px-md py-sm text-right font-mono text-base leading-6 text-text-2 tabular-nums md:text-body"
+      className="max-h-48 min-h-36 shrink-0 select-none overflow-hidden border-line border-r bg-surface-3/40 px-md py-md text-right font-mono text-base leading-5 text-text-2 tabular-nums md:text-body"
     >
       {Array.from({ length: Math.max(lines, GUTTER_MIN) }, (_, at) => at + 1).map((number) => (
         <div key={number}>{number}</div>
@@ -164,7 +164,7 @@ export function CodeField(props: {
           id={shown.id}
           spellCheck={false}
           wrap="off"
-          className="min-h-40 rounded-none bg-transparent font-mono leading-6 shadow-none"
+          className="min-h-36 rounded-none bg-transparent py-md font-mono leading-5 shadow-none"
           maxLength={props.maxLength}
           placeholder={props.placeholder}
           {...shown.control}

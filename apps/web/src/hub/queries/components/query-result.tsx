@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DataGrid } from '../../../components/data-grid.tsx'
 import { Empty } from '../../../components/states.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
+import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf, lengthText } from '../../../platform/dates.ts'
@@ -20,26 +20,24 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   })
   const copiedAt = rows.copiedAt
   return (
-    <div className="flex max-h-128 min-h-0 min-w-0 flex-col overflow-hidden rounded-object bg-raised shadow-1">
-      <DataGrid
-        label={t('result.label')}
-        columns={rows.columns}
-        rows={rows.rows}
-        total={null}
-        size={[
-          t('result.rows', { count: rows.rows.length }),
-          t('result.seconds', { seconds: seconds.format(ms / 1000) }),
-        ].join(' · ')}
-        freshness={
-          copiedAt === null
-            ? t('result.copyUnknown')
-            : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
-        }
-        written={copiedAt === null ? null : clockOf(copiedAt)}
-        more={rows.more ? <span>{t('result.cut')}</span> : null}
-        onSelect={() => undefined}
-      />
-    </div>
+    <DataGrid
+      label={t('result.label')}
+      columns={rows.columns}
+      rows={rows.rows}
+      total={null}
+      size={[
+        t('result.rows', { count: rows.rows.length }),
+        t('result.seconds', { seconds: seconds.format(ms / 1000) }),
+      ].join(' · ')}
+      freshness={
+        copiedAt === null
+          ? t('result.copyUnknown')
+          : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
+      }
+      written={copiedAt === null ? null : clockOf(copiedAt)}
+      more={rows.more ? <span>{t('result.cut')}</span> : null}
+      onSelect={() => undefined}
+    />
   )
 }
 
@@ -47,18 +45,47 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
 export function Answered({ answer, ms }: { answer: ReadAnswer; ms: number }) {
   const { t } = useTranslation('queries')
   if (answer.kind !== 'ROWS') {
-    return <Alert tone="danger">{answerSentence(answer, 'QUERY')}</Alert>
+    return (
+      <div className="px-lg md:px-5">
+        <AlertBox>
+          <Alert tone="danger">{answerSentence(answer, 'QUERY')}</Alert>
+        </AlertBox>
+      </div>
+    )
   }
-  if (answer.rows.length === 0) return <Empty>{t('result.empty')}</Empty>
+  if (answer.rows.length === 0) {
+    return (
+      <div className="px-lg md:px-5">
+        <Empty>{t('result.empty')}</Empty>
+      </div>
+    )
+  }
   return <Grid rows={answer} ms={ms} />
 }
 
-/** Before the first run: what to do, and the saved queries to start from. */
+const CELLS = Array.from({ length: 24 }, (_, at) => ({ id: `cell-${at}`, head: at < 6 }))
+
+/** The shape of a result that is not here yet: a header row and three of cells, as the capture draws it. */
+function GridGlyph() {
+  return (
+    <div aria-hidden="true" data-slot="grid-glyph" className="grid w-71 grid-cols-6 gap-1">
+      {CELLS.map((cell) => (
+        <span
+          key={cell.id}
+          className={cn('rounded-xs', 'h-2.5', cell.head ? 'bg-text-2/40' : 'bg-text-2/15')}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** Before the first run: what to do, and the saved queries to start from, in the middle of the result's room. */
 export function Waiting(props: { companyId: CompanyId; saved: readonly SavedQuery[] }) {
   const { t } = useTranslation('queries')
   return (
-    <div className="flex flex-col items-center gap-sm px-lg py-2xl text-center">
-      <p className="font-medium text-text">{t('waiting.title')}</p>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-sm px-lg py-2xl text-center">
+      <GridGlyph />
+      <p className="mt-sm font-medium text-text">{t('waiting.title')}</p>
       <p className="max-w-message text-text-2">{t('waiting.body')}</p>
       <ul className="flex flex-wrap justify-center gap-sm">
         {props.saved.slice(0, 2).map((query) => (

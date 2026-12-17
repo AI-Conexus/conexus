@@ -18,7 +18,7 @@ export const SavedQuery = z.object({
   /** Who saved it, by `personNameColumn`; the row leaves with its member (cascade), so a listed owner is a member. */
   owner: z.object({ id: PersonId, name: z.string() }),
   mine: z.boolean(),
-  /** Da empresa: every member of the company lists it; else only its owner. */
+  /** Da empresa: the company's members who read at least one lake table list it; else only its owner. */
   shared: z.boolean(),
 })
 export type SavedQuery = z.infer<typeof SavedQuery>

@@ -53,16 +53,20 @@ export function LakeFailure({ companyId }: { companyId: CompanyId }) {
 }
 
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
-export function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
+export function SearchResults(props: {
+  trees: readonly TreeLayer[]
+  query: string
+  pick: ((sqlName: string) => void) | undefined
+}) {
   const { t } = useTranslation('copies')
-  const { trees, query } = props
+  const { trees, query, pick } = props
   const wanted = query.trim().toLocaleLowerCase()
   function has(name: string) {
     return name.toLocaleLowerCase().includes(wanted)
   }
   const found = trees.flatMap(({ layer, folders, tables }) => {
     if (folders.status !== 'ok') return []
-    const named = folders.listed
+    const named = (pick === undefined ? folders.listed : [])
       .filter(({ path }) => has(folders.faceOf(path).name))
       .map(({ path }) => {
         const steps = stepsOf(path).map((step) => folders.faceOf(step).name)
@@ -78,6 +82,7 @@ export function SearchResults(props: { trees: readonly TreeLayer[]; query: strin
               activeOptions={{ exact: true }}
             />
           ),
+          choose: undefined,
         }
       })
     const matched = tables
@@ -86,7 +91,9 @@ export function SearchResults(props: { trees: readonly TreeLayer[]; query: strin
         key: sqlNameOf(layer, table.name),
         icon: <TableIcon aria-hidden />,
         text: sqlNameOf(layer, table.name),
-        link: <Link to={table.href} activeOptions={{ exact: true }} />,
+        link:
+          pick === undefined ? <Link to={table.href} activeOptions={{ exact: true }} /> : undefined,
+        choose: pick === undefined ? undefined : () => pick(sqlNameOf(layer, table.name)),
       }))
     return [...named, ...matched]
   })
@@ -109,7 +116,12 @@ export function SearchResults(props: { trees: readonly TreeLayer[]; query: strin
       <SidebarMenu aria-label={t('searchResults')}>
         {found.map((one) => (
           <SidebarMenuItem key={one.key}>
-            <SidebarMenuButton className={ICON} title={one.text} render={one.link}>
+            <SidebarMenuButton
+              className={ICON}
+              title={one.text}
+              render={one.link}
+              onClick={one.choose}
+            >
               {one.icon}
               <span className="min-w-0 truncate">{one.text}</span>
             </SidebarMenuButton>

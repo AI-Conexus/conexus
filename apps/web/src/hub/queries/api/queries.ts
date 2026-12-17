@@ -1,30 +1,8 @@
-import type { CatalogTable, CompanyId, ReadAnswer } from '@conexus/hub-api'
-import {
-  deleteSavedQuery,
-  describeCompanyData,
-  listSavedQueries,
-  saveQuery,
-} from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
+import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/hub-api'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
 import { lakeRead } from '../../../platform/lake-read.ts'
-
-/** The lake tables the person reads: the panel of Consultas lists them. */
-export function catalogQuery(companyId: CompanyId) {
-  return queryOptions(hubQuery(describeCompanyData, { params: { companyId } }))
-}
-
-/**
- * Each table named in the screen's language. The catalog's `label` is the Portuguese the agents
- * read, and stays what a Portuguese screen shows.
- */
-export function inScreenLanguage(tables: readonly CatalogTable[]): readonly CatalogTable[] {
-  if (i18n.language !== 'en') return tables
-  return tables.map((table) =>
-    table.localizedLabel === null ? table : { ...table, label: textOf(table.localizedLabel) },
-  )
-}
 
 type Ran = { answer: ReadAnswer; ms: number }
 

@@ -76,3 +76,11 @@ export const NO_WEEK: Accepted = {
 
 export const R3 = [MARK, COLLAPSE, LAYER_NAMES, NO_PINNED, P1_TREE, LIGHT]
 export const P1 = [COLLAPSE]
+
+/** The error's marked line and its "Trocar por from" are left for their own card. */
+export const NO_ERROR_MARK: Accepted = {
+  what: 'Sem a linha marcada no SQL e sem "Trocar por from" na recusa: a caixa é mais baixa',
+  words: '6. A',
+  link: WORDS.study,
+  keys: ['alert'],
+}

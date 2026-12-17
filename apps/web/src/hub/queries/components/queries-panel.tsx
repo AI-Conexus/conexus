@@ -1,18 +1,31 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
+import { askEdit } from '../utils/edits.ts'
 import { SavedQueries } from './saved-queries.tsx'
-import { TablesTree } from './tables-tree.tsx'
 
 /**
  * Consultas' panel in the frame's `nav` (prototype r3): back to Dados' places, then the saved
- * queries, and the lake's tables under their own tab. The place of Recentes, which the Registro
- * fills from the server (#2234), is held below the saved ones.
+ * queries, and the catalog's tree under its own tab, whose tables write their name in the query.
+ * The tree is the catalog's (`copies`), which this subject never imports (web W4), so the route
+ * draws it and gets here what to do with a table. The place of Recentes, which the Registro fills
+ * from the server (#2234), is held below the saved ones.
  */
-export function QueriesPanel({ companyId }: { companyId: CompanyId }) {
+export function QueriesPanel(props: {
+  companyId: CompanyId
+  tables: (pick: (sqlName: string) => void) => ReactNode
+}) {
   const { t } = useTranslation('queries')
+  const sidebar = useSidebar()
+  function write(sqlName: string) {
+    askEdit({ kind: 'write', text: sqlName })
+    // On a phone the panel is a drawer over the page: the name is only seen once it closes.
+    sidebar.setOpenMobile(false)
+  }
   return (
     <nav aria-label={t('panel.label')} className="flex min-w-0 flex-col gap-sm">
       <div className="px-sm">
@@ -34,13 +47,11 @@ export function QueriesPanel({ companyId }: { companyId: CompanyId }) {
           <TabsContent value="queries">
             <div className="flex flex-col gap-md">
               <h2 className="px-sm text-eyebrow text-text-2">{t('saved.title')}</h2>
-              <SavedQueries companyId={companyId} />
+              <SavedQueries companyId={props.companyId} />
               <div data-slot="recent-queries" />
             </div>
           </TabsContent>
-          <TabsContent value="tables">
-            <TablesTree companyId={companyId} />
-          </TabsContent>
+          <TabsContent value="tables">{props.tables(write)}</TabsContent>
         </Tabs>
       </div>
     </nav>

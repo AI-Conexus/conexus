@@ -8,7 +8,9 @@ import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
+import { SidebarMenuButton } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { dayAndMonth } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { deleteSavedQueryMutation, savedQueriesQuery } from '../api/queries.ts'
@@ -69,32 +71,49 @@ function DeleteQuery({ companyId, query }: { companyId: CompanyId; query: SavedQ
 function Line({ companyId, query }: { companyId: CompanyId; query: SavedQuery }) {
   const { t } = useTranslation('queries')
   return (
-    <li className="group/saved flex items-center gap-xs">
-      <Link
-        from="/$company"
-        to="/$company/data/queries"
-        search={{ saved: query.id }}
-        className="flex min-w-0 flex-1 items-start gap-sm rounded-control px-sm py-xs hover:bg-surface-3 data-[status=active]:bg-surface-3 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0"
+    <li className="relative">
+      <SidebarMenuButton
+        className={cn('h-auto items-start py-sm', query.mine && 'pr-9')}
+        render={
+          <Link
+            from="/$company"
+            to="/$company/data/queries"
+            search={{ saved: query.id }}
+            activeOptions={{ includeSearch: true }}
+          />
+        }
       >
-        <BookmarkIcon aria-hidden="true" />
-        <span className="flex min-w-0 flex-col">
+        <BookmarkIcon aria-hidden="true" className="mt-0.5" />
+        <span className="flex min-w-0 flex-col whitespace-normal">
           <span className="wrap-anywhere">{query.name}</span>
           <span className="text-eyebrow text-text-2">
             {t('saved.by', { name: query.owner.name, when: dayAndMonth(query.createdAt) })}
           </span>
         </span>
-      </Link>
-      {query.mine && <DeleteQuery companyId={companyId} query={query} />}
+      </SidebarMenuButton>
+      {query.mine && (
+        <div className="absolute top-xs right-xs">
+          <DeleteQuery companyId={companyId} query={query} />
+        </div>
+      )}
     </li>
   )
 }
 
-function Group(props: { title: string; companyId: CompanyId; queries: readonly SavedQuery[] }) {
+function Group(props: {
+  /** The group's name, drawn only where there is another group to tell it from. */
+  title: string | undefined
+  label: string
+  companyId: CompanyId
+  queries: readonly SavedQuery[]
+}) {
   if (props.queries.length === 0) return null
   return (
     <section className="flex flex-col gap-xs">
-      <h3 className="px-sm text-eyebrow text-text-2">{props.title}</h3>
-      <ul aria-label={props.title} className="flex flex-col">
+      {props.title !== undefined && (
+        <h3 className="px-sm text-eyebrow text-text-2">{props.title}</h3>
+      )}
+      <ul aria-label={props.label} className="flex flex-col">
         {props.queries.map((query) => (
           <Line key={query.id} companyId={props.companyId} query={query} />
         ))}
@@ -113,17 +132,23 @@ export function SavedQueries({ companyId }: { companyId: CompanyId }) {
   }
   const { queries } = saved.data
   if (queries.length === 0) return <Empty>{t('saved.empty')}</Empty>
+  const mine = queries.filter((query) => query.mine)
+  const company = queries.filter((query) => !query.mine)
+  // Minhas and Da empresa tell themselves apart only while both have something.
+  const both = mine.length > 0 && company.length > 0
   return (
     <div className="flex flex-col gap-md">
       <Group
-        title={t('saved.mine')}
+        title={both ? t('saved.mine') : undefined}
+        label={t('saved.mine')}
         companyId={companyId}
-        queries={queries.filter((query) => query.mine)}
+        queries={mine}
       />
       <Group
-        title={t('saved.company')}
+        title={both ? t('saved.company') : undefined}
+        label={t('saved.company')}
         companyId={companyId}
-        queries={queries.filter((query) => !query.mine)}
+        queries={company}
       />
     </div>
   )

@@ -1,12 +1,8 @@
-import {
-  describeCompanyData,
-  listLakeTables,
-  listSavedQueries,
-  readCompanyData,
-} from '@conexus/hub-api'
+import { listLakeTables, listSavedQueries, readCompanyData } from '@conexus/hub-api'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
+import { dataTreeReplies } from './sweep-data-tree-replies.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
@@ -17,22 +13,6 @@ const AT = '2026-11-02T13:02:00.000Z'
 const NOTAS = 'bronze.sankhya__notas'
 const SAVED = '00000000-0000-4000-8000-000000000001'
 
-type Described = z.input<(typeof describeCompanyData)['success']['body']>
-type Tables = Extract<Described, { kind: 'CATALOG' }>['tables']
-
-function listed(table: string, area: Tables[number]['area'], label: string): Tables[number] {
-  return { table, area, label, localizedLabel: null, columns: null, copiedAt: AT }
-}
-
-const TABLES: Tables = [
-  listed(NOTAS, 'bronze', 'Notas e pedidos'),
-  listed(
-    'bronze.sankhya__notas_itens',
-    'bronze',
-    'Itens das notas e dos pedidos de venda com o nome mais longo da empresa',
-  ),
-  listed('silver.sankhya__notas', 'silver', 'Venda'),
-]
 const COLUMNS = ['nunota', 'dtneg', 'codparc', 'codvend', 'vlrnota', 'observacao_da_nota']
 
 /** Rows wider than any screen, with a cell that has no value. */
@@ -47,44 +27,50 @@ const ROWS = {
     '128402.55',
     at % 3 === 0 ? null : 'Entrega combinada para a manhã de segunda',
   ]),
-  more: true,
+  more: false,
   copiedAt: AT,
 } satisfies z.input<(typeof readCompanyData)['success']['body']>
 
-function consultas(tables: Tables = TABLES) {
+/** The queries of the approved captures, and one whose name is longer than any panel. */
+const QUERIES = [
+  { id: SAVED, name: 'Vendas de hoje por loja', owner: ['person-rafael', 'Rafael'], mine: true },
+  {
+    id: '00000000-0000-4000-8000-000000000003',
+    name: 'Hoje por forma de pagamento',
+    owner: ['person-rafael', 'Rafael'],
+    mine: true,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'O que está acabando',
+    owner: ['person-marina', 'Marina'],
+    mine: true,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000004',
+    name: 'Vendas por vendedor no mês, com o nome mais longo que alguém daria',
+    owner: ['person-marina', 'Marina'],
+    mine: true,
+  },
+] as const
+
+function consultas() {
   return {
     ...OWNER,
     ...projectsPage(COMPANY.id),
-    // The tree beside the rail, in Dados, counts the copied tables.
+    ...dataTreeReplies(COMPANY.id),
     [`GET ${API}/lake-tables`]: ok(listLakeTables, []),
-    [`GET ${API}/data/catalog`]: ok(describeCompanyData, {
-      kind: 'CATALOG',
-      systems: [],
-      tables,
-      dialect: 'TRINO',
-    }),
     [`POST ${API}/data/read`]: ok(readCompanyData, ROWS),
     [`GET ${API}/data/saved-queries`]: ok(listSavedQueries, {
-      queries: [
-        {
-          id: SAVED,
-          name: 'Vendas por vendedor no mês, com o nome mais longo que alguém daria',
-          sql: `select * from ${NOTAS}`,
-          createdAt: AT,
-          owner: { id: 'person-ana', name: 'Ana Lima' },
-          mine: true,
-          shared: false,
-        },
-        {
-          id: '00000000-0000-4000-8000-000000000002',
-          name: 'O que está acabando',
-          sql: 'select 1',
-          createdAt: AT,
-          owner: { id: 'person-bia', name: 'Bia Souza' },
-          mine: false,
-          shared: true,
-        },
-      ],
+      queries: QUERIES.map((query) => ({
+        id: query.id,
+        name: query.name,
+        sql: `select * from ${NOTAS}`,
+        createdAt: AT,
+        owner: { id: query.owner[0], name: query.owner[1] },
+        mine: query.mine,
+        shared: false,
+      })),
     }),
   }
 }
@@ -107,7 +93,7 @@ export const QUERIES_STATES: State[] = [
     replies: consultas(),
     async settle(page) {
       await run(page)
-      await waitFor(page, 'Mostrando as primeiras 200 linhas')
+      await page.getByRole('grid', { name: 'Resultado' }).waitFor()
     },
   },
   {

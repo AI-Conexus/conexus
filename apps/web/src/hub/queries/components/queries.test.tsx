@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { NOTAS, openQueries, QUERIES, rows, savedQuery } from '../test-hub.tsx'
+import { NOTAS_SQL, openQueries, QUERIES, rows, savedQuery } from '../test-hub.tsx'
 
 const server = hubServer()
 
@@ -165,9 +165,9 @@ for (const code of ['DATABASE_UNAVAILABLE', 'LAKE_READS_EXCEEDED'] as const) {
 }
 
 test('uma tabela no endereço começa o texto com as suas primeiras linhas, sem ler nada', async () => {
-  const { asked } = openQueries(server, {}, `${QUERIES}?table=${NOTAS.table}`)
+  const { asked } = openQueries(server, {}, `${QUERIES}?table=${NOTAS_SQL}`)
   const page = await main()
-  expect(field(page)).toHaveProperty('value', `select * from ${NOTAS.table} limit 100`)
+  expect(field(page)).toHaveProperty('value', `select * from ${NOTAS_SQL} limit 100`)
   expect(asked).toEqual([])
 })
 

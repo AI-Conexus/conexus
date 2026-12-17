@@ -521,7 +521,8 @@ whole screen, with no margin and no corner.
   search field (the palette of Ctrl K) at its head, Visão geral, then Trazer, Explorar, Transformar
   and Governar, each place with its own icon; a planned place keeps its position, muted and inert,
   with no address; the label of the open place's block lights in ink (`text`), as a title never takes the ipê; rows are 32px, 44
-  on touch; while the Catálogo is open its tree takes the list. Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
+  on touch; while the Catálogo is open its tree takes the list, and while Consultas is open its own
+  panel takes it: "← Lugares de Dados", the tabs Consultas (Salvas, the person's own and the company's apart only while both exist, the open one lit as the list's current row) and Tabelas (the Catálogo's tree, whose tables write their name in the query). Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
   os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
   Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
@@ -677,7 +678,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   tall. The textarea, the select's trigger and the input group are the same.
   **Hint** (`hint` of `components/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
   tied to the input by `aria-describedby`, ahead of the error. **Code field** (`CodeField`, same
-  file): a textarea in the mono face, at least 160px tall, with no spell check, for a SQL.
+  file): a textarea in the mono face on a gutter of line numbers (a hairline at its right, at least six,
+  scrolling with the text), six lines of 20px tall at least, with no spell check, for a SQL.
 - **Composer.** One piece on the axis, `raised`, `rounded.composer`, `composer` shadow, no border
   (V60). Left: "+", the Projeto folder, the tools count. Right: model, memory, microphone, send. Send
   is a round primary button, the lit ipê. The field is 80px tall on Início and 64 on a phone. A busy
@@ -716,7 +718,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
   `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
   Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
-  count, and "Nova pasta" at its foot, off with the words of who may.
+  count, and "Nova pasta" at its foot, off with the words of who may. With a table to choose, as under
+  Consultas' Tabelas, the same tree has a button for each table and for each folder, which only opens,
+  and no Apps or "Nova pasta".
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's

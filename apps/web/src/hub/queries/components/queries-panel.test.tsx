@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { NOTAS, openQueries, savedQuery, VENDA, VENDEDORES } from '../test-hub.tsx'
+import { NOTAS_SQL, openQueries, savedQuery } from '../test-hub.tsx'
 
 // The panel of Consultas: Salvas, Tabelas, and what it asks of the page beside it.
 const server = hubServer()
@@ -93,51 +93,61 @@ test('o painel: uma salva abre na página com o nome e Salva, sem rodar; + Nova 
   expect(page.queryByText('Salva')).toBeNull()
 })
 
-test('o painel: as tabelas por camada, e clicar numa escreve o nome onde o cursor está (critério 23)', async () => {
+/** Opens Bronze, then the Sankhya's folder, where the tree keeps the table. */
+async function openSankhya(side: ReturnType<typeof within>) {
+  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
+  // The line opens its folders once the layer's folders are in, which is when its arrow shows.
+  await side.findByRole('button', { name: 'Abrir ou fechar Bronze' })
+  fireEvent.click(side.getByRole('button', { name: /^Bronze/ }))
+  fireEvent.click(await side.findByRole('button', { name: /^sankhya/i }))
+  return side.findByRole('button', { name: 'notas' })
+}
+
+test('o painel: Minhas e Da empresa só têm título enquanto as duas têm consulta', async () => {
+  openQueries(server, {
+    saved: [
+      savedQuery({ name: 'Só minha', at: 1 }),
+      savedQuery({ name: 'Da Marina', owner: 'Marina Dias', mine: false, shared: true, at: 2 }),
+    ],
+  })
+  const side = await panel()
+  expect(await side.findByRole('heading', { name: 'Minhas' })).toBeTruthy()
+  expect(side.getByRole('heading', { name: 'Da empresa' })).toBeTruthy()
+})
+
+test('o painel: com só as consultas da própria pessoa, a lista não leva título de grupo', async () => {
+  openQueries(server, { saved: [savedQuery({ name: 'Só minha', at: 1 })] })
+  const side = await panel()
+  expect(await side.findByRole('link', { name: /Só minha/ })).toBeTruthy()
+  expect(side.queryByRole('heading', { name: 'Minhas' })).toBeNull()
+  expect(side.queryByRole('heading', { name: 'Da empresa' })).toBeNull()
+})
+
+test('o painel: as tabelas são a árvore do catálogo, e clicar numa escreve o nome onde o cursor está (critério 23)', async () => {
+  openQueries(server)
+  const page = await main()
+  const side = await panel()
+  const leaf = await openSankhya(side)
+  expect(leaf.getAttribute('title')).toBe(NOTAS_SQL)
+  // No folder or layer takes the person away from the query.
+  expect(side.queryByRole('link', { name: /Bronze|sankhya/ })).toBeNull()
+  const text = textarea(page)
+  fireEvent.change(text, { target: { value: 'select * from  limit 5' } })
+  text.setSelectionRange('select * from '.length, 'select * from '.length)
+  fireEvent.click(leaf)
+  await waitFor(() => expect(text.value).toBe(`select * from ${NOTAS_SQL} limit 5`))
+  expect(text.selectionStart).toBe(`select * from ${NOTAS_SQL}`.length)
+})
+
+test('as tabelas: a busca da árvore acha a tabela pelo nome inteiro e escreve o mesmo nome', async () => {
   openQueries(server)
   const page = await main()
   const side = await panel()
   fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
-  const bronze = within(await side.findByRole('list', { name: 'Bronze' }))
-  expect(bronze.getAllByRole('button').map((one) => one.textContent)).toEqual([
-    NOTAS.table,
-    VENDEDORES.table,
-  ])
-  expect(
-    within(side.getByRole('list', { name: 'Ouro' }))
-      .getAllByRole('button')
-      .map((one) => one.textContent),
-  ).toEqual([VENDA.table])
-  const text = textarea(page)
-  fireEvent.change(text, { target: { value: 'select * from  limit 5' } })
-  text.setSelectionRange('select * from '.length, 'select * from '.length)
-  fireEvent.click(bronze.getByRole('button', { name: `Escrever ${NOTAS.table} na consulta` }))
-  await waitFor(() => expect(text.value).toBe(`select * from ${NOTAS.table} limit 5`))
-  expect(text.selectionStart).toBe(`select * from ${NOTAS.table}`.length)
-})
-
-test('as tabelas: a busca acha por rótulo e por nome, e quem lê só a sua tabela vê só ela', async () => {
-  openQueries(server, { role: 'member', tables: [NOTAS] })
-  const side = await panel()
-  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
-  expect(
-    (await side.findAllByRole('button', { name: /^Escrever/ })).map((one) => one.textContent),
-  ).toEqual([NOTAS.table])
-  fireEvent.change(side.getByRole('searchbox', { name: 'Buscar tabela' }), {
-    target: { value: 'pedidos' },
-  })
-  expect(side.getAllByRole('button', { name: /^Escrever/ })).toHaveLength(1)
-  fireEvent.change(side.getByRole('searchbox', { name: 'Buscar tabela' }), {
-    target: { value: 'nada' },
-  })
-  expect(side.queryByRole('button', { name: /^Escrever/ })).toBeNull()
-})
-
-test('sem nenhuma tabela, as Tabelas dizem que a pessoa ainda não lê nenhuma', async () => {
-  openQueries(server, { role: 'member', tables: [] })
-  const side = await panel()
-  fireEvent.click(side.getByRole('tab', { name: 'Tabelas' }))
-  expect(await side.findByText('Você ainda não lê nenhuma tabela do lake.')).toBeTruthy()
+  fireEvent.change(await side.findByRole('searchbox'), { target: { value: 'notas' } })
+  const found = await side.findByRole('button', { name: NOTAS_SQL })
+  fireEvent.click(found)
+  await waitFor(() => expect(textarea(page).value).toBe(NOTAS_SQL))
 })
 
 test('a 390 px, "Tabelas e salvas" acima do editor abre o painel por cima', async () => {
@@ -158,4 +168,24 @@ test('a 390 px, "Tabelas e salvas" acima do editor abre o painel por cima', asyn
   const drawer = within(await screen.findByRole('dialog', { name: 'Navegação' }))
   expect(await drawer.findByRole('link', { name: /Vendas de hoje por loja/ })).toBeTruthy()
   expect(drawer.getByRole('tab', { name: 'Tabelas' })).toBeTruthy()
+})
+
+test('a 390 px, escolher uma tabela escreve o nome e fecha a gaveta, para a pessoa ver onde caiu', async () => {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: 390 <= Number(/max-width: (\d+)px/.exec(media)?.[1] ?? Number.NEGATIVE_INFINITY),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+  openQueries(server)
+  const page = await main()
+  fireEvent.click(page.getByRole('button', { name: 'Tabelas e salvas' }))
+  const drawer = within(await screen.findByRole('dialog', { name: 'Navegação' }))
+  fireEvent.click(await openSankhya(drawer))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Navegação' })).toBeNull())
+  expect(textarea(page).value).toBe(NOTAS_SQL)
 })

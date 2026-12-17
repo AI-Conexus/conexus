@@ -156,7 +156,7 @@
   "table.consult": "Query",
   "table.runNow": "Run now",
   "table.panel": "Table details",
-  "table.moreInQueries": "See more in Queries ›",
+  "table.moreInQueries": "See more in Queries",
   "table.emptyColumns": "No columns yet.",
   "table.noFrom": "It does not come from any table.",
   "table.noReadBy": "No table reads this one.",

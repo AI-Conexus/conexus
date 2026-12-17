@@ -21,6 +21,7 @@ import {
   sectionsFor,
 } from '../../../config/places.ts'
 import { DataPanel } from '../../../hub/copies/components/data-panel.tsx'
+import { CatalogTree } from '../../../hub/copies/components/data-tree.tsx'
 import { companyQuery } from '../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../hub/identity/components/company-switcher.tsx'
@@ -164,7 +165,14 @@ function usePanel(props: {
           company={props.company}
           may={props.may}
           current={open?.id}
-          lent={{ queriesPanel: <QueriesPanel companyId={companyId} /> }}
+          lent={{
+            queriesPanel: (
+              <QueriesPanel
+                companyId={companyId}
+                tables={(pick) => <CatalogTree companyId={companyId} pick={pick} />}
+              />
+            ),
+          }}
           onSearch={props.onSearch}
         />
       ),

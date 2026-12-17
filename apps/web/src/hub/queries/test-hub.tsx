@@ -1,5 +1,5 @@
-import type { CatalogTable, ReadAnswer } from '@conexus/hub-api'
-import { describeCompanyData, readCompanyData, SavedQuery } from '@conexus/hub-api'
+import type { LakeTableSummary, ReadAnswer } from '@conexus/hub-api'
+import { readCompanyData, SavedQuery } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -7,22 +7,14 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
+import { foldersOf, lakeTable } from '../copies/test-hub.tsx'
 
 export const QUERIES = `/${COMPANY.nickname}/data/queries`
 const COPIED_AT = '2026-11-02T13:02:00.000Z'
 
-export function catalogTable(
-  area: CatalogTable['area'],
-  name: string,
-  label: string,
-): CatalogTable {
-  const table = `${area}.${name}`
-  return { table, area, label, localizedLabel: null, columns: null, copiedAt: COPIED_AT }
-}
-
-export const NOTAS = catalogTable('bronze', 'sankhya__notas', 'Notas e pedidos')
-export const VENDEDORES = catalogTable('bronze', 'sankhya__vendedores', 'Vendedores')
-export const VENDA = catalogTable('gold', 'venda', 'Venda por mês')
+/** A table of the lake the person reads, in the layer the catalog tree opens first. */
+export const NOTAS = lakeTable()
+export const NOTAS_SQL = `bronze.${NOTAS.name}`
 
 export function rows(fields: Partial<Extract<ReadAnswer, { kind: 'ROWS' }>> = {}): ReadAnswer {
   return {
@@ -64,24 +56,9 @@ export function savedQuery(fields: {
 
 type Asked = { kind: 'TABLE'; table: string } | { kind: 'QUERY'; sql: string }
 
-/** The catalog of a person who reads `tables`. */
-function catalogRead(tables: CatalogTable[]) {
-  return http.get(`*/api/companies/${COMPANY.id}/data/catalog`, () =>
-    HttpResponse.json(
-      describeCompanyData.success.body.parse({
-        kind: 'CATALOG',
-        systems: [],
-        tables,
-        dialect: 'TRINO',
-      }),
-    ),
-  )
-}
-
-/** What a test holds on the Consultas Hub: the person's tables and how it answers a read. */
+/** What a test holds on the Consultas Hub: the lake's tables and how it answers a read. */
 type Held = {
-  tables?: CatalogTable[]
-  catalog?: () => Response | undefined
+  tables?: LakeTableSummary[]
   read?: (asked: Asked) => ReadAnswer | Response | Promise<ReadAnswer | Response>
   role?: string
   saved?: SavedQuery[]
@@ -92,10 +69,6 @@ export function openQueries(server: ReturnType<typeof hubServer>, held: Held = {
   const asked: Asked[] = []
   const role = held.role ?? 'owner'
   server.use(
-    ...(held.catalog === undefined
-      ? []
-      : [http.get(`*/api/companies/${COMPANY.id}/data/catalog`, held.catalog)]),
-    catalogRead(held.tables ?? [NOTAS, VENDEDORES, VENDA]),
     http.post(`*/api/companies/${COMPANY.id}/data/read`, async ({ request }) => {
       const body = readCompanyData.input.body.parse(await request.json())
       asked.push(body)
@@ -104,13 +77,19 @@ export function openQueries(server: ReturnType<typeof hubServer>, held: Held = {
         ? answer
         : HttpResponse.json(readCompanyData.success.body.parse(answer))
     }),
-    // Dados, where the Consultas link is, lists the lake's copies.
-    http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])),
+    // The catalog tree of the panel reads the lake's copies and the folders their names make.
+    http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () =>
+      HttpResponse.json(held.tables ?? [NOTAS]),
+    ),
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
       HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
     ),
-    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
-      HttpResponse.json([]),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) =>
+      HttpResponse.json(
+        params.layer === 'bronze'
+          ? foldersOf((held.tables ?? [NOTAS]).map((table) => table.name))
+          : [],
+      ),
     ),
     http.get(`*/api/companies/${COMPANY.id}/data/saved-queries`, () =>
       HttpResponse.json({ queries: held.saved ?? [] }),

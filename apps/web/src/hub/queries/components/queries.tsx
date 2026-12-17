@@ -63,18 +63,18 @@ function Page(props: {
   // "+ Nova" starts the text over, whichever query was on screen.
   useEffect(() => onEdit((edit) => edit.kind === 'start' && setTimes((before) => before + 1)), [])
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-lg">
-      <PageHeader
-        title={props.saved?.name ?? t('newTitle')}
-        align="center"
-        actions={
-          <div className="flex items-center gap-sm">
-            {props.saved !== undefined && <Badge>{t('isSaved')}</Badge>}
-            <Fresh />
-          </div>
-        }
-      />
-      <OpenPanel />
+    <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-y-auto pt-xl">
+      <div className="flex flex-col gap-md px-lg md:px-5">
+        <PageHeader
+          title={props.saved?.name ?? t('newTitle')}
+          align="center"
+          mark={
+            props.saved === undefined ? undefined : <Badge className="px-1.5">{t('isSaved')}</Badge>
+          }
+          actions={<Fresh />}
+        />
+        <OpenPanel />
+      </div>
       {/* Another query, or another table, starts its own text and result. */}
       <QueryForm
         key={`${props.saved?.id ?? ''}/${props.table ?? ''}/${times}`}

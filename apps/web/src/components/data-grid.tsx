@@ -118,7 +118,10 @@ function Foot(
     props.written === null ? null : t('grid.written', { clock: props.written }),
   ].filter((part) => part !== null)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs border-line border-t px-lg py-sm text-text-2 md:px-xl">
+    <div
+      data-slot="grid-foot"
+      className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs border-line border-t px-lg py-sm text-text-2 md:px-xl"
+    >
       {size.length > 0 && <span>{size.join(SEPARATOR)}</span>}
       <span>{fresh.join(SEPARATOR)}</span>
       {props.more}
