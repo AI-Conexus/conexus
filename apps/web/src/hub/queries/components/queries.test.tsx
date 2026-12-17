@@ -182,6 +182,7 @@ test('rodar: Ctrl+Enter no texto roda a mesma consulta', async () => {
   expect(asked).toEqual([{ kind: 'QUERY', sql: 'select 2' }])
   // Enter alone is a new line, not a run.
   fireEvent.keyDown(field(page), { key: 'Enter' })
+  await new Promise((resolve) => setTimeout(resolve, 100))
   expect(asked).toHaveLength(1)
 })
 

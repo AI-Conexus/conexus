@@ -123,7 +123,7 @@ export function SavedQueries({ companyId }: { companyId: CompanyId }) {
       <Group
         title={t('saved.company')}
         companyId={companyId}
-        queries={queries.filter((query) => !query.mine && query.shared)}
+        queries={queries.filter((query) => !query.mine)}
       />
     </div>
   )
