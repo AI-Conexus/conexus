@@ -23,6 +23,7 @@ from conexus_extraction.update import Updater
 from tests.conftest import COMPANY, SCHEMA, STATE, TAP_DOUBLE, Company, Metadata, Task, fargate
 
 NOTAS = ("TGFCAB", "sankhya__notas")
+PRECOS = ("TGFEXC", "sankhya__precos")
 
 
 def test_o_segredo_fica_no_arquivo(task: Task, capfd: pytest.CaptureFixture[str]) -> None:
@@ -589,6 +590,11 @@ def _notes(task: Task, name: str = "sankhya__notas") -> set[int]:
     return set(task.lake.load_table(("bronze", name)).scan().to_arrow()["nunota"].to_pylist())
 
 
+def _codprods(task: Task) -> set[int]:
+    table = task.lake.load_table(("bronze", "sankhya__precos"))
+    return set(table.scan().to_arrow()["codprod"].to_pylist())
+
+
 def test_a_lista_com_erro_nao_tira_nada_e_a_tabela_dela_atualiza(task: Task) -> None:
     """The lake's list holds a deletion no round applied yet; the round that fails the list keeps
     the row."""
@@ -620,6 +626,54 @@ def test_a_nota_excluida_sai_dos_apps_na_mesma_rodada(task: Task, company: Compa
     assert 100000 not in published
     assert published == _notes(task)
     assert 100000 in _notes(task, EXCLUIDAS[1])
+
+
+def _publishing_prices(task: Task, spec: Spec, database: str) -> None:
+    _publishing(task, spec, database)
+    plan_key = spec["publish"]["plan"].removeprefix("s3://") if spec["publish"] else ""
+    [notas] = json.loads(task.aws.objects[plan_key])["tables"]
+    precos = {**notas, "lake": "sankhya__precos", "table": "precos", "shadow": "precos__cx"}
+    task.aws.objects[plan_key] = json.dumps({"tables": [{**precos, "columns": ["vlrvenda"]}]})
+
+
+def test_a_nota_apagada_sem_lista_fica_ate_a_leitura_inteira(task: Task, company: Company) -> None:
+    """Script 1.2: with no list, a note the source dropped stays through the next round and
+    leaves on the whole read that "Ler tudo de novo" asks for."""
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    assert 100001 in {n for (n,) in company.rows(f"SELECT nunota FROM {SCHEMA}.notas")}
+    task.change("notas/100001", {"acao": "APAGAR"})
+    next_round = task.spec(NOTAS, whole=False, connection=first["connectionId"])
+    _publishing(task, next_round, company.publisher)
+    assert task.run(next_round) == 0
+    assert 100001 in _notes(task)
+    assert 100001 in {n for (n,) in company.rows(f"SELECT nunota FROM {SCHEMA}.notas")}
+    again = task.spec(NOTAS, whole=True, connection=first["connectionId"])
+    _publishing(task, again, company.publisher)
+    assert task.run(again) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    assert 100001 not in _notes(task)
+    published = {n for (n,) in company.rows(f"SELECT nunota FROM {SCHEMA}.notas")}
+    assert 100001 not in published
+    assert published == _notes(task)
+
+
+def test_o_preco_que_sumiu_da_fonte_sai_na_rodada_seguinte(task: Task, company: Company) -> None:
+    """Script 1.3: a table read whole every round loses the row the source dropped, with no
+    "Ler tudo de novo"."""
+    first = task.spec(PRECOS, whole=False)
+    _publishing_prices(task, first, company.publisher)
+    assert task.run(first) == 0
+    assert 11 in _codprods(task)
+    task.change("precos/11", {"acao": "APAGAR"})
+    second = task.spec(PRECOS, whole=False, connection=first["connectionId"])
+    _publishing_prices(task, second, company.publisher)
+    assert task.run(second) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    assert _codprods(task) == {10, 12}
+    published = {c for (c,) in company.rows(f"SELECT codprod FROM {SCHEMA}.precos")}
+    assert published == {10, 12}
 
 
 def test_a_tabela_que_o_lago_nao_atualizou_vem_antes_da_coluna_que_espera(task: Task) -> None:
