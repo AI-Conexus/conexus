@@ -15,6 +15,8 @@
 - [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
 
 ## Connectors
+- [Connectivity references](/knowledge/connectors/connectivity-references.md): What Nekt, Airbyte, Databricks and the other products say about reaching a private database, with each source, the date read, what was tested here and what the limits are.
+- [How a copy reaches a source](/knowledge/connectors/connectivity.md): The four classes of path from the copy to a company's system, what reaches only public endpoints today, what the M2 card plans, and what waits for a concrete need.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
@@ -115,6 +117,7 @@
 - [0069 Connectors: one definition of each system, our kit](/docs/decisions/connectors/0069-connectors-one-source-the-kit.md): Accepted
 - [0071 Connectors: the kit serves live calls, copies run as Singer taps](/docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md): Accepted
 - [0085 Old copies and live reads are rebuilt in the new pattern](/docs/decisions/connectors/0085-old-copies-and-live-reads-are-rebuilt.md): Accepted
+- [0092 Connectors: a connector does not know how it is reached](/docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md): Accepted (the guideline and the scope split); Proposed (which private tunnel ships first)
 - [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/lakehouse/0063-copy-models-proof.md): Accepted
 - [0070 Copied company data lives in a lake on AWS](/docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
 - [0072 The lab AWS account is provisional](/docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md): Accepted
