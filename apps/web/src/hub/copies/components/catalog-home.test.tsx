@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
@@ -62,7 +62,9 @@ test('sem viewAppData o Catálogo não mostra o cartão Apps nem pergunta', asyn
   const appTables = vi.fn(() => ({ apps: [] }))
   openData(server, { tables: [lakeTable()], appTables }, CATALOG_ROOT, 'member')
   const main = await page()
-  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  await waitFor(() =>
+    expect(main.getAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3),
+  )
   expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
   expect(appTables).not.toHaveBeenCalled()
 })

@@ -10,13 +10,13 @@ import {
   TreatedTables,
   TreatmentModel,
 } from '@conexus/hub-api'
-import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
+import { notices, tableReplies } from './sweep-table-replies.ts'
 import { MOLD_TESTS, TESTS } from './sweep-treatment-tests.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
@@ -146,7 +146,7 @@ const COPIED = LakeTableSummary.parse({
   missing: null,
 })
 
-export const MODEL = {
+const MODEL = {
   id: MODEL_ID,
   name: 'venda',
   description: 'O que conta como venda',
@@ -154,31 +154,6 @@ export const MODEL = {
   active: BOUND,
   proposal: PROPOSAL,
 } as const
-
-const NOTICES = {
-  notifications: [
-    {
-      id: '77777777-7777-4777-8777-777777777777',
-      createdAt: AT,
-      read: false,
-      kind: 'TREATMENT_HELD',
-      table: { layer: 'gold', name: 'venda' },
-    },
-    {
-      id: '88888888-8888-4888-8888-888888888888',
-      createdAt: AT,
-      read: true,
-      kind: 'TREATMENT_BACK',
-      table: {
-        layer: 'silver',
-        name: 'sankhya__notas',
-        label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
-      },
-    },
-  ],
-  unread: 1,
-  next: { kind: 'END' },
-} satisfies z.input<(typeof listNotifications)['success']['body']>
 
 export function withTreatments() {
   return {
@@ -196,6 +171,7 @@ export function withTreatments() {
     [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(listLakeFolders, SILVER_FOLDERS),
     [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse(TABLES)),
     [`GET ${TREATED}/models/${MODEL_ID}`]: ok(getTreatmentModel, TreatmentModel.parse(MODEL)),
+    ...tableReplies(COMPANY_API, AT),
   }
 }
 
@@ -220,7 +196,7 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, '2 tabelas'),
   },
   {
-    name: 'Dados, a camada Ouro com a versão ligada e a proposta',
+    name: 'Dados, a camada Ouro com a versão ativa e a proposta',
     path: `${PAGE}?layer=gold`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Proposta: v2, à espera do sim'),
@@ -229,17 +205,35 @@ export const TREATMENT_STATES: State[] = [
     name: 'Dados, a tabela tratada',
     path: `${DATA}/silver/sankhya__notas`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Colunas'),
+    settle: (p) => waitFor(p, 'Linhas'),
   },
   {
-    name: 'Dados, a página do tratamento',
+    name: 'Dados, a tabela do Ouro',
     path: `${DATA}/gold/venda`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Versões'),
+    settle: (p) => waitFor(p, 'Linhas'),
+  },
+  {
+    name: 'Dados, Tratamentos com a proposta à espera',
+    path: `${DATA}/treatments`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Espera aprovação'),
+  },
+  {
+    name: 'Dados, o tratamento com as versões ao lado',
+    path: `${DATA}/treatments/venda`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'venda.sql · v1, ativa'),
+  },
+  {
+    name: 'Dados, a proposta com a diferença',
+    path: `${DATA}/treatments/venda/proposal`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'SQL, da v1 ativa para a v2'),
   },
   {
     name: 'Dados, Novo tratamento aberto',
-    path: `${PAGE}?layer=gold`,
+    path: `${DATA}/treatments`,
     replies: withTreatments(),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Novo tratamento' }).click()
@@ -253,23 +247,23 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
   },
   {
-    name: 'Dados, Propor mudança com testes',
+    name: 'Dados, o painel da tabela aberto',
     path: `${DATA}/gold/venda`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Propor mudança' }).click()
-      await page.getByRole('group', { name: 'Teste 3' }).waitFor()
+      await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+      await page.getByText('Leituras desta tabela').waitFor()
     },
   },
   {
     name: 'Dados, o sino com os avisos do tratamento',
-    path: `${PAGE}?layer=gold`,
+    path: `${DATA}/treatments`,
     replies: {
       ...withTreatments(),
-      [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, NOTICES),
+      [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, notices(AT)),
     },
     settle: async (page) => {
-      await waitFor(page, 'Proposta: v2, à espera do sim')
+      await waitFor(page, 'Espera aprovação')
       // A phone keeps the bell inside the navigation.
       const menu = page.getByRole('button', { name: /^Abrir navegação/ })
       if (await menu.isVisible()) await menu.click()
@@ -278,11 +272,11 @@ export const TREATMENT_STATES: State[] = [
     },
   },
   {
-    name: 'Dados, o cartão Ligar aberto',
-    path: `${PAGE}?layer=gold`,
+    name: 'Dados, o cartão Aprovar aberto',
+    path: `${DATA}/treatments/venda/proposal`,
     replies: withTreatments(),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Ligar', exact: true }).click()
+      await page.getByRole('button', { name: 'Aprovar a v2' }).click()
       await page.getByRole('alertdialog').waitFor()
     },
   },

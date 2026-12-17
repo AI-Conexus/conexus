@@ -1,7 +1,8 @@
-import type { CompanyMay, CompanyNickname } from '@conexus/hub-api'
+import type { CompanyId, CompanyMay, CompanyNickname } from '@conexus/hub-api'
 import type { LinkProps } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { Badge } from '../../../components/ui/badge.tsx'
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -10,6 +11,8 @@ import {
   SidebarMenuItem,
 } from '../../../components/ui/sidebar.tsx'
 import { placesFor } from '../../../config/places.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { useTreatedTables } from '../../treatment/api/queries.ts'
 
 const BLOCKS = [
   { id: 'explore', label: 'nav.exploreGroup' },
@@ -21,9 +24,16 @@ function placeLink(link: Pick<LinkProps, 'to' | 'params'>) {
   return <Link {...link} activeOptions={{ exact: link.to === '/$company/data' }} />
 }
 
-export function DataNavigation(props: { company: CompanyNickname; may: CompanyMay }) {
+export function DataNavigation(props: {
+  companyId: CompanyId
+  company: CompanyNickname
+  may: CompanyMay
+}) {
   const { t } = useTranslation('common')
   const places = placesFor(props.may).filter((place) => place.section === 'data')
+  const treated = useTreatedTables(props.companyId, props.may.proposeTreatment)
+  const waiting =
+    treated.data?.tables.filter((one) => one.layer === 'gold' && one.proposal !== null).length ?? 0
   const overview = places.find((place) => place.id === 'data')
   return (
     <nav aria-label={t('nav.sectionData')} className="flex flex-col">
@@ -52,7 +62,17 @@ export function DataNavigation(props: { company: CompanyNickname; may: CompanyMa
                   <SidebarMenuButton
                     render={placeLink({ to: place.to, params: { company: props.company } })}
                   >
-                    {t(place.label)}
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-sm">
+                      {t(place.label)}
+                      {place.id === 'treatments' && waiting > 0 && (
+                        <Badge
+                          tone="warning"
+                          aria-label={i18n.t('treatment:page.waitingCount', { count: waiting })}
+                        >
+                          {waiting}
+                        </Badge>
+                      )}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

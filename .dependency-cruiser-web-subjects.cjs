@@ -5,7 +5,8 @@ const ALLOWED = {
   access: ['connectors', 'identity'],
   apps: ['projects'],
   connectors: ['identity'],
-  copies: ['apps', 'connectors', 'projects', 'treatment'],
+  // copies -> access: the table page's Permissions tab reads who-reads.tsx (#2192, card #2182).
+  copies: ['access', 'apps', 'connectors', 'projects', 'treatment'],
   data: ['copies'],
   'model-accounts': ['identity'],
   network: ['identity'],

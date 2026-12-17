@@ -1,14 +1,18 @@
 import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/hub-api'
 import { LayersIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
+import { DataGrid } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerCard } from '../layer-card.tsx'
+import { LayerGlyph } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
+import { PanelFact, PanelFactButton, SidePanel } from '../side-panel.tsx'
 import { SqlName } from '../sql-name.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
@@ -34,6 +38,26 @@ const SALES = [
 ]
 
 const COMPANY = CompanyNickname.parse('empresa')
+
+/** Closed until asked: its button opens and closes the docked column; on a phone it is a sheet with Fechar. */
+function SidePanelSample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+        Detalhes
+      </Button>
+      <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
+        <dl className="flex flex-col">
+          <PanelFact label="Linhas">128.402</PanelFact>
+          <PanelFact label="Última execução">
+            <PanelFactButton onClick={() => setOpen(false)}>há 2 h</PanelFactButton>
+          </PanelFact>
+        </dl>
+      </SidePanel>
+    </>
+  )
+}
 
 function LayerCardSample(props: { state: string; tone: 'success' | 'danger'; write: string }) {
   return (
@@ -72,6 +96,18 @@ export const DATA: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
+  ),
+  entry(
+    'layer-glyph.tsx',
+    'Dados',
+    'O círculo de uma camada antes do seu nome: vazio no Bronze, pela metade na Prata, cheio no Ouro.',
+    () => (
+      <span className="flex gap-md">
+        <LayerGlyph layer="bronze" />
+        <LayerGlyph layer="silver" />
+        <LayerGlyph layer="gold" />
+      </span>
+    ),
   ),
   entry(
     'sql-name.tsx',
@@ -201,4 +237,33 @@ export const DATA: readonly ShowcaseEntry[] = [
       <CollapsibleContent>Aberto</CollapsibleContent>
     </Collapsible>
   )),
+  entry(
+    'data-grid.tsx',
+    'Dados',
+    'As linhas de uma tabela, com o cabeçalho e o número da linha à vista.',
+    () => (
+      <DataGrid
+        label="Linhas"
+        columns={[
+          { name: 'nunota', type: 'número' },
+          { name: 'dtneg', type: 'data' },
+        ]}
+        rows={[
+          ['1001', '2026-11-02'],
+          ['1002', null],
+        ]}
+        total={2}
+        freshness="Em dia"
+        written={null}
+        more={null}
+        onSelect={() => undefined}
+      />
+    ),
+  ),
+  entry(
+    'side-panel.tsx',
+    'Dados',
+    'Os detalhes ao lado de uma página, uma folha no celular.',
+    () => <SidePanelSample />,
+  ),
 ]

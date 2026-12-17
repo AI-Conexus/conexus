@@ -6,6 +6,11 @@ export type PageHeaderProps = {
   /** What the thing is, under the title: the caller draws its own lines. */
   description?: ReactNode
   actions?: ReactNode
+  /**
+   * Where the actions sit against the words: `start` at the title's top, the default under a
+   * description that may run long; `center` on the middle of the words, for a short line under it.
+   */
+  align?: 'start' | 'center'
   /** A breadcrumb, drawn above the title. */
   path?: ReactNode
   /**
@@ -44,6 +49,7 @@ function headingOf(level: NonNullable<PageHeaderProps['level']>) {
 // end. On a phone the actions go under the title.
 export function PageHeader(props: PageHeaderProps) {
   const { title, description, actions, path, level = 'page', fullTitle, className } = props
+  const align = props.align ?? (description ? 'start' : 'center')
   const { Heading, size } = headingOf(level)
   const words = (
     <>
@@ -63,7 +69,7 @@ export function PageHeader(props: PageHeaderProps) {
         <div
           className={cn(
             'flex flex-col gap-md sm:flex-row sm:flex-wrap sm:justify-between',
-            description ? 'sm:items-start' : 'sm:items-center',
+            align === 'start' ? 'sm:items-start' : 'sm:items-center',
           )}
         >
           <div data-slot="page-header-words" className="flex min-w-0 flex-col gap-xs">

@@ -172,8 +172,8 @@ ceiling) and `oauth-double.ts`. Ours: S40 and the executor's real `fetch` need t
 
 ## What exists today
 
-Three connectors: `sankhya` (pasted login, a read door, writes, tables), `hubspot` (OAuth, a write,
-tables) and `mercado-livre` (OAuth, reads only).
+Four connectors: `sankhya` (pasted login, read door, writes, tables), `hubspot` (OAuth, write,
+table), `mercado-livre` (OAuth, reads), `google-agenda` (OAuth, registry table).
 
 ## How to change it
 

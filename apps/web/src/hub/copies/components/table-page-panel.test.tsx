@@ -1,0 +1,119 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+
+// The side panel and the grid's cells on a Bronze table: what the panel shows to whom, how it
+// closes, the sheet of a narrow screen, and the record of the chosen row.
+const server = hubServer()
+const BRONZE = `${LIST}/bronze/sankhya__notas`
+const ROWS = {
+  kind: 'ROWS' as const,
+  columns: [
+    { name: 'pagamento', type: 'varchar' },
+    { name: 'valor', type: 'double' },
+  ],
+  rows: [
+    ['pix', '10.5'],
+    ['boleto', null],
+  ],
+  more: false,
+  copiedAt: null,
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+async function open(role = 'owner') {
+  openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE, role)
+  await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })
+  const page = within(screen.getByRole('main'))
+  return { page, grid: within(await page.findByRole('grid', { name: /bronze\.sankhya__notas/ })) }
+}
+
+test.each([
+  ['membro', 'member'],
+  ['desenvolvedor', 'developer'],
+])('painel: o %s, que não vê o Registro, não lê Leituras desta tabela', async (_, role) => {
+  const { page } = await open(role)
+  fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
+  expect(await page.findByRole('region', { name: 'Detalhes' })).toBeTruthy()
+  expect(page.queryByRole('link', { name: /Leituras desta tabela/ })).toBeNull()
+})
+
+test('painel: encaixado ao lado, sem título nem Fechar; o botão que o abre o fecha', async () => {
+  const { page } = await open()
+  const button = page.getByRole('button', { name: 'Detalhes da tabela' })
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(button)
+  const panel = await page.findByRole('complementary', { name: 'Detalhes da tabela' })
+  expect(button.getAttribute('aria-expanded')).toBe('true')
+  expect(within(panel).queryByRole('button', { name: 'Fechar' })).toBeNull()
+  expect(within(panel).queryByText('Detalhes da tabela')).toBeNull()
+  fireEvent.click(button)
+  await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
+})
+
+test('painel: abaixo de 1024 px é uma folha sobre a página, com Fechar', async () => {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: media === '(max-width: 1023px)',
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+  const { page } = await open()
+  fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Detalhes da tabela' })
+  expect(page.queryByRole('complementary')).toBeNull()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Fechar' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('grade: a célula escolhida abre o registro da linha, campo a campo, nulo em itálico', async () => {
+  const { page, grid } = await open()
+  fireEvent.click(grid.getByText('boleto'))
+  const panel = within(await page.findByRole('complementary', { name: 'Detalhes da tabela' }))
+  expect(panel.getByText('Linha 2 · pagamento = boleto')).toBeTruthy()
+  expect(panel.getByText('Registro da linha 2')).toBeTruthy()
+  expect(panel.getByText('pagamento').nextSibling?.textContent).toBe('boleto')
+  const missing = panel.getByText('nulo')
+  expect(panel.getByText('valor').nextSibling?.firstChild).toBe(missing)
+  expect(missing.className).toContain('italic')
+})
+
+test('grade: o número fica à direita e o texto à esquerda', async () => {
+  const { grid } = await open()
+  expect(grid.getByText('10.5').closest('[class*="text-right"]')).not.toBeNull()
+  expect(grid.getByText('pix').closest('[class*="text-right"]')).toBeNull()
+})
+
+test('pé da grade: escrita às <hora> da última rodada', async () => {
+  const { page } = await open()
+  expect(await page.findByText(/ · escrita às \d{2}:\d{2}$/)).toBeTruthy()
+})
+
+test('uma tabela do Bronze que caiu não diz escrita às nem Atualizada: a rodada não escreveu', async () => {
+  const fell = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: null,
+    system: null,
+  })
+  openData(server, { tables: [lakeTable({ lastRun: fell })], rows: ROWS }, BRONZE)
+  await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })
+  const page = within(screen.getByRole('main'))
+  expect(await page.findByText(/^118\.402 linhas · mostrando 2/)).toBeTruthy()
+  expect(page.queryByText(/escrita às/)).toBeNull()
+  fireEvent.click(page.getByRole('button', { name: 'Detalhes da tabela' }))
+  const details = within(await page.findByRole('region', { name: 'Detalhes' }))
+  expect(details.getByText('Atualizada').nextSibling?.textContent).toBe('—')
+})
+
+test('Qualidade do Bronze diz que regras por coluna ainda não existem', async () => {
+  const { page } = await open()
+  fireEvent.click(page.getByRole('tab', { name: 'Qualidade' }))
+  expect(await page.findByText('Regras por coluna ainda não existem no Bronze.')).toBeTruthy()
+})

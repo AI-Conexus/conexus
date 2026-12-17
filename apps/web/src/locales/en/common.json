@@ -100,6 +100,7 @@
   "nav.dataOverview": "Overview",
   "nav.catalog": "Catalog",
   "nav.explorer": "Explorer",
+  "nav.treatments": "Treatments",
   "nav.exploreGroup": "Explore",
   "nav.transformGroup": "Transform",
   "nav.bringGroup": "Bring",
@@ -131,5 +132,12 @@
   "layers.inSql": "In SQL: <fact>{{layer}}</fact>",
   "folderTop": "{{layer}}, no folder",
   "copy.name": "Copy {{name}}",
-  "copy.done": "Copied"
+  "copy.done": "Copied",
+  "grid.row": "Row",
+  "grid.null": "null",
+  "grid.empty": "No rows yet.",
+  "grid.total_one": "{{total}} row",
+  "grid.total_other": "{{total}} rows",
+  "grid.shown": "showing {{count}}",
+  "grid.written": "written at {{clock}}"
 }

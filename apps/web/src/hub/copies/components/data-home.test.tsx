@@ -1,5 +1,5 @@
 import { TreatedTables } from '@conexus/hub-api'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
@@ -50,7 +50,9 @@ test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
   const appTables = vi.fn(() => ({ apps: APPS }))
   open('member', { tables: [lakeTable()], appTables })
   const main = await page()
-  expect(await main.findAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3)
+  await waitFor(() =>
+    expect(main.getAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3),
+  )
   expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
   expect(appTables).not.toHaveBeenCalled()
 })
@@ -90,7 +92,7 @@ test('Dados abre a Visão geral e agrupa apenas os lugares já existentes', asyn
   expect(within(navigation).getByRole('group', { name: 'Explorar' })).toBeTruthy()
   expect(within(navigation).getByRole('link', { name: 'Catálogo' })).toBeTruthy()
   expect(within(navigation).queryByRole('link', { name: 'Consultas' })).toBeNull()
-  expect(within(navigation).queryByRole('link', { name: 'Tratamentos' })).toBeNull()
+  expect(within(navigation).getByRole('link', { name: 'Tratamentos' })).toBeTruthy()
   expect(
     within(navigation).queryByRole('link', {
       name: /Fontes|Execuções|Conhecimento|Linhagem|Registro de leituras|Permissões/,
@@ -157,7 +159,7 @@ test('uma proposta de Ouro espera aprovação em Precisa de você, com a versão
   expect(attention.getByText('Espera aprovação')).toBeTruthy()
   expect(attention.getByText(/Proposta: v2.* · por Ana/)).toBeTruthy()
   const link = attention.getByRole('link', { name: /Ver proposta/ })
-  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/gold/venda`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
 })
 
 test('sem nenhum sistema ligado a Visão geral manda ligar um, e não conta camadas nem sistemas', async () => {
@@ -182,14 +184,6 @@ test('com um sistema ligado e nenhuma tabela copiada a Visão geral mostra as ca
   expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
 })
 
-test('sem tabela do papel o membro lê a frase do papel, não a de ligar um sistema', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(await main.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
-  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
-  expect(main.queryByRole('link', { name: /sistemas? ·/ })).toBeNull()
-})
-
 test('uma cópia caída aparece em Precisa de você e leva a Religar', async () => {
   open('owner', {
     tables: [
@@ -209,18 +203,6 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )
-})
-
-test('quem não lê tabelas vê a frase de hoje e nenhum cartão com contagem', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(
-    await main.findByText(
-      'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.',
-    ),
-  ).toBeTruthy()
-  expect(main.queryByRole('heading', { name: 'Bronze' })).toBeNull()
-  expect(main.queryByText(/\d+ tabelas?/)).toBeNull()
 })
 
 const BRONZE_STATES: readonly [string, Record<string, unknown>, RegExp][] = [

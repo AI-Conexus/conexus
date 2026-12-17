@@ -1,23 +1,14 @@
 import { fireEvent, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import type { Page } from '../test-hub.tsx'
-import {
-  choose,
-  LIST,
-  listOf,
-  notas,
-  openForm,
-  openTreatment,
-  save,
-  type,
-  withTests,
-} from '../test-hub.tsx'
+import type { Page } from '../test-form.tsx'
+import { choose, openForm, save, type, withTests } from '../test-form.tsx'
+import { LIST, listOf, notas, openTreatment } from '../test-hub.tsx'
 import { match } from '../test-tests.ts'
 
 // The Testes section of Novo tratamento and Propor mudança.
 const server = hubServer()
-const BUSINESS = `${LIST}/catalog?layer=gold`
+const BUSINESS = `${LIST}/treatments`
 const SQL = 'select nunota, tipmov\nfrom bronze.sankhya__notas'
 const CONTROL = 'select sum(vlrnota) from bronze.sankhya__notas'
 
@@ -121,7 +112,7 @@ test('os testes não vazio, único e existe em, com o nível que avisa, vão com
   })
 })
 
-test('Propor mudança abre com os testes da versão ligada, e envia o que foi mudado e sem o removido', async () => {
+test('Propor mudança abre com os testes da versão ativa, e envia o que foi mudado e sem o removido', async () => {
   const { sent } = openTreatment(server, withTests())
   const form = await openForm('Propor mudança')
   const first = within(form.getByRole('group', { name: 'Teste 1' }))

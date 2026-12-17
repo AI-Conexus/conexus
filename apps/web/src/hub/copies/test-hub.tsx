@@ -10,6 +10,7 @@ import {
   listConnections,
   listLakeFolders,
   ModelRunView,
+  readCompanyData,
   TreatedTables,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -19,7 +20,8 @@ import type { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
-import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
+import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
+import { mayOf } from '../../platform/test-may.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -121,6 +123,7 @@ type Held = {
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
   runsAnswer?: () => Response | undefined
+  rows?: z.input<(typeof readCompanyData)['success']['body']>
 }
 
 /** A company whose lake treats and that has nothing treated yet. */
@@ -174,13 +177,23 @@ export function openData(
               .map((table) => table.name)
       return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
     }),
+    // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      HttpResponse.json(held.treated ?? NOTHING_TREATED),
+      mayOf(role).proposeTreatment
+        ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
+        : refusal('NOT_FOUND'),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,
       ({ params }) =>
         held.runsAnswer?.() ?? HttpResponse.json(held.runs?.[String(params.tableId)] ?? []),
+    ),
+    http.post(`*/api/companies/${COMPANY.id}/data/read`, () =>
+      HttpResponse.json(
+        readCompanyData.success.body.parse(
+          held.rows ?? { kind: 'ROWS', columns: [], rows: [], more: false, copiedAt: null },
+        ),
+      ),
     ),
     ...projectsRead({ projects, databaseReady: true, mayDelete: false, role }),
   )

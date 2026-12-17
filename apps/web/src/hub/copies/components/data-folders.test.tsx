@@ -41,7 +41,7 @@ test('Prata: pastas primeiro, depois as tabelas', async () => {
   expect(await rowsOf('Prata')).toEqual(['norte', 'Pedidos'])
   expect(main.getByText('1 tabela')).toBeTruthy()
   expect(main.getByText('silver.vendas__pedidos')).toBeTruthy()
-  expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
+  expect(main.queryByRole('button', { name: 'Rodar agora' })).toBeNull()
 })
 
 test('Ouro: pastas primeiro, e cada linha diz o nome inteiro', async () => {

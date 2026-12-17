@@ -30,18 +30,17 @@ function openMetas(may: { manageDataGrants?: boolean } = {}) {
   })
 }
 
-test('a página da tabela tem o rótulo por título e o nome do SQL embaixo', async () => {
+test('a página da tabela tem o nome do SQL por título, com copiar', async () => {
   openMetas()
   const page = await main()
-  const title = await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
-  expect(title.nextElementSibling?.textContent).toBe('silver.vendas__norte__metas')
+  await page.findByRole('heading', { level: 1, name: /silver\.vendas__norte__metas/ })
   expect(page.getByRole('button', { name: 'Copiar silver.vendas__norte__metas' })).toBeTruthy()
 })
 
 test('o caminho passa pelas pastas', async () => {
   openMetas()
   const page = await main()
-  await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
+  await page.findByRole('heading', { level: 1, name: /silver\.vendas__norte__metas/ })
   const path = page.getByRole('navigation', { name: 'breadcrumb' })
   expect(
     within(path)
@@ -65,12 +64,11 @@ test('Acessos abre Configurações no lugar da tabela', async () => {
   )
 })
 
-test('um membro sem gerir acessos vê Acessos desligado e quem pode', async () => {
+test('um membro sem gerir acessos não vê Acessos e lê quem pode', async () => {
   openMetas({ manageDataGrants: false })
   const page = await main()
-  await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
+  await page.findByRole('heading', { level: 1, name: /silver\.vendas__norte__metas/ })
   expect(page.queryByRole('link', { name: 'Acessos' })).toBeNull()
-  expect(page.getByRole('button', { name: 'Acessos' }).hasAttribute('disabled')).toBe(true)
   expect(
     page.getByText(
       'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
@@ -106,7 +104,7 @@ test('uma tabela movida continua dizendo de onde vem', async () => {
     view: { list: listOf({ tables: [notas({ name: 'vendas__notas', lastRun: built() })] }) },
   })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
+  fireEvent.click(await page.findByRole('tab', { name: 'Linhagem' }))
   const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/bronze/sankhya__notas`)
 })

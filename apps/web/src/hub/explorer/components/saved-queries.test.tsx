@@ -98,7 +98,7 @@ test('escolher uma tabela deixa a consulta salva para trás', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Vendedores' }))
   fireEvent.click(screen.getByRole('link', { name: 'Notas e pedidos' }))
   await waitFor(async () =>
-    expect(await field()).toHaveProperty('value', 'select * from bronze.sankhya__notas limit 200'),
+    expect(await field()).toHaveProperty('value', 'select * from bronze.sankhya__notas limit 100'),
   )
 })
 
