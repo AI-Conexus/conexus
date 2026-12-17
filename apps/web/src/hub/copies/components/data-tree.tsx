@@ -37,7 +37,7 @@ import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
 import { NewFolder } from './new-folder.tsx'
-import { SearchResults } from './tree-search-results.tsx'
+import { LakeFailure, SearchResults } from './tree-search-results.tsx'
 
 const SPACE = ' '
 
@@ -317,6 +317,7 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
             ))}
             {may.viewAppData && <AppsLine />}
           </SidebarMenu>
+          <LakeFailure companyId={companyId} />
         </SidebarGroup>
       ) : (
         <SearchResults trees={trees} query={query} />

@@ -65,9 +65,8 @@ test('Dados: uma ligação que pede reconexão e tem tabela no lago segue mostra
   )
   const main = await page()
   expect(await main.findByRole('link', { name: /Notas e pedidos/ })).toBeTruthy()
-  expect(
-    within(screen.getByRole('navigation', { name: 'Dados' })).getByText('1 tabela no lake'),
-  ).toBeTruthy()
+  const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
+  expect(await nav.findByRole('link', { name: /^Bronze.*1$/ })).toBeTruthy()
 })
 
 test('Dados: uma conexão que não está ativa e sem tabela não vira sistema', async () => {
@@ -127,7 +126,6 @@ test.each([['member'], ['developer']])(
     ])
     const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
     expect(await nav.findByRole('link', { name: /^Bronze.*1$/ })).toBeTruthy()
-    expect(nav.getByText('1 tabela no lake')).toBeTruthy()
     expect(nav.queryByText(/Seu papel ainda não lê/)).toBeNull()
   },
 )
@@ -146,7 +144,7 @@ test.each([
   expect(main.queryByText(/Matriz|Nenhum sistema ligado/)).toBeNull()
   expect(main.queryByRole('link', { name: 'Ligar um sistema' })).toBeNull()
   const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
-  expect(await nav.findByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
+  expect(await nav.findByRole('link', { name: /^Bronze.*0$/ })).toBeTruthy()
 })
 
 test('Dados: a rodada que parou em outra tabela diz que falhou, sem o nome nem a resposta dela', async () => {
@@ -184,7 +182,7 @@ test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na pá
   fail = false
   fireEvent.click(retry)
   expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
-  expect(await nav.findByText('1 tabela no lake')).toBeTruthy()
+  expect(await nav.findByRole('link', { name: /^Bronze.*1$/ })).toBeTruthy()
 })
 
 test('Dados: o grupo Ouro abre a camada Ouro, sem o aviso dos conceitos', async () => {

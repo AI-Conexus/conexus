@@ -1,3 +1,5 @@
+import type { CompanyId } from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { TableIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +14,7 @@ import {
 import { dataSearchOf } from '../../../platform/data-search.ts'
 import { sqlNameOf, stepsOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
+import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { TreeLayer } from '../hooks/use-tree-layers.ts'
 import { FolderPlate } from './layer-folders.tsx'
 
@@ -40,6 +43,13 @@ function NoteFailure({ onRetry }: { onRetry: () => void }) {
       <ReadFailure text={t('catalogFailed')} onRetry={onRetry} />
     </div>
   )
+}
+
+/** The lake's read failed: the tree says so under its layers, with Tentar de novo. */
+export function LakeFailure({ companyId }: { companyId: CompanyId }) {
+  const lake = useQuery(lakeTablesListQuery(companyId))
+  if (!lake.isError) return null
+  return <NoteFailure onRetry={() => void lake.refetch()} />
 }
 
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
