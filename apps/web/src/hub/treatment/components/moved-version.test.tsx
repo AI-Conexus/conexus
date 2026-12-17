@@ -69,9 +69,13 @@ test('a versão do mover diz que só o nome trocou', async () => {
     return lines.find((text) => text?.startsWith(`v${number}`)) ?? ''
   }
   expect(line(2)).toContain(`${MOVE} · por Ana em 11/12 14:05`)
+  // The move's own approval is said once, by its line.
+  expect(line(2)).not.toContain('Aprovada por')
   expect(line(3)).toContain(`${MOVE} · na proposta de Bruno`)
   expect(line(1)).toMatch(/Bruno · \d{2}\/\d{2} \d{2}:\d{2}$/)
   expect(line(1)).not.toContain('Só o nome')
+  // Only the version in use says who approved it.
+  expect(line(1)).not.toContain('Aprovada por')
 })
 
 test('a proposta regravada diz que o Hub trocou o nome', async () => {

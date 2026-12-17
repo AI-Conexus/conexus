@@ -170,22 +170,46 @@ export const DATA: readonly ShowcaseEntry[] = [
       </BarChart>
     </ChartContainer>
   )),
-  entry('table.tsx', 'Dados', 'Linhas com as mesmas colunas, que a pessoa compara.', () => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Cliente</TableHead>
-          <TableHead>Pedido</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableRow {...HOVER}>
-          <TableCell>Maria</TableCell>
-          <TableCell>Bolo de cenoura</TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-  )),
+  entry(
+    'table.tsx',
+    'Dados',
+    'Linhas com as mesmas colunas, que a pessoa compara.',
+    () => (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Cliente</TableHead>
+            <TableHead>Pedido</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow {...HOVER}>
+            <TableCell>Maria</TableCell>
+            <TableCell>Bolo de cenoura</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    ),
+    [
+      [
+        'TableRow.SELECTED',
+        () => (
+          <Table>
+            <TableBody>
+              <TableRow>
+                <TableCell>Maria</TableCell>
+                <TableCell>Bolo de cenoura</TableCell>
+              </TableRow>
+              <TableRow data-state="selected" aria-current="true">
+                <TableCell>João</TableCell>
+                <TableCell>Torta de limão</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        ),
+      ],
+    ],
+  ),
   entry(
     'columns-table.tsx',
     'Dados',

@@ -358,6 +358,9 @@ components:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
     padding: "{spacing.md} {spacing.sm}"
+  table-row-selected:
+    backgroundColor: "{colors.surface-4}"
+    textColor: "{colors.text}"
   table-row-header:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.text-2}"
@@ -786,7 +789,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   control. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
 - **Tabs.** 32px triggers; the active one is ink with a 2px ipê underline, a current-place mark (V5).
 - **Table.** Header 40 in `label`, `text-2`, cells with the `table-row` padding, row hairline,
-  hover on the tile's fill; its rows keep the table display at every width. A settings table sits in
+  hover on the tile's fill, the row an address names marked (`aria-current`) on `surface-4`, which
+  reads against the `raised` frame in both themes; its rows keep the table display at every width. A settings table sits in
   a `raised` frame with shadow `1`. A markdown table in a message has a header on the tile's fill
   and a full hairline grid. **Columns table** (`components/columns-table.tsx`): a table's columns in a framed
   table, the name in mono, then the type and the description; under 768px those two go under the

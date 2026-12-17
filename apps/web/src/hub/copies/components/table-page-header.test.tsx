@@ -45,7 +45,7 @@ test.each([
     layer: 'Prata',
     path: `${LIST}/silver/sankhya__notas`,
     table: notas({ lastRun: built(), rows: 3 }),
-    opens: `${LIST}/treatments`,
+    opens: `${LIST}/treatments#sankhya__notas`,
     said: 'Do Bronze à Prata · lê bronze.sankhya__notas',
   },
   {

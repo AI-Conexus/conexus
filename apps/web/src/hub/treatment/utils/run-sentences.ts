@@ -75,6 +75,22 @@ export function versionLine(
   })
 }
 
+/**
+ * Who approved the version in use and when, under its line; null when that line already says it, as
+ * for the version a move approved itself.
+ */
+export function approvalLine(
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
+): string | null {
+  const { approvedBy, approvedAt } = version
+  if (approvedBy === null || approvedAt === null) return null
+  if (version.renamed !== undefined && movedBy(version) !== null) return null
+  return i18n.t('treatment:version.approvedBy', {
+    name: approvedBy,
+    when: dayMonthAndHour(approvedAt),
+  })
+}
+
 /** A table the SQL reads by its place: a treated table shows its label when the list gives it. */
 export function refText(ref: TableRef, label: string | null = null): string {
   return `${layerName(ref.layer)} › ${ref.layer === 'silver' ? (label ?? ref.table) : ref.table}`

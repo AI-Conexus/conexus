@@ -4,7 +4,7 @@ import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-r
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
-import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
+import { AlertBox } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
@@ -12,8 +12,8 @@ import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { MissingBadge } from '../../connectors/components/run-badge.tsx'
 import { missingText } from '../../connectors/utils/lake-run-sentences.ts'
 import { MoveButton, WhoMoves } from '../../treatment/components/move-table.tsx'
-import { noteOf } from '../../treatment/utils/quality-sentences.ts'
-import { runText } from '../../treatment/utils/run-sentences.ts'
+import { TreatedNotice } from '../../treatment/components/treated-notice.tsx'
+import { noticeOf } from '../../treatment/utils/quality-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
 import { RunCopy, TreatedRun } from './table-page-run.tsx'
@@ -49,7 +49,7 @@ export function bronzeView(
     from: [],
     generatedBy: null,
     proposal: null,
-    partial: null,
+    notice: null,
     bronze: table,
     treated: null,
     system,
@@ -91,7 +91,8 @@ export function treatedView(
   tables: readonly TreatedTable[],
 ): TableView {
   const layer = table.layer
-  const failed = table.lastRun?.status === 'FAILED'
+  const notice = noticeOf(table, tables)
+  const failed = notice?.kind === 'failed'
   return {
     layer,
     name: table.name,
@@ -112,8 +113,7 @@ export function treatedView(
     from: fromOf(table, copy),
     generatedBy: generatedByOf(table, copy),
     proposal: proposalOf(table),
-    // A failed run is said once, by the banner; the note carries a hold or the warnings.
-    partial: failed ? null : noteOf(table, tables),
+    notice,
     bronze: null,
     treated: table,
     system: null,
@@ -127,7 +127,7 @@ export function treatedView(
   }
 }
 
-/** Abrir o tratamento: an Ouro table's own treatment, or the Tratamentos list a Prata table's batch lives on. */
+/** Abrir o tratamento: an Ouro table's own treatment, or a Prata table's row in the Tratamentos list. */
 function OpenTreatment({ view }: { view: TableView }) {
   const { t } = useTranslation('copies')
   const look = buttonVariants({ variant: 'default' })
@@ -151,7 +151,7 @@ function OpenTreatment({ view }: { view: TableView }) {
     )
   }
   return (
-    <Link from="/$company" to="/$company/data/treatments" className={look}>
+    <Link from="/$company" to="/$company/data/treatments" hash={view.name} className={look}>
       {label}
     </Link>
   )
@@ -211,12 +211,17 @@ export function FailureBanner(props: { companyId: CompanyId; view: TableView }) 
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   if (!view.failed) return null
+  if (view.notice !== null) {
+    return (
+      <TreatedNotice notice={view.notice}>
+        <TreatedRun companyId={companyId} />
+      </TreatedNotice>
+    )
+  }
   return (
     <AlertBox>
-      {view.bronze?.lastRun?.outcome === 'ERROR' ? (
+      {view.bronze?.lastRun?.outcome === 'ERROR' && (
         <Failed run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
-      ) : (
-        <Alert tone="danger">{runText(view.treated?.lastRun ?? null)}</Alert>
       )}
       {view.layer === 'bronze' && view.connectionAddress !== null ? (
         <Link
@@ -266,7 +271,7 @@ export function TableDescription(props: { view: TableView }) {
       {view.proposal !== null && (
         <p className="text-text-2">{t('table.proposalWaiting', view.proposal)}</p>
       )}
-      {view.partial !== null && <p className="text-danger-text">{view.partial}</p>}
+      {view.notice?.kind === 'note' && <TreatedNotice notice={view.notice} />}
       {view.layer !== 'bronze' && <WhoMoves />}
     </div>
   )

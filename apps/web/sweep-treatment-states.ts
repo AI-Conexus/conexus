@@ -220,6 +220,12 @@ export const TREATMENT_STATES: State[] = [
     settle: (p) => waitFor(p, 'Espera aprovação'),
   },
   {
+    name: 'Dados, Tratamentos na linha de uma tabela da Prata',
+    path: `${DATA}/treatments#sankhya__notas`,
+    replies: withTreatments(),
+    settle: (p) => p.locator('tr[aria-current="true"]').waitFor(),
+  },
+  {
     name: 'Dados, o tratamento com as versões ao lado',
     path: `${DATA}/treatments/venda`,
     replies: withTreatments(),

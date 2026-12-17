@@ -4,6 +4,7 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import {
   bound,
   built,
+  failed,
   LIST,
   listOf,
   MODEL_ID,
@@ -12,6 +13,7 @@ import {
   venda,
   version,
 } from '../test-hub.tsx'
+import { endOf, match, versionView } from '../test-tests.ts'
 
 // O tratamento (#2193, critério 21): as abas SQL, Origem e linhagem e Execuções no endereço, o
 // cartão Versões ao lado, a faixa da proposta e Rodar agora para quem aprova.
@@ -69,8 +71,31 @@ test('o tratamento abre no SQL da versão ativa, com os testes, o que gera e lê
   const versions = within(page.getByRole('region', { name: 'Versões' }))
   const [waiting, active] = versions.getAllByRole('listitem')
   expect(waiting?.textContent).toMatch(/^v2PropostaBia · \d{2}\/\d{2} \d{2}:\d{2}$/)
-  expect(active?.textContent).toMatch(/^v1AtivaAna Lima · \d{2}\/\d{2} \d{2}:\d{2}$/)
+  expect(active?.textContent).toMatch(
+    /^v1AtivaAna Lima · \d{2}\/\d{2} \d{2}:\d{2}Aprovada por Ana Lima em \d{2}\/\d{2} \d{2}:\d{2}$/,
+  )
   expect(active?.getAttribute('aria-current')).toBe('true')
+})
+
+// Founder, 2026-12-16 ("16: A"): the active version shows who approved it and when.
+test('a versão ativa diz quem a aprovou e quando; a proposta, não', async () => {
+  const active = bound({
+    proposedBy: 'Bia',
+    approvedBy: 'Caio',
+    approvedAt: '2026-11-25T17:30:00.000Z',
+  })
+  openTreatment(server, {
+    path: PAGE,
+    view: {
+      list: listOf({ tables: [venda({ active, proposal: PROPOSAL, lastRun: built() })] }),
+      models: { [MODEL_ID]: modelOf({ versions: [PROPOSAL, active] }) },
+    },
+  })
+  const page = await main()
+  const versions = within(await page.findByRole('region', { name: 'Versões' }))
+  const [waiting, shown] = versions.getAllByRole('listitem')
+  expect(shown?.textContent).toBe('v1AtivaBia · 25/11 14:00Aprovada por Caio em 25/11 14:30')
+  expect(waiting?.textContent).not.toContain('Aprovada')
 })
 
 test('o alto do tratamento é o da captura: o caminho de Tratamentos, o nome, o que gera e as duas ações', async () => {
@@ -148,4 +173,47 @@ test('um nome que nenhum tratamento tem dá não encontrado, no caminho de Trata
   // The page's own path, not the router's 404: the treatments' list was read and has no "nada".
   expect(page.getByRole('link', { name: 'Tratamentos' })).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Propor mudança' })).toBeNull()
+})
+
+function lastRunOf(table: Record<string, unknown>) {
+  return {
+    path: PAGE,
+    view: {
+      list: listOf({ tables: [venda({ active: ACTIVE, ...table })] }),
+      models: { [MODEL_ID]: modelOf({ versions: [ACTIVE] }) },
+    },
+  }
+}
+
+// Founder, 2026-12-16 ("17: A"): the treatment page shows the failure or hold notice the table page shows.
+test('o tratamento cuja última rodada caiu mostra o aviso da falha, como a página da tabela', async () => {
+  openTreatment(server, lastRunOf({ lastRun: failed('TREAT_ENGINE_FAILED') }))
+  const page = await main()
+  await page.findByRole('heading', { level: 1, name: 'venda' })
+  expect(page.getByRole('alert').textContent).toMatch(/^A última rodada falhou: /)
+})
+
+test('o tratamento retido diz o que o retém e a versão que segue, como a página da tabela', async () => {
+  openTreatment(
+    server,
+    lastRunOf({
+      lastRun: { status: 'HELD', tests: [], at: '2026-11-26T18:00:00.000Z' },
+      tests: [versionView(match({ kind: 'COUNT' }), endOf('FAIL', 1))],
+      lastBuiltAt: '2026-11-26T17:05:00.000Z',
+    }),
+  )
+  const page = await main()
+  expect(
+    await page.findByText(
+      'Travada: segue a versão das 14:05 · Conferência: Falhou: o número não bateu',
+    ),
+  ).toBeTruthy()
+})
+
+test('o tratamento em dia não mostra aviso', async () => {
+  openTreatment(server, lastRunOf({ lastRun: built() }))
+  const page = await main()
+  await page.findByRole('heading', { level: 1, name: 'venda' })
+  expect(page.queryByRole('alert')).toBeNull()
+  expect(page.queryByText(/Travada/)).toBeNull()
 })

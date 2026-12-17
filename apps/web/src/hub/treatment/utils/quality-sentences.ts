@@ -213,12 +213,21 @@ function warnedText(warnings: number): string | null {
 }
 
 /** What a table's page says under its title when the last run did not simply swap it; null when it did. */
-export function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
+function noteOf(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
   const run = table.lastRun
   if (run?.status === 'HELD') return heldText(table, tables)
   if (run?.status === 'BUILT')
     return warnedText((run.tests ?? []).filter((end) => end.outcome !== 'PASS').length)
   return swapFailed(table) ? runText(run) : null
+}
+
+/** What a treated table's pages say of its last run, when it did not simply swap the table: a failed run once, as a failure, and a hold or the warnings as a note. */
+export type Notice = { kind: 'failed' | 'note'; text: string }
+
+export function noticeOf(table: TreatedTable, tables: readonly TreatedTable[]): Notice | null {
+  if (table.lastRun?.status === 'FAILED') return { kind: 'failed', text: runText(table.lastRun) }
+  const text = noteOf(table, tables)
+  return text === null ? null : { kind: 'note', text }
 }
 
 /** A swap that failed says the same on the header as on the last run's line, so the line is left out. */

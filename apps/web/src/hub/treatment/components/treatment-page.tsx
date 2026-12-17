@@ -14,11 +14,13 @@ import { levelName } from '../../../platform/lake-folders.ts'
 import { tabOf } from '../../../platform/table-search.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
+import { noticeOf } from '../utils/quality-sentences.ts'
 import { useModelHeader } from './model-header.tsx'
 import { Moved } from './moved-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { ProposalBand } from './proposal-band.tsx'
 import { Refs } from './table-refs.tsx'
+import { TreatedNotice } from './treated-notice.tsx'
 import { Runs, SqlTab, Versions } from './treatment-sections.tsx'
 
 type Gold = Extract<TreatedTable, { layer: 'gold' }>
@@ -36,6 +38,13 @@ function Path({ name }: { name: LakeTableName }) {
       here={levelName(name)}
     />
   )
+}
+
+/** The table page's notice of the last run, here under the header; Rodar agora is already in it. */
+function RunNotice(props: { companyId: CompanyId; entry: Gold }) {
+  const tables = useTreatedTables(props.companyId).data?.tables ?? []
+  const notice = noticeOf(props.entry, tables)
+  return notice === null ? null : <TreatedNotice notice={notice} />
 }
 
 const route = getRouteApi('/_app/$company/data/treatments/$name/')
@@ -85,6 +94,7 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
   return (
     <ObjectColumn path={<Path name={data.name} />}>
       <PageHeader {...header} />
+      <RunNotice companyId={companyId} entry={entry} />
       {data.proposal !== null && <ProposalBand name={data.name} proposal={data.proposal} />}
       <div className="flex min-w-0 flex-col gap-xl lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">

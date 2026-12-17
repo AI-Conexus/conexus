@@ -1,6 +1,6 @@
 import type { CompanyId, LakeTableName, TreatedTable, VersionView } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi, Link, Navigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ObjectColumn, ObjectPath } from '../../../components/object-page.tsx'
@@ -103,7 +103,15 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
       {model.isError && !gone && (
         <ReadFailure text={t('readFailed')} onRetry={() => void model.refetch()} />
       )}
-      {(gone || (model.isSuccess && proposal === null)) && <NotFound />}
+      {gone && <NotFound />}
+      {model.isSuccess && proposal === null && (
+        <Navigate
+          from="/$company"
+          to="/$company/data/treatments/$name"
+          params={{ name: entry.name }}
+          replace
+        />
+      )}
       {proposal !== null && (
         <>
           <PageHeader
@@ -141,7 +149,8 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
 
 /**
  * The proposal of one treatment: who proposed it, its SQL against the version in use, and Aprovar
- * for who approves, or the band that says who does. A name with nothing waiting is not found (S10).
+ * for who approves, or the band that says who does. A treatment with nothing waiting opens its own
+ * page; a name no treatment has is not found (S10).
  */
 export function ProposalPage(props: { companyId: CompanyId; name: LakeTableName }) {
   const { t } = useTranslation('treatment')

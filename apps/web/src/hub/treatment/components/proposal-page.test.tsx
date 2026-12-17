@@ -107,9 +107,26 @@ test('quem só propõe lê a proposta sem Aprovar, com a faixa de quem aprova', 
   expect(page.getByText(BAND)).toBeTruthy()
 })
 
-test('um tratamento sem proposta à espera não tem página de proposta', async () => {
-  openTreatment(server, {
+// Founder, 2026-12-16 ("14: A"): the address of a proposal that no longer waits opens the treatment.
+test('o endereço de uma proposta que não espera mais abre a página do tratamento', async () => {
+  const opened = openTreatment(server, {
     path: `${PAGE}/proposal`,
+    view: {
+      list: listOf({ tables: [venda({ active: ACTIVE })] }),
+      models: { [MODEL_ID]: modelOf({ versions: [ACTIVE] }) },
+    },
+  })
+  const page = await main()
+  expect(await page.findByText('venda.sql · v1, ativa')).toBeTruthy()
+  expect(opened.history.location.pathname).toBe(PAGE)
+  // Replaced, not pushed: Back must not return to the address that sends the person forward again.
+  expect(opened.history.length).toBe(1)
+  expect(page.queryByRole('heading', { name: /Não encontramos/ })).toBeNull()
+})
+
+test('a proposta de um tratamento que não existe não é encontrada', async () => {
+  openTreatment(server, {
+    path: `${LIST}/treatments/nenhum/proposal`,
     view: {
       list: listOf({ tables: [venda({ active: ACTIVE })] }),
       models: { [MODEL_ID]: modelOf({ versions: [ACTIVE] }) },
