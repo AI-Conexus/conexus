@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { SearchIcon } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { NavMainItem } from '../nav-main.tsx'
+import type { NavMainLink } from '../nav-main.tsx'
 import { NavLink } from '../nav-main.tsx'
 import { Empty } from '../states.tsx'
 import {
@@ -40,7 +40,7 @@ function folded(text: string): string {
 }
 
 /** A place on its own line between the groups, such as Integrações; the route says if it is current. */
-function Loose({ item }: { item: NavMainItem }) {
+function Loose({ item }: { item: NavMainLink }) {
   const Icon = item.icon
   return (
     <SidebarMenuItem>
@@ -64,7 +64,7 @@ function Loose({ item }: { item: NavMainItem }) {
 export function SettingsIndex(props: {
   sections: readonly SettingsSection[]
   groupName: string
-  loose: readonly NavMainItem[]
+  loose: readonly NavMainLink[]
 }) {
   const { t } = useTranslation('common')
   const [query, setQuery] = useState('')

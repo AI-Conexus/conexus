@@ -1,13 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
+import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../platform/test-hub.tsx'
 import { notas, venda } from '../../treatment/test-hub.tsx'
-import { connection, LIST, lakeRun, lakeTable, openData, treatedOf } from '../test-hub.tsx'
-import { CATALOG } from '../test-sources.ts'
+import { LIST, lakeRun, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 
-// The tree of Dados in the frame's list (Requisito 1).
+// The tree of Dados in the frame's list (Requisito 1), drawn as prototype p1 (#2265 U4, criteria 11 and 12).
 const server = hubServer()
 
 async function tree() {
@@ -26,27 +25,58 @@ test('a árvore: fora de Dados, ela não aparece', async () => {
   expect(screen.queryByRole('navigation', { name: 'Dados' })).toBeNull()
 })
 
-test('a árvore: o membro em Dados vê Bronze sem tabela do papel e não vê Apps', async () => {
-  openData(server, {}, `${LIST}/catalog?layer=apps`, 'member')
+/** The tree's lines in document order: the way back, the search, the group's title, each item. */
+function linesOf(nav: Awaited<ReturnType<typeof tree>>) {
+  const root = nav.getByRole('link', { name: 'Lugares de Dados' }).closest('nav')
+  return [
+    ...(root?.querySelectorAll<HTMLElement>(
+      'a[href$="/data"], input, [data-slot=sidebar-group-label], [data-slot=sidebar-menu-button]',
+    ) ?? []),
+  ].map((line) => (line instanceof HTMLInputElement ? line.placeholder : line.textContent?.trim()))
+}
+
+test('a árvore na ordem do protótipo: Lugares de Dados, a busca, Camadas com Bronze, Prata, Ouro e Apps, e Nova pasta no pé (critério 11)', async () => {
+  openData(
+    server,
+    { tables: [lakeTable()], treated: treatedOf([notas(), venda()]) },
+    `${LIST}/catalog`,
+  )
   const nav = await tree()
-  expect(await nav.findByRole('link', { name: /^Ouro/ })).toBeTruthy()
-  expect(nav.getByRole('link', { name: /^Prata/ })).toBeTruthy()
-  expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
-  expect(await nav.findByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
-  expect(nav.queryByRole('link', { name: /^Apps/ })).toBeNull()
+  await nav.findByRole('link', { name: /^Ouro\b.*1$/ })
+  expect(linesOf(nav)).toEqual([
+    'Lugares de Dados',
+    'Buscar nos dados',
+    'Camadas',
+    'Bronze 1',
+    'Prata 1',
+    'Ouro 1',
+    'Apps',
+    'Nova pasta',
+  ])
+  expect(nav.getByRole('group', { name: 'Camadas' })).toBeTruthy()
+  expect(nav.getByRole('button', { name: 'Nova pasta' }).hasAttribute('disabled')).toBe(false)
 })
 
-test('a árvore: Bronze 0, Prata, Ouro, Apps, e nenhuma tabela nem sistema aberto', async () => {
-  openData(server, { connections: [connection()] }, `${LIST}/catalog?layer=bronze`)
+test('a árvore: o membro vê as camadas e não vê Apps, e Nova pasta fica desligada com quem pode (critério 11)', async () => {
+  openData(server, {}, `${LIST}/catalog?layer=silver`, 'member')
   const nav = await tree()
   expect(await nav.findByRole('link', { name: /^Ouro/ })).toBeTruthy()
-  expect(nav.getByRole('link', { name: /^Prata/ })).toBeTruthy()
   expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
-  expect(nav.getByRole('link', { name: /^Apps/ })).toBeTruthy()
-  expect(
-    await nav.findByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
-  ).toBeTruthy()
-  expect(nav.queryByRole('button', { name: /^Sankhya/ })).toBeNull()
+  expect(nav.queryByRole('link', { name: /^Apps/ })).toBeNull()
+  const make = nav.getByRole('button', { name: 'Nova pasta' })
+  expect(make.hasAttribute('disabled')).toBe(true)
+  expect(make.getAttribute('aria-describedby')).toBeTruthy()
+  expect(document.getElementById(make.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+    'Só quem gere os acessos dos dados cria pastas.',
+  )
+})
+
+test('a árvore: Nova pasta no pé cria na camada aberta (critério 11)', async () => {
+  openData(server, { treated: treatedOf([notas(), venda()]) }, `${LIST}/catalog?layer=gold`)
+  const nav = await tree()
+  fireEvent.click(await nav.findByRole('button', { name: 'Nova pasta' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Nova pasta' })
+  expect(within(dialog).getByText('Em Ouro. A pasta entra no nome das tabelas dela.')).toBeTruthy()
 })
 
 test('a árvore: cada camada diz quantas tabelas tem, e nenhuma mostra zero antes de a leitura chegar', async () => {
@@ -106,52 +136,6 @@ test('a árvore: Apps é o lugar atual em ?layer=apps', async () => {
   expect(await currentGroups(`${LIST}/catalog?layer=apps`)).toEqual([null, null, null, 'page'])
 })
 
-test('a árvore: carregando, três esqueletos', async () => {
-  let arrive: () => void = () => undefined
-  const held = new Promise<void>((resolve) => {
-    arrive = resolve
-  })
-  openData(server, {}, `${LIST}/catalog?layer=bronze`)
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/connections`, async () => {
-      await held
-      return HttpResponse.json({ connectors: CATALOG, connections: [], mayManage: true })
-    }),
-  )
-  const nav = await tree()
-  const status = nav.getByRole('status')
-  expect(status.textContent).toBe('Carregando')
-  expect(document.querySelectorAll('nav [data-slot="skeleton"]')).toHaveLength(3)
-  arrive()
-  expect(await nav.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
-})
-
-test('a árvore: a falha das conexões e Tentar de novo', async () => {
-  let fail = true
-  openData(
-    server,
-    { answer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) },
-    `${LIST}/catalog?layer=bronze`,
-  )
-  const nav = await tree()
-  const alert = await nav.findByRole('alert')
-  expect(alert.textContent).toBe(
-    'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.',
-  )
-  fail = false
-  fireEvent.click(nav.getByRole('button', { name: 'Tentar de novo' }))
-  expect(
-    await nav.findByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
-  ).toBeTruthy()
-})
-
-test('a árvore: sem sistema, Bronze 0 e a frase', async () => {
-  openData(server, { connections: [] }, `${LIST}/catalog?layer=bronze`)
-  const nav = await tree()
-  expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
-  expect(await nav.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
-})
-
 const VENDAS = treatedOf([
   notas({ name: 'vendas__pedidos' }),
   notas({ name: 'vendas__norte__metas' }),
@@ -168,6 +152,29 @@ test('as pastas aparecem na árvore e a da página abre sozinha', async () => {
   ).toBe('true')
   expect(nav.getByRole('link', { name: /^vendas/ }).getAttribute('aria-current')).toBeNull()
   expect(nav.getByRole('link', { name: /^Prata/ }).getAttribute('aria-current')).toBeNull()
+})
+
+test('a seta de uma camada abre e fecha só o seu ramo, sem mudar o endereço (critério 12)', async () => {
+  const history = openData(
+    server,
+    { tables: [lakeTable()], treated: VENDAS },
+    `${LIST}/catalog?layer=silver`,
+  )
+  const nav = await tree()
+  const before = history.location.href
+  const bronze = await nav.findByRole('button', { name: 'Abrir ou fechar Bronze' })
+  const silver = nav.getByRole('button', { name: 'Abrir ou fechar Prata' })
+  expect([bronze, silver].map((one) => one.getAttribute('aria-expanded'))).toEqual([
+    'false',
+    'true',
+  ])
+  fireEvent.click(bronze)
+  expect(await nav.findByRole('link', { name: /^Sankhya/ })).toBeTruthy()
+  expect(silver.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(silver)
+  await waitFor(() => expect(nav.queryByRole('link', { name: /^vendas/ })).toBeNull())
+  expect(nav.getByRole('link', { name: /^Sankhya/ })).toBeTruthy()
+  expect(history.location.href).toBe(before)
 })
 
 test('a seta abre e fecha o ramo sem sair da página', async () => {
@@ -204,8 +211,10 @@ test('as tabelas são folhas da árvore, cada uma um link para a sua página', a
   }
   expect(await hrefOf('metas')).toBe(`${LIST}/silver/vendas__norte__metas`)
   expect(await hrefOf('pedidos')).toBe(`${LIST}/silver/vendas__pedidos`)
+  fireEvent.click(nav.getByRole('button', { name: 'Abrir ou fechar Ouro' }))
   expect(await hrefOf('venda')).toBe(`${LIST}/gold/venda`)
-  fireEvent.click(nav.getByRole('button', { name: 'Abrir ou fechar Sankhya' }))
+  fireEvent.click(nav.getByRole('button', { name: 'Abrir ou fechar Bronze' }))
+  fireEvent.click(await nav.findByRole('button', { name: 'Abrir ou fechar Sankhya' }))
   expect(await hrefOf('notas')).toBe(`${LIST}/bronze/${lakeTable().name}`)
 })
 
@@ -217,7 +226,7 @@ test('na página de uma tabela o ramo dela abre e ela é o lugar atual', async (
 })
 
 function search(nav: Awaited<ReturnType<typeof tree>>, text: string) {
-  fireEvent.change(nav.getByRole('searchbox', { name: 'Buscar no catálogo' }), {
+  fireEvent.change(nav.getByRole('searchbox', { name: 'Buscar nos dados' }), {
     target: { value: text },
   })
 }
@@ -245,7 +254,7 @@ test('a busca filtra pastas e tabelas pelo nome, e limpa devolve a árvore', asy
 })
 
 test('a busca sem resultado diz que nada tem esse nome', async () => {
-  openData(server, { treated: VENDAS }, `${LIST}/catalog?layer=bronze`)
+  openData(server, { treated: VENDAS }, `${LIST}/catalog?layer=silver`)
   const nav = await tree()
   await nav.findByRole('link', { name: /^vendas/ })
   search(nav, 'xyz')

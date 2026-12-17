@@ -40,6 +40,14 @@ nickname's; a Projeto's or a connection's id goes on to its name. The first entr
 company has a nickname, is `_app/welcome/$companyId/`. Which first word is a company's, for the
 rail's place, is `placeOf` in `config/places.ts`.
 
+`config/places.ts` also declares the rail's sections and each section's places, each with a
+status: `live` (reached at its address), `link` (a shortcut to a page of another section, as
+Dados' Registro de leituras and Permissões to Configurações) or `planned` with the card that builds
+it. `placesFor`, `placeOf` and the palette read only live places; `sectionsFor` gives the rail the
+planned sections too, and `panelPlacesFor` gives a panel all three. A section in `PANELS` (Dados
+today) has its panel drawn by `components/section-panel.tsx`, which the route lends the counts, the
+palette and the body of a place that draws its own (the Catálogo's tree, `data-tree.tsx`).
+
 The server keeps no list of these addresses. A `GET` or `HEAD` with no route, outside `/api/` and
 `/assets/`, gets the screens' page with 200, and the router says when no screen answers the address
 ([security S48](../../docs/guides/security.md)).

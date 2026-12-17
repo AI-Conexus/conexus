@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { createHarness, PHONE } from './layout-harness.ts'
+import { atRest } from './at-rest.ts'
+import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { FOLDER_STATES } from './sweep-folder-states.ts'
 
-// The Catálogo at 390 px: the tree opens over the page from "Ver a árvore do catálogo", and the page
-// does not scroll sideways (criterion 12 of the Dados card).
+// The Catálogo's tree in a real browser: at 390 px it opens over the page from "Ver a árvore do
+// catálogo" and the page does not scroll sideways (criterion 12 of the Dados card); at 1366 its
+// branches draw no line and its rows are 32 px (card #2265, criterion 12).
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -18,11 +20,32 @@ test('a 390 px, o botão abre a árvore por cima e a página não rola de lado',
   const root = state.path.split('?')[0] ?? state.path
   const page = await harness.open(root, { viewport: PHONE, replies: state.replies })
   await page.getByRole('button', { name: 'Ver a árvore do catálogo' }).click()
-  await page.getByRole('searchbox', { name: 'Buscar no catálogo' }).waitFor()
+  await page.getByRole('searchbox', { name: 'Buscar nos dados' }).waitFor()
   const sideways = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   )
   assert.equal(sideways, false)
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+test('a árvore sem linha: nenhum ramo desenha borda à esquerda, e cada linha tem 32 px (critério 12)', async () => {
+  const state = FOLDER_STATES.find((one) => one.name === 'Dados, uma pasta da Prata com tabelas')
+  assert.ok(state, 'no sweep state for a Silver folder')
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+  const tree = page.getByRole('navigation', { name: 'Dados' })
+  await state.settle(page)
+  await tree.getByRole('button', { name: 'Abrir ou fechar Prata' }).waitFor()
+  await atRest(page)
+  const branches = await tree
+    .locator('[data-slot=sidebar-menu-sub]')
+    .evaluateAll((all) => all.map((one) => getComputedStyle(one).borderLeftWidth))
+  assert.ok(branches.length > 0, 'the open folder draws no branch')
+  assert.deepEqual(new Set(branches), new Set(['0px']))
+  const rows = await tree
+    .locator('[data-slot=sidebar-menu-button], [data-slot=sidebar-menu-sub-button]')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height))
+  assert.deepEqual(new Set(rows), new Set([32]))
   assert.deepEqual(page.problems, [])
   await page.close()
 })

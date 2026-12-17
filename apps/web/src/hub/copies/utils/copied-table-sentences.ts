@@ -110,7 +110,3 @@ export function wholeRoundText(tables: number | null): string {
   if (tables === null) return i18n.t('copies:round.unknown')
   return i18n.t('copies:round.tables', { count: tables })
 }
-
-export function lakeTablesNoteText(tables: number): string {
-  return i18n.t('copies:tablesInLake', { count: tables })
-}
