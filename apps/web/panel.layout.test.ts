@@ -72,7 +72,7 @@ for (const [pointer, row, touch] of [
   })
 }
 
-test('o título do bloco do lugar aberto se acende na cor do lugar atual, os outros não (critério 7)', async () => {
+test('o título do bloco do lugar aberto se acende em tinta, a do lugar atual, os outros não (critério 7)', async () => {
   const page = await opened(stateOf('Dados, Tratamentos com a proposta à espera'))
   const labels = await page
     .getByRole('navigation', { name: 'Dados' })

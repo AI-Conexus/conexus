@@ -517,7 +517,7 @@ whole screen, with no margin and no corner.
   declaration in `config/places.ts` by `components/section-panel.tsx`: "Nova conversa" and the
   search field (the palette of Ctrl K) at its head, Visão geral, then Trazer, Explorar, Transformar
   and Governar, each place with its own icon; a planned place keeps its position, muted and inert,
-  with no address; the label of the open place's block lights in `accent-text`; rows are 32px, 44
+  with no address; the label of the open place's block lights in ink (`text`), as a title never takes the ipê; rows are 32px, 44
   on touch; while the Catálogo is open its tree takes the list. Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
   os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
   Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
