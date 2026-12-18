@@ -1,52 +1,60 @@
 # 0077. How a credential reaches the copy task
 
-Status: Accepted (shareable class); Proposed (exclusive class)
+Status: Accepted (shareable and exclusive renewal architecture); implementation wire contract pending
 
 ## Context
 
-The copy task [0076] uses the company's system for hours; the Hub keeps the sealed credential.
+The copy task [0076] uses the company's system for hours; the Hub keeps the sealed credential. A provider's renewal may invalidate a token that another task is still using. The connector kit declares the credential class per connector; the runtime must not infer it.
 
 ## Decision
 
-- The Hub writes the run's credential to an encrypted parameter, one per run, read only by the
-  company's write role and deleted at every close. The seal stays the source.
-- Who renews depends on what a renewal kills, a class the kit declares per connector:
-  - shareable, it kills nothing: the task gets the credential and renews by itself. Of an OAuth
-    login the Hub renews at each round's start and the task gets only the access key (founder, 2026-12-07: "A: só a chave de 1 hora");
-  - exclusive, it kills the previous token or refresh: only the Hub renews, and the task asks it.
-- A credential is exclusive until measured shareable.
+- The Hub writes one encrypted SSM SecureString parameter per run. ECS receives the parameter name, not the secret value. The company's writer (or treatment) role is passed as the task role on each `RunTask` and can read only that company's run-parameter prefix. The task-definition execution role remains separate and is used for image pull and log delivery. The Hub's seal remains the source of truth.
+- Renewal ownership follows the credential class declared by the kit:
+  - **SHAREABLE:** renewal does not invalidate other live sessions. The task may renew inside the run using the connector's native session mechanism. For an OAuth login, the Hub renews at round start and the task receives only the access token (founder, 2026-12-07: "A: só a chave de 1 hora").
+  - **EXCLUSIVE:** only the Hub renews. The task receives the current access token and expiry plus a run-scoped sealed capability to ask the Hub for a replacement. Refresh tokens and provider app secrets never leave the Hub.
+- The exclusive path uses the existing Connector SDK `TokenSource/sessionOf` abstraction in the tap and the Hub's existing `sessionFor/oauthSource` and exclusive lease/revision mechanism. It must not introduce a second token manager, lease, or broker.
+- The run-scoped capability is bound to the run, company, connection, connector, and connection-link generation (`linkedAt`). The Hub checks that the run is still open and that the connection generation still matches before returning an access token. The capability expires no later than the run's hard deadline; the exact TTL and clock-skew contract belong to the implementation spec.
+- The task does not log out the provider token on close or replacement. Token/session lifecycle and provider logout remain owned by the Hub.
+- A short-round or per-table split is not a substitute for renewal: an individual table/page sequence can still outlive a token, and splitting can change cursor/checkpoint semantics.
+- A credential is EXCLUSIVE until evidence measures it SHAREABLE. This is a conservative runtime classification, not a claim that every provider has been proven to invalidate its previous token.
 
 ## Criterion
 
-From the 2026-11-20 root-cause study: a shareable credential renews inside the task with no Hub;
-no secret appears in the task's description or log.
+- A SHAREABLE credential renews inside the task without asking the Hub mid-run.
+- An EXCLUSIVE credential renews only through the Hub; the task never receives a refresh token or provider app secret.
+- The SDK session renews before expiry (its existing 60-second margin), shares one local opening among concurrent callers, retries once after a provider TOKEN_EXPIRED answer, and returns NEEDS_REAUTH after a second rejection.
+- Concurrent runs use the Hub's existing exclusive lease/revision, so one provider refresh is persisted per revision.
+- A retry after a lost HTTP response returns the already-persisted current access token rather than refreshing again.
+- A closed run, expired capability, different company/connection/connector, or changed link generation is refused.
+- Capability, access token, refresh token, and provider app secret never appear in logs, task description, environment values, process arguments, result objects, or database requests.
 
 ## Result
 
-Case, the Sankhya, shareable:
+Case, the Sankhya, SHAREABLE:
 
 - its token ends at 300 s even in use, and two sessions of one user coexist (founder's Sankhya);
 - the kit's adapter renewed 4 times inside one copy of the Sankhya double;
 - the encrypted parameter does not show in the task's description; an environment variable does.
 
-Case, Agenda Google, shareable: two renewals ended no earlier access key (#1852, 2026-12-07).
+Case, Agenda Google, SHAREABLE: two renewals ended no earlier access key (#1852, 2026-12-07).
 
-**Not proved.** The exclusive class: whether a Mercado Livre
-renewal kills the previous token, and how the task asks the Hub. Meltano also hands each field to
-the tap as an environment variable; whether that fits security S31 is the method change's.
+## Not proved / implementation work remaining
 
-## Consequences
-
-Each connector's class is data in the kit, never assumed in code.
+- Whether a Mercado Livre renewal actually kills the previous token remains unproved. Keep the conservative EXCLUSIVE classification until provider evidence says otherwise; this ADR does not claim the behavior was measured.
+- The exact Hub HTTP operation, request/response schema, capability encoding and purpose, TTL/clock-skew handling, retry/error mapping, rate limits, and run-close race still require a detailed contract and independent review.
+- The public Hub listener's existing write guard requires `Origin` to equal `PublicOrigin`; the server-to-server task request must satisfy that boundary. Origin is not authentication: the sealed capability is. The exact route remains part of the implementation contract.
+- The task must keep the capability in a dedicated 0600 file and pass only its path to the tap. The tap must not receive the capability or access token as environment values. Confirm the Meltano/tap mapping against security S31 in the implementation review.
+- The first #1672 use case names Mercado Livre, while subcard #1348 currently describes a HubSpot token as its motivating example. Do not infer that the providers share a credential class; the issue/spec must name the connector and fixture for each acceptance scenario.
+- The SQL source changes in #2277 U4 and the exclusive OAuth `tokenSource` must be coordinated in one CopyTaskSpec V2 rollout. The strict task schema rejects unknown fields; never emit V2 fields to an older image.
 
 ## Reopens when
 
-A credential measured shareable kills a session after all, a round's reading outlasts its access
-key (about one hour), or the parameter store's write quota blocks a start.
+A credential measured SHAREABLE kills a session after all, a round's reading outlasts its access key (about one hour), the parameter store's write quota blocks a start, or provider evidence changes a connector's declared class.
 
 ## State
 
-Founder, 2026-11-20: "se realmente for o padrão das referências, vamos fazer sim". Exclusive's
-channel is his decision, at the second class's study.
+Founder, 2026-11-20: "se realmente for o padrão das referências, vamos fazer sim".
+
+Founder, 2026-12-17: approved the Hub-backed, run-scoped capability direction for EXCLUSIVE credentials, with native `TokenSource/sessionOf` in the task and the existing Hub renewal mechanism. This accepts the architecture direction, not the unfinished wire contract or implementation. The exact contract must be reviewed and the CopyTaskSpec V2 rollout coordinated before implementation is dispatched.
 
 [0076]: 0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md
