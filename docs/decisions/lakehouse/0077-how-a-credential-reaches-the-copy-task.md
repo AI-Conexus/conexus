@@ -12,7 +12,7 @@ The copy task [0076] uses the company's system for hours; the Hub keeps the seal
 - Renewal ownership follows the credential class declared by the kit:
   - **SHAREABLE:** a second login leaves the first session alive. For a client-credentials login, the task receives the declared fields and the native SDK session renews inside the run. For an OAuth2 login, the existing flow remains Hub-managed at round start and the task receives only the access token (founder, 2026-12-07: "A: só a chave de 1 hora"). This ADR does not add mid-run OAuth renewal for SHAREABLE connectors.
   - **EXCLUSIVE:** only the Hub renews. The task receives the current access token and expiry plus a run-scoped sealed capability to ask the Hub for a replacement. Refresh tokens and provider app secrets never leave the Hub.
-- The exclusive path uses the existing Connector SDK `TokenSource/sessionOf` abstraction in the tap and the Hub's existing `sessionFor/oauthSource` and exclusive lease/revision mechanism. It must not introduce a second token manager, lease, or broker.
+- The exclusive path uses the existing Connector SDK `TokenSource/sessionOf` abstraction in the tap and the Hub's existing `renewedKey/turned` plus exclusive lease/revision mechanism. It must not introduce a second token manager, lease, or broker.
 - The run-scoped capability is bound to the run, company, connection, connector, and connection-link generation (`linkedAt`). The Hub checks that the run is still open and that the connection generation still matches before returning an access token. Run closure and reconnect revoke it. The current runtime does not establish a universal hard deadline for every copy run, so no independent absolute TTL is invented; if a hard run deadline is introduced or confirmed, the capability may be bounded by it.
 - The task does not log out the provider token on close or replacement. Token/session lifecycle and provider logout remain owned by the Hub.
 - A short-round or per-table split is not a substitute for renewal: an individual table/page sequence can still outlive a token, and splitting can change cursor/checkpoint semantics.
@@ -20,11 +20,11 @@ The copy task [0076] uses the company's system for hours; the Hub keeps the seal
 
 ## Criterion
 
-- A SHAREABLE credential renews inside the task without asking the Hub mid-run.
-- An EXCLUSIVE credential renews only through the Hub; the task never receives a refresh token or provider app secret.
+- A SHAREABLE client-credentials credential renews inside the task. SHAREABLE OAuth2 retains the existing Hub-at-round-start behavior.
+- An EXCLUSIVE OAuth2 credential renews only through the Hub during the run; the task never receives a refresh token or provider app secret.
 - The task's native `TokenSource/sessionOf` session renews before expiry (its existing 60-second margin), shares one local opening among concurrent callers, retries once after a provider TOKEN_EXPIRED answer, and returns NEEDS_REAUTH after a second rejection. No SDK API addition is required: the Hub's existing `renewedKey` returns an expiry-bearing `Grant` and uses the existing lease/revision mechanism.
-- Concurrent runs use the Hub's existing exclusive lease/revision, so one provider refresh is persisted per revision.
-- A retry after a lost HTTP response returns the already-persisted current access token rather than refreshing again.
+- Concurrent remote renewal requests use the Hub's existing exclusive lease/revision, so one provider refresh is persisted per revision.
+- A retry after a lost HTTP response sends the same expectedRevision; if the Hub revision advanced, it returns the already-persisted current access token rather than refreshing again.
 - A closed run, different company/connection/connector, or changed link generation is refused. An absolute capability expiry is required only if the run contract defines a hard deadline.
 - Capability, access token, refresh token, and provider app secret never appear in logs, task description, environment values, process arguments, result objects, or database requests.
 
