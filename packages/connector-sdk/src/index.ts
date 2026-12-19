@@ -31,6 +31,7 @@ export {
   toolNameOf,
 } from './definition.ts'
 export { ExactNumber, Numbers, parseExact, parseJson } from './exact-json.ts'
+export { continued, nextLinkOf, responseHeaders } from './link.ts'
 export {
   type AppKeys,
   type AppSource,
@@ -70,6 +71,7 @@ export {
   type ProviderAnswer,
   type ProviderRequest,
   post,
+  type ResponseHeaders,
   requestOf,
   shapeOf,
   type Unread,

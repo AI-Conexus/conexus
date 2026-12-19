@@ -1,4 +1,5 @@
 import type { Connector } from './definition.ts'
+import { continuationOf } from './link.ts'
 import type { ProviderRequest, TokenRequest } from './operation.ts'
 
 /** A path is one absolute path on the origin: one leading '/', no scheme, no userinfo, no '..', no backslash, even percent-encoded. */
@@ -47,7 +48,10 @@ export function toRequest(
   const origin = double ?? ownOrigin(connector, request, bearer)
   const url = new URL(request.path, origin)
   if (url.origin !== new URL(origin).origin) throw new Error('Request left its origin')
-  for (const [name, value] of Object.entries(request.query)) url.searchParams.set(name, value)
+  const next = request.continuation === undefined ? undefined : continuationOf(origin, request)
+  if (next === null) throw new Error('Request continuation refused')
+  if (next === undefined)
+    for (const [name, value] of Object.entries(request.query)) url.searchParams.set(name, value)
   const headers = new Headers('headers' in request ? request.headers : {})
   if (bearer !== null) headers.set('authorization', `Bearer ${bearer}`)
   let body: string | undefined
@@ -58,5 +62,5 @@ export function toRequest(
     body = JSON.stringify(request.body)
     headers.set('content-type', 'application/json')
   }
-  return new Request(url, { method: request.method, headers, body, redirect: 'error' })
+  return new Request(next ?? url, { method: request.method, headers, body, redirect: 'error' })
 }
