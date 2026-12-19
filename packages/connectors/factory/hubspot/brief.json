@@ -1,0 +1,73 @@
+{
+  "connector": { "id": "hubspot", "name": "HubSpot" },
+  "intent": "LAKE",
+  "authorization": "offline only: gate 1 of card #2246, no real access; gate 2 waits for the test account a partner releases",
+  "operations": [
+    {
+      "id": "contatosMudados",
+      "subject": "contatos",
+      "route": "/crm/v3/objects/contacts/search",
+      "label": { "pt-BR": "Contatos mudados", "en": "Changed contacts" },
+      "summary": {
+        "pt-BR": "Busca os contatos do HubSpot mudados entre duas pontas de `lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot contacts changed between two ends of `lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      }
+    },
+    {
+      "id": "empresasMudadas",
+      "subject": "empresas",
+      "route": "/crm/v3/objects/companies/search",
+      "label": { "pt-BR": "Empresas mudadas", "en": "Changed companies" },
+      "summary": {
+        "pt-BR": "Busca as empresas do HubSpot mudadas entre duas pontas de `hs_lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot companies changed between two ends of `hs_lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      }
+    },
+    {
+      "id": "negociosMudados",
+      "subject": "negocios",
+      "route": "/crm/v3/objects/0-3/search",
+      "label": { "pt-BR": "Negócios mudados", "en": "Changed deals" },
+      "summary": {
+        "pt-BR": "Busca os negócios do HubSpot mudados entre duas pontas de `hs_lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot deals changed between two ends of `hs_lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      }
+    },
+    {
+      "id": "funis",
+      "subject": "funis",
+      "route": "/crm/v3/pipelines/deals",
+      "label": { "pt-BR": "Funis", "en": "Pipelines" },
+      "summary": {
+        "pt-BR": "Lista os funis de negócios do HubSpot, cada um com as suas etapas, numa resposta só, sem páginas.",
+        "en": "Lists the HubSpot deal pipelines, each with its stages, in one answer with no pages."
+      },
+      "rows": "results",
+      "paging": { "kind": "NONE" }
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "connector": {
+    "id": "hubspot",
+    "name": "HubSpot"
+  },
+  "intent": "LAKE",
+  "authorization": "offline only: gate 1 of card #2246, no real access; gate 2 waits for the test account a partner releases",
+  "sources": [
+    {
+      "id": "hubspot-contacts",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Contacts/Rollouts/424/v3/contacts.json",
+      "sha256": "5fa1fb2e04583157c34b5cd15d2d49fb91e0d69d8a942e7e1fce1d3a7b0d8100"
+    },
+    {
+      "id": "hubspot-companies",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Companies/Rollouts/424/v3/companies.json",
+      "sha256": "98187d944ca09b72416324323f841eba7ec67ba53be9a58eac29c577553856b1"
+    },
+    {
+      "id": "hubspot-deals",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Deals/Rollouts/424/v3/deals.json",
+      "sha256": "393a6f3f6740c817e129a168b69f3b035acc20b2ac78242fe4aa7dc3d40ccc89"
+    },
+    {
+      "id": "hubspot-pipelines",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Pipelines/Rollouts/145896/v3/pipelines.json",
+      "sha256": "e86a5888ccc9d06100f9b633877d41cbe8bb68c98ee0e7eecc0490b347ae8a6e"
+    }
+  ],
+  "operations": [
+    {
+      "id": "contatosMudados",
+      "subject": "contatos",
+      "route": "/crm/v3/objects/contacts/search",
+      "label": {
+        "pt-BR": "Contatos mudados",
+        "en": "Changed contacts"
+      },
+      "summary": {
+        "pt-BR": "Busca os contatos do HubSpot mudados entre duas pontas de `lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot contacts changed between two ends of `lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      },
+      "source": "hubspot-contacts",
+      "evidence": {
+        "method": "post",
+        "path": "/crm/v3/objects/contacts/search"
+      },
+      "ref": "#/paths/~1crm~1v3~1objects~1contacts~1search/post",
+      "evidenceDigest": "4ae2597355d35d2dd649a688cf2d7a7f0bbccbd8b5d0ad085a96c85cb78f9712",
+      "state": "review",
+      "reason": "A POST search with a filterGroups body (two ends of lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "empresasMudadas",
+      "subject": "empresas",
+      "route": "/crm/v3/objects/companies/search",
+      "label": {
+        "pt-BR": "Empresas mudadas",
+        "en": "Changed companies"
+      },
+      "summary": {
+        "pt-BR": "Busca as empresas do HubSpot mudadas entre duas pontas de `hs_lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot companies changed between two ends of `hs_lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      },
+      "source": "hubspot-companies",
+      "evidence": {
+        "method": "post",
+        "path": "/crm/v3/objects/companies/search"
+      },
+      "ref": "#/paths/~1crm~1v3~1objects~1companies~1search/post",
+      "evidenceDigest": "9dfaaee24ebc8967bbeb93f32300deda3bb320ffee7a45675cc880b7a62dc726",
+      "state": "review",
+      "reason": "A POST search with a filterGroups body (two ends of hs_lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "negociosMudados",
+      "subject": "negocios",
+      "route": "/crm/v3/objects/0-3/search",
+      "label": {
+        "pt-BR": "Negócios mudados",
+        "en": "Changed deals"
+      },
+      "summary": {
+        "pt-BR": "Busca os negócios do HubSpot mudados entre duas pontas de `hs_lastmodifieddate`, em ordem de `hs_object_id`, até 200 por página; devolve o próximo id em `seguinte`.",
+        "en": "Searches the HubSpot deals changed between two ends of `hs_lastmodifieddate`, in `hs_object_id` order, up to 200 per page; returns the next id in `seguinte`."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "CURSOR",
+        "cursorParam": "after",
+        "limitParam": "limit",
+        "next": "paging.next.after",
+        "max": 200
+      },
+      "source": "hubspot-deals",
+      "evidence": {
+        "method": "post",
+        "path": "/crm/v3/objects/0-3/search"
+      },
+      "ref": "#/paths/~1crm~1v3~1objects~10-3~1search/post",
+      "evidenceDigest": "e9a8412cff14520b68adbef043e5511ffd63faadabfab975dfbad41e859b314d",
+      "state": "review",
+      "reason": "A POST search with a filterGroups body (two ends of hs_lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "funis",
+      "subject": "funis",
+      "route": "/crm/v3/pipelines/deals",
+      "label": {
+        "pt-BR": "Funis",
+        "en": "Pipelines"
+      },
+      "summary": {
+        "pt-BR": "Lista os funis de negócios do HubSpot, cada um com as suas etapas, numa resposta só, sem páginas.",
+        "en": "Lists the HubSpot deal pipelines, each with its stages, in one answer with no pages."
+      },
+      "rows": "results",
+      "paging": {
+        "kind": "NONE"
+      },
+      "source": "hubspot-pipelines",
+      "evidence": {
+        "method": "get",
+        "path": "/crm/v3/pipelines/{objectType}"
+      },
+      "ref": "#/paths/~1crm~1v3~1pipelines~1{objectType}/get",
+      "evidenceDigest": "f8d74b285d5227514b64ba49299c2eb2daead4110c22f83bb08f8fd769344832",
+      "state": "ready"
+    }
+  ],
+  "digest": "e0917f0cf16c4d3e79db54a0178697583852c598def09e018329ff934e0b6925"
+}
