@@ -129,6 +129,10 @@ function operationOf(contract: Brief['operations'][number], pins: Pins, inventor
   return { ...contract, ...evidenced, state: 'ready' as const }
 }
 
+function ids(list: { id: string }[]): string[] {
+  return list.map(({ id }) => id)
+}
+
 export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previous?: Plan): Plan {
   if (brief.connector.id !== pins.connector.id)
     throw new Refused(
@@ -150,7 +154,6 @@ export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previou
   const unchanged = kept.filter(
     (operation) => digestOf(operation) === digestOf(was.get(operation.id)),
   )
-  const ids = (list: { id: string }[]) => list.map(({ id }) => id)
   return {
     ...plan,
     changes: {
