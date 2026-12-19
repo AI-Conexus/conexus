@@ -1,0 +1,104 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagem-texto",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages/mensagem000012",
+    "query": [
+      "format"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "historyId",
+    "id",
+    "payload.filename",
+    "payload.headers.value",
+    "payload.parts.body.data",
+    "payload.parts.filename",
+    "payload.parts.headers.value",
+    "snippet",
+    "threadId"
+  ],
+  "body": {
+    "id": "mensagem000012",
+    "threadId": "conversa000013",
+    "labelIds": [
+      "UNREAD",
+      "CATEGORY_UPDATES",
+      "INBOX"
+    ],
+    "snippet": "Texto inventado 14",
+    "payload": {
+      "partId": "",
+      "mimeType": "multipart/alternative",
+      "filename": "arquivo6",
+      "headers": [
+        {
+          "name": "Date",
+          "value": "Texto inventado 15"
+        },
+        {
+          "name": "Message-ID",
+          "value": "<conta16@example.com>"
+        },
+        {
+          "name": "Subject",
+          "value": "Assunto inventado 17"
+        },
+        {
+          "name": "From",
+          "value": "conta18@example.com"
+        },
+        {
+          "name": "To",
+          "value": "conta3@example.com"
+        },
+        {
+          "name": "Content-Type",
+          "value": "multipart/alternative; boundary=\"fronteira19\""
+        }
+      ],
+      "body": {
+        "size": 0
+      },
+      "parts": [
+        {
+          "partId": "0",
+          "mimeType": "text/plain",
+          "filename": "arquivo6",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain; charset=\"utf-8\"; format=flowed; delsp=yes"
+            }
+          ],
+          "body": {
+            "size": 681,
+            "data": "VGV4dG8gaW52ZW50YWRvIDIwIMOnw6Nv"
+          }
+        },
+        {
+          "partId": "1",
+          "mimeType": "text/html",
+          "filename": "arquivo6",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "text/html; charset=\"utf-8\""
+            }
+          ],
+          "body": {
+            "size": 4829,
+            "data": "VGV4dG8gaW52ZW50YWRvIDIxIMOnw6Nv"
+          }
+        }
+      ]
+    },
+    "sizeEstimate": 12274,
+    "historyId": "historico000022",
+    "internalDate": "1797689700000"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagens-1",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages",
+    "query": [
+      "maxResults"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "messages.id",
+    "messages.threadId",
+    "nextPageToken"
+  ],
+  "body": {
+    "messages": [
+      {
+        "id": "mensagem000012",
+        "threadId": "conversa000013"
+      },
+      {
+        "id": "mensagem000023",
+        "threadId": "conversa000013"
+      }
+    ],
+    "nextPageToken": "pagina000024",
+    "resultSizeEstimate": 201
+  }
+}

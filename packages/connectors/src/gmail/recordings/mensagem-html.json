@@ -1,0 +1,71 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagem-html",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages/mensagem000004",
+    "query": [
+      "format"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "historyId",
+    "id",
+    "payload.body.data",
+    "payload.filename",
+    "payload.headers.value",
+    "snippet",
+    "threadId"
+  ],
+  "body": {
+    "id": "mensagem000004",
+    "threadId": "mensagem000004",
+    "labelIds": [
+      "UNREAD",
+      "CATEGORY_UPDATES",
+      "INBOX"
+    ],
+    "snippet": "Texto inventado 5",
+    "payload": {
+      "partId": "",
+      "mimeType": "text/html",
+      "filename": "arquivo6",
+      "headers": [
+        {
+          "name": "Date",
+          "value": "Thu, 17 Dec 2026 18:38:10 +0000"
+        },
+        {
+          "name": "From",
+          "value": "conta7@example.com"
+        },
+        {
+          "name": "To",
+          "value": "conta3@example.com"
+        },
+        {
+          "name": "Subject",
+          "value": "Assunto inventado 8"
+        },
+        {
+          "name": "Content-Type",
+          "value": "text/html; charset=\"utf-8\""
+        },
+        {
+          "name": "Message-ID",
+          "value": "<conta9@example.com>"
+        }
+      ],
+      "body": {
+        "size": 40546,
+        "data": "VGV4dG8gaW52ZW50YWRvIDEwIMOnw6Nv"
+      }
+    },
+    "sizeEstimate": 46838,
+    "historyId": "historico000011",
+    "internalDate": "1797532690000"
+  }
+}

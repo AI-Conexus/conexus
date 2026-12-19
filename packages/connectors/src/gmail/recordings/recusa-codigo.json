@@ -1,0 +1,17 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "recusa-codigo",
+  "route": {
+    "method": "POST",
+    "path": "/token",
+    "query": []
+  },
+  "recordedAt": "2026-12-19",
+  "status": 400,
+  "replaced": [],
+  "body": {
+    "error": "invalid_grant",
+    "error_description": "Malformed auth code."
+  }
+}

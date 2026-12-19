@@ -1,0 +1,22 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "perfil",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/profile",
+    "query": []
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "emailAddress",
+    "historyId"
+  ],
+  "body": {
+    "emailAddress": "conta3@example.com",
+    "messagesTotal": 6144,
+    "threadsTotal": 3962,
+    "historyId": "historico000029"
+  }
+}
