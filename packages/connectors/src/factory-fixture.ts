@@ -158,6 +158,16 @@ export const BRIEF = Brief.parse({
   ],
 })
 
+/** The brief with one operation's English summary rewritten: the generated file of `eventos` changes. */
+export const CHANGED = Brief.parse({
+  ...BRIEF,
+  operations: BRIEF.operations.map((operation) =>
+    operation.id === 'eventos'
+      ? { ...operation, summary: { ...operation.summary, en: 'Reads another thing.' } }
+      : operation,
+  ),
+})
+
 export function planOf(here: Lab, previous?: Plan): { plan: Plan; pins: Pins } {
   const pins = pinsOf(here)
   return { plan: makePlan(BRIEF, pins, snapshot(pins, here.sources), previous), pins }

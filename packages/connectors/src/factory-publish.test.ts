@@ -5,20 +5,19 @@ import { test } from 'node:test'
 import { publish } from '../scripts/factory/compose.ts'
 import { Brief, makePlan } from '../scripts/factory/plan.ts'
 import { snapshot } from '../scripts/factory/source.ts'
-import { BRIEF, composeIn, HEAD, lab, pinsOf, stagingOf } from './factory-fixture.ts'
+import { BRIEF, CHANGED, composeIn, HEAD, lab, pinsOf, stagingOf } from './factory-fixture.ts'
 
 function read(...parts: string[]) {
   return readFileSync(join(...parts), 'utf8')
 }
 
-/** A published connector, and a second plan of the same connector that changes one description. */
+/** A published connector, and a second plan of the same connector that rewrites one generated file. */
 function published(t: Parameters<typeof lab>[0]) {
   const here = lab(t)
   composeIn(here, 'first')
   publish({ staging: stagingOf(here, 'first'), connectorsDir: here.src, head: HEAD })
-  const moved = lab(t, 'Another description.')
-  const pins = pinsOf(moved)
-  return { here, moved, pins, plan: makePlan(BRIEF, pins, snapshot(pins, moved.sources)) }
+  const pins = pinsOf(here)
+  return { here, moved: here, pins, plan: makePlan(CHANGED, pins, snapshot(pins, here.sources)) }
 }
 
 test('U3: a staging folder in use is refused, and so is a staged file changed after compose', (t) => {

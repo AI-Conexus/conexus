@@ -6,7 +6,7 @@ import { publish } from '../scripts/factory/compose.ts'
 import { makePlan } from '../scripts/factory/plan.ts'
 import { snapshot } from '../scripts/factory/source.ts'
 import type { Lab } from './factory-fixture.ts'
-import { BRIEF, composeIn, HEAD, lab, pinsOf, stagingOf } from './factory-fixture.ts'
+import { CHANGED, composeIn, HEAD, lab, pinsOf, stagingOf } from './factory-fixture.ts'
 
 function read(...parts: string[]) {
   return readFileSync(join(...parts), 'utf8')
@@ -77,14 +77,13 @@ test('U3: the base, the head and a file written by someone else stop a compose o
   )
 })
 
-/** A lab whose connector is published once, and a lab of the same sources with a changed description. */
+/** A lab whose connector is published once, and a plan of it that rewrites one generated file. */
 function published(t: Parameters<typeof lab>[0]) {
   const here = lab(t)
   composeIn(here, 'first')
   publish({ staging: stagingOf(here, 'first'), connectorsDir: here.src, head: HEAD })
-  const moved = lab(t, 'Another description.')
-  const pins = pinsOf(moved)
-  return { here, moved, pins, plan: makePlan(BRIEF, pins, snapshot(pins, moved.sources)) }
+  const pins = pinsOf(here)
+  return { here, moved: here, pins, plan: makePlan(CHANGED, pins, snapshot(pins, here.sources)) }
 }
 
 function crashAt(here: Lab, name: string, step: number) {
@@ -115,6 +114,7 @@ test('U3: a publish interrupted at any step resumes', (t) => {
     crashAt(here, name, step)
     assert.equal(existsSync(join(live, 'operations/pastas.ts')), true)
     publish({ staging: stagingOf(here, name), connectorsDir: here.src, head: HEAD })
+    assert.notEqual(read(live, 'operations/eventos.ts'), eventos)
     const done = read(live, 'factory.manifest.json')
     assert.equal(JSON.parse(done).plan, plan.digest)
     assert.doesNotMatch(done, /previousSha256|pending/)
