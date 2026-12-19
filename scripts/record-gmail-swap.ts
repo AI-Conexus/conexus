@@ -56,6 +56,8 @@ const ID_KEYS = new Map(
     attachmentId: 'anexo',
   }),
 )
+/** The parameter names the swap keeps in a Content-Type: its own words, even when a body says them too. */
+const MIME_PARAMS = ['charset', 'boundary', 'format', 'delsp', 'name']
 /** Keys whose text Gmail wrote as base64url. */
 const BODY_KEYS = new Set(['data', 'raw'])
 const ADDRESS = /[\w.+-]+@[\w-]+\.[\w.-]+/g
@@ -68,7 +70,8 @@ class GmailSwap extends Invented {
 
   constructor() {
     super()
-    for (const name of [...KEPT_HEADERS, ...PATH_WORDS, REDACTED]) this.made.add(name)
+    for (const name of [...KEPT_HEADERS, ...PATH_WORDS, ...MIME_PARAMS, REDACTED])
+      this.made.add(name)
   }
 
   /** A closed value is the swap's own: its words are no leak. */

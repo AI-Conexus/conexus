@@ -86,7 +86,7 @@ const WORDS = [
     'links',
   ],
 ]
-const KNOWN = new Set(WORDS)
+const KNOWN = new Set([...WORDS, 'total', 'cost', 'units', 'caribou', 'proto', 'messages'])
 
 /** The words of a refusal's text: letters and digits apart, `camelCase` and `snake_case` split. */
 function lettersOf(text: string): string[] {

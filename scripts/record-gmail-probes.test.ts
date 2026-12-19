@@ -291,3 +291,32 @@ test('um rótulo de usuário mantém a forma Label_<n>, e o do sistema fica', ()
   assert.doesNotMatch(out, /Label_77|Label_88|Zuleica/)
   assert.match(out, /"id":"Label_\d+"/)
 })
+
+test('a body that says "charset" does not stop the swap, and the kept Content-Type still has it', () => {
+  const html = b64url('<meta charset="utf-8"> Zuleica Bragantino')
+  const out = swappedGmailSession(
+    [
+      file('x', {
+        payload: {
+          headers: [{ name: 'Content-Type', value: 'text/html; charset="utf-8"' }],
+          body: { data: html },
+        },
+      }),
+    ],
+    GMAIL,
+  )[0]?.body
+  assert.ok(JSON.stringify(out).includes('charset='))
+  assert.deepEqual(leaked(out), [])
+})
+
+test('a refusal with Google quota wording passes the vocabulary; a name does not', () => {
+  const body = {
+    error: {
+      code: 403,
+      message: 'Quota exceeded for metric total cost units per minute caribou proto messages',
+    },
+  }
+  assert.doesNotThrow(() => assertKnownRefusal(refusalText(body)))
+  const named = { error: { code: 403, message: 'Quota exceeded Zuleica' } }
+  assert.throws(() => assertKnownRefusal(refusalText(named)))
+})
