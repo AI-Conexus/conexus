@@ -1,3 +1,4 @@
+import { TextDecoder } from 'node:util'
 import type { Answered, OperationId, ProviderAnswer, Rows } from '@conexus/connector-sdk'
 import { defineOperation, get, nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
