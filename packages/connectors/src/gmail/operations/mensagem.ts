@@ -55,14 +55,14 @@ function* partsOf(part: Part): Generator<Part> {
   for (const inner of part.parts ?? []) yield* partsOf(inner)
 }
 
-/** The charset a part's `Content-Type` names; a name `TextDecoder` does not know reads as UTF-8. */
-function charsetOf(part: Part): string {
+/** The decoder of the charset a part's `Content-Type` names; a name `TextDecoder` does not know (a RangeError) reads as UTF-8. */
+function decoderOf(part: Part): TextDecoder {
   const named = /charset\s*=\s*"?([^";\s]+)/i.exec(headerOf(part, 'Content-Type') ?? '')?.[1]
-  if (named === undefined) return 'utf-8'
   try {
-    return new TextDecoder(named).encoding
-  } catch {
-    return 'utf-8'
+    return new TextDecoder(named)
+  } catch (error) {
+    if (error instanceof RangeError) return new TextDecoder('utf-8')
+    throw error
   }
 }
 
@@ -71,7 +71,7 @@ function textOf(message: Message, mimeType: string): string | null {
   for (const part of partsOf(message.payload)) {
     const data = part.body?.data
     if (part.mimeType !== mimeType || (part.filename ?? '') !== '' || data === undefined) continue
-    return new TextDecoder(charsetOf(part)).decode(Buffer.from(data, 'base64url'))
+    return decoderOf(part).decode(Buffer.from(data, 'base64url'))
   }
   return null
 }
