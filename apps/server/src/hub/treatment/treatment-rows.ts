@@ -190,6 +190,7 @@ async function modelRunsWritten(
       versionId: versions.get(model.name) ?? null,
       status: model.status,
       rows: model.status === 'BUILT' ? model.rows : null,
+      bytes: model.status === 'BUILT' ? (model.bytes ?? null) : null,
       failure: model.status === 'FAILED' ? model.failure : null,
       line: model.status === 'FAILED' ? model.line : null,
       tests: model.status === 'BUILT' || model.status === 'HELD' ? model.tests : null,

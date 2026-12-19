@@ -6,6 +6,7 @@ import {
   discoverTables,
   readTablePage,
   startDateLimits,
+  TableName,
 } from '@conexus/connector-sdk'
 import { tableReachOf } from '@conexus/connector-sdk/testing'
 import { armazem } from './test-connector.ts'
@@ -118,4 +119,63 @@ test('a descoberta recusada diz por quê: a tabela sem colunas leva o código da
     ({ declaration }) => declaration.name === 'financeiro',
   )
   assert.deepEqual(absent, { declaration: tableOf(armazem, 'financeiro'), columns: null })
+})
+
+test('a timestamp whose offset has no colon is read with one; an offset of other than four digits is unreadable', async () => {
+  const pedidos = armazem.operations.find((each) => each.id === 'pedidos') ?? assert.fail()
+  const table: TableDeclaration = {
+    name: TableName.parse('pedidos'),
+    label: { 'pt-BR': 'Pedidos', en: 'Orders' },
+    description: { 'pt-BR': 'Os pedidos.', en: 'The orders.' },
+    group: 'vendas',
+    source: { kind: 'OPERATION', operation: pedidos.id, input: {} },
+    key: ['id'],
+    mode: { kind: 'FULL' },
+    deletes: { kind: 'WHOLE_READ' },
+    history: false,
+    columns: {
+      kind: 'DECLARED',
+      columns: [
+        { name: 'id', type: 'bigint', description: null, path: 'id' },
+        { name: 'updated', type: 'timestamp', description: null, path: 'updated' },
+      ],
+    },
+  }
+  async function read(updated: string) {
+    const connector = defineConnector({
+      ...armazem,
+      operations: armazem.operations.map((each) =>
+        each.id === pedidos.id
+          ? {
+              ...pedidos,
+              answer: () => ({
+                kind: 'OK' as const,
+                value: { linhas: [{ id: 1, updated }], temMais: false },
+              }),
+            }
+          : each,
+      ),
+    })
+    return readTablePage({
+      ...(await tableReachOf(connector, armazemFake())),
+      table,
+      columns: [],
+      filter: { kind: 'ALL' },
+      after: null,
+    })
+  }
+  assert.partialDeepStrictEqual(await read('2021-01-18T23:45:00.000+0000'), {
+    kind: 'PAGE',
+    rows: [{ id: '1', updated: '2021-01-18T23:45:00.000+00:00' }],
+  })
+  assert.partialDeepStrictEqual(await read('2021-01-18T23:45:00.000-0300'), {
+    kind: 'PAGE',
+    rows: [{ id: '1', updated: '2021-01-18T23:45:00.000-03:00' }],
+  })
+  assert.partialDeepStrictEqual(await read('2021-01-18T23:45:00.000+00:00'), { kind: 'PAGE' })
+  for (const bad of ['+00', '+000', '+00000'])
+    assert.partialDeepStrictEqual(await read(`2021-01-18T23:45:00.000${bad}`), {
+      kind: 'FAILED',
+      code: 'COPY_SOURCE_UNREADABLE',
+    })
 })

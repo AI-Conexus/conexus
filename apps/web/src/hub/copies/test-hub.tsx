@@ -2,19 +2,26 @@ import type { Connection, LakeLayer } from '@conexus/hub-api'
 import {
   ConnectionId,
   LakeRun,
+  LakeTableId,
+  LakeTableName,
   LakeTableSummary,
   ListedFolder,
+  listCompanyAppTables,
   listConnections,
   listLakeFolders,
+  ModelRunView,
+  readCompanyData,
   TreatedTables,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import type { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
-import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
+import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
+import { mayOf } from '../../platform/test-may.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -46,11 +53,14 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
     connection: { id: MATRIZ, name: 'Matriz', connector: 'sankhya' },
     name: 'sankhya__notas',
     label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+    description: { 'pt-BR': 'Cabeçalho das notas e pedidos', en: 'Invoice and order headers' },
     source: 'TGFCAB',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
     interval: '24h',
     startDate: null,
     rows: 118402,
+    bytes: 6_100_000,
+    created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
     columns: [
       {
         name: 'NUNOTA',
@@ -102,6 +112,7 @@ export function foldersOf(names: readonly string[], made: readonly string[] = []
 
 /** What a test holds on the Hub of Dados: the connections, the lake's tables and each table's rounds, or another answer to a read. */
 type Held = {
+  appTables?: () => z.input<typeof listCompanyAppTables.success.body>
   connections?: Connection[]
   tables?: LakeTableSummary[]
   treated?: TreatedTables
@@ -112,6 +123,7 @@ type Held = {
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
   runsAnswer?: () => Response | undefined
+  rows?: z.input<(typeof readCompanyData)['success']['body']>
 }
 
 /** A company whose lake treats and that has nothing treated yet. */
@@ -136,6 +148,11 @@ export function openData(
   projects = [PEDIDOS],
 ) {
   server.use(
+    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () =>
+      HttpResponse.json(
+        listCompanyAppTables.success.body.parse(held.appTables?.() ?? { apps: [] }),
+      ),
+    ),
     http.get(
       `*/api/companies/${COMPANY.id}/connections`,
       () =>
@@ -160,17 +177,52 @@ export function openData(
               .map((table) => table.name)
       return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
     }),
+    // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      HttpResponse.json(held.treated ?? NOTHING_TREATED),
+      mayOf(role).proposeTreatment
+        ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
+        : refusal('NOT_FOUND'),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,
       ({ params }) =>
         held.runsAnswer?.() ?? HttpResponse.json(held.runs?.[String(params.tableId)] ?? []),
     ),
+    http.post(`*/api/companies/${COMPANY.id}/data/read`, () =>
+      HttpResponse.json(
+        readCompanyData.success.body.parse(
+          held.rows ?? { kind: 'ROWS', columns: [], rows: [], more: false, copiedAt: null },
+        ),
+      ),
+    ),
     ...projectsRead({ projects, databaseReady: true, mayDelete: false, role }),
   )
   const history = createMemoryHistory({ initialEntries: [path] })
   render(<Conexus conexus={createConexus(history)} />)
   return history
+}
+
+/** A treated table as the list serves it, named after the first letter of its id. */
+export function treatedTable(
+  layer: 'silver' | 'gold',
+  id: string,
+  lastRun: unknown,
+  lastBuiltAt = null,
+) {
+  const run = ModelRunView.nullable().parse(lastRun)
+  return {
+    layer,
+    id: LakeTableId.parse(id),
+    name: LakeTableName.parse(`sankhya__t${id.slice(0, 1)}`),
+    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+    connectionId: connection().id,
+    description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
+    columns: [],
+    readBy: [],
+    created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
+    ...{ lastRun: run, rows: run?.status === 'BUILT' ? run.rows : null, bytes: null },
+    tests: [],
+    lastBuiltAt,
+    ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),
+  }
 }

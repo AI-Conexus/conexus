@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ListRead, Operation } from './operation.ts'
-import { Instant, valueAt } from './operation.ts'
+import { Instant, instantText, valueAt } from './operation.ts'
 import type { Rows } from './rows.ts'
 import { Rows as RowsSchema } from './rows.ts'
 import type { TableColumnType, TablePosition, TableReadFailed, TableSource } from './tables.ts'
@@ -47,7 +47,7 @@ function cellOf(type: TableColumnType, value: unknown): Cell {
     case 'date':
       return dayText(value)
     case 'timestamp':
-      return typeof value === 'string' && Instant.safeParse(value).success ? value : undefined
+      return typeof value === 'string' ? instantText(value) : undefined
     case 'json':
       return JSON.stringify(value)
     case 'binary':
@@ -75,6 +75,9 @@ function operationInputOf(
   } else if (paging.kind === 'CURSOR') {
     if (after?.kind === 'CURSOR') place[paging.cursor] = after.cursor
     else Object.assign(place, paging.start)
+    place[paging.limit] = Math.min(limit, paging.max)
+  } else if (paging.kind === 'LINK') {
+    if (after?.kind === 'LINK') place[paging.link] = after.link
     place[paging.limit] = Math.min(limit, paging.max)
   }
   if (filter.kind === 'SINCE' && changed !== null) place[changed.input] = filter.after
@@ -117,6 +120,10 @@ function nextOf(
               rows: rowsNext,
             },
           }
+    case 'LINK':
+      return rows.seguinte === undefined
+        ? UNREADABLE
+        : { kind: 'NEXT', place: { kind: 'LINK', link: rows.seguinte, rows: rowsNext } }
     default:
       return paging satisfies never
   }

@@ -194,7 +194,7 @@ export const AppVersion = z.object({
   state: z.enum(['sending', 'ready', 'failed']),
   failure: AppVersionFailure.nullable(),
   sentBy: z.string().min(1),
-  /** The sender's name; null once that person left the company. */
+  /** The sender's name, or null if the recorded account cannot be resolved. */
   sentByName: z.string().min(1).nullable(),
   createdAt: z.iso.datetime(),
   /** The version the Prévia and the Builder are on. */

@@ -1,11 +1,11 @@
-import { LakeTableId, LakeTableName, TreatedTables } from '@conexus/hub-api'
-import { screen, within } from '@testing-library/react'
+import { TreatedTables } from '@conexus/hub-api'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { venda, version } from '../../treatment/test-hub.tsx'
-import { connection, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}/data`
@@ -18,22 +18,6 @@ function open(
   return openData(server, held, HOME, role, projects)
 }
 
-function treatedTable(layer: 'silver' | 'gold', id: string, lastRun: unknown, lastBuiltAt = null) {
-  return {
-    layer,
-    id: LakeTableId.parse(id),
-    name: LakeTableName.parse(`sankhya__t${id.slice(0, 1)}`),
-    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
-    connectionId: connection().id,
-    description: { 'pt-BR': 'Notas tratadas', en: 'Treated invoices' },
-    columns: [],
-    readBy: [],
-    lastRun,
-    tests: [],
-    lastBuiltAt,
-    ...(layer === 'gold' ? { proposal: null, versions: [] } : {}),
-  }
-}
 const AT = '2026-11-02T13:02:14.000Z'
 const BUILT = { status: 'BUILT', rows: 118402, at: AT }
 const OTHER_ID = '33333333-3333-4333-8333-333333333333'
@@ -52,26 +36,77 @@ function card(name: string) {
   return within(screen.getByRole('link', { name: new RegExp(`^${name}\\b`) }))
 }
 
+const ARCHIVE = { id: 'a'.repeat(32), name: 'Arquivo' }
+function counted(project: typeof ARCHIVE, count: number) {
+  return { project, tables: { kind: 'COUNTED', count } } as const
+}
+const APPS = [
+  counted(ARCHIVE, 2),
+  counted({ id: 'b'.repeat(32), name: 'Pedidos' }, 3),
+  counted({ id: 'c'.repeat(32), name: 'Vazio' }, 0),
+]
+
+test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
+  const appTables = vi.fn(() => ({ apps: APPS }))
+  open('member', { tables: [lakeTable()], appTables })
+  const main = await page()
+  await waitFor(() =>
+    expect(main.getAllByRole('link', { name: /^(Bronze|Prata|Ouro)\b/ })).toHaveLength(3),
+  )
+  expect(main.queryByRole('link', { name: /^Apps\b/ })).toBeNull()
+  expect(appTables).not.toHaveBeenCalled()
+})
+
+test('o cartão Apps nomeia o projeto indisponível, tenta de novo e mantém as outras camadas', async () => {
+  let unavailable = true
+  open('owner', {
+    tables: [lakeTable()],
+    appTables: () => ({
+      apps: unavailable
+        ? [{ project: ARCHIVE, tables: { kind: 'UNAVAILABLE' } }, ...APPS.slice(1)]
+        : APPS,
+    }),
+  })
+  const main = await page()
+  expect(await main.findByText('Arquivo: O banco do app não respondeu.')).toBeTruthy()
+  for (const name of ['Bronze', 'Prata', 'Ouro']) {
+    expect(await main.findByRole('heading', { name })).toBeTruthy()
+  }
+  unavailable = false
+  fireEvent.click(main.getByRole('button', { name: 'Tentar de novo' }))
+  const apps = await main.findByRole('link', { name: /^Apps\b/ })
+  expect(apps.getAttribute('href')).toBe(`${HOME}/catalog?layer=apps`)
+  expect(within(apps).getByText('5 tabelas em 2 apps')).toBeTruthy()
+  expect(within(apps).queryByText(/em dia|Escrita às/)).toBeNull()
+  expect(main.getAllByRole('heading', { level: 3 })).toHaveLength(4)
+})
+
 function hoursAgo(hours: number) {
   return new Date(Date.now() - hours * 3_600_000).toISOString()
 }
 
-test('Dados abre a Visão geral e agrupa apenas os lugares já existentes', async () => {
+test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de hoje como links e os planejados sem endereço', async () => {
   open()
   const navigation = await screen.findByRole('navigation', { name: 'Dados' })
-  expect(within(navigation).getByRole('link', { name: 'Visão geral' })).toBeTruthy()
-  expect(within(navigation).getByRole('group', { name: 'Explorar' })).toBeTruthy()
-  expect(within(navigation).getByRole('link', { name: 'Catálogo' })).toBeTruthy()
-  expect(within(navigation).queryByRole('link', { name: 'Consultas' })).toBeNull()
-  expect(within(navigation).queryByRole('link', { name: 'Tratamentos' })).toBeNull()
-  expect(
-    within(navigation).queryByRole('link', {
-      name: /Fontes|Execuções|Conhecimento|Linhagem|Registro de leituras|Permissões/,
-    }),
-  ).toBeNull()
-  expect(
-    within(navigation).getByRole('link', { name: 'Visão geral' }).getAttribute('aria-current'),
-  ).toBe('page')
+  function place(name: string) {
+    return within(navigation).getByRole('link', { name })
+  }
+  expect(place('Visão geral').getAttribute('aria-current')).toBe('page')
+  for (const group of ['Trazer', 'Explorar', 'Transformar', 'Governar']) {
+    expect(within(navigation).getByRole('group', { name: group })).toBeTruthy()
+  }
+  for (const name of [
+    'Catálogo',
+    'Consultas',
+    'Tratamentos',
+    'Registro de leituras',
+    'Permissões',
+  ]) {
+    expect(place(name).hasAttribute('href'), name).toBe(true)
+  }
+  for (const name of ['Fontes', 'Execuções', 'Conhecimento', 'Linhagem']) {
+    expect(place(name).hasAttribute('href'), name).toBe(false)
+  }
 })
 
 test('Visão geral mostra o estado e a contagem das três camadas', async () => {
@@ -130,7 +165,7 @@ test('uma proposta de Ouro espera aprovação em Precisa de você, com a versão
   expect(attention.getByText('Espera aprovação')).toBeTruthy()
   expect(attention.getByText(/Proposta: v2.* · por Ana/)).toBeTruthy()
   const link = attention.getByRole('link', { name: /Ver proposta/ })
-  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/gold/venda`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
 })
 
 test('sem nenhum sistema ligado a Visão geral manda ligar um, e não conta camadas nem sistemas', async () => {
@@ -155,14 +190,6 @@ test('com um sistema ligado e nenhuma tabela copiada a Visão geral mostra as ca
   expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
 })
 
-test('sem tabela do papel o membro lê a frase do papel, não a de ligar um sistema', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(await main.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
-  expect(main.queryByText('Nenhum sistema ligado ainda')).toBeNull()
-  expect(main.queryByRole('link', { name: /sistemas? ·/ })).toBeNull()
-})
-
 test('uma cópia caída aparece em Precisa de você e leva a Religar', async () => {
   open('owner', {
     tables: [
@@ -182,18 +209,6 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )
-})
-
-test('quem não lê tabelas vê a frase de hoje e nenhum cartão com contagem', async () => {
-  open('member', { tables: [] })
-  const main = await page()
-  expect(
-    await main.findByText(
-      'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.',
-    ),
-  ).toBeTruthy()
-  expect(main.queryByRole('heading', { name: 'Bronze' })).toBeNull()
-  expect(main.queryByText(/\d+ tabelas?/)).toBeNull()
 })
 
 const BRONZE_STATES: readonly [string, Record<string, unknown>, RegExp][] = [

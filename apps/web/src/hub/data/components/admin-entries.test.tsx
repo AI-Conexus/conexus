@@ -9,7 +9,7 @@ import { BRUNO, MATRIZ, openReads, readsHub } from '../test-hub.tsx'
 
 const OPERATOR = 'person-central'
 const bruno = { personId: BRUNO.personId, name: BRUNO.name }
-const gone = { personId: 'person-gone', name: null }
+const gone = { personId: 'person-gone', name: 'Caio Lima' }
 
 function line(fields: object): AdminEntryView {
   return AdminEntryView.parse({
@@ -43,7 +43,7 @@ const lines = [
     entry: { kind: 'MEMBER_REMOVED', subjectPersonId: gone.personId },
   }),
   line({
-    actor: { personId: OPERATOR, name: null, kind: 'OPERATOR' },
+    actor: { personId: OPERATOR, name: 'Conexus', kind: 'OPERATOR' },
     subject: bruno,
     entry: { kind: 'MEMBER_ROLE_CHANGED', subjectPersonId: bruno.personId, role: 'admin' },
   }),
@@ -88,6 +88,7 @@ const lines = [
     entry: { kind: 'APP_PUBLISHER_LEFT', subjectPersonId: gone.personId, projectIds: [PEDIDOS.id] },
   }),
   line({ actor: { ...gone, kind: 'SELF' } }),
+  line({ entry: { kind: 'MEMBER_REMOVED', subjectPersonId: gone.personId } }),
 ]
 
 test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem fez', async () => {
@@ -103,16 +104,17 @@ test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem f
   fireEvent.click(await screen.findByRole('tab', { name: 'Administração' }))
   await screen.findByRole('table', { name: 'Administração' })
   expect(rowTexts()).toEqual([
-    ['Bruno Reis', 'Tirou uma pessoa que saiu da empresa'],
+    ['Bruno Reis', 'Tirou Caio Lima da empresa'],
     ['Conexus', 'Mudou o papel de Bruno Reis para Administrador'],
     ['Bruno Reis', `Liberou a conexão Matriz para ${PEDIDOS.name}`],
     ['Bruno Reis', 'Mudou o que Bruno Reis usa da conexão Matriz: lê'],
     ['Bruno Reis', 'Mudou os dados que a empresa toda lê'],
     [
       'Bruno Reis',
-      `Com a saída de uma pessoa que saiu, os administradores passam a responder pelo app de ${PEDIDOS.name}.`,
+      `Com a saída de Caio Lima, os administradores passam a responder pelo app de ${PEDIDOS.name}.`,
     ],
-    ['Pessoa que saiu', 'Registro de formato antigo.'],
+    ['Caio Lima', 'Registro de formato antigo.'],
+    ['Bruno Reis', 'Registro de formato antigo.'],
   ])
   expect(router.state.location.search).toEqual({ tab: 'admin' })
   fireEvent.click(screen.getByRole('link', { name: 'Ver mais: Administração' }))

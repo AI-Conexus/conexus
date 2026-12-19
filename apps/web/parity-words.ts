@@ -1,0 +1,108 @@
+import type { Accepted } from './parity.ts'
+
+// The differences from the approved captures the founder accepted, each with his words and their link.
+
+const WORDS = {
+  study: 'https://github.com/AI-Conexus/conexus/issues/2182#issuecomment-7783659632',
+  approval: 'https://github.com/AI-Conexus/conexus/issues/2265#issuecomment-7785377432',
+  shell: 'https://github.com/AI-Conexus/conexus/issues/2045',
+  collapse: 'https://github.com/AI-Conexus/conexus/issues/2045#issuecomment-7619020801',
+  layers: 'https://github.com/AI-Conexus/conexus/issues/2182',
+  consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
+} as const
+
+const LIGHT: Accepted = {
+  what: 'Moldura clara, e não grafite (r3)',
+  words: '1: B. Clara, como na rodada de 10/12',
+  link: WORDS.study,
+  keys: [],
+}
+const MARK: Accepted = {
+  what: 'A marca do Conexus no alto do trilho, e não a empresa (r3)',
+  words: 'removeu a logo de COnexus da shell e não deve',
+  link: WORDS.shell,
+  keys: [],
+}
+const COLLAPSE: Accepted = {
+  what: 'Recolher escondido até a pessoa chegar perto, e não sempre à vista (r3 no título, p1 no trilho)',
+  words: '1 b',
+  link: WORDS.collapse,
+  keys: [],
+}
+const LAYER_NAMES: Accepted = {
+  what: 'Bronze, Prata, Ouro, e não Bruto, Tratado, Negócio (r3)',
+  words: 'O nome das camadas é Bronze, Prata, Ouro e "lake"',
+  link: WORDS.layers,
+  keys: [],
+  shows: ['Bronze', 'Prata', 'Ouro'],
+}
+const NO_PINNED: Accepted = {
+  what: 'Sem Fixadas na árvore (r3)',
+  words: '6. A',
+  link: WORDS.study,
+  keys: [],
+}
+const P1_TREE: Accepted = {
+  what: 'A árvore é a da p1 ("Buscar nos dados", "Nova pasta" no pé), e não a da r3',
+  words: '1: A. Aprovo',
+  link: WORDS.approval,
+  keys: [],
+  shows: ['Buscar nos dados', 'Nova pasta'],
+}
+/** The head's boxes are measured; only the fill of "Nova conversa" is left to this line, which no box can see. */
+export const PLANNED_LOOK: Accepted = {
+  what: '"Nova conversa" apagada, sem o botão cheio e elevado da r3',
+  words: '2: A. No lugar, apagado e sem clique',
+  link: WORDS.study,
+  keys: [],
+}
+export const WIDE_PANEL: Accepted = {
+  what: 'O painel tem 280 px, e não os 240 da Visão geral e de Tratamentos na r3',
+  words: '3: A. 280 px sempre',
+  link: WORDS.study,
+  keys: ['panel', 'sheet'],
+}
+export const CLOSE_LINE: Accepted = {
+  what: 'A gaveta tem a linha "Fechar navegação"',
+  words: '3: A. Fica, como diferença aceita',
+  link: WORDS.approval,
+  keys: [],
+}
+export const NO_WEEK: Accepted = {
+  what: 'Sem "Lida <n> vezes nesta semana" nem "Nesta semana"',
+  words: '6: A. Fora por agora, como diferença aceita',
+  link: WORDS.approval,
+  keys: [],
+}
+
+export const R3 = [MARK, COLLAPSE, LAYER_NAMES, NO_PINNED, P1_TREE, LIGHT]
+export const P1 = [COLLAPSE]
+
+/** The error's marked line and its "Trocar por from" are left for their own card. */
+export const NO_ERROR_MARK: Accepted = {
+  what: 'Sem a linha marcada no SQL e sem "Trocar por from" na recusa: a caixa é mais baixa',
+  words: '6. A',
+  link: WORDS.study,
+  keys: ['alert'],
+}
+
+/** The founder's answers of 2026-12-17 on Consultas (#2194): "As Consultas ficam com F A, G A, H A, I B e o caminho A?" - "Sim". */
+export const FOOT_NO_TABLE: Accepted = {
+  what: 'O pé da grade não diz de que tabela vêm as linhas',
+  words:
+    'F — Nome da tabela no rodapé: A. Evitar atribuir uma única tabela a uma consulta SQL que pode utilizar múltiplas tabelas.',
+  link: WORDS.consultas,
+  keys: ['foot'],
+}
+export const RUN_200: Accepted = {
+  what: 'O botão diz "Rodar", e não "Rodar · 100 linhas": o limite é de 200 linhas',
+  words: 'G — Limite de linhas: A. Manter 200 linhas, coerente com o contrato do backend.',
+  link: WORDS.consultas,
+  keys: ['sheet:Rodar · 100 linhas'],
+}
+export const PANEL_TABS: Accepted = {
+  what: 'As abas do painel seguem o padrão visual do Hub, e não as da captura',
+  words: 'H — Abas: A. Preservar o padrão visual já estabelecido no Hub.',
+  link: WORDS.consultas,
+  keys: ['tabs'],
+}

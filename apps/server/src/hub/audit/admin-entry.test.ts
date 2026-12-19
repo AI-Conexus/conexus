@@ -33,7 +33,7 @@ async function company(t: Parameters<typeof hubOn>[0]) {
   return { hub, ana, bruno, carla, davi, companyId }
 }
 
-function by(person: { id: string }, name: string | null, kind = 'MEMBER') {
+function by(person: { id: string }, name: string, kind = 'MEMBER') {
   return { personId: person.id, name, kind }
 }
 
@@ -81,6 +81,8 @@ test('remover, sair, convidar, reenviar, cancelar e aceitar deixam uma linha cad
   const invitee = await personOn(hub, IARA)
   assert.equal((await acceptInvitation(hub, invitee, second)).statusCode, 200)
 
+  const removedAdmin = await removeMemberOf(hub, ana, companyId, bruno.id)
+  assert.equal(removedAdmin.statusCode, 200, removedAdmin.body)
   const lines = await recorded(hub, ana, companyId)
   function invited(invitationId: string, kind: string) {
     return { kind, invitationId, role: 'member' }
@@ -90,12 +92,12 @@ test('remover, sair, convidar, reenviar, cancelar e aceitar deixam uma linha cad
     [
       [
         by(ana, 'Ana Lima'),
-        { personId: davi.id, name: null },
+        { personId: davi.id, name: DAVI.name },
         { kind: 'MEMBER_REMOVED', subjectPersonId: davi.id },
       ],
       [
-        by(carla, null, 'SELF'),
-        { personId: carla.id, name: null },
+        by(carla, CARLA.name, 'SELF'),
+        { personId: carla.id, name: CARLA.name },
         { kind: 'MEMBER_LEFT', subjectPersonId: carla.id },
       ],
       [by(bruno, 'Bruno Reis'), null, invited(first, 'INVITATION_CREATED')],
@@ -106,6 +108,11 @@ test('remover, sair, convidar, reenviar, cancelar e aceitar deixam uma linha cad
         by(invitee, 'Iara Luz', 'SELF'),
         null,
         { kind: 'INVITATION_ACCEPTED', invitationId: second },
+      ],
+      [
+        by(ana, 'Ana Lima'),
+        { personId: bruno.id, name: BRUNO.name },
+        { kind: 'MEMBER_REMOVED', subjectPersonId: bruno.id },
       ],
     ],
   )
@@ -132,7 +139,20 @@ test('a Central age e a linha diz operador', async (t) => {
   assert.equal(canceled.statusCode, 204, canceled.body)
 
   const lines = await recorded(hub, ana, companyId)
-  for (const line of lines) assert.deepEqual(line.actor, by(central, null, 'OPERATOR'))
+  assert.deepEqual(await hub.test.asOwner('select distinct actor_name from audit.admin_entry'), [
+    { actor_name: 'Conexus' },
+  ])
+  for (const line of lines) assert.deepEqual(line.actor, by(central, 'Conexus', 'OPERATOR'))
+  assert.deepEqual(
+    lines.map(({ subject }) => subject),
+    [
+      { personId: davi.id, name: 'Davi Costa' },
+      { personId: edu.id, name: 'Edu Lima' },
+      null,
+      null,
+      null,
+    ],
+  )
   assert.deepEqual(
     lines.map((one) => one.entry),
     [

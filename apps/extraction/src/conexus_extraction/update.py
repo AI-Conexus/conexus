@@ -5,6 +5,7 @@ import time
 import typing as t
 from collections.abc import Callable, Mapping, Sequence
 
+from botocore.exceptions import BotoCoreError, ClientError
 from pyiceberg.catalog import Catalog
 
 from conexus_extraction.contract import ChangedColumn, Totals
@@ -25,6 +26,8 @@ APPLIED = "conexus.rodada.aplicada"
 VERSION = "_sdc_table_version"
 POLL_SECONDS = 0.2
 FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
+
+Log = Callable[..., None]
 
 
 class Mode(t.TypedDict, total=False):
@@ -61,6 +64,7 @@ class UpdateCounts(t.NamedTuple):
     kept: bool = False
     totals: Totals | None = None
     removed: int = 0
+    bytes: int | None = None
 
 
 class Leaving(t.NamedTuple):
@@ -138,6 +142,25 @@ class Athena:
 
 def _name(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
+
+
+def size_of(athena: Athena, area: str, table: str, log: Log) -> int | None:
+    """The data files' bytes of the table's newest version, from its Iceberg summary; None, logged,
+    when unread. The aggregate answers one row, null for a table with no version; `element_at`
+    answers null for a missing key where a subscript fails the query."""
+    query = (
+        "SELECT max_by(element_at(summary, 'total-files-size'), committed_at) "
+        f"FROM {_name(area)}.{_name(table + '$snapshots')}"
+    )
+    try:
+        cell = athena.text(query)
+    except (UpdateFailed, BotoCoreError, ClientError) as error:
+        log("LAKE_SIZE_UNREAD", area=area, table=table, error=type(error).__name__)
+        return None
+    if cell is None:
+        log("LAKE_SIZE_UNREAD", area=area, table=table, error="NO_TOTAL")
+        return None
+    return int(cell)
 
 
 def _month_of(column: str) -> str:
@@ -218,9 +241,10 @@ def _recorded(properties: Mapping[str, str]) -> list[tuple[int, Record]]:
 class Updater:
     """`bronze` follows `raw` round by round at the mode's grain, then `raw` is cleaned."""
 
-    def __init__(self, catalog: Catalog, athena: Athena) -> None:
+    def __init__(self, catalog: Catalog, athena: Athena, log: Log) -> None:
         self._catalog = catalog
         self._athena = athena
+        self._log = log
 
     def update(
         self,
@@ -292,7 +316,14 @@ class Updater:
                 self._athena.run(_removes(table, key, removal))
             before, rows = rows, self._rows(table)
             removed = before - rows
-        return UpdateCounts(rows=rows, whole=whole, kept=kept, totals=totals, removed=removed)
+        return UpdateCounts(
+            rows=rows,
+            whole=whole,
+            kept=kept,
+            totals=totals,
+            removed=removed,
+            bytes=size_of(self._athena, CURRENT, table, self._log),
+        )
 
     def _rows(self, table: str) -> int:
         return self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")

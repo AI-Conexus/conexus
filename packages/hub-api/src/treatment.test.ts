@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TreatedTable } from './treatment.ts'
+import { TreatedTable, TreatedTableRun, TreatmentModel } from './treatment.ts'
 
 const TREATED = {
   layer: 'silver',
@@ -14,9 +14,12 @@ const TREATED = {
     { name: 'dtneg', type: null, description: null },
   ],
   readBy: [],
+  created: { at: '2026-11-02T13:00:00.000Z', by: { name: 'Marina' } },
   lastRun: null,
   tests: [],
   lastBuiltAt: null,
+  rows: null,
+  bytes: null,
 }
 
 test('a tabela tratada traz o rótulo e o tipo de cada coluna, que pode faltar; sem eles, não passa', () => {
@@ -31,4 +34,26 @@ test('a tabela tratada traz o rótulo e o tipo de cada coluna, que pode faltar; 
   assert.equal(TreatedTable.safeParse(unlabelled).success, false)
   const untyped = { ...TREATED, columns: [{ name: 'nunota', description: null }] }
   assert.equal(TreatedTable.safeParse(untyped).success, false)
+})
+
+test('uma rodada da tabela exige a hora de início além do fim', () => {
+  const ended = {
+    run: TREATED.id,
+    result: { status: 'BUILT', rows: 3, at: '2026-12-13T13:02:00Z' },
+  }
+  const started = { ...ended, startedAt: '2026-12-13T13:00:00Z' }
+  assert.deepEqual(TreatedTableRun.parse(started), started)
+  assert.equal(TreatedTableRun.safeParse(ended).success, false)
+})
+
+test('o detalhe do tratamento não traz as rodadas da tabela', () => {
+  const model = {
+    id: TREATED.id,
+    name: 'venda',
+    description: 'Vendas',
+    versions: [],
+    active: null,
+    proposal: null,
+  }
+  assert.deepEqual(TreatmentModel.parse({ ...model, runs: [] }), model)
 })

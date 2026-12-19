@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, TableCreated } from '@conexus/hub-api'
 import {
   ConnectionId,
   ConnectorId,
@@ -10,7 +10,26 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
+
+/** The columns `createdOf` reads; the name is null when no person was recorded. */
+export const CREATED_COLUMNS = {
+  createdAt: lakeTable.createdAt,
+  createdByName: personNameColumn(lakeTable.createdBy),
+}
+
+/** Whole or null, never half: a table marked before the Hub recorded it has no date. */
+export function createdOf(row: {
+  createdAt: Date | null
+  createdByName: string | null
+}): TableCreated | null {
+  if (row.createdAt === null) return null
+  return {
+    at: row.createdAt.toISOString(),
+    by: row.createdByName === null ? null : { name: row.createdByName },
+  }
+}
 
 /** A column as `lake_table.columns` stores it: its description is the Portuguese text the copy wrote. */
 export const StoredColumns = z.array(
@@ -51,6 +70,7 @@ export async function markedTablesOf(tx: ReadTx) {
       silverName: lakeTable.silverName,
       columns: lakeTable.columns,
       rows: lakeTable.rows,
+      ...CREATED_COLUMNS,
     })
     .from(lakeTable)
     .innerJoin(
@@ -64,7 +84,14 @@ export async function markedTablesOf(tx: ReadTx) {
     const marked = Marked.parse(row)
     const appliedToCurrent = row.rows !== null
     const silverName = marked.silverName ?? marked.name
-    return { ...marked, silverName, columns: marked.columns.map(inLakeSpelling), appliedToCurrent }
+    const created = createdOf(row)
+    return {
+      ...marked,
+      silverName,
+      columns: marked.columns.map(inLakeSpelling),
+      appliedToCurrent,
+      created,
+    }
   })
 }
 

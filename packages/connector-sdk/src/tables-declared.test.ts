@@ -20,6 +20,7 @@ const BASE: Declared = {
   source: { kind: 'TABLE', table: 'TESTE' },
   key: ['NUNOTA'],
   mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
+  deletes: { kind: 'WHOLE_READ' },
   history: false,
   columns: {
     kind: 'DECLARED',
@@ -110,7 +111,11 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     'uma coluna de janela fora das colunas',
     () =>
       withTables([
-        { ...BASE, mode: { kind: 'WINDOW', column: 'DTREF', step: 'MONTH', reread: 2 } },
+        {
+          ...BASE,
+          mode: { kind: 'WINDOW', column: 'DTREF', step: 'MONTH', reread: 2 },
+          deletes: { kind: 'REREAD' },
+        },
       ]),
     /names DTREF/,
   ],
@@ -118,7 +123,11 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     'uma janela sem coluna de data',
     () =>
       withTables([
-        { ...BASE, mode: { kind: 'WINDOW', column: 'TIPMOV', step: 'MONTH', reread: 2 } },
+        {
+          ...BASE,
+          mode: { kind: 'WINDOW', column: 'TIPMOV', step: 'MONTH', reread: 2 },
+          deletes: { kind: 'REREAD' },
+        },
       ]),
     /windows by TIPMOV, which is no date/,
   ],
@@ -217,6 +226,58 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
 test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a boa', () => {
   assert.doesNotThrow(() => withTables([BASE]))
   for (const [what, define, refusal] of REFUSED) assert.throws(define, refusal, what)
+})
+
+test('o modo e as exclusões: cada modo aceita só o que o motor faz com ele, e recusa o resto ao importar', () => {
+  const window = { kind: 'WINDOW', column: 'ALTERADO', step: 'MONTH', reread: 2 } as const
+  const modes = {
+    FULL: { kind: 'FULL' },
+    WINDOW: window,
+    CHANGED: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
+  } as const
+  const ways = {
+    WHOLE_READ: { kind: 'WHOLE_READ' },
+    REREAD: { kind: 'REREAD' },
+    LISTED: { kind: 'LISTED', list: 'teste_lista', key: ['NUNOTA'] },
+    MARKED: { kind: 'MARKED', column: 'TIPMOV' },
+  } as const
+  const list: Declared = { ...BASE, name: 'teste_lista', source: { kind: 'TABLE', table: 'EXC' } }
+  function imported(mode: keyof typeof modes, way: keyof typeof ways) {
+    return () => withTables([{ ...BASE, mode: modes[mode], deletes: ways[way] }, list])
+  }
+  const accepted = [
+    ['FULL', 'WHOLE_READ'],
+    ['WINDOW', 'REREAD'],
+    ['CHANGED', 'WHOLE_READ'],
+    ['CHANGED', 'LISTED'],
+    ['CHANGED', 'MARKED'],
+  ] as const
+  const refused = [
+    ['FULL', 'REREAD'],
+    ['FULL', 'LISTED'],
+    ['FULL', 'MARKED'],
+    ['WINDOW', 'WHOLE_READ'],
+    ['WINDOW', 'LISTED'],
+    ['WINDOW', 'MARKED'],
+    ['CHANGED', 'REREAD'],
+  ] as const
+  for (const [mode, way] of accepted) assert.doesNotThrow(imported(mode, way), `${mode} ${way}`)
+  for (const [mode, way] of refused)
+    assert.throws(
+      imported(mode, way),
+      new RegExp(`^Error: teste is read ${mode}, and ${way} is no way its deleted rows leave$`),
+      `${mode} ${way}`,
+    )
+})
+
+test('a marca é uma coluna: a tabela de colunas declaradas recusa a marca numa coluna que não é dela', () => {
+  assert.doesNotThrow(() =>
+    withTables([{ ...BASE, deletes: { kind: 'MARKED', column: 'TIPMOV' } }]),
+  )
+  assert.throws(
+    () => withTables([{ ...BASE, deletes: { kind: 'MARKED', column: 'CANCELADO' } }]),
+    /teste is marked deleted in CANCELADO, not one of its columns/,
+  )
 })
 
 test('os textos da tabela: um idioma vazio é recusado com a tabela e o campo', () => {

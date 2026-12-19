@@ -1,0 +1,102 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagem-texto",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages/mensagem000011",
+    "query": [
+      "format"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "historyId",
+    "id",
+    "payload.headers.value",
+    "payload.parts.body.data",
+    "payload.parts.headers.value",
+    "snippet",
+    "threadId"
+  ],
+  "body": {
+    "id": "mensagem000011",
+    "threadId": "conversa000012",
+    "labelIds": [
+      "UNREAD",
+      "CATEGORY_UPDATES",
+      "INBOX"
+    ],
+    "snippet": "Texto inventado 13",
+    "payload": {
+      "partId": "",
+      "mimeType": "multipart/alternative",
+      "filename": "",
+      "headers": [
+        {
+          "name": "Date",
+          "value": "Texto inventado 14"
+        },
+        {
+          "name": "Message-ID",
+          "value": "<conta15@example.com>"
+        },
+        {
+          "name": "Subject",
+          "value": "Assunto inventado 16"
+        },
+        {
+          "name": "From",
+          "value": "conta17@example.com"
+        },
+        {
+          "name": "To",
+          "value": "conta3@example.com"
+        },
+        {
+          "name": "Content-Type",
+          "value": "multipart/alternative; boundary=\"fronteira18\""
+        }
+      ],
+      "body": {
+        "size": 0
+      },
+      "parts": [
+        {
+          "partId": "0",
+          "mimeType": "text/plain",
+          "filename": "",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain; charset=\"utf-8\"; format=flowed; delsp=yes"
+            }
+          ],
+          "body": {
+            "size": 681,
+            "data": "VGV4dG8gaW52ZW50YWRvIDE5IMOnw6Nv"
+          }
+        },
+        {
+          "partId": "1",
+          "mimeType": "text/html",
+          "filename": "",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "text/html; charset=\"utf-8\""
+            }
+          ],
+          "body": {
+            "size": 4829,
+            "data": "VGV4dG8gaW52ZW50YWRvIDIwIMOnw6Nv"
+          }
+        }
+      ]
+    },
+    "sizeEstimate": 12274,
+    "historyId": "historico000021",
+    "internalDate": "1797689700000"
+  }
+}

@@ -1,6 +1,6 @@
 import type { Client, Cnpj, Email, Person } from '@conexus/hub-api'
 import { ClientSummary, CompanyId, PAGE_SIZE } from '@conexus/hub-api'
-import { asc, eq, sql } from 'drizzle-orm'
+import { asc, count, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint } from '../../platform/database.ts'
@@ -287,10 +287,11 @@ function list(deps: Deps, person: Person, page: string | undefined) {
       )
       .orderBy(asc(client.registeredAt), asc(client.companyId))
       .limit(PAGE_SIZE + 1)
+    const [counted] = await tx.select({ total: count() }).from(client)
     const listed = pageOf(rows, (row) => row.companyId)
     const clients = await clientsOf(deps, tx, admitted, listed.rows)
     // The answer's schema keeps a summary's fields only, at the exit (code C27, C31).
-    return { clients, next: listed.next }
+    return { clients, total: counted?.total ?? 0, next: listed.next }
   })
 }
 

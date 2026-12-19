@@ -58,8 +58,8 @@ for (const [viewport, field] of [
 }
 
 for (const [viewport, drawer] of [
-  [PHONE, 312],
-  [WIDE_PHONE, 312],
+  [PHONE, 352],
+  [WIDE_PHONE, 352],
 ] as const) {
   test(`a gaveta tem ${drawer}px numa tela de ${viewport.width}px`, async () => {
     const page = await open('/', viewport, HOUSE)
@@ -80,7 +80,7 @@ test('a mensagem de falha tem 448px de largura numa tela de 1366px', async () =>
   await page.close()
 })
 
-test('de 768px para cima não há barra no topo: a barra lateral aberta tem 312px', async () => {
+test('de 768px para cima não há barra no topo: a barra lateral aberta tem 352px', async () => {
   const page = await open(PROJECT, DESKTOP, HOUSE)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   await nav.getByRole('link', { name: 'Construir' }).waitFor()
@@ -90,7 +90,7 @@ test('de 768px para cima não há barra no topo: a barra lateral aberta tem 312p
       nav: await widthOf(nav),
       opener: await page.getByRole('button', { name: 'Abrir navegação' }).isVisible(),
     },
-    { nav: 312, opener: false },
+    { nav: 352, opener: false },
   )
   await page.close()
 })
@@ -103,17 +103,17 @@ test('abaixo de 1024px a barra lateral abre no trilho, de 72px, e a pessoa a exp
   const closed = await widthOf(nav)
   await page.keyboard.press('Control+b')
   await atRest(page)
-  assert.deepEqual([closed, await widthOf(nav)], [72, 312])
+  assert.deepEqual([closed, await widthOf(nav)], [72, 352])
   await page.close()
   const wide = await open(PROJECT, { width: 1024, height: 900 }, HOUSE)
   const wideNav = wide.getByRole('navigation', { name: 'Navegação' })
   await wideNav.getByRole('link', { name: 'Início', exact: true }).waitFor()
   await atRest(wide)
-  assert.equal(await widthOf(wideNav), 312)
+  assert.equal(await widthOf(wideNav), 352)
   await wide.close()
 })
 
-test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B recolhe o painel e deixa o trilho de 72px com dica e, no Início, só o trilho', async () => {
+test('no Projeto o trilho fica e o painel é o do Projeto, com 352px; Ctrl+B recolhe o painel e deixa o trilho de 72px com dica e, no Início, só o trilho', async () => {
   const page = await open(PROJECT, DESKTOP, HOUSE)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   await nav.getByRole('link', { name: 'Construir' }).waitFor()
@@ -136,7 +136,7 @@ test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B rec
   await atRest(page)
   assert.deepEqual(
     { opened, collapsed, named, tip, after: await widthOf(nav) },
-    { opened: 312, collapsed: 72, named: 'Apps', tip: 'Expandir o painelCtrl B', after: 72 },
+    { opened: 352, collapsed: 72, named: 'Apps', tip: 'Expandir o painelCtrl B', after: 72 },
   )
   await page.close()
 })
@@ -173,7 +173,7 @@ test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Ajustes e a
     [
       drawer.getByText('Empresa Teste'),
       drawer.getByRole('link', { name: 'Apps' }),
-      drawer.getByRole('link', { name: 'Configurações' }),
+      drawer.getByRole('link', { name: 'Ajustes' }),
       drawer.getByRole('button', { name: 'Avisos' }),
       drawer.getByRole('button', { name: 'Conta de Ana Lima' }),
     ].map((one) => one.isVisible()),

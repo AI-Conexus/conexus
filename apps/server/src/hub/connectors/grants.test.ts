@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call, personOn } from '../identity/test-hub.ts'
+import { listProjectConnections } from '@conexus/hub-api'
+import { BRUNO, call, personOn } from '../identity/test-hub.ts'
+import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkSankhya, testOf } from './test-connections.ts'
 
@@ -71,6 +73,31 @@ test('a lista: quem está no Projeto lê cada conector ligado com o perProject e
     `/api/companies/${on.companyId}/projects/${on.projectId}/connections`,
   )
   assert.equal(foreign.statusCode, 404, 'another company reads nothing')
+})
+
+test('grantor left: the project connection keeps the name', async (t) => {
+  const on = await appCalls(t)
+  const { hub, ana, bruno, companyId, projectId } = on
+  const id = await on.connect('Matriz', false)
+  const grant = await call(hub, bruno, 'PUT', on.routes.grant(id))
+  assert.equal(grant.statusCode, 200, grant.body)
+  const removed = await removeMemberOf(hub, ana, companyId, bruno.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+
+  const route = `/api/companies/${companyId}/projects/${projectId}/connections`
+  const listed = await call(hub, ana, 'GET', route)
+  assert.equal(listed.statusCode, 200, listed.body)
+  const { connectors } = listProjectConnections.success.body.parse(listed.json())
+  const access = connectors
+    .flatMap(({ connections }) => connections)
+    .find((c) => c.id === id)?.access
+  assert.equal(access?.kind, 'READS')
+  assert.equal(access.grant.by, BRUNO.name)
+  for (const who of [bruno, on.carla]) {
+    const denied = await call(hub, who, 'GET', route)
+    assert.deepEqual([denied.statusCode, codeOf(denied)], [404, 'NOT_FOUND'])
+    assert.equal(denied.body.includes(BRUNO.name), false)
+  }
 })
 
 test('liberar: uma ligação ainda NEW é recusada com CONNECTION_NOT_WORKING, nada é gravado, e testada ela é liberada e o app lê', async (t) => {

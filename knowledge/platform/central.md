@@ -63,7 +63,8 @@ hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer
 `/<nickname>` for a table that left, and `/companies/<id>` while the owner has chosen no nickname. A row or e-mail that fails is printed
 (`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these
 rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
-when the table no longer exists.
+when the table no longer exists. The bell uses `textOf` to show the table's label in the screen's
+language. The treatment e-mail uses `portugueseOf` and keeps the label in Portuguese.
 
 An automation's row is one per run; a new one for a scheduled run or a pause also sends an e-mail
 that names the automation, with none of the answer. Its link opens the run's conversation, the
@@ -81,8 +82,9 @@ publication. A [subject](../../docs/glossary.md#subject) calls `recordAdmin` in 
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
 
-A line holds ids, [roles](../../docs/glossary.md#role), numbers and fixed codes; the one free text is a group's name, on its
-creation and renaming. Other names are read when the line is shown. Only the
+A line stores the actor's name and, when there is a subject, the subject's name. It stores
+**Conexus** for an operator, not the operator's personal name. The migration fills older lines
+from the accounts on record. Later account changes do not rewrite those names. Only the
 company's owner reads it, 50 lines a page, newest first, in the **Administração** tab of
 **Registro de dados**.
 

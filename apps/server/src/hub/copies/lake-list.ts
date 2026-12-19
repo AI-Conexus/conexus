@@ -13,7 +13,7 @@ import { answer, serve } from '../../platform/http.ts'
 import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
-import { StoredColumns } from './lake-marked.ts'
+import { CREATED_COLUMNS, createdOf, StoredColumns } from './lake-marked.ts'
 import type { ProgressOf } from './lake-run-view.ts'
 import { carriedTable, progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
@@ -36,6 +36,8 @@ function storedOf(deps: Deps, viewer: Viewer) {
         name: lakeTable.name,
         columns: lakeTable.columns,
         rows: lakeTable.rows,
+        bytes: lakeTable.bytes,
+        ...CREATED_COLUMNS,
         interval: lakeCopy.interval,
         startDate: lakeCopy.startDate,
         next: lakeCopy.nextDueAt,
@@ -115,11 +117,14 @@ function summaryOf(
     connection: { id: row.connectionId, name: found.name, connector: found.connector },
     name: row.name,
     label: declaration.label,
+    description: declaration.description,
     source: row.source,
     mode: declaration.mode,
     interval: row.interval,
     startDate: declaration.limited ? row.startDate : null,
     rows: row.rows,
+    bytes: row.bytes,
+    created: createdOf(row),
     columns: StoredColumns.parse(row.columns).map((column) => ({
       ...column,
       description: declaration.columnDescription(column),

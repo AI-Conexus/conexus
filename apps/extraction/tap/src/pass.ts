@@ -7,12 +7,19 @@ import type {
   TableReadFailed,
 } from '@conexus/connectors'
 import { childFilters, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
-import { absentOf } from './absent.ts'
+import { absentOf, removedFrom } from './absent.ts'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
 import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
-import { cursorLost, MARKER_REPEATED, orderLost, pointExpired, repeatsMarker } from './stops.ts'
+import {
+  cursorLost,
+  MARKER_REPEATED,
+  orderLost,
+  pointExpired,
+  repeatsMarker,
+  revisitsLink,
+} from './stops.ts'
 import type { Counting } from './totals.ts'
 import { sourceCounts, systemRows } from './totals.ts'
 import type { PassDeps } from './tries.ts'
@@ -198,7 +205,7 @@ export async function readTable(
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
-    schema: schemaOf(run.columns, run.table.removes !== undefined),
+    schema: schemaOf(run.columns, removedFrom(reach, run.table) !== undefined),
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
@@ -218,6 +225,7 @@ export async function readTable(
     return failed
   }
   let done = pass.filters.length === 0
+  const walked = new Set<string>()
   while (!done) {
     const current: Pass = pass
     const filter = current.filters[current.at] ?? { kind: 'ALL' }
@@ -240,7 +248,8 @@ export async function readTable(
       pass = again
       continue
     }
-    if (repeatsMarker(page, current.after)) return stopped(current.after, MARKER_REPEATED)
+    if (repeatsMarker(page, current.after) || revisitsLink(page, walked))
+      return stopped(current.after, MARKER_REPEATED)
     const unwritten = await writeRows(reach, run, page.rows, { version: current.version, deps })
     if (unwritten !== null) return unwritten
     const cut = ceiling === undefined ? current : { ...current, ceiling }

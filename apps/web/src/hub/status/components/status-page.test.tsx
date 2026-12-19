@@ -1,7 +1,7 @@
 import { HubStatus } from '@conexus/hub-api'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -90,7 +90,9 @@ test('o operador abre /operations/status na moldura da Central (critério 8)', a
   server.use(...centralHub([]))
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/status'] }))
   render(<Conexus conexus={conexus} />)
-  expect(await screen.findByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
+  expect(
+    await within(await screen.findByRole('main')).findByRole('heading', { name: 'Estado do Hub' }),
+  ).toBeTruthy()
   expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
   expect(screen.getByRole('navigation', { name: 'Navegação' })).toBeTruthy()
   expect(conexus.router.state.location.pathname).toBe('/operations/status')

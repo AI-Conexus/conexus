@@ -15,7 +15,7 @@ names; Airbyte paths are under airbyte-integrations/connectors/.
 | K1 | Separate fixed origins for the API and the login | Google, Microsoft | One origin; the token on it (`definition.ts`, `oauth.ts`, `request.ts`) | Nango keeps `token_url` and `authorization_url` apart from `base_url` (packages/providers/providers.yaml:16185-16200); Airbyte's Gmail manifest has its own refresh address (source-gmail/manifest.yaml:381) | embrulhado: the list stays fixed and checked (S36) | the first Google or Microsoft card |
 | K2 | One login app for several connectors | Google (Gmail with Calendar, Drive), Microsoft (three) | One app per connector, from the apps file (0057) | Nango's `alias: google` and `alias: microsoft` (providers.yaml:16219, :4485) | nativo of the reference | the same card as K1 |
 | K3 | A connection that belongs to one person | Gmail with Calendar, Outlook | A connection is the company's | Copilot, Databricks per-user, Gemini with the user's credential | embrulhado, if the founder chooses it | needs the founder's word (study, question 1) |
-| K4 | Columns discovered in a paged read | HubSpot, a spreadsheet, a SharePoint list, TOTVS | Discovery reads columns only for a `TABLE` source | Airbyte `DynamicSchemaLoader` (source-google-sheets/manifest.yaml:63); Nekt `extra_fields` (NK:177778) | nativo of the reference | the HubSpot card |
+| K4 | Columns discovered in a paged read | HubSpot, a spreadsheet, a SharePoint list, TOTVS | Discovery reads columns only for a `TABLE` source | Airbyte `DynamicSchemaLoader` (source-google-sheets/manifest.yaml:63); Nekt `extra_fields` (NK:177778) | nativo of the reference | [#1700](https://github.com/AI-Conexus/conexus/issues/1700) |
 | K5 | An origin the company types, with a user and password login | TOTVS | Fixed origin; pasted fields only | Nango `${connectionConfig.subdomain}` (providers.yaml:290-291); Airbyte `config['domain']` (source-freshdesk/manifest.yaml:1280); Nekt, the company's HTTPS address and the user and password sent on every request (NK:177705, NK:177726) | remendo de segurança | needs the founder's word (study, question 4) |
 | K6 | The company's digital certificate (mTLS) | NF-e, Sicoob | None | Nango `require_client_certificate` (providers.yaml:757-775); Nekt `.pfx` and password (NK:35615-35623) | embrulhado, if the founder accepts keeping the certificate | needs the founder's word (study, question 5) |
 | K7 | SOAP and XML on the wire | NF-e | JSON or form; a non-JSON 2xx becomes `null` | SPED `Tools.php`; PyNFe; Airbyte `XmlDecoder` on answers only (source-workflowmax/manifest.yaml:23) | embrulhado, NF-e only | the NF-e card |
@@ -35,13 +35,17 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 | A retry of a passing 5xx on a live call | The copy task retries a page up to 5 times (`apps/extraction/tap/src/pass.ts`); the executor returns `UNREACHABLE` with no new attempt | no card yet |
 | Copying an exclusive credential | No exclusive credential copies to the lake until the task can ask the Hub to renew | [#1672](https://github.com/AI-Conexus/conexus/issues/1672), milestone P1 |
 | The session by `credentialClass` | The lake copy and the conformance read it; the Hub picks the live session by login kind | no card yet |
-| A reader for `callLimit` | Declared and checked, read by nothing since the old engine left | the first copy that counts by app |
+| A reader for `callLimit`, a call budget and the provider's own wait | `callLimit` is declared and checked, read by nothing since the old engine left | [#2226](https://github.com/AI-Conexus/conexus/issues/2226), a unit of the Gmail card [#1670](https://github.com/AI-Conexus/conexus/issues/1670), named for no provider |
 | Fiscal tables with no change column | The native log covers 89 tables and keeps 7 days (`conexus-a0-alteracao-fiscais`) | no card yet |
-| A declared delete strategy, the child read, the key snapshot and the delete mark | The kit declares only `CHANGED`, `WINDOW` and `FULL`; a row leaves only through a whole pass or a reread month ([sync strategies](sync-strategies.md)) | [#1961](https://github.com/AI-Conexus/conexus/issues/1961) |
+| The key comparison and the engine acting on a delete mark | Each table declares how its deleted rows leave; a row leaves only through a whole pass, a reread month or a removal list, and a `MARKED` row stays ([sync strategies](sync-strategies.md)) | [#1961](https://github.com/AI-Conexus/conexus/issues/1961) |
+| A list that answers only keys, read again by a detail per key | An `OPERATION` table takes the list's rows as they come | [#2224](https://github.com/AI-Conexus/conexus/issues/2224), a unit of [#1670](https://github.com/AI-Conexus/conexus/issues/1670), named for no provider |
+| Windows by interval for a first read | A first read pages through the whole list from its start | [#2225](https://github.com/AI-Conexus/conexus/issues/2225), a unit of [#1670](https://github.com/AI-Conexus/conexus/issues/1670), named for no provider |
+| A table the kit does not declare, chosen in the dictionary | Only declared tables are copied | [#1700](https://github.com/AI-Conexus/conexus/issues/1700) |
+| Reading by number | A table is read by change date, by month or whole | [#1955](https://github.com/AI-Conexus/conexus/issues/1955) |
 | One reader of an exact number back to a number | `Decimal` in `mercado-livre/operations/route.ts` and `Num` in `sankhya/search.ts` do the same thing | the kit, beside `parseExact`, with the next `EXACT` connector |
 
 ## Stays out
 
-The file download and the original in the file store, e-mail cursors (`deltaLink`,
-`historyId`, since e-mail is never copied), and a login by pasted token (the founder asked for
-"sem colar chave").
+The file download and the original in the file store, e-mail cursors (`deltaLink`, `historyId`:
+the Gmail card [#1670](https://github.com/AI-Conexus/conexus/issues/1670) copies messages and labels by windows and change dates instead),
+and a login by pasted token (the founder asked for "sem colar chave").

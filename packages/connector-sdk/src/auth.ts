@@ -6,17 +6,13 @@ import { isOk, locateOf } from './operation.ts'
 import type { LocalizedText } from './text.ts'
 
 /** `help`: one line and a public page on where the key comes from, shown in Ligar; `visible`: shown while pasted (an id), else masked. */
-type Fields = Readonly<
-  Record<
-    string,
-    Readonly<{
-      label: LocalizedText
-      maxLength: number
-      help: Readonly<{ text: LocalizedText; url: `https://${string}` }>
-      visible: boolean
-    }>
-  >
->
+export type Field = Readonly<{
+  label: LocalizedText
+  maxLength: number
+  help: Readonly<{ text: LocalizedText; url: `https://${string}` }>
+  visible: boolean
+}>
+export type Fields = Readonly<Record<string, Field>>
 export type Credential = Readonly<Record<string, string>>
 
 /** A login by fields the company pastes, exchanged for a bearer token (Sankhya). */
@@ -43,7 +39,7 @@ export type ClientCredentialsAuth = Readonly<{
 export type Auth = ClientCredentialsAuth | OAuth2CodeAuth
 
 /** A header value cannot carry a line break, so a pasted field with one is refused where it is parsed. */
-const oneLine = /^[^\r\n]*$/
+export const oneLine = /^[^\r\n]*$/
 
 /** The one way to declare a client-credentials login: the credential schema is built from `fields`, so the two cannot differ. */
 export function clientCredentials(

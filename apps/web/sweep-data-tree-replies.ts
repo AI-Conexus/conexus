@@ -1,8 +1,8 @@
-import { listLakeFolders, listTreatedTables } from '@conexus/hub-api'
+import { listCompanyAppTables, listLakeFolders, listTreatedTables } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 
-/** What the tree of Dados asks on every page of it: no folder and nothing treated. A state with some replies over these. */
+/** The empty Dados replies. Individual states override them with the data they show. */
 export function dataTreeReplies(companyId: string): Replies {
   const company = `/api/companies/${companyId}`
   return {
@@ -12,6 +12,7 @@ export function dataTreeReplies(companyId: string): Replies {
         ok(listLakeFolders, []),
       ]),
     ),
+    [`GET ${company}/app-tables`]: ok(listCompanyAppTables, { apps: [] }),
     [`GET ${company}/data/treated`]: ok(listTreatedTables, {
       lake: 'CURRENT',
       lastRun: null,

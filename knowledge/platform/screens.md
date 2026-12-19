@@ -40,6 +40,16 @@ nickname's; a Projeto's or a connection's id goes on to its name. The first entr
 company has a nickname, is `_app/welcome/$companyId/`. Which first word is a company's, for the
 rail's place, is `placeOf` in `config/places.ts`.
 
+`config/places.ts` also declares the rail's sections and each section's places, each with a
+status: `live` (reached at its address), `link` (a shortcut to a page of another section, as
+Dados' Registro de leituras and Permissões to Configurações) or `planned` with the card that builds
+it. `placesFor`, `placeOf` and the palette read only live places; `sectionsFor` gives the rail the
+planned sections too, and `panelPlacesFor` gives a panel all three. A section in `PANELS` (Dados
+today) has its panel drawn by `components/section-panel.tsx`, which the route lends the counts, the
+palette and the body of a place that draws its own: the Catálogo's tree (`data-tree.tsx`) and Consultas' panel, which the route
+draws with that same tree as its Tabelas, so that `copies` and `queries` import nothing of each other. A page that fills the sheet
+(`staticData.fills`, as a table's rows and Consultas) gets the frame's edge-to-edge sheet, and its grid reaches the sheet's bottom.
+
 The server keeps no list of these addresses. A `GET` or `HEAD` with no route, outside `/api/` and
 `/assets/`, gets the screens' page with 200, and the router says when no screen answers the address
 ([security S48](../../docs/guides/security.md)).
@@ -86,6 +96,10 @@ key. [`platform/cache.ts`](../../apps/web/src/platform/cache.ts) builds the one 
 
 A read that follows a run repeats every 5 s while a run is open; those that use `follow-run.ts`
 also repeat for 30 s after the person's own request ([`follow-run.ts`](../../apps/web/src/platform/follow-run.ts)).
+
+[`platform/i18n.ts`](../../apps/web/src/platform/i18n.ts) exports `textOf` for connector texts
+that already arrive in both languages. It picks `en` in an English screen and `pt-BR` otherwise.
+The surrounding interface copy still comes from the translation catalogs via `t`.
 
 ### Build
 

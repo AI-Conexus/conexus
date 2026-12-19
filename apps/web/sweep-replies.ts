@@ -7,7 +7,6 @@ import {
   getCompany,
   getInvitation,
   getProject,
-  getStatus,
   listClients,
   listCompanies,
   listCompanyAppAccess,
@@ -15,18 +14,20 @@ import {
   listInvitations,
   listMembers,
   listModelAccounts,
-  listMyApps,
   listNotifications,
   listProjects,
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
-import { ok, sessionReply } from './layout-harness.ts'
+import { ok } from './layout-harness.ts'
 import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { dataTreeReplies } from './sweep-data-tree-replies.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
 import { projectPreloadsPage } from './sweep-project-preloads.ts'
+import { SIGNED_IN, SIGNED_OUT } from './sweep-session-replies.ts'
 import { settingsLists } from './sweep-settings-lists.ts'
+
+export { SIGNED_IN, SIGNED_OUT }
 
 export const INVITATION = 'i'.repeat(32)
 export const LONG_EMAIL =
@@ -55,26 +56,6 @@ function invitationRows(rows: { id: string; email: string; role: string; expired
     })),
   }
 }
-export const SIGNED_OUT: Replies = {
-  'GET /api/auth/get-session': sessionReply(undefined),
-}
-export const SIGNED_IN: Replies = {
-  'GET /api/auth/get-session': sessionReply(ANA),
-  'GET /api/status': ok(getStatus, {
-    version: 'v0.3.0',
-    lastStart: { state: 'NONE' },
-    previousStart: { state: 'NONE' },
-  }),
-  // The router preloads Início on focus (defaultPreload: 'intent').
-  'GET /api/companies': ok(listCompanies, {
-    companies: [],
-    mayOperate: false,
-    next: { kind: 'END' },
-  }),
-  // "Seus apps" for a person in no company reads their apps.
-  'GET /api/apps': ok(listMyApps, { apps: [] }),
-}
-
 /** The roles that manage the company's model accounts and connections: the owner and the administrators. */
 const MANAGES: ReadonlySet<Role> = new Set(['owner', 'admin'])
 
@@ -321,7 +302,11 @@ export function central(client: 'AWAITING' | 'ACTIVE' | 'DELETING' | 'NONE'): Re
   return {
     ...(client === 'ACTIVE' ? companyPage('owner', ['owner'], CLIENT_ID) : {}),
     ...companies([], true),
-    'GET /api/clients': ok(listClients, { clients: listed, next: { kind: 'END' } }),
+    'GET /api/clients': ok(listClients, {
+      clients: listed,
+      total: listed.length,
+      next: { kind: 'END' },
+    }),
     [`GET /api/clients/${CLIENT_ID}`]: ok(getClient, { client: shown }),
     [`GET /api/clients/${CLIENT_ID}/account-kinds`]: ok(getAccountKinds, { kinds: [] }),
     [`GET /api/clients/${CLIENT_ID}/lake`]: ok(getClientLake, { lake: { state: 'NONE' } }),

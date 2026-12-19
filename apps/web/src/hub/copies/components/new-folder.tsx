@@ -1,8 +1,9 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { LAKE_FOLDER_MAX } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { FolderPlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -17,6 +18,7 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../../../components/ui/sidebar.tsx'
 import { HubFailure, sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { isOneLevel, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
@@ -47,7 +49,7 @@ type Props = {
 
 function NewFolderForm(props: Props & { onDone: () => void }) {
   const { companyId, layer } = props
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation(['copies', 'treatment'])
   const folders = useQuery(lakeFoldersQuery(companyId, layer))
   const send = useMutation(sendLakeFolder)
   const form = useSchemaForm(Named, { name: '' })
@@ -108,7 +110,7 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
       <DialogFooter>
         <FormAlert />
         <div className="flex justify-end gap-md">
-          <Button onClick={props.onDone}>{i18n.t('treatment:cancel')}</Button>
+          <Button onClick={props.onDone}>{t('treatment:cancel')}</Button>
           <SubmitButton idle={t('newFolder.create')} pending={t('newFolder.creating')} />
         </div>
       </DialogFooter>
@@ -116,17 +118,49 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
   )
 }
 
-/** "Nova pasta" and its dialog; `inside` is the folder chosen first (null: the layer's top). Off for who does not manage the data's access. */
-export function NewFolder(props: Props): ReactNode {
+/** The tree's foot line: off, it says who may create a folder. */
+function FootLine(props: { allowed: boolean; onOpen: () => void }) {
+  const { t } = useTranslation('copies')
+  const why = useId()
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          disabled={!props.allowed}
+          aria-describedby={props.allowed ? undefined : why}
+          onClick={props.onOpen}
+        >
+          <FolderPlusIcon aria-hidden="true" />
+          <span>{t('newFolder.button')}</span>
+        </SidebarMenuButton>
+        {!props.allowed && (
+          <p id={why} className="px-sm text-fact text-text-2">
+            {t('newFolder.whoMay')}
+          </p>
+        )}
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
+/**
+ * "Nova pasta" and its dialog; `inside` is the folder chosen first (null: the layer's top). Off for
+ * who does not manage the data's access. `line` draws it as the tree's foot line instead of a button.
+ */
+export function NewFolder(props: Props & { line?: boolean }): ReactNode {
   const { t } = useTranslation('copies')
   const may = useMay()
   const [open, setOpen] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
   return (
     <>
-      <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
-        {t('newFolder.button')}
-      </Button>
+      {props.line === true ? (
+        <FootLine allowed={may.manageDataGrants} onOpen={() => setOpen(true)} />
+      ) : (
+        <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
+          {t('newFolder.button')}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           ref={popup}

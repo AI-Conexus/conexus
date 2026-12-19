@@ -9,6 +9,7 @@ import type { AppKeys, Connector } from '@conexus/connectors'
 import { connectorOf } from '@conexus/connectors'
 import type { OAuthFake } from '@conexus/connectors/testing'
 import {
+  gmailFake,
   googleAgendaFake,
   hubspotFake,
   MERCADO_LIVRE_FACTS,
@@ -122,6 +123,12 @@ export function hubspotOn(t: TestContext, a: OAuthOn = {}) {
 export function googleAgendaOn(t: TestContext, a: OAuthOn = {}) {
   const fake = googleAgendaFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
   return oauthOn(t, { ...a, id: 'google-agenda', fake })
+}
+
+/** Empresa Teste on a Hub whose Gmail is the kit's double. */
+export function gmailOn(t: TestContext, a: OAuthOn = {}) {
+  const fake = gmailFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
+  return oauthOn(t, { ...a, id: 'gmail', fake })
 }
 
 type Earlier = Parameters<Connector['operations'][number]['probe']>[0]

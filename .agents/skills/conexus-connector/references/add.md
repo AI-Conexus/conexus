@@ -1,20 +1,36 @@
 # Add a connector
 
 The steps below build a connector in the pattern. Start from the template (step 1). For what it
-lacks, copy shapes from `google-agenda/` (OAuth), `sankhya/` (pasted login, a read door, a write)
-and `hubspot/` (a table). A connector outside the step in
+lacks, copy the example [sources](sources.md) names for each need. A connector outside the step in
 construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
+A change to a connector in use first reads [changes](changes.md).
 
 ## Before code
 
+- The source type, in [sources](sources.md). A way marked "not built" is a stop.
 - The system's API documentation, one page per route you will read or write. Each operation cites
   its page, and a test can check the route against it, as `mercado-livre/docs.test.ts` does (online
   only, skipped in CI).
 - The credential's class. Measure whether a second login or a renewal kills the first; otherwise it
   is `EXCLUSIVE` ([0077](../../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - Whether answers carry amounts with decimals or integers past 2^53: then `numbers: 'EXACT'`.
-- The founder's access for the recordings: a test account or a sandbox. No recording, no operation.
 - The kit pieces the system needs that the kit lacks ([gaps](gaps.md)). Each one goes on the card.
+
+## The two gates
+
+The work passes two gates in order (CF4 §6 of the Connector Foundation study, approved by the
+founder on 2026-12-16). No recording, no operation, in both.
+
+1. **Without real access.** The official documentation, with the link of each page; the source type
+   ([sources](sources.md)); the folder from the template (step 1); a recording of each answer the
+   documentation shows, with invented values (step 4); the conformance and the tests (step 8); the
+   pull request, reviewed. It ends when `runConformance` is green against the double and the review
+   approves.
+2. **With authorized access.** The credential and the environment the founder releases, a test
+   account or a sandbox; one test read; its result compared with the source by counts; the
+   recording updated from the real answers, with invented values; the tests run again against the
+   double. It ends when the counts match and `runConformance` is green on the new recording. A
+   real write asks its own approval first, even inside this gate.
 
 ## Steps
 
@@ -25,7 +41,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
    you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
-   Without one, go on: the conformance is the check.
+   Without one, go on: the conformance is the check. For reads the documentation pins, the
+   [Factory](factory.md) stages this folder and the operation files.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -105,6 +122,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 ## Check it
 
 Format with `pnpm exec biome format --write packages/connectors/src`: a new name can make a line too
-long. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
+long. The pull request says which gate it closes, and for a connector in use, its row of
+[changes](changes.md) and what a running copy sees. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
 When the skill's frontmatter changed, update the request snapshots. Then open the pull request
 ([delivery](../../../references/delivery.md)).

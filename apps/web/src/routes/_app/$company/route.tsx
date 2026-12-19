@@ -12,9 +12,16 @@ import type { NavMainItem } from '../../../components/nav-main.tsx'
 import { NavMain } from '../../../components/nav-main.tsx'
 import type { PaletteGroup } from '../../../components/palette.tsx'
 import type { SectionId } from '../../../config/places.ts'
-import { placeOf, placesFor, sectionOf, sectionsFor } from '../../../config/places.ts'
-import { DataNavigation } from '../../../hub/copies/components/data-navigation.tsx'
-import { DataTree } from '../../../hub/copies/components/data-tree.tsx'
+import {
+  PANELS,
+  placeOf,
+  placesFor,
+  SECTIONS,
+  sectionOf,
+  sectionsFor,
+} from '../../../config/places.ts'
+import { DataPanel } from '../../../hub/copies/components/data-panel.tsx'
+import { CatalogTree } from '../../../hub/copies/components/data-tree.tsx'
 import { companyQuery } from '../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../hub/identity/components/company-switcher.tsx'
@@ -37,6 +44,7 @@ import {
   useRecentProjects,
 } from '../../../hub/projects/components/recent-projects.tsx'
 import { RecentProjectsList } from '../../../hub/projects/components/recent-projects-list.tsx'
+import { QueriesPanel } from '../../../hub/queries/components/queries-panel.tsx'
 
 export const Route = createFileRoute('/_app/$company')({
   params: houseParams,
@@ -75,14 +83,16 @@ function useSections(props: {
   const reached = placesFor(props.may)
   return sectionsFor(props.may)
     .filter((section) => section.slot === props.slot)
-    .flatMap((section) => {
+    .flatMap((section): NavMainItem[] => {
+      const face = { id: section.id, label: t(section.label), icon: section.icon }
+      if (section.status.kind === 'planned') {
+        return [{ ...face, planned: section.status.card, current: false }]
+      }
       const entry = reached.find((place) => place.section === section.id)
       if (entry === undefined) return []
       return [
         {
-          id: section.id,
-          label: t(section.label),
-          icon: section.icon,
+          ...face,
           link: placeLink({ to: entry.to, params: { company: props.company } }),
           current: section.id === props.current,
         },
@@ -123,6 +133,7 @@ function usePanel(props: {
   projectId: ProjectId | undefined
   may: CompanyMay
   pathname: string
+  onSearch: () => void
 }) {
   const { t } = useTranslation('common')
   const { section, companyId, projectId } = props
@@ -138,14 +149,32 @@ function usePanel(props: {
       body: <RecentProjectsList companyId={companyId} personId={props.personId} />,
     }
   }
-  if (section === 'data') {
-    const catalog = placeOf(props.pathname)?.id === 'catalog'
+  const spec = section === undefined ? undefined : PANELS[section]
+  const declared = SECTIONS.find((one) => one.id === section)
+  if (section !== undefined && spec !== undefined && declared !== undefined) {
+    const open = placeOf(props.pathname)
+    const label = t(open?.panel === undefined ? declared.label : open.label)
     return {
-      head: <PanelTitle>{t(catalog ? 'nav.catalog' : 'nav.sectionData')}</PanelTitle>,
-      body: catalog ? (
-        <DataTree companyId={companyId} />
-      ) : (
-        <DataNavigation company={props.company} may={props.may} />
+      head: <PanelTitle>{label}</PanelTitle>,
+      body: (
+        <DataPanel
+          section={section}
+          spec={spec}
+          label={t(declared.label)}
+          companyId={companyId}
+          company={props.company}
+          may={props.may}
+          current={open?.id}
+          lent={{
+            queriesPanel: (
+              <QueriesPanel
+                companyId={companyId}
+                tables={(pick) => <CatalogTree companyId={companyId} pick={pick} />}
+              />
+            ),
+          }}
+          onSearch={props.onSearch}
+        />
       ),
     }
   }
@@ -253,6 +282,7 @@ function HouseFrame() {
       return context !== undefined && 'projectId' in context ? context.projectId : undefined
     },
   })
+  const fills = useMatches({ select: (matches) => matches.some((one) => one.staticData.fills) })
   useEffect(() => {
     if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
   }, [person.id, companyId, projectId])
@@ -260,6 +290,7 @@ function HouseFrame() {
   const current = sectionOf(pathname)
   const top = useSections({ company, may, current, slot: 'top' })
   const foot = useSections({ company, may, current, slot: 'foot' })
+  const [searching, setSearching] = useState(false)
   const panel = usePanel({
     section: current,
     companyId,
@@ -268,9 +299,9 @@ function HouseFrame() {
     projectId,
     may,
     pathname,
+    onSearch: () => setSearching(true),
   })
   const menuNote = unreadNote(useUnread(companyId))
-  const [searching, setSearching] = useState(false)
   const groups = useSearch({ companyId, company, personId: person.id, may, open: searching })
   return (
     <HubLayout
@@ -287,7 +318,7 @@ function HouseFrame() {
       panel={panel}
       menuNote={menuNote}
       search={{ open: searching, onOpenChange: setSearching, groups }}
-      compact={projectId !== undefined}
+      compact={projectId !== undefined || fills}
     >
       <Outlet />
     </HubLayout>

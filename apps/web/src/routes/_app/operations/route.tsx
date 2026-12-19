@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../components/app-sidebar.tsx'
 import { HubLayout } from '../../../components/layouts/hub-layout.tsx'
-import { NavMain } from '../../../components/nav-main.tsx'
+import { NavLink, NavMain } from '../../../components/nav-main.tsx'
 import type { PaletteGroup } from '../../../components/palette.tsx'
+import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
 import type { CentralPlace } from '../../../config/places.ts'
 import { CENTRAL_PLACES } from '../../../config/places.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
@@ -57,8 +58,8 @@ function useSearch(): PaletteGroup[] {
 
 /**
  * The Central's frame (web W30): the same rail as a company's, with the Central's plate, its places
- * and the account; Clientes has its panel, Estado do Hub none. The mark leads to `/`, which opens the
- * last company or, for an operator with none, the Central.
+ * and the account. The mark leads to `/`, which opens the last company or, for an operator with
+ * none, the Central.
  */
 function CentralFrame() {
   const { t } = useTranslation('common')
@@ -71,10 +72,19 @@ function CentralFrame() {
     link: <Link to={place.to} />,
     current: place === here,
   }))
-  const panel =
-    here?.id === 'clients'
-      ? { head: <PanelTitle>{t(here.label)}</PanelTitle>, body: <ClientsPanel /> }
-      : undefined
+  const panel = here && {
+    head: <PanelTitle>{t(here.label)}</PanelTitle>,
+    body:
+      here.id === 'clients' ? (
+        <ClientsPanel />
+      ) : (
+        <SidebarGroup>
+          <SidebarMenu>
+            <NavLink to={here.to} label={t(here.label)} icon={here.icon} />
+          </SidebarMenu>
+        </SidebarGroup>
+      ),
+  }
   const [searching, setSearching] = useState(false)
   const groups = useSearch()
   return (

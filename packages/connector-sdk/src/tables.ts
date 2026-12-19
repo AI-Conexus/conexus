@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
+import type { TableDeletes } from './tables-deletes.ts'
+import { assertListed, deletesOf } from './tables-deletes.ts'
 import type { TreatedTable } from './tables-treated.ts'
 import { TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
@@ -115,15 +117,6 @@ type TableColumns =
   // path: the field in an OPERATION row; the column itself in a TABLE source
   | Readonly<{ kind: 'DECLARED'; columns: readonly DeclaredColumn[] }>
 
-/**
- * A list the source keeps of the rows it removed from another declared table (Sankhya's TGFCAB_EXC).
- * A key in it is only a candidate: a copy asks the source whether that table still has it.
- */
-export type TableRemovals = Readonly<{
-  table: TableName // the kit name of the table its rows leave: 'notas'
-  key: readonly string[] // this list's columns holding that table's key, in that key's order
-}>
-
 export type TableDeclaration = Readonly<{
   name: TableName // 'notas' -> suggested sankhya__notas
   label: LocalizedText
@@ -137,7 +130,7 @@ export type TableDeclaration = Readonly<{
   meanings?: Readonly<Record<string, 'NFE_XML'>> // metadata only, for the step that reads the XML in rows
   columns: TableColumns
   treated?: TreatedTable
-  removes?: TableRemovals
+  deletes: TableDeletes
 }>
 
 export const DiscoveredTable = z.object({
@@ -207,6 +200,8 @@ export const TablePosition = z.discriminatedUnion('kind', [
     at: z.iso.datetime(),
     rows: z.int().min(1),
   }),
+  // the full URL of the next page, as the provider wrote it; `rows` is kept for the shape, a link carries its own page size
+  z.object({ kind: z.literal('LINK'), link: z.string().min(1).max(4000), rows: z.int().min(1) }),
 ])
 export type TablePosition = z.infer<typeof TablePosition>
 
@@ -274,9 +269,9 @@ export type ConnectorTables = Readonly<{
   }>
 }>
 
-type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
+type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'deletes'> & {
   name: string
-  removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
+  deletes: z.input<typeof TableDeletes>
   source:
     | Readonly<{ kind: 'TABLE'; table: string }>
     | Readonly<{
@@ -287,38 +282,15 @@ type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
       }>
 }
 
-/**
- * A removal list names a declared source table by its whole key, the one a copy asks the source with,
- * and is declared after it: a copy reads in this order, and a list asked about before its table is
- * read removes the row of a key the source used again in between.
- */
-function assertRemovals(declared: readonly TableDeclaration[]): void {
-  for (const [at, list] of declared.entries()) {
-    const { removes } = list
-    if (removes === undefined) continue
-    const target = declared.find((each) => each.name === removes.table)
-    if (target === undefined)
-      throw new Error(`${list.name} removes from ${removes.table}, not declared`)
-    if (declared.indexOf(target) > at)
-      throw new Error(`${list.name} is declared before ${target.name}, which it removes from`)
-    if (target.source.kind !== 'TABLE')
-      throw new Error(`${list.name} removes from ${target.name}, which is no source table`)
-    if (removes.key.length !== target.key.length)
-      throw new Error(`${list.name} names ${removes.key.length} of the key of ${target.name}`)
-  }
-}
-
 /** Takes each table's name and source as plain strings and brands them; throws on a bad one. */
 export function defineTables(
   tables: Omit<ConnectorTables, 'declared'> & { declared: readonly TableDefinition[] },
 ): ConnectorTables {
   const declared = tables.declared.map(
-    ({ name, source, removes, ...rest }): TableDeclaration =>
+    ({ name, source, deletes, ...rest }): TableDeclaration =>
       Object.freeze({
         ...rest,
-        ...(removes === undefined
-          ? {}
-          : { removes: { ...removes, table: TableName.parse(removes.table) } }),
+        deletes: deletesOf(name, deletes),
         name: TableName.parse(name),
         source:
           source.kind === 'TABLE'
@@ -331,7 +303,7 @@ export function defineTables(
               },
       }),
   )
-  assertRemovals(declared)
+  assertListed(declared)
   for (const [reason, text] of Object.entries(tables.served?.reasons ?? {}))
     assertLocalized('the tables', `served.reasons.${reason}`, text)
   return Object.freeze({ ...tables, declared: Object.freeze(declared) })

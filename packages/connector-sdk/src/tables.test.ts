@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectorId } from './definition.ts'
 import { defineTables, TableFilter, TableName } from './tables.ts'
+import { listedOf } from './tables-deletes.ts'
 import { lakeNameOf, suggestedLakeName } from './tables-names.ts'
 import { LakeTableName } from './tables-treated.ts'
 
@@ -106,40 +107,72 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
   assert.equal(numbered.length, 60, 'o número cabe nos 60')
 })
 
-test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, ou vem antes da tabela dela', () => {
-  const columns = { kind: 'DISCOVERED', exclude: [] } as const
-  const base = {
-    label: { 'pt-BR': 'x', en: 'x' },
-    description: { 'pt-BR': 'x', en: 'x' },
-    group: 'x',
-    source: { kind: 'TABLE', table: 'T' },
-    history: false,
-    columns,
-  } as const
-  function follows(column: string) {
-    return { kind: 'CHANGED', column, registry: false } as const
-  }
-  const notas = { ...base, name: 'notas', key: ['NUNOTA'], mode: follows('DTALTER') }
-  const removes = { table: 'notas', key: ['NUNOTA'] }
+const COLUMNS = { kind: 'DISCOVERED', exclude: [] } as const
+const BASE = {
+  label: { 'pt-BR': 'x', en: 'x' },
+  description: { 'pt-BR': 'x', en: 'x' },
+  group: 'x',
+  source: { kind: 'TABLE', table: 'T' },
+  history: false,
+  columns: COLUMNS,
+} as const
+
+function follows(column: string) {
+  return { kind: 'CHANGED', column, registry: false } as const
+}
+
+const WHOLE = { kind: 'WHOLE_READ' } as const
+
+test('sem deletes: defineTables recusa a tabela que não diz como as linhas apagadas saem', () => {
+  const notas = { ...BASE, name: 'notas', key: ['NUNOTA'], mode: follows('DTALTER') }
+  assert.deepEqual(
+    defineTables({ declared: [{ ...notas, deletes: WHOLE }] }).declared[0]?.deletes,
+    WHOLE,
+  )
+  const untyped: unknown[] = [
+    notas,
+    { ...notas, deletes: { kind: 'SOFT' } },
+    { ...notas, deletes: { kind: 'LISTED' } },
+  ]
+  // A connector read from JSON reaches defineTables with no type to stop it.
+  for (const table of untyped)
+    assert.throws(
+      () => defineTables({ declared: JSON.parse(JSON.stringify([table])) }),
+      /notas declares no way its deleted rows leave/,
+    )
+})
+
+test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, vem antes da tabela dela, ou serve a duas', () => {
+  const deletes = { kind: 'LISTED', list: 'excluidas', key: ['NUNOTA'] } as const
+  const notas = { ...BASE, name: 'notas', key: ['NUNOTA'], mode: follows('DTALTER'), deletes }
   const list = {
-    ...base,
+    ...BASE,
     name: 'excluidas',
     key: ['NUNOTA', 'DHEXCLUSAO'],
     mode: follows('DHEXCLUSAO'),
-    removes,
+    deletes: WHOLE,
   }
-  assert.deepEqual(defineTables({ declared: [notas, list] }).declared[1]?.removes, removes)
+  const declared = defineTables({ declared: [notas, list] }).declared
+  assert.deepEqual(declared[0]?.deletes, deletes)
+  assert.equal(listedOf(declared, TableName.parse('excluidas'))?.table, declared[0])
+  assert.deepEqual(listedOf(declared, TableName.parse('excluidas'))?.key, ['NUNOTA'])
+  assert.equal(listedOf(declared, TableName.parse('notas')), undefined)
+  const itens = { ...notas, name: 'itens' }
   const refused = [
-    [[list], /not declared/],
-    [[list, notas], /declared before notas/],
-    [[notas, { ...list, removes: { ...removes, key: ['NUNOTA', 'SEQUENCIA'] } }], /2 of the key/],
+    [[notas], /excluidas removes from notas, not declared/],
+    [[list, notas], /excluidas is declared before notas, which it removes from/],
+    [
+      [{ ...notas, deletes: { ...deletes, key: ['NUNOTA', 'SEQUENCIA'] } }, list],
+      /excluidas names 2 of the key of notas/,
+    ],
     [
       [
         { ...notas, source: { kind: 'OPERATION', operation: 'lerNotas', input: {} } as const },
         list,
       ],
-      /no source table/,
+      /excluidas removes from notas, which is no source table/,
     ],
+    [[notas, itens, list], /excluidas is the removal list of notas and itens/],
   ] as const
   for (const [declared, said] of refused) assert.throws(() => defineTables({ declared }), said)
 })

@@ -5,6 +5,7 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -12,7 +13,7 @@ import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import type { Picks } from '../utils/lake-pick.ts'
 import { isFuture, limitedCount, nameOf, prefixOf } from '../utils/lake-pick.ts'
 import { intervalText, notServedText } from '../utils/lake-run-sentences.ts'
@@ -30,10 +31,8 @@ export function TestingStep(props: {
   system: string
   onClose: () => void
 }) {
-  const line =
-    props.phase === 'TEST'
-      ? i18n.t('connectors:testing')
-      : i18n.t('connectors:pick.reading', { name: props.system })
+  const { t } = useTranslation('connectors')
+  const line = props.phase === 'TEST' ? t('testing') : t('pick.reading', { name: props.system })
   return (
     <>
       <DialogBody>
@@ -44,7 +43,7 @@ export function TestingStep(props: {
       </DialogBody>
       <DialogFooter>
         <div className="flex flex-wrap gap-md">
-          <Button onClick={props.onClose}>{i18n.t('connectors:cancel')}</Button>
+          <Button onClick={props.onClose}>{t('cancel')}</Button>
         </div>
       </DialogFooter>
     </>
@@ -65,6 +64,7 @@ export function ChooseStep(props: {
   onNext: () => void
   onBack: (() => void) | null
 }) {
+  const { t } = useTranslation('connectors')
   const { lake, picks, since } = props
   const count = picks.marked.size
   const limited = limitedCount(lake.tables, picks, since)
@@ -74,14 +74,14 @@ export function ChooseStep(props: {
         <div className="flex min-w-0 flex-col gap-lg">
           {props.askSince && <SinceField value={since} onChange={props.onSince} />}
           <Field className="sm:max-w-column">
-            <FieldLabel htmlFor="lake-prefix">{i18n.t('connectors:pick.prefix')}</FieldLabel>
+            <FieldLabel htmlFor="lake-prefix">{t('pick.prefix')}</FieldLabel>
             <Input
               id="lake-prefix"
               className="font-mono text-base md:text-fact"
               value={prefixOf(props.entry.id)}
               readOnly
             />
-            <p className="text-text-2">{i18n.t('connectors:pick.prefixHelp')}</p>
+            <p className="text-text-2">{t('pick.prefixHelp')}</p>
           </Field>
           <LakePicker
             all={lake.tables}
@@ -96,7 +96,7 @@ export function ChooseStep(props: {
       </DialogBody>
       <DialogFooter>
         <p className="text-text-2 tabular-nums">
-          {count === 0 ? i18n.t('connectors:pick.one') : markedText(count, limited)}
+          {count === 0 ? t('pick.one') : markedText(count, limited)}
         </p>
         {props.refusal !== null && <Alert tone="danger">{props.refusal}</Alert>}
         <div className="flex flex-wrap gap-md">
@@ -105,9 +105,9 @@ export function ChooseStep(props: {
             disabled={count === 0 || isFuture(since)}
             onClick={props.onNext}
           >
-            {i18n.t('connectors:continue')}
+            {t('continue')}
           </Button>
-          {props.onBack && <Button onClick={props.onBack}>{i18n.t('connectors:back')}</Button>}
+          {props.onBack && <Button onClick={props.onBack}>{t('back')}</Button>}
         </div>
       </DialogFooter>
     </>
@@ -127,6 +127,7 @@ export function WhenStep(props: {
   onLink: () => void
   onBack: () => void
 }) {
+  const { t } = useTranslation('connectors')
   const { lake, picks } = props
   const marked = lake.tables.filter((one) => picks.marked.has(one.source))
   const prefix = prefixOf(props.entry.id)
@@ -137,15 +138,13 @@ export function WhenStep(props: {
           <IntervalField value={props.interval} onChange={props.onInterval}>
             <p className="text-text-2">
               {props.interval === 'MANUAL'
-                ? i18n.t('connectors:when.manualHelp')
-                : i18n.t('connectors:when.every', { interval: intervalText(props.interval) })}
+                ? t('when.manualHelp')
+                : t('when.every', { interval: intervalText(props.interval) })}
             </p>
           </IntervalField>
-          {props.interval !== 'MANUAL' && (
-            <p className="text-text-2">{i18n.t('connectors:when.weeklyHelp')}</p>
-          )}
-          <section aria-label={i18n.t('connectors:when.review')} className="flex flex-col gap-sm">
-            <SectionTitle>{i18n.t('connectors:when.review')}</SectionTitle>
+          {props.interval !== 'MANUAL' && <p className="text-text-2">{t('when.weeklyHelp')}</p>}
+          <section aria-label={t('when.review')} className="flex flex-col gap-sm">
+            <SectionTitle>{t('when.review')}</SectionTitle>
             <ul className="flex flex-col">
               {marked.map((table) => (
                 <li
@@ -165,10 +164,10 @@ export function WhenStep(props: {
         {props.error !== null && <Alert tone="danger">{props.error}</Alert>}
         <div className="flex flex-wrap gap-md">
           <Button variant="primary" disabled={props.saving} onClick={props.onLink}>
-            {props.saving ? i18n.t('connectors:linking') : i18n.t('connectors:when.linkAndCopy')}
+            {props.saving ? t('linking') : t('when.linkAndCopy')}
           </Button>
           <Button disabled={props.saving} onClick={props.onBack}>
-            {i18n.t('connectors:back')}
+            {t('back')}
           </Button>
         </div>
       </DialogFooter>
@@ -183,22 +182,19 @@ export function LinkedStep(props: {
   stage: Extract<Stage, { step: 'LINKED' }>
   onClose: () => void
 }) {
+  const { t } = useTranslation('connectors')
   const { stage } = props
   return (
     <>
       <DialogBody>
         <div role="status" className="flex max-w-message flex-col gap-md">
           <p className="font-medium">
-            {stage.outcome === 'STARTED'
-              ? i18n.t('connectors:started.title')
-              : i18n.t('connectors:working')}
+            {stage.outcome === 'STARTED' ? t('started.title') : t('working')}
           </p>
           {stage.outcome === 'STARTED' && (
             <p className="text-text-2">{startedText(stage.tables, props.system)}</p>
           )}
-          {stage.outcome === 'NOT_ALLOWED' && (
-            <p className="text-text-2">{i18n.t('connectors:askCopyManager')}</p>
-          )}
+          {stage.outcome === 'NOT_ALLOWED' && <p className="text-text-2">{t('askCopyManager')}</p>}
           {stage.outcome === 'NOT_SERVED' && (
             <p className="text-text-2">{notServedText(stage.reason)}</p>
           )}
@@ -208,14 +204,14 @@ export function LinkedStep(props: {
         <div className="flex flex-wrap gap-md">
           {stage.outcome === 'STARTED' && (
             <Button variant="primary" render={<Link from="/$company" to="/$company/data" />}>
-              {i18n.t('connectors:started.seeInData')}
+              {t('started.seeInData')}
             </Button>
           )}
           <Button
             variant={stage.outcome === 'STARTED' ? 'default' : 'primary'}
             onClick={props.onClose}
           >
-            {i18n.t('connectors:close')}
+            {t('close')}
           </Button>
         </div>
       </DialogFooter>

@@ -22,6 +22,7 @@ from conexus_extraction.update import (
     Removal,
     UpdateCounts,
     Updater,
+    size_of,
 )
 from tests.conftest import REGION, Task
 
@@ -46,9 +47,13 @@ def _rows(task: Task, space: str, name: str) -> list[dict[str, t.Any]]:
     return rows
 
 
+def _snapshot(task: Task, space: str, name: str) -> t.Any:
+    return task.lake.load_table((space, name)).current_snapshot()
+
+
 def _updater(task: Task) -> Updater:
     athena = Athena(boto3.client("athena", region_name=REGION), "conexus-lago", "catalogo")
-    return Updater(task.lake, athena)
+    return Updater(task.lake, athena, lambda *_args, **_fields: None)
 
 
 def _source(task: Task, spec: t.Any, name: str) -> dict[int, dict[str, t.Any]]:
@@ -776,7 +781,8 @@ def test_a_inteira_retomada_que_termina_numa_pagina_vazia(task: Task) -> None:
     updated = _updater(task).update(
         "sankhya__notas", key=["nunota"], mode={"kind": "FULL"}, history=False, since=None
     )
-    assert updated == UpdateCounts(rows=1, whole=True, kept=False)
+    size = int(_snapshot(task, "bronze", "sankhya__notas").summary["total-files-size"])
+    assert updated == UpdateCounts(rows=1, whole=True, kept=False, bytes=size)
 
 
 def test_a_rodada_que_leu_linha_nao_pergunta_nada_a_mais(task: Task) -> None:
@@ -785,7 +791,8 @@ def test_a_rodada_que_leu_linha_nao_pergunta_nada_a_mais(task: Task) -> None:
     task.athena.executions.clear()
     assert task.run(task.spec(NFE, whole=False, connection=first["connectionId"])) == 0
     asked = [sql.split(" ", 1)[0] for sql in task.athena.statements]
-    assert asked == ["MERGE", "MERGE", "DELETE", "DELETE", "SELECT"]
+    # The count, then the size of the table's newest version.
+    assert asked == ["MERGE", "MERGE", "DELETE", "DELETE", "SELECT", "SELECT"]
 
 
 def test_a_leitura_que_perde_as_paginas_no_meio_nao_tira_linha_da_atual(task: Task) -> None:
@@ -1106,3 +1113,27 @@ def test_a_chave_trocada_para_decimal_ainda_sai_pela_lista_que_a_guarda_inteira(
     keys = _keys(task)
     assert Decimal(100000) not in keys
     assert Decimal(100001) in keys
+
+
+def test_size_of_the_applied_table(task: Task) -> None:
+    spec = task.spec(NOTAS, NFE)
+    assert task.run(spec) == 0
+    [result] = task.aws.sent
+    for table in result["tables"]:
+        summary = _snapshot(task, "bronze", table["name"]).summary
+        assert table["bytes"] == int(summary["total-files-size"])
+        assert table["bytes"] > 0
+
+
+def test_a_table_with_no_version_has_no_size(task: Task) -> None:
+    task.lake.create_namespace_if_not_exists("bronze")
+    task.lake.create_table(("bronze", "sem_versao"), schema=pa.schema([("id", pa.int64())]))
+    athena = Athena(boto3.client("athena", region_name=REGION), "conexus-lago", "catalogo")
+    said: list[tuple[str, dict[str, t.Any]]] = []
+    unread = size_of(
+        athena, "bronze", "sem_versao", lambda event, **fields: said.append((event, fields))
+    )
+    assert unread is None
+    assert said == [
+        ("LAKE_SIZE_UNREAD", {"area": "bronze", "table": "sem_versao", "error": "NO_TOTAL"})
+    ]

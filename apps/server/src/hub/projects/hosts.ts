@@ -309,9 +309,17 @@ export async function hostLabelOfProject(
 }
 
 /** The names of the company's live Projetos among `ids`, by id; a Projeto deleted or marked is left out. */
-export async function liveProjectNamesOf(
+export function liveProjectNamesOf(
   tx: ReadTx,
   input: { companyId: CompanyId; ids: readonly ProjectId[] },
+): Promise<Map<ProjectId, string>> {
+  return reachedProjectNamesOf(tx, input, { kind: 'SYSTEM' })
+}
+
+export async function reachedProjectNamesOf(
+  tx: ReadTx,
+  input: { companyId: CompanyId; ids: readonly ProjectId[] },
+  reader: ProjectReader,
 ): Promise<Map<ProjectId, string>> {
   if (input.ids.length === 0) return new Map()
   const rows = await tx
@@ -322,6 +330,7 @@ export async function liveProjectNamesOf(
         eq(project.companyId, input.companyId),
         inArray(project.id, [...input.ids]),
         isNull(project.deletingSince),
+        projectAccess(tx, reader),
       ),
     )
   return new Map(rows.map((row) => [ProjectId.parse(row.id), row.name]))

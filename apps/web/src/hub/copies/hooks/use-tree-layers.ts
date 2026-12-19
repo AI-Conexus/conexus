@@ -1,11 +1,11 @@
 import type { CompanyId, LakeLayer, LakeTableName, TreatedTable } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
+import type { TableFreshness } from '../../../platform/freshness.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
 import { useLayerFolders } from '../components/layer-folders.tsx'
-import type { TableFreshness } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 
 export type TreeTable = { name: LakeTableName; href: string }

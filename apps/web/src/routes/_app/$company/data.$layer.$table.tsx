@@ -1,22 +1,17 @@
 import { LAKE_LAYERS, LakeTableName } from '@conexus/hub-api'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { LakeDetail } from '../../../hub/copies/components/lake-detail.tsx'
-import { ExploreLink } from '../../../hub/explorer/components/explore-link.tsx'
-import {
-  BusinessModelPage,
-  TreatedTablePage,
-} from '../../../hub/treatment/components/treated-table.tsx'
+import { TablePage } from '../../../hub/copies/components/table-page.tsx'
 import { idOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { TableSearch } from '../../../platform/table-search.ts'
 
 const Layer = z.enum(LAKE_LAYERS)
 
-// One lake table, by its layer and its whole SQL name (#2136): what the Prata and the Ouro pages
-// and the Bronze one are told apart by is the layer, which the route reads once.
+// One lake table, by its layer and its whole SQL name (#2136): every layer opens on the same
+// page, on its rows (#2192), which fill the sheet edge to edge as the approved capture draws them.
 export const Route = createFileRoute('/_app/$company/data/$layer/$table')({
-  staticData: { place: i18n.t('copies:title') },
+  staticData: { place: i18n.t('copies:title'), fills: true },
   params: {
     parse: (raw) => ({
       layer: idOrNotFound(Layer, raw.layer),
@@ -25,23 +20,15 @@ export const Route = createFileRoute('/_app/$company/data/$layer/$table')({
     stringify: (p) => p,
   },
   validateSearch: TableSearch,
-  component: TableRoute,
+  beforeLoad: ({ params, search }) => {
+    // The Ouro page's SQL and Versões tabs of before #2193 live on the treatment's page now.
+    if (params.layer === 'gold' && (search.tab === 'sql' || search.tab === 'versions')) {
+      throw redirect({
+        to: '/$company/data/treatments/$name',
+        params: { company: params.company, name: params.table },
+        replace: true,
+      })
+    }
+  },
+  component: TablePage,
 })
-
-function TableRoute() {
-  const { layer } = Route.useParams()
-  const { companyId } = Route.useRouteContext()
-  function explore(table: string) {
-    return <ExploreLink companyId={companyId} table={table} />
-  }
-  switch (layer) {
-    case 'bronze':
-      return <LakeDetail explore={explore} />
-    case 'silver':
-      return <TreatedTablePage explore={explore} />
-    case 'gold':
-      return <BusinessModelPage explore={explore} />
-    default:
-      return layer satisfies never
-  }
-}

@@ -93,6 +93,9 @@ a `silver` table is found by the `id` of the copy its `listTreatedTables` entry 
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
 
+Acessos shows connector subject and tool labels in the screen's language, using `textOf`.
+Grants still identify a tool by its operation id, not by the displayed label.
+
 Connection and tool grants are used. The lake grants fold into one `LakeReach`
 ([`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts),
 [`lake-reach.ts`](../../apps/server/src/hub/identity/lake-reach.ts)): containers of the three layers,
@@ -132,6 +135,8 @@ operations. The data catalog uses it ([reading company data](../lakehouse/readin
 PostgreSQL row policies bound each [scope](../../docs/glossary.md#scope) to its company on the Hub's tables
 ([0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md)). Better Auth's
 own tables have no policy, so reads of them filter by the person or company in the query.
+Saved queries (`readSavedQueries`, `keepSavedQueries`) show it: a member writes and deletes only their own, the policies also
+let the company's members read those marked shared, and the list gives them only to who reads some lake table.
 
 ## Where it lives
 

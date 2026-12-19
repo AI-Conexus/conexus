@@ -24,6 +24,12 @@ MERGE = re.compile(
     r'^MERGE INTO ("[a-z]+"\."[a-z0-9_]+") a USING (.*) ([a-z]) ON \((.*?)\) WHEN ', re.DOTALL
 )
 TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|bronze)"\."([a-z0-9_]+)"')
+# `size_of`'s statement: DuckDB cannot run `$snapshots`, so the double answers it from the local
+# table's current snapshot, which the installed PyIceberg wrote with the same `total-files-size`.
+SNAPSHOTS = re.compile(
+    r"""^SELECT max_by\(element_at\(summary, 'total-files-size'\), committed_at\) """
+    r"""FROM "([a-z]+)"\."([a-z0-9_]+)\$snapshots"$"""
+)
 CATALOG = re.compile(r'"s3tablescatalog/[a-z0-9-]+"\.')
 # Athena's DDL takes a name that starts with a digit only between backticks (U1 of #1673).
 DROP = re.compile(r"^DROP TABLE IF EXISTS `([a-z0-9_]+)`$")
@@ -96,6 +102,8 @@ class AthenaDouble:
     executions: dict[str, Execution] = field(default_factory=dict)
     refuse: Callable[[str], bool] = lambda _sql: False
     keep_raw: bool = False
+    # The summary the double answers `$snapshots` from lacks `total-files-size`.
+    unsized: bool = False
     refusals: dict[str, Refusal] = field(default_factory=dict)
     workgroups: set[str] = field(default_factory=set)
     dropped: list[str] = field(default_factory=list)
@@ -251,6 +259,9 @@ class AthenaDouble:
     def _run(self, sql: str, space: str = "") -> Execution:
         if self.refuse(sql):
             return Execution(sql, failed=True)
+        sized = SNAPSHOTS.match(sql)
+        if sized is not None:
+            return Execution(sql, failed=False, rows=[(self._size(*sized.groups()),)])
         drop = DROP.match(sql)
         if drop is not None:
             if self.catalog.table_exists((space, drop.group(1))):
@@ -290,6 +301,12 @@ class AthenaDouble:
                 if after.num_rows:
                     transaction.append(after.cast(pa.schema(table.schema().as_arrow())))
         return Execution(sql, failed=False, rows=rows)
+
+    def _size(self, space: str, name: str) -> str | None:
+        newest = self.catalog.load_table((space, name)).current_snapshot()
+        if newest is None or self.unsized:
+            return None
+        return t.cast("str | None", newest.summary["total-files-size"]) if newest.summary else None
 
     def _created(
         self, connection: duckdb.DuckDBPyConnection, sql: str, ctas: re.Match[str]

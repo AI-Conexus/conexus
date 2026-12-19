@@ -2,13 +2,13 @@ import type { CompanyId, DataReadFilters } from '@conexus/hub-api'
 import { DATA_READS_EXPORT_DAYS } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { exportReads } from '../api/queries.ts'
 import { readsCsv, saveCsv } from '../utils/csv.ts'
 import type { ReadNames } from '../utils/read-sentences.ts'
@@ -40,6 +40,7 @@ export function ExportReads(props: {
   names: ReadNames
   disabled: boolean
 }) {
+  const { t } = useTranslation('data')
   const today = dayOf(new Date())
   const [open, setOpen] = useState(false)
   const [from, setFrom] = useState(dayOf(midnightOf(today, -SPAN)))
@@ -83,12 +84,12 @@ export function ExportReads(props: {
       }}
     >
       <DialogTrigger render={<Button disabled={props.disabled} />}>
-        {i18n.t('data:export.title')}
+        {t('export.title')}
       </DialogTrigger>
-      <DialogContent title={i18n.t('data:export.title')} description={i18n.t('data:export.about')}>
+      <DialogContent title={t('export.title')} description={t('export.about')}>
         <div className="grid grid-cols-2 gap-md">
           <Field>
-            <FieldLabel htmlFor="export-from">{i18n.t('data:export.from')}</FieldLabel>
+            <FieldLabel htmlFor="export-from">{t('export.from')}</FieldLabel>
             <Input
               id="export-from"
               type="date"
@@ -99,7 +100,7 @@ export function ExportReads(props: {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="export-to">{i18n.t('data:export.to')}</FieldLabel>
+            <FieldLabel htmlFor="export-to">{t('export.to')}</FieldLabel>
             <Input
               id="export-to"
               type="date"
@@ -110,10 +111,10 @@ export function ExportReads(props: {
             />
           </Field>
         </div>
-        {send.data?.complete === false && <p>{i18n.t('data:export.cut')}</p>}
+        {send.data?.complete === false && <p>{t('export.cut')}</p>}
         <div className="flex flex-wrap items-center gap-md">
           <Button variant="primary" disabled={!valid || send.isPending} onClick={exported}>
-            {send.isPending ? i18n.t('data:export.exporting') : i18n.t('data:export.title')}
+            {send.isPending ? t('export.exporting') : t('export.title')}
           </Button>
           {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
         </div>

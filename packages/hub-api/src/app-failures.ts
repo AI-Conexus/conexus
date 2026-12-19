@@ -104,7 +104,7 @@ export const APP_VERSION_FAILURES = {
     action: 'Peça ao Conexus uma migração nova, sem mudar a que já foi aplicada.',
     actionKind: 'NONE',
   },
-  // The lake data an app declares (lago 4).
+  // The lake data an app declares (lake step 4).
   APP_DATA_NOT_FOUND: {
     category: 'USER',
     settles: true,

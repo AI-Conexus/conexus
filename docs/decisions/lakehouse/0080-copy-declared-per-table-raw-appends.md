@@ -1,6 +1,6 @@
 # 0080. A copy is declared per table; the raw layer appends, the current one follows the mode
 
-Status: Accepted (incremental mode); Proposed (the other modes)
+Status: Accepted
 
 ## Context
 
@@ -44,10 +44,10 @@ A source's change cannot be declared in these modes.
 
 ## State
 
-Incremental mode: a technical call (delivery L6) on measured proof. Founder, 2026-11-20: "de mês
-em mês" (the fiscal window), A0-c "okay". Amended by
-[0082](0082-the-lake-holds-tables-and-files.md), the first copy card and #1947 ("Pode sim",
-2026-12-08).
+Incremental on measured proof, window and full 2026-12-16: technical calls (delivery L6).
+Founder, 2026-11-20: "de mês em mês" (the fiscal window), A0-c "okay". Amended by
+[0082](0082-the-lake-holds-tables-and-files.md), the first copy card, #1947 ("Pode sim",
+2026-12-08), [0091](0091-each-table-declares-how-a-deleted-row-leaves.md).
 
 [0063]: 0063-copy-models-proof.md
 [0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

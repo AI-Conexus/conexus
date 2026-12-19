@@ -1,0 +1,19 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagens-vazia",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages",
+    "query": [
+      "maxResults",
+      "q"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [],
+  "body": {
+    "resultSizeEstimate": 0
+  }
+}

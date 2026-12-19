@@ -615,3 +615,40 @@ The founder approved the collapse button of choice M A on 2026-12-10, "Segue com
 Documents only, two edits to web W30: the tiles carry their names and the foot says Configurações; on a fine pointer, with the sidebar open, a click on the mark goes to Início and the collapse button waits beside it, shown near the pointer or on the keyboard, and collapsed the expand button takes the mark's place and keeps its focus; on touch from 768px a visible button stays below the mark. The product pull request that builds it is [#2159](https://github.com/AI-Conexus/conexus/pull/2159).
 
 This replaces "the collapse button sits beside the mark, replacing it on hover when collapsed" in the entry above, which [PR #2122](https://github.com/AI-Conexus/conexus/pull/2122) followed.
+
+## Method change: the Dados frame follows the prototype (card #2265)
+
+On 2026-12-16 the founder opened [card #2265](https://github.com/AI-Conexus/conexus/issues/2265) with: "Mesmo que a gente não tenha por agora todasd opções na side bar a estrutura layout, e design tem que se manter igual o protótipo." He approved the card, [recorded on it](https://github.com/AI-Conexus/conexus/issues/2265#issuecomment-7785377432): "1: A. Aprovo", and, for the drawer, decision 2: "3: A. Fica, como diferença aceita" ("Fechar navegação" stays in the drawer). The panel's width, decision 1: "2: A. Todas as barras com 280 px" (L20).
+
+Documents only, four guide lines: web W30 says a 280px panel, the sections Início, Conversas, Dados, Agentes and Apps with a planned one drawn muted, and "Ajustes" at the foot. W31 keeps "only when its step exists" for a Projeto, and a planned place in the company's rail and panels follows W36. W36 also declares each section's panel and each place's status: a planned place keeps its position, muted and inert, with no address, out of the palette and of `placeOf`. Design V56: the drawer is 352px wide, with "Fechar navegação". To keep web.md under its word ceiling, three sentences that repeated other lines (W1's note on `config/`, W12's note on TanStack, W17's note on property names), one that restated W28 and a pointer sentence under W37 were shortened. `DESIGN.md` changes inside the card's units, not here.
+
+This replaces the 240px panel of W30 and the 312px drawer of V56 above, and W31's "never as 'em breve'" for the company's frame.
+
+## Method change: the connector guide covers every source type
+
+On 2026-12-16, after the Connector Foundation opinion, the founder moved [card #1970](https://github.com/AI-Conexus/conexus/issues/1970) to M2: "Sim leva esses cards para M2", because "eu quero que M2 seja pelo menos a base já muito bem consolidada de criação de conectores". To the card's page, the same day, [recorded on the card](https://github.com/AI-Conexus/conexus/issues/1970#issuecomment-7786846925), he answered "1: A. Aprovo" (the card as written) and "2: A. Abre um pedido no quadro": a builder's agent that stops on something the kit does not cover opens an issue with the `next-card` label (L20).
+
+Documents only, in the `conexus-connector` skill, `knowledge/connectors/kit.md` and decision 0080:
+
+- The guide says what `main` has: the child read, the removal list and the weekly whole read are built; the key comparison, a delete mark in the row, change capture and a declared delete strategy stay with #1961. One procedure chooses the read: `lake.md` decides whole or by date with the 200-call table of 2026-12-08, and `sync-strategies.md` decides only which read by date. `gaps.md` names #2224, #2225, #2226, #1700 and #1955.
+- New pages: `tables.md`, each field of a table declaration; `sources.md`, the source type, the index from a need to our example, and the request a builder opens when the kit lacks a piece; `changes.md`, what a running copy sees when a connector in use changes. `add.md` gains the two gates, without real access and with authorized access.
+- Code is cited as `path#Symbol`, never by line; a check of the symbol is a method-queue item of its own.
+- Decision 0080 moves to `Status: Accepted`: the window and full modes were accepted by the approved cards that delivered them (#1460 and the Sankhya's), and both are in `main` and in use. Firstmate decided it from that evidence (delivery L6); the line was late, not the decision.
+
+## Method change: the connector guide follows the declared delete strategy (cards #1970 and #1961)
+
+[Card #1961](https://github.com/AI-Conexus/conexus/issues/1961) ([PR #2280](https://github.com/AI-Conexus/conexus/pull/2280)) made each table declare how a deleted row leaves, which left eleven sentences of the connector guide from [card #1970](https://github.com/AI-Conexus/conexus/issues/1970) wrong. Asked on 2026-12-17, "Autoriza a mudança nos arquivos do método do guia de conectores, para a PR 2287 entrar?", the founder answered: "Okay aprovado" (L20).
+
+Documents only, four files under `.agents/skills/conexus-connector/references/`: `changes.md` names a new removal list as a table's `deletes` set to `LISTED` and no longer lists a declared delete strategy as not built; `gaps.md` says each table declares its `deletes` (four kinds, refused without one) and that only the key comparison, a delete mark the copy acts on and change capture are not built; `sync-strategies.md` ties each mode to its kind (`WHOLE_READ`, `REREAD`, `LISTED`, `MARKED`); `tables.md` replaces the optional `removes` field with the required `deletes` and renames the conformance check `assertDeletesColumns`.
+
+## Method change: the connector skill points to the Connector Factory (card #2298)
+
+On 2026-12-19, asked whether to open the fix round of [PR #2300](https://github.com/AI-Conexus/conexus/pull/2300) and to split the connector skill out of it into a documents-only pull request for his word, the founder answered "SIM" (L20). The same day, after the offline validation of the Factory handoff on [card #2298](https://github.com/AI-Conexus/conexus/issues/2298), he told firstmate: "Tres aprovados, vamos focar na fabrica do meu socio". The three approvals are recorded on the card; the Factory is a build-time tool.
+
+Documents only, under `.agents/skills/conexus-connector/`: a new `references/factory.md` with the path of the tool (pins file and brief, plan, approval on the card, compose in staging, manual wiring, report) and what it never writes; `SKILL.md` lists it as item 12 and says a build reads it for reads from pinned sources; `references/add.md` step 1 points to it; `references/changes.md` says which files of a connector the Factory owns, which refusals it makes, and what a re-plan lists. The commands live in PR 2300, which merges first.
+
+## Method change: the Connector Factory accepts LINK paging (card #2298)
+
+On 2026-12-19, after the kit gained `LINK` paging ([PR #2301](https://github.com/AI-Conexus/conexus/pull/2301)), the founder said: "Aí você faz essa rodada curta para a fábrica aceitar operações com link, sim, porque tem que ser. A fábrica agora é completa." (L20).
+
+Documents only: `.agents/skills/conexus-connector/references/factory.md` step 2 no longer says an operation on `LINK` paging stays `review`; it says the Factory renders a typed `LINK` operation when the evidence shows the next page is a full URL. The code is in [PR #2304](https://github.com/AI-Conexus/conexus/pull/2304).

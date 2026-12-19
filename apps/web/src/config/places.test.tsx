@@ -9,8 +9,16 @@ import { COMPANY } from '../platform/fixtures.ts'
 import { i18n } from '../platform/i18n.ts'
 import { hubServer, projectsRead } from '../platform/test-hub.tsx'
 import { mayOf } from '../platform/test-may.ts'
-import type { Place } from './places.ts'
-import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
+import type { LivePlace, Place } from './places.ts'
+import {
+  PLACES,
+  panelPlacesFor,
+  placeOf,
+  placesFor,
+  SECTIONS,
+  sectionOf,
+  sectionsFor,
+} from './places.ts'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}`
@@ -38,14 +46,16 @@ function serve(role: string) {
   )
 }
 
-/** The rail's section names, and the addresses of every link in the rail and the panel. */
+/** The rail's section names, planned ones included, and the addresses of every link in the rail and the panel. */
 async function seen(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
   render(<Conexus conexus={conexus} />)
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   const rail = nav.querySelector<HTMLElement>('[data-slot="sidebar-sections"]')
-  const names = [...(rail?.querySelectorAll('a') ?? [])].map((link) => link.textContent)
+  const names = [...(rail?.querySelectorAll('a, [role=link]') ?? [])].map(
+    (link) => link.textContent,
+  )
   const foot = [...nav.querySelectorAll<HTMLElement>('[data-slot="sidebar-rail-column"] a')]
   const panel = [...nav.querySelectorAll<HTMLElement>('[data-sidebar="sidebar"] a')]
   const hrefs = [...foot, ...panel].map((link) => link.getAttribute('href'))
@@ -80,7 +90,7 @@ const OPENS: Record<string, string> = {
   settings: `${HOME}/integrations`,
 }
 
-function hrefOf(place: Place) {
+function hrefOf(place: LivePlace) {
   return (place.to ?? '').replace('$company', COMPANY.nickname)
 }
 
@@ -105,6 +115,7 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
   const network: Place = {
     id: 'network',
     section: 'settings',
+    status: { kind: 'live' },
     to: '/$company/settings/network',
     label: 'nav.recent',
     icon: NetworkIcon,
@@ -134,24 +145,79 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(placeOf('/empresa-a/data')?.id).toBe('data')
   expect(placeOf('/empresa-a/data/catalog')?.id).toBe('catalog')
   expect(placeOf('/empresa-a/data/bronze/notas')?.id).toBe('catalog')
-  expect(placeOf('/empresa-a/data/explorer')?.id).toBe('explorer')
+  expect(placeOf('/empresa-a/data/queries')?.id).toBe('queries')
 })
 
-test('placesFor é o único filtro: Apps só para quem constrói', () => {
+test('placesFor é o único filtro: Apps e Agentes só para quem constrói, e as seções planejadas no trilho e nunca na busca (critério 9)', () => {
   expect(placesFor(mayOf('member')).map((place) => place.id)).not.toContain('apps')
   expect(placesFor(mayOf('owner')).map((place) => place.id)).toContain('apps')
   expect(sectionsFor(mayOf('member')).map((section) => section.id)).toEqual([
     'home',
+    'chats',
     'data',
     'settings',
   ])
+  expect(sectionsFor(mayOf('owner')).map((section) => section.id)).toEqual([
+    'home',
+    'chats',
+    'data',
+    'agents',
+    'apps',
+    'settings',
+  ])
+  const sections = new Set(placesFor(mayOf('owner')).map((place) => place.section))
+  expect(sections.has('chats') || sections.has('agents')).toBe(false)
 })
 
-test('cada seção de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
-  for (const section of SECTIONS) {
+test('cada seção viva de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
+  for (const section of SECTIONS.filter((one) => one.status.kind === 'live')) {
     expect(
       PLACES.some((place) => place.section === section.id),
       section.id,
     ).toBe(true)
   }
+})
+
+test('um lugar planejado não é lugar de endereço nem entrada da busca, e nenhuma seção repete um ícone (critério 4)', () => {
+  const planned = PLACES.filter((place) => place.status.kind === 'planned')
+  expect(planned.map((place) => place.id)).toEqual(['sources', 'runs', 'knowledge', 'lineage'])
+  const reached = placesFor(mayOf('owner')).map((place) => place.id)
+  for (const place of planned) expect(reached, place.id).not.toContain(place.id)
+  expect(placeOf('/empresa-a/data/sources')?.id).toBe('data')
+  for (const section of SECTIONS) {
+    const icons = PLACES.filter((place) => place.section === section.id).map((place) => place.icon)
+    expect(new Set(icons).size, section.id).toBe(icons.length)
+  }
+})
+
+test('o atalho não é lugar de endereço: Registro de leituras e Permissões são de Configurações, e só na busca de Configurações (critério 26)', async () => {
+  expect(placeOf('/empresa-a/settings/data-reads')?.id).toBe('settings')
+  expect(placeOf('/empresa-a/settings/access')?.id).toBe('settings')
+  expect(sectionOf('/empresa-a/settings/access')).toBe('settings')
+  const reached = placesFor(mayOf('owner')).map((place) => place.id)
+  expect(reached).not.toContain('readRecord')
+  expect(reached).not.toContain('permissions')
+  serve('owner')
+  const hrefs = await goTo(HOME)
+  expect(hrefs).not.toContain(`/${COMPANY.nickname}/settings/data-reads`)
+})
+
+test('o painel declarado lê o mesmo filtro: Governar só para quem lê o registro ou dá permissões (critério 6)', () => {
+  function ids(role: string) {
+    return panelPlacesFor(mayOf(role), 'data').map((place) => place.id)
+  }
+  expect(ids('owner')).toEqual([
+    'data',
+    'sources',
+    'runs',
+    'catalog',
+    'queries',
+    'knowledge',
+    'treatments',
+    'lineage',
+    'readRecord',
+    'permissions',
+  ])
+  expect(ids('member')).not.toContain('readRecord')
+  expect(ids('member')).not.toContain('permissions')
 })

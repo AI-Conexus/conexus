@@ -13,6 +13,7 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -20,11 +21,10 @@ import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
-import { freshnessText, systemsCurrent } from '../utils/freshness.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
-import { BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
@@ -38,8 +38,8 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
   return (
     <Link
       from="/$company"
-      to="/$company/data/$layer/$table"
-      params={{ company, layer: 'gold', table: model.name }}
+      to="/$company/data/treatments/$name"
+      params={{ company, name: model.name }}
       className="flex min-h-row items-center justify-between gap-md rounded-control px-sm hover:bg-surface-3"
     >
       <span className="flex min-w-0 flex-col">
@@ -150,6 +150,7 @@ function OverviewLayers(props: {
   treated: TreatedRead
   noReadableTables: boolean
   noSystem: boolean
+  appCompanyId?: CompanyId
 }) {
   const { t } = useTranslation('copies')
   if (props.noReadableTables) return <p className="font-medium">{t('noTableOfRole')}</p>
@@ -169,10 +170,19 @@ function OverviewLayers(props: {
           {t('overview.openCatalog')}
         </Link>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={
+          props.appCompanyId === undefined
+            ? 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3'
+            : 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4'
+        }
+      >
         <BronzeCard company={props.company} lake={props.lake} />
         <TreatedCard company={props.company} layer="silver" treated={props.treated} />
         <TreatedCard company={props.company} layer="gold" treated={props.treated} />
+        {props.appCompanyId !== undefined && (
+          <AppsCard company={props.company} companyId={props.appCompanyId} />
+        )}
       </div>
     </section>
   )
@@ -184,12 +194,14 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const companyName = companyRoute.useRouteContext().company.name
   const { t } = useTranslation('copies')
   const lake = useQuery(lakeTablesListQuery(companyId))
-  const treated = useTreatedTables(companyId)
+  const reads = useTreatedTables(companyId, may.proposeTreatment)
+  const treated: TreatedRead = may.proposeTreatment ? reads : null
   const connections = useQuery(connectionsQuery(companyId))
   const tables = lake.data ?? []
-  const treatedTables = treated.data?.tables ?? []
+  const treatedTables = treated?.data?.tables ?? []
   const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
-  const nothing = lake.isSuccess && treated.isSuccess && tables.length + treatedTables.length === 0
+  const treatedRead = treated === null || treated.isSuccess
+  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (
@@ -208,6 +220,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         treated={treated}
         noReadableTables={noReadableTables}
         noSystem={noSystem}
+        appCompanyId={may.viewAppData ? companyId : undefined}
       />
       <Attention
         company={company}

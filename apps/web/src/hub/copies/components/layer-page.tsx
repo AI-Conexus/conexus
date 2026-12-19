@@ -14,8 +14,6 @@ import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, stepsOf, tableCount } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { useRowMoves, WhoMoves } from '../../treatment/components/move-table.tsx'
-import { NewTreatment } from '../../treatment/components/new-treatment.tsx'
-import { RunBar } from '../../treatment/components/run-bar.tsx'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { AppsLayer } from './apps-layer.tsx'
@@ -46,7 +44,7 @@ function LayerTable(props: {
         label={layerName(layer)}
         folders={props.folders}
         rows={rows}
-        columns={columnsOf(companyId, layer, movable ? moves.menu : null)}
+        columns={columnsOf(layer, movable ? moves.menu : null)}
         rowKey={(row) => row.name}
         rowHref={(row) =>
           router.buildLocation({
@@ -77,28 +75,6 @@ function EmptyLayer(props: { layer: LakeLayer; folder: LakeFolder | null; folder
   )
   if (systems.length > 0) return <Empty>{t('noTableCopied')}</Empty>
   return may.manageCopies ? <NoSystem /> : <p className="font-medium">{t('noTableOfRole')}</p>
-}
-
-/** The treatment actions that stay on the layer pages until their unit moves them. */
-function TopActions(props: {
-  companyId: CompanyId
-  layer: LakeLayer
-  folder: LakeFolder | null
-  run: Parameters<typeof RunBar>[0]['run']
-}) {
-  const may = useMay()
-  const { companyId, layer, folder } = props
-  if (folder !== null) return null
-  if (layer === 'gold' && may.proposeTreatment) {
-    return (
-      <div className="flex flex-wrap items-center gap-md">
-        <NewTreatment companyId={companyId} />
-      </div>
-    )
-  }
-  if (layer === 'silver' && may.approveTreatment)
-    return <RunBar companyId={companyId} run={props.run} />
-  return null
 }
 
 function LakeContent(props: {
@@ -134,12 +110,6 @@ function LakeContent(props: {
   return (
     <div className="flex flex-col gap-lg">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
-      <TopActions
-        companyId={companyId}
-        layer={layer}
-        folder={folder}
-        run={read.treated?.lastRun ?? null}
-      />
       <LayerTable
         companyId={companyId}
         layer={layer}

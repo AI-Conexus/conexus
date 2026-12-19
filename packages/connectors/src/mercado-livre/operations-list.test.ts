@@ -133,6 +133,7 @@ function tableOf(
           changed === null
             ? { kind: 'FULL' }
             : { kind: 'CHANGED', column: changed, registry: true },
+        deletes: { kind: 'WHOLE_READ' },
         history: false,
         columns: {
           kind: 'DECLARED',

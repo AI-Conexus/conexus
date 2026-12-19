@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { OfProject } from './apps.ts'
-import { Next, Page } from './companies.ts'
+import { CompanyId, Next, Page } from './companies.ts'
+import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 
 /** A table of an app's schema, as PostgreSQL names it: 1 to 63 characters (NAMEDATALEN − 1), never NUL, which no name holds. */
@@ -56,6 +57,27 @@ export const listAppTables = defineOperation({
   input: { params: OfProject },
   success: { status: 200, body: AppTables },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE', 'APP_DATABASE_UNAVAILABLE'],
+})
+
+export const CompanyAppCount = z.object({
+  project: z.object({ id: ProjectId, name: z.string() }),
+  tables: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('COUNTED'), count: z.int().min(0) }),
+    z.object({ kind: z.literal('UNAVAILABLE') }),
+  ]),
+})
+export type CompanyAppCount = z.infer<typeof CompanyAppCount>
+
+export const listCompanyAppTables = defineOperation({
+  id: 'listCompanyAppTables',
+  summary:
+    'Counts the tables of the app of each live Projeto of the company the person enters, for who builds.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/app-tables',
+  bodyLimit: 1024,
+  input: { params: z.object({ companyId: CompanyId }) },
+  success: { status: 200, body: z.object({ apps: z.array(CompanyAppCount) }) },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
 export const listAppRows = defineOperation({

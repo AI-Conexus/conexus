@@ -205,8 +205,20 @@ def test_two_layers_are_built_beside_in_order_and_take_their_names(treat: Treatm
         "attempt": 1,
         "outcome": {"kind": "COMPLETE"},
         "models": [
-            {"name": per_day["name"], "status": "BUILT", "rows": 2, "tests": []},
-            {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
+            {
+                "name": per_day["name"],
+                "status": "BUILT",
+                "rows": 2,
+                "bytes": published_size(treat, "gold", "limite_por_dia"),
+                "tests": [],
+            },
+            {
+                "name": people["name"],
+                "status": "BUILT",
+                "rows": 3,
+                "bytes": published_size(treat, "silver", "parceiros"),
+                "tests": [],
+            },
         ],
     }
     assert treat.statements() == recorded_model_statements("treat-first-build")
@@ -238,10 +250,22 @@ def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
     [result] = treat.aws.sent
     assert result["outcome"] == {"kind": "COMPLETE"}
     assert result["models"] == [
-        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
+        {
+            "name": people["name"],
+            "status": "BUILT",
+            "rows": 3,
+            "bytes": published_size(treat, "silver", "parceiros"),
+            "tests": [],
+        },
         {"name": ratio["name"], "status": "FAILED", "failure": "DIVISION_BY_ZERO", "line": None},
         {"name": on_ratio["name"], "status": "SKIPPED"},
-        {"name": per_day["name"], "status": "BUILT", "rows": 2, "tests": []},
+        {
+            "name": per_day["name"],
+            "status": "BUILT",
+            "rows": 2,
+            "bytes": published_size(treat, "gold", "limite_por_dia"),
+            "tests": [],
+        },
     ]
     assert "Division" not in json.dumps(result)
 
@@ -537,6 +561,7 @@ def test_with_passing_tests_the_new_table_takes_the_name_and_nothing_is_left_bes
             "name": people["name"],
             "status": "BUILT",
             "rows": 3,
+            "bytes": published_size(treat, "silver", "parceiros"),
             "tests": [
                 {"id": "parceiro_existe", "outcome": "PASS"},
                 {"id": "chave", "outcome": "PASS"},
@@ -555,7 +580,13 @@ def test_a_model_with_no_tests_swaps(treat: Treatment) -> None:
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.sent[0]["models"] == [
-        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []}
+        {
+            "name": people["name"],
+            "status": "BUILT",
+            "rows": 3,
+            "bytes": published_size(treat, "silver", "parceiros"),
+            "tests": [],
+        }
     ]
     assert len(treat.rows("silver", "parceiros")) == 3
     assert treat.tables("silver") == {"parceiros"}
@@ -621,7 +652,13 @@ def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level
     ]
     if status == "BUILT":
         assert result["models"] == [
-            {"name": sales["name"], "status": "BUILT", "rows": 7, "tests": ran}
+            {
+                "name": sales["name"],
+                "status": "BUILT",
+                "rows": 7,
+                "bytes": published_size(treat, "silver", "vendas"),
+                "tests": ran,
+            }
         ]
         assert len(treat.rows("silver", "vendas")) == 7
     else:
@@ -676,7 +713,13 @@ def test_the_child_reads_its_parents_new_table_in_the_same_run(treat: Treatment)
     assert treat.run(treat.spec(people, counted, select=(counted["name"],))) == 0
 
     assert treat.aws.sent[1]["models"] == [
-        {"name": counted["name"], "status": "BUILT", "rows": 1, "tests": []}
+        {
+            "name": counted["name"],
+            "status": "BUILT",
+            "rows": 1,
+            "bytes": published_size(treat, "gold", "contagem"),
+            "tests": [],
+        }
     ]
     assert treat.rows("gold", "contagem") == [{"marca": "\U0001f642", "parceiros": 1}]
 
@@ -708,9 +751,16 @@ def test_on_a_first_treatment_a_relationship_reads_the_table_the_run_builds(
             "name": sales["name"],
             "status": "BUILT",
             "rows": 7,
+            "bytes": published_size(treat, "silver", "vendas"),
             "tests": [{"id": "parceiro", **ended}],
         },
-        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
+        {
+            "name": people["name"],
+            "status": "BUILT",
+            "rows": 3,
+            "bytes": published_size(treat, "silver", "parceiros"),
+            "tests": [],
+        },
     ]
 
 
@@ -928,6 +978,7 @@ def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
             "name": notes["name"],
             "status": "BUILT",
             "rows": 7,
+            "bytes": published_size(treat, "silver", "notas"),
             "tests": [{"id": "nota", "outcome": "PASS"}],
         },
         {
@@ -935,7 +986,13 @@ def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
             "status": "HELD",
             "tests": [{"id": "chave", "outcome": "FAIL", "failures": 4}],
         },
-        {"name": named_like_a_test["name"], "status": "BUILT", "rows": 7, "tests": []},
+        {
+            "name": named_like_a_test["name"],
+            "status": "BUILT",
+            "rows": 7,
+            "bytes": published_size(treat, "silver", "notas_itens__chave"),
+            "tests": [],
+        },
     ]
 
 
@@ -967,3 +1024,57 @@ def test_a_second_rename_whose_reply_was_lost_is_a_swap_that_happened(treat: Tre
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
     assert treat.rows("silver", "parceiros")[0]["nome"] != "antigo"
     assert treat.tables("silver") == {"parceiros"}
+
+
+def published_size(treat: Treatment, layer: str, table: str) -> int:
+    snapshot = treat.athena.catalog.load_table((layer, table)).current_snapshot()
+    assert snapshot is not None and snapshot.summary is not None
+    size = snapshot.summary["total-files-size"]
+    assert size is not None
+    return int(size)
+
+
+def test_the_size_of_each_built_table(treat: Treatment) -> None:
+    people = model("silver", "parceiros", PEOPLE)
+    per_day = model("gold", "limite_por_dia", PER_DAY, after=(people["name"],))
+
+    assert treat.run(treat.spec(per_day, people)) == 0
+
+    [result] = treat.aws.sent
+    assert result["models"] == [
+        {
+            "name": per_day["name"],
+            "status": "BUILT",
+            "rows": 2,
+            "bytes": published_size(treat, "gold", "limite_por_dia"),
+            "tests": [],
+        },
+        {
+            "name": people["name"],
+            "status": "BUILT",
+            "rows": 3,
+            "bytes": published_size(treat, "silver", "parceiros"),
+            "tests": [],
+        },
+    ]
+
+
+def test_size_unread_keeps_the_model_built(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
+    people = model("silver", "parceiros", PEOPLE)
+    treat.athena.refuse = lambda sql: "$snapshots" in sql
+
+    assert treat.run(treat.spec(people)) == 0
+
+    [result] = treat.aws.sent
+    assert result["models"] == [
+        {"name": people["name"], "status": "BUILT", "rows": 3, "bytes": None, "tests": []}
+    ]
+    printed = capfd.readouterr()
+    lines = [json.loads(each) for each in printed.err.splitlines() if each.startswith("{")]
+    unread = [line for line in lines if line.get("event") == "LAKE_SIZE_UNREAD"]
+    assert len(unread) == 1
+    assert unread[0]["area"] == "silver"
+    assert unread[0]["table"] == "parceiros"
+    assert "error" in unread[0]

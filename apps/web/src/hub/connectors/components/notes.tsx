@@ -1,9 +1,9 @@
 import type { CompanyId, ConnectionId, ConnectionNote } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
 import { sendNoteDeletion } from '../api/queries.ts'
 import { approvedText, provedText } from '../utils/connection-sentences.ts'
@@ -14,6 +14,7 @@ function Entry(props: {
   note: ConnectionNote
   mayManage: boolean
 }) {
+  const { t } = useTranslation('connectors')
   const { companyId, connectionId, note } = props
   const [open, setOpen] = useState(false)
   const erase = useMutation(sendNoteDeletion)
@@ -30,15 +31,15 @@ function Entry(props: {
           open={open}
           onOpenChange={setOpen}
           trigger={{
-            label: i18n.t('connectors:notebook.erase'),
-            name: `${i18n.t('connectors:notebook.erase')}: ${note.concept}`,
+            label: t('notebook.erase'),
+            name: `${t('notebook.erase')}: ${note.concept}`,
             danger: true,
           }}
-          title={i18n.t('connectors:notebook.eraseTitle', { concept: note.concept })}
-          description={i18n.t('connectors:notebook.eraseDescription')}
+          title={t('notebook.eraseTitle', { concept: note.concept })}
+          description={t('notebook.eraseDescription')}
           confirm={{
-            label: i18n.t('connectors:notebook.erase'),
-            pending: i18n.t('connectors:notebook.erasing'),
+            label: t('notebook.erase'),
+            pending: t('notebook.erasing'),
           }}
           write={erase}
           onConfirm={() =>
@@ -60,11 +61,12 @@ export function Notebook(props: {
   notes: readonly ConnectionNote[]
   mayManage: boolean
 }) {
+  const { t } = useTranslation('connectors')
   return (
-    <section aria-label={i18n.t('connectors:notebook.title')} className="flex flex-col gap-md">
-      <SectionTitle>{i18n.t('connectors:notebook.title')}</SectionTitle>
+    <section aria-label={t('notebook.title')} className="flex flex-col gap-md">
+      <SectionTitle>{t('notebook.title')}</SectionTitle>
       {props.notes.length === 0 ? (
-        <Empty>{i18n.t('connectors:notebook.empty')}</Empty>
+        <Empty>{t('notebook.empty')}</Empty>
       ) : (
         <ul className="flex flex-col border-y border-line">
           {props.notes.map((note) => (

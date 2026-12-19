@@ -1,0 +1,29 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "recusa-id-inexistente",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages/mensagem000029",
+    "query": [
+      "format"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 400,
+  "replaced": [],
+  "body": {
+    "error": {
+      "code": 400,
+      "message": "Invalid id value",
+      "errors": [
+        {
+          "message": "Invalid id value",
+          "domain": "global",
+          "reason": "invalidArgument"
+        }
+      ],
+      "status": "INVALID_ARGUMENT"
+    }
+  }
+}

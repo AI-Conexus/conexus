@@ -36,7 +36,7 @@ function useKeep(client: Client) {
   return (answer: { lake: ClientLake }) => queryClient.setQueryData(queryKey, answer)
 }
 
-/** "Criar o lago", and "Tentar de novo" after a failed creation: a refusal leaves the block as it was. */
+/** A refusal to create the lake leaves the block in its previous state. */
 function CreateLake({ client, label, acted }: { client: Client; label: string; acted: Acted }) {
   const { t } = useTranslation('operations')
   const keep = useKeep(client)
@@ -107,7 +107,7 @@ function DeleteForm({
   )
 }
 
-/** "Apagar o lago": at once and for good, once the company's name is typed (decision B). */
+/** Lake deletion is permanent once the company's name is confirmed (decision B). */
 function DeleteLake({ client, acted }: { client: Client; acted: Acted }) {
   const { t } = useTranslation('operations')
   const [open, setOpen] = useState(false)
@@ -219,7 +219,7 @@ function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
 }
 
 /**
- * "Lago de dados" on a client's page (decision A): the lake's six states, read again every 5 s
+ * Lakehouse on a client's page (decision A): the lake's six states, read again every 5 s
  * while it moves; a read that fails stays in the block and the rest of the page stands.
  */
 export function ClientLakeBlock({ client }: { client: Client }) {

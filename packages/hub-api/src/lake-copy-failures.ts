@@ -1,7 +1,7 @@
 import type { FailureRow } from './failure-row.ts'
 import { USER_409, USER_422 } from './failure-row.ts'
 
-/** The failures of marking a connection's tables for the lake copy (step "A primeira cópia chega ao lago", T.13). */
+/** Failures when marking tables for the initial copy to the lake (T.13). */
 export const LAKE_COPY_FAILURES = {
   COPY_LAKE_NOT_READY: {
     ...USER_409,

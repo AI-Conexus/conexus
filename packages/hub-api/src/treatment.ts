@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { CompanyId } from './companies.ts'
+import { CompanyId, PAGE_SIZE } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
-import { LAKE_TABLE_NAME_PATTERN, LakeTableId, LakeTableName } from './lake-copies.ts'
+import { LAKE_TABLE_NAME_PATTERN, LakeTableId, LakeTableName, TableCreated } from './lake-copies.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
@@ -76,6 +76,14 @@ export const ModelRunView = z.discriminatedUnion('status', [
 ])
 export type ModelRunView = z.infer<typeof ModelRunView>
 
+export const TreatedTableRun = z.object({
+  run: TreatmentRunId,
+  startedAt: At,
+  /** The table's result; `at` is the end of the run. */
+  result: ModelRunView,
+})
+export type TreatedTableRun = z.infer<typeof TreatedTableRun>
+
 export const RunView = z.discriminatedUnion('state', [
   z.object({ state: z.enum(['STARTING', 'RUNNING']), since: At, stopping: z.boolean() }),
   z.object({ state: z.literal('DONE'), at: At }),
@@ -107,7 +115,13 @@ export const TreatedTable = z.discriminatedUnion('layer', [
       }),
     ),
     readBy: z.array(TableRef),
+    /** The copied table's creation: the mold exists from the moment the table is marked; null before the Hub recorded it. */
+    created: TableCreated.nullable(),
     lastRun: ModelRunView.nullable(),
+    /** The rows of the last run that built the table under this name; null while none did. */
+    rows: z.int().min(0).nullable(),
+    /** The bytes of the files of the published table's current version, as the newest run that built it read them; null before, or unread. */
+    bytes: z.int().min(0).nullable(),
     /** The mold's tests, each with its last result. */
     tests: z.array(TestView),
     /** While the last run is `HELD`, the end of the last run that built; else null. */
@@ -123,7 +137,13 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     /** The newest version, while no one approved it. */
     proposal: VersionView.nullable(),
     readBy: z.array(TableRef),
+    /** The treatment's creation, which the Hub always records. */
+    created: TableCreated,
     lastRun: ModelRunView.nullable(),
+    /** The rows of the last run that built the table under this name; null while none did. */
+    rows: z.int().min(0).nullable(),
+    /** The bytes of the files of the published table's current version, as the newest run that built it read them; null before, or unread. */
+    bytes: z.int().min(0).nullable(),
     /** The active version's tests, each with its last result. */
     tests: z.array(TestView),
     /** While the last run is `HELD`, the end of the last run that built; else null. */
@@ -150,8 +170,6 @@ export const TreatmentModel = z.object({
   active: VersionView.nullable(),
   /** The newest version, while no one approved it. */
   proposal: VersionView.nullable(),
-  /** The model's runs in the company's current lake, newest first, at most one page. */
-  runs: z.array(ModelRunView),
 })
 export type TreatmentModel = z.infer<typeof TreatmentModel>
 
@@ -180,6 +198,10 @@ export type ProposeTreatmentVersion = z.infer<typeof ProposeTreatmentVersion>
 
 const InCompany = z.object({ companyId: CompanyId })
 const OfModel = InCompany.extend({ modelId: TreatmentModelId })
+const OfTreatedTable = InCompany.extend({
+  layer: z.enum(['silver', 'gold']),
+  table: LakeTableName,
+})
 
 const JSON_BYTES_PER_CHARACTER = 6
 // The SQL at its longest, and room for the other fields.
@@ -210,9 +232,21 @@ export const listTreatedTables = defineOperation({
   failures: READ,
 })
 
+export const listTreatedTableRuns = defineOperation({
+  id: 'listTreatedTableRuns',
+  summary:
+    "Lists the treatment runs that gave a result for one Prata or Ouro table in the company's current lake, newest first, at most one page.",
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/runs',
+  bodyLimit: 1024,
+  input: { params: OfTreatedTable },
+  success: { status: 200, body: z.array(TreatedTableRun).max(PAGE_SIZE) },
+  failures: READ,
+})
+
 export const getTreatmentModel = defineOperation({
   id: 'getTreatmentModel',
-  summary: "Reads one treatment of the company's own, with its versions and its newest runs.",
+  summary: "Reads one treatment of the company's own, with its versions.",
   method: 'GET',
   path: '/api/companies/{companyId}/data/treated/models/{modelId}',
   bodyLimit: 1024,

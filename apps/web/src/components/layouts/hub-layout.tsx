@@ -113,7 +113,8 @@ function opensWide(): boolean {
 
 /**
  * The sheet beside the sidebar: the phone's top line, then the page, which knows it is in a frame;
- * `compact` means the page fills the rest of the screen edge to edge, for a Projeto's two regions.
+ * `compact` means the page fills the rest of the screen edge to edge, for a Projeto's two regions
+ * and a lake table's rows.
  */
 function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)

@@ -108,7 +108,7 @@ export const LAYER_STATES: State[] = [
     name: 'Dados, a camada Prata vazia',
     path: `${CATALOG}?layer=silver`,
     replies: dataPage([MATRIZ]),
-    settle: (p) => waitFor(p, 'Tratar agora'),
+    settle: (p) => waitFor(p, 'Nenhuma tabela tratada'),
   },
   {
     name: 'Dados, a camada Ouro vazia',

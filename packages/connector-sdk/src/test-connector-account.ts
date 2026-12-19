@@ -10,7 +10,8 @@ import {
   TableColumn,
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { armazem, Listed, reading } from './test-connector.ts'
+import { armazem, Listed } from './test-connector.ts'
+import { reading } from './test-connector-reading.ts'
 
 const Places = z.object({ places: z.array(z.string()), next: z.string().nullable() })
 

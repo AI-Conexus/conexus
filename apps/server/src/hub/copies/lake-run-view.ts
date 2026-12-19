@@ -5,14 +5,15 @@ import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { TablesRead } from '../identity/public.ts'
-import { memberNameColumn, readsTable } from '../identity/public.ts'
+import { personNameColumn, readsTable } from '../identity/public.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CopyTaskProgress } from './lake-task.ts'
+import type { lakeTableRun } from './tables.ts'
 import { lakeRun, lakeTable } from './tables.ts'
 
 export const RUN_COLUMNS = {
   ...getTableColumns(lakeRun),
-  stoppedByName: memberNameColumn(lakeRun.companyId, lakeRun.stoppedBy),
+  stoppedByName: personNameColumn(lakeRun.stoppedBy),
 }
 
 type RunRow = typeof lakeRun.$inferSelect & Readonly<{ stoppedByName: string | null }>
@@ -25,6 +26,26 @@ export type RunCarried = Readonly<{
   /** Of one table: the lake applied it in the round. */
   applied?: boolean
 }>
+
+/**
+ * What a round carried as the viewer is told: the sums over `counted`, the tables the connector still
+ * declares and the viewer reads, and whether the read was whole.
+ */
+export function sumsOf(
+  run: Pick<RunRow, 'id' | 'whole'>,
+  carried: readonly Pick<
+    typeof lakeTableRun.$inferSelect,
+    'runId' | 'tableId' | 'read' | 'written'
+  >[],
+  counted: ReadonlySet<string>,
+): RunCarried {
+  const own = carried.filter((row) => row.runId === run.id && counted.has(row.tableId))
+  return {
+    read: own.reduce((sum, row) => sum + row.read, 0),
+    written: own.reduce((sum, row) => sum + row.written, 0),
+    whole: run.whole,
+  }
+}
 
 const MachineSamples = LakeRunMachine.pick({ everySeconds: true, samples: true })
 

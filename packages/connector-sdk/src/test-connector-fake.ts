@@ -3,7 +3,8 @@
 import { z } from 'zod'
 import type { CredentialFake } from './conformance-session.ts'
 import { serveOnLoopback } from './loopback.ts'
-import { TOKEN_ENDED } from './test-connector.ts'
+import { LINK_SWITCHES, linkLedger } from './test-connector-link-fake.ts'
+import { TOKEN_ENDED } from './test-connector-reading.ts'
 
 const CREDENTIAL = {
   clientId: 'invented-id',
@@ -39,7 +40,13 @@ function refused(status: number, code: string): Response {
 
 /** `more`: the routes a double built on this one adds, behind the same login; undefined is none of them. */
 export function armazemFake(more: (url: URL) => Response | undefined = () => undefined) {
-  const switches = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
+  const switches = {
+    expiresInSeconds: 300,
+    endEveryToken: false,
+    refuseReads: false,
+    ...LINK_SWITCHES,
+  }
+  const ledger = linkLedger(switches)
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -54,6 +61,8 @@ export function armazemFake(more: (url: URL) => Response | undefined = () => und
   }
 
   function read(url: URL, body: unknown): Response {
+    const linked = ledger.read(url)
+    if (linked !== null) return linked
     if (url.pathname === '/lojas')
       return json({ items: [{ id: 1 }], total: 1, offset: 0, limit: 1 })
     if (url.pathname === '/pedidos') {
@@ -97,6 +106,7 @@ export function armazemFake(more: (url: URL) => Response | undefined = () => und
     handle,
     serve: () => serveOnLoopback(handle),
     switches,
+    pages: ledger.pages,
     logins: () => logins,
     logouts: () => logouts,
     open: () => live.size,

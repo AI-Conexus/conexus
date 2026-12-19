@@ -4,8 +4,11 @@ import type {
   DeclaredColumn,
   TableColumnType,
   TableDeclaration,
+  TableMode,
 } from './tables.ts'
 import { SourceColumn, TableName } from './tables.ts'
+import type { TableDeletes } from './tables-deletes.ts'
+import { assertListed, deletesOf } from './tables-deletes.ts'
 import { PREFIX_MAX, tablePrefixOf } from './tables-names.ts'
 import { assertLocalized } from './text.ts'
 
@@ -64,6 +67,7 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
     [
       ...(list.paging.kind === 'NONE' ? [] : [list.paging.limit]),
       ...(list.paging.kind === 'OFFSET' ? [list.paging.offset] : []),
+      ...(list.paging.kind === 'LINK' ? [list.paging.link] : []),
       ...(list.paging.kind === 'CURSOR'
         ? [list.paging.cursor, ...Object.keys(list.paging.start)]
         : []),
@@ -94,6 +98,28 @@ function assertChild(table: TableDeclaration): void {
     throw new Error(`${table.name} is a child, and no source table read by change`)
   if (childOf.column !== key[0])
     throw new Error(`${table.name} is a child by ${childOf.column}, not its first key column`)
+}
+
+/** The ways a deleted row leaves a table, by how the table is read: what the engine does with each mode. */
+const LEAVES: Readonly<Record<TableMode['kind'], ReadonlySet<TableDeletes['kind']>>> = {
+  FULL: new Set(['WHOLE_READ']),
+  WINDOW: new Set(['REREAD']),
+  CHANGED: new Set(['WHOLE_READ', 'LISTED', 'MARKED']),
+}
+
+/** A table's deleted rows leave by a way its mode has; a mark is one of its declared columns. */
+function assertDeletes(table: TableDeclaration): void {
+  const { name, mode, deletes, columns } = table
+  if (!LEAVES[mode.kind].has(deletes.kind))
+    throw new Error(
+      `${name} is read ${mode.kind}, and ${deletes.kind} is no way its deleted rows leave`,
+    )
+  if (
+    deletes.kind === 'MARKED' &&
+    columns.kind === 'DECLARED' &&
+    !columns.columns.some((column) => column.name === deletes.column)
+  )
+    throw new Error(`${name} is marked deleted in ${deletes.column}, not one of its columns`)
 }
 
 /** Two tables of one source share only key columns: a discovered one shares every column. */
@@ -166,6 +192,7 @@ function assertTable(connector: Declaring, tables: ConnectorTables, table: Table
     throw new Error(`${table.name} rereads no month`)
   assertSource(connector, tables, table)
   assertChild(table)
+  assertDeletes(table)
   if (columns.kind === 'DECLARED') {
     assertDeclaredColumns(table, columns.columns)
     return
@@ -188,6 +215,8 @@ export function assertTablesDeclared(connector: Declaring): void {
   const names = tables.declared.map(({ name }) => name)
   if (new Set(names).size !== names.length)
     throw new Error(`${connector.id} suggests one lake name twice`)
+  for (const table of tables.declared) deletesOf(table.name, table.deletes)
+  assertListed(tables.declared)
   for (const table of tables.declared) assertTable(connector, tables, table)
   assertSourcesApart(tables)
 }

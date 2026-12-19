@@ -6,6 +6,11 @@ export type PageHeaderProps = {
   /** What the thing is, under the title: the caller draws its own lines. */
   description?: ReactNode
   actions?: ReactNode
+  /**
+   * Where the actions sit against the words: `start` at the title's top, the default under a
+   * description that may run long; `center` on the middle of the words, for a short line under it.
+   */
+  align?: 'start' | 'center'
   /** A breadcrumb, drawn above the title. */
   path?: ReactNode
   /**
@@ -14,6 +19,8 @@ export type PageHeaderProps = {
    * first entry.
    */
   level?: 'page' | 'settings' | 'section' | 'hero' | 'display'
+  /** A small chip beside the title, on its line: what the thing is, as "Salva". */
+  mark?: ReactNode
   /** A title that may be cut to one line: the whole text, kept for a hover. */
   fullTitle?: string
   /** Where the header sits in its page; never its type or colour. */
@@ -43,16 +50,27 @@ function headingOf(level: NonNullable<PageHeaderProps['level']>) {
 // The one header of a page: the path, the title with what it is under it, and the actions at the
 // end. On a phone the actions go under the title.
 export function PageHeader(props: PageHeaderProps) {
-  const { title, description, actions, path, level = 'page', fullTitle, className } = props
+  const { title, description, actions, path, level = 'page', fullTitle, className, mark } = props
+  const align = props.align ?? (description ? 'start' : 'center')
   const { Heading, size } = headingOf(level)
+  const heading = (
+    <Heading
+      title={fullTitle}
+      className={cn('font-display break-words', size, fullTitle !== undefined && 'truncate')}
+    >
+      {title}
+    </Heading>
+  )
   const words = (
     <>
-      <Heading
-        title={fullTitle}
-        className={cn('font-display break-words', size, fullTitle !== undefined && 'truncate')}
-      >
-        {title}
-      </Heading>
+      {mark === undefined ? (
+        heading
+      ) : (
+        <div className="flex min-w-0 flex-wrap items-center gap-sm">
+          {heading}
+          {mark}
+        </div>
+      )}
       {description}
     </>
   )
@@ -63,7 +81,7 @@ export function PageHeader(props: PageHeaderProps) {
         <div
           className={cn(
             'flex flex-col gap-md sm:flex-row sm:flex-wrap sm:justify-between',
-            description ? 'sm:items-start' : 'sm:items-center',
+            align === 'start' ? 'sm:items-start' : 'sm:items-center',
           )}
         >
           <div data-slot="page-header-words" className="flex min-w-0 flex-col gap-xs">

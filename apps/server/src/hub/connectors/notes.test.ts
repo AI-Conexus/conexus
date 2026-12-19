@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
-import { call } from '../identity/test-hub.ts'
+import {
+  CompanyId,
+  ConnectionId,
+  getConnection,
+  PersonId,
+  ProjectId,
+  RunId,
+} from '@conexus/hub-api'
+import { BRUNO, call } from '../identity/test-hub.ts'
+import { removeMemberOf } from '../identity/test-library.ts'
 import { appCalls, CONNECTOR_CALLS_PER_TURN, sankhyaDoor } from './test-app-calls.ts'
 
 const QUERY = 'SELECT COUNT(*) AS N FROM TSIEMP'
@@ -120,6 +128,32 @@ test('guardar: a ligação desligada entre a prova e a gravação não responde 
   await on.hub.test.asOwner('delete from connectors.connection')
   release()
   assert.deepEqual(await saving, { kind: 'NOT_GRANTED' })
+})
+
+test('note writer and approver left: the notebook keeps both names', async (t) => {
+  const on = await builderOn(t)
+  const personId = PersonId.parse(on.bruno.id)
+  const saved = await on.port.saveNote(on.ids, {
+    ...on.who(),
+    personId,
+    concept: 'Empresa',
+    mapping: 'mapa Empresa',
+    provingQuery: QUERY,
+  })
+  assert.equal(saved.kind, 'SAVED')
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, on.bruno.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+
+  const route = `/api/companies/${on.companyId}/connections/${on.connectionId}`
+  const response = await call(on.hub, on.ana, 'GET', route)
+  assert.equal(response.statusCode, 200, response.body)
+  const { notes } = getConnection.success.body.parse(response.json())
+  const note = notes.find(({ concept }) => concept === 'Empresa')
+  assert.ok(note)
+  assert.deepEqual(
+    [note.writtenBy, note.approval],
+    [BRUNO.name, { kind: 'PERSON', name: BRUNO.name }],
+  )
 })
 
 test('apagar: a dona tira só aquela anotação; o membro 404; a página da ligação mostra as anotações ao membro', async (t) => {

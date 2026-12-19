@@ -19,30 +19,29 @@ type AuditIdentity = {
     action: 'readAdminEntries',
     work: (tx: ReadTx) => Promise<T>,
   ): Promise<T>
-  memberNamesOf(
-    tx: ReadTx,
-    companyId: CompanyId,
-    personIds: readonly PersonId[],
-  ): Promise<ReadonlyMap<PersonId, string>>
 }
 
 export type AuditDeps = { database: Database; identity: AuditIdentity }
 
-const Stored = z.object({
-  id: AdminEntryId,
-  at: z.date(),
-  actorId: PersonIdSchema,
-  actorKind: AdminEntryView.shape.actor.shape.kind,
-  kind: z.string(),
-  subjectPersonId: PersonIdSchema.nullable(),
-  detail: z.record(z.string(), z.unknown()),
-})
+const Stored = z
+  .object({
+    id: AdminEntryId,
+    at: z.date(),
+    actorId: PersonIdSchema,
+    actorKind: AdminEntryView.shape.actor.shape.kind,
+    actorName: z.string(),
+    kind: z.string(),
+    detail: z.record(z.string(), z.unknown()),
+  })
+  .and(
+    z.union([
+      z.object({ subjectPersonId: z.null(), subjectName: z.null() }),
+      z.object({ subjectPersonId: PersonIdSchema, subjectName: z.string() }),
+    ]),
+  )
 
-function viewOf(row: z.infer<typeof Stored>, names: ReadonlyMap<PersonId, string>): AdminEntryView {
-  const { subjectPersonId } = row
-  function named(personId: PersonId) {
-    return { personId, name: names.get(personId) ?? null }
-  }
+function viewOf(row: z.infer<typeof Stored>): AdminEntryView {
+  const { actorId, actorKind, actorName, subjectPersonId, subjectName } = row
   const entry = AdminEntry.safeParse({
     ...row.detail,
     kind: row.kind,
@@ -51,8 +50,8 @@ function viewOf(row: z.infer<typeof Stored>, names: ReadonlyMap<PersonId, string
   return {
     id: row.id,
     at: row.at.toISOString(),
-    actor: { ...named(row.actorId), kind: row.actorKind },
-    subject: subjectPersonId === null ? null : named(subjectPersonId),
+    actor: { personId: actorId, kind: actorKind, name: actorName },
+    subject: subjectPersonId === null ? null : { personId: subjectPersonId, name: subjectName },
     entry: entry.success ? entry.data : null,
   }
 }
@@ -84,8 +83,6 @@ export function listAdminEntries(
       rows.map((row) => Stored.parse(row)),
       (row) => row.id,
     )
-    const people = page.rows.flatMap((row) => [row.actorId, row.subjectPersonId ?? row.actorId])
-    const names = await deps.identity.memberNamesOf(tx, companyId, [...new Set(people)])
-    return { entries: page.rows.map((row) => viewOf(row, names)), next: page.next }
+    return { entries: page.rows.map(viewOf), next: page.next }
   })
 }

@@ -9,7 +9,7 @@ description: "The Conexus pattern for connectors: what a connector is, the one-s
 
 Any study, card, build or review that touches a connector or the kit. Load it beside the stage
 skill ([`conexus-build`](../conexus-build/SKILL.md), [`conexus-review`](../conexus-review/SKILL.md)
-or the others); it carries the pattern and the stage skill carries the method.
+or the others); it carries the pattern, the stage skill the method.
 
 ## What a connector is
 
@@ -41,42 +41,44 @@ Before a table or list goes to the lake, answer
 
 ## Your first connector
 
-Start with `pnpm run new-connector <id> "<Name>"`, never by copying another system's folder. Then, in
-the order of the work, each with its step in [add](references/add.md):
+First classify the source in [sources](references/sources.md): a way not built is a stop. Start
+with `pnpm run new-connector <id> "<Name>"`, never by copying another system's folder. Then, in the
+order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
-2. Add it to `CONNECTORS` (step 9). With a Hub you already run
-   ([run](../../../knowledge/start/run.md)), restart it and open Integrações. Without one, go on: the
+2. Add it to `CONNECTORS` (step 9). Restart a Hub you already run
+   ([run](../../../knowledge/start/run.md)) and open Integrações; without one, the
    conformance is the check.
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
 5. Replace what `catalog.test.ts` still lists (steps 5 to 8).
-6. Answer the [four questions](references/lake.md#before-a-table-goes-to-the-lake), then declare its
-   tables, so it can appear in Dados (step 6). An `EXCLUSIVE` credential, the template's, copies nothing until #1672.
+6. Declare its tables for Dados (step 6): [tables](references/tables.md).
 7. Check it and open the pull request.
 
 ## Read in this order
 
-1. [kit](../../../knowledge/connectors/kit.md): each shared piece of the kit, its reference at a
-   commit and line, and the difference.
-2. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
+1. [sources](references/sources.md): the source type, our example for each need, how to ask.
+2. [kit](../../../knowledge/connectors/kit.md): each kit piece, its reference and the difference.
+3. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
    the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.
-3. [lake](references/lake.md): the table declaration, the Singer adapter and the copy task.
-4. [add](references/add.md): the steps to add a connector, from the folder to the docs.
-5. [checklist](references/checklist.md): what a review of connector work applies.
-6. [gaps](references/gaps.md): what the kit lacks for the next connectors, and where each piece
-   gets built.
+4. [lake](references/lake.md): what a table needs proved, and whole or by date.
+5. [sync strategies](references/sync-strategies.md): which read by date, and how a deleted row leaves.
+6. [tables](references/tables.md): each field of a declaration and its test.
+7. [passes](../../../knowledge/lakehouse/passes.md): what a copy pass keeps and removes.
+8. [add](references/add.md): the steps to add a connector.
+9. [checklist](references/checklist.md): what a review applies.
+10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
+11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
+12. [factory](references/factory.md): reads written from pinned sources.
 
-A build reads 1, 2 and 4, and 3 when the card declares tables. A review reads 5 and the parts it
-names. A study or card reads 6 before it promises a system.
+A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
+in use, 12 for reads from pinned sources. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
 
 - For each lake table, choose its read mode and delete strategy from
   [sync strategies](references/sync-strategies.md).
-- For what the template lacks, read `google-agenda/` and `mercado-livre/` (OAuth), `sankhya/`
-  (pasted login, a read door, a write, tables) and `hubspot/` (only its table from a paged read: the
-  rest has the shape from before the rebuild).
+- For what the template lacks, copy the example [sources](references/sources.md) names for the need.
 - Record every provider shape from the real service with invented values; never type one
   ([testing T29](../../../docs/guides/testing.md), [security S40](../../../docs/guides/security.md)).
 - A credential is `EXCLUSIVE` until a measurement proves it `SHAREABLE`
@@ -88,16 +90,16 @@ names. A study or card reads 6 before it promises a system.
   descriptions, a login field's help) is written in `pt-BR` and `en`
   ([web W37](../../../docs/guides/web.md); the kit takes both from #2049 on). Ids, the system's
   name and lake names never change by language.
-- A piece the kit lacks enters with the first connector that needs it, on that connector's card,
-  in the kit and named for no provider ([gaps](references/gaps.md)).
+- A piece the kit lacks enters with the first connector that needs it, in the kit and named for no
+  provider ([gaps](references/gaps.md)).
 
 ## Approval of a write tool
 
 The first agent write tool is born with these rules (founder, 2026-11-30):
 
 - Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
-- A write tool is born with `requireApproval: true`. Mastra's own default is `false`; `true` is our
-  choice. Whoever builds the app or the agent may set it `false`, and the tool then runs at once.
+- A write tool is born with `requireApproval: true`; Mastra's own default is `false`. Whoever builds
+  the app or the agent may set it `false`, and the tool then runs at once.
 - No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
 - Its tests show both: by default the call waits for approval; with `false` it runs.
 
@@ -116,9 +118,7 @@ building it.
 
 ## Stop and ask
 
-- The system needs a kit piece no card names, such as a second origin or a certificate.
-- The class of the credential is unmeasured and something would treat it as shareable.
-- A read or write would need the Hub to know a provider fact.
-- A recording cannot be made without the founder's access.
-
-Stop means no more code: report the evidence to whoever runs the stage.
+Stop on each case of [sources, part 3](references/sources.md#3-when-to-stop-and-how-to-ask): a way
+not built, a kit piece no card names, an unmeasured credential class treated as shareable, a
+provider fact the Hub would need, a recording that needs the founder's access. Stop means no more
+code: open that part's request and report it to whoever runs the stage.

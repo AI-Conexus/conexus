@@ -1,14 +1,25 @@
+import type { PersonId } from '@conexus/hub-api'
 import { QUERY_SQL_MAX, SAVED_QUERY_NAME_MAX } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
-import { check, foreignKey, index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgSchema,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
 import { policy } from '../identity/public.ts'
 import { company, member } from '../identity/public-tables.ts'
 
 export const savedQueries = pgSchema('saved_queries')
 
-// A saved query is its person's alone: the company's routes reach only their own rows.
+// A saved query is written and deleted by its person alone; the company reads those it shared.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
+const OWN_OR_SHARED = sql`company_id = ${scoped.companyId} and (person_id = ${scoped.personId} or shared)`
 
 /**
  * A query a person keeps by a name (#1703). Names may repeat and nothing rewrites a row. The row
@@ -19,10 +30,11 @@ export const savedQuery = savedQueries.table(
   {
     id: uuid('id').primaryKey(),
     companyId: text('company_id').notNull(),
-    personId: text('person_id').notNull(),
+    personId: text('person_id').$type<PersonId>().notNull(),
     name: text('name').notNull(),
     sql: text('sql').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    shared: boolean('shared').notNull().default(false),
   },
   (table) => [
     foreignKey({
@@ -49,6 +61,8 @@ export const savedQuery = savedQueries.table(
       table.createdAt.desc(),
       table.id.desc(),
     ),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN),
+    policy(SCOPE_ROLES.COMPANY, 'select', OWN_OR_SHARED),
+    policy(SCOPE_ROLES.COMPANY, 'insert', OWN),
+    policy(SCOPE_ROLES.COMPANY, 'delete', OWN),
   ],
 )

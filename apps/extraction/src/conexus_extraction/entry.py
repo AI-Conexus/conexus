@@ -30,6 +30,7 @@ from conexus_extraction.contract import (
     Result,
     Spec,
     SpecInvalid,
+    TableSize,
     TreatResult,
     checked,
     parse_publish_plan,
@@ -223,6 +224,11 @@ def _chosen(
     return tables, plans, missing
 
 
+def _bytes_of(applied: Mapping[str, UpdateCounts], name: str) -> TableSize:
+    """The size only of a table the round applied: for the others the Hub keeps what it has."""
+    return {"bytes": applied[name].bytes} if name in applied and not applied[name].kept else {}
+
+
 def _result(
     spec: Spec,
     outcome: Complete | Failed | Interrupted,
@@ -246,6 +252,7 @@ def _result(
                     "written": counts.get(asked["name"], {}).get("written", 0),
                     "rounded": counts.get(asked["name"], {}).get("rounded", 0),
                     "rows": applied[asked["name"]].rows if asked["name"] in applied else None,
+                    **_bytes_of(applied, asked["name"]),
                     "whole": applied[asked["name"]].whole
                     if asked["name"] in applied
                     else asked["whole"],
@@ -467,7 +474,7 @@ def copied(
     held = set(report.get("changed", {}))
     safe = [name for name in _tables_safe_to_apply(spec, report, failure) if name not in held]
     lake_catalog = load_catalog("lake", **catalog)
-    updater = Updater(lake_catalog, athena)
+    updater = Updater(lake_catalog, athena, log)
     updated = _update_unless_interrupted(spec, updater, plans, guard, safe, beat)
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)

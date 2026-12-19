@@ -1,23 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Explorer } from '../../../hub/explorer/components/explorer.tsx'
-import { ExplorerSearch } from '../../../hub/explorer/utils/search.ts'
-import { NewTreatment } from '../../../hub/treatment/components/new-treatment.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { QueriesSearch } from '../../../hub/queries/utils/search.ts'
 
+// The address the Explorer had (#1703) opens its place, Consultas, with the table it named.
 export const Route = createFileRoute('/_app/$company/data/explorer')({
-  staticData: { place: i18n.t('copies:title') },
-  validateSearch: ExplorerSearch,
-  component: ExplorerRoute,
+  validateSearch: QueriesSearch.pick({ table: true }),
+  beforeLoad: ({ params, search }) => {
+    throw redirect({
+      to: '/$company/data/queries',
+      params: { company: params.company },
+      search: search.table === undefined ? {} : { table: search.table },
+      replace: true,
+    })
+  },
 })
-
-function ExplorerRoute() {
-  const { companyId } = Route.useRouteContext()
-  const { table } = Route.useSearch()
-  return (
-    <Explorer
-      companyId={companyId}
-      table={table}
-      treatmentButton={(button) => <NewTreatment companyId={companyId} {...button} />}
-    />
-  )
-}

@@ -27,7 +27,7 @@ const ACCESS_WORDS = {
 /** Who did it: a member's name, or Conexus for the installation's operator. */
 export function actorOf({ actor }: AdminEntryView): string {
   if (actor.kind === 'OPERATOR') return i18n.t('data:admin.operator')
-  return actor.name ?? i18n.t('data:admin.personWhoLeft')
+  return actor.name
 }
 
 type Entry = NonNullable<AdminEntryView['entry']>
@@ -47,30 +47,32 @@ type PeopleKind =
 
 /** The words a sentence names things by: the person the line is about, and each thing by its name. */
 type Words = Readonly<{
-  person: string
+  person: (render: (name: string) => string) => string
   project: (id: ProjectId) => string
   connection: (id: ConnectionId) => string
   connector: (id: string) => string
   group: (id: TeamId) => string
-  target: (to: GrantTo) => string
+  target: (to: GrantTo, render: (name: string) => string) => string
 }>
 
 function wordsOf(line: AdminEntryView, names: AdminNames): Words {
-  const person = line.subject?.name ?? i18n.t('data:admin.aPersonWhoLeft')
+  function person(render: (name: string) => string) {
+    return line.subject === null ? i18n.t('data:admin.old') : render(line.subject.name)
+  }
   function group(id: TeamId) {
     const name = names.team(id)
     return name === undefined
       ? i18n.t('data:admin.deletedGroup')
       : i18n.t('data:admin.theGroup', { name })
   }
-  function target(to: GrantTo) {
+  function target(to: GrantTo, render: (name: string) => string) {
     switch (to.kind) {
       case 'COMPANY':
-        return i18n.t('data:admin.wholeCompany')
+        return render(i18n.t('data:admin.wholeCompany'))
       case 'TEAM':
-        return group(to.teamId)
+        return render(group(to.teamId))
       case 'PERSON':
-        return person
+        return person(render)
       default:
         return to satisfies never
     }
@@ -94,9 +96,11 @@ function wordsOf(line: AdminEntryView, names: AdminNames): Words {
 function peopleAct(entry: Entry, { person, group, ...words }: Words): string {
   switch (entry.kind) {
     case 'MEMBER_ROLE_CHANGED':
-      return i18n.t('data:admin.act.roleChanged', { person, role: roleLabel(entry.role) })
+      return person((name) =>
+        i18n.t('data:admin.act.roleChanged', { person: name, role: roleLabel(entry.role) }),
+      )
     case 'MEMBER_REMOVED':
-      return i18n.t('data:admin.act.memberRemoved', { person })
+      return person((name) => i18n.t('data:admin.act.memberRemoved', { person: name }))
     case 'MEMBER_LEFT':
       return i18n.t('data:admin.act.memberLeft')
     case 'INVITATION_CREATED': {
@@ -119,9 +123,13 @@ function peopleAct(entry: Entry, { person, group, ...words }: Words): string {
     case 'TEAM_REMOVED':
       return i18n.t('data:admin.act.groupRemoved', { group: group(entry.teamId) })
     case 'TEAM_MEMBER_ADDED':
-      return i18n.t('data:admin.act.groupMemberAdded', { person, group: group(entry.teamId) })
+      return person((name) =>
+        i18n.t('data:admin.act.groupMemberAdded', { person: name, group: group(entry.teamId) }),
+      )
     case 'TEAM_MEMBER_REMOVED':
-      return i18n.t('data:admin.act.groupMemberRemoved', { person, group: group(entry.teamId) })
+      return person((name) =>
+        i18n.t('data:admin.act.groupMemberRemoved', { person: name, group: group(entry.teamId) }),
+      )
     default:
       return dataAct(entry, { person, group, ...words })
   }
@@ -131,17 +139,20 @@ function peopleAct(entry: Entry, { person, group, ...words }: Words): string {
 function dataAct(entry: Exclude<Entry, { kind: PeopleKind }>, words: Words): string {
   const { person, project, connection, connector, target } = words
   switch (entry.kind) {
-    case 'APP_ACCESS_CHANGED': {
-      const app = { person, project: project(entry.projectId) }
-      return entry.access === null
-        ? i18n.t('data:admin.act.appAccessChanged', app)
-        : i18n.t('data:admin.act.appAccessChangedTo', { ...app, access: entry.access })
-    }
-    case 'APP_ACCESS_REVOKED':
-      return i18n.t('data:admin.act.appAccessRevoked', {
-        person,
-        project: project(entry.projectId),
+    case 'APP_ACCESS_CHANGED':
+      return person((name) => {
+        const app = { person: name, project: project(entry.projectId) }
+        return entry.access === null
+          ? i18n.t('data:admin.act.appAccessChanged', app)
+          : i18n.t('data:admin.act.appAccessChangedTo', { ...app, access: entry.access })
       })
+    case 'APP_ACCESS_REVOKED':
+      return person((name) =>
+        i18n.t('data:admin.act.appAccessRevoked', {
+          person: name,
+          project: project(entry.projectId),
+        }),
+      )
     case 'CONNECTION_LINKED':
       return i18n.t('data:admin.act.connectionLinked', { connector: connector(entry.connector) })
     case 'CONNECTION_REMOVED':
@@ -157,27 +168,33 @@ function dataAct(entry: Exclude<Entry, { kind: PeopleKind }>, words: Words): str
         project: project(entry.projectId),
       })
     case 'PUBLISH_REQUEST_DECIDED':
-      return i18n.t(
-        entry.decision === 'APPROVED'
-          ? 'data:admin.act.publishApproved'
-          : 'data:admin.act.publishRefused',
-        { person, number: entry.number, project: project(entry.projectId) },
+      return person((name) =>
+        i18n.t(
+          entry.decision === 'APPROVED'
+            ? 'data:admin.act.publishApproved'
+            : 'data:admin.act.publishRefused',
+          { person: name, number: entry.number, project: project(entry.projectId) },
+        ),
       )
     case 'APP_VERSION_PUBLISHED':
       return i18n.t('data:admin.act.versionPublished', { project: project(entry.projectId) })
     case 'DATA_GRANT_SET':
-      return entry.on.kind === 'CONNECTION'
-        ? i18n.t('data:admin.act.connectionAccessSet', {
-            target: target(entry.to),
-            connection: connection(entry.on.connectionId),
-            access: i18n.t(ACCESS_WORDS[entry.on.access.kind]),
-          })
-        : i18n.t('data:admin.act.dataAccessSet', { target: target(entry.to) })
+      return target(entry.to, (name) =>
+        entry.on.kind === 'CONNECTION'
+          ? i18n.t('data:admin.act.connectionAccessSet', {
+              target: name,
+              connection: connection(entry.on.connectionId),
+              access: i18n.t(ACCESS_WORDS[entry.on.access.kind]),
+            })
+          : i18n.t('data:admin.act.dataAccessSet', { target: name }),
+      )
     case 'APP_PUBLISHER_LEFT':
-      return i18n.t('data:admin.act.publisherLeft', {
-        person,
-        projects: entry.projectIds.map(project).join(', '),
-      })
+      return person((name) =>
+        i18n.t('data:admin.act.publisherLeft', {
+          person: name,
+          projects: entry.projectIds.map(project).join(', '),
+        }),
+      )
     default:
       return entry satisfies never
   }

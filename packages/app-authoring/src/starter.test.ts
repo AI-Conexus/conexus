@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
@@ -52,5 +53,13 @@ test('o starter traz as receitas dev, build e check, que o Construtor e o publis
     dev: 'vite',
     build: 'vite build',
     check: 'tsc --noEmit && vite build',
+  })
+})
+
+// The template's `npm ci` refuses a lock that package.json has outrun, and only the publish ran it.
+test('o lock do starter está em dia com o package.json: o npm ci do modelo o aceita', () => {
+  execFileSync('npm', ['ci', '--dry-run', '--offline', '--ignore-scripts'], {
+    cwd: starterDir,
+    stdio: 'pipe',
   })
 })
