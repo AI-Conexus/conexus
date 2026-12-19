@@ -151,9 +151,9 @@ function google(rules: Rules) {
 }
 
 /** The person: follows the one page, signs in at each "Open Google" and says when an event is deleted. */
-async function person(
+export async function person(
   origin: string,
-  world: ReturnType<typeof google>,
+  world: Readonly<{ delete: () => void }>,
   stop: () => boolean,
   early: boolean,
 ) {

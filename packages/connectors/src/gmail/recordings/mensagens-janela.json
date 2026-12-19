@@ -1,0 +1,34 @@
+{
+  "service": "Gmail",
+  "connector": "gmail",
+  "case": "mensagens-janela",
+  "route": {
+    "method": "GET",
+    "path": "/gmail/v1/users/me/messages",
+    "query": [
+      "maxResults",
+      "q"
+    ]
+  },
+  "recordedAt": "2026-12-19",
+  "status": 200,
+  "replaced": [
+    "messages.id",
+    "messages.threadId",
+    "nextPageToken"
+  ],
+  "body": {
+    "messages": [
+      {
+        "id": "mensagem000026",
+        "threadId": "conversa000012"
+      },
+      {
+        "id": "mensagem000011",
+        "threadId": "conversa000012"
+      }
+    ],
+    "nextPageToken": "pagina000027",
+    "resultSizeEstimate": 201
+  }
+}
