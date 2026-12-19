@@ -9,7 +9,7 @@ description: "The Conexus pattern for connectors: what a connector is, the one-s
 
 Any study, card, build or review that touches a connector or the kit. Load it beside the stage
 skill ([`conexus-build`](../conexus-build/SKILL.md), [`conexus-review`](../conexus-review/SKILL.md)
-or the others); it carries the pattern and the stage skill carries the method.
+or the others); it carries the pattern, the stage skill the method.
 
 ## What a connector is
 
@@ -46,8 +46,8 @@ with `pnpm run new-connector <id> "<Name>"`, never by copying another system's f
 order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
-2. Add it to `CONNECTORS` (step 9). With a Hub you already run
-   ([run](../../../knowledge/start/run.md)), restart it and open Integrações. Without one, go on: the
+2. Add it to `CONNECTORS` (step 9). Restart a Hub you already run
+   ([run](../../../knowledge/start/run.md)) and open Integrações; without one, the
    conformance is the check.
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
@@ -69,8 +69,9 @@ order of the work, each with its step in [add](references/add.md):
 9. [checklist](references/checklist.md): what a review applies.
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
 11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
+12. [factory](references/factory.md): reads written from pinned sources.
 
-A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, and 11 when the connector is
+A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
 in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
