@@ -1,6 +1,6 @@
 import type { Connector } from './definition.ts'
-import type { Account, Answered, Native, Operation, ProviderRequest } from './operation.ts'
 import { continuationOf } from './link.ts'
+import type { Account, Answered, Native, Operation, ProviderRequest } from './operation.ts'
 import { requestOf } from './operation.ts'
 import type { ProviderSend, Session } from './session.ts'
 import type {
