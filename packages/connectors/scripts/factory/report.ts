@@ -8,7 +8,7 @@ import { Plan } from './plan.ts'
 import { evidenceUrl } from './source.ts'
 
 /** The lines of a folder that hold a `.invalid` address: what the template invented and a person must fill. */
-export function inventedLines(folder: string): string[] {
+function inventedLines(folder: string): string[] {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))

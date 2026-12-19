@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 export class Refused extends Error {}
 
 /** JSON with every object's keys sorted, so two writers of the same content write the same bytes. */
-export function canonical(value: unknown): string {
+function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value !== null && typeof value === 'object')
     return `{${Object.entries(value)
