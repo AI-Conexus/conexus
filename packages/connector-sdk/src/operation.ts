@@ -333,7 +333,8 @@ export function requestOf<I>(
 ): ProviderRequest {
   const request = operation.request(operation.input.parse(input), account, at)
   const paging = operation.list?.paging
-  return request.continuation !== undefined && paging?.kind === 'LINK' && paging.base !== undefined
-    ? { ...request, continuationBase: paging.base }
-    : request
+  const { continuationBase: _ignored, ...own } = request
+  return own.continuation !== undefined && paging?.kind === 'LINK' && paging.base !== undefined
+    ? { ...own, continuationBase: paging.base }
+    : own
 }

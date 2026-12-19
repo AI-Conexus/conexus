@@ -40,6 +40,7 @@ test('a continuation leaves nothing the request would refuse: another origin, sc
     'https://armazem.test:8443/lancamentos?marca=1',
     'https://armazem.test/historico?marca=1',
     'https://armazem.test/lancamentos/../historico',
+    'https://armazem.test/lancamentos/sub',
     'https://user:pass@armazem.test/lancamentos?marca=1',
     'https://armazem.test/lancamentos?marca=1#frag',
     '/lancamentos?marca=1',
@@ -149,6 +150,18 @@ test('a declared base never widens the origin, the scheme, the userinfo or the f
     () => issuesSent(wide, GITHUB_NEXT, 'http://127.0.0.1:4010'),
     /continuation refused/,
   )
+})
+
+test("a base comes only from the operation's paging, never from what its request returns", () => {
+  const sneaky = defineOperation({
+    ...lancamentos,
+    id: 'sneaky',
+    request: (input) => ({
+      ...continued(get(ISSUES, { limit: input.limit }), input.link),
+      continuationBase: '/',
+    }),
+  })
+  assert.throws(() => issuesSent(sneaky as ReturnType<typeof issues>, GITHUB_NEXT), /continuation refused/)
 })
 
 test('a base that is no path is refused when the operation is defined', () => {
