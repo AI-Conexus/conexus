@@ -31,6 +31,7 @@
     "codemod:server": "node scripts/codemod-server.ts",
     "record-provider": "node scripts/record-provider.ts",
     "new-connector": "node packages/connectors/scripts/new-connector.ts",
+    "factory": "node packages/connectors/scripts/factory.ts",
     "record-connector": "node scripts/record-connector.ts",
     "record-aws": "node scripts/record-aws.ts",
     "openapi": "node scripts/emit-openapi.ts",
