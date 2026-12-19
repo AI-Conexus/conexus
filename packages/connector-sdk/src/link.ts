@@ -37,6 +37,11 @@ export function continued(request: ProviderRequest, link: string | undefined): P
   return link === undefined ? request : { ...request, continuation: link }
 }
 
+/** Whether the path is the base or sits under it, by whole segments. */
+function under(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(base.endsWith('/') ? base : `${base}/`)
+}
+
 /**
  * The URL a continuation names, when it may be sent: on the origin the request goes to (the scheme,
  * the host and the port), at the route of the request itself or, when the paging declares a base,
@@ -49,10 +54,10 @@ export function continuationOf(origin: string, request: ProviderRequest): URL | 
     return null
   const url = new URL(continuation)
   const route = new URL(path, origin)
-  const under = (base: string): boolean =>
-    url.pathname === base || url.pathname.startsWith(base.endsWith('/') ? base : `${base}/`)
   const left =
     url.origin !== route.origin ||
-    !(continuationBase === undefined ? url.pathname === route.pathname : under(continuationBase))
+    !(continuationBase === undefined
+      ? url.pathname === route.pathname
+      : under(url.pathname, continuationBase))
   return left || url.username !== '' || url.password !== '' || url.hash !== '' ? null : url
 }
