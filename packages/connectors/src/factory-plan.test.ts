@@ -64,11 +64,12 @@ test('U1: moving the same lines of a narrative page changes the evidence, and so
   }
   assert.notEqual(digestAt([1, 2]), digestAt([3, 4]))
 
-  const shared = (name: string) =>
-    openapi().replace(
+  function shared(name: string) {
+    return openapi().replace(
       '  /events:\n',
       `  /events:\n    parameters:\n      - name: ${name}\n        in: query\n`,
     )
+  }
   function digestOfShared(name: string) {
     writeFileSync(join(here.sources, 'museum.yaml'), shared(name))
     const fresh = pinsOf(here)
