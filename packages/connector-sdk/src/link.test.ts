@@ -118,7 +118,7 @@ test("GitHub's next link at another route is refused unless the paging declares 
   assert.throws(() => issuesSent(issues('/repos'), GITHUB_NEXT), /continuation refused/)
 })
 
-test('a declared base holds whole path segments only, and the route of the request itself', () => {
+test('a declared base holds whole path segments only, dot segments included', () => {
   const base = issues('/repositories')
   assert.throws(
     () => issuesSent(base, 'https://armazem.test/repositories-other/1/issues'),
@@ -131,10 +131,6 @@ test('a declared base holds whole path segments only, and the route of the reque
   assert.throws(
     () => issuesSent(base, 'https://armazem.test/repositories/%2e%2e/orgs/x'),
     /continuation refused/,
-  )
-  assert.equal(
-    issuesSent(base, `https://armazem.test${ISSUES}?page=2`).url,
-    `https://armazem.test${ISSUES}?page=2`,
   )
 })
 

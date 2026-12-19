@@ -76,7 +76,7 @@ function withHeaderLink(read: unknown, raw: ProviderAnswer): unknown {
 }
 
 /** Each probe, in order, from the sources it declares, answered with the value its output schema reads from the body. */
-async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
+export async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
   await answeredEach(connector, fake, async ({ operation, earlier, raw, value }) => {
     assertSources(operation, earlier)
     // A ready operation's `output` reads the body itself; a door entry's is the shape of the

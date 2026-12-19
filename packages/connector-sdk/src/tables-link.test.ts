@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ProviderAnswer, TableDeclaration } from '@conexus/connector-sdk'
 import { defineConnector, defineTables, readTablePage } from '@conexus/connector-sdk'
-import { assertListsWalk, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import {
+  answerInOrder,
+  assertListsWalk,
+  tableReachOf,
+  walkTable,
+} from '@conexus/connector-sdk/testing'
 import { armazem } from './test-connector.ts'
 import { armazemFake } from './test-connector-fake.ts'
 import { lancamentos } from './test-connector-link.ts'
@@ -104,7 +109,7 @@ for (const operation of ['lancamentos', 'historico'] as const) {
   })
 }
 
-test('the conformance walk refuses a LINK read that says more follow and names no next page', async () => {
+test('link sem campo: the conformance walk refuses a LINK read that says more follow and names no next page', async () => {
   const dropped = {
     ...lancamentos,
     answer(answer: ProviderAnswer) {
@@ -118,3 +123,32 @@ test('the conformance walk refuses a LINK read that says more follow and names n
   })
   await assert.rejects(assertListsWalk(connector, armazemFake()), /COPY_SOURCE_UNREADABLE/)
 })
+
+for (const operation of ['lancamentos', 'historico'] as const) {
+  test(`the conformance answers walk keeps the next page of the ${operation} read: a wrong link or a dropped one fails, the right one passes`, async () => {
+    const read = armazem.operations.find((each) => each.id === operation) ?? assert.fail()
+    const changed = (place: Record<string, unknown>) =>
+      defineConnector({
+        ...armazem,
+        operations: armazem.operations.map((each) =>
+          each.id === operation
+            ? {
+                ...read,
+                answer(answer: ProviderAnswer) {
+                  const done = read.answer(answer)
+                  return done.kind === 'OK'
+                    ? { ...done, value: { ...(done.value as object), ...place } }
+                    : done
+                },
+              }
+            : each,
+        ),
+      })
+    await answerInOrder(armazem, armazemFake())
+    await assert.rejects(
+      answerInOrder(changed({ seguinte: 'https://armazem.test/outra?marca=1' }), armazemFake()),
+    )
+    await assert.rejects(answerInOrder(changed({ seguinte: undefined }), armazemFake()))
+    await assert.rejects(answerInOrder(changed({ temMais: false }), armazemFake()))
+  })
+}

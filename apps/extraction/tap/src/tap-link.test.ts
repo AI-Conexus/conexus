@@ -1,11 +1,19 @@
 // A table whose next page is the full URL the provider returns (#1671 U4): the pass follows it as it
-// came, only to the connector's origin and route, and a pass that cannot finish confirms nothing.
+// came, only to the connector's origin and the route the read declares, and a pass that cannot finish confirms nothing.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import type { Connector, Operation, ProviderAnswer, ProviderRequest } from '@conexus/connectors'
+import type {
+  Connector,
+  Operation,
+  ProviderAnswer,
+  ProviderRequest,
+  TablePageRead,
+  TableReadFailed,
+} from '@conexus/connectors'
 import { CONNECTORS, continued, isOk, nextLinkOf } from '@conexus/connectors'
 import { hubspotFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
+import { cursorLost, repeatsMarker } from './stops.ts'
 import type { Double, TapRun } from './test-tap.ts'
 import { activated, allLogs, HUBSPOT, lastState, recordsOf, selected, tap } from './test-tap.ts'
 
@@ -199,4 +207,48 @@ test('a credential inside a link is replaced like any other text, and no output 
   assert.ok(!allLogs(run).includes(SECRET))
   assert.ok(!JSON.stringify(lastState(run)).includes(SECRET))
   assert.equal(activated(run, 'negocios').length, 0)
+})
+
+test('a header that carries the credential reaches the pass with it replaced, and no output keeps it', async () => {
+  viaHeader = true
+  const leaked = `${ORIGIN}${ROUTE}?limit=2&marca=${SECRET}`
+  const { run, asked } = await walk({
+    [FIRST]: { results: [deal('1'), deal('2')], link: leaked },
+  })
+  assert.ok(asked.every((url) => !url.includes(SECRET) || url === FIRST))
+  assert.ok(!JSON.stringify(run.lines).includes(SECRET))
+  assert.ok(!JSON.stringify(run.result).includes(SECRET))
+  assert.ok(!allLogs(run).includes(SECRET))
+  assert.ok(!JSON.stringify(lastState(run)).includes(SECRET))
+  assert.equal(activated(run, 'negocios').length, 0)
+})
+
+const PAGE = (link: string): Extract<TablePageRead, { kind: 'PAGE' }> => ({
+  kind: 'PAGE',
+  rows: [],
+  next: { kind: 'LINK', link: link, rows: 1 },
+})
+
+test('a resumed pass that asks the link the page names again repeats its marker; another link does not', () => {
+  assert.equal(repeatsMarker(PAGE(SECOND), { kind: 'LINK', link: SECOND, rows: 1 }), true)
+  assert.equal(repeatsMarker(PAGE(THIRD), { kind: 'LINK', link: SECOND, rows: 1 }), false)
+  assert.equal(repeatsMarker(PAGE(SECOND), null), false)
+  assert.equal(repeatsMarker(PAGE(SECOND), { kind: 'OFFSET', offset: 2, rows: 1 }), false)
+})
+
+test('a link the source refuses or cannot be read from serves no later round; one the source cannot reach does', () => {
+  const at = { kind: 'LINK', link: SECOND, rows: 1 } as const
+  const failed = (code: TableReadFailed['code']): TableReadFailed => ({
+    kind: 'FAILED',
+    code,
+    system: null,
+    waitMs: null,
+    smaller: false,
+    rows: null,
+    bodyBytes: null,
+  })
+  assert.equal(cursorLost(failed('COPY_SOURCE_UNREADABLE'), at), true)
+  assert.equal(cursorLost(failed('COPY_SOURCE_REFUSED'), at), true)
+  assert.equal(cursorLost(failed('COPY_SOURCE_UNREACHABLE'), at), false)
+  assert.equal(cursorLost(failed('COPY_SOURCE_UNREADABLE'), null), false)
 })

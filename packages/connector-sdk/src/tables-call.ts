@@ -134,7 +134,7 @@ export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
   body: null,
 })
 
-/** The next page's link leaves the connector's origin or the read's route, or is no URL the kit sends: refused before anything is sent, and the read stops as one the kit cannot read. */
+/** The next page's link leaves the connector's origin or the path the read declares (its own, or its `base`), or is no URL the kit sends: refused before anything is sent, and the read stops as one the kit cannot read. */
 const LINK_REFUSED: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
   status: 200,
   code: 'PAGE_LINK_REFUSED',
