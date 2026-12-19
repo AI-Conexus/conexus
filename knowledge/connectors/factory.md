@@ -35,6 +35,14 @@ reference of the connector skill.
 - **Report** (`factory/report.ts`): evidence links, the diff, the conformance of the staged test and
   each `.invalid` line.
 
-Not built: multi-file OpenAPI, `LINK` paging (kit card #1671 U4), writes, a maintenance trigger, and a
+- **Paging** (`factory/plan.ts`, `factory/render.ts`): `NONE`, `CURSOR` and `LINK`. A `LINK` operation is
+  ready like any other and renders a typed read in the shape of the kit's `lancamentos` and `historico`
+  (`connector-sdk/src/test-connector-link.ts`): the brief's `next` names the body field that carries the
+  next page's full URL (Graph's `@odata.nextLink`), and with no `next` the `Link` header (RFC 8288)
+  does, read with `nextLinkOf`. The request goes through `continued`. `base` is optional and written
+  into `ListPaging.LINK` only when the brief declares it, for a provider whose next link changes
+  route (GitHub's `/repos` to `/repositories`); without one the request's route is the base.
+
+Not built: multi-file OpenAPI, writes, a maintenance trigger, and a
 publish by Git with an expected head. Two publishes in two processes are kept apart by the lock, which
 `factory-compose.test.ts` exercises in one process only.

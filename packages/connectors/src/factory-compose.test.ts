@@ -20,12 +20,15 @@ test('U3: a new connector is scaffolded, composed again with no diff, and drift 
   const here = lab(t)
   const done = composeIn(here, 'first')
   const first = stagingOf(here, 'first')
-  assert.deepEqual(done.written, ['operations/pastas.ts', 'operations/eventos.ts'])
-  assert.equal(existsSync(join(done.folder, 'operations/horarios.ts')), false)
+  assert.deepEqual(done.written, [
+    'operations/pastas.ts',
+    'operations/eventos.ts',
+    'operations/horarios.ts',
+  ])
   const manifest = JSON.parse(read(done.folder, 'factory.manifest.json'))
   assert.deepEqual(
     manifest.operations.map((operation: { id: string }) => operation.id),
-    ['pastas', 'eventos'],
+    ['pastas', 'eventos', 'horarios'],
   )
   assert.deepEqual(
     manifest.operations[0].files.map((file: { owner: string }) => file.owner),

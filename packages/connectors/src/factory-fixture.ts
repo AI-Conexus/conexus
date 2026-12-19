@@ -131,7 +131,7 @@ export const BRIEF = Brief.parse({
       route: '/me/mailFolders',
       ...FIELDS,
       rows: 'value',
-      paging: { kind: 'NONE' },
+      paging: { kind: 'LINK', limitParam: '$top', next: '@odata.nextLink', max: 100 },
     },
     {
       id: 'eventos',
@@ -153,7 +153,7 @@ export const BRIEF = Brief.parse({
       route: '/hours',
       ...FIELDS,
       rows: 'value',
-      paging: { kind: 'LINK' },
+      paging: { kind: 'LINK', limitParam: 'per_page', max: 100, base: '/' },
     },
   ],
 })

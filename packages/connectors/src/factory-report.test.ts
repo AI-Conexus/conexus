@@ -65,7 +65,7 @@ test('U4: the report holds the evidence, the conformance of the scaffold and wha
     text,
     /\| eventos \| ready \| https:\/\/github.com\/example\/docs\/blob\/b+\/openapi.yaml \(#\/paths\/~1events\/get\) \| operations\/eventos.ts, not wired \|/,
   )
-  assert.match(text, /\| horarios \| review: LINK paging waits for card #1671 U4 \|/)
+  assert.match(text, /\| horarios \| ready \|.*operations\/horarios.ts, not wired \|/)
   assert.match(text, /does not list museu/)
   assert.match(text, /PASS: 11 passed, 0 failed/)
   assert.match(text, /- operations\/eventos\.ts:\d+/)
