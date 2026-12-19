@@ -646,3 +646,9 @@ Documents only, four files under `.agents/skills/conexus-connector/references/`:
 On 2026-12-19, asked whether to open the fix round of [PR #2300](https://github.com/AI-Conexus/conexus/pull/2300) and to split the connector skill out of it into a documents-only pull request for his word, the founder answered "SIM" (L20). The same day, after the offline validation of the Factory handoff on [card #2298](https://github.com/AI-Conexus/conexus/issues/2298), he told firstmate: "Tres aprovados, vamos focar na fabrica do meu socio". The three approvals are recorded on the card; the Factory is a build-time tool.
 
 Documents only, under `.agents/skills/conexus-connector/`: a new `references/factory.md` with the path of the tool (pins file and brief, plan, approval on the card, compose in staging, manual wiring, report) and what it never writes; `SKILL.md` lists it as item 12 and says a build reads it for reads from pinned sources; `references/add.md` step 1 points to it; `references/changes.md` says which files of a connector the Factory owns, which refusals it makes, and what a re-plan lists. The commands live in PR 2300, which merges first.
+
+## Method change: the Connector Factory accepts LINK paging (card #2298)
+
+On 2026-12-19, after the kit gained `LINK` paging ([PR #2301](https://github.com/AI-Conexus/conexus/pull/2301)), the founder said: "Aí você faz essa rodada curta para a fábrica aceitar operações com link, sim, porque tem que ser. A fábrica agora é completa." (L20).
+
+Documents only: `.agents/skills/conexus-connector/references/factory.md` step 2 no longer says an operation on `LINK` paging stays `review`; it says the Factory renders a typed `LINK` operation when the evidence shows the next page is a full URL. The code is in [PR #2304](https://github.com/AI-Conexus/conexus/pull/2304).

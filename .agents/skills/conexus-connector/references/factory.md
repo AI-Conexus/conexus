@@ -10,7 +10,9 @@ each command runs. The path, one stop per step:
    `path` of an OpenAPI file. The brief gives each operation's contract. `factory snapshot` checks the
    pins and prints each operation's evidence digest.
 2. **Plan.** `factory plan` binds contract to evidence. An operation with no evidence, held by the
-   pins file, or on `LINK` paging (card #1671 U4) stays `review` and writes no file.
+   pins file stays `review` and writes no file. An operation whose next page is a full URL (a body
+   field such as `@odata.nextLink`, or the RFC 8288 `Link` header) is ready and renders a typed
+   `LINK` operation.
 3. **Approval.** The founder's line on the card says "approved at <plan digest>". `factory approve`
    records it with the approver and the current `HEAD`.
 4. **Compose.** `factory compose` scaffolds a new connector or copies an existing one into a staging
