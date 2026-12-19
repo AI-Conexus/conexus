@@ -97,7 +97,7 @@ export const ${operation.id} = defineOperation({
       link
         ? `{ kind: 'LINK', link: 'link', limit: 'limit', max: ${link.max}${link.base === undefined ? '' : `, base: ${q(link.base)}`} }`
         : cursor
-        ? `{
+          ? `{
       kind: 'CURSOR',
       cursor: 'cursor',
       limit: 'limit',
@@ -106,7 +106,7 @@ export const ${operation.id} = defineOperation({
       // ${plan.connector.id}.invalid/registros: no source gave a cursor's age; this one never expires.
       ttlMs: Number.MAX_SAFE_INTEGER,
     }`
-        : "{ kind: 'NONE' }"
+          : "{ kind: 'NONE' }"
     },
     changed: null,
   },
