@@ -39,15 +39,20 @@ export function continued(request: ProviderRequest, link: string | undefined): P
 
 /**
  * The URL a continuation names, when it may be sent: on the origin the request goes to (the scheme,
- * the host and the port), at the route of the request itself, with no userinfo and no fragment. The
- * query and everything else stay as the provider wrote them. Null when it must not.
+ * the host and the port), at the route of the request itself or, when the paging declares a base,
+ * under it by whole path segments, with no userinfo and no fragment. The query and everything else
+ * stay as the provider wrote them. Null when it must not.
  */
 export function continuationOf(origin: string, request: ProviderRequest): URL | null {
-  const { continuation, path } = request
+  const { continuation, path, continuationBase } = request
   if (continuation === undefined || !URL.canParse(continuation) || !URL.canParse(path, origin))
     return null
   const url = new URL(continuation)
   const route = new URL(path, origin)
-  const left = url.origin !== route.origin || url.pathname !== route.pathname
+  const under = (base: string): boolean =>
+    url.pathname === base || url.pathname.startsWith(base.endsWith('/') ? base : `${base}/`)
+  const left =
+    url.origin !== route.origin ||
+    !(continuationBase === undefined ? url.pathname === route.pathname : under(continuationBase))
   return left || url.username !== '' || url.password !== '' || url.hash !== '' ? null : url
 }

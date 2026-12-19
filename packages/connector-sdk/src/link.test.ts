@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { continued, get, nextLinkOf, responseHeaders, toRequest } from '@conexus/connector-sdk'
+import {
+  continued,
+  defineOperation,
+  get,
+  nextLinkOf,
+  requestOf,
+  responseHeaders,
+  toRequest,
+} from '@conexus/connector-sdk'
 import { armazem } from './test-connector.ts'
+import { lancamentos } from './test-connector-link.ts'
 
 const NEXT = 'https://armazem.test/lancamentos?limit=10&marca=pos%205%2Bx&%24skip=a%20b'
 
@@ -74,4 +83,79 @@ test('the response headers are lower case, scrubbed of the credential, and never
     responseHeaders(new Headers({ 'set-cookie': 'a=1' }), (text) => text),
     undefined,
   )
+})
+
+// GitHub's documented example: `/repos/octocat/Spoon-Knife/issues` continues at `/repositories/1300192/issues?page=4`.
+const ISSUES = '/repos/octocat/Spoon-Knife/issues'
+const GITHUB_NEXT = 'https://armazem.test/repositories/1300192/issues?page=4'
+
+function issues(base?: `/${string}`) {
+  return defineOperation({
+    ...lancamentos,
+    id: 'issues',
+    list: {
+      paging: { kind: 'LINK', link: 'link', limit: 'limit', max: 10, ...(base ? { base } : {}) },
+      changed: null,
+    },
+    request: (input) => continued(get(ISSUES, { limit: input.limit }), input.link),
+  })
+}
+
+function issuesSent(operation: ReturnType<typeof issues>, link: string, double?: string): Request {
+  return toRequest(
+    armazem,
+    requestOf(operation, { link }, { ref: null }, new Date(0)),
+    'tok',
+    double,
+  )
+}
+
+test("GitHub's next link at another route is refused unless the paging declares a base that holds it", () => {
+  assert.throws(() => issuesSent(issues(), GITHUB_NEXT), /continuation refused/)
+  assert.equal(issuesSent(issues('/'), GITHUB_NEXT).url, GITHUB_NEXT)
+  assert.equal(issuesSent(issues('/repositories'), GITHUB_NEXT).url, GITHUB_NEXT)
+  assert.equal(issuesSent(issues('/repositories/'), GITHUB_NEXT).url, GITHUB_NEXT)
+  assert.throws(() => issuesSent(issues('/repos'), GITHUB_NEXT), /continuation refused/)
+})
+
+test('a declared base holds whole path segments only, and the route of the request itself', () => {
+  const base = issues('/repositories')
+  assert.throws(
+    () => issuesSent(base, 'https://armazem.test/repositories-other/1/issues'),
+    /continuation refused/,
+  )
+  assert.throws(
+    () => issuesSent(base, 'https://armazem.test/repositories/../orgs/x'),
+    /continuation refused/,
+  )
+  assert.throws(
+    () => issuesSent(base, 'https://armazem.test/repositories/%2e%2e/orgs/x'),
+    /continuation refused/,
+  )
+  assert.equal(
+    issuesSent(base, `https://armazem.test${ISSUES}?page=2`).url,
+    `https://armazem.test${ISSUES}?page=2`,
+  )
+})
+
+test('a declared base never widens the origin, the scheme, the userinfo or the fragment', () => {
+  const wide = issues('/')
+  for (const link of [
+    'https://evil.test/repositories/1300192/issues?page=4',
+    'https://armazem.test.evil.test/repositories/1/issues',
+    'http://armazem.test/repositories/1/issues',
+    'https://armazem.test:8443/repositories/1/issues',
+    'https://user:pass@armazem.test/repositories/1/issues',
+    'https://armazem.test/repositories/1/issues#frag',
+  ])
+    assert.throws(() => issuesSent(wide, link), /continuation refused/, link)
+  assert.throws(
+    () => issuesSent(wide, GITHUB_NEXT, 'http://127.0.0.1:4010'),
+    /continuation refused/,
+  )
+})
+
+test('a base that is no path is refused when the operation is defined', () => {
+  for (const base of ['/a?b=1', '/a#c'] as const)
+    assert.throws(() => issues(base), /declares a base that is no path/, base)
 })

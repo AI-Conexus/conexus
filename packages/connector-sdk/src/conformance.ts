@@ -21,7 +21,8 @@ import { inProbeOrder } from './definition.ts'
 import { logoProblems } from './logo.ts'
 import type { OAuth2CodeAuth } from './oauth.ts'
 import { authorizeUrl, codeRequest } from './oauth.ts'
-import type { Account, Operation, OperationId } from './operation.ts'
+import { nextLinkOf } from './link.ts'
+import type { Account, Operation, OperationId, ProviderAnswer } from './operation.ts'
 import { OPERATION_CLASSES, requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
 import { connectorSkill } from './skill.ts'
@@ -62,12 +63,16 @@ function assertSources(
   }
 }
 
-/** A list's value without the fields that say where the next page is. */
-function withoutPlace(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null) return value
-  return Object.fromEntries(
-    Object.entries(value).filter(([name]) => name !== 'seguinte' && name !== 'temMais'),
-  )
+/**
+ * What a LINK read's output reads from the body, with the next page the answer's `Link` header names
+ * added where the body names none: the value the operation's `answer` must come to. A header that
+ * names no next page leaves the body's reading as it is.
+ */
+function withHeaderLink(read: unknown, raw: ProviderAnswer): unknown {
+  const next = nextLinkOf(raw.headers?.link)
+  if (typeof read !== 'object' || read === null || 'seguinte' in read || next === undefined)
+    return read
+  return { ...read, temMais: true, seguinte: next }
 }
 
 /** Each probe, in order, from the sources it declares, answered with the value its output schema reads from the body. */
@@ -79,9 +84,8 @@ async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
     if (connector.operations.includes(operation)) {
       const read = operation.output.parse(raw.body)
       // A LINK read may take the next page's link from a header, which the body's schema cannot see.
-      if (operation.list?.paging.kind === 'LINK' && raw.headers !== undefined)
-        assert.deepEqual(withoutPlace(read), withoutPlace(value), operation.id)
-      else assert.deepEqual(read, value, operation.id)
+      const expected = operation.list?.paging.kind === 'LINK' ? withHeaderLink(read, raw) : read
+      assert.deepEqual(expected, value, operation.id)
     } else assert.ok(operation.output.safeParse(value).success, operation.id)
   })
 }

@@ -12,8 +12,10 @@ export type ProviderRequest = Readonly<{
   query: Readonly<Record<string, string>>
   body: unknown // JSON, or undefined
   headers?: Readonly<Record<string, string>> // fixed, public ones (a format switch); never a credential
-  // A LINK read's next page: the full URL the provider returned. `toRequest` sends it as it came, to the connector's origin and this request's route only, and ignores `query`; use `continued`.
+  // A LINK read's next page: the full URL the provider returned. `toRequest` sends it as it came, to the connector's origin and under this request's route (or the `base` its paging declares) only, and ignores `query`; use `continued`.
   continuation?: string
+  // The path prefix a continuation may name, set by `requestOf` from the operation's `ListPaging.LINK.base`; absent, the route of the request itself.
+  continuationBase?: `/${string}`
 }>
 
 /** The exchange or the login: a request whose form body and headers carry the credential, sent by the executor alone (S36). */
@@ -186,6 +188,9 @@ export type Account = Readonly<{ ref: AccountRef | null }>
  * How a list read pages: by an offset, by a cursor the provider returns, by the full URL of the next
  * page the provider returns (`link` names the input that carries it, which the operation hands to
  * `continued`; `limit` sizes the first page, the link carries the size of the rest), or in one answer.
+ * A LINK read's next page is on the connector's origin and at the request's own path; `base` widens
+ * that to the paths under it, by whole segments (GitHub's `/repos/o/r/issues` continues at
+ * `/repositories/1/issues`, so it declares `/`), and never to another origin.
  */
 export type ListPaging =
   | Readonly<{ kind: 'OFFSET'; offset: string; limit: string; max: number; ceiling: number | null }>
@@ -197,7 +202,7 @@ export type ListPaging =
       start: Readonly<Record<string, string | number | boolean>>
       ttlMs: number
     }>
-  | Readonly<{ kind: 'LINK'; link: string; limit: string; max: number }>
+  | Readonly<{ kind: 'LINK'; link: string; limit: string; max: number; base?: `/${string}` }>
   | Readonly<{ kind: 'NONE' }>
 
 /**
@@ -291,6 +296,9 @@ function assertList(
   for (const name of listInputNames(operation.list))
     if (!(name in operation.input.shape))
       throw new Error(`List of ${operation.id} names ${name}, which its input lacks`)
+  const paging = operation.list.paging
+  if (paging.kind === 'LINK' && paging.base !== undefined && !/^\/[^?#]*$/.test(paging.base))
+    throw new Error(`List of ${operation.id} declares a base that is no path`)
 }
 
 /** The read: the path with its query, a key left undefined is not sent; `headers` are fixed, public ones. */
@@ -323,5 +331,9 @@ export function requestOf<I>(
   account: Account,
   at: Date,
 ): ProviderRequest {
-  return operation.request(operation.input.parse(input), account, at)
+  const request = operation.request(operation.input.parse(input), account, at)
+  const paging = operation.list?.paging
+  return request.continuation !== undefined && paging?.kind === 'LINK' && paging.base !== undefined
+    ? { ...request, continuationBase: paging.base }
+    : request
 }
