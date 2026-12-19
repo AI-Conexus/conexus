@@ -2,7 +2,8 @@
 import { ConnectorId } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { digestOf, Refused } from './canonical.ts'
-import { type Pins, Evidence, Hex, type Inventory, OperationName, snapshot } from './source.ts'
+import type { Inventory, Pins } from './source.ts'
+import { Evidence, Hex, OperationName, snapshot } from './source.ts'
 
 const Text = z.strictObject({ 'pt-BR': z.string().min(1), en: z.string().min(1) })
 const Paging = z.discriminatedUnion('kind', [
@@ -80,34 +81,38 @@ export const Approval = z.strictObject({
 })
 export type Approval = z.infer<typeof Approval>
 
-const digestedBody = ({ digest, changes, ...body }: Plan) => body
+function digestedBody({ digest, changes, ...body }: Plan) {
+  return body
+}
+
+type PlanOperation = Plan['operations'][number]
+const NO_EVIDENCE: Evidence = { lines: [[1, 1]] }
+
+function operationOf(contract: Brief['operations'][number], pins: Pins, inventory: Inventory) {
+  const found = pins.operations.find((operation) => operation.id === contract.id)
+  const seen = inventory.operations.find((operation) => operation.id === contract.id)
+  let block: string | undefined
+  if (found === undefined || seen === undefined) block = 'no evidence in the pins file'
+  else if (found.status === 'review') block = found.reason ?? 'the pins file holds it for review'
+  else if (contract.paging.kind === 'LINK') block = 'LINK paging waits for card #1671 U4'
+  const operation: PlanOperation = {
+    ...contract,
+    source: found?.source ?? '',
+    evidence: found?.evidence ?? NO_EVIDENCE,
+    ref: seen?.ref ?? '',
+    evidenceDigest: seen?.digest ?? '0'.repeat(64),
+    state: block === undefined ? 'ready' : 'review',
+    ...(block === undefined ? {} : { reason: block }),
+  }
+  return operation
+}
 
 export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previous?: Plan): Plan {
   if (brief.connector.id !== pins.connector.id)
     throw new Refused(
       `the brief is for ${brief.connector.id} and the pins file for ${pins.connector.id}`,
     )
-  const operations = brief.operations.map((contract) => {
-    const found = pins.operations.find((operation) => operation.id === contract.id)
-    const seen = inventory.operations.find((operation) => operation.id === contract.id)
-    const block =
-      found === undefined || seen === undefined
-        ? 'no evidence in the pins file'
-        : found.status === 'review'
-          ? (found.reason ?? 'the pins file holds it for review')
-          : contract.paging.kind === 'LINK'
-            ? 'LINK paging waits for card #1671 U4'
-            : undefined
-    return {
-      ...contract,
-      source: found?.source ?? '',
-      evidence: found?.evidence ?? { lines: [[1, 1]] as [number, number][] },
-      ref: seen?.ref ?? '',
-      evidenceDigest: seen?.digest ?? '0'.repeat(64),
-      state: block === undefined ? ('ready' as const) : ('review' as const),
-      ...(block === undefined ? {} : { reason: block }),
-    }
-  })
+  const operations = brief.operations.map((contract) => operationOf(contract, pins, inventory))
   const body = {
     version: 1 as const,
     connector: brief.connector,
@@ -118,13 +123,19 @@ export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previou
   }
   const plan: Plan = { ...body, digest: digestOf(body) }
   if (previous === undefined) return plan
-  const same = (operation: Plan['operations'][number]) =>
-    digestOf(operation) === digestOf(previous.operations.find(({ id }) => id === operation.id))
-  const ids = (unchanged: boolean) =>
-    operations.filter((operation) => same(operation) === unchanged).map(({ id }) => id)
+  const unchanged = operations.filter(
+    (operation) =>
+      digestOf(operation) === digestOf(previous.operations.find(({ id }) => id === operation.id)),
+  )
   return {
     ...plan,
-    changes: { previous: previous.digest, affected: ids(false), unchanged: ids(true) },
+    changes: {
+      previous: previous.digest,
+      affected: operations
+        .filter((operation) => !unchanged.includes(operation))
+        .map(({ id }) => id),
+      unchanged: unchanged.map(({ id }) => id),
+    },
   }
 }
 

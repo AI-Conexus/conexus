@@ -8,7 +8,9 @@ import { evidenceUrl } from './source.ts'
 const ROOT = join(import.meta.dirname, '../../../..')
 
 /** A single-quoted string literal. */
-const q = (text: string) => `'${text.replace(/[\\']/g, '\\$&').replaceAll('\n', '\\n')}'`
+function q(text: string) {
+  return `'${text.replace(/[\\']/g, '\\$&').replaceAll('\n', '\\n')}'`
+}
 
 export function operationSource(plan: Plan, operation: Plan['operations'][number]): string {
   const source = plan.sources.find(({ id }) => id === operation.source)

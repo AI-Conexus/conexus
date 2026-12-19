@@ -15,9 +15,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { Refused, sha256 } from './canonical.ts'
-import { type Approval, checkApproval, checkFresh, type Plan } from './plan.ts'
+import type { Approval, Plan } from './plan.ts'
+import { checkApproval, checkFresh } from './plan.ts'
 import { formatted, operationSource } from './render.ts'
-import { type Pins, Hex } from './source.ts'
+import type { Pins } from './source.ts'
+import { Hex } from './source.ts'
 
 const ROOT = join(import.meta.dirname, '../../../..')
 export const MANIFEST = 'factory.manifest.json'
@@ -54,15 +56,26 @@ const Stage = z.strictObject({
   manifest: Hex.nullable(),
 })
 
-const hashOf = (file: string) => (existsSync(file) ? sha256(readFileSync(file)) : null)
-const generatedOf = (manifest: Manifest) =>
-  manifest.operations.flatMap(({ files }) => files.filter(({ owner }) => owner === 'generated'))
-const manifestText = (id: string, manifest: Manifest) =>
-  formatted(`packages/connectors/src/${id}/${MANIFEST}`, JSON.stringify(manifest))
+function hashOf(file: string) {
+  return existsSync(file) ? sha256(readFileSync(file)) : null
+}
+
+function generatedOf(manifest: Manifest) {
+  return manifest.operations.flatMap(({ files }) =>
+    files.filter(({ owner }) => owner === 'generated'),
+  )
+}
+
+function manifestText(id: string, manifest: Manifest) {
+  return formatted(`packages/connectors/src/${id}/${MANIFEST}`, JSON.stringify(manifest))
+}
+
+function codeOf(error: unknown) {
+  return error instanceof Error && 'code' in error ? error.code : undefined
+}
 
 export type Composed = { folder: string; diff: string; written: string[] }
-
-export function compose(options: {
+type Options = {
   plan: Plan
   approval: Approval
   pins: Pins
@@ -70,17 +83,17 @@ export function compose(options: {
   connectorsDir: string
   staging: string
   head: string
-}): Composed {
-  const { plan, approval, pins, staging, head } = options
-  checkApproval(plan, approval, head)
-  checkFresh(plan, pins, options.sourcesDir)
-  const { id, name } = plan.connector
-  if (existsSync(staging) && readdirSync(staging).length > 0)
-    throw new Refused(`staging ${staging} is not empty; use a new folder`)
+}
+
+/** `before` holds the live folder as it is, `after` what it becomes: a copy, or the scaffold of a new connector. */
+function stage(options: Options): { existed: boolean; before: string; after: string } {
+  const { id, name } = options.plan.connector
+  if (existsSync(options.staging) && readdirSync(options.staging).length > 0)
+    throw new Refused(`staging ${options.staging} is not empty; use a new folder`)
   const live = join(options.connectorsDir, id)
   const existed = existsSync(live)
-  const before = join(staging, 'before', id)
-  const after = join(staging, 'after', id)
+  const before = join(options.staging, 'before', id)
+  const after = join(options.staging, 'after', id)
   mkdirSync(before, { recursive: true })
   if (existed) {
     cpSync(live, before, { recursive: true })
@@ -93,27 +106,69 @@ export function compose(options: {
         id,
         name,
         '--into',
-        join(staging, 'after'),
+        join(options.staging, 'after'),
       ],
       { encoding: 'utf8', env: {} },
     )
     if (made.status !== 0) throw new Refused(made.stderr.trim())
   }
-  symlinkSync(join(ROOT, 'node_modules'), join(staging, 'node_modules'))
+  symlinkSync(join(ROOT, 'node_modules'), join(options.staging, 'node_modules'))
+  return { existed, before, after }
+}
 
-  const manifestFile = join(after, MANIFEST)
-  const old = existsSync(manifestFile)
-    ? Manifest.parse(JSON.parse(readFileSync(manifestFile, 'utf8')))
-    : undefined
-  const owned = old === undefined ? [] : generatedOf(old)
+/** The generated files the manifest of the folder owns, each checked to be as the Factory wrote it. */
+function ownedBy(after: string, id: string) {
+  const file = join(after, MANIFEST)
+  if (!existsSync(file)) return []
+  const owned = generatedOf(Manifest.parse(JSON.parse(readFileSync(file, 'utf8'))))
   for (const entry of owned) {
-    const file = join(after, entry.path)
-    if (!existsSync(file)) {
+    const path = join(after, entry.path)
+    if (!existsSync(path)) {
       if (entry.pending !== true)
         throw new Refused(`generated file ${id}/${entry.path} was removed by hand`)
-    } else if (![entry.sha256, entry.previousSha256].includes(sha256(readFileSync(file))))
+    } else if (![entry.sha256, entry.previousSha256].includes(sha256(readFileSync(path))))
       throw new Refused(`generated file ${id}/${entry.path} was edited by hand`)
   }
+  return owned
+}
+
+function manifestOf(options: Options, written: Record<string, string>): Manifest {
+  const { plan, approval, head } = options
+  const biome = z
+    .looseObject({ version: z.string() })
+    .parse(JSON.parse(readFileSync(join(ROOT, 'node_modules/@biomejs/biome/package.json'), 'utf8')))
+  return {
+    version: 1,
+    plan: plan.digest,
+    approval: { approver: approval.approver, card: approval.card },
+    base: head,
+    tools: { biome: biome.version },
+    sources: plan.sources,
+    operations: plan.operations
+      .filter(({ state }) => state === 'ready')
+      .map(({ id, source, ref }) => ({
+        id,
+        source,
+        ref,
+        files: [
+          {
+            path: `operations/${id}.ts`,
+            owner: 'generated',
+            sha256: sha256(written[`operations/${id}.ts`] ?? ''),
+          },
+          ...WIRING.map((path) => ({ path, owner: 'manual' as const })),
+        ],
+      })),
+  }
+}
+
+export function compose(options: Options): Composed {
+  const { plan, approval, pins, head } = options
+  checkApproval(plan, approval, head)
+  checkFresh(plan, pins, options.sourcesDir)
+  const { id } = plan.connector
+  const { existed, after } = stage(options)
+  const owned = ownedBy(after, id)
 
   const written: Record<string, string> = {}
   for (const operation of plan.operations.filter(({ state }) => state === 'ready')) {
@@ -128,36 +183,11 @@ export function compose(options: {
   const retired = owned.map(({ path }) => path).filter((path) => !(path in written))
   for (const [path, text] of Object.entries(written)) writeFileSync(join(after, path), text)
   for (const path of retired) rmSync(join(after, path), { force: true })
+  writeFileSync(join(after, MANIFEST), manifestText(id, manifestOf(options, written)))
 
-  const biome = JSON.parse(
-    readFileSync(join(ROOT, 'node_modules/@biomejs/biome/package.json'), 'utf8'),
-  )
-  const manifest: Manifest = {
-    version: 1,
-    plan: plan.digest,
-    approval: { approver: approval.approver, card: approval.card },
-    base: head,
-    tools: { biome: biome.version },
-    sources: plan.sources,
-    operations: plan.operations
-      .filter(({ state }) => state === 'ready')
-      .map(({ id: operation, source, ref }) => ({
-        id: operation,
-        source,
-        ref,
-        files: [
-          {
-            path: `operations/${operation}.ts`,
-            owner: 'generated',
-            sha256: sha256(written[`operations/${operation}.ts`] ?? ''),
-          },
-          ...WIRING.map((path) => ({ path, owner: 'manual' as const })),
-        ],
-      })),
-  }
-  writeFileSync(manifestFile, manifestText(id, manifest))
+  const live = join(options.connectorsDir, id)
   const paths = [...new Set([...owned.map(({ path }) => path), ...Object.keys(written)])]
-  const stage: z.infer<typeof Stage> = {
+  const state: z.infer<typeof Stage> = {
     id,
     existed,
     head,
@@ -165,18 +195,15 @@ export function compose(options: {
     retired,
     manifest: hashOf(join(live, MANIFEST)),
   }
-  writeFileSync(join(staging, 'plan.json'), `${JSON.stringify(plan)}\n`)
-  writeFileSync(join(staging, 'stage.json'), `${JSON.stringify(stage)}\n`)
+  writeFileSync(join(options.staging, 'plan.json'), `${JSON.stringify(plan)}\n`)
+  writeFileSync(join(options.staging, 'stage.json'), `${JSON.stringify(state)}\n`)
   const diff = spawnSync(
     'git',
     ['diff', '--no-index', '--no-color', '--no-ext-diff', 'before', 'after'],
-    {
-      cwd: staging,
-      encoding: 'utf8',
-    },
+    { cwd: options.staging, encoding: 'utf8' },
   )
   if (diff.status !== 0 && diff.status !== 1) throw new Refused(`git diff failed: ${diff.stderr}`)
-  writeFileSync(join(staging, 'change.diff'), diff.stdout)
+  writeFileSync(join(options.staging, 'change.diff'), diff.stdout)
   return { folder: after, diff: diff.stdout, written: Object.keys(written) }
 }
 
@@ -186,12 +213,12 @@ function lockOf(file: string): () => void {
       writeFileSync(file, String(process.pid), { flag: 'wx' })
       return () => rmSync(file, { force: true })
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (codeOf(error) !== 'EEXIST') throw error
       const pid = Number(readFileSync(file, 'utf8'))
       try {
         process.kill(pid, 0)
       } catch (dead) {
-        if ((dead as NodeJS.ErrnoException).code !== 'ESRCH') throw dead
+        if (codeOf(dead) !== 'ESRCH') throw dead
         rmSync(file, { force: true })
         continue
       }
@@ -207,71 +234,86 @@ function writeAtomic(file: string, text: string): void {
   renameSync(`${file}.factory-tmp`, file)
 }
 
-/** Writes the staged result into the connector's folder if HEAD and the live generated files are as composed. */
-export function publish(options: {
+type Publishing = {
   staging: string
   connectorsDir: string
   head: string
   /** Called after each write, in order: a test throws from it to stop the publish there. */
   after?: (step: number) => void
-}): void {
+}
+
+/** The manifest as it stands while a publish is under way: a file about to change keeps its old hash. */
+function interimOf(next: Manifest, stage: z.infer<typeof Stage>): Manifest {
+  return {
+    ...next,
+    operations: next.operations.map((operation) => ({
+      ...operation,
+      files: operation.files.map((entry) => {
+        const was = entry.owner === 'generated' ? stage.live[entry.path] : undefined
+        if (entry.owner !== 'generated' || was === entry.sha256) return entry
+        return was === null || was === undefined
+          ? { ...entry, pending: true }
+          : { ...entry, previousSha256: was }
+      }),
+    })),
+  }
+}
+
+function publishChange(stage: z.infer<typeof Stage>, options: Publishing, tick: () => void) {
+  const live = join(options.connectorsDir, stage.id)
+  const after = join(options.staging, 'after', stage.id)
+  const finalText = readFileSync(join(after, MANIFEST), 'utf8')
+  const next = Manifest.parse(JSON.parse(finalText))
+  const interimText = manifestText(stage.id, interimOf(next, stage))
+  if (
+    ![stage.manifest, sha256(interimText), sha256(finalText)].includes(hashOf(join(live, MANIFEST)))
+  )
+    throw new Refused(`conflict: ${stage.id}/${MANIFEST} changed since compose`)
+  for (const [path, composed] of Object.entries(stage.live))
+    if (![composed, hashOf(join(after, path))].includes(hashOf(join(live, path))))
+      throw new Refused(`conflict: ${stage.id}/${path} changed since compose`)
+
+  writeAtomic(join(live, MANIFEST), interimText)
+  tick()
+  for (const entry of generatedOf(next)) {
+    writeAtomic(join(live, entry.path), readFileSync(join(after, entry.path), 'utf8'))
+    tick()
+  }
+  for (const path of stage.retired) {
+    rmSync(join(live, path), { force: true })
+    tick()
+  }
+  writeAtomic(join(live, MANIFEST), finalText)
+  tick()
+  for (const entry of generatedOf(next))
+    if (hashOf(join(live, entry.path)) !== entry.sha256)
+      throw new Refused(`publish left ${stage.id}/${entry.path} different from the staged file`)
+}
+
+/** Writes the staged result into the connector's folder if HEAD and the live generated files are as composed. */
+export function publish(options: Publishing): void {
   const stage = Stage.parse(JSON.parse(readFileSync(join(options.staging, 'stage.json'), 'utf8')))
   if (stage.head !== options.head)
     throw new Refused(
       `head moved: composed on ${stage.head.slice(0, 12)}, HEAD ${options.head.slice(0, 12)}`,
     )
   const live = join(options.connectorsDir, stage.id)
-  const after = join(options.staging, 'after', stage.id)
   const release = lockOf(join(tmpdir(), `conexus-factory-${sha256(live).slice(0, 16)}.lock`))
   let step = 0
-  const tick = () => options.after?.(++step)
+  function tick(): void {
+    options.after?.(++step)
+  }
   try {
-    if (!stage.existed) {
-      if (existsSync(live)) throw new Refused(`${live} appeared since compose`)
-      const part = join(options.connectorsDir, `.${stage.id}.factory-${process.pid}`)
-      cpSync(after, part, { recursive: true })
-      tick()
-      renameSync(part, live)
-      return tick()
+    if (stage.existed) {
+      publishChange(stage, options, tick)
+      return
     }
-    const next = Manifest.parse(JSON.parse(readFileSync(join(after, MANIFEST), 'utf8')))
-    const interim: Manifest = {
-      ...next,
-      operations: next.operations.map((operation) => ({
-        ...operation,
-        files: operation.files.map((entry) => {
-          const was = entry.owner === 'generated' ? stage.live[entry.path] : undefined
-          if (entry.owner !== 'generated' || was === entry.sha256) return entry
-          return was === null || was === undefined
-            ? { ...entry, pending: true }
-            : { ...entry, previousSha256: was }
-        }),
-      })),
-    }
-    const finalText = readFileSync(join(after, MANIFEST), 'utf8')
-    const interimText = manifestText(stage.id, interim)
-    const hereManifest = hashOf(join(live, MANIFEST))
-    if (![stage.manifest, sha256(interimText), sha256(finalText)].includes(hereManifest))
-      throw new Refused(`conflict: ${stage.id}/${MANIFEST} changed since compose`)
-    for (const [path, composed] of Object.entries(stage.live))
-      if (![composed, hashOf(join(after, path))].includes(hashOf(join(live, path))))
-        throw new Refused(`conflict: ${stage.id}/${path} changed since compose`)
-
-    writeAtomic(join(live, MANIFEST), interimText)
+    if (existsSync(live)) throw new Refused(`${live} appeared since compose`)
+    const part = join(options.connectorsDir, `.${stage.id}.factory-${process.pid}`)
+    cpSync(join(options.staging, 'after', stage.id), part, { recursive: true })
     tick()
-    for (const entry of generatedOf(next)) {
-      writeAtomic(join(live, entry.path), readFileSync(join(after, entry.path), 'utf8'))
-      tick()
-    }
-    for (const path of stage.retired) {
-      rmSync(join(live, path), { force: true })
-      tick()
-    }
-    writeAtomic(join(live, MANIFEST), finalText)
+    renameSync(part, live)
     tick()
-    for (const entry of generatedOf(next))
-      if (hashOf(join(live, entry.path)) !== entry.sha256)
-        throw new Refused(`publish left ${stage.id}/${entry.path} different from the staged file`)
   } finally {
     release()
   }

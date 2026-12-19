@@ -75,7 +75,7 @@ function pointerGet(doc: unknown, pointer: string): unknown {
     const key = part.replaceAll('~1', '/').replaceAll('~0', '~')
     if (node === null || typeof node !== 'object' || !(key in node))
       throw new Refused(`$ref ${pointer} points at nothing`)
-    node = (node as Record<string, unknown>)[key]
+    node = Reflect.get(node, key)
   }
   return node
 }
@@ -83,8 +83,7 @@ function pointerGet(doc: unknown, pointer: string): unknown {
 /** The nodes an operation reaches through `$ref`, by pointer: a single file, so none may leave it. */
 function closureOf(doc: unknown, root: unknown): Record<string, unknown> {
   const found: Record<string, unknown> = {}
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) return node.forEach(walk)
+  function walk(node: unknown): void {
     if (node === null || typeof node !== 'object') return
     for (const [key, value] of Object.entries(node)) {
       if (key !== '$ref' || typeof value !== 'string') walk(value)
@@ -114,11 +113,11 @@ function narrativeEvidence(text: string, lines: [number, number][], id: string) 
 }
 
 function openapiEvidence(doc: unknown, evidence: { method: string; path: string }, id: string) {
-  const item = pointerGet(doc, pathPointer(evidence.path)) as Record<string, unknown>
-  const node = item[evidence.method]
+  const item = pointerGet(doc, pathPointer(evidence.path))
+  const node: unknown = Reflect.get(Object(item), evidence.method)
   if (node === undefined)
     throw new Refused(`${id}: ${evidence.method} ${evidence.path} is not in the source`)
-  const root = { node, shared: item.parameters }
+  const root = { node, shared: Reflect.get(Object(item), 'parameters') }
   return {
     ref: `${pathPointer(evidence.path)}/${evidence.method}`,
     digest: digestOf({ root, closure: closureOf(doc, root) }),

@@ -34,4 +34,4 @@ extraction code imports it. Steps and the manual part are in the
 
 Not built: multi-file OpenAPI, `LINK` paging (kit card #1671 U4), writes, a maintenance trigger, and a
 publish by Git with an expected head. Two publishes in two processes are kept apart by the lock, which
-`factory.test.ts` exercises in one process only.
+`factory-compose.test.ts` exercises in one process only.

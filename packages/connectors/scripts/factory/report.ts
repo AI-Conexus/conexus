@@ -30,8 +30,9 @@ function conformance(staging: string, folder: string, id: string): string {
     encoding: 'utf8',
     env: {},
   })
-  const count = (word: string) =>
-    Number(new RegExp(`^# ${word} (\\d+)$`, 'm').exec(run.stdout)?.[1])
+  function count(word: string) {
+    return Number(new RegExp(`^# ${word} (\\d+)$`, 'm').exec(run.stdout)?.[1])
+  }
   return `${run.status === 0 ? 'PASS' : 'FAIL'}: ${count('pass')} passed, ${count('fail')} failed (\`${id}.test.ts\`, in staging)`
 }
 

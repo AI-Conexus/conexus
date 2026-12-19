@@ -7,7 +7,7 @@ import { Refused } from './factory/canonical.ts'
 import { compose, publish } from './factory/compose.ts'
 import { Approval, Brief, makePlan, Plan } from './factory/plan.ts'
 import { report } from './factory/report.ts'
-import { Pins, loadJson, snapshot } from './factory/source.ts'
+import { loadJson, Pins, snapshot } from './factory/source.ts'
 
 const ROOT = join(import.meta.dirname, '../../..')
 const SRC = join(import.meta.dirname, '../src')
@@ -40,18 +40,24 @@ const { values, positionals } = parseArgs({
   },
 })
 const [command = '', ...args] = positionals
-const need = (value: string | undefined, flag: string) => {
+function need(value: string | undefined, flag: string): string {
   if (value === undefined) throw new Refused(`--${flag} is required\n${USAGE}`)
   return value
 }
-const head = () =>
-  spawnSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
-const json = (file: string | undefined, value: unknown) => {
+
+function head(): string {
+  return spawnSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
+}
+
+function json(file: string | undefined, value: unknown): void {
   const text = `${JSON.stringify(value, null, 2)}\n`
   if (file === undefined) console.log(text)
   else writeFileSync(file, text)
 }
-const arg = (at: number) => need(args[at], `argument ${at + 1}`)
+
+function arg(at: number): string {
+  return need(args[at], `argument ${at + 1}`)
+}
 
 try {
   if (values.help || command === '') console.log(USAGE)
