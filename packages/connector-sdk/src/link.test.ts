@@ -102,7 +102,11 @@ function issues(base?: `/${string}`) {
   })
 }
 
-function issuesSent(operation: ReturnType<typeof issues>, link: string, double?: string): Request {
+function issuesSent(
+  operation: Parameters<typeof requestOf>[0],
+  link: string,
+  double?: string,
+): Request {
   return toRequest(
     armazem,
     requestOf(operation, { link }, { ref: null }, new Date(0)),
@@ -161,10 +165,7 @@ test("a base comes only from the operation's paging, never from what its request
       continuationBase: '/',
     }),
   })
-  assert.throws(
-    () => issuesSent(sneaky as ReturnType<typeof issues>, GITHUB_NEXT),
-    /continuation refused/,
-  )
+  assert.throws(() => issuesSent(sneaky, GITHUB_NEXT), /continuation refused/)
 })
 
 test('a base that is no path is refused when the operation is defined', () => {
