@@ -63,11 +63,7 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
   (dlt/sources/helpers/rest_client/paginators.py:489-499) is the same situation, with `max` as its
   `limit` and `ceiling` as its `maximum_offset`. For a cursor, dlt declares where the cursor sits
   (`JSONResponseCursorPaginator`, :844-851); the kit's `answer` returns it as `Rows.seguinte`. Same
-  fact, different place. `LINK` is the next page as the full URL the provider returns, in the body
-  (`JSONLinkPaginator`, :717) or in the RFC 8288 `Link` header (`HeaderLinkPaginator`, :665); the answer
-  puts it in `Rows.seguinte` and the operation hands it back through `continued`. Different from dlt,
-  which sends the URL it is given: `toRequest` sends a continuation only to the connector's origin and
-  the read's own route (`link.ts`), and the tap and the conformance walk refuse any other before sending.
+  fact, different place. `LINK` is the next URL whole (`JSONLinkPaginator`, :717; `HeaderLinkPaginator`, :665).
 - `WriteDeclarations`: no reference declares `uncertain` or `idOf`; for `fixed`,
   [0062](../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md) cites n8n,
   activepieces and Windmill.
