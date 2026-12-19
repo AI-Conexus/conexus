@@ -34,3 +34,22 @@ when the table was marked, in `copies.lake_table` (`apps/server/src/hub/copies/t
 
 Two rows are failures of a running copy, not choices: a changed `source` and a table taken out of
 `declared` fail every round of a copy that marked it. Stop and ask before either.
+
+## A connector the Factory writes
+
+`factory.manifest.json`, which [the Factory](factory.md) writes in the connector's folder, maps each source to its operations and each
+operation to its files, with an owner: `generated` (`operations/<id>.ts`) or `manual` (`definition.ts`,
+`operations/index.ts`, `fake.ts`, recordings, skill). The Factory writes only generated files and the
+manifest, and refuses before it writes:
+
+- a generated file edited or removed by hand: change the plan and compose again, never the file;
+- an operation whose file exists and is not the Factory's: rename the operation or move the file;
+- a plan whose approval, base, source pin or evidence is not what was approved.
+
+A new source revision re-plans with `factory plan --previous <plan.json>`: the plan lists the
+operations `affected`, `unchanged`, `added` and `removed`. In `change.diff` only the files of
+those operations differ, besides the manifest, which always does. A removed operation loses its
+generated file; its wiring in the manual files stays for you to take out. Each
+affected operation is a change to a connector in use, so read its row above and write what a running
+copy sees before publishing. A manual file never changes by the Factory, so a changed operation id or
+`output` still needs its wiring and its recordings changed by hand.

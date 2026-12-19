@@ -9,7 +9,7 @@ description: "The Conexus pattern for connectors: what a connector is, the one-s
 
 Any study, card, build or review that touches a connector or the kit. Load it beside the stage
 skill ([`conexus-build`](../conexus-build/SKILL.md), [`conexus-review`](../conexus-review/SKILL.md)
-or the others); it carries the pattern and the stage skill carries the method.
+or the others); it carries the pattern, the stage skill the method.
 
 ## What a connector is
 
@@ -46,8 +46,8 @@ with `pnpm run new-connector <id> "<Name>"`, never by copying another system's f
 order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
-2. Add it to `CONNECTORS` (step 9). With a Hub you already run
-   ([run](../../../knowledge/start/run.md)), restart it and open Integrações. Without one, go on: the
+2. Add it to `CONNECTORS` (step 9). Restart a Hub you already run
+   ([run](../../../knowledge/start/run.md)) and open Integrações; without one, the
    conformance is the check.
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
@@ -69,9 +69,10 @@ order of the work, each with its step in [add](references/add.md):
 9. [checklist](references/checklist.md): what a review applies.
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
 11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
+12. [factory](references/factory.md): reads written from pinned sources.
 
-A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, and 11 when the connector is
-in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
+A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
+in use, 12 for reads from pinned sources. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
 
@@ -89,16 +90,16 @@ in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 
   descriptions, a login field's help) is written in `pt-BR` and `en`
   ([web W37](../../../docs/guides/web.md); the kit takes both from #2049 on). Ids, the system's
   name and lake names never change by language.
-- A piece the kit lacks enters with the first connector that needs it, on that connector's card,
-  in the kit and named for no provider ([gaps](references/gaps.md)).
+- A piece the kit lacks enters with the first connector that needs it, in the kit and named for no
+  provider ([gaps](references/gaps.md)).
 
 ## Approval of a write tool
 
 The first agent write tool is born with these rules (founder, 2026-11-30):
 
 - Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
-- A write tool is born with `requireApproval: true`. Mastra's own default is `false`; `true` is our
-  choice. Whoever builds the app or the agent may set it `false`, and the tool then runs at once.
+- A write tool is born with `requireApproval: true`; Mastra's own default is `false`. Whoever builds
+  the app or the agent may set it `false`, and the tool then runs at once.
 - No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
 - Its tests show both: by default the call waits for approval; with `false` it runs.
 
