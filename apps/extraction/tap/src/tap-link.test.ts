@@ -223,30 +223,30 @@ test('a header that carries the credential reaches the pass with it replaced, an
   assert.equal(activated(run, 'negocios').length, 0)
 })
 
-const PAGE = (link: string): Extract<TablePageRead, { kind: 'PAGE' }> => ({
-  kind: 'PAGE',
-  rows: [],
-  next: { kind: 'LINK', link: link, rows: 1 },
-})
+function pageTo(link: string): Extract<TablePageRead, { kind: 'PAGE' }> {
+  return { kind: 'PAGE', rows: [], next: { kind: 'LINK', link, rows: 1 } }
+}
 
 test('a resumed pass that asks the link the page names again repeats its marker; another link does not', () => {
-  assert.equal(repeatsMarker(PAGE(SECOND), { kind: 'LINK', link: SECOND, rows: 1 }), true)
-  assert.equal(repeatsMarker(PAGE(THIRD), { kind: 'LINK', link: SECOND, rows: 1 }), false)
-  assert.equal(repeatsMarker(PAGE(SECOND), null), false)
-  assert.equal(repeatsMarker(PAGE(SECOND), { kind: 'OFFSET', offset: 2, rows: 1 }), false)
+  assert.equal(repeatsMarker(pageTo(SECOND), { kind: 'LINK', link: SECOND, rows: 1 }), true)
+  assert.equal(repeatsMarker(pageTo(THIRD), { kind: 'LINK', link: SECOND, rows: 1 }), false)
+  assert.equal(repeatsMarker(pageTo(SECOND), null), false)
+  assert.equal(repeatsMarker(pageTo(SECOND), { kind: 'OFFSET', offset: 2, rows: 1 }), false)
 })
 
 test('a link the source refuses or cannot be read from serves no later round; one the source cannot reach does', () => {
   const at = { kind: 'LINK', link: SECOND, rows: 1 } as const
-  const failed = (code: TableReadFailed['code']): TableReadFailed => ({
-    kind: 'FAILED',
-    code,
-    system: null,
-    waitMs: null,
-    smaller: false,
-    rows: null,
-    bodyBytes: null,
-  })
+  function failed(code: TableReadFailed['code']): TableReadFailed {
+    return {
+      kind: 'FAILED',
+      code,
+      system: null,
+      waitMs: null,
+      smaller: false,
+      rows: null,
+      bodyBytes: null,
+    }
+  }
   assert.equal(cursorLost(failed('COPY_SOURCE_UNREADABLE'), at), true)
   assert.equal(cursorLost(failed('COPY_SOURCE_REFUSED'), at), true)
   assert.equal(cursorLost(failed('COPY_SOURCE_UNREACHABLE'), at), false)

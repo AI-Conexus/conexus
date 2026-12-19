@@ -124,31 +124,39 @@ test('link sem campo: the conformance walk refuses a LINK read that says more fo
   await assert.rejects(assertListsWalk(connector, armazemFake()), /COPY_SOURCE_UNREADABLE/)
 })
 
+/** The invented connector with one read's answer changed: `place` laid over the value it read. */
+function withPlace(operation: string, place: Record<string, unknown>) {
+  const read = armazem.operations.find((each) => each.id === operation) ?? assert.fail()
+  return defineConnector({
+    ...armazem,
+    operations: armazem.operations.map((each) =>
+      each.id === operation
+        ? {
+            ...read,
+            answer(answer: ProviderAnswer) {
+              const done = read.answer(answer)
+              return done.kind === 'OK'
+                ? { ...done, value: Object.assign({}, done.value, place) }
+                : done
+            },
+          }
+        : each,
+    ),
+  })
+}
+
 for (const operation of ['lancamentos', 'historico'] as const) {
   test(`the conformance answers walk keeps the next page of the ${operation} read: a wrong link or a dropped one fails, the right one passes`, async () => {
-    const read = armazem.operations.find((each) => each.id === operation) ?? assert.fail()
-    const changed = (place: Record<string, unknown>) =>
-      defineConnector({
-        ...armazem,
-        operations: armazem.operations.map((each) =>
-          each.id === operation
-            ? {
-                ...read,
-                answer(answer: ProviderAnswer) {
-                  const done = read.answer(answer)
-                  return done.kind === 'OK'
-                    ? { ...done, value: { ...(done.value as object), ...place } }
-                    : done
-                },
-              }
-            : each,
-        ),
-      })
     await answerInOrder(armazem, armazemFake())
     await assert.rejects(
-      answerInOrder(changed({ seguinte: 'https://armazem.test/outra?marca=1' }), armazemFake()),
+      answerInOrder(
+        withPlace(operation, { seguinte: 'https://armazem.test/outra?marca=1' }),
+        armazemFake(),
+      ),
     )
-    await assert.rejects(answerInOrder(changed({ seguinte: undefined }), armazemFake()))
-    await assert.rejects(answerInOrder(changed({ temMais: false }), armazemFake()))
+    await assert.rejects(
+      answerInOrder(withPlace(operation, { seguinte: undefined }), armazemFake()),
+    )
+    await assert.rejects(answerInOrder(withPlace(operation, { temMais: false }), armazemFake()))
   })
 }
