@@ -161,7 +161,10 @@ test("a base comes only from the operation's paging, never from what its request
       continuationBase: '/',
     }),
   })
-  assert.throws(() => issuesSent(sneaky as ReturnType<typeof issues>, GITHUB_NEXT), /continuation refused/)
+  assert.throws(
+    () => issuesSent(sneaky as ReturnType<typeof issues>, GITHUB_NEXT),
+    /continuation refused/,
+  )
 })
 
 test('a base that is no path is refused when the operation is defined', () => {
