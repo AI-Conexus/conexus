@@ -350,6 +350,26 @@ class Updater:
         since: str | None,
         may_empty: bool,
     ) -> bool:
+        if key:
+            kept = self._merged(table, order, record, key, columns, mode, since, may_empty)
+        else:
+            kept = self._replaced(table, order, record, columns, may_empty)
+        # Reloaded: the statements above moved the table, and the state goes last.
+        with self._catalog.load_table((CURRENT, table)).transaction() as transaction:
+            transaction.set_properties({APPLIED: str(order)})
+        return kept
+
+    def _merged(
+        self,
+        table: str,
+        order: int,
+        record: Record,
+        key: Sequence[str],
+        columns: Sequence[str],
+        mode: Mode,
+        since: str | None,
+        may_empty: bool,
+    ) -> bool:
         for statement in _merges(table, key, columns, mode, order):
             self._athena.run(statement)
         leaving = _leaving(mode, record, since)
@@ -363,10 +383,27 @@ class Updater:
                     f"DELETE FROM {_name(CURRENT)}.{_name(table)} "
                     f"WHERE {VERSION} < {leaving.version}{leaving.scope}"
                 )
-        # Reloaded: the statements above moved the table, and the state goes last.
-        with self._catalog.load_table((CURRENT, table)).transaction() as transaction:
-            transaction.set_properties({APPLIED: str(order)})
         return kept
+
+    def _replaced(
+        self, table: str, order: int, record: Record, columns: Sequence[str], may_empty: bool
+    ) -> bool:
+        """A table with no key has no row to match: the pass that read it whole takes the place of
+        what `bronze` held, and a round stopped before its end leaves `bronze` as it is. A pass that
+        came back with no row replaces nothing unless a person said the table is empty."""
+        if record["complete"] is None:
+            return False
+        if not may_empty and record.get("read", 0) == 0 and self._rows(table) > 0:
+            return True
+        names = ", ".join(_name(column) for column in columns)
+        # Delete first: a task that falls between the two finds the round not applied, and again
+        # deletes and inserts, so the rows never double.
+        self._athena.run(f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE true")
+        self._athena.run(
+            f"INSERT INTO {_name(CURRENT)}.{_name(table)} ({names}) "
+            f"SELECT {names} FROM {_name(RAW)}.{_name(table)} WHERE {ROUND} = {order}"
+        )
+        return False
 
     def _would_only_remove(self, table: str, leaving: Leaving) -> bool:
         """The pass brought none of `bronze`'s rows and some would leave. Asked of `bronze`, where

@@ -73,6 +73,8 @@ const OUTAGES = {
   COPY_TASK_LOST: 'connectors:failure.taskLost',
   COPY_LAKE_WRITE_FAILED: 'connectors:failure.writeFailed',
   COPY_SOURCE_UNREACHABLE: 'connectors:failure.unreachable',
+  COPY_SOURCE_BRIDGE_OFFLINE: 'connectors:failure.bridgeOffline',
+  COPY_SOURCE_CONNECTION_DROPPED: 'connectors:failure.connectionDropped',
 } as const satisfies Record<LakeRetriedCode, string>
 
 const PLAIN_TYPES = {
@@ -132,6 +134,11 @@ const RUN_FAILURES = {
   COPY_SOURCE_UNREADABLE: (system) => i18n.t('connectors:failure.unreadable', { system }),
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) => i18n.t('connectors:failure.emptied', { system }),
+  COPY_SOURCE_ADDRESS_REFUSED: () => i18n.t('connectors:failure.addressRefused'),
+  COPY_SOURCE_LOGIN_REFUSED: () => i18n.t('connectors:failure.loginRefused'),
+  COPY_SOURCE_TLS_REFUSED: () => i18n.t('connectors:failure.tlsRefused'),
+  COPY_SOURCE_NOTHING_READABLE: () => i18n.t('connectors:failure.nothingReadable'),
+  COPY_SOURCE_BRIDGE_REFUSED: () => i18n.t('connectors:failure.bridgeRefused'),
   COPY_SOURCE_NOT_SERVED: (system) =>
     i18n.t('connectors:runNotServed', { system, tab: i18n.t('connectors:tablesTab') }),
   COPY_COLUMN_TYPE_CHANGED: (system, run, said) => {

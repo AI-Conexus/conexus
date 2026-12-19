@@ -23,7 +23,7 @@ CTAS = re.compile(
 MERGE = re.compile(
     r'^MERGE INTO ("[a-z]+"\."[a-z0-9_]+") a USING (.*) ([a-z]) ON \((.*?)\) WHEN ', re.DOTALL
 )
-TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|bronze)"\."([a-z0-9_]+)"')
+TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM|INSERT INTO)\s+"(raw|bronze)"\."([a-z0-9_]+)"')
 # `size_of`'s statement: DuckDB cannot run `$snapshots`, so the double answers it from the local
 # table's current snapshot, which the installed PyIceberg wrote with the same `total-files-size`.
 SNAPSHOTS = re.compile(

@@ -17,6 +17,19 @@ plugins:
     - name: start_date
     - name: tables
       kind: array
+  - name: tap-conexus-banco
+    namespace: tap_conexus_banco
+    executable: tap-conexus-banco
+    capabilities: [about, catalog, discover, state]
+    settings:
+    - name: dialect
+    - name: host
+    - name: hostaddr
+    - name: port
+      kind: integer
+    - name: sslmode
+    - name: secret_path
+    - name: result_path
   loaders:
   - name: target-conexus
     namespace: target_conexus

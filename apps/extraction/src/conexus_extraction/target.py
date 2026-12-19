@@ -59,7 +59,10 @@ class RunClosed(Exception):
 
 
 def _decimal_type(prop: Mapping[str, t.Any]) -> pa.DataType:
-    precision, scale = prop.get("precision"), prop.get("scale")
+    # The places sit in the property for `tap-conexus`, and in `x-sql-datatype-properties` for the
+    # Singer SDK's SQL taps, the one place its catalog keeps them (`singerlib/schema.py:24-52`).
+    places = prop.get("x-sql-datatype-properties") or prop
+    precision, scale = places.get("precision"), places.get("scale")
     if precision is None or scale is None:
         return DECIMAL
     return pa.decimal128(precision, scale)

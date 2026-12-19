@@ -141,7 +141,8 @@ test('a rodada do relógio renova o login e a tarefa leva só a chave de acesso'
     assert.equal(held.includes(secret), false, 'the renewal key and the app secret stay in the Hub')
     assert.equal(JSON.stringify(on.lines).includes(secret), false)
   }
-  assert.equal(JSON.stringify(on.lines).includes(spec.credential.access ?? ''), false)
+  const credential: Record<string, string> = spec.credential
+  assert.equal(JSON.stringify(on.lines).includes(credential.access ?? ''), false)
   assert.equal(sentOf(on, run).length, 1)
   const [columns] = await on.hub.test.asOwner(
     `select jsonb_array_length(columns) as count from copies.lake_table where connection_id = $1`,

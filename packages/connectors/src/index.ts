@@ -62,6 +62,7 @@ export {
   codeRequest,
   connectorSkill,
   credentialsSource,
+  DATABASE_DIALECTS,
   DiscoveredTable,
   deniesAccess,
   discoverTables,

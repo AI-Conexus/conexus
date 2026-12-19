@@ -6,6 +6,7 @@ import typing as t
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import best_match
 
 PROJECT = Path(__file__).parents[2]
 _SCHEMA = json.loads((PROJECT / "contract" / "copy-task.schema.json").read_text())
@@ -60,6 +61,31 @@ class Publish(t.TypedDict):
     plan: str
 
 
+class DirectReach(t.TypedDict):
+    kind: t.Literal["DIRECT"]
+
+
+class BridgeReach(t.TypedDict):
+    kind: t.Literal["CLOUDFLARE"]
+    hostname: str
+
+
+Reach = DirectReach | BridgeReach
+
+
+class KitSource(t.TypedDict):
+    kind: t.Literal["KIT"]
+
+
+class DatabaseSource(t.TypedDict):
+    kind: t.Literal["DATABASE"]
+    dialect: str
+    reach: Reach
+
+
+Source = KitSource | DatabaseSource
+
+
 class Spec(t.TypedDict):
     version: t.Literal[1]
     runId: str
@@ -75,6 +101,8 @@ class Spec(t.TypedDict):
     lake: Lake
     resultObject: str
     publish: Publish | None
+    source: t.NotRequired[Source]
+    discover: t.NotRequired[bool]
 
 
 class SystemMessage(t.TypedDict):
@@ -158,6 +186,13 @@ class Machine(t.TypedDict):
     samples: list[list[float]]
 
 
+class Discovered(t.TypedDict):
+    """A table the login reads and its key, as the database says it."""
+
+    source: str
+    key: list[str]
+
+
 class Result(t.TypedDict):
     type: t.Literal["RESULT"]
     version: t.Literal[1]
@@ -165,6 +200,7 @@ class Result(t.TypedDict):
     attempt: int
     outcome: Complete | Failed | Interrupted
     tables: list[TableCounts]
+    discovered: t.NotRequired[list[Discovered]]
     machine: t.NotRequired[Machine | None]
 
 
@@ -343,7 +379,7 @@ def _parsed(text: str, schema: Draft202012Validator) -> object:
         value = json.loads(text)
     except json.JSONDecodeError:
         raise SpecInvalid("not JSON") from None
-    wrong = next(iter(schema.iter_errors(value)), None)
+    wrong = best_match(schema.iter_errors(value))
     if wrong is not None:
         raise SpecInvalid(str(wrong.absolute_path[0]) if wrong.absolute_path else "(root)")
     return value
