@@ -43,15 +43,11 @@ export function continued(request: ProviderRequest, link: string | undefined): P
  * query and everything else stay as the provider wrote them. Null when it must not.
  */
 export function continuationOf(origin: string, request: ProviderRequest): URL | null {
-  if (request.continuation === undefined) return null
-  let url: URL
-  let route: URL
-  try {
-    url = new URL(request.continuation)
-    route = new URL(request.path, origin)
-  } catch {
+  const { continuation, path } = request
+  if (continuation === undefined || !URL.canParse(continuation) || !URL.canParse(path, origin))
     return null
-  }
+  const url = new URL(continuation)
+  const route = new URL(path, origin)
   const left = url.origin !== route.origin || url.pathname !== route.pathname
   return left || url.username !== '' || url.password !== '' || url.hash !== '' ? null : url
 }

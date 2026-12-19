@@ -6,9 +6,10 @@ import type { Connector, Operation, ProviderAnswer, ProviderRequest } from '@con
 import { CONNECTORS, continued, isOk, nextLinkOf } from '@conexus/connectors'
 import { hubspotFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
-import type { Double } from './test-tap.ts'
+import type { Double, TapRun } from './test-tap.ts'
 import { activated, allLogs, HUBSPOT, lastState, recordsOf, selected, tap } from './test-tap.ts'
 
+const Sent = z.looseObject({ link: z.string().optional() })
 const SECRET = 'local-bearer-value'
 const ORIGIN = HUBSPOT.origin
 const ROUTE = '/crm/v3/objects/deals'
@@ -17,7 +18,9 @@ const SECOND = `${ORIGIN}${ROUTE}?limit=2&marca=pos%202%2Bx`
 const THIRD = `${ORIGIN}${ROUTE}?limit=2&marca=pos%204%2Bx`
 const DEALS = [selected('negocios', 'negocios')]
 
-const deal = (id: string) => ({ id, properties: { dealname: `Deal ${id}` } })
+function deal(id: string) {
+  return { id, properties: { dealname: `Deal ${id}` } }
+}
 
 /** The deals read as a LINK read: the full URL under `paging.next.link`, or, as `viaHeader`, in the `Link` header. */
 function linked(viaHeader: boolean): Connector {
@@ -66,22 +69,19 @@ function linked(viaHeader: boolean): Connector {
   }
 }
 
-const original = [...CONNECTORS]
+const CATALOG_AT = CONNECTORS.findIndex(({ id }) => id === HUBSPOT.id)
 let viaHeader = false
 
 beforeEach(() => {
   viaHeader = false
 })
 afterEach(() => {
-  const catalog: Connector[] = CONNECTORS as Connector[]
-  catalog.splice(0, catalog.length, ...original)
+  Reflect.set(CONNECTORS, CATALOG_AT, HUBSPOT)
 })
 
 /** The catalog answers to `hubspot` with the LINK read, and the provider is a script of pages by URL. */
 async function walk(pages: Readonly<Record<string, unknown>>, secret: string = SECRET) {
-  const catalog: Connector[] = CONNECTORS as Connector[]
-  const at = catalog.findIndex(({ id }) => id === HUBSPOT.id)
-  catalog[at] = linked(viaHeader)
+  Reflect.set(CONNECTORS, CATALOG_AT, linked(viaHeader))
   const double: Double = { connector: HUBSPOT, fake: hubspotFake(), secret: { access: secret } }
   const asked: string[] = []
   const run = await tap(double, {
@@ -94,9 +94,7 @@ async function walk(pages: Readonly<Record<string, unknown>>, secret: string = S
       if (page === 403) return Response.json({ message: 'no' }, { status: 403 })
       if (page === undefined || typeof page !== 'object' || page === null)
         return Response.json({ message: 'no page' }, { status: 404 })
-      const { link, ...body } = z.looseObject({ link: z.string().optional() }).parse(page) as {
-        link?: string
-      } & Record<string, unknown>
+      const { link, ...body } = Sent.parse(page)
       return Response.json(
         viaHeader || link === undefined ? body : { ...body, paging: { next: { link } } },
         viaHeader && link !== undefined
@@ -108,8 +106,9 @@ async function walk(pages: Readonly<Record<string, unknown>>, secret: string = S
   return { run, asked }
 }
 
-const ids = (run: Awaited<ReturnType<typeof walk>>['run']) =>
-  recordsOf(run, 'negocios').map((row) => row.id)
+function ids(run: TapRun) {
+  return recordsOf(run, 'negocios').map((row) => row.id)
+}
 
 test('two pages are read by the link the first gave, as it came, and the run confirms the end', async () => {
   const { run, asked } = await walk({

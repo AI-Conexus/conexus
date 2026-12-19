@@ -30,8 +30,9 @@ function entries(operation: 'lancamentos' | 'historico'): TableDeclaration {
   return table ?? assert.fail()
 }
 
-const ids = (rows: readonly Readonly<Record<string, string | null>>[]) =>
-  rows.map((row) => Number(row.id))
+function ids(rows: readonly Readonly<Record<string, string | null>>[]) {
+  return rows.map((row) => Number(row.id))
+}
 
 for (const operation of ['lancamentos', 'historico'] as const) {
   test(`${operation}: every page is read by the link the last one gave, each row once`, async () => {
