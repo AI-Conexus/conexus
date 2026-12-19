@@ -20,15 +20,15 @@
   "body": {
     "messages": [
       {
-        "id": "mensagem000025",
-        "threadId": "mensagem000025"
+        "id": "mensagem000024",
+        "threadId": "mensagem000024"
       },
       {
-        "id": "conversa000013",
-        "threadId": "conversa000013"
+        "id": "conversa000012",
+        "threadId": "conversa000012"
       }
     ],
-    "nextPageToken": "pagina000026",
+    "nextPageToken": "pagina000025",
     "resultSizeEstimate": 201
   }
 }

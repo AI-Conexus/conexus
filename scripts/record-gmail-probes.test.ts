@@ -320,3 +320,16 @@ test('a refusal with Google quota wording passes the vocabulary; a name does not
   const named = { error: { code: 403, message: 'Quota exceeded Zuleica' } }
   assert.throws(() => assertKnownRefusal(refusalText(named)))
 })
+
+test('a part with no file name keeps none, and an attachment name is invented', () => {
+  const out = swap({
+    payload: {
+      filename: '',
+      parts: [
+        { partId: '1', filename: 'Boleto Zuleica.pdf', body: { attachmentId: 'x1', size: 9 } },
+      ],
+    },
+  }) as { payload: { filename: string; parts: { filename: string }[] } }
+  assert.equal(out.payload.filename, '')
+  assert.match(out.payload.parts[0]?.filename ?? '', /^arquivo\d+\.pdf$/)
+})

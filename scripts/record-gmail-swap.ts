@@ -204,7 +204,8 @@ class GmailSwap extends Invented {
     if (key === 'email' || key === 'emailAddress') return this.address(real)
     if (key === 'sub') return this.of(real, (n) => `1${String(n).padStart(20, '0')}`)
     if (key === 'picture') return this.of(real, (n) => `https://example.com/foto/${n}`)
-    if (key === 'filename') return this.fileName(real)
+    // A part that is no attachment has no file name: an invented one would make every part look like one.
+    if (key === 'filename') return real === '' ? real : this.fileName(real)
     return this.invented(real)
   }
 

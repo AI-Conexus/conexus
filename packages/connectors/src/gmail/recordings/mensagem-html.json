@@ -15,7 +15,6 @@
     "historyId",
     "id",
     "payload.body.data",
-    "payload.filename",
     "payload.headers.value",
     "snippet",
     "threadId"
@@ -32,7 +31,7 @@
     "payload": {
       "partId": "",
       "mimeType": "text/html",
-      "filename": "arquivo6",
+      "filename": "",
       "headers": [
         {
           "name": "Date",
@@ -40,7 +39,7 @@
         },
         {
           "name": "From",
-          "value": "conta7@example.com"
+          "value": "conta6@example.com"
         },
         {
           "name": "To",
@@ -48,7 +47,7 @@
         },
         {
           "name": "Subject",
-          "value": "Assunto inventado 8"
+          "value": "Assunto inventado 7"
         },
         {
           "name": "Content-Type",
@@ -56,16 +55,16 @@
         },
         {
           "name": "Message-ID",
-          "value": "<conta9@example.com>"
+          "value": "<conta8@example.com>"
         }
       ],
       "body": {
         "size": 40546,
-        "data": "VGV4dG8gaW52ZW50YWRvIDEwIMOnw6Nv"
+        "data": "VGV4dG8gaW52ZW50YWRvIDkgw6fDo28"
       }
     },
     "sizeEstimate": 46838,
-    "historyId": "historico000011",
+    "historyId": "historico000010",
     "internalDate": "1797532690000"
   }
 }

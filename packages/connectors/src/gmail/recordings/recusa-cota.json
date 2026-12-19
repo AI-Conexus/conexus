@@ -4,7 +4,7 @@
   "case": "recusa-cota",
   "route": {
     "method": "GET",
-    "path": "/gmail/v1/users/me/messages/mensagem000012",
+    "path": "/gmail/v1/users/me/messages/mensagem000011",
     "query": [
       "format"
     ]

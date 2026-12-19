@@ -4,7 +4,7 @@
   "case": "mensagem-texto",
   "route": {
     "method": "GET",
-    "path": "/gmail/v1/users/me/messages/mensagem000012",
+    "path": "/gmail/v1/users/me/messages/mensagem000011",
     "query": [
       "format"
     ]
@@ -14,43 +14,41 @@
   "replaced": [
     "historyId",
     "id",
-    "payload.filename",
     "payload.headers.value",
     "payload.parts.body.data",
-    "payload.parts.filename",
     "payload.parts.headers.value",
     "snippet",
     "threadId"
   ],
   "body": {
-    "id": "mensagem000012",
-    "threadId": "conversa000013",
+    "id": "mensagem000011",
+    "threadId": "conversa000012",
     "labelIds": [
       "UNREAD",
       "CATEGORY_UPDATES",
       "INBOX"
     ],
-    "snippet": "Texto inventado 14",
+    "snippet": "Texto inventado 13",
     "payload": {
       "partId": "",
       "mimeType": "multipart/alternative",
-      "filename": "arquivo6",
+      "filename": "",
       "headers": [
         {
           "name": "Date",
-          "value": "Texto inventado 15"
+          "value": "Texto inventado 14"
         },
         {
           "name": "Message-ID",
-          "value": "<conta16@example.com>"
+          "value": "<conta15@example.com>"
         },
         {
           "name": "Subject",
-          "value": "Assunto inventado 17"
+          "value": "Assunto inventado 16"
         },
         {
           "name": "From",
-          "value": "conta18@example.com"
+          "value": "conta17@example.com"
         },
         {
           "name": "To",
@@ -58,7 +56,7 @@
         },
         {
           "name": "Content-Type",
-          "value": "multipart/alternative; boundary=\"fronteira19\""
+          "value": "multipart/alternative; boundary=\"fronteira18\""
         }
       ],
       "body": {
@@ -68,7 +66,7 @@
         {
           "partId": "0",
           "mimeType": "text/plain",
-          "filename": "arquivo6",
+          "filename": "",
           "headers": [
             {
               "name": "Content-Type",
@@ -77,13 +75,13 @@
           ],
           "body": {
             "size": 681,
-            "data": "VGV4dG8gaW52ZW50YWRvIDIwIMOnw6Nv"
+            "data": "VGV4dG8gaW52ZW50YWRvIDE5IMOnw6Nv"
           }
         },
         {
           "partId": "1",
           "mimeType": "text/html",
-          "filename": "arquivo6",
+          "filename": "",
           "headers": [
             {
               "name": "Content-Type",
@@ -92,13 +90,13 @@
           ],
           "body": {
             "size": 4829,
-            "data": "VGV4dG8gaW52ZW50YWRvIDIxIMOnw6Nv"
+            "data": "VGV4dG8gaW52ZW50YWRvIDIwIMOnw6Nv"
           }
         }
       ]
     },
     "sizeEstimate": 12274,
-    "historyId": "historico000022",
+    "historyId": "historico000021",
     "internalDate": "1797689700000"
   }
 }

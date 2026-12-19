@@ -4,7 +4,7 @@
   "case": "recusa-id-inexistente",
   "route": {
     "method": "GET",
-    "path": "/gmail/v1/users/me/messages/mensagem000030",
+    "path": "/gmail/v1/users/me/messages/mensagem000029",
     "query": [
       "format"
     ]
