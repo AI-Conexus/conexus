@@ -71,10 +71,9 @@ test('U2: a plan is digested by its content, and an approval names it, its base 
     [
       ['pastas', 'ready'],
       ['eventos', 'ready'],
-      ['horarios', 'review'],
+      ['horarios', 'ready'],
     ],
   )
-  assert.match(JSON.stringify(plan.operations[2]), /"reason":"LINK paging waits for card #1671 U4"/)
   checkApproval(plan, approve(plan), HEAD)
   assert.throws(() => checkApproval(plan, approve(plan, 'c'.repeat(40)), HEAD), /base moved/)
   assert.throws(() => checkApproval({ ...plan, intent: 'LAKE' }, approve(plan), HEAD), /edited/)

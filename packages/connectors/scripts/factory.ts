@@ -15,8 +15,8 @@ const USAGE = `usage: pnpm run factory <command> [...]
   snapshot <pins.json> --sources <dir>
       Checks each pinned source file against its SHA-256 and prints the evidence digest of each operation.
   plan <brief.json> <pins.json> --sources <dir> --out <plan.json> [--previous <plan.json>]
-      Binds the brief's operations to their evidence. An operation without evidence, held by the pins file
-      or on LINK paging stays "review" and writes no file. --previous lists the operations affected, unchanged, added and removed.
+      Binds the brief's operations to their evidence. An operation without evidence or held by the pins file
+      stays "review" and writes no file. --previous lists the operations affected, unchanged, added and removed.
   approve <plan.json> --approver <name> --card <comment url> --out <approval.json>
       Records the approval that the card holds as "approved at <digest>", on the current HEAD.
   compose <plan.json> <approval.json> <pins.json> --sources <dir> --staging <new dir>

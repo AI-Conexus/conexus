@@ -15,8 +15,18 @@ const Paging = z.discriminatedUnion('kind', [
     next: z.string().min(1),
     max: z.number().int().min(1).max(1000),
   }),
-  // Not generated: the kit has no LINK paging until card #1671 U4 lands.
-  z.strictObject({ kind: z.literal('LINK') }),
+  // The next page is a full URL: in the body field `next`, or, with no `next`, in the `Link` header (RFC 8288).
+  // `base` is the path the next link may sit under when the provider's route changes (GitHub's /repos -> /repositories).
+  z.strictObject({
+    kind: z.literal('LINK'),
+    limitParam: z.string().min(1),
+    next: z.string().min(1).optional(),
+    max: z.number().int().min(1).max(1000),
+    base: z
+      .string()
+      .regex(/^\/[^?#]*$/)
+      .optional(),
+  }),
 ])
 const Contract = z.strictObject({
   id: OperationName,
@@ -118,13 +128,6 @@ function operationOf(contract: Brief['operations'][number], pins: Pins, inventor
       ...evidenced,
       state: 'review' as const,
       reason: found.reason ?? 'the pins file holds it for review',
-    }
-  if (contract.paging.kind === 'LINK')
-    return {
-      ...contract,
-      ...evidenced,
-      state: 'review' as const,
-      reason: 'LINK paging waits for card #1671 U4',
     }
   return { ...contract, ...evidenced, state: 'ready' as const }
 }
