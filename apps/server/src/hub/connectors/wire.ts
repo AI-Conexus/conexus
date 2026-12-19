@@ -1,5 +1,5 @@
 import type { Connector, Native, Numbers, ProviderAnswer, Unread } from '@conexus/connectors'
-import { isOk, locateOf, parseJson } from '@conexus/connectors'
+import { isOk, locateOf, parseJson, responseHeaders } from '@conexus/connectors'
 import { cappedBytes } from '../../platform/capped-text.ts'
 
 /**
@@ -56,16 +56,28 @@ function redacted(text: string, secrets: readonly string[]): string {
  * The body read only at the end, with the request's secrets replaced first, whatever the status
  * (a gateway refuses at HTTP 200 and carries its body in `native`), except a 2xx sent `whole`. Text
  * that is not JSON is the body itself outside 2xx, so the kit still decides by status; a 2xx that
- * is not JSON is null, never an empty answer.
+ * is not JSON is null, never an empty answer. The
+ * response's headers (`sent`) are read as the body is: the secrets replaced, except in a 2xx sent `whole`.
  */
 export function answerOf(
   status: number,
   bytes: Uint8Array,
   reading: Reading,
+  waitMs?: number,
+  sent?: Headers,
 ): ProviderAnswer | null {
-  if (bytes.byteLength === 0) return { status, body: undefined }
+  const whole = reading.whole2xx && isOk(status)
+  const headers =
+    sent === undefined
+      ? undefined
+      : responseHeaders(sent, (value) => (whole ? value : redacted(value, reading.secrets)))
+  const wait = {
+    ...(waitMs === undefined ? {} : { retryAfterMs: waitMs }),
+    ...(headers === undefined ? {} : { headers }),
+  }
+  if (bytes.byteLength === 0) return { status, body: undefined, ...wait }
   const text = Buffer.from(bytes).toString('utf8')
-  const safe = reading.whole2xx && isOk(status) ? text : redacted(text, reading.secrets)
+  const safe = whole ? text : redacted(text, reading.secrets)
   try {
     return { status, body: parseJson(safe, reading.numbers) }
   } catch (error) {

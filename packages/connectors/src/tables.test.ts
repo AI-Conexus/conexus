@@ -4,6 +4,7 @@ import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { hubspot } from './hubspot/definition.ts'
 import type { Connector, TableDeclaration, TableReach } from './index.ts'
 import {
+  CONNECTORS,
   discoverTables,
   readTablePage,
   sourceOf,
@@ -186,4 +187,83 @@ test('as listas esperadas dos dois conectores limitam pela data só o movimento 
         (expected.mode.startsWith('CHANGED') && !expected.mode.endsWith('registry')),
       expected.name,
     )
+})
+
+/** Each registered connector's tables: the name, the mode and how a deleted row leaves, written by hand. */
+const DELETES = {
+  sankhya: [
+    ['notas', 'CHANGED', 'LISTED notas_excluidas NUNOTA'],
+    ['notas_itens', 'CHANGED', 'LISTED notas_itens_excluidos NUNOTA SEQUENCIA'],
+    ['financeiro', 'CHANGED', 'LISTED financeiro_excluido NUFIN'],
+    ['notas_origens', 'FULL', 'WHOLE_READ'],
+    ['notas_canceladas', 'FULL', 'WHOLE_READ'],
+    ['notas_excluidas', 'CHANGED', 'WHOLE_READ'],
+    ['notas_itens_excluidos', 'CHANGED', 'WHOLE_READ'],
+    ['financeiro_excluido', 'CHANGED', 'WHOLE_READ'],
+    ['precos', 'FULL', 'WHOLE_READ'],
+    ['parceiros', 'CHANGED', 'WHOLE_READ'],
+    ['produtos', 'CHANGED', 'WHOLE_READ'],
+    ['vendedores', 'FULL', 'WHOLE_READ'],
+    ['estoque', 'FULL', 'WHOLE_READ'],
+    ['precos_tabelas', 'FULL', 'WHOLE_READ'],
+    ['tipos_operacao', 'FULL', 'WHOLE_READ'],
+    ['tipos_negociacao', 'FULL', 'WHOLE_READ'],
+    ['produtos_grupos', 'FULL', 'WHOLE_READ'],
+    ['empresas', 'FULL', 'WHOLE_READ'],
+    ['centros_resultado', 'FULL', 'WHOLE_READ'],
+    ['naturezas', 'FULL', 'WHOLE_READ'],
+    ['locais_estoque', 'FULL', 'WHOLE_READ'],
+    ['unidades', 'FULL', 'WHOLE_READ'],
+    ['cidades', 'FULL', 'WHOLE_READ'],
+    ['estados', 'FULL', 'WHOLE_READ'],
+    ['custos', 'FULL', 'WHOLE_READ'],
+    ['notas_impostos', 'CHANGED', 'WHOLE_READ'],
+    ['efd_st_media_diaria', 'WINDOW', 'REREAD'],
+    ['estoque_contagens', 'WINDOW', 'REREAD'],
+    ['livros_fiscais', 'FULL', 'WHOLE_READ'],
+    ['notas_nfe', 'FULL', 'WHOLE_READ'],
+    ['aliquotas_icms', 'FULL', 'WHOLE_READ'],
+    ['aliquotas_ipi', 'FULL', 'WHOLE_READ'],
+    ['cfops', 'FULL', 'WHOLE_READ'],
+    ['apuracao_ajustes', 'FULL', 'WHOLE_READ'],
+    ['estoque_contagens_serie', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_participantes', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_produtos', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_documentos', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_documentos_itens', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_st_entradas', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_st_saidas', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_documentos_resumo', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_inventario', 'FULL', 'WHOLE_READ'],
+    ['efd_fiscal_inventario_st', 'FULL', 'WHOLE_READ'],
+    ['efd_contrib_participantes', 'FULL', 'WHOLE_READ'],
+    ['efd_contrib_produtos', 'FULL', 'WHOLE_READ'],
+    ['efd_contrib_documentos', 'FULL', 'WHOLE_READ'],
+    ['efd_contrib_documentos_itens', 'FULL', 'WHOLE_READ'],
+    ['lancamentos_contabeis', 'WINDOW', 'REREAD'],
+    ['saldos_contabeis', 'FULL', 'WHOLE_READ'],
+    ['saldos_contabeis_empresa', 'FULL', 'WHOLE_READ'],
+    ['contabilizacao', 'FULL', 'WHOLE_READ'],
+    ['plano_contas', 'FULL', 'WHOLE_READ'],
+  ],
+  'mercado-livre': [],
+  gmail: [],
+  hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
+  'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
+}
+
+function deletesOf({ deletes }: TableDeclaration): string {
+  if (deletes.kind === 'LISTED') return `LISTED ${deletes.list} ${deletes.key.join(' ')}`
+  if (deletes.kind === 'MARKED') return `MARKED ${deletes.column}`
+  return deletes.kind
+}
+
+test('cada tabela declara como as exclusões saem: o nome, o modo e a regra de cada tabela de cada conector registrado', () => {
+  const seen = Object.fromEntries(
+    CONNECTORS.map(({ id, tables }) => [
+      id,
+      (tables?.declared ?? []).map((table) => [table.name, table.mode.kind, deletesOf(table)]),
+    ]),
+  )
+  assert.deepEqual(seen, DELETES)
 })

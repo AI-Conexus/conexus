@@ -1,4 +1,5 @@
 import type { Connector } from './definition.ts'
+import { continuationOf } from './link.ts'
 import type { Account, Answered, Native, Operation, ProviderRequest } from './operation.ts'
 import { requestOf } from './operation.ts'
 import type { ProviderSend, Session } from './session.ts'
@@ -66,6 +67,11 @@ export async function called<I, O>(
   input: I,
 ): Promise<Readonly<{ kind: 'READ'; value: O }> | TableReadFailed> {
   const request: ProviderRequest = requestOf(operation, input, reach.account, new Date())
+  if (
+    continuationOf(reach.connector.origin, request) === null &&
+    request.continuation !== undefined
+  )
+    return LINK_REFUSED
   // The pace waits before the session's key is taken, so a long wait never ages the key it sends.
   await reach.pace?.(operation.cost ?? 1, reach.signal)
   const done = await reach.session.call(
@@ -138,6 +144,14 @@ export const PLACE_UNKNOWN: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
   status: 200,
   code: 'PLACE_UNKNOWN',
   message: 'A leitura salva não serve mais a esta tabela.',
+  body: null,
+})
+
+/** The next page's link leaves the connector's origin or the path the read declares (its own, or its `base`), or is no URL the kit sends: refused before anything is sent, and the read stops as one the kit cannot read. */
+const LINK_REFUSED: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
+  status: 200,
+  code: 'PAGE_LINK_REFUSED',
+  message: 'O sistema apontou a página seguinte para fora da origem ou da rota da leitura.',
   body: null,
 })
 

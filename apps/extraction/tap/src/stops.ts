@@ -3,8 +3,8 @@ import type { TablePageRead, TablePosition, TableReadFailed } from '@conexus/con
 import type { Bookmark, Pass } from './messages.ts'
 
 /**
- * A cursor read whose next place is the one just asked would ask for that page without end, so it
- * stops the table (Nekt's "Loop detected in pagination"). An empty page with a new cursor goes on.
+ * A cursor or link read whose next place is the one just asked would ask for that page without end,
+ * so it stops the table (Nekt's "Loop detected in pagination"). An empty page with a new one goes on.
  */
 export const MARKER_REPEATED: TableReadFailed = {
   kind: 'FAILED',
@@ -24,9 +24,20 @@ export function repeatsMarker(
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
   asked: TablePosition | null,
 ): boolean {
-  return (
-    page.next?.kind === 'CURSOR' && asked?.kind === 'CURSOR' && page.next.cursor === asked.cursor
-  )
+  const { next } = page
+  if (next?.kind === 'CURSOR') return asked?.kind === 'CURSOR' && next.cursor === asked.cursor
+  return next?.kind === 'LINK' && asked?.kind === 'LINK' && next.link === asked.link
+}
+
+/** A link read that comes back to a page this pass already read is a cycle: the pass stops, whatever the page between. */
+export function revisitsLink(
+  page: Extract<TablePageRead, { kind: 'PAGE' }>,
+  walked: Set<string>,
+): boolean {
+  if (page.next?.kind !== 'LINK') return false
+  if (walked.has(page.next.link)) return true
+  walked.add(page.next.link)
+  return false
 }
 
 /**
@@ -44,7 +55,7 @@ export function orderLost(failed: TableReadFailed): boolean {
 }
 
 /**
- * A cursor the source refuses or repeats serves no later round, and neither does an offset past the
+ * A cursor or link the source refuses or repeats serves no later round, and neither does an offset past the
  * end of a list that shrank. Without its pass the next one plans again from the saved point, which
  * only a pass that ends moves, so no row is lost.
  */
@@ -52,7 +63,7 @@ export function cursorLost(failed: TableReadFailed, after: TablePosition | null)
   if (after?.kind === 'OFFSET') return failed.system?.code === 'PAGE_MISSING'
   if (after?.kind === 'DETAIL') return failed.system?.code === 'PLACE_UNKNOWN'
   const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
-  return after?.kind === 'CURSOR' && lost
+  return (after?.kind === 'CURSOR' || after?.kind === 'LINK') && lost
 }
 
 /**

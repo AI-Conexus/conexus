@@ -99,8 +99,8 @@ export const AdminEntry = z.discriminatedUnion('kind', [
 ])
 export type AdminEntry = z.infer<typeof AdminEntry>
 
-// A name is read from the company's members: one who left, or the operator, has none.
-const Named = z.object({ personId: PersonId, name: z.string().nullable() })
+// A person keeps their name after leaving. An operator actor is named Conexus.
+const Named = z.object({ personId: PersonId, name: z.string() })
 
 export const AdminEntryView = z.object({
   id: AdminEntryId,

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { violatedCheck } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../identity/public.ts'
 import { Listed } from './cut.ts'
 import { readOf } from './grants.ts'
 import type { NotInRole, ReadAnswer, ReadRequest } from './read.ts'
@@ -38,7 +38,7 @@ const Concept = z.string().min(1).max(120)
 export const Notes = z.record(Concept, Note)
 export type Notes = z.infer<typeof Notes>
 
-/** The notebook, newest first, for the page of the connection; the writer and the approver are names, null once they left the company, and the approval `NONE` on a note from before the yes. */
+/** The notebook, newest first. Notes from before approval was recorded say `NONE`. */
 export async function notesOf(tx: ReadTx, input: OfConnection): Promise<ConnectionNote[]> {
   const [row] = await tx
     .select({ notes: connection.notes })
@@ -62,10 +62,17 @@ export async function notesOf(tx: ReadTx, input: OfConnection): Promise<Connecti
     const read = await tx
       .select({
         id: sql<string>`writer.id`,
-        name: memberNameColumn(sql`${input.companyId}`, sql`writer.id`),
+        name: personNameColumn(sql`writer.id`),
       })
       .from(sql`unnest(array[${listed}]::text[]) as writer(id)`)
     for (const { id, name } of read) names.set(id, name)
+  }
+  function nameOf(id: string): string {
+    const name = names.get(id)
+    if (name == null) {
+      throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'CONNECTION_NOTE_PERSON' } })
+    }
+    return name
   }
   return Object.entries(notes)
     .sort(([, a], [, b]) => b.provedAt.localeCompare(a.provedAt))
@@ -74,11 +81,11 @@ export async function notesOf(tx: ReadTx, input: OfConnection): Promise<Connecti
       mapping: note.mapping,
       provedAt: note.provedAt,
       provedRows: note.provedRows,
-      writtenBy: names.get(note.writtenBy) ?? null,
+      writtenBy: nameOf(note.writtenBy),
       approval:
         note.approvedBy === undefined
           ? { kind: 'NONE' }
-          : { kind: 'PERSON', name: names.get(note.approvedBy) ?? null },
+          : { kind: 'PERSON', name: nameOf(note.approvedBy) },
     }))
 }
 

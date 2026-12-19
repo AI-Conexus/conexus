@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import {
   ProposedTreatment,
@@ -176,6 +177,15 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
 
 export type TreatmentOn = Awaited<ReturnType<typeof treatmentOn>>
 
+export function tableRuns(on: TreatmentOn, layer: string, table: string, who: Person = on.ana) {
+  return call(
+    on.hub,
+    who,
+    'GET',
+    `/api/companies/${on.companyId}/lake-layers/${layer}/tables/${table}/runs`,
+  )
+}
+
 /** The result a treatment task writes at its end, read by the contract before it is written. */
 export function treatResult(
   run: string,
@@ -187,14 +197,37 @@ export function treatResult(
   return JSON.stringify(TreatTaskResult.parse(sent))
 }
 
-export function built(name: string, rows = 3) {
-  return { name, status: 'BUILT', rows, tests: [] }
+export function built(name: string, rows = 3, bytes?: number | null) {
+  return { name, status: 'BUILT', rows, tests: [], ...(bytes === undefined ? {} : { bytes }) }
 }
 
 export function tableOf(view: TreatedTables, layer: 'silver' | 'gold', name: string) {
   const table = view.tables.find((each) => each.layer === layer && each.name === name)
   assert.ok(table !== undefined, `${layer}.${name}`)
   return table
+}
+
+type PlantedRun = Readonly<
+  { lake: string; state: 'DONE' | 'STOPPED'; hours: number } & (
+    | { rows: number; bytes?: number | null }
+    | { rows: null; status?: 'HELD' | 'FAILED' | 'SKIPPED' }
+  )
+>
+
+export async function plantRun(on: TreatmentOn, run: PlantedRun, name: string) {
+  const id = randomUUID()
+  await on.rows(
+    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at, stopped_by)
+     values ($1, $2, $3, 'NOW', $4, '[]', 1, now() - make_interval(hours => $5), now() - make_interval(hours => $5), $6)`,
+    [id, on.companyId, run.lake, run.state, run.hours, run.state === 'STOPPED' ? on.ana.id : null],
+  )
+  const status = run.rows === null ? (run.status ?? 'SKIPPED') : 'BUILT'
+  const bytes = run.rows === null ? null : (run.bytes ?? null)
+  await on.rows(
+    `insert into treatment.model_run (run_id, company_id, name, status, rows, failure, bytes)
+     values ($1, $2, $3, $4, $5, $6, $7)`,
+    [id, on.companyId, name, status, run.rows, status === 'FAILED' ? 'Invalid query' : null, bytes],
+  )
 }
 
 export function refusalOf(response: { statusCode: number; json(): unknown }) {

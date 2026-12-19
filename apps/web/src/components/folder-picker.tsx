@@ -1,7 +1,7 @@
 import type { LakeFolder, ListedFolder } from '@conexus/hub-api'
 import { FolderIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { cn } from '../platform/cn.ts'
 import { i18n } from '../platform/i18n.ts'
 import { foldersIn, levelName, stepsOf } from '../platform/lake-folders.ts'
@@ -71,12 +71,18 @@ export function FolderPicker(props: {
   onValueChange: (folder: LakeFolder | null) => void
 }): ReactNode {
   const id = useId()
+  const list = useRef<HTMLDivElement>(null)
+  // The list opens at its first row ("Prata, sem pasta"), whatever the chosen one is.
+  useEffect(() => {
+    if (list.current !== null) list.current.scrollTop = 0
+  }, [])
   return (
     <div className="flex flex-col gap-sm">
       <span id={id} className="text-label font-medium">
         {props.label}
       </span>
       <RadioGroup
+        ref={list}
         aria-labelledby={id}
         className="max-h-64 gap-0 overflow-y-auto rounded-control bg-surface-3 p-xs"
         value={props.value ?? ''}

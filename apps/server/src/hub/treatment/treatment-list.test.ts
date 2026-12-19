@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { PAGE_SIZE } from '@conexus/hub-api'
+import { listTreatedTableRuns, ProposedTreatment } from '@conexus/hub-api'
 import type { Connector } from '../connectors/public.ts'
 import { CONNECTORS } from '../connectors/public.ts'
 import { EARLIER_TEMPLATE } from '../copies/test-lake-copy.ts'
-import type { Hub } from '../identity/test-hub.ts'
-import { ANA_OWNER, call } from '../identity/test-hub.ts'
-import { lakeWorld } from '../lake/test-lake.ts'
+import { ANA_OWNER, BRUNO, call, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany, removeMemberOf } from '../identity/test-library.ts'
 import { treatModelsOf } from './public.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { OF_NOTAS, tableOf, treatmentOn } from './test-treatment.ts'
+import { OF_NOTAS, plantRun, tableOf, tableRuns, treatmentOn } from './test-treatment.ts'
 
 function renamedPartners(): readonly Connector[] {
   return CONNECTORS.map((connector) => {
@@ -81,6 +80,36 @@ test('os modelos da rodada: um por molde, com o SELECT do conector, e cada trata
     /CAST\("dtneg" AS DATE\) AS "dtneg"[\s\S]*FROM "bronze"\."sankhya__notas"$/,
   )
   assert.equal(models[2]?.sql, OF_NOTAS)
+})
+
+test('proposer left: the list says the name', async (t) => {
+  const on = await treatmentOn(t)
+  const caio = await on.member('Caio', 'admin')
+  const response = await on.propose(OF_NOTAS, 'venda', caio)
+  assert.equal(response.statusCode, 201, response.body)
+  const { id, version } = ProposedTreatment.parse(response.json())
+  await on.approved(id, version, caio)
+  const changed = await on.change(id, OF_NOTAS, caio, 'New description')
+  assert.equal(changed.statusCode, 201, changed.body)
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, caio.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+
+  const table = tableOf(await on.listed(), 'gold', 'venda')
+  assert.equal(table.layer, 'gold')
+  assert.equal(table.active?.proposedBy, 'Caio')
+  assert.equal(table.active?.approvedBy, 'Caio')
+  assert.equal(table.proposal?.proposedBy, 'Caio')
+  assert.equal(table.proposal?.approvedBy, null)
+  assert.equal(table.proposal?.approvedAt, null)
+
+  const outsider = await personOn(on.hub, BRUNO)
+  await plantCompany(on.hub.test, outsider.id, 'Outra')
+  const nonReader = await on.member('Davi', 'developer')
+  for (const who of [caio, outsider, nonReader]) {
+    const denied = await call(on.hub, who, 'GET', on.base)
+    assert.deepEqual([denied.statusCode, codeOf(denied)], [404, 'NOT_FOUND'])
+    assert.doesNotMatch(denied.body, /Caio/)
+  }
 })
 
 function both(portuguese: string, english = portuguese) {
@@ -192,26 +221,9 @@ test('F15: o lago de uma receita anterior que ainda trata não está desatualiza
   assert.equal((await on.listed()).lake, 'OUTDATED')
 })
 
-async function plantRun(
-  on: TreatmentOn,
-  run: Readonly<{ lake: string; state: string; hours: number; rows: number | null }>,
-  name: string,
-) {
-  const id = randomUUID()
-  await on.rows(
-    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at, stopped_by)
-     values ($1, $2, $3, 'NOW', $4, '[]', 1, now() - make_interval(hours => $5), now() - make_interval(hours => $5), $6)`,
-    [id, on.companyId, run.lake, run.state, run.hours, run.state === 'STOPPED' ? on.ana.id : null],
-  )
-  await on.rows(
-    `insert into treatment.model_run (run_id, company_id, name, status, rows) values ($1, $2, $3, $4, $5)`,
-    [id, on.companyId, name, run.rows === null ? 'SKIPPED' : 'BUILT', run.rows],
-  )
-}
-
-test('rodadas: a lista e o modelo mostram só as do lago de agora, a mais nova primeiro', async (t) => {
+test('rodadas de uma tabela: o histórico e a última rodada vêm só do lago atual', async (t) => {
   const on = await treatmentOn(t)
-  const { id } = await on.proposed(OF_NOTAS)
+  await on.proposed(OF_NOTAS)
   const [lake] = await on.rows('select lake_id from lake.company_lake')
   const now = String(Object(lake).lake_id)
   await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 1 }, 'gold__venda')
@@ -223,110 +235,37 @@ test('rodadas: a lista e o modelo mostram só as do lago de agora, a mais nova p
   })
   const { lastRun } = tableOf(view, 'gold', 'venda')
   assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 2)
-  const runs = (await on.read(id)).runs
+  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
+  const history = await tableRuns(on, 'gold', 'venda')
+  assert.equal(history.statusCode, 200, history.body)
+  const runs = listTreatedTableRuns.success.body.parse(history.json())
   assert.deepEqual(
-    runs.map((run) => (run.status === 'BUILT' ? run.rows : null)),
+    runs.map(({ result }) => (result.status === 'BUILT' ? result.rows : null)),
     [2, 1],
   )
-  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
 })
 
-test('lista: o modelo pulado na última rodada mostra as linhas da última boa', async (t) => {
+test('linhas da última que construiu, mesmo depois de uma rodada pulada, retida ou caída', async (t) => {
   const on = await treatmentOn(t)
   await on.proposed(OF_NOTAS)
-  const [lake] = await on.rows('select lake_id from lake.company_lake')
-  const now = String(Object(lake).lake_id)
-  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 7 }, 'gold__venda')
-  await plantRun(on, { lake: now, state: 'DONE', hours: 1, rows: null }, 'gold__venda')
+  const [current] = await on.rows('select lake_id from lake.company_lake')
+  const lake = String(current?.lake_id)
+  const name = 'gold__venda'
+  await plantRun(on, { lake, state: 'DONE', hours: 5, rows: 50 }, name)
+  await plantRun(on, { lake, state: 'DONE', hours: 4, rows: 120 }, name)
+  await plantRun(on, { lake: 'apagado', state: 'DONE', hours: 1, rows: 999 }, name)
+  await plantRun(on, { lake, state: 'DONE', hours: 3, rows: null }, name)
   const { lastRun } = tableOf(await on.listed(), 'gold', 'venda')
-  assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 7)
-})
+  assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 120)
 
-async function plantTreatment(hub: Hub, company: string, person: string) {
-  const [model, version, run] = [randomUUID(), randomUUID(), randomUUID()]
-  await hub.test.asOwner(
-    `insert into treatment.model (id, company_id, name, description, created_by, created_at)
-     values ($1, $2, 'venda', '', $3, now())`,
-    [model, company, person],
-  )
-  await hub.test.asOwner(
-    `insert into treatment.version (id, model_id, company_id, number, sql, inputs, hash, proposed_by, proposed_at)
-     values ($1, $2, $3, 1, 'select 1', '[]', repeat('c', 64), $4, now())`,
-    [version, model, company, person],
-  )
-  await hub.test.asOwner(
-    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
-     values ($1, $2, 'lago', 'NOW', 'DONE', '[]', 1, now(), now())`,
-    [run, company],
-  )
-  await hub.test.asOwner(
-    `insert into treatment.model_run (run_id, company_id, name, version_id, status, rows)
-     values ($1, $2, 'gold__venda', $3, 'BUILT', 1)`,
-    [run, company, version],
-  )
-}
-
-test('apagar o cliente leva os tratamentos da empresa, e só os dela', async (t) => {
-  const { hub, ana, a, b } = await lakeWorld(t)
-  for (const client of [a, b]) await plantTreatment(hub, client.companyId, ana.id)
-  const deleted = await call(hub, ana, 'DELETE', `/api/clients/${b.companyId}`, {
-    name: b.name,
-    revision: 0,
-  })
-  assert.equal(deleted.statusCode, 204, deleted.body)
-  const left = await hub.test.asOwner(
-    `select 'model' as of, company_id from treatment.model
-     union all select 'version', company_id from treatment.version
-     union all select 'run', company_id from treatment.run
-     union all select 'model_run', company_id from treatment.model_run`,
-  )
-  assert.deepEqual(
-    left.map((row) => Object(row).company_id),
-    Array(4).fill(a.companyId),
-  )
-})
-
-test('rodadas: o modelo mostra uma página das rodadas do lago, a mais nova primeiro', async (t) => {
-  const on = await treatmentOn(t)
-  const { id } = await on.proposed(OF_NOTAS)
-  const [lake] = await on.rows('select lake_id from lake.company_lake')
-  const lakeId = String(Object(lake).lake_id)
-  const total = PAGE_SIZE + 5
-  await on.rows(
-    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
-     select gen_random_uuid(), $1, $2, 'NOW', 'DONE', '[]', 1,
-            now() - make_interval(mins => n), now() - make_interval(mins => n)
-     from generate_series(1, $3::int) n`,
-    [on.companyId, lakeId, total],
-  )
-  await on.rows(
-    `insert into treatment.model_run (run_id, company_id, name, status, rows)
-     select id, company_id, 'gold__venda', 'BUILT', 1 from treatment.run`,
-  )
-  const runs = (await on.read(id)).runs
-  assert.equal(runs.length, PAGE_SIZE)
-})
-
-test('a lista diz silver e gold, e a camada com o nome antigo é um pedido malformado', async (t) => {
-  const on = await treatmentOn(t)
-  await on.proposed(OF_NOTAS)
-  const layers = new Set((await on.listed()).tables.map((table) => table.layer))
-  assert.deepEqual([...layers].toSorted(), ['gold', 'silver'])
-  function relation(layer: string) {
-    return {
-      id: 'parceiro_existe',
-      level: 'WARN',
-      kind: 'RELATIONSHIP',
-      column: 'codparc',
-      to: { layer, table: 'sankhya__parceiros', column: 'codparc' },
-    }
+  for (const [status, hours] of [
+    ['HELD', 2],
+    ['FAILED', 1],
+  ] as const) {
+    await plantRun(on, { lake, state: 'DONE', hours, rows: null, status }, name)
+    const view = await on.listed()
+    const venda = tableOf(view, 'gold', 'venda')
+    assert.deepEqual([venda.lastRun?.status, venda.rows], [status, 120])
+    assert.equal(tableOf(view, 'silver', 'sankhya__notas').rows, null)
   }
-  const accepted = await on.propose(OF_NOTAS, 'com_silver', on.ana, 'Vendas', [relation('silver')])
-  assert.equal(accepted.statusCode, 201, accepted.body)
-  const refused = await on.propose(OF_NOTAS, 'com_tratado', on.ana, 'Vendas', [relation('tratado')])
-  const { code, path } = refused.json()
-  assert.deepEqual(
-    [refused.statusCode, code, path],
-    [400, 'REQUEST_MALFORMED', '/tests/0/to/layer'],
-  )
 })

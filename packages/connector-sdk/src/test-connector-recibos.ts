@@ -3,7 +3,8 @@
 import type { Connector, TableDetail } from '@conexus/connector-sdk'
 import { defineConnector, defineOperation, defineTables, get, Rows } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { armazem, Listed, Page, reading } from './test-connector.ts'
+import { armazem, Listed, Page } from './test-connector.ts'
+import { reading } from './test-connector-reading.ts'
 
 /** A list that answers only each receipt's key; `recibo` reads one receipt whole. Neither is one of `armazem`'s operations: a test adds both with the table that reads them. */
 export const recibos = defineOperation({
@@ -103,6 +104,7 @@ export function withReceipts(detail: TableDetail = RECEIPT_DETAIL): Connector {
           key: ['id'],
           mode: { kind: 'FULL' },
           history: false,
+          deletes: { kind: 'WHOLE_READ' },
           columns: {
             kind: 'DECLARED',
             columns: [
@@ -142,6 +144,7 @@ export function withReceiptLines(): Connector {
           key: ['item'],
           mode: { kind: 'FULL' },
           history: false,
+          deletes: { kind: 'WHOLE_READ' },
           columns: {
             kind: 'DECLARED',
             columns: [

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import copy
 import functools
 import itertools
 import json
@@ -346,13 +347,25 @@ class TargetConexus(Target):
             return
         # Without this the SDK hands a state on at the input's end or past 5 minutes, and a stopped
         # round loses the point of the rows it wrote.
-        self.drain_all()
+        self._drain_sinks()
         for stream in ended:
             held = bookmarks[stream]
             said = {name: held[name] for name in ("reread", "source") if name in held}
             if said:
                 t.cast("LakeSink", self.get_sink(stream)).mark(**said)
             self.ended(stream)
+        # The state goes on only now: a point handed on ahead of the round's record would lose the
+        # months it reread, which the updater replaces by that record.
+        if self._latest_state:
+            self._write_state_message(copy.deepcopy(self._latest_state))
+        self._reset_max_record_age()
+
+    def _drain_sinks(self) -> None:
+        # The SDK's drain_all (target_base.py:479-490 in singer-sdk 0.54.9), which is final, without
+        # writing the state.
+        self._drain_all(self._sinks_to_clear, 1)
+        self._sinks_to_clear = []
+        self._drain_all(self._sinks_active.values(), self.max_parallelism)
 
     def _reset_max_record_age(self) -> None:
         # Every drain of all sinks ends here, the SDK's own past 5 minutes included.

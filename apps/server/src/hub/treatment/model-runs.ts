@@ -1,11 +1,14 @@
-import { ModelRunView, PAGE_SIZE, RunView } from '@conexus/hub-api'
-import { and, desc, eq, getTableColumns, inArray, max, ne } from 'drizzle-orm'
+import type { CompanyId, DataTreatmentRun, TreatedTableRun } from '@conexus/hub-api'
+import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/hub-api'
+import type { SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, gte, inArray, lt, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
-import { memberNameColumn } from '../identity/public.ts'
-import { treatmentModelRun, treatmentRun } from './tables.ts'
-import { ModelName } from './treat-task.ts'
+import type { LakeReach } from '../identity/public.ts'
+import { personNameColumn, reachesTable } from '../identity/public.ts'
+import { treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
+import { ModelName, modelTableOf } from './treat-task.ts'
 import type { BeforeStatus } from './treatment-notice.ts'
 
 const RUN_COLUMNS = { ...getTableColumns(treatmentModelRun), at: treatmentRun.endedAt }
@@ -50,11 +53,22 @@ export async function lastDecidedOf(tx: ReadTx, lakeId: LakeId, names: readonly 
   return new Map(rows.map((row) => [ModelName.parse(row.name), Decided.parse(row.status)]))
 }
 
-/** The end of the last run of each model that built it, by model name; a model that never built is absent. */
-export async function lastBuiltOf(tx: ReadTx, lakeId: LakeId | null, names: readonly string[]) {
-  if (lakeId === null || names.length === 0) return new Map<string, Date>()
+/** The last build of each model, by name; a model that never built is absent. */
+export async function lastBuiltOf(
+  tx: ReadTx,
+  lakeId: LakeId | null,
+  names: readonly string[],
+): Promise<
+  ReadonlyMap<string, { builtAt: Date | null; rows: number | null; bytes: number | null }>
+> {
+  if (lakeId === null || names.length === 0) return new Map()
   const rows = await tx
-    .select({ name: treatmentModelRun.name, at: max(treatmentRun.endedAt) })
+    .selectDistinctOn([treatmentModelRun.name], {
+      name: treatmentModelRun.name,
+      builtAt: treatmentRun.endedAt,
+      rows: treatmentModelRun.rows,
+      bytes: treatmentModelRun.bytes,
+    })
     .from(treatmentModelRun)
     .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
     .where(
@@ -64,15 +78,15 @@ export async function lastBuiltOf(tx: ReadTx, lakeId: LakeId | null, names: read
         eq(treatmentModelRun.status, 'BUILT'),
       ),
     )
-    .groupBy(treatmentModelRun.name)
-  return new Map(rows.flatMap(({ name, at }) => (at === null ? [] : [[name, at] as const])))
+    .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
+  return new Map(rows.map(({ name, ...build }) => [name, build]))
 }
 
 /** One model's newest page of runs in the lake. */
 export async function modelRunsOf(tx: ReadTx, lakeId: LakeId | null, name: string) {
   if (lakeId === null) return []
   return tx
-    .select(RUN_COLUMNS)
+    .select({ ...RUN_COLUMNS, startedAt: treatmentRun.startedAt })
     .from(treatmentModelRun)
     .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
     .where(and(eq(treatmentRun.lakeId, lakeId), eq(treatmentModelRun.name, name)))
@@ -80,7 +94,7 @@ export async function modelRunsOf(tx: ReadTx, lakeId: LakeId | null, name: strin
     .limit(PAGE_SIZE)
 }
 
-type ModelRunRow = Awaited<ReturnType<typeof modelRunsOf>>[number]
+type ModelRunRow = Awaited<ReturnType<typeof lastModelRunsOf>>[number]
 
 /** A `HELD` run written before its tests were kept has none to show; a `BUILT` one then has no list. */
 export function modelRunViewOf(row: ModelRunRow): ModelRunView {
@@ -88,18 +102,23 @@ export function modelRunViewOf(row: ModelRunRow): ModelRunView {
   return ModelRunView.parse({ ...row, tests, at: row.at?.toISOString() })
 }
 
-export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {
-  if (lakeId === null) return null
-  const [row] = await tx
-    .select({
-      ...getTableColumns(treatmentRun),
-      stoppedByName: memberNameColumn(treatmentRun.companyId, treatmentRun.stoppedBy),
-    })
-    .from(treatmentRun)
-    .where(eq(treatmentRun.lakeId, lakeId))
-    .orderBy(desc(treatmentRun.startedAt))
-    .limit(1)
-  if (row === undefined) return null
+export function treatedTableRunViewOf(
+  row: Awaited<ReturnType<typeof modelRunsOf>>[number],
+): TreatedTableRun {
+  return {
+    run: TreatmentRunId.parse(row.runId),
+    startedAt: row.startedAt.toISOString(),
+    result: modelRunViewOf(row),
+  }
+}
+
+const RUN_ROW = {
+  ...getTableColumns(treatmentRun),
+  stoppedByName: personNameColumn(treatmentRun.stoppedBy),
+}
+
+/** A run as the contract states it; who stopped it is named even after they left the company. */
+function runViewOf(row: Awaited<ReturnType<typeof runsAt>>[number]): RunView {
   return RunView.parse({
     state: row.state,
     since: row.startedAt.toISOString(),
@@ -108,4 +127,55 @@ export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunV
     failure: row.failure,
     stoppedBy: row.stoppedByName === null ? null : { name: row.stoppedByName },
   })
+}
+
+function runsAt(tx: ReadTx, where: SQL | undefined) {
+  return tx.select(RUN_ROW).from(treatmentRun).where(where).orderBy(desc(treatmentRun.startedAt))
+}
+
+export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {
+  if (lakeId === null) return null
+  const [row] = await runsAt(tx, eq(treatmentRun.lakeId, lakeId)).limit(1)
+  return row === undefined ? null : runViewOf(row)
+}
+
+/**
+ * The company's runs that started in `[from, to)`, newest first, each with the tables of `reach`
+ * it built, held, skipped or failed; a run left with none says so by an empty list.
+ */
+export async function dayRunsOf(
+  tx: ReadTx,
+  companyId: CompanyId,
+  [from, to]: readonly [Date, Date],
+  reach: LakeReach,
+): Promise<DataTreatmentRun[]> {
+  const between = and(
+    eq(treatmentRun.companyId, companyId),
+    gte(treatmentRun.startedAt, from),
+    lt(treatmentRun.startedAt, to),
+  )
+  const runs = await runsAt(tx, between)
+  const models =
+    runs.length === 0
+      ? []
+      : await tx
+          .select({ ...RUN_COLUMNS, version: treatmentVersion.number })
+          .from(treatmentModelRun)
+          .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
+          .leftJoin(treatmentVersion, eq(treatmentVersion.id, treatmentModelRun.versionId))
+          .where(between)
+          .orderBy(treatmentModelRun.name)
+  return runs.map((run) => ({
+    kind: 'treatment',
+    id: TreatmentRunId.parse(run.id),
+    cause: run.cause,
+    run: runViewOf(run),
+    startedAt: run.startedAt.toISOString(),
+    models: models.flatMap((model) => {
+      if (model.runId !== run.id) return []
+      const table = modelTableOf(ModelName.parse(model.name))
+      if (!reachesTable(reach, table.layer, table.name)) return []
+      return { ...table, version: model.version, result: modelRunViewOf(model) }
+    }),
+  }))
 }

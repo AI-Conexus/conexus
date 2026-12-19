@@ -21,7 +21,7 @@ import { lakeFoldersQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
 export type FolderFace = { name: string; connector?: ConnectorEntry }
 
 /** What Bronze's folders are named from, and its pages list. */
-export type BronzeSources = Readonly<{
+type BronzeSources = Readonly<{
   tables: readonly LakeTableSummary[]
   readAt: number
   connections: readonly Connection[]
@@ -93,7 +93,7 @@ export function useFolderRows(
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   if (folders.status !== 'ok') return []
-  const to = router.buildLocation({ to: '/$company/data', params: { company } }).pathname
+  const to = router.buildLocation({ to: '/$company/data/catalog', params: { company } }).pathname
   return foldersIn(folders.listed, at).map(({ path }) => {
     const face = folders.faceOf(path)
     return {

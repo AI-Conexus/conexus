@@ -190,24 +190,18 @@ export function remedyText(access: ProjectAccess, state: ConnectionState): strin
   }
 }
 
-/** "Aprovada por Ana": who said yes on the card; a note from before the yes says so, and one whose approver left says that. */
+/** "Aprovada por Ana": who said yes on the card, if approval was recorded. */
 export function approvedText(note: { approval: NoteApproval }) {
   const { approval } = note
   if (approval.kind === 'NONE') return i18n.t('connectors:notebook.noApproval')
-  return i18n.t('connectors:notebook.approvedBy', {
-    name: approval.name ?? i18n.t('connectors:notebook.whoLeft'),
-  })
+  return i18n.t('connectors:notebook.approvedBy', { name: approval.name })
 }
 
 /** "provado em 30/10 por Bruno, com 20 linhas": what an entry of the notebook says about its proof. */
-export function provedText(note: {
-  provedAt: string
-  provedRows: number
-  writtenBy: string | null
-}) {
+export function provedText(note: { provedAt: string; provedRows: number; writtenBy: string }) {
   return i18n.t('connectors:notebook.proved', {
     day: dayAndMonth(note.provedAt),
-    by: note.writtenBy ?? i18n.t('connectors:notebook.whoLeft'),
+    by: note.writtenBy,
     count: note.provedRows,
   })
 }

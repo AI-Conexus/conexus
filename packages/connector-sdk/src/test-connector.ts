@@ -1,6 +1,5 @@
 // A connector of an invented system, written as an author writes one: on the package's two public
 // entries and nothing else. The core's tests use it wherever they need "a connector".
-import type { Answered, ProviderAnswer } from '@conexus/connector-sdk'
 import {
   CeilingInput,
   clientCredentials,
@@ -8,9 +7,7 @@ import {
   defineConnector,
   defineOperation,
   defineTables,
-  failedBy,
   get,
-  nativeOf,
   post,
   Rows,
   SourceTable,
@@ -19,29 +16,8 @@ import {
   TablePageInput,
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
-
-export const TOKEN_ENDED = 'TOKEN_ENDED'
-
-const Refusal = z.looseObject({ code: z.string(), message: z.string(), details: z.string() })
-
-function located(body: unknown) {
-  const refusal = Refusal.safeParse(body)
-  return refusal.success
-    ? { code: refusal.data.code, message: `${refusal.data.message} ${refusal.data.details}` }
-    : { code: null, message: null }
-}
-
-/** One reader for every route: an ended token, the provider's refusal, or a body the schema reads. */
-export function reading<O>(body: z.ZodType<O>) {
-  return (answer: ProviderAnswer): Answered<O> => {
-    const native = nativeOf(answer, located)
-    if (answer.status === 403 && native.code === TOKEN_ENDED)
-      return { kind: 'TOKEN_EXPIRED', native }
-    if (answer.status !== 200) return failedBy(answer, native)
-    const read = body.safeParse(answer.body)
-    return read.success ? { kind: 'OK', value: read.data } : { kind: 'UNREADABLE', native }
-  }
-}
+import { historico, lancamentos } from './test-connector-link.ts'
+import { reading } from './test-connector-reading.ts'
 
 export const Listed = z
   .object({
@@ -208,6 +184,7 @@ const tables = defineTables({
       source: { kind: 'TABLE', table: 'NOTAS' },
       key: ['NUNOTA'],
       mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
+      deletes: { kind: 'WHOLE_READ' },
       treated: {
         description: { 'pt-BR': 'Notas.', en: 'The invoices.' },
         columns: [{ column: 'nunota', as: 'nota', cast: 'KEEP' }],
@@ -223,6 +200,7 @@ const tables = defineTables({
       source: { kind: 'TABLE', table: 'TITULOS' },
       key: ['NUFIN'],
       mode: { kind: 'FULL' },
+      deletes: { kind: 'WHOLE_READ' },
     },
   ],
 })
@@ -290,7 +268,7 @@ export const armazem = defineConnector({
     cadastros: { 'pt-BR': 'Cadastros', en: 'Records' },
     vendas: { 'pt-BR': 'Vendas', en: 'Sales' },
   },
-  operations: [lojas, pedidos],
+  operations: [lojas, pedidos, lancamentos, historico],
   writes: [lancarPedido],
   refusals: [
     {

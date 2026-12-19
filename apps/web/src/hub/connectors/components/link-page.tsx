@@ -2,13 +2,13 @@ import type { ConnectionLinkPage } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { Form, FormAlert, setServerError, useSchemaForm } from '../../../components/form.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendLinkAnswer } from '../api/queries.ts'
 import { linkOnceText } from '../utils/lake-sentences.ts'
 import { fieldsShape, KeyFields } from './link-fields.tsx'
@@ -21,36 +21,35 @@ type Stage = { step: 'ASK'; refusal: Refusal | null } | { step: 'DONE' } | { ste
 
 /** The page of a link that no longer opens: spent, past its 30 minutes, or a secret that is not one. */
 export function LinkGone() {
+  const { t } = useTranslation('connectors')
   return (
     <div className="flex flex-col gap-md">
       <PageHeader
-        title={i18n.t('connectors:linkPage.gone')}
-        description={<p className="text-text-2">{i18n.t('connectors:linkPage.goneNext')}</p>}
+        title={t('linkPage.gone')}
+        description={<p className="text-text-2">{t('linkPage.goneNext')}</p>}
       />
     </div>
   )
 }
 
 function Done({ page }: { page: ConnectionLinkPage }) {
+  const { t } = useTranslation('connectors')
   return (
     <div role="status" className="flex flex-col gap-md">
       <PageHeader
-        title={i18n.t('connectors:linkPage.doneTitle', { system: page.system.name })}
-        description={
-          <p className="text-text-2">
-            {i18n.t('connectors:linkPage.done', { askedBy: page.askedBy })}
-          </p>
-        }
+        title={t('linkPage.doneTitle', { system: page.system.name })}
+        description={<p className="text-text-2">{t('linkPage.done', { askedBy: page.askedBy })}</p>}
       />
     </div>
   )
 }
 
 function Testing() {
+  const { t } = useTranslation('connectors')
   return (
     <p role="status" className="flex items-center gap-sm">
-      <Spinner label={i18n.t('connectors:testing')} />
-      <span>{i18n.t('connectors:testing')}</span>
+      <Spinner label={t('testing')} />
+      <span>{t('testing')}</span>
     </p>
   )
 }
@@ -61,6 +60,7 @@ function AskForm(props: {
   refusal: Refusal | null
   onStage: (stage: Stage) => void
 }) {
+  const { t } = useTranslation('connectors')
   const { page } = props
   const send = useMutation(sendLinkAnswer)
   const form = useSchemaForm(
@@ -87,11 +87,11 @@ function AskForm(props: {
   return (
     <div className="flex flex-col gap-lg">
       <PageHeader
-        title={i18n.t('connectors:linkPage.title', { system: page.system.name })}
+        title={t('linkPage.title', { system: page.system.name })}
         description={
           <>
             <p className="text-text-2">
-              {i18n.t('connectors:linkPage.asked', {
+              {t('linkPage.asked', {
                 askedBy: page.askedBy,
                 system: page.system.name,
                 company: page.company,
@@ -110,7 +110,7 @@ function AskForm(props: {
         ) : (
           <div>
             <Button type="submit" variant="primary">
-              {i18n.t('connectors:linkPage.send')}
+              {t('linkPage.send')}
             </Button>
           </div>
         )}

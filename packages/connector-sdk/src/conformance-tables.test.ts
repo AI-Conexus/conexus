@@ -12,6 +12,7 @@ import {
 } from '@conexus/connector-sdk'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import {
+  assertDeletesColumns,
   assertDetailsRead,
   assertListsWalk,
   assertTreatedColumns,
@@ -280,5 +281,20 @@ test('a conformidade recusa o detalhe sem from: a lista é lida antes de cada ch
       armazemFake(),
     ),
     /recibos reads each key by recibo, which reads no recibos/,
+  )
+})
+
+test('a marca no dicionário: a conformidade recusa a marca de uma tabela descoberta numa coluna que o dicionário do dublê não tem', async () => {
+  const tables = armazem.tables ?? assert.fail()
+  function marked(column: string) {
+    const declared = tables.declared.map((each) =>
+      each.name === 'notas' ? { ...each, deletes: { kind: 'MARKED', column } as const } : each,
+    )
+    return defineConnector({ ...armazem, tables: { ...tables, declared } })
+  }
+  await assertDeletesColumns(marked('ALTERADO'), armazemFake())
+  await assert.rejects(
+    assertDeletesColumns(marked('CANCELADO'), armazemFake()),
+    /notas lists no column CANCELADO/,
   )
 })

@@ -7,12 +7,12 @@ import type {
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
@@ -27,29 +27,30 @@ function NoCopy(props: {
   entry: ConnectorEntry
   lake: Lake
 }) {
+  const { t } = useTranslation('connectors')
   const [choosing, setChoosing] = useState(false)
   const may = useMay()
   const notReady = props.lake.lake.kind === 'NOT_READY'
   return (
-    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-md">
-      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
-      <p className="font-medium">{i18n.t('connectors:lake.nothingCopied')}</p>
+    <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
+      <SectionTitle>{t('lake.tables')}</SectionTitle>
+      <p className="font-medium">{t('lake.nothingCopied')}</p>
       {notReady ? (
         <p className="max-w-message text-text-2">{sentenceOfCode('COPY_LAKE_NOT_READY')}</p>
       ) : (
         <p className="max-w-message text-text-2">
           {may.manageCopies
-            ? i18n.t('connectors:lake.chooseLead', { system: props.entry.name })
-            : i18n.t('connectors:lake.rowsStay')}
+            ? t('lake.chooseLead', { system: props.entry.name })
+            : t('lake.rowsStay')}
         </p>
       )}
       {!notReady && (
         <div className="flex flex-col items-start gap-sm">
           <Button variant="primary" disabled={!may.manageCopies} onClick={() => setChoosing(true)}>
-            {i18n.t('connectors:lake.chooseWhat')}
+            {t('lake.chooseWhat')}
           </Button>
           {!may.manageCopies && (
-            <p className="max-w-message text-text-2">{i18n.t('connectors:lake.onlyCopyManager')}</p>
+            <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>
           )}
         </div>
       )}
@@ -68,9 +69,10 @@ function NoCopy(props: {
 
 /** A source the copy cannot read, with no copy: the notice, and nothing to choose or run. */
 function NotServed(props: { reason: LocalizedText }) {
+  const { t } = useTranslation('connectors')
   return (
-    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-md">
-      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
+    <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
+      <SectionTitle>{t('lake.tables')}</SectionTitle>
       <div className="max-w-message">
         <Notice>{notServedText(props.reason)}</Notice>
       </div>
@@ -79,7 +81,7 @@ function NotServed(props: { reason: LocalizedText }) {
 }
 
 /**
- * "Tabelas no lago": the aba Tabelas of a connection that copies. It reads the tables the kit
+ * The Tables tab of a connection that copies into the lake. It reads the tables the kit
  * declares with the lake's marks, and shows what a connection with no copy, a copy and a lake not
  * ready each say.
  */
@@ -89,6 +91,7 @@ export function LakeTables(props: {
   entry: ConnectorEntry
   read: UseQueryResult<Lake>
 }) {
+  const { t } = useTranslation('connectors')
   const may = useMay()
   const { read } = props
   if (read.isError)
@@ -96,7 +99,7 @@ export function LakeTables(props: {
   if (read.data === undefined) {
     return (
       <p role="status" className="text-text-2">
-        {i18n.t('connectors:pick.readingDictionary', { name: props.entry.name })}
+        {t('pick.readingDictionary', { name: props.entry.name })}
       </p>
     )
   }

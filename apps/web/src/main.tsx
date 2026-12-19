@@ -33,6 +33,8 @@ declare module '@tanstack/react-router' {
     section?: SectionMeta
     /** A step of the owner's first entry, which its frame shows as "Passo n de 3" (web W33). */
     step?: 1 | 2 | 3
+    /** A page that fills the sheet edge to edge and lays out its own padding, as a table's rows do. */
+    fills?: true
   }
 }
 declare module '@tanstack/history' {

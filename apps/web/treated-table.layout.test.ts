@@ -1,29 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import {
-  getTreatmentModel,
-  listTreatedTables,
-  TreatedTables,
-  TreatmentModel,
-} from '@conexus/hub-api'
-import {
-  createHarness,
-  DESKTOP,
-  ok,
-  PHONE,
-  reachOf,
-  SMALL_PHONE,
-  touching,
-} from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { createHarness, DESKTOP, PHONE, reachOf, SMALL_PHONE, touching } from './layout-harness.ts'
 import { FOLDER_STATES, LONG_NAME } from './sweep-folder-states.ts'
-import {
-  MODEL,
-  MODEL_ID,
-  TABLES,
-  TREATMENT_STATES,
-  withTreatments,
-} from './sweep-treatment-states.ts'
+import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 const harness = createHarness(import.meta.dirname, { scrollbars: 'classic' })
 before(() => harness.start())
@@ -32,7 +11,7 @@ after(async () => {
   assert.deepEqual(harness.unanswered, [], 'the page asked the Hub for something no reply covers')
 })
 
-const PAGES = ['Dados, a tabela tratada', 'Dados, a página do tratamento']
+const PAGES = ['Dados, a tabela tratada', 'Dados, a tabela do Ouro']
 
 for (const name of PAGES) {
   for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {
@@ -118,32 +97,30 @@ test(`o nome do SQL de 60 letras quebra em ${PHONE.width}px, e o botão de copia
   await page.close()
 })
 
-function middle(box: { y: number; height: number }) {
-  return box.y + box.height / 2
-}
-
-test(`a página do tratamento sem descrição alinha as ações ao título em ${DESKTOP.width}px`, async () => {
-  const api = `/api/companies/${COMPANY.id}/data/treated`
-  const tables = TABLES.tables.map((one) =>
-    one.layer === 'gold' ? { ...one, lastRun: null } : one,
-  )
-  const page = await harness.open(`/${COMPANY.nickname}/data/gold/venda`, {
-    viewport: DESKTOP,
-    replies: {
-      ...withTreatments(),
-      [`GET ${api}`]: ok(listTreatedTables, TreatedTables.parse({ ...TABLES, tables })),
-      [`GET ${api}/models/${MODEL_ID}`]: ok(
-        getTreatmentModel,
-        TreatmentModel.parse({ ...MODEL, description: '' }),
-      ),
-    },
+// The details panel of a treated table keeps every value inside it and inside the window: a long
+// run sentence wraps instead of running past the edge.
+for (const name of PAGES) {
+  test(`${name}: o painel aberto não corta nenhum valor em ${DESKTOP.width}px`, async () => {
+    const state = TREATMENT_STATES.find((one) => one.name === name)
+    assert.ok(state, `no sweep state named ${name}`)
+    const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+    await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+    const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+    await panel.waitFor()
+    const cut = await panel.evaluate((aside) => {
+      const edge = aside.getBoundingClientRect()
+      const width = document.documentElement.clientWidth
+      const inside = [...aside.querySelectorAll('dd')].filter((value) => {
+        const box = value.getBoundingClientRect()
+        return box.right > edge.right + 1 || value.scrollWidth > value.clientWidth
+      })
+      return {
+        values: inside.map((value) => value.textContent),
+        pastWindow: Math.max(0, edge.right - width),
+      }
+    })
+    assert.deepEqual(cut, { values: [], pastWindow: 0 })
+    assert.deepEqual(page.problems, [])
+    await page.close()
   })
-  const title = page.getByRole('heading', { level: 1 })
-  await title.waitFor()
-  const actions = page.locator('[data-slot="page-header-actions"]')
-  const [heading, row] = await Promise.all([title.boundingBox(), actions.boundingBox()])
-  assert.ok(heading && row, 'the title and the actions are drawn')
-  assert.ok(Math.abs(middle(heading) - middle(row)) <= 1, 'the actions sit on the title line')
-  assert.deepEqual(page.problems, [])
-  await page.close()
-})
+}

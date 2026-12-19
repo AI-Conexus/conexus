@@ -63,7 +63,7 @@ test('o contorno não vai ao título focado pelo programa', async () => {
   await page.close()
 })
 
-// The owner's sidebar: the rail from the top (the mark, the sections, Avisos, Configurações, the account) and then the panel, none in
+// The owner's sidebar: the rail from the top (the mark, the sections, Avisos, Ajustes, the account; Conversas and Agentes, planned, out of the order) and then the panel, none in
 // Início. On a phone the drawer holds the same, without the button, and the bell is in it.
 const MARK = 'Conexus, ir ao Início'
 const RAIL_STOPS = [
@@ -73,7 +73,7 @@ const RAIL_STOPS = [
   'Apps',
   'Buscar',
   'Avisos',
-  'Configurações',
+  'Ajustes',
   'Conta de Ana Lima',
 ]
 const NAV = RAIL_STOPS
@@ -144,9 +144,16 @@ test('na gaveta, Estado do Hub é um link: seguido, muda o endereço, fecha a ga
     .getByRole('link', { name: 'Estado do Hub' })
     .click()
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 2000 })
-  await page.getByRole('heading', { name: 'Estado do Hub' }).waitFor()
+  await page.getByRole('main').getByRole('heading', { name: 'Estado do Hub' }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/operations/status')
   assert.equal(await opener.evaluate((button) => button === document.activeElement), true)
+  await opener.click()
+  const panel = page
+    .getByRole('dialog', { name: 'Navegação' })
+    .locator('[data-slot="sidebar-menu"]')
+  const current = panel.getByRole('link', { name: 'Estado do Hub' })
+  await current.waitFor()
+  assert.equal(await current.getAttribute('aria-current'), 'page')
   await page.close()
 })
 

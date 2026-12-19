@@ -7,7 +7,7 @@ import type {
   TableReadFailed,
 } from '@conexus/connectors'
 import { childFilters, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
-import { absentOf } from './absent.ts'
+import { absentOf, removedFrom } from './absent.ts'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
@@ -19,6 +19,7 @@ import {
   orderLost,
   pointExpired,
   repeatsMarker,
+  revisitsLink,
 } from './stops.ts'
 import type { Counting } from './totals.ts'
 import { sourceCounts, systemRows } from './totals.ts'
@@ -196,6 +197,16 @@ function freshOf(pass: Pass | undefined): Pass | undefined {
   return { ...pass, after: { ...pass.after, failed: null } }
 }
 
+/** A skipped key leaves a line: its status only, never the key (security S40). */
+function logSkipped(
+  deps: PassDeps,
+  table: string,
+  skipped: readonly Readonly<{ status: number | null }>[] = [],
+): void {
+  for (const { status } of skipped)
+    deps.log(JSON.stringify({ event: 'KEY_SKIPPED', table, status }))
+}
+
 function wouldDropUnreadRows(pass: Pass, date: string | null): boolean {
   return pass.whole && pass.plannedSince !== null && (date === null || date < pass.plannedSince)
 }
@@ -217,7 +228,7 @@ export async function readTable(
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
-    schema: schemaOf(run.columns, run.table.removes !== undefined),
+    schema: schemaOf(run.columns, removedFrom(reach, run.table) !== undefined),
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
@@ -236,6 +247,7 @@ export async function readTable(
     return failed
   }
   let done = pass.filters.length === 0
+  const walked = new Set<string>()
   while (!done) {
     const current: Pass = pass
     const filter = current.filters[current.at] ?? { kind: 'ALL' }
@@ -258,10 +270,9 @@ export async function readTable(
       pass = again
       continue
     }
-    if (repeatsMarker(page, current.after)) return stopped(current, MARKER_REPEATED)
-    // A skipped key leaves a line: its status only, never the key (security S40).
-    for (const { status } of page.skipped ?? [])
-      deps.log(JSON.stringify({ event: 'KEY_SKIPPED', table: run.stream, status }))
+    if (repeatsMarker(page, current.after) || revisitsLink(page, walked))
+      return stopped(current, MARKER_REPEATED)
+    logSkipped(deps, run.stream, page.skipped)
     const unwritten = await writeRows(reach, run, page.rows, { version: current.version, deps })
     if (unwritten !== null) return unwritten
     const cut = ceiling === undefined ? current : { ...current, ceiling }

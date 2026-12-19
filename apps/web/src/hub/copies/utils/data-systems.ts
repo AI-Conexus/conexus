@@ -19,3 +19,17 @@ export function connectionsOfData(
       tables.some((table) => table.connection.id === connection.id),
   )
 }
+
+/**
+ * Whether the company has no system to copy from yet, read from the connections themselves and never
+ * from the lake being empty: a linked system whose first copy has not finished is a different state.
+ * Unknown (the read still pending or failed) is not "no system".
+ */
+export function noSystemLinked(
+  read: { connections: readonly Connection[]; connectors: readonly ConnectorEntry[] } | undefined,
+): boolean {
+  return (
+    read !== undefined &&
+    connectionsOfData(read.connections, read.connectors, [], true).length === 0
+  )
+}

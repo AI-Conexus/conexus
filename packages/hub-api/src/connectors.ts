@@ -1,9 +1,18 @@
 import { z } from 'zod'
-import { ConnectionSlug } from './address.ts'
 import { CompanyId } from './companies.ts'
-import { PersonId } from './identity.ts'
+import { Connection, ConnectionId, Native, TestResult } from './connection-view.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
+
+export type { ConnectionState } from './connection-view.ts'
+export {
+  CONNECTION_STATES,
+  Connection,
+  ConnectionId,
+  ConnectionName,
+  Native,
+  TestResult,
+} from './connection-view.ts'
 
 /** A connector's id, the kit's own form (`packages/connector-sdk/src/definition.ts`); the server checks it against the kit. */
 export const ConnectorId = z
@@ -11,13 +20,6 @@ export const ConnectorId = z
   .regex(/^[a-z][a-z0-9-]{1,31}$/)
   .brand('ConnectorId')
 export type ConnectorId = z.infer<typeof ConnectorId>
-
-/** The states of a company's connection to an outside system (founder, C1). */
-export const CONNECTION_STATES = ['NEW', 'ACTIVE', 'NEEDS_REAUTH'] as const
-export type ConnectionState = (typeof CONNECTION_STATES)[number]
-
-export const ConnectionId = z.uuid().brand('ConnectionId')
-export type ConnectionId = z.infer<typeof ConnectionId>
 
 /** The most connections one conversation, automation or agent reads at once. */
 export const CONNECTIONS_MAX = 50
@@ -88,80 +90,12 @@ export const ConnectorEntry = z.object({
 })
 export type ConnectorEntry = z.infer<typeof ConnectorEntry>
 
-/** The name the company gives a connection at Ligar ("Matriz"): what tells two of a connector apart. */
-export const ConnectionName = z.string().trim().min(1).max(60)
-
-const Person = z.object({ id: PersonId, name: z.string() })
-
-/** A connection as every member reads it: never a value of its credential (S41). */
-export const Connection = z.object({
-  id: ConnectionId,
-  connector: z.string(),
-  name: z.string(),
-  slug: ConnectionSlug,
-  connectorVersion: z.string(),
-  state: z.enum(CONNECTION_STATES),
-  // null: who linked has left the company, and the connection stays the company's (C1).
-  linkedBy: Person.nullable(),
-  linkedAt: z.iso.datetime(),
-  testedAt: z.iso.datetime().nullable(),
-  // null: nobody has tested it, or who tested has left the company.
-  testedBy: Person.nullable(),
-  // The provider's account as it names it ("PADARIASOL"); null for a connector that reports none.
-  account: z.object({ label: z.string() }).nullable(),
-})
-export type Connection = z.infer<typeof Connection>
-
 export const ConnectionList = z.object({
   connectors: z.array(ConnectorEntry),
   connections: z.array(Connection),
   mayManage: z.boolean(),
 })
 export type ConnectionList = z.infer<typeof ConnectionList>
-
-/** Why a 2xx did not read, never a value from it: past the Hub's cap, or each path whose type was not the one the kit reads. */
-const Unread = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('TOO_LARGE'), limitBytes: z.number().int() }),
-  z.object({
-    kind: z.literal('SHAPE'),
-    issues: z.array(z.object({ path: z.string(), expected: z.string(), received: z.string() })),
-  }),
-])
-
-/** What the provider said, as it came (founder, 2026-10-29): its status, where its code and message sit, and its body with the request's secrets replaced; `reason` when a 2xx did not read. */
-export const Native = z.object({
-  status: z.number().int(),
-  code: z.string().nullable(),
-  message: z.string().nullable(),
-  body: z.unknown(),
-  reason: Unread.optional(),
-})
-export type Native = z.infer<typeof Native>
-
-/** What Testar's one check answers, shown at that moment and never kept (founder, 2026-10-30): `native` is what the provider said (null: it said nothing, as a timeout). */
-export const TestResult = z.discriminatedUnion('result', [
-  z.object({ result: z.literal('WORKING'), connection: Connection }),
-  z.object({ result: z.literal('AUTH_REFUSED'), native: Native, connection: Connection }),
-  // The key was taken and the check read was refused: `read` is its label ("Empresas").
-  z.object({
-    result: z.literal('READ_REFUSED'),
-    read: LocalizedText,
-    native: Native,
-    connection: Connection,
-  }),
-  z.object({ result: z.literal('UNREADABLE'), native: Native, connection: Connection }),
-  z.object({ result: z.literal('UNREACHABLE'), native: Native.nullable(), connection: Connection }),
-  // The check read got 429: `waitMs` is the wait the provider asked for, null when it named none.
-  z.object({
-    result: z.literal('BUSY'),
-    native: Native,
-    waitMs: z.number().int().nonnegative().nullable(),
-    connection: Connection,
-  }),
-  // The provider refused the installation's app at a refresh: nothing about the connection changed.
-  z.object({ result: z.literal('APP_REFUSED'), native: Native, connection: Connection }),
-])
-export type TestResult = z.infer<typeof TestResult>
 
 /** The pasted fields, by the connector's names; the Hub checks them by the connector's own schema. */
 const PastedCredential = z
@@ -234,10 +168,10 @@ export const testConnection = defineOperation({
   failures: [...READ_FAILURES, 'CONNECTION_NOT_FOUND', 'SEAL_REFUSED', 'CONNECTOR_NOT_CONFIGURED'],
 })
 
-/** Who said yes to a note: none on a note from before the yes, a person otherwise, whose name is null once they left the company. */
+/** Who said yes to a note: `NONE` when no approval was recorded. */
 export const NoteApproval = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('NONE') }),
-  z.object({ kind: z.literal('PERSON'), name: z.string().nullable() }),
+  z.object({ kind: z.literal('PERSON'), name: z.string() }),
 ])
 export type NoteApproval = z.infer<typeof NoteApproval>
 
@@ -247,8 +181,7 @@ export const ConnectionNote = z.object({
   mapping: z.string().min(1).max(500),
   provedAt: z.iso.datetime(),
   provedRows: z.int().nonnegative(),
-  // null: who wrote it has left the company.
-  writtenBy: z.string().nullable(),
+  writtenBy: z.string(),
   approval: NoteApproval,
 })
 export type ConnectionNote = z.infer<typeof ConnectionNote>

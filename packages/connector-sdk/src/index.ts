@@ -3,12 +3,21 @@ export {
   type ClientCredentialsAuth,
   type Credential,
   clientCredentials,
+  type Field,
+  type Fields,
   loggedOutBy,
   logoutRequest,
   readToken,
   tokenRequest,
 } from './auth.ts'
 export { CredentialClass } from './credential-class.ts'
+export {
+  DATABASE_DIALECTS,
+  type DatabaseDialect,
+  type DatabaseFields,
+  type DatabaseSource,
+  defineDatabaseSource,
+} from './database.ts'
 export {
   type Connector,
   ConnectorId,
@@ -22,6 +31,7 @@ export {
   toolNameOf,
 } from './definition.ts'
 export { ExactNumber, Numbers, parseExact, parseJson } from './exact-json.ts'
+export { continued, nextLinkOf, responseHeaders } from './link.ts'
 export {
   type AppKeys,
   type AppSource,
@@ -46,6 +56,7 @@ export {
   failedBy,
   get,
   Instant,
+  instantText,
   isOk,
   type ListPaging,
   type ListRead,
@@ -60,6 +71,7 @@ export {
   type ProviderAnswer,
   type ProviderRequest,
   post,
+  type ResponseHeaders,
   requestOf,
   shapeOf,
   type Unread,
@@ -111,7 +123,6 @@ export {
   TablePageInput,
   TablePosition,
   type TableReadFailed,
-  type TableRemovals,
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
@@ -124,6 +135,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
+export { listedOf, TableDeletes } from './tables-deletes.ts'
 export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export {
   discoverTables,

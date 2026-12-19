@@ -3,6 +3,7 @@ import {
   getMovedLakeTable,
   getTreatmentModel,
   listTableReaders,
+  listTreatedTableRuns,
   listTreatedTables,
   moveLakeTable,
   proposeTreatment,
@@ -15,7 +16,8 @@ import type { ReadTx, Writer } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from '../copies/public.ts'
-import { treatedTablesOf, treatmentModelViewOf } from './models.ts'
+import { businessModelOf } from './business-models.ts'
+import { treatedTableRunsOf, treatedTablesOf } from './models.ts'
 import { movedTableOf } from './moved-table.ts'
 import type { MoveDeps } from './table-move.ts'
 import { listReaders, moveTable } from './table-move.ts'
@@ -70,16 +72,18 @@ export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRou
     const at = { person: person.id, companyId: params.companyId }
     return answer(await readAs(deps, at, (tx) => treatedTablesOf(deps, tx, at.companyId)))
   })
+  serve(app, listTreatedTableRuns, async ({ person, params }) => {
+    const { companyId, ...ref } = params
+    const at = { person: person.id, companyId }
+    return answer(await readAs(deps, at, (tx) => treatedTableRunsOf(deps, tx, companyId, ref)))
+  })
   serve(app, getMovedLakeTable, async ({ person, params }) => {
     const at = { person: person.id, ...params }
     return answer({ name: await readAs(deps, at, (tx) => movedTableOf(deps, tx, at)) })
   })
   serve(app, getTreatmentModel, async ({ person, params }) => {
     const at = { person: person.id, companyId: params.companyId }
-    const { modelId } = params
-    return answer(
-      await readAs(deps, at, (tx) => treatmentModelViewOf(deps, tx, at.companyId, modelId)),
-    )
+    return answer(await readAs(deps, at, (tx) => businessModelOf(tx, params.modelId)))
   })
   serve(app, proposeTreatment, async ({ person, params, body, log }) => {
     const proposed = await createModel(deps, { person: person.id, ...params }, body)

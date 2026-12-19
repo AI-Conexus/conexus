@@ -114,6 +114,7 @@ function walkDeclaration(
           list.changed === null
             ? { kind: 'FULL' }
             : { kind: 'CHANGED', column: 'changed', registry: true },
+        deletes: { kind: 'WHOLE_READ' },
         history: false,
         columns: { kind: 'DECLARED', columns: [...fields, ...changed] },
       },
@@ -157,11 +158,12 @@ async function walkList(
 }
 
 /**
- * Each column a removal list names is in the double's dictionary, and so is the key column of the
- * table its rows leave that it holds, with the same type. A dictionary that does not answer fails.
+ * What a table's deletes name is in the double's dictionary: each column of a removal list holding
+ * the table's key, with that key column's type; a mark among the table's columns. A dictionary that
+ * does not answer fails.
  */
-export async function assertRemovalColumns(connector: Connector, fake: Fake): Promise<void> {
-  if (!connector.tables?.declared.some(({ removes }) => removes !== undefined)) return
+export async function assertDeletesColumns(connector: Connector, fake: Fake): Promise<void> {
+  if (!connector.tables?.declared.some(namesDiscovered)) return
   const found = await discoverTables(await tableReachOf(connector, fake))
   const tables = new Map(found.map((each) => [each.declaration.name, each]))
   function typeOf(table: TableName, column: string | undefined): string {
@@ -169,16 +171,21 @@ export async function assertRemovalColumns(connector: Connector, fake: Fake): Pr
     return read?.type ?? assert.fail(`${table} lists no column ${column}`)
   }
   for (const { declaration } of found) {
-    const { name, removes } = declaration
-    if (removes === undefined) continue
-    const key = tables.get(removes.table)?.declaration.key
-    for (const [at, column] of removes.key.entries())
+    const { name, key, deletes } = declaration
+    if (deletes.kind === 'MARKED' && namesDiscovered(declaration)) typeOf(name, deletes.column)
+    if (deletes.kind !== 'LISTED') continue
+    for (const [at, column] of deletes.key.entries())
       assert.equal(
-        typeOf(name, column),
-        typeOf(removes.table, key?.[at]),
-        `${name} holds in ${column} another type than ${removes.table} has in ${key?.[at]}`,
+        typeOf(deletes.list, column),
+        typeOf(name, key[at]),
+        `${deletes.list} holds in ${column} another type than ${name} has in ${key[at]}`,
       )
   }
+}
+
+/** A list's columns are always the dictionary's; a mark is only when the table discovers its columns, for the import checks a declared one. */
+function namesDiscovered({ deletes, columns }: TableDeclaration): boolean {
+  return deletes.kind === 'LISTED' || (deletes.kind === 'MARKED' && columns.kind === 'DISCOVERED')
 }
 
 const TREATED_NAME = /^[a-z][a-z0-9_]*$/

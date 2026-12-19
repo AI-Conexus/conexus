@@ -6,7 +6,14 @@ import type {
   Session,
   TableSendFailure,
 } from '@conexus/connectors'
-import { openSession, parseJson, sessionOf, toRequest, waitOf } from '@conexus/connectors'
+import {
+  openSession,
+  parseJson,
+  responseHeaders,
+  sessionOf,
+  toRequest,
+  waitOf,
+} from '@conexus/connectors'
 
 const REDACTED = '[redacted]'
 
@@ -61,7 +68,13 @@ export function senderOf(
     const read = bodyOf(text, status, redacted(text, secrets), connector)
     if (read === UNREAD) return { kind: 'UNREADABLE' }
     const wait = waitOf(connector, status, response.headers, read, a.now())
-    return { status, body: read, ...(wait.kind === 'NONE' ? {} : { retryAfterMs: wait.ms }) }
+    const headers = responseHeaders(response.headers, (value) => redacted(value, secrets))
+    return {
+      status,
+      body: read,
+      ...(wait.kind === 'NONE' ? {} : { retryAfterMs: wait.ms }),
+      ...(headers === undefined ? {} : { headers }),
+    }
   }
 }
 

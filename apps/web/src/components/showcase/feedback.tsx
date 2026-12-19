@@ -1,5 +1,5 @@
 import { Empty, Loading, ReadFailure } from '../states.tsx'
-import { Alert } from '../ui/alert.tsx'
+import { Alert, AlertBox } from '../ui/alert.tsx'
 import { Button } from '../ui/button.tsx'
 import { Notice, useNotice } from '../ui/notice.tsx'
 import { Skeleton } from '../ui/skeleton.tsx'
@@ -14,9 +14,23 @@ function Saved() {
 }
 
 export const FEEDBACK: readonly ShowcaseEntry[] = [
-  entry('alert.tsx', 'Retorno', 'Uma frase de erro junto do que falhou.', () => (
-    <Alert tone="danger">Não foi possível salvar.</Alert>
-  )),
+  entry(
+    'alert.tsx',
+    'Retorno',
+    'Uma frase de erro junto do que falhou; o que parou um objeto inteiro vai numa caixa com o ícone e a ação dentro.',
+    () => <Alert tone="danger">Não foi possível salvar.</Alert>,
+    [
+      [
+        'error',
+        () => (
+          <AlertBox>
+            <Alert tone="danger">A última rodada falhou.</Alert>
+            <Button variant="primary">Rodar agora</Button>
+          </AlertBox>
+        ),
+      ],
+    ],
+  ),
   entry(
     'notice.tsx',
     'Retorno',

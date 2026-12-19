@@ -25,7 +25,9 @@ import { Route as AppCompanyCopiesIndexRouteImport } from './routes/_app/$compan
 import { Route as AppCompanyCopiesCopyIdRouteImport } from './routes/_app/$company/copies.$copyId.tsx'
 import { Route as AppCompanyDataIndexRouteImport } from './routes/_app/$company/data.index.tsx'
 import { Route as AppCompanyDataCopyIdRouteImport } from './routes/_app/$company/data.$copyId.tsx'
+import { Route as AppCompanyDataCatalogRouteImport } from './routes/_app/$company/data.catalog.tsx'
 import { Route as AppCompanyDataExplorerRouteImport } from './routes/_app/$company/data.explorer.tsx'
+import { Route as AppCompanyDataQueriesRouteImport } from './routes/_app/$company/data.queries.tsx'
 import { Route as AppCompanyIntegrationsIndexRouteImport } from './routes/_app/$company/integrations.index.tsx'
 import { Route as AppCompanyIntegrationsConnectionRouteImport } from './routes/_app/$company/integrations.$connection.tsx'
 import { Route as AppCompanyProjectsIndexRouteImport } from './routes/_app/$company/projects/index.tsx'
@@ -54,11 +56,14 @@ import { Route as AppCompanyDataLayerTableRouteImport } from './routes/_app/$com
 import { Route as AppCompanyDataBusinessModelIdRouteImport } from './routes/_app/$company/data.business.$modelId.tsx'
 import { Route as AppCompanyDataLakeTableIdRouteImport } from './routes/_app/$company/data.lake.$tableId.tsx'
 import { Route as AppCompanyDataTreatedNameRouteImport } from './routes/_app/$company/data.treated.$name.tsx'
+import { Route as AppCompanyDataTreatmentsIndexRouteImport } from './routes/_app/$company/data.treatments.index.tsx'
 import { Route as AppCompanyProjectsProjectAboutRouteImport } from './routes/_app/$company/projects/$project_.about.tsx'
 import { Route as AppCompanyProjectsProjectAccessRouteImport } from './routes/_app/$company/projects/$project_.access.tsx'
 import { Route as AppCompanyProjectsProjectDataRouteImport } from './routes/_app/$company/projects/$project_.data.tsx'
 import { Route as AppCompanyProjectsProjectIntegrationsRouteImport } from './routes/_app/$company/projects/$project_.integrations.tsx'
 import { Route as AppCompanyProjectsProjectPeopleRouteImport } from './routes/_app/$company/projects/$project_.people.tsx'
+import { Route as AppCompanyDataTreatmentsNameIndexRouteImport } from './routes/_app/$company/data.treatments.$name.index.tsx'
+import { Route as AppCompanyDataTreatmentsNameProposalRouteImport } from './routes/_app/$company/data.treatments.$name.proposal.tsx'
 import { Route as AppCompanyProjectsProjectDataIndexRouteImport } from './routes/_app/$company/projects/$project_.data.index.tsx'
 import { Route as AppCompanyProjectsProjectDataTableRouteImport } from './routes/_app/$company/projects/$project_.data.$table.tsx'
 import { Route as AppCompanyProjectsProjectDataCopiesTableRouteImport } from './routes/_app/$company/projects/$project_.data.copies.$table.tsx'
@@ -174,9 +179,19 @@ const AppCompanyDataCopyIdRoute = AppCompanyDataCopyIdRouteImport.update({
   path: '/data/$copyId',
   getParentRoute: () => AppCompanyRouteRoute,
 } as any)
+const AppCompanyDataCatalogRoute = AppCompanyDataCatalogRouteImport.update({
+  id: '/data/catalog',
+  path: '/data/catalog',
+  getParentRoute: () => AppCompanyRouteRoute,
+} as any)
 const AppCompanyDataExplorerRoute = AppCompanyDataExplorerRouteImport.update({
   id: '/data/explorer',
   path: '/data/explorer',
+  getParentRoute: () => AppCompanyRouteRoute,
+} as any)
+const AppCompanyDataQueriesRoute = AppCompanyDataQueriesRouteImport.update({
+  id: '/data/queries',
+  path: '/data/queries',
   getParentRoute: () => AppCompanyRouteRoute,
 } as any)
 const AppCompanyIntegrationsIndexRoute =
@@ -342,6 +357,12 @@ const AppCompanyDataTreatedNameRoute =
     path: '/data/treated/$name',
     getParentRoute: () => AppCompanyRouteRoute,
   } as any)
+const AppCompanyDataTreatmentsIndexRoute =
+  AppCompanyDataTreatmentsIndexRouteImport.update({
+    id: '/data/treatments/',
+    path: '/data/treatments/',
+    getParentRoute: () => AppCompanyRouteRoute,
+  } as any)
 const AppCompanyProjectsProjectAboutRoute =
   AppCompanyProjectsProjectAboutRouteImport.update({
     id: '/projects/$project_/about',
@@ -370,6 +391,18 @@ const AppCompanyProjectsProjectPeopleRoute =
   AppCompanyProjectsProjectPeopleRouteImport.update({
     id: '/projects/$project_/people',
     path: '/projects/$project/people',
+    getParentRoute: () => AppCompanyRouteRoute,
+  } as any)
+const AppCompanyDataTreatmentsNameIndexRoute =
+  AppCompanyDataTreatmentsNameIndexRouteImport.update({
+    id: '/data/treatments/$name/',
+    path: '/data/treatments/$name/',
+    getParentRoute: () => AppCompanyRouteRoute,
+  } as any)
+const AppCompanyDataTreatmentsNameProposalRoute =
+  AppCompanyDataTreatmentsNameProposalRouteImport.update({
+    id: '/data/treatments/$name/proposal',
+    path: '/data/treatments/$name/proposal',
     getParentRoute: () => AppCompanyRouteRoute,
   } as any)
 const AppCompanyProjectsProjectDataIndexRoute =
@@ -410,7 +443,9 @@ export interface FileRoutesByFullPath {
   '/operations/': typeof AppOperationsIndexRoute
   '/$company/copies/$copyId': typeof AppCompanyCopiesCopyIdRoute
   '/$company/data/$copyId': typeof AppCompanyDataCopyIdRoute
+  '/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/$company/data/explorer': typeof AppCompanyDataExplorerRoute
+  '/$company/data/queries': typeof AppCompanyDataQueriesRoute
   '/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -446,7 +481,10 @@ export interface FileRoutesByFullPath {
   '/$company/projects/$project/data': typeof AppCompanyProjectsProjectDataRouteWithChildren
   '/$company/projects/$project/integrations': typeof AppCompanyProjectsProjectIntegrationsRoute
   '/$company/projects/$project/people': typeof AppCompanyProjectsProjectPeopleRoute
+  '/$company/data/treatments/': typeof AppCompanyDataTreatmentsIndexRoute
+  '/$company/data/treatments/$name/proposal': typeof AppCompanyDataTreatmentsNameProposalRoute
   '/$company/projects/$project/data/$table': typeof AppCompanyProjectsProjectDataTableRoute
+  '/$company/data/treatments/$name/': typeof AppCompanyDataTreatmentsNameIndexRoute
   '/$company/projects/$project/data/': typeof AppCompanyProjectsProjectDataIndexRoute
   '/$company/projects/$project/data/copies/$table': typeof AppCompanyProjectsProjectDataCopiesTableRoute
 }
@@ -465,7 +503,9 @@ export interface FileRoutesByTo {
   '/operations': typeof AppOperationsIndexRoute
   '/$company/copies/$copyId': typeof AppCompanyCopiesCopyIdRoute
   '/$company/data/$copyId': typeof AppCompanyDataCopyIdRoute
+  '/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/$company/data/explorer': typeof AppCompanyDataExplorerRoute
+  '/$company/data/queries': typeof AppCompanyDataQueriesRoute
   '/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -500,7 +540,10 @@ export interface FileRoutesByTo {
   '/$company/projects/$project/access': typeof AppCompanyProjectsProjectAccessRoute
   '/$company/projects/$project/integrations': typeof AppCompanyProjectsProjectIntegrationsRoute
   '/$company/projects/$project/people': typeof AppCompanyProjectsProjectPeopleRoute
+  '/$company/data/treatments': typeof AppCompanyDataTreatmentsIndexRoute
+  '/$company/data/treatments/$name/proposal': typeof AppCompanyDataTreatmentsNameProposalRoute
   '/$company/projects/$project/data/$table': typeof AppCompanyProjectsProjectDataTableRoute
+  '/$company/data/treatments/$name': typeof AppCompanyDataTreatmentsNameIndexRoute
   '/$company/projects/$project/data': typeof AppCompanyProjectsProjectDataIndexRoute
   '/$company/projects/$project/data/copies/$table': typeof AppCompanyProjectsProjectDataCopiesTableRoute
 }
@@ -526,7 +569,9 @@ export interface FileRoutesById {
   '/_app/operations/': typeof AppOperationsIndexRoute
   '/_app/$company/copies/$copyId': typeof AppCompanyCopiesCopyIdRoute
   '/_app/$company/data/$copyId': typeof AppCompanyDataCopyIdRoute
+  '/_app/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/_app/$company/data/explorer': typeof AppCompanyDataExplorerRoute
+  '/_app/$company/data/queries': typeof AppCompanyDataQueriesRoute
   '/_app/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/_app/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/_app/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -562,7 +607,10 @@ export interface FileRoutesById {
   '/_app/$company/projects/$project_/data': typeof AppCompanyProjectsProjectDataRouteWithChildren
   '/_app/$company/projects/$project_/integrations': typeof AppCompanyProjectsProjectIntegrationsRoute
   '/_app/$company/projects/$project_/people': typeof AppCompanyProjectsProjectPeopleRoute
+  '/_app/$company/data/treatments/': typeof AppCompanyDataTreatmentsIndexRoute
+  '/_app/$company/data/treatments/$name/proposal': typeof AppCompanyDataTreatmentsNameProposalRoute
   '/_app/$company/projects/$project_/data/$table': typeof AppCompanyProjectsProjectDataTableRoute
+  '/_app/$company/data/treatments/$name/': typeof AppCompanyDataTreatmentsNameIndexRoute
   '/_app/$company/projects/$project_/data/': typeof AppCompanyProjectsProjectDataIndexRoute
   '/_app/$company/projects/$project_/data/copies/$table': typeof AppCompanyProjectsProjectDataCopiesTableRoute
 }
@@ -587,7 +635,9 @@ export interface FileRouteTypes {
     | '/operations/'
     | '/$company/copies/$copyId'
     | '/$company/data/$copyId'
+    | '/$company/data/catalog'
     | '/$company/data/explorer'
+    | '/$company/data/queries'
     | '/$company/integrations/$connection'
     | '/$company/projects/$project'
     | '/$company/settings/access'
@@ -623,7 +673,10 @@ export interface FileRouteTypes {
     | '/$company/projects/$project/data'
     | '/$company/projects/$project/integrations'
     | '/$company/projects/$project/people'
+    | '/$company/data/treatments/'
+    | '/$company/data/treatments/$name/proposal'
     | '/$company/projects/$project/data/$table'
+    | '/$company/data/treatments/$name/'
     | '/$company/projects/$project/data/'
     | '/$company/projects/$project/data/copies/$table'
   fileRoutesByTo: FileRoutesByTo
@@ -642,7 +695,9 @@ export interface FileRouteTypes {
     | '/operations'
     | '/$company/copies/$copyId'
     | '/$company/data/$copyId'
+    | '/$company/data/catalog'
     | '/$company/data/explorer'
+    | '/$company/data/queries'
     | '/$company/integrations/$connection'
     | '/$company/projects/$project'
     | '/$company/settings/access'
@@ -677,7 +732,10 @@ export interface FileRouteTypes {
     | '/$company/projects/$project/access'
     | '/$company/projects/$project/integrations'
     | '/$company/projects/$project/people'
+    | '/$company/data/treatments'
+    | '/$company/data/treatments/$name/proposal'
     | '/$company/projects/$project/data/$table'
+    | '/$company/data/treatments/$name'
     | '/$company/projects/$project/data'
     | '/$company/projects/$project/data/copies/$table'
   id:
@@ -702,7 +760,9 @@ export interface FileRouteTypes {
     | '/_app/operations/'
     | '/_app/$company/copies/$copyId'
     | '/_app/$company/data/$copyId'
+    | '/_app/$company/data/catalog'
     | '/_app/$company/data/explorer'
+    | '/_app/$company/data/queries'
     | '/_app/$company/integrations/$connection'
     | '/_app/$company/projects/$project'
     | '/_app/$company/settings/access'
@@ -738,7 +798,10 @@ export interface FileRouteTypes {
     | '/_app/$company/projects/$project_/data'
     | '/_app/$company/projects/$project_/integrations'
     | '/_app/$company/projects/$project_/people'
+    | '/_app/$company/data/treatments/'
+    | '/_app/$company/data/treatments/$name/proposal'
     | '/_app/$company/projects/$project_/data/$table'
+    | '/_app/$company/data/treatments/$name/'
     | '/_app/$company/projects/$project_/data/'
     | '/_app/$company/projects/$project_/data/copies/$table'
   fileRoutesById: FileRoutesById
@@ -904,11 +967,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompanyDataCopyIdRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
+    '/_app/$company/data/catalog': {
+      id: '/_app/$company/data/catalog'
+      path: '/data/catalog'
+      fullPath: '/$company/data/catalog'
+      preLoaderRoute: typeof AppCompanyDataCatalogRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
     '/_app/$company/data/explorer': {
       id: '/_app/$company/data/explorer'
       path: '/data/explorer'
       fullPath: '/$company/data/explorer'
       preLoaderRoute: typeof AppCompanyDataExplorerRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
+    '/_app/$company/data/queries': {
+      id: '/_app/$company/data/queries'
+      path: '/data/queries'
+      fullPath: '/$company/data/queries'
+      preLoaderRoute: typeof AppCompanyDataQueriesRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
     '/_app/$company/integrations/': {
@@ -1107,6 +1184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompanyDataTreatedNameRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
+    '/_app/$company/data/treatments/': {
+      id: '/_app/$company/data/treatments/'
+      path: '/data/treatments'
+      fullPath: '/$company/data/treatments/'
+      preLoaderRoute: typeof AppCompanyDataTreatmentsIndexRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
     '/_app/$company/projects/$project_/about': {
       id: '/_app/$company/projects/$project_/about'
       path: '/projects/$project/about'
@@ -1140,6 +1224,20 @@ declare module '@tanstack/react-router' {
       path: '/projects/$project/people'
       fullPath: '/$company/projects/$project/people'
       preLoaderRoute: typeof AppCompanyProjectsProjectPeopleRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
+    '/_app/$company/data/treatments/$name/': {
+      id: '/_app/$company/data/treatments/$name/'
+      path: '/data/treatments/$name'
+      fullPath: '/$company/data/treatments/$name/'
+      preLoaderRoute: typeof AppCompanyDataTreatmentsNameIndexRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
+    '/_app/$company/data/treatments/$name/proposal': {
+      id: '/_app/$company/data/treatments/$name/proposal'
+      path: '/data/treatments/$name/proposal'
+      fullPath: '/$company/data/treatments/$name/proposal'
+      preLoaderRoute: typeof AppCompanyDataTreatmentsNameProposalRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
     '/_app/$company/projects/$project_/data/': {
@@ -1229,7 +1327,9 @@ interface AppCompanyRouteRouteChildren {
   AppCompanyIndexRoute: typeof AppCompanyIndexRoute
   AppCompanyCopiesCopyIdRoute: typeof AppCompanyCopiesCopyIdRoute
   AppCompanyDataCopyIdRoute: typeof AppCompanyDataCopyIdRoute
+  AppCompanyDataCatalogRoute: typeof AppCompanyDataCatalogRoute
   AppCompanyDataExplorerRoute: typeof AppCompanyDataExplorerRoute
+  AppCompanyDataQueriesRoute: typeof AppCompanyDataQueriesRoute
   AppCompanyIntegrationsConnectionRoute: typeof AppCompanyIntegrationsConnectionRoute
   AppCompanyProjectsProjectRoute: typeof AppCompanyProjectsProjectRoute
   AppCompanyCopiesIndexRoute: typeof AppCompanyCopiesIndexRoute
@@ -1245,6 +1345,9 @@ interface AppCompanyRouteRouteChildren {
   AppCompanyProjectsProjectDataRoute: typeof AppCompanyProjectsProjectDataRouteWithChildren
   AppCompanyProjectsProjectIntegrationsRoute: typeof AppCompanyProjectsProjectIntegrationsRoute
   AppCompanyProjectsProjectPeopleRoute: typeof AppCompanyProjectsProjectPeopleRoute
+  AppCompanyDataTreatmentsIndexRoute: typeof AppCompanyDataTreatmentsIndexRoute
+  AppCompanyDataTreatmentsNameProposalRoute: typeof AppCompanyDataTreatmentsNameProposalRoute
+  AppCompanyDataTreatmentsNameIndexRoute: typeof AppCompanyDataTreatmentsNameIndexRoute
 }
 
 const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
@@ -1252,7 +1355,9 @@ const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
   AppCompanyIndexRoute: AppCompanyIndexRoute,
   AppCompanyCopiesCopyIdRoute: AppCompanyCopiesCopyIdRoute,
   AppCompanyDataCopyIdRoute: AppCompanyDataCopyIdRoute,
+  AppCompanyDataCatalogRoute: AppCompanyDataCatalogRoute,
   AppCompanyDataExplorerRoute: AppCompanyDataExplorerRoute,
+  AppCompanyDataQueriesRoute: AppCompanyDataQueriesRoute,
   AppCompanyIntegrationsConnectionRoute: AppCompanyIntegrationsConnectionRoute,
   AppCompanyProjectsProjectRoute: AppCompanyProjectsProjectRoute,
   AppCompanyCopiesIndexRoute: AppCompanyCopiesIndexRoute,
@@ -1270,6 +1375,11 @@ const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
   AppCompanyProjectsProjectIntegrationsRoute:
     AppCompanyProjectsProjectIntegrationsRoute,
   AppCompanyProjectsProjectPeopleRoute: AppCompanyProjectsProjectPeopleRoute,
+  AppCompanyDataTreatmentsIndexRoute: AppCompanyDataTreatmentsIndexRoute,
+  AppCompanyDataTreatmentsNameProposalRoute:
+    AppCompanyDataTreatmentsNameProposalRoute,
+  AppCompanyDataTreatmentsNameIndexRoute:
+    AppCompanyDataTreatmentsNameIndexRoute,
 }
 
 const AppCompanyRouteRouteWithChildren = AppCompanyRouteRoute._addFileChildren(

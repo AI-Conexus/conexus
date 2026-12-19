@@ -1,12 +1,18 @@
-import { LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { LayersIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
+import { DataGrid } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
+import { LayerCard } from '../layer-card.tsx'
+import { LayerGlyph } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
+import { PanelFact, PanelFactButton, SidePanel } from '../side-panel.tsx'
 import { SqlName } from '../sql-name.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
@@ -31,7 +37,78 @@ const SALES = [
   { name: 'João', total: 7 },
 ]
 
+const COMPANY = CompanyNickname.parse('empresa')
+
+/** Closed until asked: its button opens and closes the docked column; on a phone it is a sheet with Fechar. */
+function SidePanelSample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+        Detalhes
+      </Button>
+      <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
+        <dl className="flex flex-col">
+          <PanelFact label="Linhas">128.402</PanelFact>
+          <PanelFact label="Última execução">
+            <PanelFactButton onClick={() => setOpen(false)}>há 2 h</PanelFactButton>
+          </PanelFact>
+        </dl>
+      </SidePanel>
+    </>
+  )
+}
+
+function LayerCardSample(props: { state: string; tone: 'success' | 'danger'; write: string }) {
+  return (
+    <LayerCard
+      title="Prata"
+      icon={<LayersIcon aria-hidden="true" className="size-4 text-text-2" />}
+      count="12 tabelas"
+      state={props.state}
+      tone={props.tone}
+      write={props.write}
+      description="O dado limpo e conferido, tabela por tabela."
+      schema="silver"
+      search={{ layer: 'silver' }}
+      company={COMPANY}
+    />
+  )
+}
+
 export const DATA: readonly ShowcaseEntry[] = [
+  entry(
+    'layer-card.tsx',
+    'Dados',
+    'Uma camada do lake na Visão geral e na raiz do Catálogo: o nome, quantas tabelas, o estado, a hora da última escrita e o esquema; abre a camada no Catálogo.',
+    () => (
+      <LayerCardSample state="Todas em dia" tone="success" write="Escrita às 09:10, há 4 min" />
+    ),
+    [
+      [
+        'error',
+        () => (
+          <LayerCardSample
+            state="2 caíram às 08:40"
+            tone="danger"
+            write="Escrita às 07:10, há 2 h"
+          />
+        ),
+      ],
+    ],
+  ),
+  entry(
+    'layer-glyph.tsx',
+    'Dados',
+    'O círculo de uma camada antes do seu nome: vazio no Bronze, pela metade na Prata, cheio no Ouro.',
+    () => (
+      <span className="flex gap-md">
+        <LayerGlyph layer="bronze" />
+        <LayerGlyph layer="silver" />
+        <LayerGlyph layer="gold" />
+      </span>
+    ),
+  ),
   entry(
     'sql-name.tsx',
     'Dados',
@@ -55,7 +132,7 @@ export const DATA: readonly ShowcaseEntry[] = [
   entry(
     'access-link.tsx',
     'Dados',
-    'Acessos numa página de Dados: abre Ajustes no lugar da camada, da pasta ou da tabela.',
+    'Acessos numa página de Dados: abre Configurações no lugar da camada, da pasta ou da tabela.',
     () => <AccessLink may layer="silver" table={LakeTableName.parse('vendas__metas')} />,
     [['disabled', () => <AccessLink may={false} layer="silver" />]],
   ),
@@ -93,22 +170,46 @@ export const DATA: readonly ShowcaseEntry[] = [
       </BarChart>
     </ChartContainer>
   )),
-  entry('table.tsx', 'Dados', 'Linhas com as mesmas colunas, que a pessoa compara.', () => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Cliente</TableHead>
-          <TableHead>Pedido</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableRow {...HOVER}>
-          <TableCell>Maria</TableCell>
-          <TableCell>Bolo de cenoura</TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-  )),
+  entry(
+    'table.tsx',
+    'Dados',
+    'Linhas com as mesmas colunas, que a pessoa compara.',
+    () => (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Cliente</TableHead>
+            <TableHead>Pedido</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow {...HOVER}>
+            <TableCell>Maria</TableCell>
+            <TableCell>Bolo de cenoura</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    ),
+    [
+      [
+        'TableRow.SELECTED',
+        () => (
+          <Table>
+            <TableBody>
+              <TableRow>
+                <TableCell>Maria</TableCell>
+                <TableCell>Bolo de cenoura</TableCell>
+              </TableRow>
+              <TableRow data-state="selected" aria-current="true">
+                <TableCell>João</TableCell>
+                <TableCell>Torta de limão</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        ),
+      ],
+    ],
+  ),
   entry(
     'columns-table.tsx',
     'Dados',
@@ -160,4 +261,33 @@ export const DATA: readonly ShowcaseEntry[] = [
       <CollapsibleContent>Aberto</CollapsibleContent>
     </Collapsible>
   )),
+  entry(
+    'data-grid.tsx',
+    'Dados',
+    'As linhas de uma tabela, com o cabeçalho e o número da linha à vista.',
+    () => (
+      <DataGrid
+        label="Linhas"
+        columns={[
+          { name: 'nunota', type: 'número' },
+          { name: 'dtneg', type: 'data' },
+        ]}
+        rows={[
+          ['1001', '2026-11-02'],
+          ['1002', null],
+        ]}
+        total={2}
+        freshness="Em dia"
+        written={null}
+        more={null}
+        onSelect={() => undefined}
+      />
+    ),
+  ),
+  entry(
+    'side-panel.tsx',
+    'Dados',
+    'Os detalhes ao lado de uma página, uma folha no celular.',
+    () => <SidePanelSample />,
+  ),
 ]

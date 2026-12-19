@@ -152,14 +152,14 @@ spacing:
   control-sm: "28px"
   row: "32px"
 containers:
-  drawer: "19.5rem"
+  drawer: "22rem"
   column: "24rem"
   message: "28rem"
   page: "64rem"
   wide: "48rem"
   sidebar-icon: "4.5rem"
-  list: "15rem"
-  sidebar: "19.5rem"
+  list: "17.5rem"
+  sidebar: "22rem"
   axis: "45rem"
   axis-wide: "55rem"
   half: "22rem"
@@ -358,6 +358,9 @@ components:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
     padding: "{spacing.md} {spacing.sm}"
+  table-row-selected:
+    backgroundColor: "{colors.surface-4}"
+    textColor: "{colors.text}"
   table-row-header:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.text-2}"
@@ -408,9 +411,8 @@ names a piece, or a part of one, that the code does not have yet.
 
 **Noite e ipê, in graphite** (direction B; founder, 2026-11-26: "Fecha"). The Hub is an Operate
 surface: a company owner or administrator comes to ask about the company's data, pick up a
-conversation and see what is built and what broke. The screen is a lit sheet of work set in a dark
-frame, the way a desk lamp cuts a page out of a room at night, and the one warm colour on it is the
-ipê.
+conversation and see what is built and what broke. The screen is a lit sheet of work set in a quiet
+frame, and the one warm colour on it is the ipê.
 
 Two regions (V19). The frame (the sidebar and the margin around the sheet) is the canvas in the light
 theme and graphite in the dark one; the sheet sits inset in it with a 16px corner, near white in the light theme and one step
@@ -492,7 +494,7 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 ## Layout
 
 **Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
-(`list`, 240px) are together the `sidebar` (312px): fixed, on the frame, with a `line` between the
+(`list`, 280px) are together the `sidebar` (352px): fixed, on the frame, with a `line` between the
 two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
 list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at
 its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
@@ -505,16 +507,22 @@ whole screen, with no margin and no corner.
   Collapsed, the button reads "Expandir o painel" and takes the mark's place (the pointer within the
   mark or the keyboard on it), and the focus it holds follows it (V30). On touch it stays visible
   below the mark from 768px; the phone's drawer has only its own close. Under the mark, the company's plate (`ink`), then the
-  sections, Início, Dados and, for whoever builds, Apps, `sm` apart. Each section is a `rail-tile`:
+  sections, Início, Conversas, Dados, Agentes and, for whoever builds, Apps, `sm` apart; Conversas and
+  Agentes (for whoever builds) are planned, muted and inert, with no address (web W36). Each section is a `rail-tile`:
   a 40x32px box with the icon at the rail icon size (V34) and the section's name under it in
-  `eyebrow`, the whole tile, as wide as the rail (72px), the target. At the foot, Buscar, Avisos (the bell, its count on the
-  icon's corner), Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
+  `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Estado do Hub) wraps to a second line, centred. At the foot, Buscar, Avisos (the bell, its count on the
+  icon's corner), Ajustes on one line, which opens Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
   in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
   slides to the next by its top and bottom on the two springs; the current icon is `accent-text` in
   the light theme and the ipê in the dark; no tick (V5).
-- **Panel.** The section's own list, under its title: Início has none; Dados is "Dados da empresa"
-  and its tree; Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
+- **Panel.** The section's own list, under its title: Início has none; Dados is drawn from its
+  declaration in `config/places.ts` by `components/section-panel.tsx`: "Nova conversa" and the
+  search field (the palette of Ctrl K) at its head, Visão geral, then Trazer, Explorar, Transformar
+  and Governar, each place with its own icon; a planned place keeps its position, muted and inert,
+  with no address; the label of the open place's block lights in ink (`text`), as a title never takes the ipê; rows are 32px, 44
+  on touch; while the Catálogo is open its tree takes the list, and while Consultas is open its own
+  panel takes it: "← Lugares de Dados", the tabs Consultas (Salvas, the person's own and the company's apart only while both exist, the open one lit as the list's current row) and Tabelas (the Catálogo's tree, whose tables write their name in the query). Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
   os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
   Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
@@ -537,7 +545,7 @@ whole screen, with no margin and no corner.
 | a box below 320px | the composer row wraps: the left group takes its own line |
 | a box below 416px | the composer row drops words, never controls; measured on the box, so the Builder's narrow box too (V60) |
 | below 640px | `display` becomes `display-narrow` |
-| below 768px (390 reference) | the rail and the panel move together into the left drawer, 312px, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
+| below 768px (390 reference) | the rail and the panel move together into the left drawer, 352px (the screen's width when narrower) with its top-right corner `object`, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
 | 768px and up | rail and panel fixed; from 768 to 1023px the panel opens collapsed; popovers; Projetos and Ligações side by side |
 | 1600px and up | the axis widens to `axis-wide` |
 
@@ -670,7 +678,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   tall. The textarea, the select's trigger and the input group are the same.
   **Hint** (`hint` of `components/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
   tied to the input by `aria-describedby`, ahead of the error. **Code field** (`CodeField`, same
-  file): a textarea in the mono face, at least 160px tall, with no spell check, for a SQL.
+  file): a textarea in the mono face on a gutter of line numbers (a hairline at its right, at least six,
+  scrolling with the text), six lines of 20px tall at least, with no spell check, for a SQL.
 - **Composer.** One piece on the axis, `raised`, `rounded.composer`, `composer` shadow, no border
   (V60). Left: "+", the Projeto folder, the tools count. Right: model, memory, microphone, send. Send
   is a round primary button, the lit ipê. The field is 80px tall on Início and 64 on a phone. A busy
@@ -704,9 +713,14 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the expand button in the mark's place; and the rail's sections with the sliding marker, as in
   Layout.
 - **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
-  `SidebarMenuAction`). The branches under a line of a panel's list: indented by a left hairline,
-  each a link of `spacing.control` (44 on touch), current as the list's own; a branch that holds
-  more has its arrow as a second button at the line's end, and the name leaves room for it.
+  `SidebarMenuAction`, the `Collapsible` of block `sidebar-11`). The branches under a line of a
+  panel's list: indented by `md`, with no line, each a row of `spacing.row` (44 on touch), current
+  as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
+  `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
+  Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
+  count, and "Nova pasta" at its foot, off with the words of who may. With a table to choose, as under
+  Consultas' Tabelas, the same tree has a button for each table and for each folder, which only opens,
+  and no Apps or "Nova pasta".
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's
@@ -717,7 +731,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
   sections, each a `rail-tile` (the icon, the name under it) linking to its first place, current by
   the section the address belongs to; `NavAction` is the same tile as a button, as "Buscar". `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`;
-  a `detail` goes on a second line in `fact`, as a client's state under its name.
+  a `detail` goes on a second line in `fact`, as a client's state under its name; with a `tone` it is a `badge`, the state's dot before its word.
 - **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
   rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
   subject gives.
@@ -786,7 +800,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   control. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
 - **Tabs.** 32px triggers; the active one is ink with a 2px ipê underline, a current-place mark (V5).
 - **Table.** Header 40 in `label`, `text-2`, cells with the `table-row` padding, row hairline,
-  hover on the tile's fill; its rows keep the table display at every width. A settings table sits in
+  hover on the tile's fill, the row an address names marked (`aria-current`) on `surface-4`, which
+  reads against the `raised` frame in both themes; its rows keep the table display at every width. A settings table sits in
   a `raised` frame with shadow `1`. A markdown table in a message has a header on the tile's fill
   and a full hairline grid. **Columns table** (`components/columns-table.tsx`): a table's columns in a framed
   table, the name in mono, then the type and the description; under 768px those two go under the
@@ -805,7 +820,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   conversation screen, through `shadcn add`.
 - **Empty, loading, error.** Empty is one sentence row or a centred column of 448 at most; loading is
   skeletons with a pulse (none under reduced motion) and `role="status"`; an error is `danger-text`
-  with `role="alert"` and an action.
+  with `role="alert"` and an action. What stopped a whole object (a table whose run failed) is the
+  same sentence in a box with the alert icon (`alert-box`), the action inside it, under the tab strip.
 - **Notice.** A `role="status"` line in the body colour, in the page's flow; the toast is its form
   for what was done away from the eye, announced by its own live region.
 - **Separator.** A 1px `line` rule between two blocks of a column; a region's own edge stays a
@@ -823,11 +839,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
+  `FilledObjectPage` fills the sheet edge to edge, as a table's rows do (the frame's `fills`): the
+  path, header and tab strip keep the page's padding, the tab that fills (the grid) draws to the
+  edges and as tall as the window leaves, the others keep the padding, and the side panel docks at
+  the right under the strip.
 - **Folder path** (`components/folder-links.tsx`). The links of an object page's path in Dados:
   Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
   each opening that folder's list.
 - **SQL name** (`components/sql-name.tsx`). A table's whole name in SQL, `silver.vendas__metas`, in
-  mono `fact` that breaks anywhere, with the code block's quiet copy button at its end (44 of touch
+  mono at the size of the heading it titles, breaking anywhere, with the code block's quiet copy button at its end (44 of touch
   area), which says "Copiado" or the code block's refusal.
 - **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
   in Dados: a default button that opens Settings › Acessos at that place.
@@ -836,6 +856,26 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the subject's columns; the subject's own notice takes their place when there is neither. The name in
   each row opens its folder or table. A column that has no room on a phone leaves, and the subject
   says it under the name.
+- **Layer card** (`components/layer-card.tsx`). One layer of the lake on the Overview and on the
+  Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
+  how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
+  successful write, the layer's sentence and its SQL schema in mono `fact`.
+- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
+  text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
+  state line names it (the Tratamentos lists, a table's state line); the name always follows it.
+- **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
+  column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
+  where the page scrolls): the header and the narrow row-number column stay while it scrolls both
+  ways, a column's type shows as its icon after the name, a number sits at
+  the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
+  WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
+  the chosen cell takes `surface-3`. Its foot, under a hairline at the column's bottom, spreads the
+  size (the total only when known), the freshness and the link to read more.
+- **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: on a wide
+  screen a column of 20rem docked at the page's right edge under a hairline, with no title, which
+  the button that opened it closes (`aria-expanded`); a sheet from the right with **Fechar** below
+  1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
+  runs past the panel.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

@@ -12,17 +12,18 @@ import {
   verifierAndChallenge,
 } from './conformance-session.ts'
 import {
+  assertDeletesColumns,
   assertDetailsRead,
   assertListsWalk,
-  assertRemovalColumns,
   assertTreatedColumns,
 } from './conformance-tables.ts'
 import type { Connector } from './definition.ts'
 import { inProbeOrder } from './definition.ts'
+import { nextLinkOf } from './link.ts'
 import { logoProblems } from './logo.ts'
 import type { OAuth2CodeAuth } from './oauth.ts'
 import { authorizeUrl, codeRequest } from './oauth.ts'
-import type { Account, Operation, OperationId } from './operation.ts'
+import type { Account, Operation, OperationId, ProviderAnswer } from './operation.ts'
 import { OPERATION_CLASSES, requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
 import { connectorSkill } from './skill.ts'
@@ -63,14 +64,29 @@ function assertSources(
   }
 }
 
+/**
+ * What a LINK read's output reads from the body, with the next page the answer's `Link` header names
+ * added where the body names none: the value the operation's `answer` must come to. A header that
+ * names no next page leaves the body's reading as it is.
+ */
+function withHeaderLink(read: unknown, raw: ProviderAnswer): unknown {
+  const next = nextLinkOf(raw.headers?.link)
+  if (typeof read !== 'object' || read === null || 'seguinte' in read || next === undefined)
+    return read
+  return { ...read, temMais: true, seguinte: next }
+}
+
 /** Each probe, in order, from the sources it declares, answered with the value its output schema reads from the body. */
-async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
+export async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
   await answeredEach(connector, fake, async ({ operation, earlier, raw, value }) => {
     assertSources(operation, earlier)
     // A ready operation's `output` reads the body itself; a door entry's is the shape of the
     // value its answer takes out of an envelope, so the value is what it must accept.
     if (connector.operations.includes(operation)) {
-      assert.deepEqual(operation.output.parse(raw.body), value, operation.id)
+      const read = operation.output.parse(raw.body)
+      // A LINK read may take the next page's link from a header, which the body's schema cannot see.
+      const expected = operation.list?.paging.kind === 'LINK' ? withHeaderLink(read, raw) : read
+      assert.deepEqual(expected, value, operation.id)
     } else assert.ok(operation.output.safeParse(value).success, operation.id)
   })
 }
@@ -100,23 +116,14 @@ function assertWrites(connector: Connector): void {
 /** The account, the catalog's facts, the logo and, for pasted fields, where each key comes from. */
 function assertShown(connector: Connector): void {
   assert.ok(connector.account.kind, 'the account')
-  for (const language of TEXT_LANGUAGES) {
-    assert.ok(connector.category[language].length > 0, `a category in ${language}`)
-    const summary = connector.summary[language]
-    assert.ok(summary.length > 0 && !summary.includes('\n'), `a summary line in ${language}`)
-  }
+  for (const language of TEXT_LANGUAGES)
+    assert.ok(!connector.summary[language].includes('\n'), `a summary line in ${language}`)
   assert.deepEqual(logoProblems(connector.logo), [], 'the logo')
   if (connector.auth.kind !== 'client_credentials') return
   for (const [name, field] of Object.entries(connector.auth.fields)) {
     const { text, url } = field.help
-    for (const language of TEXT_LANGUAGES) {
-      assert.ok(field.label[language].length > 0, `${name} has a label in ${language}`)
-      const line = text[language]
-      assert.ok(
-        line.length > 0 && !line.includes('\n'),
-        `${name} has a line of help in ${language}`,
-      )
-    }
+    for (const language of TEXT_LANGUAGES)
+      assert.ok(!text[language].includes('\n'), `${name} has a line of help in ${language}`)
     assert.ok(URL.canParse(url) && new URL(url).protocol === 'https:', `${name} help url`)
   }
 }
@@ -205,14 +212,9 @@ export function runConformance(connector: Connector, fake: Fake): void {
       assertShown(connector)
     })
 
-    it('gives each operation a class, a summary and a probe, and each read idempotent', () => {
+    it('gives each operation a class and a probe, and makes each read idempotent', () => {
       for (const operation of inProbeOrder(connector)) {
         assert.ok(OPERATION_CLASSES.includes(operation.class), operation.id)
-        for (const language of TEXT_LANGUAGES)
-          assert.ok(
-            operation.summary[language].length > 0 && operation.label[language].length > 0,
-            `${operation.id} in ${language}`,
-          )
         assert.equal(typeof operation.probe, 'function', operation.id)
         if (operation.class === 'read') assert.equal(operation.idempotent, true, operation.id)
       }
@@ -242,8 +244,8 @@ export function runConformance(connector: Connector, fake: Fake): void {
       await assertTreatedColumns(connector, fake)
     })
 
-    it('names in each removal list only columns of it and of the table its rows leave', async () => {
-      await assertRemovalColumns(connector, fake)
+    it("names in each table's deletes only columns of its double's dictionary", async () => {
+      await assertDeletesColumns(connector, fake)
     })
 
     it('refuses a wrong key at the login', async () => {

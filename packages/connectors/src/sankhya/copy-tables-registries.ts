@@ -1,5 +1,5 @@
 import type { Row } from './copy-tables-fiscal.ts'
-import { FULL } from './copy-tables-fiscal.ts'
+import { FULL, WHOLE_READ } from './copy-tables-fiscal.ts'
 
 /** The registries an invoice points at, and the product costs. */
 export const REGISTRY_TABLES: readonly Row[] = [
@@ -15,6 +15,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFTOP',
     key: ['CODTIPOPER', 'DHALTER'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'tipos_negociacao',
@@ -27,6 +28,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFTPV',
     key: ['CODTIPVENDA', 'DHALTER'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'produtos_grupos',
@@ -39,6 +41,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFGRU',
     key: ['CODGRUPOPROD'],
     mode: FULL,
+    deletes: WHOLE_READ,
     exclude: ['IMAGEM'],
   },
   {
@@ -52,6 +55,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TSIEMP',
     key: ['CODEMP'],
     mode: FULL,
+    deletes: WHOLE_READ,
     exclude: ['LOGOMARCA'],
   },
   {
@@ -65,6 +69,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TSICUS',
     key: ['CODCENCUS'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'naturezas',
@@ -77,6 +82,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFNAT',
     key: ['CODNAT'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'locais_estoque',
@@ -89,6 +95,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFLOC',
     key: ['CODLOCAL'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'unidades',
@@ -101,6 +108,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFVOL',
     key: ['CODVOL'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'cidades',
@@ -110,6 +118,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TSICID',
     key: ['CODCID'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'estados',
@@ -119,6 +128,7 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TSIUFS',
     key: ['CODUF'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'custos',
@@ -132,5 +142,6 @@ export const REGISTRY_TABLES: readonly Row[] = [
     table: 'TGFCUS',
     key: ['CODPROD', 'CODEMP', 'DTATUAL', 'CODLOCAL', 'CONTROLE', 'NUNOTA', 'SEQUENCIA'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
 ]

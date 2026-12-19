@@ -1,6 +1,5 @@
-import type { FailureCode, Member as MemberRow } from '@conexus/hub-api'
+import type { Client, FailureCode, Member as MemberRow } from '@conexus/hub-api'
 import {
-  Client,
   FAILURES,
   getCompany,
   getProject,
@@ -125,47 +124,15 @@ export function homeHub(
   ]
 }
 
-const COMPANY_ID = 'b'.repeat(32)
-
-/** A client of the Central awaiting its administrator, its owner invitation in `state`. */
-export function awaitingClient(state: 'PENDING' | 'EXPIRED' | 'DECLINED' | 'CANCELED' = 'PENDING') {
-  return Client.parse({
-    companyId: COMPANY_ID,
-    cnpj: '12ABC34501DE35',
-    legalName: 'Empresa Teste Ltda',
-    name: 'Empresa Teste',
-    registeredAt: '2026-10-16T12:00:00.000Z',
-    revision: 0,
-    state: {
-      kind: 'AWAITING_OWNER',
-      ownerInvitation: {
-        id: 'c'.repeat(32),
-        email: 'davi@example.test',
-        state,
-        expiresAt: '2026-10-18T12:00:00.000Z',
-        revision: 0,
-      },
-    },
-  })
-}
-
-export const ACTIVE_CLIENT = Client.parse({
-  ...awaitingClient(),
-  state: {
-    kind: 'ACTIVE',
-    activeSince: '2026-10-17T12:00:00.000Z',
-    owners: [{ name: 'Davi Costa', email: 'davi@example.test' }],
-  },
-})
-
-/** A client the Central started to delete, its company's database still in Neon. */
-export const DELETING_CLIENT = Client.parse({ ...awaitingClient(), state: { kind: 'DELETING' } })
+export { ACTIVE_CLIENT, awaitingClient, DELETING_CLIENT } from './test-hub-clients.ts'
 
 /** The Hub as the operator sees it: the Central's list and each client of it. */
 export function centralHub(clients: Client[]) {
   return [
     ...homeHub({ signedIn: true }, { ...NO_COMPANIES, mayOperate: true }),
-    http.get('*/api/clients', () => HttpResponse.json({ clients, next: { kind: 'END' } })),
+    http.get('*/api/clients', () =>
+      HttpResponse.json({ clients, total: clients.length, next: { kind: 'END' } }),
+    ),
     http.get('*/api/clients/:companyId', ({ params }) => {
       const client = clients.find((one) => one.companyId === params.companyId)
       return client ? HttpResponse.json({ client }) : refusal('NOT_FOUND')

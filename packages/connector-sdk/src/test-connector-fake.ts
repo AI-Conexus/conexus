@@ -2,7 +2,8 @@
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { serveOnLoopback } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { TOKEN_ENDED } from './test-connector.ts'
+import { LINK_SWITCHES, linkLedger } from './test-connector-link-fake.ts'
+import { TOKEN_ENDED } from './test-connector-reading.ts'
 
 const CREDENTIAL = {
   clientId: 'invented-id',
@@ -96,16 +97,20 @@ function receiptsRead(
   return failing === undefined ? json({ recibo: receipt }) : refused(failing, 'RECEIPT_REFUSED')
 }
 
+/** What a test flips about the receipts: a key whose read answers a status instead of the receipt, and the lines it holds. */
+function receiptSwitches() {
+  return { receiptStatus: {} as Record<string, number>, receiptLines: noLines() }
+}
+
 export function armazemFake() {
-  // a receipt's key whose read answers this status instead of the receipt
-  const receiptStatus: Record<string, number> = {}
   const switches = {
     expiresInSeconds: 300,
     endEveryToken: false,
     refuseReads: false,
-    receiptStatus,
-    receiptLines: noLines(),
+    ...receiptSwitches(),
+    ...LINK_SWITCHES,
   }
+  const ledger = linkLedger(switches)
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -120,6 +125,8 @@ export function armazemFake() {
   }
 
   function read(url: URL, body: unknown): Response {
+    const linked = ledger.read(url)
+    if (linked !== null) return linked
     if (url.pathname === '/lojas')
       return json({ items: [{ id: 1 }], total: 1, offset: 0, limit: 1 })
     if (url.pathname === '/pedidos') {
@@ -134,7 +141,7 @@ export function armazemFake() {
         limit,
       })
     }
-    const receipts = receiptsRead(url, receiptStatus, switches.receiptLines)
+    const receipts = receiptsRead(url, switches.receiptStatus, switches.receiptLines)
     if (receipts !== null) return receipts
     if (url.pathname === '/dicionario') {
       const { tables: asked } = z.object({ tables: z.array(z.string()) }).parse(body)
@@ -165,6 +172,7 @@ export function armazemFake() {
     handle,
     serve: () => serveOnLoopback(handle),
     switches,
+    pages: ledger.pages,
     logins: () => logins,
     logouts: () => logouts,
     open: () => live.size,

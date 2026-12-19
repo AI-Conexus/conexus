@@ -1,4 +1,4 @@
-export { runConformance } from './conformance.ts'
+export { answerInOrder, runConformance } from './conformance.ts'
 export {
   assertFixedExist,
   assertRefusalsRead,
@@ -13,9 +13,9 @@ export {
   signIn,
 } from './conformance-session.ts'
 export {
+  assertDeletesColumns,
   assertDetailsRead,
   assertListsWalk,
-  assertRemovalColumns,
   assertTreatedColumns,
   sendTo,
   tableReachOf,

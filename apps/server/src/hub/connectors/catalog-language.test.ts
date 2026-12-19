@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { DATABASES, TEXT_LANGUAGES } from '@conexus/connectors'
 import { Catalog, CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
 import { released, SCENARIOS } from '../access/test-consumers.ts'
@@ -44,4 +45,12 @@ test('o Builder recebe cada leitura e escrita em português, como o kit', async 
   assert.ok(granted && granted.reads.length > 0 && granted.writes.length > 0)
   for (const { operation, label, summary } of [...granted.reads, ...granted.writes])
     assert.deepEqual([label, summary], declared(granted.connector, operation), operation)
+})
+
+test('cada fonte de banco do kit diz nome, categoria e resumo em português e em inglês', () => {
+  assert.ok(DATABASES.some(({ id }) => String(id) === 'postgresql'))
+  for (const { id, category, summary } of DATABASES)
+    for (const text of [category, summary])
+      for (const language of TEXT_LANGUAGES)
+        assert.notEqual(text[language].trim(), '', `${id}.${language}`)
 })

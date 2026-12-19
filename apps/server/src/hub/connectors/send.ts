@@ -72,7 +72,8 @@ export async function sendUntil(
     const response = await deps.fetch(request, { signal })
     const { status } = response
     const bytes = await bodyOf(response)
-    const read = bytes === null ? null : answerOf(status, bytes, reading)
+    const read =
+      bytes === null ? null : answerOf(status, bytes, reading, undefined, response.headers)
     const wait = waitOf(reading, status, response.headers, read?.body, Date.now())
     const answer = read === null || wait.kind === 'NONE' ? read : { ...read, retryAfterMs: wait.ms }
     if (status >= 500) return unreachableAt(deps, where, status, answer?.body ?? null)

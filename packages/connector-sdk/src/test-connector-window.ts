@@ -145,6 +145,7 @@ export const WINDOWED = defineConnector({
         key: ['id'],
         mode: { kind: 'CHANGED', column: 'alterado', registry: false },
         history: false,
+        deletes: { kind: 'WHOLE_READ' },
         columns: {
           kind: 'DECLARED',
           columns: [
@@ -167,6 +168,7 @@ export const WINDOWED = defineConnector({
         key: ['id'],
         mode: { kind: 'FULL' },
         history: false,
+        deletes: { kind: 'WHOLE_READ' },
         columns: {
           kind: 'DECLARED',
           columns: [

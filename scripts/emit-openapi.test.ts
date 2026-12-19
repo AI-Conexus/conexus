@@ -75,6 +75,17 @@ test('uma operação traz parâmetros, corpo e falhas pelo status HTTP', async (
   ])
 })
 
+test('a OpenAPI expõe as rodadas por camada e tabela tratada', async () => {
+  const { paths } = Document.parse(await emitOpenApi())
+  const read = paths['/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/runs']?.get
+  assert.equal(read?.operationId, 'listTreatedTableRuns')
+  assert.deepEqual(
+    read.parameters.map(({ name, in: where }) => `${where}:${name}`),
+    ['path:companyId', 'path:layer', 'path:table'],
+  )
+  assert.ok(read.responses['200'])
+})
+
 test('o comando emite JSON válido e sai com zero', () => {
   // The document passed spawnSync's 1 MiB default buffer, which cut it with ENOBUFS.
   const result = spawnSync('node', [SCRIPT], {

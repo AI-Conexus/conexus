@@ -8,11 +8,13 @@
     "apps/server/src/hub/access/principal.test.ts",
     "apps/server/src/hub/access/tables.test.ts",
     "apps/server/src/hub/apps/app-access-journey.test.ts",
+    "apps/server/src/hub/apps/company-app-tables.test.ts",
     "apps/server/src/hub/apps/read-notice.test.ts",
     "apps/server/src/hub/audit/routes.test.ts",
     "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/hub/connectors/hubspot-door.test.ts",
     "apps/server/src/hub/connectors/app-preview-role.test.ts",
+    "apps/server/src/hub/copies/lake-day-runs.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-lake.test.ts",
     "apps/server/src/hub/data/conformance-project.test.ts",
@@ -577,6 +579,14 @@
     {
       "file": "apps/server/src/hub/saved-queries/routes.test.ts",
       "name": "a consulta de outra pessoa"
+    },
+    {
+      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "name": "apagar a consulta da empresa de outra pessoa"
+    },
+    {
+      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "name": "uma consulta da empresa não aparece em outra empresa"
     },
     {
       "file": "apps/server/src/hub/saved-queries/saved-query-table.test.ts",

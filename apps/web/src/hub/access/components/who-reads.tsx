@@ -3,11 +3,11 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CornerLeftUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Target } from '../hooks/use-access-data.ts'
 import { NO_LAKE } from '../hooks/use-access-data.ts'
@@ -34,23 +34,24 @@ export function teamName(data: AccessData, origin: Extract<Origin, { kind: 'THRO
 }
 
 function OriginText(props: { data: AccessData; origin: Origin }): ReactNode {
+  const { t } = useTranslation('access')
   const { data, origin } = props
   switch (origin.kind) {
     case 'ROLE':
-      return i18n.t('access:origin.role')
+      return t('origin.role')
     case 'HERE':
-      return i18n.t('access:origin.here')
+      return t('origin.here')
     case 'NONE':
-      return i18n.t('access:origin.none')
+      return t('origin.none')
     case 'ABOVE':
     case 'THROUGH': {
       const place = data.placeName(origin.at)
       const text =
         origin.kind === 'ABOVE'
-          ? i18n.t('access:origin.above', { place })
+          ? t('origin.above', { place })
           : origin.to.kind === 'TEAM'
-            ? i18n.t('access:origin.team', { team: teamName(data, origin), place })
-            : i18n.t('access:origin.company', { place })
+            ? t('origin.team', { team: teamName(data, origin), place })
+            : t('origin.company', { place })
       return (
         <Link
           from="/$company"
@@ -70,10 +71,11 @@ function OriginText(props: { data: AccessData; origin: Origin }): ReactNode {
 
 /** "Quem lê" a place: the owners by their role, then each target with "Lê" or "Não lê" and where it comes from; a mark made here has "Tirar". */
 export function WhoReads(props: { companyId: CompanyId; data: AccessData; place: Place }) {
+  const { t } = useTranslation('access')
   const { companyId, data, place } = props
   const remove = useMutation(sendLakeAccess)
   const rows: { key: string; label: string; origin: Origin; target?: Target }[] = [
-    { key: 'ROLE', label: i18n.t('access:managers'), origin: { kind: 'ROLE' } },
+    { key: 'ROLE', label: t('managers'), origin: { kind: 'ROLE' } },
     ...receivers(data).map((target) => ({
       key: target.key,
       label: target.label,
@@ -84,11 +86,11 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
   return (
     <div className="flex flex-col gap-sm">
       <FramedTable
-        aria-label={i18n.t('access:whoReads', { place: data.placeName(place) })}
+        aria-label={t('whoReads', { place: data.placeName(place) })}
         columns={[
-          { name: i18n.t('access:columns.who') },
-          { name: i18n.t('access:reads'), width: 'lg:w-28' },
-          { name: i18n.t('access:columns.origin') },
+          { name: t('columns.who') },
+          { name: t('reads'), width: 'lg:w-28' },
+          { name: t('columns.origin') },
         ]}
       >
         <TableBody>
@@ -97,9 +99,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
               <TableCell className="wrap-anywhere whitespace-normal">
                 <span className="font-medium">{label}</span>
               </TableCell>
-              <TableCell>
-                {origin.kind === 'NONE' ? i18n.t('access:readsNot') : i18n.t('access:reads')}
-              </TableCell>
+              <TableCell>{origin.kind === 'NONE' ? t('readsNot') : t('reads')}</TableCell>
               <TableCell className="whitespace-normal">
                 <span className="flex flex-wrap items-center gap-x-md gap-y-xs text-text-2">
                   <OriginText data={data} origin={origin} />
@@ -107,7 +107,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label={i18n.t('access:removeNamed', {
+                      aria-label={t('removeNamed', {
                         name: target.label,
                         place: data.placeName(place),
                       })}
@@ -122,7 +122,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                         })
                       }
                     >
-                      {i18n.t('access:remove')}
+                      {t('remove')}
                     </Button>
                   )}
                 </span>

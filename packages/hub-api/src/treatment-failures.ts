@@ -7,7 +7,7 @@ import { LAKE_LAYERS } from './lake-layers.ts'
 export const ProblemPosition = z.object({ line: z.int().min(1), column: z.int().min(1) })
 export type ProblemPosition = z.infer<typeof ProblemPosition>
 
-const AREAS = `${LAKE_LAYERS.slice(0, -1).join(', ')} ou ${LAKE_LAYERS.at(-1)}`
+const LAYERS_SAID = `${LAKE_LAYERS.slice(0, -1).join(', ')} ou ${LAKE_LAYERS.at(-1)}`
 
 export const TREATMENT_FAILURES = {
   TREATMENT_SQL_INVALID: { ...USER_422, phrase: 'O SQL tem um erro de escrita.' },
@@ -18,7 +18,7 @@ export const TREATMENT_FAILURES = {
   TREATMENT_SQL_TEMPLATE: { ...USER_422, phrase: 'Escreva só SQL, sem {{, {% ou {#.' },
   TREATMENT_INPUT_UNQUALIFIED: {
     ...USER_422,
-    phrase: `Escreva cada tabela com a camada na frente: ${AREAS}.`,
+    phrase: `Escreva cada tabela com a camada na frente: ${LAYERS_SAID}.`,
   },
   TREATMENT_INPUT_UNKNOWN: {
     ...USER_422,

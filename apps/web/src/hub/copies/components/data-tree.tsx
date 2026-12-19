@@ -1,59 +1,62 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { useQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ChevronRightIcon, TableIcon } from 'lucide-react'
+import { ArrowLeftIcon, TableIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { SearchField } from '../../../components/search-field.tsx'
-import { ReadFailure } from '../../../components/states.tsx'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '../../../components/ui/collapsible.tsx'
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
 import {
-  SidebarMenuAction,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
-import type { DataLayer } from '../../../platform/data-search.ts'
-import { DataSearch, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
+import { layerFreshness } from '../../../platform/freshness.ts'
 import {
   folderOf,
   foldersIn,
   levelName,
   sqlNameOf,
   stepsOf,
+  tableCount,
 } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
-import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
-import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
+import { NewFolder } from './new-folder.tsx'
+import { Branching, useWhere } from './tree-branching.tsx'
+import { LakeFailure, SearchResults } from './tree-search-results.tsx'
 
 const SPACE = ' '
-const PATH = ' › '
 
 const ICON = '[&_svg]:size-4'
 const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
-const NOTE = 'px-sm text-text-2'
+const SIGN = {
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+  neutral: 'bg-text-2',
+} as const
 
 type Listing = Extract<LayerFolders, { status: 'ok' }>
 
+/** What choosing a table does when the tree is not a way to its page: it gets the table's SQL name. */
+type Pick = (sqlName: string) => void
+
 type Branch = {
+  /** Set, a table is a button that picks it and a folder only opens, so the tree is no way out of the page it sits beside. */
+  pick: Pick | undefined
   layer: LakeLayer
   folders: Listing
   tables: readonly TreeTable[]
@@ -68,92 +71,115 @@ function tablesIn(tables: readonly TreeTable[], folder: LakeFolder | null): read
 }
 
 /** A table in the tree, by the last level of its name: the folders above it say the rest. */
-function TableLeaf({ layer, table }: { layer: LakeLayer; table: TreeTable }) {
+function TableLeaf({
+  layer,
+  table,
+  pick,
+}: {
+  layer: LakeLayer
+  table: TreeTable
+  pick: Pick | undefined
+}) {
+  const sql = sqlNameOf(layer, table.name)
+  const face = (
+    <>
+      <TableIcon aria-hidden />
+      <span className="min-w-0 truncate font-mono text-fact">{levelName(table.name)}</span>
+    </>
+  )
   return (
     <SidebarMenuSubItem>
-      <SidebarMenuSubButton
-        className={ICON}
-        title={sqlNameOf(layer, table.name)}
-        render={<Link to={table.href} activeOptions={{ exact: true }} />}
-      >
-        <TableIcon aria-hidden />
-        <span className="min-w-0 truncate font-mono text-fact">{levelName(table.name)}</span>
-      </SidebarMenuSubButton>
+      {pick === undefined ? (
+        <SidebarMenuSubButton
+          className={ICON}
+          title={sql}
+          render={<Link to={table.href} activeOptions={{ exact: true }} />}
+        >
+          {face}
+        </SidebarMenuSubButton>
+      ) : (
+        <SidebarMenuButton className={ICON} title={sql} onClick={() => pick(sql)}>
+          {face}
+        </SidebarMenuButton>
+      )}
     </SidebarMenuSubItem>
   )
 }
 
-/** A folder in the tree: its name opens its list, and the arrow beside it shows what it holds. */
+/** A folder in the tree: its name opens its list, and the arrow before it shows what it holds. */
 function FolderItem(props: Branch & { folder: LakeFolder }) {
-  const { layer, folders, tables, current, folder } = props
+  const { t } = useTranslation('copies')
+  const { layer, folders, tables, current, folder, pick } = props
   const inside = foldersIn(folders.listed, folder)
   const leaves = tablesIn(tables, folder)
-  const holds = inside.length > 0 || leaves.length > 0
-  const onPath = current !== null && stepsOf(current).includes(folder)
-  const [open, setOpen] = useState(onPath)
-  // A page reached from outside the tree opens its branch too.
-  const [wasOnPath, setWasOnPath] = useState(onPath)
-  if (onPath !== wasOnPath) {
-    setWasOnPath(onPath)
-    if (onPath) setOpen(true)
-  }
   const face = folders.faceOf(folder)
-  const link = (
-    <SidebarMenuSubButton
-      render={
-        <Link
-          from="/$company"
-          to="/$company/data"
-          search={dataSearchOf(layer, folder)}
-          activeOptions={{ exact: true }}
-        />
-      }
-    >
+  const content = (
+    <>
       <FolderPlate face={face} />
       <span className="min-w-0 truncate">{face.name}</span>
-    </SidebarMenuSubButton>
+      <span className={TAIL}>{tableCount(folders.listed, folder)}</span>
+    </>
   )
-  if (!holds) return <SidebarMenuSubItem>{link}</SidebarMenuSubItem>
-  return (
-    <Collapsible open={open} onOpenChange={setOpen} render={<SidebarMenuSubItem />}>
-      {link}
-      <CollapsibleTrigger
-        render={<SidebarMenuAction />}
-        aria-label={i18n.t('copies:foldersLabel', { name: face.name })}
+  function link(toggle: () => void) {
+    if (pick !== undefined) {
+      return (
+        <SidebarMenuButton room="arrow" onClick={toggle}>
+          {content}
+        </SidebarMenuButton>
+      )
+    }
+    return (
+      <SidebarMenuSubButton
+        room="arrow"
+        render={
+          <Link
+            from="/$company"
+            to="/$company/data/catalog"
+            search={dataSearchOf(layer, folder)}
+            activeOptions={{ exact: true }}
+          />
+        }
       >
-        <ChevronRightIcon aria-hidden className={open ? 'rotate-90' : undefined} />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <SidebarMenuSub>
-          {inside.map(({ path }) => (
-            <FolderItem key={path} {...props} folder={path} />
-          ))}
-          {leaves.map((table) => (
-            <TableLeaf key={table.name} layer={layer} table={table} />
-          ))}
-        </SidebarMenuSub>
-      </CollapsibleContent>
-    </Collapsible>
+        {content}
+      </SidebarMenuSubButton>
+    )
+  }
+  const holds = inside.length > 0 || leaves.length > 0
+  return (
+    <Branching
+      label={t('foldersLabel', { name: face.name })}
+      onPath={current !== null && stepsOf(current).includes(folder)}
+      render={<SidebarMenuSubItem />}
+      item={(toggle) =>
+        holds ? link(toggle) : <SidebarMenuSubItem>{link(toggle)}</SidebarMenuSubItem>
+      }
+      branch={
+        holds ? (
+          <SidebarMenuSub>
+            {inside.map(({ path }) => (
+              <FolderItem key={path} {...props} folder={path} />
+            ))}
+            {leaves.map((table) => (
+              <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
+            ))}
+          </SidebarMenuSub>
+        ) : null
+      }
+    />
   )
 }
 
-/** The folders of a layer under its line, then the tables at its top. Loading and failure show in the page's content, not here. */
-function LayerBranches({ tree }: { tree: TreeLayer }) {
+/** The folders of a layer under its line, then the tables at its top; null when it holds none. Loading and failure show in the page's content, not here. */
+function layerBranches(
+  tree: TreeLayer,
+  current: LakeFolder | null,
+  pick: Pick | undefined,
+): ReactNode {
   const { layer, folders, tables } = tree
-  const { pathname, search } = useRouterState({
-    select: (state) => ({
-      pathname: state.location.pathname,
-      search: DataSearch.parse(state.location.search),
-    }),
-    structuralSharing: false,
-  })
   if (folders.status !== 'ok') return null
   const top = foldersIn(folders.listed, null)
   const leaves = tablesIn(tables, null)
   if (top.length === 0 && leaves.length === 0) return null
-  const open = tables.find((table) => table.href === pathname)
-  const inAddress = dataSearchOf(layer).layer === search.layer ? search.folder : undefined
-  const current = open === undefined ? (inAddress ?? null) : folderOf(open.name)
   return (
     <SidebarMenuSub>
       {top.map(({ path }) => (
@@ -164,191 +190,178 @@ function LayerBranches({ tree }: { tree: TreeLayer }) {
           tables={tables}
           current={current}
           folder={path}
+          pick={pick}
         />
       ))}
       {leaves.map((table) => (
-        <TableLeaf key={table.name} layer={layer} table={table} />
+        <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
       ))}
     </SidebarMenuSub>
   )
 }
 
-/** The folders and tables of every layer whose name has the text, each by its whole name. */
-function SearchResults(props: { trees: readonly TreeLayer[]; query: string }) {
-  const { trees, query } = props
-  const wanted = query.trim().toLocaleLowerCase()
-  function has(name: string) {
-    return name.toLocaleLowerCase().includes(wanted)
-  }
-  const found = trees.flatMap(({ layer, folders, tables }) => {
-    if (folders.status !== 'ok') return []
-    const named = folders.listed
-      .filter(({ path }) => has(folders.faceOf(path).name))
-      .map(({ path }) => {
-        const steps = stepsOf(path).map((step) => folders.faceOf(step).name)
-        return {
-          key: `${layer}/${path}`,
-          icon: <FolderPlate face={folders.faceOf(path)} />,
-          text: [layerName(layer), ...steps].join(PATH),
-          link: (
+/** A layer of Dados as a line of the tree: its arrow, its circle, its name, its state and its count. */
+function LayerLine(props: {
+  layer: LakeLayer
+  tree: TreeLayer | undefined
+  pick: Pick | undefined
+}) {
+  const { t } = useTranslation('copies')
+  const { layer, tree, pick } = props
+  const where = useWhere(layer, tree?.tables ?? [])
+  const sign =
+    tree === undefined || tree.freshness.length === 0 ? null : layerFreshness(layer, tree.freshness)
+  const content = (
+    <>
+      <LayerGlyph layer={layer} className="min-w-0 truncate" />
+      {SPACE}
+      {sign !== null && (
+        <span
+          role="img"
+          aria-label={sign.state}
+          title={sign.state}
+          className={`size-2 shrink-0 rounded-full ${SIGN[sign.tone]}`}
+        />
+      )}
+      {tree !== undefined && <span className={TAIL}>{tree.count}</span>}
+    </>
+  )
+  function item(toggle: () => void) {
+    const line =
+      pick === undefined ? (
+        <SidebarMenuButton
+          room="arrow"
+          className={ICON}
+          render={
             <Link
               from="/$company"
-              to="/$company/data"
-              search={dataSearchOf(layer, path)}
+              to="/$company/data/catalog"
+              search={{ layer }}
+              // A folder's page is the folder's place, not the layer's.
               activeOptions={{ exact: true }}
             />
-          ),
-        }
-      })
-    const matched = tables
-      .filter((table) => has(sqlNameOf(layer, table.name)))
-      .map((table) => ({
-        key: sqlNameOf(layer, table.name),
-        icon: <TableIcon aria-hidden />,
-        text: sqlNameOf(layer, table.name),
-        link: <Link to={table.href} activeOptions={{ exact: true }} />,
-      }))
-    return [...named, ...matched]
-  })
-  if (found.length === 0) {
-    const failed = trees.flatMap(({ folders }) => (folders.status === 'error' ? [folders] : []))
-    if (failed.length > 0) {
-      return (
-        <NoteFailure
-          onRetry={() => {
-            for (const { retry } of failed) retry()
-          }}
-        />
+          }
+        >
+          {content}
+        </SidebarMenuButton>
+      ) : (
+        <SidebarMenuButton room="arrow" className={ICON} onClick={toggle}>
+          {content}
+        </SidebarMenuButton>
       )
-    }
-    if (trees.some(({ folders }) => folders.status === 'pending')) return <NoteLoading />
-    return <p className={NOTE}>{i18n.t('copies:searchNone', { query: query.trim() })}</p>
+    return branch === null ? <SidebarMenuItem>{line}</SidebarMenuItem> : line
   }
+  const branch = tree === undefined ? null : layerBranches(tree, where.current, pick)
   return (
-    <SidebarGroup>
-      <SidebarMenu aria-label={i18n.t('copies:searchResults')}>
-        {found.map((one) => (
-          <SidebarMenuItem key={one.key}>
-            <SidebarMenuButton className={ICON} title={one.text} render={one.link}>
-              {one.icon}
-              <span className="min-w-0 truncate">{one.text}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
-      </SidebarMenu>
-    </SidebarGroup>
+    <Branching
+      label={t('foldersLabel', { name: layerName(layer) })}
+      onPath={where.here}
+      render={<SidebarMenuItem />}
+      item={item}
+      branch={branch}
+    />
   )
 }
 
-/** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
-function LayerGroup(props: { layer: DataLayer; count?: number; tree?: TreeLayer | undefined }) {
-  const { layer, count, tree } = props
-  const raw = layer === 'raw'
-  const lake = LAKE_LAYER_OF[layer]
+/** The apps' tables, a layer with no folders of its own. */
+function AppsLine() {
+  const { t } = useTranslation('copies')
   return (
-    <SidebarGroup>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            className={`${ICON} font-semibold text-text`}
-            render={
-              <Link
-                from="/$company"
-                to="/$company/data"
-                search={raw ? {} : { layer }}
-                // A folder's page is the folder's place, not the layer's.
-                activeOptions={{ exact: true }}
-              />
-            }
-          >
-            <span className="min-w-0 truncate">
-              {lake === null ? i18n.t('copies:appsLayer') : layerName(lake)}
-            </span>
-            {SPACE}
-            {count !== undefined && <span className={TAIL}>{count}</span>}
-          </SidebarMenuButton>
-          {tree !== undefined && <LayerBranches tree={tree} />}
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarGroup>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        room="arrow"
+        className={ICON}
+        render={
+          <Link
+            from="/$company"
+            to="/$company/data/catalog"
+            search={{ layer: 'apps' }}
+            activeOptions={{ exact: true }}
+          />
+        }
+      >
+        <span className="min-w-0 truncate">{t('appsLayer')}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   )
 }
 
-function RawGroup({ companyId, tree }: { companyId: CompanyId; tree: TreeLayer | undefined }) {
-  const lake = useQuery(lakeTablesListQuery(companyId))
+/** Where "Nova pasta" at the tree's foot makes a folder: the open layer and folder, or Prata's top. */
+function useFolderPlace(): { layer: 'silver' | 'gold'; inside: LakeFolder | null } {
+  const search = useRouterState({
+    select: (state) => DataSearch.parse(state.location.search),
+    structuralSharing: false,
+  })
+  if (search.layer !== 'silver' && search.layer !== 'gold') return { layer: 'silver', inside: null }
+  const inside = search.folder ?? null
+  return {
+    layer: search.layer,
+    inside: inside !== null && stepsOf(inside).length === 1 ? inside : null,
+  }
+}
+
+/**
+ * The catalog's layers as a tree under a search: Bronze, Prata and Ouro with their folders and
+ * tables, and Apps. With `pick`, a table is chosen instead of opened, and Apps, which holds no
+ * lake table to read, is left out.
+ */
+export function CatalogTree({ companyId, pick }: { companyId: CompanyId; pick?: Pick }) {
+  const { t } = useTranslation('copies')
+  const may = useMay()
+  const trees = useTreeLayers(companyId)
+  const [query, setQuery] = useState('')
   return (
     <>
-      <LayerGroup layer="raw" count={lake.data?.length ?? 0} tree={tree} />
-      <SidebarGroup className="pt-0">
-        <RawNote companyId={companyId} />
-      </SidebarGroup>
+      <div className="px-sm pt-xs group-data-[collapsible=icon]:hidden">
+        <SearchField label={t('search')} value={query} onChange={setQuery} />
+      </div>
+      {query.trim() === '' ? (
+        <SidebarGroup role="group" aria-labelledby="tree-layers">
+          <SidebarGroupLabel id="tree-layers">{t('treeLayers')}</SidebarGroupLabel>
+          <SidebarMenu>
+            {trees.map((tree) => (
+              <LayerLine key={tree.layer} layer={tree.layer} tree={tree} pick={pick} />
+            ))}
+            {may.viewAppData && pick === undefined && <AppsLine />}
+          </SidebarMenu>
+          <LakeFailure companyId={companyId} />
+        </SidebarGroup>
+      ) : (
+        <SearchResults trees={trees} query={query} pick={pick} />
+      )}
     </>
   )
 }
 
-function NoteLoading() {
-  return (
-    <div role="status">
-      <span className="sr-only">{i18n.t('copies:loading')}</span>
-      <SidebarMenuSkeleton />
-      <SidebarMenuSkeleton />
-      <SidebarMenuSkeleton />
-    </div>
-  )
-}
-
-function NoteFailure({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="px-sm">
-      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={onRetry} />
-    </div>
-  )
-}
-
-/** How many lake tables the person reads; with none, why. */
-function RawNote({ companyId }: { companyId: CompanyId }) {
-  const { manageCopies } = useMay()
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  if (lake.isPending) return <NoteLoading />
-  if (lake.isError) return <NoteFailure onRetry={() => void lake.refetch()} />
-  if (lake.data.length > 0) return <p className={NOTE}>{lakeTablesNoteText(lake.data.length)}</p>
-  if (!manageCopies) return <p className={NOTE}>{i18n.t('copies:noTableOfRoleShort')}</p>
-  return <NothingCopiedNote companyId={companyId} />
-}
-
-/** For who manages copies, with an empty lake: whether a system is still to link or only to choose from. */
-function NothingCopiedNote({ companyId }: { companyId: CompanyId }) {
-  const connections = useQuery(connectionsQuery(companyId))
-  if (connections.isPending) return <NoteLoading />
-  if (connections.isError) return <NoteFailure onRetry={() => void connections.refetch()} />
-  const { connections: held, connectors } = connections.data
-  const linked = connectionsOfData(held, connectors, [], true).length > 0
-  return (
-    <p className={NOTE}>{linked ? i18n.t('copies:noTableCopied') : i18n.t('copies:noSystem')}</p>
-  )
-}
-
-/** The tree of Dados in the frame's `nav`: a search, then Bronze, Prata, Ouro with their folders and tables, and Apps. */
+/**
+ * The tree of Dados in the frame's `nav` (prototype p1): back to Dados' places, a search, then
+ * Camadas, Bronze, Prata, Ouro with their folders and tables, and Apps; "Nova pasta" at its foot.
+ */
 export function DataTree({ companyId }: { companyId: CompanyId }) {
-  const may = useMay()
-  const trees = useTreeLayers(companyId)
-  const [query, setQuery] = useState('')
-  const [bronze, silver, gold] = trees
+  const { t } = useTranslation('copies')
+  const place = useFolderPlace()
   return (
-    <nav aria-label={i18n.t('copies:treeLabel')} className="flex min-w-0 flex-col">
-      <div className="px-sm pt-sm group-data-[collapsible=icon]:hidden">
-        <SearchField label={i18n.t('copies:search')} value={query} onChange={setQuery} />
+    <nav aria-label={t('treeLabel')} className="flex min-w-0 flex-col">
+      <div className="px-sm">
+        <Link
+          from="/$company"
+          to="/$company/data"
+          className="flex min-h-row items-center gap-sm rounded-control px-sm text-text-2 hover:bg-surface-3 hover:text-text"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="size-4" />
+          {t('backToPlaces')}
+        </Link>
       </div>
-      {query.trim() === '' ? (
-        <>
-          <RawGroup companyId={companyId} tree={bronze} />
-          <LayerGroup layer="treated" tree={silver} />
-          <LayerGroup layer="business" tree={gold} />
-          {may.viewAppData && <LayerGroup layer="apps" />}
-        </>
-      ) : (
-        <SearchResults trees={trees} query={query} />
-      )}
+      <CatalogTree companyId={companyId} />
+      <SidebarGroup>
+        <NewFolder
+          key={`${place.layer}/${place.inside ?? ''}`}
+          companyId={companyId}
+          layer={place.layer}
+          inside={place.inside}
+          line
+        />
+      </SidebarGroup>
     </nav>
   )
 }

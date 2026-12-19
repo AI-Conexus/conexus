@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ListRead, Operation } from './operation.ts'
-import { Instant, valueAt } from './operation.ts'
+import { Instant, instantText, valueAt } from './operation.ts'
 import type { Rows } from './rows.ts'
 import { Rows as RowsSchema } from './rows.ts'
 import type {
@@ -55,7 +55,7 @@ function cellOf(type: TableColumnType, value: unknown): Cell {
     case 'date':
       return dayText(value)
     case 'timestamp':
-      return typeof value === 'string' && Instant.safeParse(value).success ? value : undefined
+      return typeof value === 'string' ? instantText(value) : undefined
     case 'json':
       return JSON.stringify(value)
     case 'binary':
@@ -67,7 +67,7 @@ function cellOf(type: TableColumnType, value: unknown): Cell {
 
 type Source = Extract<TableSource, { kind: 'OPERATION' }>
 
-/** The paging's inputs at a place: the offset or the cursor (the start's inputs at the first page), and the size. */
+/** The paging's inputs at a place: the offset, the cursor (the start's inputs at the first page) or the link, and the size. */
 function placeOf(
   paging: ListRead['paging'],
   after: TablePosition | null,
@@ -81,6 +81,11 @@ function placeOf(
   if (paging.kind === 'CURSOR')
     return {
       ...(after?.kind === 'CURSOR' ? { [paging.cursor]: after.cursor } : paging.start),
+      [paging.limit]: Math.min(limit, paging.max),
+    }
+  if (paging.kind === 'LINK')
+    return {
+      ...(after?.kind === 'LINK' ? { [paging.link]: after.link } : {}),
       [paging.limit]: Math.min(limit, paging.max),
     }
   return {}
@@ -144,6 +149,10 @@ function nextOf(
               rows: rowsNext,
             },
           }
+    case 'LINK':
+      return rows.seguinte === undefined
+        ? UNREADABLE
+        : { kind: 'NEXT', place: { kind: 'LINK', link: rows.seguinte, rows: rowsNext } }
     default:
       return paging satisfies never
   }

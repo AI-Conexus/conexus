@@ -169,3 +169,26 @@ test('o resultado leva as linhas de quem gravou, o tipo e a linha de quem falhou
   const unexplained = { ...result, models: [], outcome: { kind: 'ERROR' } }
   assert.equal(TreatTaskResult.safeParse(unexplained).success, false)
 })
+
+test('bytes refused: a negative or fractional size fails the result; a size, null and absent pass', () => {
+  const result = {
+    type: 'TREAT_RESULT',
+    version: 1,
+    runId: randomUUID(),
+    attempt: 1,
+    outcome: { kind: 'COMPLETE' },
+  }
+  const end = { name: MODEL.name, status: 'BUILT', rows: 3, tests: [] }
+  for (const bytes of [6_100_000, 0, null])
+    assert.equal(
+      TreatTaskResult.safeParse({ ...result, models: [{ ...end, bytes }] }).success,
+      true,
+    )
+  assert.equal(TreatTaskResult.safeParse({ ...result, models: [end] }).success, true)
+  for (const bytes of [-1, 1.5])
+    assert.equal(
+      TreatTaskResult.safeParse({ ...result, models: [{ ...end, bytes }] }).success,
+      false,
+      String(bytes),
+    )
+})

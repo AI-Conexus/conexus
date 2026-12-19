@@ -1,7 +1,8 @@
 import type { ChangedColumn } from '@conexus/hub-api'
+import { useTranslation } from 'react-i18next'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Table } from '../utils/lake-pick.ts'
 import { columnKindText } from '../utils/lake-run-sentences.ts'
 import { leaveTitle, readAgainEffectText, stopFirstLoadLead } from '../utils/lake-sentences.ts'
@@ -27,6 +28,7 @@ function TablesDialog(props: {
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation('connectors')
   return (
     <AlertDialog open={props.open} onOpenChange={(open) => open || props.onCancel()}>
       <AlertDialogContent title={props.title} description={props.lead}>
@@ -50,7 +52,7 @@ function TablesDialog(props: {
           <Button variant="danger-confirm" disabled={props.pending} onClick={props.onConfirm}>
             {props.confirm}
           </Button>
-          <Button onClick={props.onCancel}>{i18n.t('connectors:cancel')}</Button>
+          <Button onClick={props.onCancel}>{t('cancel')}</Button>
         </div>
       </AlertDialogContent>
     </AlertDialog>
@@ -68,12 +70,13 @@ function effectOf(table: Table, since: string) {
 export function ReadAgainDialog(
   props: Ask & { open: boolean; since: string; system: string; tables: readonly Table[] },
 ) {
+  const { t } = useTranslation('connectors')
   return (
     <TablesDialog
       {...props}
-      title={i18n.t('connectors:readAgain.title')}
-      lead={i18n.t('connectors:readAgain.lead')}
-      confirm={i18n.t('connectors:lake.readAgainConfirm')}
+      title={t('readAgain.title')}
+      lead={t('readAgain.lead')}
+      confirm={t('lake.readAgainConfirm')}
       others={null}
       rows={props.tables.map((table) => ({
         key: table.source,
@@ -95,17 +98,18 @@ export function ReadTableAgainDialog(
     system: string
   },
 ) {
+  const { t } = useTranslation('connectors')
   const { column } = props
   const back =
     column === null
       ? ''
-      : ` ${i18n.t('connectors:readAgain.columnBack', { name: column.name, kind: columnKindText(column.to) })}`
+      : ` ${t('readAgain.columnBack', { name: column.name, kind: columnKindText(column.to) })}`
   return (
     <TablesDialog
       {...props}
-      title={i18n.t('connectors:readAgain.tableTitle', { label: textOf(props.table.label) })}
-      lead={`${i18n.t('connectors:readAgain.tableLead')}${back}`}
-      confirm={i18n.t('connectors:lake.readAgainConfirm')}
+      title={t('readAgain.tableTitle', { label: textOf(props.table.label) })}
+      lead={`${t('readAgain.tableLead')}${back}`}
+      confirm={t('lake.readAgainConfirm')}
       others={readAgainEffectText(effectOf(props.table, props.since), props.system)}
       rows={[]}
     />
@@ -114,12 +118,13 @@ export function ReadTableAgainDialog(
 
 /** "Está vazia mesmo": the one table whose rows leave the lake if it comes back empty again. */
 export function EmptyDialog(props: Ask & { open: boolean; label: string }) {
+  const { t } = useTranslation('connectors')
   return (
     <TablesDialog
       {...props}
-      title={i18n.t('connectors:empty.title', { label: props.label })}
-      lead={i18n.t('connectors:empty.lead')}
-      confirm={i18n.t('connectors:empty.confirm')}
+      title={t('empty.title', { label: props.label })}
+      lead={t('empty.lead')}
+      confirm={t('empty.confirm')}
       others={null}
       rows={[]}
     />
@@ -128,13 +133,14 @@ export function EmptyDialog(props: Ask & { open: boolean; label: string }) {
 
 /** "Salvar" with a table unmarked: the tables the lake drops, each with its name in the lake. */
 export function LeaveDialog(props: Ask & { open: boolean; tables: readonly MarkedTable[] }) {
+  const { t } = useTranslation('connectors')
   return (
     <TablesDialog
       {...props}
       title={leaveTitle(props.tables.length)}
-      lead={i18n.t('connectors:leave.lead')}
-      confirm={i18n.t('connectors:leave.confirm')}
-      others={i18n.t('connectors:leave.othersStay')}
+      lead={t('leave.lead')}
+      confirm={t('leave.confirm')}
+      others={t('leave.othersStay')}
       rows={props.tables.map(namedRow)}
     />
   )
@@ -142,18 +148,15 @@ export function LeaveDialog(props: Ask & { open: boolean; tables: readonly Marke
 
 /** "Parar cópia": the tables still on their first load are named, since the next copy reads them from zero. */
 export function StopDialog(props: Ask & { open: boolean; tables: readonly MarkedTable[] }) {
+  const { t } = useTranslation('connectors')
   const first = props.tables.filter((table) => table.copy.firstLoad)
   return (
     <TablesDialog
       {...props}
-      title={i18n.t('connectors:stop.title')}
-      lead={first.length === 0 ? i18n.t('connectors:stop.lead') : stopFirstLoadLead(first.length)}
-      confirm={i18n.t('connectors:stop.button')}
-      others={
-        first.length > 0 && first.length < props.tables.length
-          ? i18n.t('connectors:stop.others')
-          : null
-      }
+      title={t('stop.title')}
+      lead={first.length === 0 ? t('stop.lead') : stopFirstLoadLead(first.length)}
+      confirm={t('stop.button')}
+      others={first.length > 0 && first.length < props.tables.length ? t('stop.others') : null}
       rows={first.map(namedRow)}
     />
   )

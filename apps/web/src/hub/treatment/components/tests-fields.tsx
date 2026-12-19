@@ -2,12 +2,12 @@ import type { CompanyId } from '@conexus/hub-api'
 import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { useId } from 'react'
 import { get, useController, useFieldArray, useFormContext, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { CodeField } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { useTreatedTables } from '../api/queries.ts'
 import {
   contractReason,
@@ -55,6 +55,7 @@ function Choice(props: { name: Name; label: string; items: { value: string; labe
 }
 
 function Relation(props: { companyId: CompanyId; at: `tests.${number}` }) {
+  const { t } = useTranslation('treatment')
   const tables = useTreatedTables(props.companyId).data?.tables ?? []
   const items = tables.map(({ layer, name }) => ({
     value: `${layer}.${name}`,
@@ -62,34 +63,29 @@ function Relation(props: { companyId: CompanyId; at: `tests.${number}` }) {
   }))
   return (
     <>
-      <Text name={`${props.at}.column`} label={i18n.t('treatment:tests.columnLabel')} />
-      <Choice
-        name={`${props.at}.target`}
-        label={i18n.t('treatment:tests.tableLabel')}
-        items={items}
-      />
-      <Text name={`${props.at}.targetColumn`} label={i18n.t('treatment:tests.targetColumnLabel')} />
+      <Text name={`${props.at}.column`} label={t('tests.columnLabel')} />
+      <Choice name={`${props.at}.target`} label={t('tests.tableLabel')} items={items} />
+      <Text name={`${props.at}.targetColumn`} label={t('tests.targetColumnLabel')} />
     </>
   )
 }
 
 function Match(props: { at: `tests.${number}`; draft: DraftTest; invalid: string }) {
+  const { t } = useTranslation('treatment')
   const { at, draft } = props
-  const aColumn = i18n.t('treatment:tests.aColumn')
+  const aColumn = t('tests.aColumn')
   const column = draft.column.trim() || aColumn
   return (
     <>
       <Choice
         name={`${at}.measure`}
-        label={i18n.t('treatment:tests.check')}
+        label={t('tests.check')}
         items={[
           { value: 'COUNT', label: matchSentence('COUNT', column) },
           { value: 'SUM', label: matchSentence('SUM', aColumn) },
         ]}
       />
-      {draft.measure === 'SUM' && (
-        <Text name={`${at}.column`} label={i18n.t('treatment:tests.columnLabel')} />
-      )}
+      {draft.measure === 'SUM' && <Text name={`${at}.column`} label={t('tests.columnLabel')} />}
       {/* The Hub's refusal of this SQL shows on it, as the SQL's own does. */}
       <CodeField
         name={`${at}.control`}
@@ -106,17 +102,18 @@ function OfKind(props: {
   draft: DraftTest
   invalid: string
 }) {
+  const { t } = useTranslation('treatment')
   const { at, draft } = props
   switch (draft.kind) {
     case 'NOT_NULL':
-      return <Text name={`${at}.column`} label={i18n.t('treatment:tests.columnLabel')} />
+      return <Text name={`${at}.column`} label={t('tests.columnLabel')} />
     case 'UNIQUE':
-      return <Text name={`${at}.column`} label={i18n.t('treatment:tests.columnsLabel')} />
+      return <Text name={`${at}.column`} label={t('tests.columnsLabel')} />
     case 'ACCEPTED_VALUES':
       return (
         <>
-          <Text name={`${at}.column`} label={i18n.t('treatment:tests.columnLabel')} />
-          <Text name={`${at}.values`} label={i18n.t('treatment:tests.acceptedLabel')} />
+          <Text name={`${at}.column`} label={t('tests.columnLabel')} />
+          <Text name={`${at}.values`} label={t('tests.acceptedLabel')} />
         </>
       )
     case 'RELATIONSHIP':
@@ -139,6 +136,7 @@ function blamed(error: object | undefined): string {
  * there, else why the form's check refused it. A refusal of the control's SQL shows on the control.
  */
 function One(props: { companyId: CompanyId; index: number; onRemove: () => void }) {
+  const { t } = useTranslation('treatment')
   const at = `tests.${props.index}` as const
   const { formState } = useFormContext<Values>()
   const draft = useWatch<Values, typeof at>({ name: at })
@@ -155,14 +153,10 @@ function One(props: { companyId: CompanyId; index: number; onRemove: () => void 
       <div className="grid gap-md sm:grid-cols-2">
         <Choice
           name={`${at}.kind`}
-          label={i18n.t('treatment:tests.kindLabel')}
+          label={t('tests.kindLabel')}
           items={TEST_KINDS.map((kind) => ({ value: kind, label: kindName(kind) }))}
         />
-        <Choice
-          name={`${at}.level`}
-          label={i18n.t('treatment:tests.levelLabel')}
-          items={levelItems()}
-        />
+        <Choice name={`${at}.level`} label={t('tests.levelLabel')} items={levelItems()} />
       </div>
       <OfKind
         companyId={props.companyId}
@@ -172,7 +166,7 @@ function One(props: { companyId: CompanyId; index: number; onRemove: () => void 
       />
       <FieldError>{said}</FieldError>
       <Button className="w-fit" aria-label={removeName(number)} onClick={props.onRemove}>
-        {i18n.t('treatment:tests.remove')}
+        {t('tests.remove')}
       </Button>
     </fieldset>
   )
@@ -180,12 +174,13 @@ function One(props: { companyId: CompanyId; index: number; onRemove: () => void 
 
 /** The Testes section of a proposal's form: the tests, each added, changed and removed. */
 export function TestFields({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('treatment')
   const { control, formState, getValues } = useFormContext<Values>()
   const { fields, append, remove } = useFieldArray<Values, 'tests'>({ control, name: 'tests' })
   return (
     <fieldset className="flex min-w-0 flex-col gap-md">
-      <legend className="mb-sm font-medium">{i18n.t('treatment:tests.title')}</legend>
-      {fields.length === 0 && <p className="text-text-2">{i18n.t('treatment:tests.none')}</p>}
+      <legend className="mb-sm font-medium">{t('tests.title')}</legend>
+      {fields.length === 0 && <p className="text-text-2">{t('tests.none')}</p>}
       {fields.map((field, index) => (
         <One key={field.id} companyId={companyId} index={index} onRemove={() => remove(index)} />
       ))}
@@ -196,7 +191,7 @@ export function TestFields({ companyId }: { companyId: CompanyId }) {
         disabled={fields.length >= TREATMENT_TESTS_MAX}
         onClick={() => append(newDraft(getValues('tests')))}
       >
-        {i18n.t('treatment:tests.add')}
+        {t('tests.add')}
       </Button>
     </fieldset>
   )

@@ -1,14 +1,15 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
@@ -18,25 +19,26 @@ import { originOf } from '../utils/reach.ts'
 import { receivers, teamName } from './who-reads.tsx'
 
 /** Why a target already reads the place, beside its box. */
-function already(data: AccessData, origin: Origin): string | undefined {
+function already(t: TFunction<'access'>, data: AccessData, origin: Origin): string | undefined {
   switch (origin.kind) {
     case 'NONE':
     case 'ROLE':
       return undefined
     case 'HERE':
-      return i18n.t('access:give.already.here')
+      return t('give.already.here')
     case 'ABOVE':
-      return i18n.t('access:give.already.above', { place: data.placeName(origin.at) })
+      return t('give.already.above', { place: data.placeName(origin.at) })
     case 'THROUGH':
       return origin.to.kind === 'TEAM'
-        ? i18n.t('access:give.already.team', { team: teamName(data, origin) })
-        : i18n.t('access:give.already.company')
+        ? t('give.already.team', { team: teamName(data, origin) })
+        : t('give.already.company')
     default:
       return origin satisfies never
   }
 }
 
 function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => void }) {
+  const { t } = useTranslation(['access', 'identity'])
   const { companyId, place } = props
   const data = useAccessData(companyId)
   const send = useMutation(sendLakeAccess)
@@ -44,7 +46,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
   const [giving, setGiving] = useState(false)
   const rows = receivers(data).map((target) => ({
     target,
-    note: already(data, originOf(target.to, place, data.granted, data.teams, data.names)),
+    note: already(t, data, originOf(target.to, place, data.granted, data.teams, data.names)),
   }))
 
   // Each target's lake is replaced whole, from the grants this screen read: one change per target,
@@ -90,19 +92,19 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
               </li>
             ))}
           </ul>
-          <p className="text-text-2">{i18n.t('access:give.note')}</p>
+          <p className="text-text-2">{t('give.note')}</p>
         </div>
       </DialogBody>
       <DialogFooter>
         {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
         <div className="flex justify-end gap-md">
-          <Button onClick={props.onDone}>{i18n.t('identity:cancel')}</Button>
+          <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button
             variant="primary"
             disabled={chosen.length === 0 || giving}
             onClick={() => void give()}
           >
-            {i18n.t('access:give.button')}
+            {t('give.button')}
           </Button>
         </div>
       </DialogFooter>
@@ -112,6 +114,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
 
 /** "Dar acesso" and its dialog for one place. */
 export function GiveAccess(props: { companyId: CompanyId; place: Place }): ReactNode {
+  const { t } = useTranslation('access')
   const { companyId, place } = props
   const data = useAccessData(companyId)
   const grants = useSuspenseQuery(dataGrantsQuery(companyId))
@@ -127,15 +130,13 @@ export function GiveAccess(props: { companyId: CompanyId; place: Place }): React
         }}
       >
         <PlusIcon aria-hidden />
-        {i18n.t('access:give.button')}
+        {t('give.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           size="fields"
-          title={i18n.t('access:give.title', { place: data.placeName(place) })}
-          description={i18n.t(
-            place.kind === 'TABLE' ? 'access:give.thisTable' : 'access:give.insideToo',
-          )}
+          title={t('give.title', { place: data.placeName(place) })}
+          description={t(place.kind === 'TABLE' ? 'give.thisTable' : 'give.insideToo')}
         >
           <GiveForm companyId={companyId} place={place} onDone={() => setOpen(false)} />
         </DialogContent>

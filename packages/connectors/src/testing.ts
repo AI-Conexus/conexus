@@ -1,5 +1,6 @@
 export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/testing'
 export { WINDOWED, type WindowedAsk, windowedFake } from '@conexus/connector-sdk/testing'
+export { gmailFake } from './gmail/fake.ts'
 export { googleAgendaFake } from './google-agenda/fake.ts'
 export { hubspotFake } from './hubspot/fake.ts'
 export { mercadoLivreFake } from './mercado-livre/fake.ts'
