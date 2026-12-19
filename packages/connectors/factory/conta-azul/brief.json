@@ -1,0 +1,151 @@
+{
+  "connector": { "id": "conta-azul", "name": "Conta Azul" },
+  "intent": "LAKE",
+  "authorization": "offline only: gate 1 of card #2245, no real access and no login",
+  "operations": [
+    {
+      "id": "contasAReceber",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/contas-a-receber",
+      "label": { "pt-BR": "Contas a receber", "en": "Receivables" },
+      "summary": {
+        "pt-BR": "Lista as parcelas a receber da empresa.",
+        "en": "Lists the company's receivable installments."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "contasAPagar",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/contas-a-pagar",
+      "label": { "pt-BR": "Contas a pagar", "en": "Payables" },
+      "summary": {
+        "pt-BR": "Lista as parcelas a pagar da empresa.",
+        "en": "Lists the company's payable installments."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "parcela",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/parcelas/{id}",
+      "label": { "pt-BR": "Parcela", "en": "Installment" },
+      "summary": {
+        "pt-BR": "Lê uma parcela pelo id, com as baixas, o rateio e a composição do valor.",
+        "en": "Reads one installment by id, with its payments, split and amount breakdown."
+      },
+      "rows": "$",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "contasFinanceiras",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/contas-financeiras",
+      "label": { "pt-BR": "Contas financeiras", "en": "Financial accounts" },
+      "summary": {
+        "pt-BR": "Lista as contas financeiras da empresa.",
+        "en": "Lists the company's financial accounts."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "categorias",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/categorias",
+      "label": { "pt-BR": "Categorias financeiras", "en": "Financial categories" },
+      "summary": {
+        "pt-BR": "Lista as categorias financeiras da empresa.",
+        "en": "Lists the company's financial categories."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "centrosDeCusto",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/centros-de-custo",
+      "label": { "pt-BR": "Centros de custo", "en": "Cost centers" },
+      "summary": {
+        "pt-BR": "Lista os centros de custo da empresa.",
+        "en": "Lists the company's cost centers."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "categoriasDre",
+      "subject": "financeiro",
+      "route": "/v1/financeiro/categorias-dre",
+      "label": { "pt-BR": "Categorias do DRE", "en": "Income statement categories" },
+      "summary": {
+        "pt-BR": "Lê a estrutura de categorias do DRE da empresa, os itens de primeiro nível com os filhos.",
+        "en": "Reads the company's income statement category tree, the first-level items with their children."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "vendas",
+      "subject": "vendas",
+      "route": "/v1/venda/busca",
+      "label": { "pt-BR": "Vendas", "en": "Sales" },
+      "summary": {
+        "pt-BR": "Lista as vendas da empresa.",
+        "en": "Lists the company's sales."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "itensDeVenda",
+      "subject": "vendas",
+      "route": "/v1/venda/{id_venda}/itens",
+      "label": { "pt-BR": "Itens de uma venda", "en": "Items of a sale" },
+      "summary": {
+        "pt-BR": "Lista os itens de uma venda pelo id da venda.",
+        "en": "Lists the items of one sale by the sale's id."
+      },
+      "rows": "itens",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "pessoas",
+      "subject": "cadastros",
+      "route": "/v1/pessoas",
+      "label": { "pt-BR": "Pessoas", "en": "People" },
+      "summary": {
+        "pt-BR": "Lista os clientes, fornecedores e transportadoras da empresa.",
+        "en": "Lists the company's customers, suppliers and carriers."
+      },
+      "rows": "items",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "produtos",
+      "subject": "cadastros",
+      "route": "/v1/produtos",
+      "label": { "pt-BR": "Produtos", "en": "Products" },
+      "summary": {
+        "pt-BR": "Lista os produtos da empresa.",
+        "en": "Lists the company's products."
+      },
+      "rows": "items",
+      "paging": { "kind": "NONE" }
+    },
+    {
+      "id": "servicos",
+      "subject": "cadastros",
+      "route": "/v1/servicos",
+      "label": { "pt-BR": "Serviços", "en": "Services" },
+      "summary": {
+        "pt-BR": "Lista os serviços da empresa.",
+        "en": "Lists the company's services."
+      },
+      "rows": "$",
+      "paging": { "kind": "NONE" }
+    }
+  ]
+}
