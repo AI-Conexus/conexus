@@ -256,7 +256,6 @@ test('a troca das gravações da sessão não deixa nome, assunto, anexo, docume
 
 test('o gravador do cartão recusa uma pasta dentro do repositório e não grava quando algo sobra', () => {
   const script = join(import.meta.dirname, 'record-connector.ts')
-  const recordings = join(import.meta.dirname, '..', 'packages/connectors/src/gmail/recordings')
   const inside = spawnSync(process.execPath, [
     script,
     '--connector',
@@ -267,6 +266,7 @@ test('o gravador do cartão recusa uma pasta dentro do repositório e não grava
   ])
   assert.notEqual(inside.status, 0)
   const out = mkdtempSync(join(tmpdir(), 'gmail-cli-'))
+  const into = mkdtempSync(join(tmpdir(), 'gmail-into-'))
   try {
     const raw = {
       case: 'recusa-sem-ler',
@@ -284,13 +284,15 @@ test('o gravador do cartão recusa uma pasta dentro do repositório e não grava
       'gmail',
       '--out',
       out,
+      '--into',
+      into,
       '--swap',
     ])
     assert.notEqual(swapped.status, 0)
     assert.match(swapped.stderr.toString(), /nothing is saved/i)
-    assert.equal(existsSync(join(recordings, 'recusa-sem-ler.json')), false)
+    assert.equal(existsSync(join(into, 'recusa-sem-ler.json')), false)
   } finally {
     rmSync(out, { recursive: true, force: true })
-    rmSync(join(recordings, 'recusa-sem-ler.json'), { force: true })
+    rmSync(into, { recursive: true, force: true })
   }
 })

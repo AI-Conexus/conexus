@@ -204,6 +204,26 @@ describe('os anexos de uma mensagem', () => {
     assert.match(String(row.text), /^Texto inventado \d+ ção$/)
   })
 
+  it('um text/plain com nome de arquivo antes do corpo é anexo, e o texto é o do corpo', () => {
+    const row = rowOf(
+      mail((payload) => ({
+        ...payload,
+        parts: [
+          {
+            partId: '0',
+            mimeType: 'text/plain',
+            filename: 'arquivo3.txt',
+            headers: [],
+            body: { size: 5, data: b64('nota inventada') },
+          },
+          ...partsOf(payload),
+        ],
+      })),
+    )
+    assert.match(String(row.text), /^Texto inventado \d+ ção$/)
+    assert.equal(JSON.stringify(row.attachments).includes('arquivo3.txt'), true)
+  })
+
   it('o id da mensagem é só o que cabe num caminho', () => {
     assert.equal(mensagem.input.safeParse({ id: '../labels' }).success, false)
     assert.equal(mensagem.input.safeParse({ id: 'mensagem000011' }).success, true)
