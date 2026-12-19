@@ -93,5 +93,5 @@ export function googleFailureOf(answer: ProviderAnswer): Failure | null {
   return failedBy(answer, native)
 }
 
-/** The Agenda's `eventos` reads it for an answer whose body it cannot parse. */
+/** The operations of the Agenda and of Gmail read it for an answer whose body it cannot parse. */
 export { located as googleLocated }

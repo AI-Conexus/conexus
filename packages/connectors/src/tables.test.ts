@@ -247,6 +247,7 @@ const DELETES = {
     ['plano_contas', 'FULL', 'WHOLE_READ'],
   ],
   'mercado-livre': [],
+  gmail: [],
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
 }
