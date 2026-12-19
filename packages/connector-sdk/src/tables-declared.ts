@@ -65,6 +65,7 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
     [
       ...(list.paging.kind === 'NONE' ? [] : [list.paging.limit]),
       ...(list.paging.kind === 'OFFSET' ? [list.paging.offset] : []),
+      ...(list.paging.kind === 'LINK' ? [list.paging.link] : []),
       ...(list.paging.kind === 'CURSOR'
         ? [list.paging.cursor, ...Object.keys(list.paging.start)]
         : []),

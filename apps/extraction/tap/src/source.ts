@@ -6,7 +6,7 @@ import type {
   Session,
   TableSendFailure,
 } from '@conexus/connectors'
-import { openSession, parseJson, sessionOf, toRequest } from '@conexus/connectors'
+import { openSession, parseJson, responseHeaders, sessionOf, toRequest } from '@conexus/connectors'
 
 const REDACTED = '[redacted]'
 
@@ -70,7 +70,11 @@ export function senderOf(
     const { status } = response
     const ok = status >= 200 && status < 300
     const wait = status === 429 ? retryAfterMs(response.headers, a.now()) : undefined
-    const extra = wait === undefined ? {} : { retryAfterMs: wait }
+    const headers = responseHeaders(response.headers, (value) => redacted(value, secrets))
+    const extra = {
+      ...(wait === undefined ? {} : { retryAfterMs: wait }),
+      ...(headers === undefined ? {} : { headers }),
+    }
     if (text === '') return { status, body: undefined, ...extra }
     const safe = redacted(text, secrets)
     try {

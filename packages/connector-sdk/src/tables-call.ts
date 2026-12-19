@@ -1,5 +1,6 @@
 import type { Connector } from './definition.ts'
 import type { Account, Answered, Native, Operation, ProviderRequest } from './operation.ts'
+import { continuationOf } from './link.ts'
 import { requestOf } from './operation.ts'
 import type { ProviderSend, Session } from './session.ts'
 import type {
@@ -66,6 +67,11 @@ export async function called<I, O>(
   input: I,
 ): Promise<Readonly<{ kind: 'READ'; value: O }> | TableReadFailed> {
   const request: ProviderRequest = requestOf(operation, input, reach.account, new Date())
+  if (
+    continuationOf(reach.connector.origin, request) === null &&
+    request.continuation !== undefined
+  )
+    return LINK_REFUSED
   const done = await reach.session.call(
     async (token): Promise<Answered<O> | Readonly<{ kind: 'UNSENT'; sent: TableSendFailure }>> => {
       const sent = await reach.send(request, { token, signal: reach.signal })
@@ -125,6 +131,14 @@ export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
   status: 200,
   code: 'PAGE_MISSING',
   message: 'O sistema devolveu uma página vazia e ainda tem linhas depois dela.',
+  body: null,
+})
+
+/** The next page's link leaves the connector's origin or the read's route, or is no URL the kit sends: refused before anything is sent, and the read stops as one the kit cannot read. */
+export const LINK_REFUSED: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
+  status: 200,
+  code: 'PAGE_LINK_REFUSED',
+  message: 'O sistema apontou a página seguinte para fora da origem ou da rota da leitura.',
   body: null,
 })
 

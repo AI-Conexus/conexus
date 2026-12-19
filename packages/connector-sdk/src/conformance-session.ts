@@ -8,6 +8,7 @@ import type { Connector } from './definition.ts'
 import { inProbeOrder } from './definition.ts'
 import type { Numbers } from './exact-json.ts'
 import { parseJson } from './exact-json.ts'
+import { responseHeaders } from './link.ts'
 import type { AppKeys, OAuth2CodeAuth } from './oauth.ts'
 import { authorizeUrl, codeRequest, readGrant } from './oauth.ts'
 import type { Account, Operation, OperationId, ProviderAnswer } from './operation.ts'
@@ -29,9 +30,11 @@ export type Fake = CredentialFake | OAuthFake
 
 export async function answerOf(response: Response, numbers: Numbers): Promise<ProviderAnswer> {
   const text = await response.text()
+  const headers = responseHeaders(response.headers, (value) => value)
   return {
     status: response.status,
     body: text === '' ? undefined : z.unknown().parse(parseJson(text, numbers)),
+    ...(headers === undefined ? {} : { headers }),
   }
 }
 

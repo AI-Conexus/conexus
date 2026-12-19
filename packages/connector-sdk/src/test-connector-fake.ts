@@ -15,6 +15,10 @@ const ORDERS = Array.from({ length: 137 }, (_, at) => ({
   alterado: new Date(Date.UTC(2026, 0, 1, 0, at)).toISOString(),
 }))
 
+const ENTRIES = Array.from({ length: 25 }, (_, at) => ({ id: at + 1 }))
+
+const ORIGIN = 'https://armazem.test'
+
 const NOTES = {
   table: 'NOTAS',
   description: 'Notas.',
@@ -37,7 +41,18 @@ function refused(status: number, code: string): Response {
 }
 
 export function armazemFake() {
-  const switches = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
+  const switches = {
+    expiresInSeconds: 300,
+    endEveryToken: false,
+    refuseReads: false,
+    // the link pages: where the next link points, whether the second page links to itself, whether it is empty, whether it is refused
+    linkOrigin: ORIGIN,
+    secondLinksToItself: false,
+    secondIsEmpty: false,
+    refuseSecondPage: false,
+  }
+  // each request a link page got, as the URL came
+  const pages: string[] = []
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -51,7 +66,38 @@ export function armazemFake() {
     return json({ access_token: token, expires_in: switches.expiresInSeconds })
   }
 
+  /** A page of the entries after the place `marca` names (opaque to the caller, with characters a rebuilt query would change), and the link to the one that follows. */
+  function entries(url: URL): Readonly<{ items: typeof ENTRIES; next: string | null }> {
+    pages.push(`${url.pathname}${url.search}`)
+    const marca = url.searchParams.get('marca')
+    const start = marca === null ? 0 : Number(marca.replace(/^pos (\d+)\+x$/, '$1'))
+    const size = Number(url.searchParams.get('limit') ?? 10)
+    const second = start === size && start > 0
+    const items = switches.secondIsEmpty && second ? [] : ENTRIES.slice(start, start + size)
+    const after = start + items.length
+    const gap = switches.secondIsEmpty && second ? start + size : after
+    const point = switches.secondLinksToItself && second ? start : gap
+    const more = switches.secondIsEmpty && second ? true : after < ENTRIES.length
+    const next = `${switches.linkOrigin}${url.pathname}?limit=${size}&marca=${encodeURIComponent(`pos ${point}+x`)}`
+    return { items, next: more ? next : null }
+  }
+
   function read(url: URL, body: unknown): Response {
+    if (url.pathname === '/lancamentos' || url.pathname === '/historico') {
+      const { items, next } = entries(url)
+      if (switches.refuseSecondPage && url.searchParams.has('marca'))
+        return refused(403, 'NO_PERMISSION')
+      if (url.pathname === '/lancamentos')
+        return json({ items, ...(next === null ? {} : { proxima: next }) })
+      return new Response(JSON.stringify({ items }), {
+        headers: {
+          'content-type': 'application/json',
+          ...(next === null
+            ? {}
+            : { link: `<${ORIGIN}/historico?limit=1&marca=x>; rel="prev", <${next}>; rel="next"` }),
+        },
+      })
+    }
     if (url.pathname === '/lojas')
       return json({ items: [{ id: 1 }], total: 1, offset: 0, limit: 1 })
     if (url.pathname === '/pedidos') {
@@ -95,6 +141,7 @@ export function armazemFake() {
     handle,
     serve: () => serveOnLoopback(handle),
     switches,
+    pages: () => [...pages],
     logins: () => logins,
     logouts: () => logouts,
     open: () => live.size,

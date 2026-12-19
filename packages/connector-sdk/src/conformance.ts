@@ -62,6 +62,14 @@ function assertSources(
   }
 }
 
+/** A list's value without the fields that say where the next page is. */
+function withoutPlace(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value).filter(([name]) => name !== 'seguinte' && name !== 'temMais'),
+  )
+}
+
 /** Each probe, in order, from the sources it declares, answered with the value its output schema reads from the body. */
 async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
   await answeredEach(connector, fake, async ({ operation, earlier, raw, value }) => {
@@ -69,7 +77,11 @@ async function answerInOrder(connector: Connector, fake: Fake): Promise<void> {
     // A ready operation's `output` reads the body itself; a door entry's is the shape of the
     // value its answer takes out of an envelope, so the value is what it must accept.
     if (connector.operations.includes(operation)) {
-      assert.deepEqual(operation.output.parse(raw.body), value, operation.id)
+      const read = operation.output.parse(raw.body)
+      // A LINK read may take the next page's link from a header, which the body's schema cannot see.
+      if (operation.list?.paging.kind === 'LINK' && raw.headers !== undefined)
+        assert.deepEqual(withoutPlace(read), withoutPlace(value), operation.id)
+      else assert.deepEqual(read, value, operation.id)
     } else assert.ok(operation.output.safeParse(value).success, operation.id)
   })
 }

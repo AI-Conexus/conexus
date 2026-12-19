@@ -76,6 +76,9 @@ function operationInputOf(
     if (after?.kind === 'CURSOR') place[paging.cursor] = after.cursor
     else Object.assign(place, paging.start)
     place[paging.limit] = Math.min(limit, paging.max)
+  } else if (paging.kind === 'LINK') {
+    if (after?.kind === 'LINK') place[paging.link] = after.link
+    place[paging.limit] = Math.min(limit, paging.max)
   }
   if (filter.kind === 'SINCE' && changed !== null) place[changed.input] = filter.after
   return { ...source.input, ...place }
@@ -117,6 +120,10 @@ function nextOf(
               rows: rowsNext,
             },
           }
+    case 'LINK':
+      return rows.seguinte === undefined
+        ? UNREADABLE
+        : { kind: 'NEXT', place: { kind: 'LINK', link: rows.seguinte, rows: rowsNext } }
     default:
       return paging satisfies never
   }

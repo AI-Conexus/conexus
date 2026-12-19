@@ -74,7 +74,7 @@ export async function sendUntil(
     const bytes = await bodyOf(response)
     const wait =
       status === 429 ? retryAfterMs(Object.fromEntries(response.headers), Date.now()) : undefined
-    const answer = bytes === null ? null : answerOf(status, bytes, reading, wait)
+    const answer = bytes === null ? null : answerOf(status, bytes, reading, wait, response.headers)
     if (status >= 500) return unreachableAt(deps, where, status, answer?.body ?? null)
     return answer ?? unreadable(status, bytes, reading)
   } catch (error) {
