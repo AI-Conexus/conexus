@@ -72,7 +72,7 @@ order of the work, each with its step in [add](references/add.md):
 12. [factory](references/factory.md): reads written from pinned sources.
 
 A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
-in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
+in use, 12 for reads from pinned sources. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
 
@@ -90,16 +90,16 @@ in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 
   descriptions, a login field's help) is written in `pt-BR` and `en`
   ([web W37](../../../docs/guides/web.md); the kit takes both from #2049 on). Ids, the system's
   name and lake names never change by language.
-- A piece the kit lacks enters with the first connector that needs it, on that connector's card,
-  in the kit and named for no provider ([gaps](references/gaps.md)).
+- A piece the kit lacks enters with the first connector that needs it, in the kit and named for no
+  provider ([gaps](references/gaps.md)).
 
 ## Approval of a write tool
 
 The first agent write tool is born with these rules (founder, 2026-11-30):
 
 - Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
-- A write tool is born with `requireApproval: true`. Mastra's own default is `false`; `true` is our
-  choice. Whoever builds the app or the agent may set it `false`, and the tool then runs at once.
+- A write tool is born with `requireApproval: true`; Mastra's own default is `false`. Whoever builds
+  the app or the agent may set it `false`, and the tool then runs at once.
 - No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
 - Its tests show both: by default the call waits for approval; with `false` it runs.
 
