@@ -1,11 +1,12 @@
 // A table over a LINK read: every page by the link the provider gave, as it gave it.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { TableDeclaration } from '@conexus/connector-sdk'
-import { defineTables, readTablePage } from '@conexus/connector-sdk'
-import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import type { ProviderAnswer, TableDeclaration } from '@conexus/connector-sdk'
+import { defineConnector, defineTables, readTablePage } from '@conexus/connector-sdk'
+import { assertListsWalk, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { armazem } from './test-connector.ts'
 import { armazemFake } from './test-connector-fake.ts'
+import { lancamentos } from './test-connector-link.ts'
 
 function entries(operation: 'lancamentos' | 'historico'): TableDeclaration {
   const [table] = defineTables({
@@ -102,3 +103,18 @@ for (const operation of ['lancamentos', 'historico'] as const) {
     )
   })
 }
+
+test('the conformance walk refuses a LINK read that says more follow and names no next page', async () => {
+  const dropped = {
+    ...lancamentos,
+    answer(answer: ProviderAnswer) {
+      const read = lancamentos.answer(answer)
+      return read.kind === 'OK' ? { ...read, value: { ...read.value, seguinte: undefined } } : read
+    },
+  }
+  const connector = defineConnector({
+    ...armazem,
+    operations: armazem.operations.map((each) => (each.id === lancamentos.id ? dropped : each)),
+  })
+  await assert.rejects(assertListsWalk(connector, armazemFake()), /COPY_SOURCE_UNREADABLE/)
+})
