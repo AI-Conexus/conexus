@@ -8,8 +8,9 @@ const AT = new Date('2026-01-01T00:00:00Z')
 
 async function composed(t: Parameters<typeof lab>[0]) {
   const done = composeIn(lab(t), 'staged')
-  const load = async (id: string) =>
-    (await import(pathToFileURL(`${done.folder}/operations/${id}.ts`).href))[id]
+  async function load(id: string) {
+    return (await import(pathToFileURL(`${done.folder}/operations/${id}.ts`).href))[id]
+  }
   return { pastas: await load('pastas'), horarios: await load('horarios') }
 }
 
