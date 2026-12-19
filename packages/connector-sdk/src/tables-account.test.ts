@@ -248,6 +248,7 @@ function declaring(
   const table = {
     ...DISCOVERING,
     mode,
+    deletes: { kind: 'WHOLE_READ' },
     source: { ...DISCOVERING.source, ...a.source },
     columns: { kind: 'DISCOVERED', exclude: a.exclude ?? [] },
   } as const

@@ -98,6 +98,7 @@ function declarationOf(found: AccountTable) {
     source: { kind: 'OPERATION', operation: linhas.id, input: found.input, id: found.id },
     key: ['linha'],
     mode: { kind: 'FULL' },
+    deletes: { kind: 'WHOLE_READ' },
     history: false,
     columns: { kind: 'DISCOVERED', exclude: [] },
   } as const
