@@ -6,7 +6,11 @@ import { z } from 'zod'
  */
 export const TableSearch = z.object({ tab: z.string().optional().catch(undefined) })
 
-/** The tab a page of one layer shows for the address's text; a tab the layer lacks is none. */
+/** The six tabs of a table's page, a value of the address each (web W18). */
+export const TableTab = z.enum(['rows', 'columns', 'lineage', 'runs', 'quality', 'access'])
+export type TableTab = z.infer<typeof TableTab>
+
+/** The tab a page shows for the address's text; a tab the page lacks is none. */
 export function tabOf<Tabs extends z.ZodType>(tabs: Tabs, raw: string | undefined) {
   return tabs.safeParse(raw).data
 }

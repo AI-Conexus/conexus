@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useFormContext } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import {
   Form,
   FormAlert,
@@ -15,11 +16,11 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
 function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
+  const { t } = useTranslation('connectors')
   const { entry, leaving } = props
   const { formState } = useFormContext()
   const busy = formState.isSubmitting || leaving
@@ -27,16 +28,13 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
     <div className="flex flex-wrap gap-md">
       {entry.auth === 'oauth2_code' ? (
         <Button type="submit" variant="primary" disabled={busy}>
-          {i18n.t('connectors:signIn.continue', { name: entry.name })}
+          {t('signIn.continue', { name: entry.name })}
         </Button>
       ) : (
-        <SubmitButton
-          idle={i18n.t('connectors:reconnect')}
-          pending={i18n.t('connectors:linking')}
-        />
+        <SubmitButton idle={t('reconnect')} pending={t('linking')} />
       )}
       <Button type="button" disabled={busy} onClick={props.onClose}>
-        {i18n.t('connectors:cancel')}
+        {t('cancel')}
       </Button>
     </div>
   )
@@ -55,6 +53,7 @@ function LinkForm(props: {
   reconnecting: Connection | undefined
   onClose: () => void
 }) {
+  const { t } = useTranslation('connectors')
   const { companyId, entry, reconnecting } = props
   const resend = useMutation(sendReconnect)
   const go = useSignInStart(companyId)
@@ -94,18 +93,10 @@ function LinkForm(props: {
         throw new RangeError('A first link by keys opens the window Ligar')
       await reconnect(reconnecting, credential)
     } catch (error) {
-      setWriteError(
-        form,
-        error,
-        unconfirmedText(
-          i18n.t('connectors:unconfirmed.link'),
-          i18n.t('connectors:unconfirmed.retry'),
-        ),
-        {
-          CONNECTION_NAME_INVALID: NAME,
-          CONNECTION_NAME_TAKEN: NAME,
-        },
-      )
+      setWriteError(form, error, unconfirmedText(t('unconfirmed.link'), t('unconfirmed.retry')), {
+        CONNECTION_NAME_INVALID: NAME,
+        CONNECTION_NAME_TAKEN: NAME,
+      })
     }
   }
 
@@ -149,20 +140,13 @@ export function LinkDialog(props: {
   reconnecting?: Connection
   onClose: () => void
 }) {
+  const { t } = useTranslation('connectors')
   const oauth = props.entry.auth === 'oauth2_code'
   return (
     <Dialog open onOpenChange={(open) => open || props.onClose()}>
       <DialogContent
-        title={
-          props.reconnecting
-            ? i18n.t('connectors:reconnect')
-            : i18n.t('connectors:link.system', { name: props.entry.name })
-        }
-        description={
-          oauth
-            ? i18n.t('connectors:signIn.window', { name: props.entry.name })
-            : i18n.t('connectors:link.keysStored')
-        }
+        title={props.reconnecting ? t('reconnect') : t('link.system', { name: props.entry.name })}
+        description={oauth ? t('signIn.window', { name: props.entry.name }) : t('link.keysStored')}
         size={oauth ? 'ask' : 'fields'}
       >
         <LinkForm {...props} reconnecting={props.reconnecting} />
@@ -180,6 +164,7 @@ export function ReconnectButton(props: {
   entry: ConnectorEntry
   connection: Connection
 }) {
+  const { t } = useTranslation('connectors')
   const { companyId, entry, connection } = props
   const go = useSignInStart(companyId)
   const [keys, setKeys] = useState(false)
@@ -203,7 +188,7 @@ export function ReconnectButton(props: {
         disabled={busy}
         onClick={entry.auth === 'oauth2_code' ? () => void reconnect() : () => setKeys(true)}
       >
-        {i18n.t('connectors:reconnect')}
+        {t('reconnect')}
       </Button>
       {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
       {keys && (

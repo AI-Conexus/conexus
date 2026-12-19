@@ -1,5 +1,5 @@
 import type { Row } from './copy-tables-fiscal.ts'
-import { FULL, window } from './copy-tables-fiscal.ts'
+import { FULL, REREAD, WHOLE_READ, window } from './copy-tables-fiscal.ts'
 
 /** The accounting tables (P5's window of `REFERENCIA`). */
 export const ACCOUNTING_TABLES: readonly Row[] = [
@@ -14,6 +14,7 @@ export const ACCOUNTING_TABLES: readonly Row[] = [
     table: 'TCBLAN',
     key: ['CODEMP', 'REFERENCIA', 'NUMLOTE', 'NUMLANC', 'TIPLANC', 'SEQUENCIA'],
     mode: window('REFERENCIA', 3),
+    deletes: REREAD,
   },
   {
     name: 'saldos_contabeis',
@@ -26,6 +27,7 @@ export const ACCOUNTING_TABLES: readonly Row[] = [
     table: 'TCBSAL',
     key: ['CODEMP', 'CODCTACTB', 'CODCENCUS', 'CODPROJ', 'REFERENCIA'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'saldos_contabeis_empresa',
@@ -39,6 +41,7 @@ export const ACCOUNTING_TABLES: readonly Row[] = [
     table: 'TCBSALEMP',
     key: ['CODEMP', 'CODCTACTB', 'CODCENCUS', 'CODPROJ', 'REFERENCIA', 'CODEMPDEST'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'contabilizacao',
@@ -61,6 +64,7 @@ export const ACCOUNTING_TABLES: readonly Row[] = [
       'SEQNOTA',
     ],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
   {
     name: 'plano_contas',
@@ -73,5 +77,6 @@ export const ACCOUNTING_TABLES: readonly Row[] = [
     table: 'TCBPLA',
     key: ['CODCTACTB'],
     mode: FULL,
+    deletes: WHOLE_READ,
   },
 ]

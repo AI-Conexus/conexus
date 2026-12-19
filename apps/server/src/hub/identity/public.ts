@@ -27,7 +27,7 @@ import { mayUseOn } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import { companyMembersOf, memberNamesOf, membersAllowed, peopleNamed } from './memberships.ts'
+import { companyMembersOf, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
@@ -45,7 +45,7 @@ import { teamIdsOf } from './teams.ts'
 // The library's own configuration, for its tests: nothing routes to its sign-up, so only a direct
 // call can prove the sign-up stays closed (criterion 18).
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
-// person's name, for the version that person sent, or a member's, for the request they decided.
+// person's name for a historical record.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
 export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
@@ -67,7 +67,7 @@ export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
 export { roleAllows } from './roles.ts'
-export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
+export { ADMINISTRATOR, personNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 
 /** The port an invitation's password and declination count through: past the limit, 429 (S29). */
@@ -137,7 +137,6 @@ export function createIdentity(deps: {
       roleOf,
       companyMembersOf,
       peopleNamed,
-      memberNamesOf,
       teamIdsOf,
       addressOf,
       personIdOfAddress,

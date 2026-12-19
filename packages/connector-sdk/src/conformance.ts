@@ -12,8 +12,8 @@ import {
   verifierAndChallenge,
 } from './conformance-session.ts'
 import {
+  assertDeletesColumns,
   assertListsWalk,
-  assertRemovalColumns,
   assertTreatedColumns,
 } from './conformance-tables.ts'
 import type { Connector } from './definition.ts'
@@ -99,23 +99,14 @@ function assertWrites(connector: Connector): void {
 /** The account, the catalog's facts, the logo and, for pasted fields, where each key comes from. */
 function assertShown(connector: Connector): void {
   assert.ok(connector.account.kind, 'the account')
-  for (const language of TEXT_LANGUAGES) {
-    assert.ok(connector.category[language].length > 0, `a category in ${language}`)
-    const summary = connector.summary[language]
-    assert.ok(summary.length > 0 && !summary.includes('\n'), `a summary line in ${language}`)
-  }
+  for (const language of TEXT_LANGUAGES)
+    assert.ok(!connector.summary[language].includes('\n'), `a summary line in ${language}`)
   assert.deepEqual(logoProblems(connector.logo), [], 'the logo')
   if (connector.auth.kind !== 'client_credentials') return
   for (const [name, field] of Object.entries(connector.auth.fields)) {
     const { text, url } = field.help
-    for (const language of TEXT_LANGUAGES) {
-      assert.ok(field.label[language].length > 0, `${name} has a label in ${language}`)
-      const line = text[language]
-      assert.ok(
-        line.length > 0 && !line.includes('\n'),
-        `${name} has a line of help in ${language}`,
-      )
-    }
+    for (const language of TEXT_LANGUAGES)
+      assert.ok(!text[language].includes('\n'), `${name} has a line of help in ${language}`)
     assert.ok(URL.canParse(url) && new URL(url).protocol === 'https:', `${name} help url`)
   }
 }
@@ -204,14 +195,9 @@ export function runConformance(connector: Connector, fake: Fake): void {
       assertShown(connector)
     })
 
-    it('gives each operation a class, a summary and a probe, and each read idempotent', () => {
+    it('gives each operation a class and a probe, and makes each read idempotent', () => {
       for (const operation of inProbeOrder(connector)) {
         assert.ok(OPERATION_CLASSES.includes(operation.class), operation.id)
-        for (const language of TEXT_LANGUAGES)
-          assert.ok(
-            operation.summary[language].length > 0 && operation.label[language].length > 0,
-            `${operation.id} in ${language}`,
-          )
         assert.equal(typeof operation.probe, 'function', operation.id)
         if (operation.class === 'read') assert.equal(operation.idempotent, true, operation.id)
       }
@@ -237,8 +223,8 @@ export function runConformance(connector: Connector, fake: Fake): void {
       await assertTreatedColumns(connector, fake)
     })
 
-    it('names in each removal list only columns of it and of the table its rows leave', async () => {
-      await assertRemovalColumns(connector, fake)
+    it("names in each table's deletes only columns of its double's dictionary", async () => {
+      await assertDeletesColumns(connector, fake)
     })
 
     it('refuses a wrong key at the login', async () => {

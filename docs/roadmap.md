@@ -37,7 +37,7 @@ O Conexus são três Solutions, Dados e contexto, Agentes e Apps, sobre a Plataf
 acesso, com três verbos: descrever, ler e agir. Atrás do contrato podem estar as nossas cópias, no
 lago de cada empresa, na AWS
 ([0070](decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md)); as ferramentas ao vivo do
-kit, como o Gmail, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
+kit, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
 banco que a empresa já tem. Ideia nova entra pelo estudo de um cartão, nunca por fora do quadro.
 
 O código dos agentes mora em `packages/agents`
@@ -50,26 +50,32 @@ em que a parte de cada trilha para ele tem de estar pronta.
 
 ## Os marcos
 
-O M0 ao M9 vêm em ordem, depois o M10 e, por último, o M11. Os quatro `P` andam ao lado.
+Ordem aprovada em 2026-12-12: o M0 ao M8 em ordem, depois o M9 e o M10, e por último o M11. Os `P`
+andam ao lado. O código `M`/`P` é o rótulo de hoje; o número da milestone, no link, identifica o marco.
 
 | Marco | O que você passa a ter | Quando |
 | --- | --- | --- |
-| M0 Hub de teste | Você usa cada passo novo antes de ele chegar à produção | Primeiro |
-| M1 Lago base | A cópia dos seus sistemas chega certa e no horário | Depois do M0 |
-| M2 Lakehouse completo | O Conexus é o especialista nos seus dados | Depois do M1 |
-| M3 Memória da empresa | Você aprova o que cada dado é e como se mede, e cada área escreve as suas regras | Depois do M2 |
-| M4 Conversa no Hub | Você pergunta, e o Conexus responde pelo lago e pela memória da empresa, com o seu acesso | Depois do M3 |
-| M5 Construtor | Você pede no Hub um app completo, e a sua equipe usa | Depois do M4 e do P1 |
-| M6 Produção | A sua empresa usa o Conexus novo no dia a dia | Depois do M5 |
-| M7 Agentes e automações | Você cria os agentes da empresa, e eles trabalham sozinhos no horário | Depois do M6 |
-| M8 Entrada da empresa | Na primeira entrada, o Conexus lê o seu site, entrevista você e escreve a memória, que só vale com o seu sim | Depois do M7 |
-| M9 Lab e evals | Você compara duas versões de cada agente, com a nota e o custo | Depois do M8 |
-| M10 Pronto para outras empresas | Você vê o uso, o custo e as falhas de cada empresa, numa plataforma segura | Depois do M9 |
-| M11 Outras empresas | Uma segunda empresa entra por convite e usa o Conexus no seu plano | Por último |
-| P1 Conectores | Você liga os sistemas pelo login de cada um, sem colar chave | Antes do M5 |
-| P2 Auto router e créditos | A empresa conversa sem trazer conta de modelo e paga com os créditos do plano | Depois do M4, antes do M11 |
-| P3 Documentação | Você, um sócio ou um agente entende o Conexus sem ler o código | Livre |
-| P4 Segurança pós-quântica | Os dados viajam com a troca de chaves pós-quântica em tudo que depende do Conexus | Livre |
+| [M0 Hub de teste](https://github.com/AI-Conexus/conexus/milestone/1) | Você usa cada passo novo antes de ele chegar à produção | Primeiro |
+| [M1 Lago base](https://github.com/AI-Conexus/conexus/milestone/2) | A cópia dos seus sistemas chega certa e no horário | Depois do M0 |
+| [M2 Lakehouse completo](https://github.com/AI-Conexus/conexus/milestone/6) | Seus dados tratados, testados e consultáveis no Hub | Depois do M1 |
+| [M3 Lab e evals](https://github.com/AI-Conexus/conexus/milestone/15) | Você compara duas versões do Conexus, com a nota e o custo, e uma mudança só segue se a nota não cai | Depois do M2 |
+| [M4 Memória da empresa](https://github.com/AI-Conexus/conexus/milestone/10) | Você aprova o que cada dado é e como se mede, e cada área escreve as suas regras | Depois do M3 |
+| [M5 Conexus Agent e Agentic Foundation](https://github.com/AI-Conexus/conexus/milestone/3) | Você trabalha com o seu agente pessoal no Hub, com dados, computador e continuidade | Depois do M4 |
+| [M6 Construtor](https://github.com/AI-Conexus/conexus/milestone/4) | Você pede no Hub um app completo, e a sua equipe usa | Depois do M5 e do P1 |
+| [M7 Produção](https://github.com/AI-Conexus/conexus/milestone/5) | A sua empresa usa o Conexus novo no dia a dia | Depois do M6 |
+| [M8 Agentes e automações](https://github.com/AI-Conexus/conexus/milestone/7) | Você cria os agentes da empresa, e eles trabalham sozinhos no horário, dentro do que você liberou | Depois do M7 |
+| [M9 Entrada da empresa](https://github.com/AI-Conexus/conexus/milestone/11) | Na primeira entrada, o Conexus lê o seu site, entrevista você e escreve a memória, que só vale com o seu sim | Depois do M8 |
+| [M10 Pronto para outras empresas](https://github.com/AI-Conexus/conexus/milestone/13) | Você vê o uso, o custo e as falhas de cada empresa, e a segunda chega a uma plataforma segura | Depois do M8 |
+| [M11 Outras empresas](https://github.com/AI-Conexus/conexus/milestone/9) | Uma segunda empresa entra por convite e usa o Conexus no seu plano | Por último |
+| [P1 Conectores](https://github.com/AI-Conexus/conexus/milestone/16) | Você liga os sistemas da empresa pelo login de cada um, sem colar chave | Antes do M6 |
+| [P2 Auto router e créditos](https://github.com/AI-Conexus/conexus/milestone/17) | A empresa conversa sem trazer conta de modelo e paga o uso com os créditos do plano | Depois do M5, antes do M11 |
+| [P3 Documentação](https://github.com/AI-Conexus/conexus/milestone/18) | Você, um sócio ou um agente entende como o Conexus funciona sem ler o código | Livre |
+| [P4 Segurança pós-quântica](https://github.com/AI-Conexus/conexus/milestone/19) | Os dados das empresas viajam com a troca de chaves pós-quântica em tudo que depende do Conexus | Livre |
+
+Em 2026-12-12 o Lab e evals passou do M9 ao M3; os M4 a M9 de hoje eram os M3 a M8; o P1 fechava
+antes do M5 e o P2 vinha depois do M4. Texto anterior usa essa numeração
+([tabela](https://github.com/AI-Conexus/conexus-notes/blob/main/marcos/README.md)). Em 2026-12-14 o
+M5 virou o Conexus Agent e Agentic Foundation.
 
 ## O que não se faz agora
 
@@ -106,14 +112,14 @@ de uma etapa já fechada. Os códigos `D1` a `D6`, `A1` a `A8` e `R1` a `R6` era
 texto deles está no
 [roteiro do commit `d0cf42095`](https://github.com/AI-Conexus/conexus/blob/d0cf42095/docs/roadmap.md).
 
-| Etapa antiga | Marco de hoje | Decisão sua e conhecimento que ela traz |
+| Etapa antiga | Marco desde 2026-12-12 | Decisão sua e conhecimento que ela traz |
 | --- | --- | --- |
-| Lago, etapa 3: os agentes leem o lago | M2 (o Hub lê) e M4 (o agente responde) | |
+| Lago, etapa 3: os agentes leem o lago | M2 (o Hub lê) e M5 (o agente responde) | |
 | Lago, etapa 5: a credencial exclusiva | P1 | |
 | Lago, etapa 6: a tabela que o kit não declara | M2 | |
 | Lago, etapa 7: a primeira carga numa tarde | M2; a passada inteira, M1 | |
 | Lago, a porta de fora | M2 | |
-| 24.6 Workflows e automações | M7 (as automações e os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
+| 24.6 Workflows e automações | M8 (as automações e os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
 | 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 | O OTel ao lado do rastro do Mastra no banco dele (0068) |
 | 16 Atualizar sem cortar a conversa | M10 | Consertos de execução da auditoria. Testes 9 e 10 |
 | 22 Ensaio geral: restaura tudo junto | M10 | O lugar da cópia fora do Neon. Ensaios das etapas 2, 7, 9, 12 e 13 |
@@ -123,9 +129,9 @@ texto deles está no
 **Sem lugar certo hoje.** O texto fica como era, até você decidir:
 
 - **24.6, o fluxo do orçamento.** "Monta conversando o fluxo do orçamento do Sankhya"; "Seu orçamento
-  é o aceite". Nenhum cartão do M7 traz esse fluxo.
+  é o aceite". Nenhum cartão do M8 traz esse fluxo.
 - **24.7 Canais: o agente no Telegram.** Sem ninguém da empresa olhando, `toolApprovers:
-  'requester'`; até lá, nenhuma escrita que pergunta (`D1`). O canal do M7 é o WhatsApp;
+  'requester'`; até lá, nenhuma escrita que pergunta (`D1`). O canal do M8 é o WhatsApp;
   se o Telegram continua é a pergunta do [#1757](https://github.com/AI-Conexus/conexus/issues/1757).
 - **20.2 App que se atualiza com um aviso do fornecedor.** S48, num workflow do Mastra. O [#1712](https://github.com/AI-Conexus/conexus/issues/1712)
   deixa de fora o aviso que chega de um sistema de fora.

@@ -194,6 +194,12 @@ export const lakeTable = copies.table(
     label: text('label').notNull(),
     columns: jsonb('columns').notNull(),
     rows: bigint('rows', { mode: 'number' }),
+    /** The bytes of the files of the table's current version, as the last round that applied it read them; null before, or unread. */
+    bytes: bigint('bytes', { mode: 'number' }),
+    /** When the table was marked; null for a table marked before the Hub recorded it. */
+    createdAt: instant('created_at'),
+    /** Who marked it. The account supplies the name even after membership ends. */
+    createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
   },
@@ -228,6 +234,8 @@ export const lakeTable = copies.table(
       sql`${table.name} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
     ),
     check('lake_table_columns', sql`jsonb_typeof(${table.columns}) = 'array'`),
+    check('lake_table_bytes', sql`${table.bytes} IS NULL OR ${table.bytes} >= 0`),
+    check('lake_table_created', sql`${table.createdBy} IS NULL OR ${table.createdAt} IS NOT NULL`),
     check('lake_table_source_state', sql`${table.sourceState} IN (${SOURCE_STATES})`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],

@@ -2,20 +2,27 @@ import { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN } from '@conexus/app-contr
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
-import { ChangedColumn } from './lake-columns.ts'
+import { LakeTableProgress } from './lake-run-parts.ts'
+import { LakeRun, LakeTableName } from './lake-runs.ts'
 import { LakeMode, LakeTableDictionary, LakeTableMissing } from './lake-source-table.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
+export type { LakeRetriedCode } from './lake-runs.ts'
+export {
+  LAKE_ATTEMPTS,
+  LAKE_RETRIED_CODES,
+  LAKE_RUN_FAILURE_CODES,
+  LakeRun,
+  LakeRunFailureCode,
+  LakeRunId,
+  LakeTableName,
+} from './lake-runs.ts'
 export { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN }
 export const SOURCE_TABLE_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,59}$/
 
-export const LakeRunId = z.uuid().brand('LakeRunId')
-export type LakeRunId = z.infer<typeof LakeRunId>
 export const LakeTableId = z.uuid().brand('LakeTableId')
 export type LakeTableId = z.infer<typeof LakeTableId>
-export const LakeTableName = z.string().regex(LAKE_TABLE_NAME_PATTERN).brand('LakeTableName')
-export type LakeTableName = z.infer<typeof LakeTableName>
 export const SourceTableId = z.string().regex(SOURCE_TABLE_ID_PATTERN).brand('SourceTableId')
 export type SourceTableId = z.infer<typeof SourceTableId>
 
@@ -31,113 +38,6 @@ export const LakeFullRead = z.enum(LAKE_FULL_READS)
 export type LakeFullRead = z.infer<typeof LakeFullRead>
 /** Founder, 2026-12-08: it starts on. */
 export const LAKE_FULL_READ_DEFAULT = 'WEEKLY' satisfies LakeFullRead
-
-export const LAKE_RUN_FAILURE_CODES = [
-  'COPY_SOURCE_NEEDS_REAUTH',
-  'COPY_SOURCE_REFUSED',
-  'COPY_SOURCE_UNREACHABLE',
-  'COPY_SOURCE_UNREADABLE',
-  'COPY_LAKE_UNAVAILABLE',
-  'COPY_TASK_LOST',
-  'COPY_LAKE_WRITE_FAILED',
-  'COPY_PUBLISH_FAILED',
-  'COPY_SOURCE_EMPTIED',
-  'COPY_COLUMN_TYPE_CHANGED',
-  'COPY_SOURCE_NOT_SERVED',
-] as const
-export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
-export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
-
-/** The failures that may pass by themselves: a round ended by one of them is tried again. */
-export const LAKE_RETRIED_CODES = [
-  'COPY_SOURCE_UNREACHABLE',
-  'COPY_LAKE_UNAVAILABLE',
-  'COPY_TASK_LOST',
-  'COPY_LAKE_WRITE_FAILED',
-] as const satisfies readonly LakeRunFailureCode[]
-export type LakeRetriedCode = (typeof LAKE_RETRIED_CODES)[number]
-
-/** Founder, 2026-12-08: the round and two more tries. */
-export const LAKE_ATTEMPTS = 3
-
-export const SYSTEM_CODE_MAX = 64
-export const SYSTEM_MESSAGE_MAX = 1000
-
-export const SystemMessage = z.object({
-  /** The HTTP status the system answered; null where the system is not an HTTP one (ECS's stop). */
-  status: z.int().nullable(),
-  code: z.string().max(SYSTEM_CODE_MAX).nullable(),
-  message: z.string().max(SYSTEM_MESSAGE_MAX).nullable(),
-})
-export type SystemMessage = z.infer<typeof SystemMessage>
-
-/** What the task's machine spent in a round, measured by the task itself; one for the whole round, never a table's. */
-export const LakeRunMachine = z.object({
-  allocated: z.object({ vcpu: z.number().positive(), memoryMib: z.int().positive() }),
-  peak: z.object({ vcpu: z.number().min(0), memoryMib: z.int().min(0) }),
-  /** One sample every `everySeconds` from the round's start, as `[vcpu, memoryMib]`. */
-  everySeconds: z.int().min(5),
-  samples: z.array(z.tuple([z.number().min(0), z.int().min(0)])).max(360),
-})
-export type LakeRunMachine = z.infer<typeof LakeRunMachine>
-
-/** Where a table of an open round is, as its copy task last said: rows read so far, never a total. */
-export const LakeTableProgress = z.object({
-  state: z.enum(['QUEUED', 'COPYING', 'COPIED', 'UPDATING', 'FAILED']),
-  read: z.int().min(0),
-})
-export type LakeTableProgress = z.infer<typeof LakeTableProgress>
-
-const LakeRunBase = {
-  id: LakeRunId,
-  startedAt: z.iso.datetime(),
-  /** On a table's runs: the table's own, from `lake_table_run` (T.39). */
-  whole: z.boolean(),
-  /** 1, or which try this is after the failed ones before it, up to `LAKE_ATTEMPTS`. */
-  attempt: z.int().min(1),
-}
-const LakeRunCounts = {
-  endedAt: z.iso.datetime(),
-  read: z.int().min(0),
-  written: z.int().min(0),
-  /** Null: the round was not measured (the task died, or the endpoint was not there). */
-  machine: LakeRunMachine.nullable(),
-}
-export const LakeRun = z.discriminatedUnion('outcome', [
-  z.object({
-    ...LakeRunBase,
-    outcome: z.literal('RUNNING'),
-    /** A person asked it to stop and it has not ended yet. */
-    stopping: z.boolean(),
-    /** The table's own; null on a connection's round, and when the Hub does not know. */
-    progress: LakeTableProgress.nullable(),
-  }),
-  z.object({ ...LakeRunBase, ...LakeRunCounts, outcome: z.literal('COMPLETE') }),
-  z.object({
-    ...LakeRunBase,
-    ...LakeRunCounts,
-    outcome: z.literal('ERROR'),
-    code: LakeRunFailureCode,
-    /** Null when it stopped on no table, or on one the viewer does not read (`hiddenTable`). */
-    failedTable: LakeTableName.nullable(),
-    /** It stopped on a table the viewer does not read. */
-    hiddenTable: z.boolean(),
-    /** The system's answer, only for who reads the table; on no table, for who reads every table. */
-    system: SystemMessage.nullable(),
-    /** Under `COPY_COLUMN_TYPE_CHANGED`, the column, only for who reads the table; null otherwise. */
-    changedColumn: ChangedColumn.nullable(),
-    /** When the Hub starts the next try by itself, as this round's end set it; null: it set none. */
-    retryAt: z.iso.datetime().nullable(),
-  }),
-  z.object({
-    ...LakeRunBase,
-    ...LakeRunCounts,
-    outcome: z.literal('INTERRUPTED'),
-    /** Who asked it to stop; null when no person did, or the one who did left the company. */
-    stoppedBy: z.object({ name: z.string() }).nullable(),
-  }),
-])
-export type LakeRun = z.infer<typeof LakeRun>
 
 /**
  * A whole read of one table: the system's count before its first page and after its last, and the
@@ -262,17 +162,30 @@ export type RunLakeCopyAnswer = z.infer<typeof RunLakeCopyAnswer>
 export const StopLakeCopyRunAnswer = z.object({ stopping: z.boolean() })
 export type StopLakeCopyRunAnswer = z.infer<typeof StopLakeCopyRunAnswer>
 
+/** When a table was created and by whom; `by` is null when no person was recorded. */
+export const TableCreated = z.object({
+  at: z.iso.datetime(),
+  by: z.object({ name: z.string() }).nullable(),
+})
+export type TableCreated = z.infer<typeof TableCreated>
+
 export const LakeTableSummary = z.object({
   id: LakeTableId,
   connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }),
   name: LakeTableName,
   label: LocalizedText,
+  /** The kit's description of the table, as on the connection's page. */
+  description: LocalizedText,
   source: SourceTableId,
   mode: LakeMode,
   interval: LakeInterval,
   /** Null when the date does not limit the table. */
   startDate: z.iso.date().nullable(),
   rows: z.int().min(0).nullable(),
+  /** The bytes of the files of the table's current version, as the last round that applied it read them; null before, or unread. */
+  bytes: z.int().min(0).nullable(),
+  /** Null for a table marked before the Hub recorded it. */
+  created: TableCreated.nullable(),
   columns: z.array(
     z.object({ name: z.string(), type: z.string(), description: LocalizedText.nullable() }),
   ),

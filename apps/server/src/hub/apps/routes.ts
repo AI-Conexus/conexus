@@ -8,6 +8,7 @@ import {
   listAppRows,
   listAppTables,
   listAppVersions,
+  listCompanyAppTables,
   publishAppVersion,
   recordAppRead,
 } from '@conexus/hub-api'
@@ -83,6 +84,9 @@ export function registerVersionRoutes(app: FastifyInstance, versions: AppVersion
 
 /** A Projeto's app tables and rows, listed for who builds, on the public listener (capacity 1). */
 export function registerDataRoutes(app: FastifyInstance, data: AppData): void {
+  serve(app, listCompanyAppTables, async ({ person, params, signal }) =>
+    answer(await data.companyTables({ person, ...params, signal })),
+  )
   serve(app, listAppTables, async ({ person, params, signal }) =>
     answer(await data.tables({ person, ...params, signal })),
   )

@@ -35,3 +35,20 @@ test('o seletor de pasta tem a sua caixa, e a linha escolhida se destaca nela', 
   assert.deepEqual(page.problems, [])
   await page.close()
 })
+
+test('a janela de mover abre a lista na primeira linha, sem cortá-la', async () => {
+  const state = FOLDER_STATES.find((one) => one.name === 'Dados, Mover com quem lê e o alcance')
+  assert.ok(state, 'no sweep state for Mover')
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+  await state.settle(page)
+  const group = page.getByRole('radiogroup', { name: 'Para onde' })
+  const first = await group.evaluate((list) => {
+    const row = list.querySelector('[role=radio]')?.parentElement
+    if (!row) throw new Error('the first row of the picker')
+    const box = list.getBoundingClientRect()
+    const at = row.getBoundingClientRect()
+    return { scrolled: list.scrollTop, hidden: at.top < box.top }
+  })
+  assert.deepEqual(first, { scrolled: 0, hidden: false })
+  await page.close()
+})

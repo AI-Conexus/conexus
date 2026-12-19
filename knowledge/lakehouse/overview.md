@@ -74,15 +74,14 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
 
 1. The clock, or a person's "run now", calls `iniciarRodada`. It inserts the round and answers
    `QUEUED` without waiting.
-2. The Hub builds the task's spec: the connector, the tables [the source has](missing-tables.md), the start date and the credential
-   opened from its seal. It stores the spec as an SSM SecureString under
-   `/conexus/copia/<companyId>/<runId>` and calls ECS `RunTask` with `launchType: 'FARGATE'`, the
-   company's writer role and the round's id as `startedBy`.
-3. In the task, Meltano runs `tap-conexus` into `target-conexus`, which writes every 32 pages, at a
-   table's end or past 5 minutes. Before each write it checks that its parameter still exists.
-4. The updater merges each pending round from `raw` into `bronze`, then writes a result object
-   with counts, never a row's content, to the state bucket. Its
-   [progress](../../apps/extraction/src/conexus_extraction/progress.py) goes beside it, for screens.
+2. The Hub puts the connector, [available tables](missing-tables.md), start date and unsealed
+   credential in SSM SecureString `/conexus/copia/<companyId>/<runId>`. ECS Fargate starts with the
+   company's writer role and the round id as `startedBy`.
+3. Meltano runs `tap-conexus` into `target-conexus`, which checks the parameter before writing
+   every 32 pages, at table end or past 5 minutes, only while the parameter still exists.
+4. The updater merges pending rounds from `raw` into `bronze` and reads each applied table's size from
+   its Iceberg `$snapshots` (`size_of`, null and logged `LAKE_SIZE_UNREAD` when unread). The state bucket gets counts and
+   [progress](../../apps/extraction/src/conexus_extraction/progress.py), never row content.
 5. ECS emits `STOPPED`; the event reaches the Hub's queue:
 
 ```ts title="infra/aws/lib/copy.ts"
@@ -96,12 +95,16 @@ new events.Rule(stack, 'CopyStopped', {
 })
 ```
 
-6. The Hub reads the result, closes the round as `COMPLETE`, `ERROR` with a code, or
-   `INTERRUPTED`, and deletes the parameter. [What a pass keeps](passes.md) says which rounds treat.
-   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows table times.
+6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, or `INTERRUPTED`) and
+   deletes the parameter. See [treatment eligibility](passes.md) and
+   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts), which shows table times;
+   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments.
 
-A round is open until `ended_at` is set, and its `outcome` says how it closed. Nothing leases
-the task; only the queue and the sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
+There is no lease; only the queue and sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
+
+The Singer catalog and copy rows keep Portuguese metadata. Screens get bilingual table labels,
+descriptions and treated type words. The Hub looks up declared column descriptions by name;
+discovered columns show source text in either language. Identifiers stay unchanged.
 
 ## The four areas
 
@@ -158,7 +161,7 @@ lake data exist by layer, by folder and by table for a group, a person or the wh
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
-that read each connection. The screens' Silver and Gold lists are not filtered. The Explorer reads a
+that read each connection. The screens' Silver and Gold lists are not filtered. Consultas reads a
 table's rows through the lake read route; no agent reads them yet.
 
 ## How to change it

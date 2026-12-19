@@ -12,21 +12,6 @@ export function systemText(system: string, accounts: readonly string[], tables: 
   const named = accounts.filter((account) => account !== system)
   return [system, named.join(', '), ...counted].filter((part) => part !== '').join(' · ')
 }
-/** A connection's header in the list: its name, where its tables live, how many there are and then what it has to say: its state when it is not working, its open round. */
-export function lakeGroupText(
-  connection: string,
-  tables: number,
-  ...said: readonly (string | null)[]
-): string {
-  const counted = tables === 0 ? [] : [i18n.t('copies:tables', { count: tables })]
-  return [lakeOfText(connection), ...counted, ...said.filter((part) => part !== null)].join(' · ')
-}
-
-/** What a table's page says it belongs to: the connection that copies it, in the lake. */
-export function lakeOfText(connection: string): string {
-  return i18n.t('copies:lakeOf', { connection })
-}
-
 export function appsColumns() {
   return [
     i18n.t('copies:list.table'),
@@ -45,15 +30,6 @@ export function versionText(version: {
     : i18n.t('copies:version.building', { version: version.appVersion })
 }
 
-export function lakeListColumns() {
-  return [
-    i18n.t('copies:list.table'),
-    i18n.t('copies:list.updated'),
-    i18n.t('copies:list.rows'),
-    i18n.t('copies:list.interval'),
-  ] as const
-}
-
 export function runColumns() {
   return [
     i18n.t('copies:runs.start'),
@@ -62,25 +38,6 @@ export function runColumns() {
     i18n.t('copies:runs.length'),
     i18n.t('copies:runs.result'),
   ] as const
-}
-
-export function columnColumns() {
-  return [
-    i18n.t('copies:columns.column'),
-    i18n.t('copies:columns.type'),
-    i18n.t('copies:columns.description'),
-  ] as const
-}
-
-const TABLE_TABS = {
-  overview: 'copies:tabs.overview',
-  columns: 'copies:tabs.columns',
-  runs: 'copies:tabs.runs',
-  details: 'copies:tabs.details',
-} as const
-
-export function tableTabName(tab: keyof typeof TABLE_TABS): string {
-  return i18n.t(TABLE_TABS[tab])
 }
 
 type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
@@ -100,17 +57,9 @@ export function runKindText(run: Ended): string {
   return tried === null ? kind : `${kind} · ${tried}`
 }
 
-export function retryNextText(when: string): string {
-  return i18n.t('copies:retryNext', { when })
-}
-
 /** Whether the system of the company answered in the failure: the answer of the Hub's or the AWS's own codes is not the system's to say. */
 export function systemAnswered(code: Extract<LakeRun, { outcome: 'ERROR' }>['code']): boolean {
   return code.startsWith('COPY_SOURCE_')
-}
-
-export function columnsCountText(columns: number): string {
-  return i18n.t('copies:columnsCount', { count: columns })
 }
 
 const ONE_DECIMAL = new Intl.NumberFormat('pt-BR', {
@@ -160,8 +109,4 @@ export function cpuPeakText(machine: Machine): string {
 export function wholeRoundText(tables: number | null): string {
   if (tables === null) return i18n.t('copies:round.unknown')
   return i18n.t('copies:round.tables', { count: tables })
-}
-
-export function lakeTablesNoteText(tables: number): string {
-  return i18n.t('copies:tablesInLake', { count: tables })
 }

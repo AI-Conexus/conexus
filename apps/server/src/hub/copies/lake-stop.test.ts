@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
-import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { LakeRunId } from '@conexus/hub-api'
 import { LakeRun, LakeTableSummary } from '@conexus/hub-api'
 import { z } from 'zod'
-import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   DAILY,
@@ -22,34 +21,7 @@ import {
   wholeWith,
 } from './test-lake-copy.ts'
 import { drained, leave, result } from './test-lake-queue.ts'
-
-const SILENT = { kind: 'NO_ANSWER' } as const
-
-function stop(on: LakeCopyOn, connection: string, who = on.ana) {
-  return on.hub.app.inject({
-    method: 'POST',
-    url: `${on.base}/${connection}/lake-copy/run/stop`,
-    headers: { origin: TEST_ORIGIN, cookie: who.cookie },
-  })
-}
-
-async function answerOf(response: ReturnType<typeof stop>) {
-  const answered = await response
-  return [answered.statusCode, answered.json()]
-}
-
-const OPEN = { outcome: null, code: null, system_message: null }
-const INTERRUPTED = { outcome: 'INTERRUPTED', code: null, system_message: null }
-
-async function consumed(t: TestContext, on: LakeCopyOn, run: string) {
-  t.after(() => on.hub.lakeRuns.queue.stop())
-  await on.hub.lakeRuns.queue.start()
-  await until(async () => (await rowOf(on, run))?.outcome !== null, 'the queue closed the round')
-}
-
-function linesOf(on: LakeCopyOn, message: string) {
-  return on.hub.lines.filter((line) => line.message === message).map(({ fields }) => fields)
-}
+import { answerOf, consumed, INTERRUPTED, linesOf, OPEN, stop } from './test-lake-stop.ts'
 
 async function lastRunOf(on: LakeCopyOn, connection: string) {
   return on.viewOf(await on.get(connection)).lastRun
@@ -158,9 +130,10 @@ test('parar duas vezes: a segunda responde igual e fica quem pediu primeiro; com
   assert.deepEqual(await answerOf(stop(on, connection)), [200, { stopping: false }])
   assert.equal(linesOf(on, 'COPY_RUN_ENDED').length, 1)
 
-  await on.rows(`delete from auth.member where user_id = $1`, [caio.id])
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, caio.id)
+  assert.equal(removed.statusCode, 200, removed.body)
   const after = await lastRunOf(on, connection)
-  assert.equal(after?.outcome === 'INTERRUPTED' && after.stoppedBy, null)
+  assert.deepEqual(after?.outcome === 'INTERRUPTED' && after.stoppedBy, { name: 'Caio' })
 })
 
 test('parar durante a partida: sem tarefa, a rodada fecha na hora, e a partida desfaz a tarefa que iniciou depois', async (t) => {
@@ -186,54 +159,6 @@ test('parar durante a partida: sem tarefa, a rodada fecha na hora, e a partida d
   )
   assert.deepEqual(on.aws.parameters(), [])
   assert.equal(linesOf(on, 'COPY_START_UNDONE').length, 1)
-})
-
-test('parar com o parâmetro que a AWS não apaga: 503 e nada escrito', async (t) => {
-  const on = await lakeCopyOn(t, {
-    tasks: (real) => ({ ...real, deleteRun: async () => SILENT }),
-  })
-  const { connection, run, arn } = await openRound(on)
-
-  const answered = await stop(on, connection)
-
-  assert.deepEqual([answered.statusCode, codeOf(answered)], [503, 'COPY_AWS_UNAVAILABLE'])
-  assert.deepEqual(await rowOf(on, run), { ...OPEN, stopped_by: null })
-  assert.deepEqual(on.aws.tasks(), [{ arn, startedBy: run, stopped: false }])
-})
-
-test('parar com o StopTask sem resposta: 503, o pedido fica, a repetição pede de novo', async (t) => {
-  let down = true
-  const on = await lakeCopyOn(t, {
-    tasks: (real) => ({
-      ...real,
-      stop: async (...asked) => (down ? SILENT : real.stop(...asked)),
-    }),
-  })
-  const { connection, run } = await openRound(on)
-
-  const refused = await stop(on, connection)
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [503, 'COPY_AWS_UNAVAILABLE'])
-  assert.deepEqual(await rowOf(on, run), { ...OPEN, stopped_by: on.ana.id })
-
-  down = false
-  assert.deepEqual(await answerOf(stop(on, connection)), [202, { stopping: true }])
-  assert.equal(on.aws.tasks()[0]?.stopped, true)
-})
-
-test('a tarefa que sai sozinha depois do pedido de parar fecha INTERRUPTED, não como tarefa perdida', async (t) => {
-  const on = await lakeCopyOn(t, { tasks: (real) => ({ ...real, stop: async () => SILENT }) })
-  const { connection, run, arn } = await openRound(on)
-  assert.equal((await stop(on, connection)).statusCode, 503)
-
-  on.aws.endTask(arn, 'EXITED')
-  await consumed(t, on, run)
-
-  assert.deepEqual(await rowOf(on, run), { ...INTERRUPTED, stopped_by: on.ana.id })
-  const [ended] = linesOf(on, 'COPY_RUN_ENDED')
-  assert.deepEqual(
-    [ended?.outcome, ended?.cause, ended?.asked, ended?.code],
-    ['INTERRUPTED', 'ECS_STOPPED', true, undefined],
-  )
 })
 
 test('a rodada parada conta o que gravou: o resultado interrompido deixado antes da saída vale, e a primeira carga recomeça', async (t) => {

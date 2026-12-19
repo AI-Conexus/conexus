@@ -53,6 +53,8 @@ that fails is a finding with its file and line; the review skill labels it.
 - Each table names its read mode, its delete strategy and, for a `CHANGED` table, whether the count
   found any row with an empty change date ([sync strategies](sync-strategies.md)). The pull request
   says it in words; counts and shares from a company's base stay outside the repository (S40).
+- The table checks of `runConformance` ran, and `packages/connectors/src/tables-fixture.ts` changed
+  when the discovery did ([tables](tables.md)).
 
 ## The skill
 
@@ -69,6 +71,8 @@ that fails is a finding with its file and line; the review skill labels it.
 - Every body the double sends is a recording with invented values; no real name, document number,
   token or company data (S40).
 - `runConformance` runs for the connector, and every recorded refusal is read.
+- A change to a connector in use cites its row of [changes](changes.md), and the pull request says
+  what a running copy sees; a row that says "stop and ask" has its answer on the card.
 - Each new kit line has a hand mutation that turns a test red (T27). The conformance cases that
   cannot fail count as no proof.
 - The app SDK's declaration test and the model request snapshots ran when types or the skill's
@@ -80,5 +84,7 @@ that fails is a finding with its file and line; the review skill labels it.
   situation" or names the difference ([kit](../../../../knowledge/connectors/kit.md)). A piece no reference has is a remendo with its
   `docs/reference/boundaries.md` entry, and a departure goes to the founder (delivery L28).
 - A new kit piece is named for no provider and serves the next connector too ([gaps](gaps.md)).
+- A card that builds a piece the guide marks "not built" changes that line ([sources](sources.md),
+  [gaps](gaps.md), [tables](tables.md)) in the same pull request.
 - No line exists only because the old code had it: no guard against a shape nothing uses, no
   leftover queue, no kept compatibility beyond the five-place contract.

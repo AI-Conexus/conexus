@@ -1,9 +1,10 @@
 import type { AdminEntryView, CompanyId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
-import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { adminEntriesQuery } from '../api/queries.ts'
 import type { AdminNames } from '../utils/admin-sentences.ts'
@@ -12,11 +13,11 @@ import { whenOf } from '../utils/read-sentences.ts'
 
 const SEPARATOR = ' · '
 
-function columns() {
+function columns(t: TFunction<'data'>) {
   return [
-    { name: i18n.t('data:admin.columns.when'), width: 'lg:w-36' },
-    { name: i18n.t('data:admin.columns.who'), leavesOnPhone: true, width: 'lg:w-48' },
-    { name: i18n.t('data:admin.columns.what'), leavesOnPhone: true },
+    { name: t('admin.columns.when'), width: 'lg:w-36' },
+    { name: t('admin.columns.who'), leavesOnPhone: true, width: 'lg:w-48' },
+    { name: t('admin.columns.what'), leavesOnPhone: true },
   ] as const
 }
 
@@ -52,6 +53,7 @@ export function AdminEntries(props: {
   page: string | undefined
   names: AdminNames
 }) {
+  const { t } = useTranslation('data')
   const { companyId, page, names } = props
   const { data } = useSuspenseQuery(adminEntriesQuery(companyId, page))
   const phone = useIsMobile()
@@ -59,13 +61,9 @@ export function AdminEntries(props: {
   return (
     <div className="flex min-w-0 flex-col gap-lg">
       {data.entries.length === 0 ? (
-        <Empty>{i18n.t('data:admin.empty')}</Empty>
+        <Empty>{t('admin.empty')}</Empty>
       ) : (
-        <FramedTable
-          aria-label={i18n.t('data:admin.label')}
-          columns={columns()}
-          showHeader={!phone}
-        >
+        <FramedTable aria-label={t('admin.label')} columns={columns(t)} showHeader={!phone}>
           <TableBody>
             {data.entries.map((line) => (
               <EntryRow key={line.id} line={line} names={names} phone={phone} now={now} />
@@ -73,7 +71,7 @@ export function AdminEntries(props: {
           </TableBody>
         </FramedTable>
       )}
-      <Pager next={data.next} param="page" page={page} list={i18n.t('data:admin.label')} />
+      <Pager next={data.next} param="page" page={page} list={t('admin.label')} />
     </div>
   )
 }

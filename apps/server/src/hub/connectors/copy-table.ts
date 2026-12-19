@@ -1,5 +1,5 @@
 import type { TableDeclaration, TableMode } from '@conexus/connectors'
-import { sourceOf, startDateLimits } from '@conexus/connectors'
+import { listedOf, sourceOf, startDateLimits } from '@conexus/connectors'
 import type { LocalizedText } from '@conexus/hub-api'
 
 /** A copied column's description as a screen shows it, from the column as the copy stored it. */
@@ -63,7 +63,7 @@ export function tableOf(
   declaration: TableDeclaration,
   declared: readonly TableDeclaration[],
 ): CopyTable {
-  const removed = declared.find((each) => each.name === declaration.removes?.table)
+  const removed = listedOf(declared, declaration.name)?.table
   return {
     source: sourceOf(declaration),
     name: declaration.name,

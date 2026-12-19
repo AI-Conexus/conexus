@@ -117,7 +117,7 @@ such as a member's `mayRemove` ([permissions](permissions.md)).
 | Part | Where |
 | --- | --- |
 | Better Auth setup, session, hooks | [`hub/identity`](../../apps/server/src/hub/identity/) (`auth.ts`, `auth-hooks.ts`, `session.ts`) |
-| Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder |
+| Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder; saved queries (`readSavedQueries`, `keepSavedQueries`) are every member's, and a query marked shared reaches only the members who read some lake table |
 | Browser boundary | [`platform/access.ts`](../../apps/server/src/platform/access.ts) |
 | Tables | [`tables.ts`](../../apps/server/src/hub/identity/tables.ts) |
 | Screens | [`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) |

@@ -36,17 +36,19 @@ test('o registro vem do mais novo, em páginas que não repetem, e a linha antig
   const companyId = await plantCompany(hub.test, ana.id)
   // Every line at the same hour: the page is cut by the hour and then the id.
   await hub.test.asOwner(
-    `insert into audit.admin_entry (id, company_id, at, actor_id, actor_kind, kind, detail)
-      select gen_random_uuid(), $1, '2026-01-01T00:00:00Z', $2, 'MEMBER', 'INVITATION_CANCELED',
-        jsonb_build_object('invitationId', 'x' || n)
-      from generate_series(1, $3) n`,
-    [companyId, ana.id, PAGE_SIZE],
+    `insert into audit.admin_entry
+      (id, company_id, at, actor_id, actor_name, actor_kind, kind, subject_name, detail)
+      select gen_random_uuid(), $1, '2026-01-01T00:00:00Z', $2, $3, 'MEMBER', 'INVITATION_CANCELED',
+        null, jsonb_build_object('invitationId', 'x' || n)
+      from generate_series(1, $4) n`,
+    [companyId, ana.id, ANA_OWNER.name, PAGE_SIZE],
   )
   await hub.test.asOwner(
-    `insert into audit.admin_entry (id, company_id, at, actor_id, actor_kind, kind, detail)
-      values (gen_random_uuid(), $1, '2026-01-02T00:00:00Z', $2, 'MEMBER', 'MEMBER_ROLE_CHANGED',
-        '{"from":"admin"}')`,
-    [companyId, ana.id],
+    `insert into audit.admin_entry
+      (id, company_id, at, actor_id, actor_name, actor_kind, kind, subject_name, detail)
+      values (gen_random_uuid(), $1, '2026-01-02T00:00:00Z', $2, $3, 'MEMBER', 'MEMBER_ROLE_CHANGED',
+        null, '{"from":"admin"}')`,
+    [companyId, ana.id, ANA_OWNER.name],
   )
   const first = Object((await call(hub, ana, 'GET', entriesAt(companyId))).json())
   assert.equal(first.entries.length, PAGE_SIZE)
@@ -70,9 +72,9 @@ test('a decisão de um pedido de publicação gravada antes da saída do pedido 
   const detail = { projectId: 'a'.repeat(32), number: 2, decision: 'APPROVED' }
   await hub.test.asOwner(
     `insert into audit.admin_entry
-       (id, company_id, at, actor_id, actor_kind, kind, subject_person_id, detail)
-      values (gen_random_uuid(), $1, now(), $2, 'MEMBER', 'PUBLISH_REQUEST_DECIDED', $3, $4)`,
-    [companyId, ana.id, bruno.id, JSON.stringify(detail)],
+       (id, company_id, at, actor_id, actor_name, actor_kind, kind, subject_person_id, subject_name, detail)
+      values (gen_random_uuid(), $1, now(), $2, $3, 'MEMBER', 'PUBLISH_REQUEST_DECIDED', $4, $5, $6)`,
+    [companyId, ana.id, ANA_OWNER.name, bruno.id, BRUNO.name, JSON.stringify(detail)],
   )
   const [line] = Object((await call(hub, ana, 'GET', entriesAt(companyId))).json()).entries
   assert.deepEqual(line.entry, {

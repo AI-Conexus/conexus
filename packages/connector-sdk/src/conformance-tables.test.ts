@@ -11,7 +11,11 @@ import {
   TreatedTestId,
 } from '@conexus/connector-sdk'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
-import { assertListsWalk, assertTreatedColumns } from '@conexus/connector-sdk/testing'
+import {
+  assertDeletesColumns,
+  assertListsWalk,
+  assertTreatedColumns,
+} from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { armazem } from './test-connector.ts'
 import { armazemFake } from './test-connector-fake.ts'
@@ -264,5 +268,20 @@ test('a conformidade recusa o molde sem a coluna da chave, o teste fora do molde
   await assert.rejects(
     checked([nota, loja], [notNull('igual', 'loja'), notNull('igual', 'nota')]),
     /notas repeats the test igual/,
+  )
+})
+
+test('a marca no dicionário: a conformidade recusa a marca de uma tabela descoberta numa coluna que o dicionário do dublê não tem', async () => {
+  const tables = armazem.tables ?? assert.fail()
+  function marked(column: string) {
+    const declared = tables.declared.map((each) =>
+      each.name === 'notas' ? { ...each, deletes: { kind: 'MARKED', column } as const } : each,
+    )
+    return defineConnector({ ...armazem, tables: { ...tables, declared } })
+  }
+  await assertDeletesColumns(marked('ALTERADO'), armazemFake())
+  await assert.rejects(
+    assertDeletesColumns(marked('CANCELADO'), armazemFake()),
+    /notas lists no column CANCELADO/,
   )
 })

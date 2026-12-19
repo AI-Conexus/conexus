@@ -31,8 +31,8 @@ import { TEST_LAKE } from './test-lake-run.ts'
 export const EARLIER_TEMPLATE = TemplateVersion.parse('a'.repeat(64))
 
 type Options = {
-  /** The Hub's clock, for "today" in the date's check. */
-  now?: Date
+  /** The Hub's clock, for "today" in the date's check; a function lets a test move it. */
+  now?: Date | (() => Date)
   /** The stack port the Hub reads the lake with, given the real one on the double. */
   stacks?: (real: LakeStacks) => LakeStacks
   /** The tables port the Hub drops with, given the real one on the double. */
@@ -73,7 +73,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
       ...(options.mailUrl === undefined ? {} : { mailApiUrl: MailApiUrl.parse(options.mailUrl) }),
     }),
     {
-      ...(now === undefined ? {} : { now: () => now }),
+      ...(now === undefined ? {} : { now: typeof now === 'function' ? now : () => now }),
       ...(options.catalog === undefined ? {} : { catalog: options.catalog }),
       outside: (config, log) => {
         const real = createAws({ config, log })
@@ -219,6 +219,8 @@ export async function finished(
   connection: string,
   names: readonly string[],
   machine?: LakeRunMachine,
+  /** The size each table's result carries; left out, the result has none (an older image). */
+  bytes?: number | null,
 ) {
   await on.hub.lakeRuns.idle()
   const [run] = (await runsOf(on, connection)).slice(-1)
@@ -233,6 +235,7 @@ export async function finished(
       rounded: 0,
       rows: 3,
       whole: true,
+      ...(bytes === undefined ? {} : { bytes }),
     })),
     cause: 'RESULT',
     machine,

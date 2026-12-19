@@ -9,7 +9,7 @@ import { LIST, openData } from '../test-hub.tsx'
 
 // Dados, camada Apps: as tabelas que cada app guarda, por Projeto (Dados, parte 1, 10.1 a 10.5).
 const server = hubServer()
-const APPS = `${LIST}?layer=apps`
+const APPS = `${LIST}/catalog?layer=apps`
 
 function project(letter: string, name: string, versions: [number | null, number | null]) {
   return ProjectSummary.parse({
@@ -107,7 +107,7 @@ test('Apps: Abrir o Projeto leva à página Dados do Projeto', async () => {
 
 test('Apps: o grupo Apps abre a camada Apps', async () => {
   answering({ [CRM.id]: tablesOf(table('clientes', { kind: 'EXACT', rows: 3 })) })
-  openData(server, {}, LIST, 'owner', [CRM])
+  openData(server, {}, `${LIST}/catalog?layer=bronze`, 'owner', [CRM])
   // The rail's Apps section has the same name; the layer's group is the one in the Dados panel.
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   const group = await waitFor(() => {

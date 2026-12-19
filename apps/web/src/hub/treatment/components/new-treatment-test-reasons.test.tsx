@@ -1,8 +1,9 @@
 import { within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import type { Page } from '../test-hub.tsx'
-import { choose, openForm, openTreatment, refused, save, type, withTests } from '../test-hub.tsx'
+import type { Page } from '../test-form.tsx'
+import { choose, openForm, save, type, withTests } from '../test-form.tsx'
+import { openTreatment, refused } from '../test-hub.tsx'
 import { accepted, exists, match, notNull } from '../test-tests.ts'
 
 // Each refusal of a proposal's test, on that test and with its reason.

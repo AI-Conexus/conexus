@@ -155,7 +155,7 @@ sends to the connector's pinned origin, follows no redirect and redacts secrets 
 (`apps/server/src/hub/connectors/executor.ts`).
 
 An app reaches reads only; publishing refuses a version that declares anything else
-(`ungranted()`).
+(`ungranted()`). `OfferedRead` keeps its label and summary as Portuguese strings.
 
 ### The outbound wall
 

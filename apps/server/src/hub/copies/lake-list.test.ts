@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { grantsOf, NO_LAKE, usesOn } from '../access/test-grants.ts'
 import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
-import { call, personOn } from '../identity/test-hub.ts'
+import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from './test-lake-list.ts'
 
 const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
 
-test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado, as linhas, as colunas e o relógio', async (t) => {
+test('a lista de Dados: agrupada pela ligação, inclui a descrição do kit e os dados da cópia', async (t) => {
   const on = await lakeCopyOn(t)
   const { matriz } = await twoConnections(on)
   const tables = await listed(on)
@@ -30,6 +30,9 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
   assert.deepEqual([notas.connection.id, notas.connection.connector], [matriz, 'sankhya'])
   assert.deepEqual([notas.source, notas.interval, notas.rows], ['TGFCAB', '24h', 3])
   assert.deepEqual(notas.label, { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' })
+  const declared = on.viewOf(await on.get(matriz)).tables.find((table) => table.source === 'TGFCAB')
+  assert.ok(declared?.description)
+  assert.deepEqual(notas.description, declared.description)
   assert.deepEqual(notas.mode, { kind: 'CHANGED', column: 'DTALTER', registry: false })
   assert.equal(notas.startDate, SINCE, 'the date limits this table')
   assert.equal(notas.columns.length, 450)
@@ -108,7 +111,7 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya__notas'])
+  await finished(on, connection, ['sankhya__notas'], undefined, 6_100_000)
   const [row] = await on.rows(`select id from copies.lake_table`)
   assert.ok(row !== undefined)
 
@@ -117,6 +120,7 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
     const refused = await read(on, path, stranger)
     assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], path)
     assert.equal(refused.body.includes('sankhya__notas'), false, 'nothing of the table leaks')
+    assert.doesNotMatch(refused.body, new RegExp(`${ANA_OWNER.name}|6100000`), 'no owner, no size')
   }
   const member = await on.member('Bia', 'member')
   assert.equal((await read(on, url, member)).statusCode, 200, 'every member reads')

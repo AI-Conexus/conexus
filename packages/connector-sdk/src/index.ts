@@ -3,12 +3,21 @@ export {
   type ClientCredentialsAuth,
   type Credential,
   clientCredentials,
+  type Field,
+  type Fields,
   loggedOutBy,
   logoutRequest,
   readToken,
   tokenRequest,
 } from './auth.ts'
 export { CredentialClass } from './credential-class.ts'
+export {
+  DATABASE_DIALECTS,
+  type DatabaseDialect,
+  type DatabaseFields,
+  type DatabaseSource,
+  defineDatabaseSource,
+} from './database.ts'
 export {
   type Connector,
   ConnectorId,
@@ -46,6 +55,7 @@ export {
   failedBy,
   get,
   Instant,
+  instantText,
   isOk,
   type ListPaging,
   type ListRead,
@@ -112,7 +122,6 @@ export {
   TablePageInput,
   TablePosition,
   type TableReadFailed,
-  type TableRemovals,
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
@@ -126,6 +135,7 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
+export { listedOf, TableDeletes } from './tables-deletes.ts'
 export {
   discoverTables,
   readTablePage,

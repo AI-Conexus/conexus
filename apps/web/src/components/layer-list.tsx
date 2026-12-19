@@ -1,4 +1,3 @@
-import type { LakeFolder } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { createContext, useContext } from 'react'
@@ -28,16 +27,6 @@ export type LayerFolder = {
   /** The page's path, and the values of its address that say which folder. */
   to: string
   search: Readonly<Record<string, string>>
-}
-
-/** The part of a layer a list shows: its top, or one folder. */
-export type LayerLevel = {
-  /** Null at the top. */
-  folder: LakeFolder | null
-  /** The folders directly here. */
-  folders: readonly LayerFolder[]
-  /** The notice of an empty folder; the top has the layer's own. */
-  emptyFolder: ReactNode
 }
 
 export type LayerListProps<Row> = {

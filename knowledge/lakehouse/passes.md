@@ -37,12 +37,14 @@ Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole 
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
 
-A whole pass of a table with a count [asks the system for it](../../apps/extraction/tap/src/totals.ts)
-before its first page and after its last, over what the pass reads; a table every round reads whole
-counts only when the Hub asks it whole. After the rows that left are gone, the updater
-[counts the lake's rows of that read](../../apps/extraction/src/conexus_extraction/update.py), and
-the three numbers close with the round for the screen. They warn and never fail the copy: a count
-that fails, or an operation's table, which has none, gives no totals.
+The [copy dictionary](../../packages/connector-sdk/src/tables-read.ts) uses `portugueseOf` for
+declared column descriptions and keeps discovered descriptions as supplied by the source.
+
+On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
+after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
+[updater counts lake rows](../../apps/extraction/src/conexus_extraction/update.py) after removing
+rows that left. The three numbers close with the round, and the screen gets all three. Counts only warn; failed counts and operation
+tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
@@ -52,9 +54,9 @@ person with `manageCopies` then confirms that the table is empty, which starts o
 (`mayEmpty`): a read of only the recent months would leave the older ones. A
 window table read under a start date still keeps the months before that date.
 
-A change pass does not see a row the system deleted. A table may declare a
-[removal list](../../packages/connector-sdk/src/tables.ts), the system's own record of the keys that
-left another table. A key in it is only a candidate, so as the [tap](../../apps/extraction/tap/src/pass.ts)
+A change pass does not see a row the system deleted. A table whose `deletes` is `LISTED` names a
+[removal list](../../packages/connector-sdk/src/tables-deletes.ts), the system's own record of the keys that
+left it. A key in it is only a candidate, so as the [tap](../../apps/extraction/tap/src/pass.ts)
 reads a list it asks the source which of those keys the table still has, as many at a time as the
 connector's `KEYS` filter takes, and marks each list row. The updater then removes from `bronze` a
 row whose key was found gone in the

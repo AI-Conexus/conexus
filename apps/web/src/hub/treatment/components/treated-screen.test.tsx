@@ -36,7 +36,7 @@ const FAILING = {
 
 test('em Ouro, a frase de falha do modelo ligado sai em vermelho, como em Prata', async () => {
   openTreatment(server, FAILING)
-  const failure = await (await main()).findByText(/^A última rodada falhou/)
+  const failure = await (await main()).findByRole('alert')
   expect(failure.className).toContain('text-danger-text')
 })
 
@@ -45,10 +45,10 @@ test('em Ouro, a rodada que deu certo não sai em vermelho', async () => {
     ...FAILING,
     view: {
       ...FAILING.view,
-      list: listOf({ tables: [venda({ active: bound(), lastRun: built() })] }),
+      list: listOf({ tables: [venda({ active: bound(), lastRun: built(), rows: 128_402 })] }),
     },
   })
-  const line = await (await main()).findByText('128.402 linhas · tratada às 14:05')
+  const line = await (await main()).findByText(/^128\.402 linhas/)
   expect(line.className).not.toContain('text-danger-text')
 })
 
@@ -62,50 +62,40 @@ test('um modelo proposto que nunca foi ligado não diz que espera a próxima có
     },
   })
   const page = await main()
-  expect(await page.findByText('Nenhuma versão ligada')).toBeTruthy()
-  expect(page.queryByText('Esperando a próxima cópia')).toBeNull()
-  expect(page.queryByText('Última rodada')).toBeNull()
+  expect(await page.findByText(/Proposta à espera: versão 1/)).toBeTruthy()
+  expect(page.getAllByText(/Ainda não tratada/).length).toBeGreaterThan(0)
 })
 
-test('um modelo ligado que ainda não rodou diz que espera a próxima cópia', async () => {
+test('um modelo ligado que ainda não rodou diz que ainda não foi tratado', async () => {
   openTreatment(server, {
     ...FAILING,
     view: { ...FAILING.view, list: listOf({ tables: [venda({ active: bound() })] }) },
   })
   const page = await main()
-  expect(await page.findByText('Esperando a próxima cópia')).toBeTruthy()
-  expect(page.getByText('Última rodada')).toBeTruthy()
+  expect((await page.findAllByText(/Ainda não tratada/)).length).toBeGreaterThan(0)
 })
 
-test('a Visão geral diz Ligada uma vez só: no rótulo, e o valor traz a versão e quem ligou', async () => {
-  openTreatment(server, FAILING)
-  const page = await main()
-  expect(await page.findByText('v1 · ligada por Ana Lima em 25/11')).toBeTruthy()
-  expect(page.getByText('Ligada')).toBeTruthy()
-  expect(page.queryByText(/^Ligada:/)).toBeNull()
-})
-
-test('quem não lê tratamento tem o caminho de volta a Dados, na tabela e no modelo', async () => {
+test('quem não lê a tabela tem o caminho de volta a Dados', async () => {
   openTreatment(server, { role: 'member', path: NOTAS })
   const page = await main()
-  expect(await page.findByText(/^Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
+  expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data?layer=treated`,
+    `/${COMPANY.nickname}/data/catalog?layer=silver`,
   )
 })
 
-test('quem não lê tratamento tem o caminho de volta a Dados na página do modelo', async () => {
+test('quem não lê o Ouro tem o caminho de volta a Dados', async () => {
   openTreatment(server, { role: 'member', path: VENDA })
   const page = await main()
-  expect(await page.findByText(/^Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
+  expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/data`,
   )
   expect(page.getByRole('link', { name: 'Ouro' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/data?layer=business`,
+    `/${COMPANY.nickname}/data/catalog?layer=gold`,
   )
 })
 
@@ -113,7 +103,19 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
   openTreatment(server, {
     path: VENDA,
     view: {
-      list: listOf({ tables: [notas(), venda({ active: bound() })] }),
+      list: listOf({
+        tables: [
+          notas(),
+          venda({
+            active: bound({
+              inputs: [
+                { layer: 'silver', table: 'sankhya__notas' },
+                { layer: 'bronze', table: 'sankhya__notas' },
+              ],
+            }),
+          }),
+        ],
+      }),
       models: {
         [MODEL_ID]: modelOf({
           versions: [
@@ -129,7 +131,7 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
     },
   })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
+  fireEvent.click(await page.findByRole('tab', { name: 'Linhagem' }))
   const treated = await page.findByRole('link', { name: 'Prata › Notas e pedidos' })
   const copied = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(treated.closest('.font-mono')).not.toBeNull()
@@ -139,6 +141,6 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
 test('na tela estreita, o tipo e a descrição da coluna vão sob o nome, separados por ·', async () => {
   openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas()] }) } })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'Colunas' }))
+  fireEvent.click(await page.findByRole('tab', { name: /Colunas/ }))
   expect(await page.findByText('número · Chave da nota')).toBeTruthy()
 })

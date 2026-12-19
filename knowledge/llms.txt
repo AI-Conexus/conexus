@@ -15,6 +15,7 @@
 - [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
 
 ## Connectors
+- [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy network and the Hub's live reads can reach today, which is public endpoints only, and where the plan for private paths is written.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
@@ -115,6 +116,7 @@
 - [0069 Connectors: one definition of each system, our kit](/docs/decisions/connectors/0069-connectors-one-source-the-kit.md): Accepted
 - [0071 Connectors: the kit serves live calls, copies run as Singer taps](/docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md): Accepted
 - [0085 Old copies and live reads are rebuilt in the new pattern](/docs/decisions/connectors/0085-old-copies-and-live-reads-are-rebuilt.md): Accepted
+- [0092 Connectors: a connector does not know how it is reached](/docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md): Accepted
 - [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/lakehouse/0063-copy-models-proof.md): Accepted
 - [0070 Copied company data lives in a lake on AWS](/docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
 - [0072 The lab AWS account is provisional](/docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md): Accepted
@@ -125,11 +127,12 @@
 - [0077 How a credential reaches the copy task](/docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md): Accepted (shareable class); Proposed (exclusive class)
 - [0078 How the lake knows who reads](/docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md): Accepted
 - [0079 The agent reads the lake; the company's Neon serves the apps](/docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md): Accepted
-- [0080 A copy is declared per table; the raw layer appends, the current one follows the mode](/docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md): Accepted (incremental mode); Proposed (the other modes)
+- [0080 A copy is declared per table; the raw layer appends, the current one follows the mode](/docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md): Accepted
 - [0082 The lake holds tables and files](/docs/decisions/lakehouse/0082-the-lake-holds-tables-and-files.md): Accepted
 - [0083 Money takes the dictionary's scale, and rounds at the ninth place without one](/docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md): Accepted
 - [0089 The Hub decides each read; Lake Formation holds only the layers](/docs/decisions/lakehouse/0089-the-hub-decides-each-read.md): Accepted
 - [0090 The lake's layers are Bronze, Silver and Gold](/docs/decisions/lakehouse/0090-the-layers-are-bronze-silver-gold.md): Accepted
+- [0091 Each table declares how a row deleted at the source leaves the lake](/docs/decisions/lakehouse/0091-each-table-declares-how-a-deleted-row-leaves.md): Accepted
 - [0064 The company's Ontologia in Hub tables, grown by approved proposals](/docs/decisions/memory/0064-company-ontology-in-hub-tables-by-approved-proposals.md): Accepted
 - [0065 The Brain on Mastra Knowledge, behind our isolation](/docs/decisions/memory/0065-brain-on-mastra-knowledge-behind-our-isolation.md): Accepted
 - [0067 The Ontologia's metamodel: Palantir's core, roles and named links](/docs/decisions/memory/0067-ontology-metamodel-palantir-core-roles-and-named-links.md): Accepted

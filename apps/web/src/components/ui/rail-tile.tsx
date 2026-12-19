@@ -24,7 +24,7 @@ export function TileFace(props: { icon: LucideIcon; label: string; badge?: React
         <Icon aria-hidden="true" />
         {badge}
       </span>
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="max-w-full px-1 text-center hyphens-manual break-words">{label}</span>
     </>
   )
 }
@@ -43,10 +43,32 @@ export function RailLink(props: {
     defaultTagName: 'a',
     render: props.link,
     props: mergeProps<'a'>(
-      { className: railTile, ...(props.current ? CURRENT : {}) },
+      {
+        className: railTile,
+        ...(props.current ? CURRENT : {}),
+      },
       { children: <TileFace icon={props.icon} label={props.label} /> },
     ),
   })
+}
+
+/**
+ * A section still to be built (web W36), held by its card: in its position, muted and inert, with
+ * no address, so out of the Tab order.
+ */
+export function RailPlanned(props: { icon: LucideIcon; label: string; card: string }) {
+  return (
+    // biome-ignore lint/a11y/useValidAnchor: a planned section has no address yet, by design
+    <a
+      role="link"
+      aria-disabled="true"
+      tabIndex={-1}
+      data-planned={props.card}
+      className={cn(railTile, 'pointer-events-none opacity-50')}
+    >
+      <TileFace icon={props.icon} label={props.label} />
+    </a>
+  )
 }
 
 /** A rail tile that is a button: the base of `NavAction` and of the bell's trigger. */

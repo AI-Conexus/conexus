@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { BRUNO, call, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany, removeMemberOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 function idOf(linked: { json(): unknown }): string {
@@ -48,6 +48,26 @@ test('o id de outra empresa dá 404 no Testar, no Desligar e no getConnection', 
   assert.deepEqual([read.statusCode, codeOf(read)], [404, 'CONNECTION_NOT_FOUND'])
   assert.equal((await call(hub, davi, 'DELETE', `${otherBase}/${mine}`)).statusCode, 200)
   assert.equal(Object((await testOf(hub, ana, base, mine)).json()).result, 'WORKING')
+})
+
+test('linker and tester left: the connection keeps both names', async (t) => {
+  const { hub, fake, ana, bruno, carla, companyId, base } = await connectionsOn(t)
+  const linked = await linkSankhya(hub, bruno, base, fake.credential)
+  assert.equal(linked.statusCode, 201, linked.body)
+  const id = idOf(linked)
+  const tested = await testOf(hub, bruno, base, id)
+  assert.equal(Object(tested.json()).result, 'WORKING')
+  const removed = await removeMemberOf(hub, ana, companyId, bruno.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+
+  const page = await call(hub, carla, 'GET', `${base}/${id}`)
+  assert.equal(page.statusCode, 200, page.body)
+  const { linkedBy, testedBy } = Object(page.json()).connection
+  const by = { id: bruno.id, name: BRUNO.name }
+  assert.deepEqual({ linkedBy, testedBy }, { linkedBy: by, testedBy: by })
+  const denied = await call(hub, bruno, 'GET', `${base}/${id}`)
+  assert.deepEqual([denied.statusCode, codeOf(denied)], [404, 'NOT_FOUND'])
+  assert.equal(denied.body.includes(BRUNO.name), false)
 })
 
 test('o que fica de um Testar: o estado e quem testou, nunca o resultado; o que não alcança não muda nada', async (t) => {

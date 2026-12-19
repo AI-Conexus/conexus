@@ -19,7 +19,7 @@ export const audit = pgSchema('audit')
 const ACTOR_KINDS = sql.raw(ADMIN_ACTOR_KINDS.map((kind) => `'${kind}'`).join(', '))
 const ENTRY_KINDS = sql.raw(ADMIN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', '))
 
-/** One act of administration: ids, roles and numbers only; names come from the read (S41). */
+/** One act of administration, with the names recorded at the time of the act. */
 export const adminEntry = audit.table(
   'admin_entry',
   {
@@ -28,9 +28,11 @@ export const adminEntry = audit.table(
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
     // No foreign key to either person: the line outlives whoever leaves the company (data D17).
     actorId: text('actor_id').notNull(),
+    actorName: text('actor_name').notNull(),
     actorKind: text('actor_kind', { enum: ADMIN_ACTOR_KINDS }).notNull(),
     kind: text('kind', { enum: ADMIN_ENTRY_KINDS }).notNull(),
     subjectPersonId: text('subject_person_id'),
+    subjectName: text('subject_name'),
     detail: jsonb('detail').notNull(),
   },
   (table) => [
@@ -47,6 +49,10 @@ export const adminEntry = audit.table(
     ),
     check('admin_entry_actor_kind', sql`${table.actorKind} in (${ACTOR_KINDS})`),
     check('admin_entry_kind', sql`${table.kind} in (${ENTRY_KINDS})`),
+    check(
+      'admin_entry_subject_name',
+      sql`(${table.subjectName} is null) = (${table.subjectPersonId} is null)`,
+    ),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
     policy(
       SCOPE_ROLES.OPERATOR,

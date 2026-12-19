@@ -12,6 +12,7 @@ import {
   listLakeFolders,
   listLakeTables,
   listTableReaders,
+  listTreatedTableRuns,
   listTreatedTables,
   moveLakeTable,
   proposeTreatment,
@@ -30,18 +31,27 @@ export function isOpen(run: TreatedTables['lastRun']): run is NonNullable<typeof
 }
 
 /** The company's treated and business tables, with the lake's recipe and the last run. `useTreatedTables` is the one reader that follows a run. */
-function treatedTablesQuery(companyId: CompanyId) {
+export function treatedTablesQuery(companyId: CompanyId) {
   return queryOptions(hubQuery(listTreatedTables, { params: { companyId } }))
 }
 
 const OWN_WRITES: ReadonlySet<unknown> = new Set([runTreatmentNow.id])
 
-/** The same read, read again every 5 s while a run is open, and for a bounded time after a Tratar agora of this browser (web W12). */
+/** The same read, read again every 5 s while a run is open, and for a bounded time after a Rodar agora of this browser (web W12). */
 export function useTreatedTables(companyId: CompanyId, enabled = true) {
   const refetchInterval = useFollowRun<TreatedTables>(OWN_WRITES, (data) =>
     isOpen(data?.lastRun ?? null),
   )
   return useQuery({ ...treatedTablesQuery(companyId), refetchInterval, enabled })
+}
+
+/** The runs of one Prata or Ouro table, newest first (U6 #2231): the table page's Execuções. */
+export function treatedTableRunsQuery(
+  companyId: CompanyId,
+  layer: 'silver' | 'gold',
+  table: LakeTableName,
+) {
+  return queryOptions(hubQuery(listTreatedTableRuns, { params: { companyId, layer, table } }))
 }
 
 export function treatmentModelQuery(companyId: CompanyId, modelId: TreatmentModelId) {

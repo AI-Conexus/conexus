@@ -22,6 +22,17 @@ export function modelNameOf(layer: string, table: string) {
   return `${layer}__${table}`
 }
 
+const TreatedLayer = LakeArea.extract(['silver', 'gold'])
+
+/** The table a model builds, `modelNameOf` read back: the layer ends at the first `__`. */
+export function modelTableOf(model: ModelName) {
+  const at = model.indexOf('__')
+  return {
+    layer: TreatedLayer.parse(model.slice(0, at)),
+    name: LakeTableName.parse(model.slice(at + 2)),
+  }
+}
+
 /** A table name written in `sql` that names a model of `after`; `end` is exclusive, in UTF-16 units. */
 const Read = z.object({ start: z.int().min(0), end: z.int().min(1), model: ModelName })
 
@@ -77,6 +88,8 @@ const ModelEnd = z.discriminatedUnion('status', [
     name: ModelName,
     status: z.literal('BUILT'),
     rows: z.int().min(0),
+    /** The built table's size in the lake; null when unread, absent from an older image. */
+    bytes: z.int().min(0).nullable().optional(),
     tests: z.array(TestEnd),
   }),
   /** A blocking test failed: the published table stays as it was. */

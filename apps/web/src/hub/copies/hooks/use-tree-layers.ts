@@ -1,6 +1,7 @@
 import type { CompanyId, LakeLayer, LakeTableName, TreatedTable } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
+import type { TableFreshness } from '../../../platform/freshness.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
@@ -14,6 +15,10 @@ export type TreeLayer = {
   layer: LakeLayer
   folders: LayerFolders
   tables: readonly TreeTable[]
+  /** How many tables the layer holds; undefined while that read is not in, so it never shows as zero. */
+  count: number | undefined
+  /** The last round of each table, for the layer's state sign. */
+  freshness: readonly TableFreshness[]
 }
 
 /** Bronze, Prata and Ouro as the tree of Dados reads them. */
@@ -38,13 +43,36 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
       .filter((table) => table.layer === layer)
       .map((table) => ({ name: table.name, href: hrefOf(table.layer, table.name) }))
   }
+  function freshnessIn(layer: TreatedTable['layer']): TableFreshness[] {
+    return (treated.data?.tables ?? [])
+      .filter((table) => table.layer === layer)
+      .map((table) => ({ kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt }))
+  }
   const copied = (lake.data ?? []).map((table) => ({
     name: table.name,
     href: hrefOf('bronze', table.name),
   }))
   return [
-    { layer: 'bronze', folders: bronze, tables: copied },
-    { layer: 'silver', folders: silver, tables: treatedIn('silver') },
-    { layer: 'gold', folders: gold, tables: treatedIn('gold') },
+    {
+      layer: 'bronze',
+      folders: bronze,
+      tables: copied,
+      count: lake.data?.length,
+      freshness: (lake.data ?? []).map((table) => ({ kind: 'bronze', lastRun: table.lastRun })),
+    },
+    {
+      layer: 'silver',
+      folders: silver,
+      tables: treatedIn('silver'),
+      count: treated.data === undefined ? undefined : treatedIn('silver').length,
+      freshness: freshnessIn('silver'),
+    },
+    {
+      layer: 'gold',
+      folders: gold,
+      tables: treatedIn('gold'),
+      count: treated.data === undefined ? undefined : treatedIn('gold').length,
+      freshness: freshnessIn('gold'),
+    },
   ]
 }

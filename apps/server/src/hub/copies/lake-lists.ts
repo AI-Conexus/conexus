@@ -65,7 +65,8 @@ async function fillCopy(deps: Deps, companyId: CompanyId, connectionId: Connecti
     const names = new Set(all.map((row) => row.name.toLowerCase()))
     const add = listsFor(deps.source, found, { marking: marked, held: marked, names })
     // Their columns come with the next round, which reads the dictionary.
-    await addRows(tx, { companyId, connectionId }, add, new Map())
+    // No person marked a list: the Hub added it, at its own clock.
+    await addRows(tx, { companyId, connectionId }, add, new Map(), { at: new Date(), by: null })
   })
 }
 
