@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { Refused, sha256 } from './canonical.ts'
 import type { Approval, Plan } from './plan.ts'
-import { checkApproval, checkFresh } from './plan.ts'
+import { checkApproval, checkFresh, readyOf } from './plan.ts'
 import { formatted, operationSource } from './render.ts'
 import type { Pins } from './source.ts'
 import { Hex } from './source.ts'
@@ -144,21 +144,19 @@ function manifestOf(options: Options, written: Record<string, string>): Manifest
     base: head,
     tools: { biome: biome.version },
     sources: plan.sources,
-    operations: plan.operations
-      .filter(({ state }) => state === 'ready')
-      .map(({ id, source, ref }) => ({
-        id,
-        source,
-        ref,
-        files: [
-          {
-            path: `operations/${id}.ts`,
-            owner: 'generated',
-            sha256: sha256(written[`operations/${id}.ts`] ?? ''),
-          },
-          ...WIRING.map((path) => ({ path, owner: 'manual' as const })),
-        ],
-      })),
+    operations: readyOf(plan).map(({ id, source, ref }) => ({
+      id,
+      source,
+      ref,
+      files: [
+        {
+          path: `operations/${id}.ts`,
+          owner: 'generated',
+          sha256: sha256(written[`operations/${id}.ts`] ?? ''),
+        },
+        ...WIRING.map((path) => ({ path, owner: 'manual' as const })),
+      ],
+    })),
   }
 }
 
@@ -171,7 +169,7 @@ export function compose(options: Options): Composed {
   const owned = ownedBy(after, id)
 
   const written: Record<string, string> = {}
-  for (const operation of plan.operations.filter(({ state }) => state === 'ready')) {
+  for (const operation of readyOf(plan)) {
     const path = `operations/${operation.id}.ts`
     if (existsSync(join(after, path)) && !owned.some((entry) => entry.path === path))
       throw new Refused(`collision: ${id}/${path} is not the factory's`)
@@ -259,11 +257,15 @@ function interimOf(next: Manifest, stage: z.infer<typeof Stage>): Manifest {
   }
 }
 
-function publishChange(stage: z.infer<typeof Stage>, options: Publishing, tick: () => void) {
+function publishChange(
+  stage: z.infer<typeof Stage>,
+  next: Manifest,
+  finalText: string,
+  options: Publishing,
+  tick: () => void,
+) {
   const live = join(options.connectorsDir, stage.id)
   const after = join(options.staging, 'after', stage.id)
-  const finalText = readFileSync(join(after, MANIFEST), 'utf8')
-  const next = Manifest.parse(JSON.parse(finalText))
   const interimText = manifestText(stage.id, interimOf(next, stage))
   if (
     ![stage.manifest, sha256(interimText), sha256(finalText)].includes(hashOf(join(live, MANIFEST)))
@@ -285,9 +287,6 @@ function publishChange(stage: z.infer<typeof Stage>, options: Publishing, tick: 
   }
   writeAtomic(join(live, MANIFEST), finalText)
   tick()
-  for (const entry of generatedOf(next))
-    if (hashOf(join(live, entry.path)) !== entry.sha256)
-      throw new Refused(`publish left ${stage.id}/${entry.path} different from the staged file`)
 }
 
 /** Writes the staged result into the connector's folder if HEAD and the live generated files are as composed. */
@@ -297,6 +296,11 @@ export function publish(options: Publishing): void {
     throw new Refused(
       `head moved: composed on ${stage.head.slice(0, 12)}, HEAD ${options.head.slice(0, 12)}`,
     )
+  const finalText = readFileSync(join(options.staging, 'after', stage.id, MANIFEST), 'utf8')
+  const next = Manifest.parse(JSON.parse(finalText))
+  for (const entry of generatedOf(next))
+    if (hashOf(join(options.staging, 'after', stage.id, entry.path)) !== entry.sha256)
+      throw new Refused(`staged ${stage.id}/${entry.path} changed after compose; compose again`)
   const live = join(options.connectorsDir, stage.id)
   const release = lockOf(join(tmpdir(), `conexus-factory-${sha256(live).slice(0, 16)}.lock`))
   let step = 0
@@ -305,7 +309,7 @@ export function publish(options: Publishing): void {
   }
   try {
     if (stage.existed) {
-      publishChange(stage, options, tick)
+      publishChange(stage, next, finalText, options, tick)
       return
     }
     if (existsSync(live)) throw new Refused(`${live} appeared since compose`)

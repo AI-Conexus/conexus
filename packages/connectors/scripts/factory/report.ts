@@ -55,12 +55,12 @@ export function report(staging: string, connectorsDir: string): string {
   const rows = plan.operations.map((operation) => {
     const source = plan.sources.find(({ id: sourceId }) => sourceId === operation.source)
     const where =
-      source === undefined
+      source === undefined || operation.evidence === undefined
         ? 'none'
         : `${evidenceUrl(source, operation.evidence)} (${operation.ref})`
     const file = manifest.operations.find(({ id: made }) => made === operation.id)
     const wired = wiring.every((text) => text.includes(operation.id)) ? 'wired' : 'not wired'
-    return `| ${operation.id} | ${operation.state}${operation.reason === undefined ? '' : `: ${operation.reason}`} | ${where} | ${file === undefined ? 'none' : `operations/${operation.id}.ts, ${wired}`} |`
+    return `| ${operation.id} | ${operation.state === 'review' ? `review: ${operation.reason}` : 'ready'} | ${where} | ${file === undefined ? 'none' : `operations/${operation.id}.ts, ${wired}`} |`
   })
   return `# Factory report: ${id}, plan ${plan.digest}
 

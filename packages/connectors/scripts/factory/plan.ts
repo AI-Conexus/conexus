@@ -36,14 +36,21 @@ export const Brief = z.strictObject({
 })
 export type Brief = z.infer<typeof Brief>
 
-const PlanOperation = Contract.extend({
+const Evidenced = {
   source: z.string(),
   evidence: Evidence,
   ref: z.string(),
   evidenceDigest: Hex,
-  state: z.enum(['ready', 'review']),
-  reason: z.string().optional(),
-})
+}
+// A ready operation always stands on evidence; one held for review carries it only when it has some.
+const PlanOperation = z.discriminatedUnion('state', [
+  Contract.extend({ ...Evidenced, state: z.literal('ready') }),
+  Contract.extend({
+    ...z.object(Evidenced).partial().shape,
+    state: z.literal('review'),
+    reason: z.string(),
+  }),
+])
 export const Plan = z.strictObject({
   version: z.literal(1),
   connector: Brief.shape.connector,
@@ -65,6 +72,8 @@ export const Plan = z.strictObject({
       previous: Hex,
       affected: z.array(z.string()),
       unchanged: z.array(z.string()),
+      added: z.array(z.string()),
+      removed: z.array(z.string()),
     })
     .optional(),
   digest: Hex,
@@ -86,25 +95,38 @@ function digestedBody({ digest, changes, ...body }: Plan) {
 }
 
 type PlanOperation = Plan['operations'][number]
-const NO_EVIDENCE: Evidence = { lines: [[1, 1]] }
+export type Ready = Extract<PlanOperation, { state: 'ready' }>
+
+export function readyOf(plan: Plan): Ready[] {
+  return plan.operations.filter((operation): operation is Ready => operation.state === 'ready')
+}
 
 function operationOf(contract: Brief['operations'][number], pins: Pins, inventory: Inventory) {
   const found = pins.operations.find((operation) => operation.id === contract.id)
   const seen = inventory.operations.find((operation) => operation.id === contract.id)
-  let block: string | undefined
-  if (found === undefined || seen === undefined) block = 'no evidence in the pins file'
-  else if (found.status === 'review') block = found.reason ?? 'the pins file holds it for review'
-  else if (contract.paging.kind === 'LINK') block = 'LINK paging waits for card #1671 U4'
-  const operation: PlanOperation = {
-    ...contract,
-    source: found?.source ?? '',
-    evidence: found?.evidence ?? NO_EVIDENCE,
-    ref: seen?.ref ?? '',
-    evidenceDigest: seen?.digest ?? '0'.repeat(64),
-    state: block === undefined ? 'ready' : 'review',
-    ...(block === undefined ? {} : { reason: block }),
+  if (found === undefined || seen === undefined)
+    return { ...contract, state: 'review' as const, reason: 'no evidence in the pins file' }
+  const evidenced = {
+    source: found.source,
+    evidence: found.evidence,
+    ref: seen.ref,
+    evidenceDigest: seen.digest,
   }
-  return operation
+  if (found.status === 'review')
+    return {
+      ...contract,
+      ...evidenced,
+      state: 'review' as const,
+      reason: found.reason ?? 'the pins file holds it for review',
+    }
+  if (contract.paging.kind === 'LINK')
+    return {
+      ...contract,
+      ...evidenced,
+      state: 'review' as const,
+      reason: 'LINK paging waits for card #1671 U4',
+    }
+  return { ...contract, ...evidenced, state: 'ready' as const }
 }
 
 export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previous?: Plan): Plan {
@@ -123,18 +145,22 @@ export function makePlan(brief: Brief, pins: Pins, inventory: Inventory, previou
   }
   const plan: Plan = { ...body, digest: digestOf(body) }
   if (previous === undefined) return plan
-  const unchanged = operations.filter(
-    (operation) =>
-      digestOf(operation) === digestOf(previous.operations.find(({ id }) => id === operation.id)),
+  const was = new Map(previous.operations.map((operation) => [operation.id, operation]))
+  const kept = operations.filter(({ id }) => was.has(id))
+  const unchanged = kept.filter(
+    (operation) => digestOf(operation) === digestOf(was.get(operation.id)),
   )
+  const ids = (list: { id: string }[]) => list.map(({ id }) => id)
   return {
     ...plan,
     changes: {
       previous: previous.digest,
-      affected: operations
-        .filter((operation) => !unchanged.includes(operation))
-        .map(({ id }) => id),
-      unchanged: unchanged.map(({ id }) => id),
+      affected: ids(kept.filter((operation) => !unchanged.includes(operation))),
+      unchanged: ids(unchanged),
+      added: ids(operations.filter(({ id }) => !was.has(id))),
+      removed: ids(
+        previous.operations.filter(({ id }) => !operations.some((next) => next.id === id)),
+      ),
     },
   }
 }
@@ -161,7 +187,8 @@ export function checkFresh(plan: Plan, pins: Pins, dir: string): void {
     if (now?.sha256 !== pin.sha256 || now.commit !== pin.commit)
       throw new Refused(`source pin changed: ${pin.id}; re-plan`)
   }
-  for (const operation of plan.operations.filter(({ source }) => source !== '')) {
+  for (const operation of plan.operations) {
+    if (operation.evidenceDigest === undefined) continue
     const now = inventory.operations.find(({ id }) => id === operation.id)
     if (now?.digest !== operation.evidenceDigest)
       throw new Refused(`evidence of ${operation.id} changed since the plan; re-plan`)

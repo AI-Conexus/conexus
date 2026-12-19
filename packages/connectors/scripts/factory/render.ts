@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { Refused } from './canonical.ts'
-import type { Plan } from './plan.ts'
+import type { Plan, Ready } from './plan.ts'
 import { evidenceUrl } from './source.ts'
 
 const ROOT = join(import.meta.dirname, '../../../..')
@@ -12,7 +12,7 @@ function q(text: string) {
   return `'${text.replace(/[\\']/g, '\\$&').replaceAll('\n', '\\n')}'`
 }
 
-export function operationSource(plan: Plan, operation: Plan['operations'][number]): string {
+export function operationSource(plan: Plan, operation: Ready): string {
   const source = plan.sources.find(({ id }) => id === operation.source)
   const { paging } = operation
   if (paging.kind === 'LINK') throw new Refused(`${operation.id}: LINK paging is not generated yet`)
@@ -47,6 +47,7 @@ const output = z
 
 function answer(answer: ProviderAnswer): Answered<Rows> {
   const native = nativeOf(answer, locateOf)
+  // ${plan.connector.id}.invalid/errors: no source gave how the provider says a key ended; the Hub renews once and repeats.
   if (answer.status === 401) return { kind: 'TOKEN_EXPIRED', native }
   if (!isOk(answer.status)) return failedBy(answer, native)
   const parsed = output.safeParse(answer.body)
@@ -84,6 +85,7 @@ export const ${operation.id} = defineOperation({
       limit: 'limit',
       max: ${cursor?.max},
       start: {},
+      // ${plan.connector.id}.invalid/registros: no source gave a cursor's age; this one never expires.
       ttlMs: Number.MAX_SAFE_INTEGER,
     }`
         : "{ kind: 'NONE' }"

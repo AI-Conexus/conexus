@@ -143,7 +143,7 @@ export const BRIEF = Brief.parse({
         kind: 'CURSOR',
         cursorParam: '$skiptoken',
         limitParam: '$top',
-        next: '@odata.nextLink',
+        next: 'next',
         max: 50,
       },
     },
