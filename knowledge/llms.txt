@@ -16,6 +16,7 @@
 
 ## Connectors
 - [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy network and the Hub's live reads can reach today, which is public endpoints only, and where the plan for private paths is written.
+- [The Connector Factory](/knowledge/connectors/factory.md): The build-time commands that turn pinned documentation into the typed operation files of a connector, and what they refuse.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
