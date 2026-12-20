@@ -27,4 +27,5 @@ jobs:
       - env:
           CONEXUS_ENV: production
           TEMPLATE: ${{ inputs.template }}
+          HUB_CONNECTOR_APPS: ${{ secrets.HUB_CONNECTOR_APPS }}
         run: infra/deploy.sh --restart "$TEMPLATE"

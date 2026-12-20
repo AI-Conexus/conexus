@@ -47,8 +47,8 @@ case "$*" in
   "run --rm --interactive --network none --user 0 --mount type=bind,source="*)
     # The container's script runs here on the planted folder; chown needs root, so only its call is logged.
     source="$SECRETS_DIR"
-    script="\${*: -1}"; where=/run/secrets-dir; script="\${script//$where/$source}"; script="\${script//chown 1000:1000/true}"
-    exec bash -c "$script" ;;
+    script="\${*: -1}"; where=/run/secrets-dir; script="\${script//$where/$source}"; script="\${script//chown 1000:1000/true}"; app=/app/apps; script="\${script//$app/$REPO_ROOT/apps}"
+    exec sh -c "$script" ;;
   "run --rm --network none --user 1000 --mount type=bind,source=/etc/conexus"*"/secrets/"*)
     [[ -n "\${STUB_MISSING_SECRET:-}" && "$*" == *"/\${STUB_MISSING_SECRET},"* ]] && exit 1; exit 0 ;;
   *" up "*) exit "\${STUB_UP_STATUS:-0}" ;;
@@ -111,6 +111,7 @@ function stubEnv(stub: Stub, secrets: string): Record<string, string> {
     STUB_MISSING_SECRET: stub.missingSecret ?? '',
     STUB_HANG: stub.hang ?? '',
     SECRETS_DIR: secrets,
+    REPO_ROOT: ROOT,
     ...(stub.connectorApps === undefined ? {} : { HUB_CONNECTOR_APPS: stub.connectorApps }),
     ...(stub.hang === undefined ? {} : { DEPLOY_WAIT_SECONDS: '1' }),
   }
