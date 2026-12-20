@@ -118,7 +118,8 @@ function stubEnv(stub: Stub, secrets: string): Record<string, string> {
 
 function plantSecrets(dir: string, stub: Stub): string {
   const secrets = join(dir, stub.secretsMissing ? 'absent' : 'secrets')
-  if (!stub.secretsMissing) mkdirSync(secrets)
+  if (stub.secretsMissing) return secrets
+  mkdirSync(secrets)
   if (stub.existingConnectorApps !== undefined) {
     writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
   }
