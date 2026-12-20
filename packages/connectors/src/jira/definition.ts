@@ -15,10 +15,8 @@ const Site = z.looseObject({ id: AccountRef, name: z.string().min(1) })
  * grant with more than one is refused, never linked to the first (card #2176, decision 1).
  */
 const OneSite = z
-  .array(Site)
-  .min(1)
-  .refine((sites) => sites.length <= 1, { params: ACCOUNT_REFUSED })
-  .pipe(z.tuple([Site]))
+  .tuple([Site], Site)
+  .refine((sites) => sites.length === 1, { params: ACCOUNT_REFUSED })
   .transform(([site]) => ({ ref: site.id, label: site.name }))
 
 export const jira = defineConnector({

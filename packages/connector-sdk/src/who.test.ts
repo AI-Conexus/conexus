@@ -14,11 +14,10 @@ import { armazem } from './test-connector.ts'
 const refusal = { 'pt-BR': 'Use uma conta com uma loja só.', en: 'Use an account with one shop.' }
 
 // An invented provider whose grant may open several shops, and a connection is one shop.
+const Shop = z.object({ id: AccountRef, name: z.string() })
 const OneShop = z
-  .array(z.object({ id: AccountRef, name: z.string() }))
-  .min(1)
-  .refine((shops) => shops.length <= 1, { params: ACCOUNT_REFUSED })
-  .pipe(z.tuple([z.object({ id: AccountRef, name: z.string() })]))
+  .tuple([Shop], Shop)
+  .refine((shops) => shops.length === 1, { params: ACCOUNT_REFUSED })
   .transform(([shop]) => ({ ref: shop.id, label: shop.name }))
 
 const who = { path: '/shops', answer: OneShop, refusal } as const
