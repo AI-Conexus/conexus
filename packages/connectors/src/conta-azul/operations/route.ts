@@ -74,7 +74,7 @@ export function pageInput(sizes: readonly number[]) {
   }
 }
 
-export function pagingOf(sizes: readonly number[]): ListRead['paging'] {
+function pagingOf(sizes: readonly number[]): ListRead['paging'] {
   return { kind: 'PAGE', page: 'pagina', size: 'tamanho_pagina', sizes }
 }
 

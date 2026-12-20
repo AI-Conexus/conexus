@@ -13,7 +13,7 @@ const Refusal = z.looseObject({
   error_description: z.string().optional(),
 })
 
-export function located(body: unknown): Pick<Native, 'code' | 'message'> {
+function located(body: unknown): Pick<Native, 'code' | 'message'> {
   const found = Refusal.safeParse(body)
   if (!found.success) return { code: null, message: null }
   const { error, error_description } = found.data
@@ -22,7 +22,7 @@ export function located(body: unknown): Pick<Native, 'code' | 'message'> {
 }
 
 /** A 401 is `invalid_token`, a key invalid or ended: the Hub renews once and repeats. A 429 waits its `Retry-After`. */
-export function failureOf(answer: ProviderAnswer): Failure | null {
+function failureOf(answer: ProviderAnswer): Failure | null {
   if (isOk(answer.status)) return null
   const native = nativeOf(answer, located)
   return answer.status === 401 ? { kind: 'TOKEN_EXPIRED', native } : failedBy(answer, native)

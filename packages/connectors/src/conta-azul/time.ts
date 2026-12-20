@@ -40,7 +40,7 @@ function offsetText(minutes: number): string {
  * A São Paulo wall-clock date-time as an instant with its offset; text that already carries an offset,
  * or that is no date-time, comes back as it came, so a row keeps what it had.
  */
-export function saoPauloInstant(text: string): string {
+function saoPauloInstant(text: string): string {
   const local = LOCAL.exec(text)
   if (local === null) return text
   const wall = `${local[1]}${local[2] ?? ':00'}`
