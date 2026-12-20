@@ -54,7 +54,7 @@ type World = {
 }
 
 /** Jira writes `+0000`; the double compares instants. */
-export function instantOf(text: string): number {
+function instantOf(text: string): number {
   return Date.parse(text.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'))
 }
 

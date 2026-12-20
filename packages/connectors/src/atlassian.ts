@@ -12,7 +12,7 @@ import { z } from 'zod'
 
 /** Calls made with an OAuth 2.0 (3LO) token go to the gateway, never to the site's own address. */
 export const ATLASSIAN_API = 'https://api.atlassian.com'
-export const ATLASSIAN_AUTH = 'https://auth.atlassian.com'
+const ATLASSIAN_AUTH = 'https://auth.atlassian.com'
 
 /**
  * developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/, read 2026-12-19: the page with

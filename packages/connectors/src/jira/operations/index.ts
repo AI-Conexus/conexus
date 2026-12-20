@@ -3,7 +3,7 @@ import { campos } from './campos.ts'
 import { projetos } from './projetos.ts'
 import { tarefas } from './tarefas.ts'
 
-export const jiraReads = readsOf({ tarefas, projetos, campos })
+const jiraReads = readsOf({ tarefas, projetos, campos })
 
 /** The ready reads, in order: what the connector declares as its `operations`. */
 export const jiraOperations = Object.values(jiraReads)

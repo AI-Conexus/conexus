@@ -61,7 +61,7 @@ const TOKEN_LASTS_MS = 7 * 24 * 60 * 60 * 1000
  * `updated >= 0`. A number in JQL is epoch milliseconds (support.atlassian.com/jira-software-cloud/docs/jql-fields/),
  * and `created` never moves, so the order holds while pages are read (card #2176, decision 2).
  */
-export function jqlOf(desde: string | undefined): string {
+function jqlOf(desde: string | undefined): string {
   const since = desde === undefined ? 0 : Date.parse(desde)
   return `updated >= ${since} ORDER BY created ASC`
 }
