@@ -31,7 +31,7 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 | Gap | What happens | Where it gets built |
 | --- | --- | --- |
 | Paging by link | Microsoft Graph pages by `@odata.nextLink`, a whole URL. dlt has `JSONLinkPaginator` (paginators.py:717) and `HeaderLinkPaginator` (:665); the kit has `OFFSET`, `CURSOR` and `NONE`, and `toRequest` builds from a path. Unmeasured whether `$skiptoken` fits as a cursor | the first Microsoft card |
-| Paging by page number | dlt has `PageNumberPaginator` (:265); the kit does not | the first connector that needs it |
+| Paging by page number | Built: `ListPaging` `PAGE` asks a page by its number and one of the sizes the provider accepts, and the answer's `total` ends the read (`tables-operation.ts#nextPage`), as dlt's `PageNumberPaginator` (:265) with a total; a source with no total cannot page this way. Example: `conta-azul/operations/route.ts` | [#2245](https://github.com/AI-Conexus/conexus/issues/2245) |
 | A retry of a passing 5xx on a live call | The copy task retries a page up to 5 times (`apps/extraction/tap/src/pass.ts`); the executor returns `UNREACHABLE` with no new attempt | no card yet |
 | Copying an exclusive credential | No exclusive credential copies to the lake until the task can ask the Hub to renew | [#1672](https://github.com/AI-Conexus/conexus/issues/1672), milestone P1 |
 | The session by `credentialClass` | The lake copy and the conformance read it; the Hub picks the live session by login kind | no card yet |
