@@ -133,6 +133,7 @@ test('the test deploy receives the image and the template of its own run', () =>
     CONEXUS_ENV: 'teste',
     REFERENCE: `\${{ needs.image.outputs.reference }}`,
     TEMPLATE: `\${{ needs.template.outputs.template }}`,
+    HUB_CONNECTOR_APPS: `\${{ secrets.HUB_CONNECTOR_APPS }}`,
   })
 })
 

@@ -115,6 +115,48 @@ require_secret() {
   fi
 }
 
+# The connector app keys live in the publishing environment's secret HUB_CONNECTOR_APPS, so a new
+# app needs no hand edit on the server. Absent or empty leaves the file the server holds. The
+# folder is root's alone, so Docker writes it as root inside the image, with the value on stdin
+# (never in an argument or the log, and never echoed). The value goes to a temp file in the same
+# folder first and is parsed there with the Hub's own reader (ConnectorApps.parse), so an invalid
+# secret never replaces the last good file; a rename then puts it in place, so the Hub never reads
+# half of it. The temp file goes on any ending. The container's status says what happened: 0
+# written, 3 the file already held it, 4 not a valid value. The parser's own message can quote the
+# value, so only the status leaves the container. The Hub reads the file at boot, so a caller that
+# gets connector_apps_changed=1 has to recreate the Hub.
+connector_apps_changed=0
+write_connector_apps() {
+  local image="$1" status=0
+  connector_apps_changed=0
+  if [ -z "${HUB_CONNECTOR_APPS:-}" ]; then
+    echo "deploy: HUB_CONNECTOR_APPS not set in this environment; hub_connector_apps stays as the server holds it" >&2
+    return 0
+  fi
+  phase "writing hub_connector_apps from HUB_CONNECTOR_APPS"
+  printf '%s' "$HUB_CONNECTOR_APPS" | bounded 90 docker run --rm --interactive --network none --user 0 \
+    --mount "type=bind,source=$CONEXUS_ETC/secrets,target=/run/secrets-dir" \
+    --entrypoint sh "$image" -c 'dir=/run/secrets-dir; tmp=$dir/.hub_connector_apps.tmp
+trap "rm -f $tmp" EXIT
+umask 077
+cat > $tmp || exit 1
+node --input-type=module -e "import { readFileSync } from \"node:fs\"; import { ConnectorApps } from \"/app/apps/server/src/platform/config-connectors.ts\"; try { ConnectorApps.parse(readFileSync(process.argv[1], \"utf8\")) } catch { process.exit(4) }" $tmp > /dev/null 2>&1 || exit 4
+if cmp -s $tmp $dir/hub_connector_apps; then exit 3; fi
+chown 1000:1000 $tmp && chmod 0400 $tmp && mv -f $tmp $dir/hub_connector_apps' || status=$?
+  case "$status" in
+    0) connector_apps_changed=1 ;;
+    3) echo "deploy: hub_connector_apps already holds HUB_CONNECTOR_APPS" >&2 ;;
+    4)
+      echo "HUB_CONNECTOR_APPS is not valid: expected {\"<connector id>\":{\"clientId\":\"...\",\"clientSecret\":\"...\"}}; hub_connector_apps is unchanged" >&2
+      return 1
+      ;;
+    *)
+      echo "could not write hub_connector_apps" >&2
+      return 1
+      ;;
+  esac
+}
+
 require_secrets() {
   local name
   for name in hub_session_secret hub_mail_token hub_neon_api_key hub_app_login_key hub_cloudflare_apps_token hub_tools_access_client_id hub_tools_access_client_secret hub_seal_keys hub_mastra_database_url hub_git_copy_key hub_e2b_api_key hub_connector_apps hub_aws_credentials; do
@@ -158,7 +200,8 @@ if ! [[ $template =~ $template_pattern ]]; then
   exit 1
 fi
 
-if [ "$mode" = "--restart" ]; then
+# Recreates the running Hub, as --restart does: the secrets, migrate and reseal first, then up.
+restart_running() {
   phase "restarting $previous"
   require_secrets "$previous"
   migrate_if_labeled "$previous"
@@ -170,16 +213,27 @@ if [ "$mode" = "--restart" ]; then
   fi
   echo "not healthy after the restart: $previous; run Voltar atrás to start an earlier release" >&2
   exit 1
+}
+
+if [ "$mode" = "--restart" ]; then
+  write_connector_apps "$previous"
+  restart_running
 fi
 
 image="$mode"
 if [ "$previous" = "$image" ] && [ "$previous_template" = "$template" ]; then
+  # Nothing new to run, but the secret may be: a changed file needs a recreated Hub to be read.
+  write_connector_apps "$previous"
+  if [ "$connector_apps_changed" = 1 ]; then
+    restart_running
+  fi
   echo "already running: $image with $template"
   exit 0
 fi
 
 phase "pulling $image (up to 120 s)"
 bounded 120 docker pull --quiet "$image" > /dev/null
+write_connector_apps "$image"
 require_secrets "$image"
 migrate_if_labeled "$image"
 reseal_if_labeled "$image"

@@ -200,6 +200,20 @@ test('a chave da E2B vem só do segredo do GitHub e só ao passo do build, nunca
   assert.doesNotMatch(build?.run ?? '', /E2B_API_KEY/)
 })
 
+const CONNECTOR_APPS = ['${{', 'secrets.HUB_CONNECTOR_APPS', '}}'].join(' ')
+
+test('os deploys de publicação e de reinício passam o segredo das chaves dos conectores', () => {
+  const production = publish.jobs.deploy?.steps.find(
+    (step) => step.run === 'infra/deploy.sh "$REFERENCE" "$TEMPLATE"',
+  )
+  assert.equal(production?.env?.CONEXUS_ENV, 'production')
+  assert.equal(production?.env?.HUB_CONNECTOR_APPS, CONNECTOR_APPS)
+  const restart = workflow('restart.yml').jobs.restart?.steps.find((step) =>
+    step.run?.includes('infra/deploy.sh'),
+  )
+  assert.equal(restart?.env?.HUB_CONNECTOR_APPS, CONNECTOR_APPS)
+})
+
 test('reiniciar o Hub mantém o template no ar, ou experimenta o que a pessoa der', () => {
   const restart = workflow('restart.yml')
   const step = restart.jobs.restart?.steps.find((step) => step.run?.includes('infra/deploy.sh'))

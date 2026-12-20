@@ -44,6 +44,11 @@ case "$*" in
     read -ra seq <<< "\${STUB_MIGRATE_SEQUENCE:-\${STUB_MIGRATE_STATUS:-0}}"
     exit "\${seq[$((n - 1))]:-\${seq[\${#seq[@]}-1]}}" ;;
   *" run --rm --no-deps hub node apps/server/src/main.ts reseal") exit "\${STUB_RESEAL_STATUS:-0}" ;;
+  "run --rm --interactive --network none --user 0 --mount type=bind,source="*)
+    # The container's script runs here on the planted folder; chown needs root, so only its call is logged.
+    source="$SECRETS_DIR"
+    script="\${*: -1}"; where=/run/secrets-dir; script="\${script//$where/$source}"; script="\${script//chown 1000:1000/true}"; app=/app/apps; script="\${script//$app/$REPO_ROOT/apps}"
+    exec sh -c "$script" ;;
   "run --rm --network none --user 1000 --mount type=bind,source=/etc/conexus"*"/secrets/"*)
     [[ -n "\${STUB_MISSING_SECRET:-}" && "$*" == *"/\${STUB_MISSING_SECRET},"* ]] && exit 1; exit 0 ;;
   *" up "*) exit "\${STUB_UP_STATUS:-0}" ;;
@@ -73,11 +78,17 @@ export type Stub = {
   hubEnv?: 'missing' | 'unreadable' | 'default'
   /** CONEXUS_ENV, `production` when not given; null leaves it unset. */
   environment?: string | null
+  /** The environment's HUB_CONNECTOR_APPS, left unset when not given. */
+  connectorApps?: string
+  /** What `hub_connector_apps` holds before the deploy; none plants no file. */
+  existingConnectorApps?: string
+  /** The folder the stub writes in does not exist, so the write fails. */
+  secretsMissing?: boolean
   /** Calls `infra/deploy.sh` from the repository's root, as the workflows do. */
   fromRoot?: boolean
 }
 
-function stubEnv(stub: Stub): Record<string, string> {
+function stubEnv(stub: Stub, secrets: string): Record<string, string> {
   const running = stub.running
   const statuses = {
     STUB_MIGRATE_STATUS: stub.migrateStatus,
@@ -99,8 +110,21 @@ function stubEnv(stub: Stub): Record<string, string> {
     STUB_INSPECT_STATUS: stub.inspectStatus === undefined ? '' : String(stub.inspectStatus),
     STUB_MISSING_SECRET: stub.missingSecret ?? '',
     STUB_HANG: stub.hang ?? '',
+    SECRETS_DIR: secrets,
+    REPO_ROOT: ROOT,
+    ...(stub.connectorApps === undefined ? {} : { HUB_CONNECTOR_APPS: stub.connectorApps }),
     ...(stub.hang === undefined ? {} : { DEPLOY_WAIT_SECONDS: '1' }),
   }
+}
+
+function plantSecrets(dir: string, stub: Stub): string {
+  const secrets = join(dir, stub.secretsMissing ? 'absent' : 'secrets')
+  if (stub.secretsMissing) return secrets
+  mkdirSync(secrets)
+  if (stub.existingConnectorApps !== undefined) {
+    writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
+  }
+  return secrets
 }
 
 export function deploy(
@@ -118,8 +142,9 @@ export function deploy(
   if (stub.hubEnv !== 'missing') writeFileSync(hubEnv, 'HUB_MAIL_FROM=a@b.test\n')
   if (stub.hubEnv === 'unreadable') chmodSync(hubEnv, 0o000)
   writeFileSync(calls, '')
+  const secrets = plantSecrets(dir, stub)
   const args = template === null ? [argument] : [argument, template]
-  const { CONEXUS_ENV: _, ...inherited } = process.env
+  const { CONEXUS_ENV: _, HUB_CONNECTOR_APPS: __, ...inherited } = process.env
   const environment = stub.environment === undefined ? 'production' : stub.environment
   const run = spawnSync('bash', [stub.fromRoot ? DEPLOY : resolve(ROOT, DEPLOY), ...args], {
     cwd: ROOT,
@@ -132,12 +157,12 @@ export function deploy(
       CALLS: calls,
       ...(stub.hubEnv === 'default' ? {} : { HUB_ENV_FILE: hubEnv }),
       MIGRATE_RETRY_SECONDS: '0',
-      ...stubEnv(stub),
+      ...stubEnv(stub, secrets),
     },
   })
   const log = readFileSync(calls, 'utf8').split('\n').filter(Boolean)
   function count(text: string): number {
     return log.filter((call) => call.includes(text)).length
   }
-  return { run, log, count }
+  return { run, log, count, secrets }
 }

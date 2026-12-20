@@ -34,7 +34,7 @@ profile `<perfil-teste>`. Before each change there, check the account:
 4. `aws iam create-access-key --user-name conexus-hub-chave --profile <perfil-teste>`, for
    `/etc/conexus-teste/secrets/hub_aws_credentials`.
 
-Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5, next.
+Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5.
 
 In GitHub:
 
@@ -74,7 +74,7 @@ value is copied from production.
 | `hub_git_copy_key` | A new private R2 bucket's key |
 | `hub_e2b_api_key` | The E2B account |
 | `hub_mail_token` | A new [Email Sending token](hub-mail.md) |
-| `hub_connector_apps` | `{}` |
+| `hub_connector_apps` | `{}` ([keys](connector-apps.md)) |
 | `hub_aws_credentials` | The key of `conexus-hub-chave` in the test account |
 
 | In `hub.env` | Where it comes from |

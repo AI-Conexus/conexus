@@ -55,9 +55,9 @@ private R2 bucket and its key; firstmate writes `hub_git_copy_key` (`<key id> <s
 
 ## Connector app keys
 
-Firstmate writes `hub_connector_apps` beside those keys, uid 1000, mode 0400:
-`{"<connector id>":{"clientId":"...","clientSecret":"..."}}`, one OAuth app per connector
-([0057](../decisions/connectors/0057-connections-by-oauth.md)). `deploy.sh` refuses to run without it.
+One OAuth app per connector, set as the environment's secret and written at each publish:
+[connector-apps](connector-apps.md). `hub_connector_apps` (uid 1000, mode 0400) is its
+fallback; `deploy.sh` refuses to run without it.
 
 ## Session secret and first person
 
