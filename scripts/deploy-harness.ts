@@ -114,6 +114,15 @@ function stubEnv(stub: Stub): Record<string, string> {
   }
 }
 
+function plantSecrets(dir: string, stub: Stub): string {
+  const secrets = join(dir, 'secrets')
+  mkdirSync(secrets)
+  if (stub.existingConnectorApps !== undefined) {
+    writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
+  }
+  return secrets
+}
+
 export function deploy(
   argument: string,
   stub: Stub = {},
@@ -129,11 +138,7 @@ export function deploy(
   if (stub.hubEnv !== 'missing') writeFileSync(hubEnv, 'HUB_MAIL_FROM=a@b.test\n')
   if (stub.hubEnv === 'unreadable') chmodSync(hubEnv, 0o000)
   writeFileSync(calls, '')
-  const secrets = join(dir, 'secrets')
-  mkdirSync(secrets)
-  if (stub.existingConnectorApps !== undefined) {
-    writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
-  }
+  const secrets = plantSecrets(dir, stub)
   const args = template === null ? [argument] : [argument, template]
   const { CONEXUS_ENV: _, HUB_CONNECTOR_APPS: __, ...inherited } = process.env
   const environment = stub.environment === undefined ? 'production' : stub.environment
