@@ -2,11 +2,12 @@ import { z } from 'zod'
 import type { Auth } from './auth.ts'
 import { CredentialClass } from './credential-class.ts'
 import { Numbers } from './exact-json.ts'
-import type { AccountOf, Failure, Operation, OperationId, WriteOperation } from './operation.ts'
+import type { Failure, Operation, OperationId, WriteOperation } from './operation.ts'
 import type { ConnectorTables } from './tables.ts'
 import { assertTablesDeclared } from './tables-declared.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
+import type { ReportedWho } from './who.ts'
 
 export const ConnectorId = z
   .string()
@@ -25,7 +26,7 @@ type AccountIdentity =
   | Readonly<{
       kind: 'reported'
       exclusive: true
-      who: Readonly<{ path: `/${string}`; answer: z.ZodType<AccountOf> }>
+      who: ReportedWho
     }>
 
 /**
@@ -123,10 +124,21 @@ export function defineConnector<A extends Auth>(
 function assertTextsDeclared(
   connector: Pick<
     Connector,
-    'category' | 'summary' | 'subjects' | 'auth' | 'operations' | 'readDoor' | 'writes' | 'tables'
+    | 'category'
+    | 'summary'
+    | 'subjects'
+    | 'auth'
+    | 'account'
+    | 'operations'
+    | 'readDoor'
+    | 'writes'
+    | 'tables'
   > & { id: string },
 ): void {
   assertLocalized(connector.id, 'category', connector.category)
+  const { account } = connector
+  if (account.kind === 'reported' && account.who.refusal !== undefined)
+    assertLocalized(connector.id, 'account.who.refusal', account.who.refusal)
   assertLocalized(connector.id, 'summary', connector.summary)
   for (const [subject, label] of Object.entries(connector.subjects))
     assertLocalized(connector.id, `subjects.${subject}`, label)
