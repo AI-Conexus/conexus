@@ -1,0 +1,19 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "recusa-app",
+  "shape": "DOCUMENTATION",
+  "page": "https://www.rfc-editor.org/rfc/rfc6749#section-5.2",
+  "readAt": "2026-12-19",
+  "note": "Atlassian documents no refusal of a wrong app: the error of RFC 6749 section 5.2, until a real call records it.",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 401,
+  "replaced": [],
+  "body": {
+    "error": "invalid_client"
+  }
+}

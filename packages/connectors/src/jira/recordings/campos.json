@@ -1,0 +1,70 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "campos",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-fields/",
+  "readAt": "2026-12-19",
+  "note": "The 200 example of GET /rest/api/3/field (a list of FieldDetails), with a custom field in the JsonTypeBean shape (type, custom, customId); values invented.",
+  "route": {
+    "method": "GET",
+    "path": "/ex/jira/0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/rest/api/3/field",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "name",
+    "clauseNames"
+  ],
+  "body": [
+    {
+      "clauseNames": [
+        "description"
+      ],
+      "custom": false,
+      "id": "description",
+      "name": "Description",
+      "navigable": true,
+      "orderable": true,
+      "schema": {
+        "system": "description",
+        "type": "string"
+      },
+      "searchable": true
+    },
+    {
+      "clauseNames": [
+        "summary"
+      ],
+      "custom": false,
+      "id": "summary",
+      "key": "summary",
+      "name": "Summary",
+      "navigable": true,
+      "orderable": true,
+      "schema": {
+        "system": "summary",
+        "type": "string"
+      },
+      "searchable": true
+    },
+    {
+      "clauseNames": [
+        "cf[10010]",
+        "Pessoa inventada"
+      ],
+      "custom": true,
+      "id": "customfield_10010",
+      "key": "customfield_10010",
+      "name": "Pessoa inventada",
+      "navigable": true,
+      "orderable": true,
+      "schema": {
+        "type": "user",
+        "custom": "com.atlassian.jira.plugin.system.customfieldtypes:userpicker",
+        "customId": 10010
+      },
+      "searchable": true
+    }
+  ]
+}
