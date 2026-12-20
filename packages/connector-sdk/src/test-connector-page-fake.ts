@@ -1,12 +1,11 @@
-// The double of the invented system's PAGE read: 45 installments, a page by its number, a size the provider accepts.
+// The double of the invented system's PAGE read: 45 installments unless a test says how many, a page by its number, a size the provider accepts.
 import { SIZES } from './test-connector-page.ts'
 
-const INSTALLMENTS = Array.from({ length: 45 }, (_, at) => ({ id: at + 1 }))
-
-/** What a test flips: a 500 to every page asked larger than this size, or an empty third page. */
-export const PAGE_SWITCHES: { failAbove: number | null; thirdIsEmpty: boolean } = {
+/** What a test flips: a 500 to every page asked larger than this size, an empty third page, how many installments there are. */
+export const PAGE_SWITCHES: { failAbove: number | null; thirdIsEmpty: boolean; count: number } = {
   failAbove: null,
   thirdIsEmpty: false,
+  count: 45,
 }
 
 function answer(body: unknown, status = 200): Response {
@@ -28,9 +27,10 @@ export function pageLedger(switches: typeof PAGE_SWITCHES) {
     if (!SIZES.some((each) => each === size)) return answer({ error: 'tamanho' }, 400)
     if (switches.failAbove !== null && size > switches.failAbove)
       return answer({ error: 'Erro interno.' }, 500)
+    const all = Array.from({ length: switches.count }, (_, at) => ({ id: at + 1 }))
     const start = (page - 1) * size
-    const items = switches.thirdIsEmpty && page === 3 ? [] : INSTALLMENTS.slice(start, start + size)
-    return answer({ itens: items, itens_totais: INSTALLMENTS.length })
+    const items = switches.thirdIsEmpty && page === 3 ? [] : all.slice(start, start + size)
+    return answer({ itens: items, itens_totais: all.length })
   }
 
   return { read, asked: () => [...asked] }

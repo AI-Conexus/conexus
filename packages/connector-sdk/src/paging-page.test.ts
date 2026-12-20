@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { pageSizeOf } from './tables-operation.ts'
 import { armazem } from './test-connector.ts'
 import { armazemFake } from './test-connector-fake.ts'
+import { uncounted } from './test-connector-page.ts'
 
 const [table] = defineTables({
   declared: [
@@ -29,7 +30,6 @@ const [table] = defineTables({
   ],
 }).declared
 const PARCELAS: TableDeclaration = table ?? assert.fail()
-const Row = z.record(z.string(), z.unknown())
 const COLUMNS = [{ name: 'id', type: 'bigint', description: null }] as const
 
 function ids(rows: readonly Readonly<Record<string, string | null>>[]) {
@@ -98,29 +98,6 @@ test('an empty page short of the total is a page missing, asked again, never the
 })
 
 test('a PAGE read that answers no total cannot end, so it does not read', async () => {
-  const uncounted = defineOperation({
-    id: 'parcelas',
-    class: 'read',
-    subject: 'vendas',
-    idempotent: true,
-    summary: { 'pt-BR': 'Parcelas sem total.', en: 'Installments with no total.' },
-    label: { 'pt-BR': 'Parcelas', en: 'Installments' },
-    input: z.object({ pagina: z.int().optional(), tamanho: z.int().optional() }),
-    output: Rows,
-    list: {
-      paging: { kind: 'PAGE', page: 'pagina', size: 'tamanho', sizes: [10, 20, 50] },
-      changed: null,
-    },
-    probe: () => ({}),
-    request: (input) => get('/parcelas', input),
-    answer: (answer) => ({
-      kind: 'OK',
-      value: {
-        linhas: z.looseObject({ itens: z.array(Row) }).parse(answer.body).itens,
-        temMais: null,
-      },
-    }),
-  })
   const others = armazem.operations.filter(({ id }) => id !== 'parcelas')
   const connector = { ...armazem, operations: [...others, uncounted] }
   const reach = await tableReachOf(connector, armazemFake())

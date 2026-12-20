@@ -34,3 +34,30 @@ export const parcelas = defineOperation({
   request: (input) => get('/parcelas', { pagina: input.pagina, tamanho: input.tamanho }),
   answer: reading(Installments),
 })
+
+/** The same read with an answer that reports no total: nothing can tell a full last page from one that goes on. */
+export const uncounted = defineOperation({
+  id: 'parcelas',
+  class: 'read',
+  subject: 'vendas',
+  idempotent: true,
+  summary: { 'pt-BR': 'Parcelas sem total.', en: 'Installments with no total.' },
+  label: { 'pt-BR': 'Parcelas', en: 'Installments' },
+  input: z.object({ pagina: z.int().optional(), tamanho: z.int().optional() }),
+  output: Rows,
+  list: {
+    paging: { kind: 'PAGE', page: 'pagina', size: 'tamanho', sizes: [10, 20, 50] },
+    changed: null,
+  },
+  probe: () => ({}),
+  request: (input) => get('/parcelas', input),
+  answer: (answer) => ({
+    kind: 'OK',
+    value: {
+      linhas: z
+        .looseObject({ itens: z.array(z.record(z.string(), z.unknown())) })
+        .parse(answer.body).itens,
+      temMais: null,
+    },
+  }),
+})
