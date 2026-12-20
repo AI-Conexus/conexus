@@ -197,6 +197,7 @@ jobs:
           CONEXUS_ENV: production
           REFERENCE: ${{ needs.image.outputs.reference }}
           TEMPLATE: ${{ needs.template.outputs.template }}
+          HUB_CONNECTOR_APPS: ${{ secrets.HUB_CONNECTOR_APPS }}
         run: infra/deploy.sh "$REFERENCE" "$TEMPLATE"
       # Voltar atrás deploys only what is recorded here: a tag can be rewritten, a digest cannot.
       - env:

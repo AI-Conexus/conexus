@@ -115,6 +115,27 @@ require_secret() {
   fi
 }
 
+# The connector app keys live in the publishing environment's secret HUB_CONNECTOR_APPS, so a new
+# app needs no hand edit on the server. Absent or empty leaves the file the server holds. The
+# folder is root's alone, so Docker writes it as root inside the image, with the value on stdin
+# (never in an argument or the log). The temp file and the rename share one folder: the Hub never
+# reads a half-written file. The value is never echoed.
+write_connector_apps() {
+  local image="$1" status=0
+  if [ -z "${HUB_CONNECTOR_APPS:-}" ]; then
+    echo "deploy: HUB_CONNECTOR_APPS not set in this environment; hub_connector_apps stays as the server holds it" >&2
+    return 0
+  fi
+  phase "writing hub_connector_apps from HUB_CONNECTOR_APPS"
+  printf '%s\n' "$HUB_CONNECTOR_APPS" | bounded 90 docker run --rm --interactive --network none --user 0 \
+    --mount "type=bind,source=$CONEXUS_ETC/secrets,target=/run/secrets-dir" \
+    --entrypoint sh "$image" -c 'umask 077 && cat > /run/secrets-dir/.hub_connector_apps.tmp && chown 1000:1000 /run/secrets-dir/.hub_connector_apps.tmp && chmod 0400 /run/secrets-dir/.hub_connector_apps.tmp && mv -f /run/secrets-dir/.hub_connector_apps.tmp /run/secrets-dir/hub_connector_apps' || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "could not write hub_connector_apps" >&2
+    return 1
+  fi
+}
+
 require_secrets() {
   local name
   for name in hub_session_secret hub_mail_token hub_neon_api_key hub_app_login_key hub_cloudflare_apps_token hub_tools_access_client_id hub_tools_access_client_secret hub_seal_keys hub_mastra_database_url hub_git_copy_key hub_e2b_api_key hub_connector_apps hub_aws_credentials; do
@@ -160,6 +181,7 @@ fi
 
 if [ "$mode" = "--restart" ]; then
   phase "restarting $previous"
+  write_connector_apps "$previous"
   require_secrets "$previous"
   migrate_if_labeled "$previous"
   reseal_if_labeled "$previous"
@@ -180,6 +202,7 @@ fi
 
 phase "pulling $image (up to 120 s)"
 bounded 120 docker pull --quiet "$image" > /dev/null
+write_connector_apps "$image"
 require_secrets "$image"
 migrate_if_labeled "$image"
 reseal_if_labeled "$image"
