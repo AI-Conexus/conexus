@@ -17,6 +17,7 @@ import {
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { historico, lancamentos } from './test-connector-link.ts'
+import { parcelas } from './test-connector-page.ts'
 import { reading } from './test-connector-reading.ts'
 
 const Listed = z
@@ -268,7 +269,7 @@ export const armazem = defineConnector({
     cadastros: { 'pt-BR': 'Cadastros', en: 'Records' },
     vendas: { 'pt-BR': 'Vendas', en: 'Sales' },
   },
-  operations: [lojas, pedidos, lancamentos, historico],
+  operations: [lojas, pedidos, lancamentos, historico, parcelas],
   writes: [lancarPedido],
   refusals: [
     {

@@ -1,4 +1,5 @@
 import type { Operation } from './operation.ts'
+import { listInputNames } from './operation.ts'
 import type {
   ConnectorTables,
   DeclaredColumn,
@@ -61,17 +62,7 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
   const operation = connector.operations.find((each) => each.id === source.operation)
   const list = operation?.list
   if (list === undefined) throw new Error(`${table.name} reads ${source.operation}, no list read`)
-  const taken = Object.keys(source.input).filter((name) =>
-    [
-      ...(list.paging.kind === 'NONE' ? [] : [list.paging.limit]),
-      ...(list.paging.kind === 'OFFSET' ? [list.paging.offset] : []),
-      ...(list.paging.kind === 'LINK' ? [list.paging.link] : []),
-      ...(list.paging.kind === 'CURSOR'
-        ? [list.paging.cursor, ...Object.keys(list.paging.start)]
-        : []),
-      ...(list.changed === null ? [] : [list.changed.input]),
-    ].includes(name),
-  )
+  const taken = Object.keys(source.input).filter((name) => listInputNames(list).includes(name))
   if (taken.length > 0)
     throw new Error(`${table.name} fixes ${taken.join(', ')}, which the paging fills`)
   if (mode.kind === 'WINDOW') throw new Error(`${table.name} windows an operation`)

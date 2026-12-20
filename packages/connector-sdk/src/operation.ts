@@ -191,6 +191,9 @@ export type Account = Readonly<{ ref: AccountRef | null }>
  * A LINK read's next page is on the connector's origin and at the request's own path; `base` widens
  * that to the paths under it, by whole segments (GitHub's `/repos/o/r/issues` continues at
  * `/repositories/1/issues`, so it declares `/`), and never to another origin.
+ * A PAGE read asks a page by its number from 1 (`page`) and its size (`size`), one of the `sizes` the
+ * provider accepts, smallest first (dlt's `PageNumberPaginator`); its answer reports the list's `total`,
+ * which ends the read, since a full last page and a list that goes on look alike.
  */
 export type ListPaging =
   | Readonly<{ kind: 'OFFSET'; offset: string; limit: string; max: number; ceiling: number | null }>
@@ -203,6 +206,7 @@ export type ListPaging =
       ttlMs: number
     }>
   | Readonly<{ kind: 'LINK'; link: string; limit: string; max: number; base?: `/${string}` }>
+  | Readonly<{ kind: 'PAGE'; page: string; size: string; sizes: readonly number[] }>
   | Readonly<{ kind: 'NONE' }>
 
 /**
@@ -281,7 +285,9 @@ export function listInputNames(list: ListRead): readonly string[] {
         ? [paging.cursor, paging.limit, ...Object.keys(paging.start)]
         : paging.kind === 'LINK'
           ? [paging.link, paging.limit]
-          : []
+          : paging.kind === 'PAGE'
+            ? [paging.page, paging.size]
+            : []
   return [...paged, ...(changed === null ? [] : [changed.input])]
 }
 
@@ -299,6 +305,16 @@ function assertList(
   const paging = operation.list.paging
   if (paging.kind === 'LINK' && paging.base !== undefined && !/^\/[^?#]*$/.test(paging.base))
     throw new Error(`List of ${operation.id} declares a base that is no path`)
+  if (paging.kind === 'PAGE' && !sizesInOrder(paging.sizes))
+    throw new Error(`List of ${operation.id} declares no page sizes, smallest first`)
+}
+
+/** A PAGE read's sizes: one at least, each a whole number above zero, each larger than the one before. */
+function sizesInOrder(sizes: readonly number[]): boolean {
+  return (
+    sizes.length > 0 &&
+    sizes.every((size, at) => Number.isSafeInteger(size) && size > 0 && size > (sizes[at - 1] ?? 0))
+  )
 }
 
 /** The read: the path with its query, a key left undefined is not sent; `headers` are fixed, public ones. */
