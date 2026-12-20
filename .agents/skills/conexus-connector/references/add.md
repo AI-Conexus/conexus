@@ -104,8 +104,9 @@ founder on 2026-12-16). No recording, no operation, in both.
    `packages/connectors/src/calls.ts`. When a Hub test uses its double, export the double from
    `packages/connectors/src/testing.ts`, never from the index, which `index.test.ts` refuses.
 10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
-    `clientSecret` in the file `HUB_CONNECTOR_APPS_FILE` names
-    ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds that file.
+    `clientSecret` in the JSON of the environment secret `HUB_CONNECTOR_APPS`, which each publish
+    writes to the file `HUB_CONNECTOR_APPS_FILE` names
+    ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds the keys.
     The app registers the return address `{publicOrigin}/integrations/return`.
 11. **Write the docs.** The card's reference table rows for each piece, with a remendo row's
     `docs/reference/boundaries.md` entry in the same commit; the release note when values change type for apps (a
