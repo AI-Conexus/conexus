@@ -79,14 +79,20 @@ function operationInputOf(
   } else if (paging.kind === 'LINK') {
     if (after?.kind === 'LINK') place[paging.link] = after.link
     place[paging.limit] = Math.min(limit, paging.max)
-  } else if (paging.kind === 'PAGE') {
-    const offset = after?.kind === 'PAGE' ? after.offset : 0
-    const size = pageSizeOf(paging.sizes, offset, limit)
-    place[paging.page] = offset / size + 1
-    place[paging.size] = size
-  }
+  } else if (paging.kind === 'PAGE') Object.assign(place, pagePlace(paging, after, limit))
   if (filter.kind === 'SINCE' && changed !== null) place[changed.input] = filter.after
   return { ...source.input, ...place }
+}
+
+/** A PAGE read's number and size at the place it is asked from. */
+function pagePlace(
+  paging: Extract<ListRead['paging'], { kind: 'PAGE' }>,
+  after: TablePosition | null,
+  limit: number,
+): Record<string, number> {
+  const offset = after?.kind === 'PAGE' ? after.offset : 0
+  const size = pageSizeOf(paging.sizes, offset, limit)
+  return { [paging.page]: offset / size + 1, [paging.size]: size }
 }
 
 /**
@@ -126,11 +132,9 @@ function nextOf(
   operation: Operation<unknown, unknown>,
   ask: PageAsk,
   rows: Rows,
-  asked: number,
   rowsNext: number,
 ): Next {
   const paging = operation.list?.paging
-  if (paging?.kind === 'PAGE') return nextPage(paging, ask, rows, asked, rowsNext)
   const more = rows.temMais
   if (paging === undefined || more === null) return UNREADABLE
   const start = ask.after?.kind === 'OFFSET' ? ask.after.offset : 0
@@ -139,6 +143,7 @@ function nextOf(
   if (!more) return { kind: 'NEXT', place: null }
   switch (paging.kind) {
     case 'NONE':
+    case 'PAGE': // read by `nextPage`, by its total
       return UNREADABLE
     case 'OFFSET': {
       const offset = start + rows.linhas.length
@@ -177,6 +182,13 @@ function rowsMax(paging: ListRead['paging'] | undefined, ceiling: number | undef
   return Math.min(most, ceiling ?? most)
 }
 
+/** The rows a page asks; a PAGE read asks one of its sizes, so a failure reports the rows it really asked. */
+function limitOf(paging: ListRead['paging'] | undefined, ask: PageAsk, max: number): number {
+  const wanted = Math.min(ask.after?.rows ?? max, max)
+  if (paging?.kind !== 'PAGE') return wanted
+  return pageSizeOf(paging.sizes, ask.after?.kind === 'PAGE' ? ask.after.offset : 0, wanted)
+}
+
 export async function operationPage(
   ask: PageAsk,
   source: Extract<TableSource, { kind: 'OPERATION' }>,
@@ -188,12 +200,7 @@ export async function operationPage(
   if (operation === undefined) throw new Error(`${source.operation} is no read of ${connector.id}`)
   const paging = operation.list?.paging
   const max = rowsMax(paging, ask.ceiling)
-  const wanted = Math.min(ask.after?.rows ?? max, max)
-  // A PAGE read asks one of its sizes, so a failure reports the rows it really asked.
-  const limit =
-    paging?.kind === 'PAGE'
-      ? pageSizeOf(paging.sizes, ask.after?.kind === 'PAGE' ? ask.after.offset : 0, wanted)
-      : wanted
+  const limit = limitOf(paging, ask, max)
   const read = await called(ask, operation, operationInputOf(ask, source, operation, limit))
   if (read.kind !== 'READ') return { ...read, rows: limit }
   const answered = RowsSchema.safeParse(read.value)
@@ -209,12 +216,10 @@ export async function operationPage(
     }
     rows.push(Object.fromEntries(cells))
   }
-  const next = nextOf(
-    operation,
-    ask,
-    answered.data,
-    limit,
-    rowsAfter(limit, rows, OPERATION_PAGE_BYTES, max),
-  )
+  const rowsNext = rowsAfter(limit, rows, OPERATION_PAGE_BYTES, max)
+  const next =
+    paging?.kind === 'PAGE'
+      ? nextPage(paging, ask, answered.data, limit, rowsNext)
+      : nextOf(operation, ask, answered.data, rowsNext)
   return next.kind === 'NEXT' ? { kind: 'PAGE', rows, next: next.place } : next
 }
