@@ -88,7 +88,7 @@ export type Stub = {
   fromRoot?: boolean
 }
 
-function stubEnv(stub: Stub): Record<string, string> {
+function stubEnv(stub: Stub, secrets: string): Record<string, string> {
   const running = stub.running
   const statuses = {
     STUB_MIGRATE_STATUS: stub.migrateStatus,
@@ -110,13 +110,15 @@ function stubEnv(stub: Stub): Record<string, string> {
     STUB_INSPECT_STATUS: stub.inspectStatus === undefined ? '' : String(stub.inspectStatus),
     STUB_MISSING_SECRET: stub.missingSecret ?? '',
     STUB_HANG: stub.hang ?? '',
+    SECRETS_DIR: secrets,
+    ...(stub.connectorApps === undefined ? {} : { HUB_CONNECTOR_APPS: stub.connectorApps }),
     ...(stub.hang === undefined ? {} : { DEPLOY_WAIT_SECONDS: '1' }),
   }
 }
 
 function plantSecrets(dir: string, stub: Stub): string {
-  const secrets = join(dir, 'secrets')
-  mkdirSync(secrets)
+  const secrets = join(dir, stub.secretsMissing ? 'absent' : 'secrets')
+  if (!stub.secretsMissing) mkdirSync(secrets)
   if (stub.existingConnectorApps !== undefined) {
     writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
   }
@@ -151,11 +153,9 @@ export function deploy(
       ...(environment === null ? {} : { CONEXUS_ENV: environment }),
       PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`,
       CALLS: calls,
-      SECRETS_DIR: stub.secretsMissing ? join(dir, 'absent') : secrets,
-      ...(stub.connectorApps === undefined ? {} : { HUB_CONNECTOR_APPS: stub.connectorApps }),
       ...(stub.hubEnv === 'default' ? {} : { HUB_ENV_FILE: hubEnv }),
       MIGRATE_RETRY_SECONDS: '0',
-      ...stubEnv(stub),
+      ...stubEnv(stub, secrets),
     },
   })
   const log = readFileSync(calls, 'utf8').split('\n').filter(Boolean)
