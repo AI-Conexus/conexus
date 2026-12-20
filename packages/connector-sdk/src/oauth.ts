@@ -29,11 +29,18 @@ export type OAuth2CodeAuth = Readonly<{
   app: AppSource
   authorize: Readonly<{
     url: `https://${string}` // the browser's page, never fetched
-    pkce: 'S256'
+    // `NONE`: the provider documents no PKCE, so neither the page nor the exchange carries it (Nango's `disable_pkce`).
+    pkce: 'S256' | 'NONE'
     params: Readonly<Record<string, string>> // fixed extras, `scope` among them
   }>
   // A form body, on the connector's origin unless the provider serves its tokens from another one.
-  token: Readonly<{ path: `/${string}`; origin?: `https://${string}` }>
+  // `clientAuth`: where the app's keys go (RFC 6749 §2.3.1); `BODY`, the default, puts them in the
+  // form, `BASIC` only in an `Authorization: Basic` header (Nango's `token_request_auth_method: basic`).
+  token: Readonly<{
+    path: `/${string}`
+    origin?: `https://${string}`
+    clientAuth?: 'BODY' | 'BASIC'
+  }>
   // Absent: the provider has no call to take the grant back, and Desligar only forgets the keys.
   // Sent with the connection's own bearer; `{account}` and `{app}` in the path are the seller's account and the installation's app id.
   revoke?: Readonly<{ method: 'DELETE' | 'POST'; path: `/${string}` }>
@@ -92,35 +99,57 @@ export function authorizeUrl(
   url.searchParams.set('client_id', a.clientId)
   url.searchParams.set('redirect_uri', a.redirectUri)
   url.searchParams.set('state', a.state)
+  if (auth.authorize.pkce === 'NONE') return url
   url.searchParams.set('code_challenge', a.challenge)
   url.searchParams.set('code_challenge_method', auth.authorize.pkce)
   return url
 }
 
-function tokenRequestOf(auth: OAuth2CodeAuth, form: Record<string, string>): TokenRequest {
+/**
+ * The `Authorization: Basic` value: `id:secret` in Base64, as the providers that take it write it
+ * (Conta Azul's `changecode` page, AWS Cognito, Nango's `basic`), with no form-encoding first.
+ */
+export function basicOf(app: AppKeys): string {
+  return `Basic ${Buffer.from(`${app.clientId}:${app.clientSecret}`).toString('base64')}`
+}
+
+/** The grant's form, with the app's keys in it or, for `BASIC`, only in the header; never in the URL. */
+function tokenRequestOf(
+  auth: OAuth2CodeAuth,
+  app: AppKeys,
+  grant: Record<string, string>,
+): TokenRequest {
+  const basic = auth.token.clientAuth === 'BASIC'
+  const keys = basic ? {} : { client_id: app.clientId, client_secret: app.clientSecret }
+  const [type, ...rest] = Object.entries(grant)
   return {
     method: 'POST',
     path: auth.token.path,
     query: {},
     body: undefined,
-    form: new URLSearchParams(form),
-    headers: { accept: 'application/json' },
+    form: new URLSearchParams([
+      ...(type === undefined ? [] : [type]),
+      ...Object.entries(keys),
+      ...rest,
+    ]),
+    headers: {
+      accept: 'application/json',
+      ...(basic ? { authorization: basicOf(app) } : {}),
+    },
   }
 }
 
-/** The exchange of the code, everything in the form body and nothing in the URL; the executor alone sends it (S36). */
+/** The exchange of the code, everything in the form body (or the app's keys in the header) and nothing in the URL; the executor alone sends it (S36). */
 export function codeRequest(
   auth: OAuth2CodeAuth,
   app: AppKeys,
   a: Readonly<{ code: string; redirectUri: string; verifier: string }>,
 ): TokenRequest {
-  return tokenRequestOf(auth, {
+  return tokenRequestOf(auth, app, {
     grant_type: 'authorization_code',
-    client_id: app.clientId,
-    client_secret: app.clientSecret,
     code: a.code,
     redirect_uri: a.redirectUri,
-    code_verifier: a.verifier,
+    ...(auth.authorize.pkce === 'NONE' ? {} : { code_verifier: a.verifier }),
   })
 }
 
@@ -130,12 +159,7 @@ export function refreshRequest(
   app: AppKeys,
   refreshToken: string,
 ): TokenRequest {
-  return tokenRequestOf(auth, {
-    grant_type: 'refresh_token',
-    client_id: app.clientId,
-    client_secret: app.clientSecret,
-    refresh_token: refreshToken,
-  })
+  return tokenRequestOf(auth, app, { grant_type: 'refresh_token', refresh_token: refreshToken })
 }
 
 /** The call that takes the grant back, for the seller's account and the installation's app; the executor adds the bearer. Null: the connector declares none. */

@@ -21,7 +21,7 @@ import { inProbeOrder } from './definition.ts'
 import { nextLinkOf } from './link.ts'
 import { logoProblems } from './logo.ts'
 import type { OAuth2CodeAuth } from './oauth.ts'
-import { authorizeUrl, codeRequest } from './oauth.ts'
+import { authorizeUrl, basicOf, codeRequest } from './oauth.ts'
 import type { Account, Operation, OperationId, ProviderAnswer } from './operation.ts'
 import { OPERATION_CLASSES, requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
@@ -141,10 +141,25 @@ async function assertWrongKeyRefused(connector: Connector, fake: Fake): Promise<
   if (auth.kind !== 'oauth2_code' || !('app' in fake)) return
   const { verifier, challenge } = verifierAndChallenge()
   const code = await consent(auth, connector, fake, challenge)
+  if (auth.authorize.pkce === 'NONE') {
+    // With no PKCE nothing proves the code's owner but the app's own keys: another secret is refused,
+    // and a code is good once.
+    const wrong = await exchange(auth, connector, wrongApp(fake), { code, verifier })
+    assert.notEqual(wrong.kind, 'OK', 'a wrong secret is refused')
+    assert.equal((await exchange(auth, connector, fake, { code, verifier })).kind, 'OK')
+    const again = await exchange(auth, connector, fake, { code, verifier })
+    assert.notEqual(again.kind, 'OK', 'a code is spent once used')
+    return
+  }
   const wrong = await exchange(auth, connector, fake, { code, verifier: 'wrong-verifier' })
   assert.equal(wrong.kind, 'GRANT_REFUSED')
   const used = await exchange(auth, connector, fake, { code, verifier })
   assert.notEqual(used.kind, 'OK', 'a code that failed once is spent')
+}
+
+/** The double with another secret for the same app: what a request signed by someone else's keys looks like. */
+function wrongApp(fake: OAuthFake): OAuthFake {
+  return { ...fake, app: { ...fake.app, clientSecret: 'wrong-secret' } }
 }
 
 /** No read carries a secret: the request each probe builds, with the account the sign-in reported. */
@@ -183,7 +198,10 @@ async function assertSecretOnlyInExchange(
   )
   const text = await textOf(sent)
   assert.ok(!page.href.includes(app.clientSecret))
-  assert.ok(text.includes(app.clientSecret))
+  if (auth.token.clientAuth === 'BASIC') {
+    assert.equal(sent.headers.get('authorization'), basicOf(app))
+    assert.ok(!text.replace(basicOf(app), '').includes(app.clientSecret), 'only in the header')
+  } else assert.ok(text.includes(app.clientSecret))
 }
 
 /** The secret rides only in the login or the exchange: not in a read and not in the authorization page. */
