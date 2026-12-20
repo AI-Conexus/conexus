@@ -652,3 +652,9 @@ Documents only, under `.agents/skills/conexus-connector/`: a new `references/fac
 On 2026-12-19, after the kit gained `LINK` paging ([PR #2301](https://github.com/AI-Conexus/conexus/pull/2301)), the founder said: "Aí você faz essa rodada curta para a fábrica aceitar operações com link, sim, porque tem que ser. A fábrica agora é completa." (L20).
 
 Documents only: `.agents/skills/conexus-connector/references/factory.md` step 2 no longer says an operation on `LINK` paging stays `review`; it says the Factory renders a typed `LINK` operation when the evidence shows the next page is a full URL. The code is in [PR #2304](https://github.com/AI-Conexus/conexus/pull/2304).
+
+## Method change: the connector skill points to the environment secret for app keys (card #2310)
+
+On 2026-12-19, after the connector app keys for Gmail had to be added to the test Hub server by SSH and a hand edit, and after being told the alternative is a GitHub environment secret that the publish writes, the founder said: "Vamos ja mover pro github para virar um padrao" (L20).
+
+Documents only: `.agents/skills/conexus-connector/references/add.md` step 10 says the keys come from the environment secret `HUB_CONNECTOR_APPS`, which each publish writes to the server file. The code and the how-to are in [PR #2311](https://github.com/AI-Conexus/conexus/pull/2311).
