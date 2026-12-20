@@ -58,6 +58,7 @@
 - [Run the third preparation of the AWS account for the stopping point bucket](/docs/how-to/aws-terceira-preparacao.md): The third preparation of the AWS account, so the Release creates the bucket of the stopping point.
 - [Build the Builder's machine template](/docs/how-to/builder-template.md): Build the machine template the Builder's machines start from.
 - [Review the health of the CI each week](/docs/how-to/ci-health.md): Find each week why the CI got slower and propose fixes at the root.
+- [Give the Hub a connector's OAuth app](/docs/how-to/connector-apps.md): Add a connector's OAuth app keys to the Hub from a GitHub environment secret, with no edit on the server.
 - [Set up the companies' databases](/docs/how-to/hub-company-databases.md): Give the Hub the key that creates and deletes each company's Neon project.
 - [Restore the Hub database](/docs/how-to/hub-database-restore.md): Take the Hub database back to an earlier minute and check that the Hub returned correctly.
 - [Set up the invitation mail](/docs/how-to/hub-mail.md): Give the Hub the token and the addresses it sends invitations with.

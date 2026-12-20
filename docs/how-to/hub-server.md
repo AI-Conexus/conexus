@@ -55,15 +55,9 @@ private R2 bucket and its key; firstmate writes `hub_git_copy_key` (`<key id> <s
 
 ## Connector app keys
 
-The keys live in the publishing environment's secret `HUB_CONNECTOR_APPS`: the whole JSON,
-`{"<connector id>":{"clientId":"...","clientSecret":"..."}}`, one OAuth app per connector
-([0057](../decisions/connectors/0057-connections-by-oauth.md)). To add an app, update the whole value
-with `gh secret set HUB_CONNECTOR_APPS --env production -R AI-Conexus/conexus`, then publish.
-Before it checks the secrets, `deploy.sh` writes the value to `hub_connector_apps` (uid 1000, mode
-0400) through Docker as root, with a temp file and a rename; it never prints it. An environment
-with no such secret, or an empty one, leaves the file as the server holds it, and the log says so.
-The server file is only that fallback: `deploy.sh` refuses to run without it, so firstmate writes it by hand,
-uid 1000, mode 0400, until the environment has the secret.
+One OAuth app per connector, set as the environment's secret and written at each publish:
+[connector-apps](connector-apps.md). `hub_connector_apps` (uid 1000, mode 0400) is its
+fallback; `deploy.sh` refuses to run without it.
 
 ## Session secret and first person
 

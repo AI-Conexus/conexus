@@ -34,7 +34,7 @@ profile `<perfil-teste>`. Before each change there, check the account:
 4. `aws iam create-access-key --user-name conexus-hub-chave --profile <perfil-teste>`, for
    `/etc/conexus-teste/secrets/hub_aws_credentials`.
 
-Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5, next.
+Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5.
 
 In GitHub:
 
@@ -74,7 +74,7 @@ value is copied from production.
 | `hub_git_copy_key` | A new private R2 bucket's key |
 | `hub_e2b_api_key` | The E2B account |
 | `hub_mail_token` | A new [Email Sending token](hub-mail.md) |
-| `hub_connector_apps` | `{}` as the fallback; the environment's secret `HUB_CONNECTOR_APPS` replaces it at each publish ([below](#connector-app-keys)) |
+| `hub_connector_apps` | `{}` ([keys](connector-apps.md)) |
 | `hub_aws_credentials` | The key of `conexus-hub-chave` in the test account |
 
 | In `hub.env` | Where it comes from |
@@ -121,13 +121,3 @@ As root on the server, from a checkout of `main`:
 - Cada merge de código no `main` publica o Hub de teste sozinho. Documentos e a nota não publicam.
 - A versão está no Estado do Hub, em `teste.conexus.fun`: o final, depois do `g`, é o commit.
 - A produção não muda: só a nota de versão publica `hub.conexus.fun`.
-
-## Connector app keys
-
-To add a connector's OAuth app, set the whole JSON in the environment and publish: `gh secret set
-HUB_CONNECTOR_APPS --env teste -R AI-Conexus/conexus`, with
-`{"<connector id>":{"clientId":"...","clientSecret":"..."}}` as the value
-([0057](../decisions/connectors/0057-connections-by-oauth.md)). The deploy writes it to
-`/etc/conexus-teste/secrets/hub_connector_apps` (owner uid 1000, mode 0400) before it checks the
-secrets. With no such secret, or an empty one, the file on the server stays as it is, so the `{}`
-above holds only until the environment has the secret. Never edit that file by hand to add an app.
