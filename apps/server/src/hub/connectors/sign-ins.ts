@@ -253,6 +253,11 @@ export async function completeSignIn(
     return { result: who.kind, connector: connector.id, native: who.native }
   if (who.kind === 'UNREADABLE')
     return { result: who.kind, connector: connector.id, native: who.native }
+  // The connector will not link this account (a grant of several sites): its own words, nothing kept.
+  if (who.kind === 'ACCOUNT_REFUSED') {
+    input.log.info({ ...where, result: who.kind }, 'CONNECTION_SIGN_IN_REFUSED')
+    return { result: who.kind, connector: connector.id, text: who.text }
+  }
   // A first grant without a refresh token cannot be kept alive past its hours: it did not read.
   if (granted.refreshToken === null) {
     const issues = [{ path: 'refresh_token', expected: 'string', received: 'undefined' }]

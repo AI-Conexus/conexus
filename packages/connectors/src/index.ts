@@ -81,6 +81,7 @@ export {
   isOk,
   LAKE_NAME_PATTERN,
   LakeTableName,
+  type LocalizedText,
   type LoggedOut,
   type LoginRefused,
   lakeNameOf,
@@ -150,5 +151,7 @@ export {
   toRequest,
   treatedColumnType,
   treatedSelect,
+  type WhoRead,
+  whoRead,
 } from '@conexus/connector-sdk'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

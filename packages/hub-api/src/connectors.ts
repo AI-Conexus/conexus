@@ -260,6 +260,12 @@ export const SignInCompleted = z.discriminatedUnion('result', [
   }),
   z.object({ result: z.literal('UNREACHABLE'), connector: z.string(), native: Native.nullable() }),
   z.object({ result: z.literal('CANCELLED'), connector: z.string() }),
+  // The connector refused the account the person signed in with, in its own words (a Jira grant of several sites).
+  z.object({
+    result: z.literal('ACCOUNT_REFUSED'),
+    connector: z.string(),
+    text: LocalizedText,
+  }),
 ])
 export type SignInCompleted = z.infer<typeof SignInCompleted>
 

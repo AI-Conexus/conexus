@@ -7,6 +7,7 @@ import type {
   Connector,
   codeRequest,
   GrantAnswered,
+  LocalizedText,
   LoggedOut,
   Native,
   Operation,
@@ -22,6 +23,7 @@ import {
   requestOf,
   revokeRequest,
   toRequest,
+  whoRead,
 } from '@conexus/connectors'
 import type { ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
@@ -129,13 +131,18 @@ export type Executor = {
     app: AppKeys,
     deadlineMs: number,
   ): Promise<Revoked | null>
-  /** Whose account a token is (`who.path`), read by the connector's `who.answer`. */
+  /** Whose account a token is (`who.path`), read by the connector's `who.answer`; ACCOUNT_REFUSED carries the connector's own text. */
   who(
     where: Where,
     connector: OAuthConnector,
     token: BearerToken,
     deadlineMs: number,
-  ): Promise<Readonly<{ kind: 'OK'; account: AccountOf }> | Unreadable | Unreachable>
+  ): Promise<
+    | Readonly<{ kind: 'OK'; account: AccountOf }>
+    | Readonly<{ kind: 'ACCOUNT_REFUSED'; text: LocalizedText }>
+    | Unreadable
+    | Unreachable
+  >
   /**
    * The kit's sender for a connection's table operations (`TableReach.send`): each request built by
    * the kit, sent to the connector's origin with the connection's secrets redacted from the answer,
@@ -341,10 +348,12 @@ export function createExecutor(deps: ExecutorDeps): Executor {
       if (sent.status === 429) return unreachableAt(deps, where, sent.status, sent.body)
       if (!isOk(sent.status))
         return { kind: 'UNREADABLE', native: keptNativeOf(sent.status, sent.body) }
-      const account = who.answer.safeParse(sent.body)
+      const read = whoRead(who, sent.body)
+      if (read.kind === 'REFUSED') return { kind: 'ACCOUNT_REFUSED', text: read.text }
       // A 2xx outside the schema keeps none of its body: it is the person's own profile.
-      if (!account.success) return { kind: 'UNREADABLE', native: keptNativeOf(sent.status, null) }
-      return { kind: 'OK', account: account.data }
+      if (read.kind === 'UNREADABLE')
+        return { kind: 'UNREADABLE', native: keptNativeOf(sent.status, null) }
+      return { kind: 'OK', account: read.account }
     },
   }
 }
