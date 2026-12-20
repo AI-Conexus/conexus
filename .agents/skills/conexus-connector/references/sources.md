@@ -35,8 +35,6 @@ Open the file and copy its shape, not its provider's facts.
 | An OAuth login | `mercado-livre/definition.ts#mercadoLivre`, `google-agenda/definition.ts#googleAgenda` | `mercado-livre/mercado-livre.test.ts`, `google-agenda/google-agenda.test.ts` |
 | A list paged by `OFFSET` | `mercado-livre/operations/vendas.ts#pedidos` | `mercado-livre/operations-list.test.ts` |
 | A list paged by `CURSOR` | `mercado-livre/operations/anuncios.ts#anuncios` | `mercado-livre/operations-list.test.ts` |
-| A list paged by page number (`PAGE`) | `conta-azul/operations/route.ts#listRead` | `connector-sdk/src/paging-page.test.ts`, `conta-azul/conta-azul.test.ts` |
-| An OAuth login with the app's keys in Basic and no PKCE | `conta-azul/definition.ts#contaAzul` | `connectors/src/oauth-basic.test.ts` |
 | A write | `sankhya/operations/vendas.ts#lancarPedido` | `sankhya/operations.test.ts` |
 | A read door, for a company's own tables | `sankhya/door.ts#sankhyaDoor` | `sankhya/operations.test.ts` |
 | Exact numbers | `mercado-livre/definition.ts#mercadoLivre` (`numbers: 'EXACT'`) | `connector-sdk/src/exact-json.test.ts` (the parse) |
@@ -60,7 +58,7 @@ Each field of a table is in [tables](tables.md). No example yet, so stop and ask
 | An origin the company types | K5 in [gaps](gaps.md) |
 | A digital certificate | K6 in [gaps](gaps.md) |
 | SOAP and XML | K7 in [gaps](gaps.md) |
-| Paging by link | "Other gaps" in [gaps](gaps.md) |
+| Paging by link or by page number | "Other gaps" in [gaps](gaps.md) |
 
 ## 3. When to stop, and how to ask
 
