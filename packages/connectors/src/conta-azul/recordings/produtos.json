@@ -134,7 +134,7 @@
           }
         ],
         "saldo": 30,
-        "status": "ATIVO",
+        "status": "INATIVO",
         "tipo": "PRODUTO",
         "ultima_atualizacao": "2025-07-10T15:05:08.433885Z",
         "valor_venda": 47.7

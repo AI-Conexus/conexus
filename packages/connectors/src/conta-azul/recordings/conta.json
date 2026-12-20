@@ -22,7 +22,7 @@
   ],
   "body": {
     "data_fundacao": "2015-03-01",
-    "documento": "00000000000191",
+    "documento": "00000000000000",
     "email": "empresa@example.com",
     "id_empresa": "100001",
     "nome_fantasia": "Empresa Inventada",

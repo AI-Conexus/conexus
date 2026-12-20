@@ -1,6 +1,9 @@
 // The tables of card #2245 that the kit copies today, each read whole on every round. The four that
 // read by change date or by a detail per key (receivables, payables, installments with their
 // payments, and items of a sale) wait for the windows and the detail of PR 2229 (#2224, #2225).
+// People and products wait for measure 4 (U3): their lists document defaults that hide rows
+// (`tipo_perfil=Cliente`, `tipos_pessoa=Física`, `status=ATIVO`), and a whole read that misses a row
+// removes it from the lake.
 import type { DeclaredColumn, LocalizedText, TableColumnType } from '@conexus/connector-sdk'
 import { defineTables } from '@conexus/connector-sdk'
 
@@ -43,71 +46,6 @@ function whole(spec: {
 }
 
 const ACTIVE = column('ativo', 'boolean', { 'pt-BR': 'Se está ativo', en: 'Whether it is active' })
-
-const pessoas = whole({
-  name: 'pessoas',
-  operation: 'pessoas',
-  group: 'cadastros',
-  label: { 'pt-BR': 'Pessoas', en: 'People' },
-  description: {
-    'pt-BR':
-      'Cada cliente, fornecedor e transportadora cadastrado, com documento, contato e perfis.',
-    en: 'Each registered customer, supplier and carrier, with document, contact and profiles.',
-  },
-  columns: [
-    ID({ 'pt-BR': 'O id da pessoa no Conta Azul', en: 'The person id in Conta Azul' }),
-    column('nome', 'text', { 'pt-BR': 'O nome', en: 'The name' }),
-    column('tipo_pessoa', 'text', {
-      'pt-BR': 'Física, jurídica ou estrangeira',
-      en: 'Individual, company or foreign',
-    }),
-    column('documento', 'text', { 'pt-BR': 'O CPF ou o CNPJ', en: 'The CPF or CNPJ' }),
-    column('email', 'text', { 'pt-BR': 'O e-mail', en: 'The e-mail' }),
-    column('telefone', 'text', { 'pt-BR': 'O telefone', en: 'The phone' }),
-    column('perfis', 'json', {
-      'pt-BR': 'Os perfis: cliente, fornecedor, transportadora',
-      en: 'The profiles: customer, supplier, carrier',
-    }),
-    column('endereco', 'json', { 'pt-BR': 'O endereço', en: 'The address' }),
-    ACTIVE,
-    column('id_legado', 'bigint', {
-      'pt-BR': 'O id na versão anterior da API',
-      en: 'The id in the earlier API',
-    }),
-    column('data_criacao', 'timestamp', { 'pt-BR': 'A criação', en: 'The creation' }),
-    column('data_alteracao', 'timestamp', { 'pt-BR': 'A última alteração', en: 'The last change' }),
-  ],
-})
-
-const produtos = whole({
-  name: 'produtos',
-  operation: 'produtos',
-  group: 'cadastros',
-  label: { 'pt-BR': 'Produtos', en: 'Products' },
-  description: {
-    'pt-BR':
-      'Cada produto, com código, EAN, preço de venda, custo médio, saldo em estoque e variações.',
-    en: 'Each product, with code, EAN, sale price, average cost, stock balance and variations.',
-  },
-  columns: [
-    ID({ 'pt-BR': 'O id do produto no Conta Azul', en: 'The product id in Conta Azul' }),
-    column('codigo', 'text', { 'pt-BR': 'O código', en: 'The code' }),
-    column('nome', 'text', { 'pt-BR': 'O nome', en: 'The name' }),
-    column('ean', 'text', { 'pt-BR': 'O código de barras EAN', en: 'The EAN barcode' }),
-    column('tipo', 'text', { 'pt-BR': 'O tipo', en: 'The type' }),
-    column('status', 'text', { 'pt-BR': 'A situação', en: 'The status' }),
-    column('valor_venda', 'numeric', { 'pt-BR': 'O preço de venda', en: 'The sale price' }),
-    column('custo_medio', 'numeric', { 'pt-BR': 'O custo médio', en: 'The average cost' }),
-    column('saldo', 'numeric', { 'pt-BR': 'O saldo em estoque', en: 'The stock balance' }),
-    column('estoque_minimo', 'numeric', { 'pt-BR': 'O estoque mínimo', en: 'The minimum stock' }),
-    column('estoque_maximo', 'numeric', { 'pt-BR': 'O estoque máximo', en: 'The maximum stock' }),
-    column('produtos_variacao', 'json', { 'pt-BR': 'As variações', en: 'The variations' }),
-    column('ultima_atualizacao', 'timestamp', {
-      'pt-BR': 'A última atualização',
-      en: 'The last update',
-    }),
-  ],
-})
 
 const servicos = whole({
   name: 'servicos',
@@ -276,14 +214,5 @@ const dre = whole({
 })
 
 export const tables = defineTables({
-  declared: [
-    pessoas,
-    produtos,
-    servicos,
-    vendas,
-    contasFinanceiras,
-    categorias,
-    centrosDeCusto,
-    dre,
-  ],
+  declared: [servicos, vendas, contasFinanceiras, categorias, centrosDeCusto, dre],
 })

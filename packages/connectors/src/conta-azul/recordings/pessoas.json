@@ -52,7 +52,7 @@
         "ativo": true,
         "data_alteracao": "2026-01-02T08:30:00",
         "data_criacao": "2025-12-02T08:00:00",
-        "documento": "000.000.000-00",
+        "documento": "00.000.000/0000-00",
         "email": "pessoa2@example.com",
         "endereco": {
           "bairro": "Bairro Inventado",
@@ -74,7 +74,7 @@
           "FORNECEDOR"
         ],
         "telefone": "(11) 0000-0000",
-        "tipo_pessoa": "FISICA",
+        "tipo_pessoa": "JURIDICA",
         "uuid_legado": "000000c2-0000-4000-8000-000000000002"
       },
       {

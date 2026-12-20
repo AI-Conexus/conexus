@@ -14,7 +14,7 @@ import { runConformance, tableReachOf, walkTable } from '@conexus/connector-sdk/
 import { contaAzul } from './definition.ts'
 import type { ContaAzulFake } from './fake.ts'
 import { contaAzulFake } from './fake.ts'
-import { pessoas } from './operations/cadastros.ts'
+import { pessoas, produtos } from './operations/cadastros.ts'
 import { contasAReceber } from './operations/financeiro.ts'
 import { vendas } from './operations/vendas.ts'
 import { recording } from './recordings.ts'
@@ -149,6 +149,19 @@ describe('as leituras', () => {
     })
   })
 
+  it('as parcelas mandam o intervalo de alteração na hora de São Paulo, sem fuso', () => {
+    const request = requestOf(
+      contasAReceber,
+      { data_alteracao_de: '2026-01-15T13:30:00Z', data_alteracao_ate: '2026-01-16T02:00:00Z' },
+      { ref: null },
+      AT,
+    )
+    assert.deepEqual(request.query, {
+      data_alteracao_de: '2026-01-15T10:30:00',
+      data_alteracao_ate: '2026-01-15T23:00:00',
+    })
+  })
+
   it('trazem cada data com hora na hora de São Paulo, com o seu fuso', () => {
     const read = pessoas.answer(recording('pessoas'))
     assert.equal(read.kind, 'OK')
@@ -192,13 +205,11 @@ describe('as leituras', () => {
 })
 
 describe('as tabelas', () => {
-  it('são as oito que o kit copia hoje, cada uma lida inteira, com rótulo e descrição em pt-BR e en', () => {
+  it('são as seis que o kit copia hoje, cada uma lida inteira, com rótulo e descrição em pt-BR e en', () => {
     const declared = contaAzul.tables?.declared ?? []
     assert.deepEqual(
       declared.map(({ name, mode }) => [name, mode.kind]),
       [
-        ['pessoas', 'FULL'],
-        ['produtos', 'FULL'],
         ['servicos', 'FULL'],
         ['vendas', 'FULL'],
         ['contas_financeiras', 'FULL'],
@@ -211,19 +222,64 @@ describe('as tabelas', () => {
       for (const text of [label, description]) assert.ok(text['pt-BR'] && text.en)
   })
 
-  it('a cópia de pessoas traz uma linha por pessoa, com a data no seu fuso', async () => {
-    const table = contaAzul.tables?.declared.find(({ name }) => name === 'pessoas')
+  // Their lists document defaults that hide rows; a whole read that misses one removes it from the lake.
+  it('nenhuma lê pessoas ou produtos até a medida 4', () => {
+    const sources = (contaAzul.tables?.declared ?? []).map(({ source }) =>
+      source.kind === 'OPERATION' ? source.operation : source.table,
+    )
+    assert.ok(!sources.includes(pessoas.id))
+    assert.ok(!sources.includes(produtos.id))
+  })
+
+  it('a cópia de vendas traz uma linha por venda, com a data no seu fuso', async () => {
+    const table = contaAzul.tables?.declared.find(({ name }) => name === 'vendas')
     const fake = contaAzulFake()
     const rows = await walkTable(await tableReachOf(contaAzul, fake), table ?? assert.fail())
     assert.equal(rows.length, 3)
-    assert.equal(rows[0]?.data_alteracao, '2026-01-01T08:30:00-03:00')
+    assert.equal(rows[0]?.data_alteracao, '2026-01-01T11:00:00.25-03:00')
     assert.deepEqual(fake.asked(), [
       '/v1/pessoas/conta-conectada',
-      '/v1/pessoas?pagina=1&tamanho_pagina=1000',
+      '/v1/venda/busca?pagina=1&tamanho_pagina=1000',
     ])
   })
 
   it('a credencial fica exclusiva até a medida da gravação', () => {
     assert.equal(contaAzul.auth.credentialClass, 'EXCLUSIVE')
+  })
+})
+
+describe('os filtros que a documentação dá por padrão', () => {
+  async function read(operation: typeof pessoas | typeof produtos, input: object) {
+    const fake = contaAzulFake()
+    const granted = await signedIn(fake)
+    const request = requestOf(operation, input, { ref: null }, AT)
+    const answered = operation.answer(
+      await answerOf(fake, toRequest(contaAzul, request, granted.accessToken)),
+    )
+    assert.equal(answered.kind, 'OK')
+    return { query: request.query, rows: answered.kind === 'OK' ? answered.value.linhas : [] }
+  }
+
+  it('pessoas manda o perfil e o tipo pedidos, e só assim traz um fornecedor pessoa jurídica', async () => {
+    const supplier = await read(pessoas, { tipo_perfil: 'Fornecedor', tipos_pessoa: 'Jurídica' })
+    assert.deepEqual(supplier.query, { tipo_perfil: 'Fornecedor', tipos_pessoa: 'Jurídica' })
+    assert.deepEqual(
+      supplier.rows.map((row) => row.nome),
+      ['Pessoa Inventada 2'],
+    )
+    const unnamed = await read(pessoas, {})
+    assert.ok(unnamed.rows.every((row) => row.tipo_pessoa === 'FISICA'))
+    assert.ok(!unnamed.rows.some((row) => row.nome === 'Pessoa Inventada 2'))
+  })
+
+  it('produtos manda a situação pedida, e só assim traz um inativo', async () => {
+    const inactive = await read(produtos, { status: 'INATIVO' })
+    assert.deepEqual(inactive.query, { status: 'INATIVO' })
+    assert.deepEqual(
+      inactive.rows.map((row) => row.status),
+      ['INATIVO'],
+    )
+    const unnamed = await read(produtos, {})
+    assert.ok(unnamed.rows.every((row) => row.status === 'ATIVO'))
   })
 })

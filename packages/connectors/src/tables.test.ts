@@ -251,8 +251,6 @@ const DELETES = {
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
   'conta-azul': [
-    ['pessoas', 'FULL', 'WHOLE_READ'],
-    ['produtos', 'FULL', 'WHOLE_READ'],
     ['servicos', 'FULL', 'WHOLE_READ'],
     ['vendas', 'FULL', 'WHOLE_READ'],
     ['contas_financeiras', 'FULL', 'WHOLE_READ'],

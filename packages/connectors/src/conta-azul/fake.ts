@@ -129,10 +129,33 @@ function routeError(status: number, message: string): Response {
   return Response.json({ error: message }, { status })
 }
 
-/** One page by its number and size, out of the recorded rows, the total counting them all. */
+/** The rows' own words for the documented filter values. */
+const KINDS: Readonly<Record<string, string>> = {
+  Física: 'FISICA',
+  Jurídica: 'JURIDICA',
+  Estrangeira: 'ESTRANGEIRA',
+}
+
+/**
+ * The rows a list keeps by its documented filters and their defaults: people of one profile
+ * (`Cliente`) and one type (`Física`), products of one status (`ATIVO`), when the read names none.
+ */
+function filtered(url: URL, rows: readonly Readonly<Record<string, unknown>>[]) {
+  const q = url.searchParams
+  if (url.pathname === '/v1/produtos')
+    return rows.filter((row) => row.status === (q.get('status') ?? 'ATIVO'))
+  if (url.pathname !== '/v1/pessoas') return rows
+  const profile = (q.get('tipo_perfil') ?? 'Cliente').toUpperCase()
+  const kind = KINDS[q.get('tipos_pessoa') ?? 'Física']
+  return rows.filter(
+    (row) => Array.isArray(row.perfis) && row.perfis.includes(profile) && row.tipo_pessoa === kind,
+  )
+}
+
+/** One page by its number and size, out of the recorded rows the filters keep, the total counting them all. */
 function page(url: URL, list: Readonly<{ name: Case; rows: string; total: string }>): Response {
   const body = recordedObject(list.name)
-  const rows = Rows.parse(body[list.rows])
+  const rows = filtered(url, Rows.parse(body[list.rows]))
   const number = Number(url.searchParams.get('pagina') ?? 1)
   const size = Number(url.searchParams.get('tamanho_pagina') ?? 10)
   const start = (number - 1) * size
