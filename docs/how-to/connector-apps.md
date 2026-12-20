@@ -31,14 +31,19 @@ OAuth needs one app, registered by the founder with the return address
 Before `infra/deploy.sh` checks the secrets, it writes the value to
 `<etc>/secrets/hub_connector_apps`, owner uid 1000, mode 0400, where `<etc>` is `/etc/conexus-teste`
 for `teste` and `/etc/conexus` for production. The folder is root's alone, so Docker writes the
-file as root inside the Hub's image: a temp file in the same folder, then a rename, so the Hub never
-reads half of it. The value goes through standard input, never an argument, and is never printed.
-A failed write ends the deploy red before the Hub changes.
+file as root inside the Hub's image. The value goes through standard input, never an argument, and is
+never printed or changed: the file is exactly the secret.
+
+First the value goes to a temp file in the same folder, where the Hub's own reader checks it. A
+value that is not that JSON ends the publish red, names `HUB_CONNECTOR_APPS` and never quotes it; the
+last good file and the running Hub stay. A valid value is renamed into place, so the Hub never reads
+half of it. The Hub reads the file at boot, so a publish that finds the same image and template still
+writes the secret and, when the file changed, recreates the Hub. Run `restart.yml` for the same
+effect without a publish. A failed write ends the deploy red before the Hub changes.
 
 When the environment has no such secret, or an empty one, the file stays as the server holds it and
 the log says `HUB_CONNECTOR_APPS not set in this environment`. That file is only the fallback while
 an environment has no secret; `deploy.sh` refuses to run without it, so a new server starts with
 `{}`. Never edit it by hand to add an app: the next publish writes the secret over it.
 
-To change an app, set the whole JSON again and publish. A secret that holds invalid JSON stops the Hub
-from reading its keys.
+To change an app, set the whole JSON again and publish.
