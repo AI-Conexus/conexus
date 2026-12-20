@@ -1,0 +1,19 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "recusa-chave-errada",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/commonmistakes",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/pessoas/conta-conectada",
+    "query": []
+  },
+  "status": 401,
+  "replaced": [],
+  "body": {
+    "error": "invalid_token",
+    "error_description": "O access token fornecido é inválido ou expirou."
+  }
+}

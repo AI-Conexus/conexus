@@ -1,0 +1,139 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "contas-a-pagar",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-finance/parcelas/obterdespesasporfiltro",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/financeiro/contas-a-pagar",
+    "query": [
+      "data_vencimento_de",
+      "data_vencimento_ate",
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "categorias": [
+          {
+            "id": "000000ca-0000-4000-8000-000000000001",
+            "nome": "Categoria Inventada"
+          }
+        ],
+        "centros_de_custo": [
+          {
+            "id": "000000cc-0000-4000-8000-000000000001",
+            "nome": "Centro Inventado"
+          }
+        ],
+        "data_alteracao": "2026-01-01T10:01:00",
+        "data_competencia": "2026-01-01",
+        "data_criacao": "2026-01-01T09:00:00",
+        "data_vencimento": "2026-01-01",
+        "descricao": "Parcela inventada 1",
+        "fornecedor": {
+          "id": "000000f1-0000-4000-8000-000000000001",
+          "nome": "Fornecedor Inventado 1"
+        },
+        "id": "000000a2-0000-4000-8000-000000000001",
+        "nao_pago": 110.25,
+        "pago": 0,
+        "status": "PENDING",
+        "status_traduzido": "EM_ABERTO",
+        "total": 110.25,
+        "renegociacao": {
+          "id": "000000e1-0000-4000-8000-000000000001",
+          "id_evento": "000000e2-0000-4000-8000-000000000001",
+          "valor": 100
+        }
+      },
+      {
+        "categorias": [
+          {
+            "id": "000000ca-0000-4000-8000-000000000001",
+            "nome": "Categoria Inventada"
+          }
+        ],
+        "centros_de_custo": [
+          {
+            "id": "000000cc-0000-4000-8000-000000000001",
+            "nome": "Centro Inventado"
+          }
+        ],
+        "data_alteracao": "2026-01-02T10:02:00",
+        "data_competencia": "2026-01-02",
+        "data_criacao": "2026-01-02T09:00:00",
+        "data_vencimento": "2026-01-02",
+        "descricao": "Parcela inventada 2",
+        "fornecedor": {
+          "id": "000000f1-0000-4000-8000-000000000002",
+          "nome": "Fornecedor Inventado 2"
+        },
+        "id": "000000a2-0000-4000-8000-000000000002",
+        "nao_pago": 0.0,
+        "pago": 120.5,
+        "status": "ACQUITTED",
+        "status_traduzido": "RECEBIDO",
+        "total": 120.5,
+        "renegociacao": null
+      },
+      {
+        "categorias": [
+          {
+            "id": "000000ca-0000-4000-8000-000000000001",
+            "nome": "Categoria Inventada"
+          }
+        ],
+        "centros_de_custo": [
+          {
+            "id": "000000cc-0000-4000-8000-000000000001",
+            "nome": "Centro Inventado"
+          }
+        ],
+        "data_alteracao": "2026-01-03T10:03:00",
+        "data_competencia": "2026-01-03",
+        "data_criacao": "2026-01-03T09:00:00",
+        "data_vencimento": "2026-01-03",
+        "descricao": "Parcela inventada 3",
+        "fornecedor": {
+          "id": "000000f1-0000-4000-8000-000000000003",
+          "nome": "Fornecedor Inventado 3"
+        },
+        "id": "000000a2-0000-4000-8000-000000000003",
+        "nao_pago": 130.75,
+        "pago": 0,
+        "status": "PENDING",
+        "status_traduzido": "EM_ABERTO",
+        "total": 130.75,
+        "renegociacao": null
+      }
+    ],
+    "itens_totais": 3,
+    "totais": {
+      "aberto": {
+        "valor": 0
+      },
+      "pago": {
+        "valor": 0
+      },
+      "pendente": {
+        "valor": 0
+      },
+      "todos": 1000,
+      "vence_hoje": {
+        "valor": 0
+      },
+      "vencido": {
+        "valor": 0
+      }
+    }
+  }
+}

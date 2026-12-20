@@ -1,0 +1,64 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "contas-financeiras",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-finance/conta-financeira/obtercontasfinanceirasporfiltro",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/financeiro/contas-financeiras",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "agencia": "0001",
+        "ativo": true,
+        "banco": "BANCO_BRASIL",
+        "codigo_banco": 1,
+        "conciliacoes_pendentes": 3,
+        "conta_padrao": false,
+        "id": "000000cf-0000-4000-8000-000000000001",
+        "nome": "Conta Inventada 1",
+        "numero": "10001",
+        "possui_config_boleto_bancario": false,
+        "tipo": "CONTA_CORRENTE"
+      },
+      {
+        "agencia": "0002",
+        "ativo": true,
+        "banco": "BANCO_BRASIL",
+        "codigo_banco": 1,
+        "conciliacoes_pendentes": 3,
+        "conta_padrao": false,
+        "id": "000000cf-0000-4000-8000-000000000002",
+        "nome": "Conta Inventada 2",
+        "numero": "10002",
+        "possui_config_boleto_bancario": false,
+        "tipo": "CONTA_CORRENTE"
+      },
+      {
+        "agencia": "0003",
+        "ativo": true,
+        "banco": "BANCO_BRASIL",
+        "codigo_banco": 1,
+        "conciliacoes_pendentes": 3,
+        "conta_padrao": false,
+        "id": "000000cf-0000-4000-8000-000000000003",
+        "nome": "Conta Inventada 3",
+        "numero": "10003",
+        "possui_config_boleto_bancario": false,
+        "tipo": "CONTA_CORRENTE"
+      }
+    ],
+    "itens_totais": 3
+  }
+}

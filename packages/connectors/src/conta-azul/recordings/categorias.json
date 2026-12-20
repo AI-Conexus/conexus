@@ -1,0 +1,52 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "categorias",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-finance/categorias/obtercategoriasfinanceirasporfiltro",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/financeiro/categorias",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "categoria_pai": null,
+        "considera_custo_dre": true,
+        "entrada_dre": "DESPESAS_ADMINISTRATIVAS",
+        "id": "000000ca-0000-4000-8000-000000000001",
+        "nome": "Categoria Inventada 1",
+        "tipo": "RECEITA",
+        "versao": 1
+      },
+      {
+        "categoria_pai": "000000ca-0000-4000-8000-000000000001",
+        "considera_custo_dre": true,
+        "entrada_dre": "DESPESAS_ADMINISTRATIVAS",
+        "id": "000000ca-0000-4000-8000-000000000002",
+        "nome": "Categoria Inventada 2",
+        "tipo": "RECEITA",
+        "versao": 1
+      },
+      {
+        "categoria_pai": "000000ca-0000-4000-8000-000000000001",
+        "considera_custo_dre": true,
+        "entrada_dre": "DESPESAS_ADMINISTRATIVAS",
+        "id": "000000ca-0000-4000-8000-000000000003",
+        "nome": "Categoria Inventada 3",
+        "tipo": "RECEITA",
+        "versao": 1
+      }
+    ],
+    "itens_totais": 3
+  }
+}

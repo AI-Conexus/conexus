@@ -1,0 +1,32 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "conta",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-person/v1/retornaempresadacontaconectada",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/pessoas/conta-conectada",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "data_fundacao",
+    "documento",
+    "email",
+    "id_empresa",
+    "nome_fantasia",
+    "razao_social",
+    "telefone"
+  ],
+  "body": {
+    "data_fundacao": "2015-03-01",
+    "documento": "00000000000191",
+    "email": "empresa@example.com",
+    "id_empresa": "100001",
+    "nome_fantasia": "Empresa Inventada",
+    "razao_social": "Empresa Inventada Ltda",
+    "telefone": "11900000000"
+  }
+}

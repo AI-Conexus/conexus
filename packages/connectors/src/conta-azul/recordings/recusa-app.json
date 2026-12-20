@@ -1,0 +1,22 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "recusa-app",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/renewingaccesstoken",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 400,
+  "replaced": [
+    "error_description"
+  ],
+  "body": {
+    "error": "invalid_grant",
+    "error_subtype": "invalid_client",
+    "error_description": "O cabeçalho Authorization: Basic está malformado."
+  }
+}

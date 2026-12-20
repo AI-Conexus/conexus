@@ -250,6 +250,16 @@ const DELETES = {
   gmail: [],
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
+  'conta-azul': [
+    ['pessoas', 'FULL', 'WHOLE_READ'],
+    ['produtos', 'FULL', 'WHOLE_READ'],
+    ['servicos', 'FULL', 'WHOLE_READ'],
+    ['vendas', 'FULL', 'WHOLE_READ'],
+    ['contas_financeiras', 'FULL', 'WHOLE_READ'],
+    ['categorias', 'FULL', 'WHOLE_READ'],
+    ['centros_de_custo', 'FULL', 'WHOLE_READ'],
+    ['dre', 'FULL', 'WHOLE_READ'],
+  ],
 }
 
 function deletesOf({ deletes }: TableDeclaration): string {

@@ -1,0 +1,18 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "recusa-interna",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/commonmistakes",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/venda/busca",
+    "query": []
+  },
+  "status": 500,
+  "replaced": [],
+  "body": {
+    "error": "Erro interno. Tente novamente em instantes."
+  }
+}

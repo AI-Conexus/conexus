@@ -1,0 +1,113 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "pessoas",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-person/v1/retornapessoasporfiltros",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/pessoas",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "items"
+  ],
+  "body": {
+    "items": [
+      {
+        "ativo": true,
+        "data_alteracao": "2026-01-01T08:30:00",
+        "data_criacao": "2025-12-01T08:00:00",
+        "documento": "000.000.000-00",
+        "email": "pessoa1@example.com",
+        "endereco": {
+          "bairro": "Bairro Inventado",
+          "cep": "00000-000",
+          "cidade": "Cidade Inventada",
+          "complemento": "",
+          "estado": "SP",
+          "id": "000000e0-0000-4000-8000-000000000001",
+          "id_cidade": 3550308,
+          "logradouro": "Rua Inventada",
+          "numero": "1",
+          "pais": "Brasil"
+        },
+        "id": "000000c1-0000-4000-8000-000000000001",
+        "id_legado": 1,
+        "nome": "Pessoa Inventada 1",
+        "observacoes_gerais": "Observação inventada",
+        "perfis": [
+          "CLIENTE"
+        ],
+        "telefone": "(11) 0000-0000",
+        "tipo_pessoa": "FISICA",
+        "uuid_legado": "000000c2-0000-4000-8000-000000000001"
+      },
+      {
+        "ativo": true,
+        "data_alteracao": "2026-01-02T08:30:00",
+        "data_criacao": "2025-12-02T08:00:00",
+        "documento": "000.000.000-00",
+        "email": "pessoa2@example.com",
+        "endereco": {
+          "bairro": "Bairro Inventado",
+          "cep": "00000-000",
+          "cidade": "Cidade Inventada",
+          "complemento": "",
+          "estado": "SP",
+          "id": "000000e0-0000-4000-8000-000000000002",
+          "id_cidade": 3550308,
+          "logradouro": "Rua Inventada",
+          "numero": "2",
+          "pais": "Brasil"
+        },
+        "id": "000000c1-0000-4000-8000-000000000002",
+        "id_legado": 2,
+        "nome": "Pessoa Inventada 2",
+        "observacoes_gerais": "Observação inventada",
+        "perfis": [
+          "FORNECEDOR"
+        ],
+        "telefone": "(11) 0000-0000",
+        "tipo_pessoa": "FISICA",
+        "uuid_legado": "000000c2-0000-4000-8000-000000000002"
+      },
+      {
+        "ativo": true,
+        "data_alteracao": "2026-01-03T08:30:00",
+        "data_criacao": "2025-12-03T08:00:00",
+        "documento": "000.000.000-00",
+        "email": "pessoa3@example.com",
+        "endereco": {
+          "bairro": "Bairro Inventado",
+          "cep": "00000-000",
+          "cidade": "Cidade Inventada",
+          "complemento": "",
+          "estado": "SP",
+          "id": "000000e0-0000-4000-8000-000000000003",
+          "id_cidade": 3550308,
+          "logradouro": "Rua Inventada",
+          "numero": "3",
+          "pais": "Brasil"
+        },
+        "id": "000000c1-0000-4000-8000-000000000003",
+        "id_legado": 3,
+        "nome": "Pessoa Inventada 3",
+        "observacoes_gerais": "Observação inventada",
+        "perfis": [
+          "CLIENTE",
+          "TRANSPORTADORA"
+        ],
+        "telefone": "(11) 0000-0000",
+        "tipo_pessoa": "FISICA",
+        "uuid_legado": "000000c2-0000-4000-8000-000000000003"
+      }
+    ],
+    "totalItems": 3
+  }
+}

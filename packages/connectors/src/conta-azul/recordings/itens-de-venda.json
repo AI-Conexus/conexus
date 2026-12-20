@@ -1,0 +1,50 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "itens-de-venda",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/docs/sales-apis-openapi/v1/getvendaitens",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/venda/{id_venda}/itens",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "id": "0000001e-0000-4000-8000-000000000001",
+        "id_item": "0000009d-0000-4000-8000-000000000001",
+        "nome": "Item Inventado 1",
+        "descricao": "Item inventado 1",
+        "tipo": "PRODUTO",
+        "quantidade": 1,
+        "valor": 10.5,
+        "custo": 5.25
+      },
+      {
+        "id": "0000001e-0000-4000-8000-000000000002",
+        "id_item": "0000009d-0000-4000-8000-000000000002",
+        "nome": "Item Inventado 2",
+        "descricao": "Item inventado 2",
+        "tipo": "PRODUTO",
+        "quantidade": 2,
+        "valor": 21.0,
+        "custo": 10.5
+      }
+    ],
+    "itens_totais": 2,
+    "totais": {
+      "quantidade_produtos": 1,
+      "quantidade_servicos": 1,
+      "quantidade_nao_conciliados": 1
+    }
+  }
+}

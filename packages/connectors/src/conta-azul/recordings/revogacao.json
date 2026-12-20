@@ -1,0 +1,16 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "revogacao",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/revokingaccess",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "DELETE",
+    "path": "/oauth/connections/{id_empresa}",
+    "query": []
+  },
+  "status": 204,
+  "replaced": [],
+  "body": null
+}

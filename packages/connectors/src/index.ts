@@ -1,5 +1,6 @@
 import type { Connector, DatabaseSource } from '@conexus/connector-sdk'
 import { ConnectorId } from '@conexus/connector-sdk'
+import { contaAzul } from './conta-azul/definition.ts'
 import { gmail } from './gmail/definition.ts'
 import { googleAgenda } from './google-agenda/definition.ts'
 import { hubspot } from './hubspot/definition.ts'
@@ -14,6 +15,7 @@ export const CONNECTORS: readonly Connector[] = [
   hubspot,
   googleAgenda,
   gmail,
+  contaAzul,
 ]
 
 export function connectorOf(id: string): Connector | undefined {

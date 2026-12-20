@@ -1,0 +1,21 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "recusa-codigo",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/commonmistakes",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 400,
+  "replaced": [
+    "error_description"
+  ],
+  "body": {
+    "error": "invalid_grant",
+    "error_description": "O código de autorização é inválido ou já foi utilizado."
+  }
+}
