@@ -140,6 +140,11 @@ export const treatmentRun = treatment.table(
     pending: jsonb('pending').notNull().default([]),
     failure: text('failure', { enum: TREATMENT_RUN_FAILURES }),
     stoppedBy: text('stopped_by'),
+    /** The person who pressed Tratar agora; null on a run a copy opened. */
+    requestedBy: text('requested_by'),
+    /** What the run's statements read and the engine's time, as the task said; null while unsaid. */
+    dataReadBytes: bigint('data_read_bytes', { mode: 'number' }),
+    engineMs: bigint('engine_ms', { mode: 'number' }),
     attempt: integer('attempt').notNull(),
     task: text('task'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),

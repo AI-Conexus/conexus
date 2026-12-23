@@ -1,3 +1,4 @@
+import { GetLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs'
 import type { RunTaskCommandInput } from '@aws-sdk/client-ecs'
 import {
   DescribeTasksCommand,
@@ -12,6 +13,7 @@ import type { LakeRunId, TreatmentRunId } from '@conexus/hub-api'
 import { z } from 'zod'
 import {
   COPY_CONTAINER,
+  COPY_LOG_GROUP,
   RUN_PARAMETER_PREFIX,
   RUN_PARAMETER_VARIABLE,
   runProgressKey,
@@ -36,6 +38,8 @@ type TaskState =
   | Readonly<{ kind: 'RUNNING' }>
   | Readonly<{ kind: 'STOPPED'; exitCode: number | null }>
   | Readonly<{ kind: 'MISSING' }>
+
+export type TaskLogLine = Readonly<{ at: number; message: string }>
 
 export type CopyTasks = {
   putRun(at: Where, run: { name: RunParameter; spec: string }): Promise<AwsAnswer<void>>
@@ -71,6 +75,8 @@ export type CopyTasks = {
   /** A task AWS does not have, or has stopped, counts as stopped. */
   stop(at: Where, task: TaskArn): Promise<AwsAnswer<void>>
   state(at: Where, task: TaskArn): Promise<AwsAnswer<TaskState>>
+  /** The lines a task wrote to CloudWatch, oldest first; a task with no stream is `REFUSED`. */
+  log(at: Where, task: TaskArn): Promise<AwsAnswer<readonly TaskLogLine[]>>
   /** The task a round started, found by its `startedBy` when the Hub fell before it kept the ARN (running first, then stopped). */
   find(at: Where, startedBy: LakeRunId | TreatmentRunId): Promise<AwsAnswer<TaskArn | null>>
 }
@@ -252,6 +258,26 @@ async function started(
     : { kind: 'REFUSED', code: answer.value.reason }
 }
 
+const Logged = z.object({
+  events: z.array(z.object({ timestamp: z.int(), message: z.string() })).optional(),
+})
+
+/** A task's stream is `<prefix>/<container>/<task id>` (the `awslogs` driver of the copy task). */
+async function taskLog({ clients, abortSignal }: Session, task: TaskArn) {
+  const answer = await clients.logs.send(
+    new GetLogEventsCommand({
+      logGroupName: COPY_LOG_GROUP,
+      logStreamName: `${COPY_CONTAINER}/${COPY_CONTAINER}/${task.slice(task.lastIndexOf('/') + 1)}`,
+      startFromHead: true,
+    }),
+    { abortSignal },
+  )
+  return (Logged.parse(answer).events ?? []).map((event) => ({
+    at: event.timestamp,
+    message: event.message,
+  }))
+}
+
 /** The copy's tasks and round parameters over one `Attempt`, which owns the sessions (C56). */
 export function copyTasks(attempt: Attempt, copy: AwsConfig['copy']): CopyTasks {
   return {
@@ -276,6 +302,7 @@ export function copyTasks(attempt: Attempt, copy: AwsConfig['copy']): CopyTasks 
       ),
     stop: (at, task) => attempt('StopTask', at, (session) => stopTask(session, copy, task)),
     state: (at, task) => attempt('DescribeTasks', at, (session) => taskState(session, copy, task)),
+    log: (at, task) => attempt('GetLogEvents', at, (session) => taskLog(session, task)),
     find: (at, startedBy) =>
       attempt('ListTasks', at, (session) => findTask(session, copy, startedBy)),
   }

@@ -2,8 +2,8 @@ import type { CompanyId, DataRun } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { SquareFunctionIcon } from 'lucide-react'
 import { cn } from '../../../platform/cn.ts'
-import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { nameOf } from '../utils/run-sentences.ts'
 
 /** A run's plate and name: the system's logo for a copy, the function mark for a treatment. */

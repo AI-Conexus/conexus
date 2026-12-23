@@ -19,7 +19,7 @@ export function startOf(run: DataRun): string {
   return run.kind === 'copy' ? run.run.startedAt : run.startedAt
 }
 
-export function isRunning(run: DataRun): boolean {
+function isRunning(run: DataRun): boolean {
   if (run.kind === 'copy') return run.run.outcome === 'RUNNING'
   return run.run.state === 'STARTING' || run.run.state === 'RUNNING'
 }
@@ -29,7 +29,9 @@ export function nameOf(run: DataRun): string {
   if (run.kind === 'copy') return run.connection.name
   const [first, ...rest] = run.models
   if (first === undefined) return i18n.t('runs:treatment')
-  return rest.length === 0 ? first.name : i18n.t('runs:andMore', { name: first.name, count: rest.length })
+  return rest.length === 0
+    ? first.name
+    : i18n.t('runs:andMore', { name: first.name, count: rest.length })
 }
 
 /** The words the search field looks in: the system's name, or each table of the treatment. */
@@ -105,8 +107,11 @@ export function writtenText(run: DataRun): string {
   return written === null ? '—' : count(written)
 }
 
-/** What started the run: a copy's interval or its retry, a treatment's copy or a person. */
+/** What started the run: who asked, else a copy's interval or retry, or a treatment's copy. */
 export function triggerText(run: DataRun): string {
+  if (run.requestedBy !== null) {
+    return i18n.t('runs:trigger.requestedBy', { name: run.requestedBy.name })
+  }
   if (run.kind === 'treatment') {
     return i18n.t(run.cause === 'COPY' ? 'runs:trigger.afterCopy' : 'runs:trigger.byPerson')
   }

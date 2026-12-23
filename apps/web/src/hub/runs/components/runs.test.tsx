@@ -1,4 +1,4 @@
-import { DAY_HOURS, listDataRuns } from '@conexus/hub-api'
+import { DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
@@ -12,9 +12,7 @@ const server = hubServer()
 const PAGE = `/${COMPANY.nickname}/data/runs`
 
 function open(runs: ReturnType<typeof dayOfRuns>, path = PAGE, role = 'owner') {
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/data-runs`, () => HttpResponse.json(runs)),
-  )
+  server.use(http.get(`*/api/companies/${COMPANY.id}/data-runs`, () => HttpResponse.json(runs)))
   return openData(server, {}, path, role)
 }
 
@@ -25,7 +23,9 @@ async function page() {
   return main
 }
 
-const detail = () => within(screen.getByRole('complementary', { name: 'Detalhe da execução' }))
+function detail() {
+  return within(screen.getByRole('complementary', { name: 'Detalhe da execução' }))
+}
 
 test('faixa: a falha fica em "Precisa de você" e abre no detalhe, o resto de hoje embaixo', async () => {
   open(dayOfRuns([ran(), ran(FELL), treated()]))
@@ -35,7 +35,9 @@ test('faixa: a falha fica em "Precisa de você" e abre no detalhe, o resto de ho
   expect(main.getByText('1 falhou.')).toBeTruthy()
   const needs = within(main.getByRole('table', { name: 'Precisa de você' }))
   expect(needs.getByText(/^Caiu às/)).toBeTruthy()
-  expect(within(main.getByRole('table', { name: 'O resto de hoje' })).getAllByRole('row')).toHaveLength(3)
+  expect(
+    within(main.getByRole('table', { name: 'O resto de hoje' })).getAllByRole('row'),
+  ).toHaveLength(3)
   expect(detail().getByText(/^Cópia de hoje, às/)).toBeTruthy()
   expect(detail().getByRole('button', { name: 'Religar' })).toBeTruthy()
 })
@@ -82,7 +84,12 @@ test.each([
   ['tabela que não rodou', treated({ result: 'SKIPPED' }), 'Não rodou', null],
   ['rodada em andamento', treated({ state: 'RUNNING' }), 'Rodando', null],
   ['rodada parada', treated({ state: 'STOPPED' }), 'Parada', null],
-  ['rodada que falhou antes das tabelas', treated({ state: 'FAILED' }), 'Falhou às 10:05', 'failed'],
+  [
+    'rodada que falhou antes das tabelas',
+    treated({ state: 'FAILED' }),
+    'Falhou às 10:05',
+    'failed',
+  ],
 ] as const)('estados: %s', async (_, run, pill, counted) => {
   open(dayOfRuns([run]))
   const main = await page()
@@ -91,7 +98,9 @@ test.each([
     main.getByRole('table', { name: counted === 'failed' ? 'Precisa de você' : 'O resto de hoje' }),
   )
   expect(table.getByText(pill)).toBeTruthy()
-  expect(main.getByRole('button', { name: `Falharam ${counted === 'failed' ? 1 : 0}` })).toBeTruthy()
+  expect(
+    main.getByRole('button', { name: `Falharam ${counted === 'failed' ? 1 : 0}` }),
+  ).toBeTruthy()
   expect(main.getByRole('button', { name: `Deram certo ${counted === 'ok' ? 1 : 0}` })).toBeTruthy()
 })
 
@@ -136,15 +145,64 @@ test('quem não gere cópias não vê Religar', async () => {
 })
 
 test('nada rodou: a tela diz e leva a Integrações', async () => {
-  open(listDataRuns.success.body.parse({
-    day: '2026-11-02',
-    runs: [],
-    hours: Array.from({ length: DAY_HOURS }, () => ({ ok: 0, failed: 0 })),
-  }))
+  open(
+    listDataRuns.success.body.parse({
+      day: '2026-11-02',
+      runs: [],
+      hours: Array.from({ length: DAY_HOURS }, () => ({ ok: 0, failed: 0 })),
+    }),
+  )
   const main = await page()
 
   expect(await main.findByText('Nada rodou ainda')).toBeTruthy()
   expect(main.getByRole('link', { name: 'Ir para Integrações' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations`,
   )
+})
+
+test('gatilho: quem pediu, pelo nome; sem pedido, o que a disparou', async () => {
+  const asked = { ...ran(), requestedBy: { id: 'ana', name: 'Ana Souza' } }
+  open(dayOfRuns([DataRun.parse(asked)]))
+  await page()
+
+  expect(detail().getByText('Pedido por Ana Souza')).toBeTruthy()
+})
+
+test('registro: a frase de cada código na hora de Brasília, a falha marcada', async () => {
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs/:kind/:runId/log`, () =>
+      HttpResponse.json({
+        kind: 'LINES',
+        lines: [
+          { at: '2026-11-02T13:00:00.000Z', code: 'PUBLISHED', fields: { table: 'venda' } },
+          { at: '2026-11-02T13:01:00.000Z', code: 'SOURCE_EMPTIED', fields: { table: 'item' } },
+        ],
+      }),
+    ),
+  )
+  open(dayOfRuns([ran(FELL)]))
+  await page()
+
+  const first = (await detail().findByText('Tabela publicada (venda)')).closest('li')
+  const fell = detail().getByText('A fonte veio vazia (item)').closest('li')
+  expect(first?.textContent).toBe('10:00:00Tabela publicada (venda)')
+  expect(first?.hasAttribute('data-failed')).toBe(false)
+  expect(fell?.hasAttribute('data-failed')).toBe(true)
+})
+
+test('registro indisponível: o resto do detalhe continua', async () => {
+  open(dayOfRuns([ran()]))
+  await page()
+
+  expect(await detail().findByText('O registro desta execução não está disponível')).toBeTruthy()
+  expect(detail().getByText('Gatilho')).toBeTruthy()
+})
+
+test('medida do tratamento: o dado lido e o tempo no motor, ou "Não medida"', async () => {
+  const measured = { ...treated(), measure: { scannedBytes: 3 * 1024 * 1024, engineMs: 134_000 } }
+  open(dayOfRuns([DataRun.parse(measured)]))
+  await page()
+
+  expect(detail().getByText('3 MB')).toBeTruthy()
+  expect(detail().queryByText('Não medida')).toBeNull()
 })

@@ -1,11 +1,10 @@
 import type { DataRuns } from '@conexus/hub-api'
-import { countedAs, DataRun, DAY_HOURS, listDataRuns } from '@conexus/hub-api'
+import { countedAs, DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
 import { lakeRun } from '../copies/test-hub.tsx'
 
 // The day's runs as the Hub answers them, in São Paulo's morning (13:00Z is 10:00 there).
 
 const AT = '2026-11-02T13:00:00.000Z'
-const ENDED = '2026-11-02T13:02:14.000Z'
 const DONE_AT = '2026-11-02T13:05:00.000Z'
 
 let made = 0
@@ -25,6 +24,7 @@ export function ran(fields: Record<string, unknown> = {}): DataRun {
       connector: 'sankhya',
     },
     interval: '24h',
+    requestedBy: null,
     run,
   })
 }
@@ -65,6 +65,8 @@ export function treated(of: Treated = {}): DataRun {
     cause: 'COPY',
     run: state === undefined ? { state: 'DONE', at: DONE_AT } : RUNS[state],
     startedAt: AT,
+    requestedBy: null,
+    measure: null,
     models:
       state === undefined
         ? [{ name: 'venda', layer: 'gold', version: 2, result: RESULTS[result] }]

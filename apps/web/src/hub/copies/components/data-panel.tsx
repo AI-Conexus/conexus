@@ -30,7 +30,10 @@ export function DataPanel(props: {
   const treated = useTreatedTables(companyId, counted)
   const waiting =
     treated.data?.tables.filter((one) => one.layer === 'gold' && one.proposal !== null).length ?? 0
-  const fell = useFailedRuns(companyId, places.some((place) => place.count === 'runsFailed'))
+  const fell = useFailedRuns(
+    companyId,
+    places.some((place) => place.count === 'runsFailed'),
+  )
   return (
     <SectionPanel
       label={props.label}

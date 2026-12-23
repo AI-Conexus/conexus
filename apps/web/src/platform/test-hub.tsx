@@ -200,6 +200,9 @@ export function hubServer() {
     http.get('*/api/companies/:companyId/teams', () => HttpResponse.json({ teams: [] })),
     // Every page of Dados reads the day's runs; a test that shows some says them.
     http.get('*/api/companies/:companyId/data-runs', () => HttpResponse.json(noRuns())),
+    http.get('*/api/companies/:companyId/data-runs/:kind/:runId/log', () =>
+      HttpResponse.json({ kind: 'UNAVAILABLE' }),
+    ),
     http.get('*/api/companies/:companyId/app-access', () =>
       HttpResponse.json({ people: [], next: { kind: 'END' } }),
     ),

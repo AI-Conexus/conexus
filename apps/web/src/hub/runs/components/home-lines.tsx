@@ -27,7 +27,10 @@ export function RunsToday(props: { companyId: CompanyId; company: CompanyNicknam
       className="flex min-h-row items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
       <span className="text-label">
-        {t('home.today', { count: runs.length })} ·{' '}
+        {t('home.today', { count: runs.length })}
+        <span aria-hidden="true" className="mx-xs">
+          {t('home.separator')}
+        </span>
         <span className={cn(failed > 0 && 'text-danger-text')}>
           {failed === 0 ? t('home.noneFailed') : t('fell', { count: failed })}
         </span>

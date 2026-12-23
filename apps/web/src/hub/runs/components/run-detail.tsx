@@ -3,11 +3,11 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
-import { clockOf, count } from '../../../platform/dates.ts'
+import { clockOf, count, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
@@ -23,6 +23,7 @@ import {
   triggerText,
   writtenText,
 } from '../utils/run-sentences.ts'
+import { RunLog } from './run-log.tsx'
 import { RunName } from './run-name.tsx'
 
 const MIB = 1024
@@ -34,7 +35,7 @@ function memoryText(mib: number): string {
 
 function Stat(props: { label: string; children: ReactNode }) {
   return (
-    <Card className="gap-xs">
+    <Card>
       <dt className="text-label text-text-2">{props.label}</dt>
       <dd className="min-w-0 wrap-anywhere">{props.children}</dd>
     </Card>
@@ -51,8 +52,8 @@ function Machine({ run }: { run: CopyRun }) {
           t('detail.unmeasured')
         ) : (
           <>
-            {memoryText(machine.peak.memoryMib)}{' '}
-            <span className="text-label text-text-2">
+            {memoryText(machine.peak.memoryMib)}
+            <span className="ml-xs text-label text-text-2">
               {t('detail.of', { total: memoryText(machine.allocated.memoryMib) })}
             </span>
           </>
@@ -63,12 +64,38 @@ function Machine({ run }: { run: CopyRun }) {
           t('detail.unmeasured')
         ) : (
           <>
-            {count(machine.peak.vcpu)}{' '}
-            <span className="text-label text-text-2">
+            {count(machine.peak.vcpu)}
+            <span className="ml-xs text-label text-text-2">
               {t('detail.of', { total: `${count(machine.allocated.vcpu)} vCPU` })}
             </span>
           </>
         )}
+      </Stat>
+    </>
+  )
+}
+
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
+
+function bytesText(bytes: number): string {
+  const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), UNITS.length - 1)
+  return `${count(bytes / MIB ** power)} ${UNITS[power]}`
+}
+
+/** What a treatment's statements read and the time the engine took. */
+function Engine({ run }: { run: DataTreatmentRun }) {
+  const { t } = useTranslation('runs')
+  const { measure } = run
+  const zero = new Date(0).toISOString()
+  return (
+    <>
+      <Stat label={t('detail.dataRead')}>
+        {measure === null ? t('detail.unmeasured') : bytesText(measure.scannedBytes)}
+      </Stat>
+      <Stat label={t('detail.engineTime')}>
+        {measure === null
+          ? t('detail.unmeasured')
+          : lengthText(zero, new Date(measure.engineMs).toISOString())}
       </Stat>
     </>
   )
@@ -178,14 +205,9 @@ function Wrote({ run }: { run: DataTreatmentRun }) {
 
 /**
  * One run beside the list (or on its own screen on a phone): what it is, what failed, its facts
- * and what it wrote. `log` is the task's own record.
+ * what it wrote and the task's own record.
  */
-export function RunDetail(props: {
-  companyId: CompanyId
-  company: CompanyNickname
-  run: DataRun
-  log?: ReactNode
-}) {
+export function RunDetail(props: { companyId: CompanyId; company: CompanyNickname; run: DataRun }) {
   const { t } = useTranslation('runs')
   const { companyId, company, run } = props
   const pill = pillOf(run)
@@ -220,17 +242,20 @@ export function RunDetail(props: {
           </div>
         </AlertBox>
       )}
-      <dl aria-label={t('detail.facts', { name: nameOf(run) })} className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+      <dl
+        aria-label={t('detail.facts', { name: nameOf(run) })}
+        className="grid grid-cols-2 gap-sm sm:grid-cols-3"
+      >
         <Stat label={t('detail.state')}>
           <Badge tone={pill.tone}>{pill.text}</Badge>
         </Stat>
         <Stat label={t('detail.trigger')}>{triggerText(run)}</Stat>
         <Stat label={t('detail.duration')}>{durationText(run)}</Stat>
         <Stat label={t('detail.written')}>{writtenText(run)}</Stat>
-        {run.kind === 'copy' && <Machine run={run} />}
+        {run.kind === 'copy' ? <Machine run={run} /> : <Engine run={run} />}
       </dl>
       {run.kind === 'treatment' && <Wrote run={run} />}
-      {props.log}
+      <RunLog companyId={companyId} run={run} />
     </div>
   )
 }

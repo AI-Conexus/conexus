@@ -1,6 +1,5 @@
 import type { CompanyId, DataRun, DataRuns } from '@conexus/hub-api'
-import { DAY_ZONE, listDataRuns } from '@conexus/hub-api'
-import { countedAs } from '@conexus/hub-api'
+import { countedAs, DAY_ZONE, getDataRunLog, listDataRuns } from '@conexus/hub-api'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { hubQuery } from '../../../platform/hub.ts'
 
@@ -28,6 +27,15 @@ export function dataRunsQuery(companyId: CompanyId, day: string = today()) {
       const read: DataRuns | undefined = query.state.data
       return read?.runs.some(isOpen) ? WHILE_RUNNING : WHILE_QUIET
     },
+  })
+}
+
+/** What a run's task wrote, read again while the run is open. */
+export function runLogQuery(companyId: CompanyId, run: DataRun) {
+  const runId = run.kind === 'copy' ? run.run.id : run.id
+  return queryOptions({
+    ...hubQuery(getDataRunLog, { params: { companyId, kind: run.kind, runId } }),
+    refetchInterval: isOpen(run) ? WHILE_RUNNING : false,
   })
 }
 

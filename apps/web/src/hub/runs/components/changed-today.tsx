@@ -2,8 +2,8 @@ import type { CompanyId, CompanyNickname, DataRun, TreatedTable } from '@conexus
 import { countedAs } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { ReactElement } from 'react'
 import { CircleCheckIcon, CircleIcon, GitPullRequestIcon, TriangleAlertIcon } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clockOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -12,7 +12,7 @@ import { dataRunsQuery, today } from '../api/queries.ts'
 import { idOf, pillOf, startOf, writtenOf } from '../utils/run-sentences.ts'
 
 /** The most lines "O que mudou hoje" shows. The card says 10 and the approved capture 6: the founder's word is pending. */
-export const CHANGED_TODAY_MAX = 6
+const CHANGED_TODAY_MAX = 6
 
 type Gold = Extract<TreatedTable, { layer: 'gold' }>
 

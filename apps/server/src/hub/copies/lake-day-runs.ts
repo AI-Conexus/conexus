@@ -1,9 +1,17 @@
-import type { CompanyId, DataRun, DataRuns, DayHour, PersonId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  DataRun,
+  DataRuns,
+  DayHour,
+  LakeRunId,
+  PersonId,
+  TreatmentRunId,
+} from '@conexus/hub-api'
 import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/hub-api'
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
-import { readsTable } from '../identity/public.ts'
+import { personNameColumn, readsTable, requesterOf } from '../identity/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
@@ -11,7 +19,7 @@ import { RUN_COLUMNS, runViewOf, sumsOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
-  Readonly<{ treatment: () => Pick<TreatmentHooks, 'runsOn'> }>
+  Readonly<{ treatment: () => Pick<TreatmentHooks, 'runsOn' | 'taskOf'> }>
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
 
 const HOUR = new Intl.DateTimeFormat('en-US', {
@@ -46,7 +54,11 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
     const ids = copied.map((table) => LakeTableId.parse(table.id))
     const read = await deps.identity.mayReadTables(tx, proof, ids)
     const runs = await tx
-      .select({ ...RUN_COLUMNS, interval: lakeCopy.interval })
+      .select({
+        ...RUN_COLUMNS,
+        interval: lakeCopy.interval,
+        requestedByName: personNameColumn(lakeRun.requestedBy),
+      })
       .from(lakeRun)
       .innerJoin(
         lakeCopy,
@@ -118,9 +130,9 @@ async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Prom
     if (!found) return []
     const id = ConnectionId.parse(run.connectionId)
     const connection = { id, name: found.name, connector: found.connector }
-    return [
-      { kind: 'copy', connection, interval: run.interval, run: copyRunOf(stored, run, found) },
-    ]
+    const requestedBy = requesterOf(run.requestedBy, run.requestedByName)
+    const view = copyRunOf(stored, run, found)
+    return [{ kind: 'copy', connection, interval: run.interval, requestedBy, run: view }]
   })
 }
 
@@ -153,4 +165,36 @@ export async function lakeDayRunsOf(
     startOf(b).localeCompare(startOf(a)),
   )
   return { day, runs, hours: hoursOf(runs) }
+}
+
+/**
+ * One run of a day as the viewer reads it, with the names a line about it may say: every name for
+ * who reads the whole lake, else the tables of the run that the viewer reads. Null when the day's
+ * list does not show the run.
+ */
+export async function runAsSeen(
+  deps: DayRunsDeps,
+  viewer: Viewer,
+  asked: Readonly<{ day: string; kind: DataRun['kind']; runId: LakeRunId | TreatmentRunId }>,
+) {
+  const stored = await storedOf(deps, viewer, asked.day)
+  const runs = [...(await copiesOf(deps, viewer, stored)), ...stored.treated]
+  const run = runs.find((seen) => idOf(seen) === asked.runId && seen.kind === asked.kind)
+  if (run === undefined) return null
+  if (stored.read.kind === 'ALL') return { run, names: null }
+  const names =
+    run.kind === 'copy'
+      ? stored.copied
+          .filter((table) => table.connectionId === run.connection.id)
+          .filter((table) => readsTable(stored.read, LakeTableId.parse(table.id)))
+          .map((table) => table.name)
+      : run.models.flatMap((model) => [
+          `${model.layer}__${model.name}`,
+          `${model.layer}.${model.name}`,
+        ])
+  return { run, names: new Set(names) }
+}
+
+function idOf(run: DataRun) {
+  return run.kind === 'copy' ? run.run.id : run.id
 }

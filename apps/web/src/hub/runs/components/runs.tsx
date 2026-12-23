@@ -57,7 +57,9 @@ function Filters(props: {
   const { t } = useTranslation('runs')
   const [open, setOpen] = useState(false)
   const { search, onChange } = props
-  const byStatus = counts(props.runs.filter((run) => matches(run, { ...search, status: undefined })))
+  const byStatus = counts(
+    props.runs.filter((run) => matches(run, { ...search, status: undefined })),
+  )
   const chosen = (search.status ? 1 : 0) + (search.kind ? 1 : 0)
   return (
     <div className="flex flex-col gap-sm lg:flex-row lg:flex-wrap lg:items-center">
@@ -75,7 +77,7 @@ function Filters(props: {
           }
         >
           {STATUSES.map((status) => (
-            <ToggleGroupItem key={status} value={status}>
+            <ToggleGroupItem key={status} value={status} className="flex-none whitespace-nowrap">
               {t(`filters.${status}`)} {count(byStatus[status])}
             </ToggleGroupItem>
           ))}
@@ -91,7 +93,7 @@ function Filters(props: {
           }
         >
           {KINDS.map((kind) => (
-            <ToggleGroupItem key={kind} value={kind}>
+            <ToggleGroupItem key={kind} value={kind} className="flex-none whitespace-nowrap">
               {t(`kinds.${kind}`)}
             </ToggleGroupItem>
           ))}
@@ -204,7 +206,6 @@ function Listed(props: {
   company: CompanyNickname
   runs: readonly DataRun[]
   search: RunsSearch
-  log?: ((run: DataRun) => React.ReactNode) | undefined
 }) {
   const { t } = useTranslation('runs')
   const { companyId, company, runs, search } = props
@@ -235,7 +236,7 @@ function Listed(props: {
         <aside
           aria-label={t('detail.label')}
           className={cn(
-            'min-w-0 shrink-0 border-line p-lg lg:w-[28rem] lg:overflow-y-auto lg:border-l',
+            'min-w-0 shrink-0 border-line p-lg lg:w-112 lg:overflow-y-auto lg:border-l',
             picked ? 'max-lg:flex-1' : 'max-lg:hidden',
           )}
         >
@@ -249,13 +250,7 @@ function Listed(props: {
             <ArrowLeftIcon aria-hidden="true" />
             {t('detail.back')}
           </Link>
-          <RunDetail
-            key={shownId}
-            companyId={companyId}
-            company={company}
-            run={shown}
-            log={props.log?.(shown)}
-          />
+          <RunDetail key={shownId} companyId={companyId} company={company} run={shown} />
         </aside>
       )}
     </div>
@@ -263,15 +258,7 @@ function Listed(props: {
 }
 
 /** Execuções: everything that ran today, the failures on top, one run open beside the list. */
-export function Runs({
-  companyId,
-  search,
-  log,
-}: {
-  companyId: CompanyId
-  search: RunsSearch
-  log?: (run: DataRun) => React.ReactNode
-}) {
+export function Runs({ companyId, search }: { companyId: CompanyId; search: RunsSearch }) {
   const { t } = useTranslation('runs')
   const { company } = companyRoute.useParams()
   const navigate = useNavigate({ from: '/$company/data/runs' })
@@ -281,7 +268,9 @@ export function Runs({
   const picked = runs.some((run) => idOf(run) === search.run)
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
-      <div className={cn('flex flex-col gap-md px-lg py-xl md:px-xl', picked && 'max-lg:hidden')}>
+      <div
+        className={cn('flex flex-col gap-sm px-lg pt-xl pb-md md:px-xl', picked && 'max-lg:hidden')}
+      >
         <PageHeader
           title={t('title')}
           description={
@@ -289,8 +278,7 @@ export function Runs({
               <p className="text-text-2">
                 {t('intro', { count: runs.length })}
                 {failed > 0 && (
-                  <span className="text-danger-text">
-                    {' '}
+                  <span className="ml-xs text-danger-text">
                     {t('introFailed', { count: failed })}
                   </span>
                 )}
@@ -315,7 +303,11 @@ export function Runs({
         )}
       </div>
       {read.isPending && (
-        <div className="flex flex-col gap-md px-lg md:px-xl" role="status" aria-label={t('loading')}>
+        <div
+          className="flex flex-col gap-md px-lg md:px-xl"
+          role="status"
+          aria-label={t('loading')}
+        >
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -329,13 +321,7 @@ export function Runs({
         (runs.length === 0 ? (
           <Nothing company={company} />
         ) : (
-          <Listed
-            companyId={companyId}
-            company={company}
-            runs={runs}
-            search={search}
-            log={log}
-          />
+          <Listed companyId={companyId} company={company} runs={runs} search={search} />
         ))}
     </div>
   )

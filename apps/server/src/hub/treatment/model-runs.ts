@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { LakeReach } from '../identity/public.ts'
-import { personNameColumn, reachesTable } from '../identity/public.ts'
+import { personNameColumn, reachesTable, requesterOf } from '../identity/public.ts'
 import { treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
 import { ModelName, modelTableOf } from './treat-task.ts'
 import type { BeforeStatus } from './treatment-notice.ts'
@@ -115,6 +115,7 @@ export function treatedTableRunViewOf(
 const RUN_ROW = {
   ...getTableColumns(treatmentRun),
   stoppedByName: personNameColumn(treatmentRun.stoppedBy),
+  requestedByName: personNameColumn(treatmentRun.requestedBy),
 }
 
 /** A run as the contract states it; who stopped it is named even after they left the company. */
@@ -137,6 +138,15 @@ export async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunV
   if (lakeId === null) return null
   const [row] = await runsAt(tx, eq(treatmentRun.lakeId, lakeId)).limit(1)
   return row === undefined ? null : runViewOf(row)
+}
+
+/** When a run started and the task it was given, for the reader of its log; null when there is none. */
+export async function runTaskOf(tx: ReadTx, companyId: CompanyId, run: string) {
+  const [row] = await tx
+    .select({ startedAt: treatmentRun.startedAt, task: treatmentRun.task })
+    .from(treatmentRun)
+    .where(and(eq(treatmentRun.companyId, companyId), eq(treatmentRun.id, run)))
+  return row ?? null
 }
 
 /**
@@ -171,6 +181,11 @@ export async function dayRunsOf(
     cause: run.cause,
     run: runViewOf(run),
     startedAt: run.startedAt.toISOString(),
+    requestedBy: requesterOf(run.requestedBy, run.requestedByName),
+    measure:
+      run.dataReadBytes === null || run.engineMs === null
+        ? null
+        : { scannedBytes: run.dataReadBytes, engineMs: run.engineMs },
     models: models.flatMap((model) => {
       if (model.runId !== run.id) return []
       const table = modelTableOf(ModelName.parse(model.name))

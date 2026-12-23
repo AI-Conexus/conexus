@@ -12,7 +12,7 @@ import {
   testAwsCredentials,
 } from './test-aws.ts'
 import { LakeFence } from './test-aws-fence.ts'
-import { objectAnswer } from './test-aws-objects.ts'
+import { logAnswer, objectAnswer } from './test-aws-objects.ts'
 import type { ServedTask, TaskStop } from './test-aws-scripts.ts'
 import {
   aboutTask,
@@ -44,6 +44,7 @@ const Asked = z.looseObject({
   desiredStatus: z.string().optional(),
   taskDefinition: z.string().optional(),
   ReceiptHandle: z.string().optional(),
+  logStreamName: z.string().optional(),
 })
 
 class AwsState {
@@ -53,6 +54,8 @@ class AwsState {
   readonly tasks = new Map<string, ServedTask>()
   readonly tables = new Set<string>()
   readonly objects = new Map<string, string>()
+  /** The events of each log stream, by its name, as CloudWatch holds them. */
+  readonly logs = new Map<string, readonly { timestamp: number; message: string }[]>()
   readonly silent = { gets: 0, puts: 0 }
   readonly queue: { handle: string; body: string }[] = []
   readonly start = new CopyStart()
@@ -127,6 +130,8 @@ class AwsState {
         return this.taskRead(target, asked)
       case 'DeleteMessage':
         return this.acknowledge(asked)
+      case 'GetLogEvents':
+        return logAnswer(this.logs.get(asked.logStreamName ?? ''))
       default:
         return { status: 501, body: '' }
     }
@@ -275,6 +280,16 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     putObject: (key: string, text: string) => state.objects.set(key, text),
     /** The next reads (`gets`) or writes (`puts`) of an object answer 500, as many as given; 0 lets them through. */
     silenceObjects: (silent: Partial<AwsState['silent']>) => Object.assign(state.silent, silent),
+    /** The lines the task of this ARN wrote, each a JSON object or plain text, at `at`. */
+    putLog: (arn: string, at: string, ...lines: readonly (string | object)[]) => {
+      const stream = `copia/copia/${arn.slice(arn.lastIndexOf('/') + 1)}`
+      const timestamp = Date.parse(at)
+      const written = lines.map((line) => ({
+        timestamp,
+        message: typeof line === 'string' ? line : JSON.stringify(line),
+      }))
+      state.logs.set(stream, written)
+    },
     /** A message in the queue that is not ECS's stop. */
     enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body }),
     /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit (`exitCode` says it). */
