@@ -1,14 +1,5 @@
-import type {
-  CompanyId,
-  DataRun,
-  DataRuns,
-  DayHour,
-  LakeRun,
-  ModelRunView,
-  PersonId,
-  RunView,
-} from '@conexus/hub-api'
-import { ConnectionId, DAY_HOURS, LakeTableId } from '@conexus/hub-api'
+import type { CompanyId, DataRun, DataRuns, DayHour, PersonId } from '@conexus/hub-api'
+import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/hub-api'
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
@@ -22,17 +13,6 @@ import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
   Readonly<{ treatment: () => Pick<TreatmentHooks, 'runsOn'> }>
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
-
-type LineState = LakeRun['outcome'] | ModelRunView['status'] | RunView['state']
-
-/** What each state of a line counts as in the strip and the filters (criterion 15); a state absent counts in neither. */
-const COUNTS_AS: Readonly<Partial<Record<LineState, keyof DayHour>>> = {
-  COMPLETE: 'ok',
-  BUILT: 'ok',
-  ERROR: 'failed',
-  FAILED: 'failed',
-  HELD: 'failed',
-}
 
 const HOUR = new Intl.DateTimeFormat('en-US', {
   timeZone: COPY_TIMEZONE,
@@ -144,13 +124,6 @@ async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Prom
   })
 }
 
-/** The states of a run's lines: a copy's outcome, each of a treatment's tables, or the run's own when it has none. */
-function statesOf(run: DataRun): LineState[] {
-  if (run.kind === 'copy') return [run.run.outcome]
-  if (run.models.length === 0) return [run.run.state]
-  return run.models.map((model) => model.result.status)
-}
-
 function startOf(run: DataRun): string {
   return run.kind === 'copy' ? run.run.startedAt : run.startedAt
 }
@@ -159,10 +132,8 @@ function hoursOf(runs: readonly DataRun[]): DayHour[] {
   const hours = Array.from({ length: DAY_HOURS }, () => ({ ok: 0, failed: 0 }))
   for (const run of runs) {
     const hour = hours[Number(HOUR.format(new Date(startOf(run))))]
-    for (const state of statesOf(run)) {
-      const counted = COUNTS_AS[state]
-      if (hour !== undefined && counted !== undefined) hour[counted] += 1
-    }
+    const counted = countedAs(run)
+    if (hour !== undefined && counted !== null) hour[counted] += 1
   }
   return hours
 }

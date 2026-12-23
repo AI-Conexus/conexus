@@ -28,6 +28,7 @@ import { Route as AppCompanyDataCopyIdRouteImport } from './routes/_app/$company
 import { Route as AppCompanyDataCatalogRouteImport } from './routes/_app/$company/data.catalog.tsx'
 import { Route as AppCompanyDataExplorerRouteImport } from './routes/_app/$company/data.explorer.tsx'
 import { Route as AppCompanyDataQueriesRouteImport } from './routes/_app/$company/data.queries.tsx'
+import { Route as AppCompanyDataRunsRouteImport } from './routes/_app/$company/data.runs.tsx'
 import { Route as AppCompanyIntegrationsIndexRouteImport } from './routes/_app/$company/integrations.index.tsx'
 import { Route as AppCompanyIntegrationsConnectionRouteImport } from './routes/_app/$company/integrations.$connection.tsx'
 import { Route as AppCompanyProjectsIndexRouteImport } from './routes/_app/$company/projects/index.tsx'
@@ -192,6 +193,11 @@ const AppCompanyDataExplorerRoute = AppCompanyDataExplorerRouteImport.update({
 const AppCompanyDataQueriesRoute = AppCompanyDataQueriesRouteImport.update({
   id: '/data/queries',
   path: '/data/queries',
+  getParentRoute: () => AppCompanyRouteRoute,
+} as any)
+const AppCompanyDataRunsRoute = AppCompanyDataRunsRouteImport.update({
+  id: '/data/runs',
+  path: '/data/runs',
   getParentRoute: () => AppCompanyRouteRoute,
 } as any)
 const AppCompanyIntegrationsIndexRoute =
@@ -446,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/$company/data/explorer': typeof AppCompanyDataExplorerRoute
   '/$company/data/queries': typeof AppCompanyDataQueriesRoute
+  '/$company/data/runs': typeof AppCompanyDataRunsRoute
   '/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -506,6 +513,7 @@ export interface FileRoutesByTo {
   '/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/$company/data/explorer': typeof AppCompanyDataExplorerRoute
   '/$company/data/queries': typeof AppCompanyDataQueriesRoute
+  '/$company/data/runs': typeof AppCompanyDataRunsRoute
   '/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -572,6 +580,7 @@ export interface FileRoutesById {
   '/_app/$company/data/catalog': typeof AppCompanyDataCatalogRoute
   '/_app/$company/data/explorer': typeof AppCompanyDataExplorerRoute
   '/_app/$company/data/queries': typeof AppCompanyDataQueriesRoute
+  '/_app/$company/data/runs': typeof AppCompanyDataRunsRoute
   '/_app/$company/integrations/$connection': typeof AppCompanyIntegrationsConnectionRoute
   '/_app/$company/projects/$project': typeof AppCompanyProjectsProjectRoute
   '/_app/$company/settings/access': typeof AppCompanySettingsAccessRoute
@@ -638,6 +647,7 @@ export interface FileRouteTypes {
     | '/$company/data/catalog'
     | '/$company/data/explorer'
     | '/$company/data/queries'
+    | '/$company/data/runs'
     | '/$company/integrations/$connection'
     | '/$company/projects/$project'
     | '/$company/settings/access'
@@ -698,6 +708,7 @@ export interface FileRouteTypes {
     | '/$company/data/catalog'
     | '/$company/data/explorer'
     | '/$company/data/queries'
+    | '/$company/data/runs'
     | '/$company/integrations/$connection'
     | '/$company/projects/$project'
     | '/$company/settings/access'
@@ -763,6 +774,7 @@ export interface FileRouteTypes {
     | '/_app/$company/data/catalog'
     | '/_app/$company/data/explorer'
     | '/_app/$company/data/queries'
+    | '/_app/$company/data/runs'
     | '/_app/$company/integrations/$connection'
     | '/_app/$company/projects/$project'
     | '/_app/$company/settings/access'
@@ -986,6 +998,13 @@ declare module '@tanstack/react-router' {
       path: '/data/queries'
       fullPath: '/$company/data/queries'
       preLoaderRoute: typeof AppCompanyDataQueriesRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
+    '/_app/$company/data/runs': {
+      id: '/_app/$company/data/runs'
+      path: '/data/runs'
+      fullPath: '/$company/data/runs'
+      preLoaderRoute: typeof AppCompanyDataRunsRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
     '/_app/$company/integrations/': {
@@ -1330,6 +1349,7 @@ interface AppCompanyRouteRouteChildren {
   AppCompanyDataCatalogRoute: typeof AppCompanyDataCatalogRoute
   AppCompanyDataExplorerRoute: typeof AppCompanyDataExplorerRoute
   AppCompanyDataQueriesRoute: typeof AppCompanyDataQueriesRoute
+  AppCompanyDataRunsRoute: typeof AppCompanyDataRunsRoute
   AppCompanyIntegrationsConnectionRoute: typeof AppCompanyIntegrationsConnectionRoute
   AppCompanyProjectsProjectRoute: typeof AppCompanyProjectsProjectRoute
   AppCompanyCopiesIndexRoute: typeof AppCompanyCopiesIndexRoute
@@ -1358,6 +1378,7 @@ const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
   AppCompanyDataCatalogRoute: AppCompanyDataCatalogRoute,
   AppCompanyDataExplorerRoute: AppCompanyDataExplorerRoute,
   AppCompanyDataQueriesRoute: AppCompanyDataQueriesRoute,
+  AppCompanyDataRunsRoute: AppCompanyDataRunsRoute,
   AppCompanyIntegrationsConnectionRoute: AppCompanyIntegrationsConnectionRoute,
   AppCompanyProjectsProjectRoute: AppCompanyProjectsProjectRoute,
   AppCompanyCopiesIndexRoute: AppCompanyCopiesIndexRoute,

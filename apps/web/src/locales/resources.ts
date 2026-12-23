@@ -13,6 +13,7 @@ import enObservationalMemory from './en/observational-memory.json' with { type: 
 import enOperations from './en/operations.json' with { type: 'json' }
 import enProjects from './en/projects.json' with { type: 'json' }
 import enQueries from './en/queries.json' with { type: 'json' }
+import enRuns from './en/runs.json' with { type: 'json' }
 import enStatus from './en/status.json' with { type: 'json' }
 import enTreatment from './en/treatment.json' with { type: 'json' }
 import ptAccess from './pt-BR/access.json' with { type: 'json' }
@@ -30,6 +31,7 @@ import ptObservationalMemory from './pt-BR/observational-memory.json' with { typ
 import ptOperations from './pt-BR/operations.json' with { type: 'json' }
 import ptProjects from './pt-BR/projects.json' with { type: 'json' }
 import ptQueries from './pt-BR/queries.json' with { type: 'json' }
+import ptRuns from './pt-BR/runs.json' with { type: 'json' }
 import ptStatus from './pt-BR/status.json' with { type: 'json' }
 import ptTreatment from './pt-BR/treatment.json' with { type: 'json' }
 
@@ -52,6 +54,7 @@ export const resources = {
     operations: enOperations,
     projects: enProjects,
     status: enStatus,
+    runs: enRuns,
   },
   'pt-BR': {
     data: ptData,
@@ -71,5 +74,6 @@ export const resources = {
     operations: ptOperations,
     projects: ptProjects,
     status: ptStatus,
+    runs: ptRuns,
   },
 } as const

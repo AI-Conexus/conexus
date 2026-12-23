@@ -137,7 +137,7 @@ test('o dia da empresa: as cópias e os tratamentos que começaram no dia de Bra
   assert.equal(failed.run.failedTable, PARCEIROS.name)
   assert.deepEqual(countedHours(day.hours), [
     [9, 1, 0],
-    [12, 1, 1],
+    [12, 0, 1],
     [23, 0, 1],
   ])
   assert.deepEqual((await dayOf(on, on.ana, '2026-12-09')).runs.map(shapeOf), [
@@ -296,7 +296,7 @@ test('tratamentos que a pessoa lê: só as tabelas que ela alcança, e a rodada 
     [1, null],
   )
   assert.deepEqual(countedHours(all.hours), [
-    [9, 2, 0],
+    [9, 1, 0],
     [10, 0, 1],
     [11, 0, 1],
   ])

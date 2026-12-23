@@ -19,8 +19,16 @@ import {
   useSidebar,
 } from './ui/sidebar.tsx'
 
-/** A number a place's line shows, with the words that say it. */
-type PanelCount = { readonly value: number; readonly label: string }
+/**
+ * A number a place's line shows, with the words that say it; `text` draws words beside the dot in
+ * place of the number, as "1 falhou".
+ */
+type PanelCount = {
+  readonly value: number
+  readonly label: string
+  readonly text?: string
+  readonly tone?: 'warning' | 'danger'
+}
 
 type Counts = Partial<Record<NonNullable<Place['count']>, PanelCount>>
 type Bodies = Partial<Record<NonNullable<Place['panel']>, ReactNode>>
@@ -32,8 +40,8 @@ function Face(props: { icon: LucideIcon; label: string; count?: PanelCount | und
       <Icon aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && count.value > 0 && (
-        <Badge tone="warning" aria-label={count.label}>
-          {count.value}
+        <Badge tone={count.tone ?? 'warning'} aria-label={count.label}>
+          {count.text ?? count.value}
         </Badge>
       )}
     </>

@@ -96,6 +96,7 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
     expect(within(navigation).getByRole('group', { name: group })).toBeTruthy()
   }
   for (const name of [
+    'Execuções',
     'Catálogo',
     'Consultas',
     'Tratamentos',
@@ -104,7 +105,7 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
   ]) {
     expect(place(name).hasAttribute('href'), name).toBe(true)
   }
-  for (const name of ['Fontes', 'Execuções', 'Conhecimento', 'Linhagem']) {
+  for (const name of ['Fontes', 'Conhecimento', 'Linhagem']) {
     expect(place(name).hasAttribute('href'), name).toBe(false)
   }
 })

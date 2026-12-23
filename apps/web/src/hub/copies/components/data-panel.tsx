@@ -4,6 +4,7 @@ import { SectionPanel } from '../../../components/section-panel.tsx'
 import type { Place, SectionId, SectionPanelSpec } from '../../../config/places.ts'
 import { panelPlacesFor } from '../../../config/places.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { useFailedRuns } from '../../runs/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { DataTree } from './data-tree.tsx'
 
@@ -29,6 +30,7 @@ export function DataPanel(props: {
   const treated = useTreatedTables(companyId, counted)
   const waiting =
     treated.data?.tables.filter((one) => one.layer === 'gold' && one.proposal !== null).length ?? 0
+  const fell = useFailedRuns(companyId, places.some((place) => place.count === 'runsFailed'))
   return (
     <SectionPanel
       label={props.label}
@@ -40,6 +42,12 @@ export function DataPanel(props: {
         treatmentsWaiting: {
           value: waiting,
           label: i18n.t('treatment:page.waitingCount', { count: waiting }),
+        },
+        runsFailed: {
+          value: fell,
+          tone: 'danger',
+          text: i18n.t('runs:fell', { count: fell }),
+          label: i18n.t('runs:fell', { count: fell }),
         },
       }}
       bodies={{ catalogTree: <DataTree companyId={companyId} />, ...props.lent }}

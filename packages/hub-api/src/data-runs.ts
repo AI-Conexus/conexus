@@ -9,6 +9,9 @@ import { ModelRunView, RunView, TreatmentRunId } from './treatment.ts'
 /** The hours of a day the strip of Execuções counts, Brasília. */
 export const DAY_HOURS = 24
 
+/** The zone whose day `listDataRuns` cuts, and whose hours the strip counts: the copies' clock. */
+export const DAY_ZONE = 'America/Sao_Paulo'
+
 /**
  * A day the Hub can cut in Brasília: Postgres has no year 0, and the day after 9999-12-31 has a
  * five-digit year no instant on the wire carries.
@@ -51,7 +54,23 @@ export const DataRun = z.discriminatedUnion('kind', [
 ])
 export type DataRun = z.infer<typeof DataRun>
 
-/** What counts in an hour of the strip, as the filters Falharam and Deram certo count. */
+/**
+ * What a run counts as, once, in the strip and in the filters Falharam and Deram certo (founder,
+ * 2026-12-16, "14: A"): failed when its copy or any of its tables failed or was held, or it failed
+ * before any table; ok when its copy or every one of its tables succeeded; null otherwise.
+ */
+export function countedAs(run: DataRun): keyof DayHour | null {
+  if (run.kind === 'copy') {
+    if (run.run.outcome === 'ERROR') return 'failed'
+    return run.run.outcome === 'COMPLETE' ? 'ok' : null
+  }
+  const states = run.models.map((model) => model.result.status)
+  if (states.length === 0) return run.run.state === 'FAILED' ? 'failed' : null
+  if (states.includes('FAILED') || states.includes('HELD')) return 'failed'
+  return states.every((state) => state === 'BUILT') ? 'ok' : null
+}
+
+/** What counts in an hour of the strip. */
 export const DayHour = z.object({ ok: z.int().min(0), failed: z.int().min(0) })
 export type DayHour = z.infer<typeof DayHour>
 
@@ -59,10 +78,7 @@ export const DataRuns = z.object({
   day: z.iso.date(),
   /** Newest first. */
   runs: z.array(DataRun),
-  /**
-   * One count per hour of the day, Brasília, by the hour each run started: a copy `COMPLETE` or `ERROR`, each
-   * table of a treatment `BUILT`, or `FAILED` and `HELD`, and a treatment run that failed before any table.
-   */
+  /** One count per hour of the day, Brasília, by the hour each run started: each run once, by `countedAs`. */
   hours: z.array(DayHour).length(DAY_HOURS),
 })
 export type DataRuns = z.infer<typeof DataRuns>

@@ -1,0 +1,236 @@
+import type { CompanyId, CompanyNickname, DataRun, DataTreatmentRun } from '@conexus/hub-api'
+import { useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Badge } from '../../../components/ui/badge.tsx'
+import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { Card } from '../../../components/ui/card.tsx'
+import { clockOf, count } from '../../../platform/dates.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
+import { stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
+import { useMay } from '../../connectors/utils/may.ts'
+import { runText, runTopText } from '../../treatment/utils/run-sentences.ts'
+import type { CopyRun } from '../utils/run-sentences.ts'
+import {
+  durationText,
+  nameOf,
+  pillOf,
+  startOf,
+  triggerText,
+  writtenText,
+} from '../utils/run-sentences.ts'
+import { RunName } from './run-name.tsx'
+
+const MIB = 1024
+
+/** "41 MB" of "512 MB", as the task measured it. */
+function memoryText(mib: number): string {
+  return mib >= MIB ? `${count(mib / MIB)} GB` : `${count(mib)} MB`
+}
+
+function Stat(props: { label: string; children: ReactNode }) {
+  return (
+    <Card className="gap-xs">
+      <dt className="text-label text-text-2">{props.label}</dt>
+      <dd className="min-w-0 wrap-anywhere">{props.children}</dd>
+    </Card>
+  )
+}
+
+function Machine({ run }: { run: CopyRun }) {
+  const { t } = useTranslation('runs')
+  const machine = run.run.outcome === 'RUNNING' ? null : run.run.machine
+  return (
+    <>
+      <Stat label={t('detail.memory')}>
+        {machine === null ? (
+          t('detail.unmeasured')
+        ) : (
+          <>
+            {memoryText(machine.peak.memoryMib)}{' '}
+            <span className="text-label text-text-2">
+              {t('detail.of', { total: memoryText(machine.allocated.memoryMib) })}
+            </span>
+          </>
+        )}
+      </Stat>
+      <Stat label={t('detail.cpu')}>
+        {machine === null ? (
+          t('detail.unmeasured')
+        ) : (
+          <>
+            {count(machine.peak.vcpu)}{' '}
+            <span className="text-label text-text-2">
+              {t('detail.of', { total: `${count(machine.allocated.vcpu)} vCPU` })}
+            </span>
+          </>
+        )}
+      </Stat>
+    </>
+  )
+}
+
+/** Religar: a new round of the connection's copy, for who manages copies (criterion 6). */
+function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
+  const { t } = useTranslation('runs')
+  const may = useMay()
+  const send = useMutation(sendLakeRun)
+  const fell = run.run.outcome === 'ERROR' || run.run.outcome === 'INTERRUPTED'
+  if (!may.manageCopies || !fell) return null
+  return (
+    <>
+      <Button
+        variant="primary"
+        disabled={send.isPending}
+        onClick={() =>
+          send.mutate({ params: { companyId, connectionId: run.connection.id }, body: {} })
+        }
+      >
+        {t('detail.reconnect')}
+      </Button>
+      {send.isError && (
+        <Alert tone="danger" className="basis-full">
+          {sentenceOf(send.error)}
+        </Alert>
+      )}
+    </>
+  )
+}
+
+function OpenTreatment({ company, run }: { company: CompanyNickname; run: DataTreatmentRun }) {
+  const { t } = useTranslation('runs')
+  const [first] = run.models
+  if (first === undefined) return null
+  if (first.layer === 'gold') {
+    return (
+      <Link
+        from="/$company"
+        to="/$company/data/treatments/$name"
+        params={{ company, name: first.name }}
+        className={buttonVariants()}
+      >
+        {t('detail.openTreatment')}
+      </Link>
+    )
+  }
+  return (
+    <Link
+      from="/$company"
+      to="/$company/data/$layer/$table"
+      params={{ company, layer: first.layer, table: first.name }}
+      className={buttonVariants()}
+    >
+      {t('detail.openTreatment')}
+    </Link>
+  )
+}
+
+/** What a failed run says, in the words of the page that owns it. */
+function sentencesOf(run: DataRun): readonly string[] {
+  if (run.kind === 'copy') {
+    return run.run.outcome === 'ERROR' ? [stoppedRunText(run.run, run.connection.name)] : []
+  }
+  const models = run.models.flatMap((model) =>
+    model.result.status === 'FAILED' || model.result.status === 'HELD'
+      ? [`${sqlNameOf(model.layer, model.name)}: ${runText(model.result)}`]
+      : [],
+  )
+  const top = runTopText(run.run)
+  return top === null ? models : [top, ...models]
+}
+
+/** "O que escreveu": each table the treatment built, a bar for its share and its rows. */
+function Wrote({ run }: { run: DataTreatmentRun }) {
+  const { t } = useTranslation('runs')
+  const built = run.models.flatMap((model) =>
+    model.result.status === 'BUILT' ? [{ model, rows: model.result.rows }] : [],
+  )
+  if (built.length === 0) return null
+  const most = Math.max(1, ...built.map((one) => one.rows))
+  return (
+    <section className="flex flex-col gap-sm" aria-labelledby="run-wrote">
+      <h3 id="run-wrote" className="text-label font-semibold">
+        {t('detail.wrote')}
+      </h3>
+      <ul className="flex flex-col gap-sm">
+        {built.map(({ model, rows }) => (
+          <li key={model.name} className="flex items-center gap-md">
+            <span className="min-w-0 truncate font-mono text-fact">
+              {sqlNameOf(model.layer, model.name)}
+            </span>
+            <progress
+              aria-hidden="true"
+              max={most}
+              value={rows}
+              className="h-1.5 min-w-0 flex-1 appearance-none overflow-hidden rounded-pill bg-surface-3 [&::-webkit-progress-bar]:bg-surface-3 [&::-webkit-progress-value]:bg-text-2"
+            />
+            <span className="shrink-0 text-label">{t('detail.lines', { count: rows })}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * One run beside the list (or on its own screen on a phone): what it is, what failed, its facts
+ * and what it wrote. `log` is the task's own record.
+ */
+export function RunDetail(props: {
+  companyId: CompanyId
+  company: CompanyNickname
+  run: DataRun
+  log?: ReactNode
+}) {
+  const { t } = useTranslation('runs')
+  const { companyId, company, run } = props
+  const pill = pillOf(run)
+  const failures = sentencesOf(run)
+  return (
+    <div className="flex min-w-0 flex-col gap-md">
+      <div className="flex flex-wrap items-start justify-between gap-md">
+        <div className="flex min-w-0 flex-col gap-xs">
+          <h2 className="font-display text-title">
+            <RunName companyId={companyId} run={run} />
+          </h2>
+          <p className="text-text-2">
+            {t(run.kind === 'copy' ? 'detail.copyToday' : 'detail.treatmentToday', {
+              clock: clockOf(startOf(run)),
+            })}
+          </p>
+        </div>
+        {run.kind === 'copy' ? (
+          <Reconnect companyId={companyId} run={run} />
+        ) : (
+          <OpenTreatment company={company} run={run} />
+        )}
+      </div>
+      {failures.length > 0 && (
+        <AlertBox>
+          <div className="flex min-w-0 flex-col gap-xs">
+            {failures.map((sentence) => (
+              <Alert key={sentence} tone="danger">
+                {sentence}
+              </Alert>
+            ))}
+          </div>
+        </AlertBox>
+      )}
+      <dl aria-label={t('detail.facts', { name: nameOf(run) })} className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+        <Stat label={t('detail.state')}>
+          <Badge tone={pill.tone}>{pill.text}</Badge>
+        </Stat>
+        <Stat label={t('detail.trigger')}>{triggerText(run)}</Stat>
+        <Stat label={t('detail.duration')}>{durationText(run)}</Stat>
+        <Stat label={t('detail.written')}>{writtenText(run)}</Stat>
+        {run.kind === 'copy' && <Machine run={run} />}
+      </dl>
+      {run.kind === 'treatment' && <Wrote run={run} />}
+      {props.log}
+    </div>
+  )
+}
