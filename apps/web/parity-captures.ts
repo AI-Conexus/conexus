@@ -10,8 +10,8 @@ import {
   title,
 } from './parity-frame.ts'
 import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
-import { P1_ACCESS, P1_ROOT } from './parity-words.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
+import { P1_ACCESS, P1_ROOT } from './parity-words.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
 // `cards/2182-dados-parte-1-o-painel-em-blocos-a-visao-geral/` (the two 390 px pages of card 2044

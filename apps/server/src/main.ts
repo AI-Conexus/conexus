@@ -203,15 +203,13 @@ export function subjectsOf(deps: SubjectDeps) {
     drainCopy: (at, door) => lakeCopies.drain(at, door),
     markedTablesOf,
   })
-  const lake = { ...deps, identity, source: connectors.copies, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies, lakeClock } = lakeCopiesOf({
-    ...lake,
+    ...{ ...deps, identity, source: connectors.copies, apps },
     treatment: () => treatment.hooks,
     treatedNames: (tx, companyId) => treatedNamesOf(connectors.copies, tx, companyId),
     treatedCatalog: (tx, companyId) => treatment.catalog(tx, companyId),
-    treatedTable: (tx, companyId, layer, name) =>
-      treatment.catalogTable(tx, companyId, layer, name),
+    treatedTable: (...of) => treatment.catalogTable(...of),
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },

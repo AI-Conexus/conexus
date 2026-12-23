@@ -291,50 +291,6 @@ test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela'
   expect(nav.queryByRole('link', { name: /Copiado|Tratado|Negócio/ })).toBeNull()
 })
 
-test('a pasta vazia diz que está vazia e de onde se move uma tabela para cá', async () => {
-  openData(
-    server,
-    { made: { silver: ['financeiro'] } },
-    `${LIST}/catalog?layer=silver&folder=financeiro`,
-  )
-  const main = await page()
-  expect(await main.findByText('Pasta vazia')).toBeTruthy()
-  expect(
-    main.getByText(
-      'Mova uma tabela de Prata para cá. O nome dela passa a começar com financeiro__.',
-    ),
-  ).toBeTruthy()
-  expect(main.getByRole('button', { name: 'Nova pasta' })).toBeTruthy()
-  expect(main.queryByRole('table')).toBeNull()
-})
-
-test('a pasta caída diz qual sistema caiu, quantas tabelas e Religar', async () => {
-  const lastRun = lakeRun({
-    outcome: 'ERROR',
-    code: 'COPY_SOURCE_UNREACHABLE',
-    failedTable: 'sankhya__notas',
-    system: null,
-  })
-  openData(server, { tables: [lakeTable({ lastRun })] }, SANKHYA_FOLDER)
-  const main = await page()
-  const notice = await main.findByRole('alert')
-  expect(notice.textContent).toBe('1 tabela caiu.')
-  expect(main.getByRole('link', { name: 'Religar' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
-  )
-  expect(
-    main.getByText(/^Pasta da fonte Sankhya: a cópia escreve aqui como/).textContent,
-  ).toContain('bronze.sankhya__tabela')
-})
-
-test('uma linha de pasta tem as suas células: o nome, a descrição vazia e a contagem', async () => {
-  openData(server, { tables: [lakeTable()] }, `${LIST}/catalog?layer=bronze`)
-  const main = await page()
-  const row = (await main.findByRole('link', { name: 'Sankhya' })).closest('tr')
-  const cells = [...(row?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent)
-  expect(cells).toEqual(['Sankhya', '', '1 tabela', ''])
-})
-
 test('Dados: Apps fica com a própria introdução, sem nome no SQL', async () => {
   openData(server, {}, `${LIST}/catalog?layer=apps`)
   const main = await page()

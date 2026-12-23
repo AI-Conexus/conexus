@@ -1,12 +1,12 @@
 import type { Connection, LakeLayer } from '@conexus/hub-api'
 import {
   ConnectionId,
+  LAKE_LAYERS,
   LakeRun,
   LakeTableId,
   LakeTableName,
   LakeTableSummary,
   ListedFolder,
-  LAKE_LAYERS,
   listCompanyAppTables,
   listConnections,
   listLakeFolders,
@@ -143,30 +143,9 @@ export const LIST = `${COMPANY_ROOT}/data`
 /** The Bronze folder of the Sankhya, where `lakeTable` sits. */
 export const SANKHYA_FOLDER = `${LIST}/catalog?layer=bronze&folder=sankhya`
 
-/** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */
-export function openData(
-  server: ReturnType<typeof hubServer>,
-  held: Held,
-  path: string,
-  role = 'owner',
-  projects = [PEDIDOS],
-) {
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () =>
-      HttpResponse.json(
-        listCompanyAppTables.success.body.parse(held.appTables?.() ?? { apps: [] }),
-      ),
-    ),
-    http.get(
-      `*/api/companies/${COMPANY.id}/connections`,
-      () =>
-        held.answer?.() ??
-        HttpResponse.json({
-          connectors: CATALOG,
-          connections: held.connections ?? [connection()],
-          mayManage: true,
-        }),
-    ),
+/** The lake's tables, its catalog and each layer's folders, as a person of `role` reads them. */
+function lakeReads(held: Held, role: string) {
+  return [
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables`,
       () => held.lakeAnswer?.() ?? HttpResponse.json(held.tables ?? []),
@@ -200,6 +179,34 @@ export function openData(
               .map((table) => table.name)
       return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
     }),
+  ]
+}
+
+/** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */
+export function openData(
+  server: ReturnType<typeof hubServer>,
+  held: Held,
+  path: string,
+  role = 'owner',
+  projects = [PEDIDOS],
+) {
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () =>
+      HttpResponse.json(
+        listCompanyAppTables.success.body.parse(held.appTables?.() ?? { apps: [] }),
+      ),
+    ),
+    http.get(
+      `*/api/companies/${COMPANY.id}/connections`,
+      () =>
+        held.answer?.() ??
+        HttpResponse.json({
+          connectors: CATALOG,
+          connections: held.connections ?? [connection()],
+          mayManage: true,
+        }),
+    ),
+    ...lakeReads(held, role),
     // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
       mayOf(role).proposeTreatment

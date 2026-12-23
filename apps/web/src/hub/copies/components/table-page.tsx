@@ -1,9 +1,17 @@
-import type { CompanyId, LakeTableView } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeTableName,
+  LakeTableSummary,
+  LakeTableView,
+  listConnections,
+  TreatedTable,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { z } from 'zod'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
@@ -71,6 +79,34 @@ function Signalled(props: { label: string; failed: boolean }) {
   )
 }
 
+function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
+  const { t } = useTranslation('copies')
+  const columnCount = useColumnCount(companyId, view)
+  return {
+    rows: t('table.tabs.rows'),
+    columns: t('table.tabs.columns', { count: columnCount }),
+    lineage: t('table.tabs.lineage'),
+    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
+    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
+    access: t('table.tabs.access'),
+  }
+}
+
+function tabContents(
+  companyId: CompanyId,
+  view: TableView,
+  onSelect: (selection: GridSelection) => void,
+): Record<TableTab, ReactNode> {
+  return {
+    rows: <RowsTab companyId={companyId} view={view} onSelect={onSelect} />,
+    columns: <ColumnsTab companyId={companyId} view={view} />,
+    lineage: <LineageTab companyId={companyId} view={view} />,
+    runs: <RunsTab companyId={companyId} view={view} />,
+    quality: <QualityTab companyId={companyId} view={view} />,
+    access: <AccessTab companyId={companyId} view={view} />,
+  }
+}
+
 function Page(props: {
   companyId: CompanyId
   view: TableView
@@ -82,32 +118,11 @@ function Page(props: {
   const { companyId, view, tab, panel, onPanel: setPanel } = props
   const navigate = route.useNavigate()
   const [selection, setSelection] = useState<GridSelection | null>(null)
-  const columnCount = useColumnCount(companyId, view)
-  const contents: Record<TableTab, ReactNode> = {
-    rows: (
-      <RowsTab
-        companyId={companyId}
-        view={view}
-        onSelect={(next) => {
-          setSelection(next)
-          setPanel(true)
-        }}
-      />
-    ),
-    columns: <ColumnsTab companyId={companyId} view={view} />,
-    lineage: <LineageTab companyId={companyId} view={view} />,
-    runs: <RunsTab companyId={companyId} view={view} />,
-    quality: <QualityTab companyId={companyId} view={view} />,
-    access: <AccessTab companyId={companyId} view={view} />,
-  }
-  const labels: Record<TableTab, ReactNode> = {
-    rows: t('table.tabs.rows'),
-    columns: t('table.tabs.columns', { count: columnCount }),
-    lineage: t('table.tabs.lineage'),
-    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
-    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
-    access: t('table.tabs.access'),
-  }
+  const labels = useTabLabels(companyId, view)
+  const contents = tabContents(companyId, view, (next) => {
+    setSelection(next)
+    setPanel(true)
+  })
   return (
     <ObjectPage
       path={<TablePath view={view} />}
@@ -147,6 +162,43 @@ function Page(props: {
   )
 }
 
+/** A copy's page from the lists, or null until they hold it. */
+function copiedView(read: {
+  name: LakeTableName
+  tables: readonly LakeTableSummary[] | undefined
+  connections: z.infer<typeof listConnections.success.body> | undefined
+  treated: readonly TreatedTable[] | undefined
+  administers: boolean
+}): TableView | null {
+  const { name, tables, connections, treated, administers } = read
+  const copy = tables?.find((one) => one.name === name)
+  if (copy === undefined || connections === undefined) return null
+  const connection = connections.connections.find((one) => one.id === copy.connection.id)
+  const named = tables?.filter((one) => one.connection.id === copy.connection.id) ?? []
+  return bronzeView(
+    copy,
+    named,
+    connectorName(connections.connectors, copy.connection.connector),
+    connection?.slug ?? null,
+    administers ? named.length : null,
+    treated === undefined ? null : bronzeReaders(copy, treated),
+  )
+}
+
+/** A treatment's table from the lists, or null until they hold it. */
+function processedView(read: {
+  layer: 'silver' | 'gold'
+  name: LakeTableName
+  copies: readonly LakeTableSummary[] | undefined
+  treated: readonly TreatedTable[] | undefined
+}): TableView | null {
+  const { layer, name, copies, treated } = read
+  const found = treated?.find((one) => one.layer === layer && one.name === name)
+  if (found === undefined) return null
+  const copy = found.layer === 'silver' ? copies?.find((one) => one.id === found.id) : undefined
+  return treatedView(found, copy, treated ?? [])
+}
+
 /**
  * What the page reads beyond the table itself, and only when it shows: the copy's own list for a
  * Bronze table (its system, rounds and missing source) and the treatments' list for a treated one.
@@ -167,32 +219,19 @@ function useListed(companyId: CompanyId, table: LakeTableView, open: boolean) {
   // Bronze table is not known.
   const treated = useTreatedTables(companyId, wanted && may.proposeTreatment)
 
-  function view(): TableView | null {
-    if (layer === 'bronze') {
-      const copy = lake.data?.find((one) => one.name === name)
-      if (copy === undefined || connections.data === undefined) return null
-      const connection = connections.data.connections.find((one) => one.id === copy.connection.id)
-      const named = lake.data?.filter((one) => one.connection.id === copy.connection.id) ?? []
-      return bronzeView(
-        copy,
-        named,
-        connectorName(connections.data.connectors, copy.connection.connector),
-        connection?.slug ?? null,
-        may.manageCopies ? named.length : null,
-        treated.data === undefined ? null : bronzeReaders(copy, treated.data.tables),
-      )
-    }
-    const found = treated.data?.tables.find((one) => one.layer === layer && one.name === name)
-    if (found === undefined) return null
-    const copy =
-      found.layer === 'silver' ? lake.data?.find((one) => one.id === found.id) : undefined
-    return treatedView(found, copy, treated.data?.tables ?? [])
-  }
-
   const needed = layer === 'bronze' ? [lake, connections] : [treated]
   const broken = wanted ? needed.find((query) => query.isError) : undefined
   return {
-    view: view(),
+    view:
+      layer === 'bronze'
+        ? copiedView({
+            name,
+            tables: lake.data,
+            connections: connections.data,
+            treated: treated.data?.tables,
+            administers: may.manageCopies,
+          })
+        : processedView({ layer, name, copies: lake.data, treated: treated.data?.tables }),
     // Who administers waits for the list, so the header never changes under them.
     holds: administers && needed.some((query) => query.isLoading),
     failed: broken === undefined ? null : () => void broken.refetch(),

@@ -1,5 +1,12 @@
-import type { LakeTableSummary, ListedFolder, TreatedTables } from '@conexus/hub-api'
-import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
+import {
+  getLakeTable,
+  LAKE_LAYERS,
+  LakeTableSummary,
+  ListedFolder,
+  listLakeCatalog,
+  TreatedTables,
+} from '@conexus/hub-api'
+import type { z } from 'zod'
 import { catalogOf, tableViewOf } from './src/hub/copies/test-catalog.ts'
 
 const LAKE_READ =
@@ -17,19 +24,21 @@ export function withCatalog<R extends Answered>(
 ): Record<string, R | Answered> {
   const companies = new Set(Object.keys(replies).flatMap((key) => LAKE_READ.exec(key)?.[1] ?? []))
   const derived = [...companies].flatMap((path) => {
-    function held<T>(read: string): T | undefined {
+    function held<Schema extends z.ZodType>(read: string, schema: Schema) {
       const reply = replies[`GET ${path}/${read}`]
-      return reply?.status === 200 ? (reply.json as T) : undefined
+      return reply?.status === 200 ? schema.parse(reply.json) : undefined
     }
     const made = Object.fromEntries(
       LAKE_LAYERS.map((layer) => [
         layer,
-        (held<ListedFolder[]>(`lake-layers/${layer}/folders`) ?? []).map((folder) => folder.path),
+        (held(`lake-layers/${layer}/folders`, ListedFolder.array()) ?? []).map(
+          (folder) => folder.path,
+        ),
       ]),
     )
     const lake = {
-      tables: held<LakeTableSummary[]>('lake-tables') ?? [],
-      treated: held<TreatedTables>('data/treated') ?? null,
+      tables: held('lake-tables', LakeTableSummary.array()) ?? [],
+      treated: held('data/treated', TreatedTables) ?? null,
     }
     const catalog = catalogOf({ ...lake, made })
     const reply = { status: listLakeCatalog.success.status, json: catalog }

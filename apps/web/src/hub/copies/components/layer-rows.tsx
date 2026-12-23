@@ -1,7 +1,7 @@
 import type {
   CompanyId,
-  LakeLayer,
   LakeCatalogTable,
+  LakeLayer,
   LakeTableName,
   TreatedTable,
 } from '@conexus/hub-api'

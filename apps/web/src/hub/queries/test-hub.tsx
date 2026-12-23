@@ -7,8 +7,8 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
-import { foldersOf, lakeTable } from '../copies/test-hub.tsx'
 import { catalogOf } from '../copies/test-catalog.ts'
+import { foldersOf, lakeTable } from '../copies/test-hub.tsx'
 
 export const QUERIES = `/${COMPANY.nickname}/data/queries`
 const COPIED_AT = '2026-11-02T13:02:00.000Z'

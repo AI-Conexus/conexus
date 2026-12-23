@@ -1,5 +1,11 @@
-import type { LakeLayer, LakeTableSummary, LakeTableView, TreatedTables } from '@conexus/hub-api'
-import { getLakeTable, LAKE_LAYERS, LakeCatalog, listLakeCatalog } from '@conexus/hub-api'
+import type {
+  LakeCatalog,
+  LakeLayer,
+  LakeTableSummary,
+  LakeTableView,
+  TreatedTables,
+} from '@conexus/hub-api'
+import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
 
 /** The folders a layer's table names carry, with the ones a person made. */
 function pathsOf(names: readonly string[], made: readonly string[]): string[] {
