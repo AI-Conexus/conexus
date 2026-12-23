@@ -114,5 +114,10 @@
   "log.codes.TREAT_SWAPPED": "Table published",
   "log.codes.TREAT_SWAP_FAILED": "The table could not be published",
   "log.codes.TREAT_COUNT_FAILED": "The rows could not be counted",
+  "log.codes.PUBLISH_FAILED": "The table could not be published",
+  "log.codes.TREAT_SWAP_BACK_FAILED": "The previous table could not be put back",
+  "log.codes.TREAT_SWAP_RECOVERY_FAILED": "A half-done swap could not be recovered",
+  "log.codes.TREAT_SWAP_DROP_FAILED": "The old copy of the table was not removed",
+  "log.codes.TREAT_CANDIDATE_DROP_FAILED": "The candidate table was not removed",
   "log.codes.TREAT_ENGINE_FAILED": "The treatment engine failed"
 }

@@ -114,5 +114,10 @@
   "log.codes.TREAT_SWAPPED": "Tabela publicada",
   "log.codes.TREAT_SWAP_FAILED": "Não foi possível publicar a tabela",
   "log.codes.TREAT_COUNT_FAILED": "Não foi possível contar as linhas",
+  "log.codes.PUBLISH_FAILED": "Não foi possível publicar a tabela",
+  "log.codes.TREAT_SWAP_BACK_FAILED": "Não foi possível voltar a tabela anterior",
+  "log.codes.TREAT_SWAP_RECOVERY_FAILED": "Não foi possível recuperar uma troca pela metade",
+  "log.codes.TREAT_SWAP_DROP_FAILED": "A cópia antiga da tabela não foi apagada",
+  "log.codes.TREAT_CANDIDATE_DROP_FAILED": "A tabela candidata não foi apagada",
   "log.codes.TREAT_ENGINE_FAILED": "O motor de tratamento falhou"
 }

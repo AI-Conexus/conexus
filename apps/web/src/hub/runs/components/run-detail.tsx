@@ -1,5 +1,5 @@
 import type { CompanyId, CompanyNickname, DataRun, DataTreatmentRun } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,6 +11,8 @@ import { Card } from '../../../components/ui/card.tsx'
 import { clockOf, count, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { ReconnectButton } from '../../connectors/components/link-dialog.tsx'
 import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
 import { useMay } from '../../connectors/utils/may.ts'
@@ -107,8 +109,15 @@ function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
   const { t } = useTranslation('runs')
   const may = useMay()
   const send = useMutation(sendLakeRun)
+  const listed = useQuery(connectionsQuery(companyId))
   const fell = run.run.outcome === 'ERROR' || run.run.outcome === 'INTERRUPTED'
   if (!may.manageCopies || !fell) return null
+  const connection = listed.data?.connections.find((one) => one.id === run.connection.id)
+  const entry = listed.data?.connectors.find((one) => one.id === connection?.connector)
+  // A refused connection fails every new round: connect it again instead.
+  if (connection?.state === 'NEEDS_REAUTH' && entry !== undefined) {
+    return <ReconnectButton companyId={companyId} entry={entry} connection={connection} />
+  }
   return (
     <>
       <Button

@@ -52,8 +52,9 @@ function lineOf(written: TaskLogLine, names: ReadonlySet<string> | null): RunLog
   const line = writtenOf(written.message)
   if (line === null) return []
   const { event, ...said } = line
-  if (names !== null && NAMING.some((key) => key in said && !names.has(String(said[key]))))
-    return []
+  // The swap names a table `layer.table`; the reader's names are `layer__table`.
+  const readable = (value: unknown) => names === null || names.has(String(value).replace('.', '__'))
+  if (NAMING.some((key) => key in said && !readable(said[key]))) return []
   const fields: RunLogLine['fields'] = {}
   for (const [key, value] of Object.entries(said)) {
     const read = Said.safeParse(value)

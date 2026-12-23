@@ -180,6 +180,7 @@ test('registro: a frase de cada código na hora de Brasília, a falha marcada', 
         lines: [
           { at: '2026-11-02T13:00:00.000Z', code: 'PUBLISHED', fields: { table: 'venda' } },
           { at: '2026-11-02T13:01:00.000Z', code: 'SOURCE_EMPTIED', fields: { table: 'item' } },
+          { at: '2026-11-02T13:02:00.000Z', code: 'PUBLISH_FAILED', fields: { table: 'nota' } },
         ],
       }),
     ),
@@ -192,6 +193,8 @@ test('registro: a frase de cada código na hora de Brasília, a falha marcada', 
   expect(first?.textContent).toBe('10:00:00Tabela publicada (venda)')
   expect(first?.hasAttribute('data-failed')).toBe(false)
   expect(fell?.hasAttribute('data-failed')).toBe(true)
+  const unpublished = detail().getByText('Não foi possível publicar a tabela (nota)').closest('li')
+  expect(unpublished?.hasAttribute('data-failed')).toBe(true)
 })
 
 test('registro indisponível: o resto do detalhe continua', async () => {
