@@ -13,7 +13,7 @@ Use this family when a system is read by its database, not by an API. Decisions:
 4. Run the tap's tests (`apps/extraction/tests/test_database.py`) against the new database.
 5. Through the internet, open its port in the copy network (`copyNetwork` in
    `infra/aws/lib/copy.ts`) and in the Hub's port check
-   (`apps/server/src/hub/connectors/database.ts`). Through the bridge, no port opens.
+   (`apps/server/src/hub/connectors/database-address.ts`). Through the bridge, no port opens.
 
 Ask the company for a read-only user. Through the internet, also TLS and a public IPv4 address.
 
