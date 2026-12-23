@@ -134,6 +134,11 @@ export type TreatmentHooks = Readonly<{
     between: readonly [Date, Date],
     reach: LakeReach,
   ): Promise<readonly DataTreatmentRun[]>
+  taskOf(
+    tx: ReadTx,
+    companyId: CompanyId,
+    run: string,
+  ): Promise<Readonly<{ startedAt: Date; task: string | null }> | null>
 }>
 
 export type CloseDeps = {

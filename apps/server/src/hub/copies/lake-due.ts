@@ -1,7 +1,8 @@
+import { DAY_ZONE } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { lakeCopy } from './tables.ts'
 
-export const COPY_TIMEZONE = 'America/Sao_Paulo'
+export const COPY_TIMEZONE = DAY_ZONE
 
 /** The database's clock, which every time of a copy is read against. */
 export const NOW = sql`statement_timestamp()`

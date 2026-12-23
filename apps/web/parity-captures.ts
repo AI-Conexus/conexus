@@ -10,6 +10,8 @@ import {
   title,
 } from './parity-frame.ts'
 import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
+import { RUNS_CAPTURES } from './parity-runs-captures.ts'
+import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
@@ -39,7 +41,7 @@ export const CAPTURES: readonly Capture[] = [
         'Fontes',
         'Execuções',
       ],
-      waiting: { title: 'U7', layers: 'U8', needs: 'U8', 'sheet:Execuções': '#2195' },
+      waiting: { title: 'U7', layers: 'U8', needs: 'U8' },
     },
   ),
   desktop(
@@ -67,7 +69,6 @@ export const CAPTURES: readonly Capture[] = [
         layers: 'U8',
         needs: 'U8',
         'sheet:Religar': 'U8',
-        'sheet:Execuções': '#2195',
       },
     },
   ),
@@ -79,7 +80,7 @@ export const CAPTURES: readonly Capture[] = [
       changes: inSheet('role=region[name="O que mudou hoje"]', box(383, 404, 944, 274)),
     },
     sheet: ['Catálogo', 'As camadas agora', 'O que mudou hoje'],
-    waiting: { title: 'U7', layers: 'U8', changes: '#2195', 'sheet:O que mudou hoje': '#2195' },
+    waiting: { title: 'U7', layers: 'U8', changes: 'U8' },
   }),
   desktop('r3-catalogo-hoje-falha-claro-1366x900', 'Dados, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -94,7 +95,6 @@ export const CAPTURES: readonly Capture[] = [
       layers: 'U8',
       needs: 'U8',
       'sheet:Religar': 'U8',
-      'sheet:O que mudou hoje': '#2195',
     },
   }),
   desktop(
@@ -147,4 +147,6 @@ export const CAPTURES: readonly Capture[] = [
   }),
   ...TABLE_CAPTURES,
   ...QUERIES_CAPTURES,
+  ...RUNS_CAPTURES,
+  ...SOURCES_CAPTURES,
 ]

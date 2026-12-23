@@ -47,7 +47,7 @@ last start kept.
 
 ## What exists today
 
-A table with declared columns is never missing: only a discovered one can be. Rodadas lists the
+A table with declared columns is never missing: only a discovered one can be. A source's last copies list the
 tables each round carried, so a missing table has no row there. Nothing notifies the company when a
 table goes missing.
 

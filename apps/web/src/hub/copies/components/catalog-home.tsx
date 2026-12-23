@@ -9,6 +9,7 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { ChangedToday } from '../../runs/components/changed-today.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
@@ -104,6 +105,13 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
             )}
           </div>
         </section>
+      )}
+      {!noSystem && !noReadableTables && (
+        <ChangedToday
+          companyId={companyId}
+          company={company}
+          proposals={treatedTables.filter((table): table is GoldModel => table.layer === 'gold')}
+        />
       )}
       {!noSystem && !noReadableTables && lake.isSuccess && treatedRead && (
         <p className="text-label text-text-2">

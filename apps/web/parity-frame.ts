@@ -77,6 +77,11 @@ export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade'
 
 export type Waiting = Capture['waiting']
 
+/** The panel of the places, which a screen may extend with the counts it says. */
+function isPlaces(panel: readonly string[]): boolean {
+  return panel.includes('Explorar')
+}
+
 /** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = {}
 /** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
@@ -93,8 +98,8 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: 
     'r3-narrow': box(312, 8, 1046, 884),
   }
   const width = round === 'r3-narrow' ? 240 : 280
-  const tree = panel !== PLACES && !own
-  const places = panel === PLACES
+  const tree = !isPlaces(panel) && !own
+  const places = isPlaces(panel)
   return {
     regions: {
       rail: { locator: RAIL, box: box(0, 0, 72, 900) },
@@ -151,11 +156,11 @@ export function desktop(
     accepted: [
       ...(round === 'p1' ? P1 : R3),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
-      ...(page.panel === PLACES ? [PLANNED_LOOK] : []),
+      ...(isPlaces(page.panel) ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(page.panel === PLACES ? PLACES_WAITING : page.own === true ? {} : TREE_WAITING),
+      ...(isPlaces(page.panel) ? PLACES_WAITING : page.own === true ? {} : TREE_WAITING),
       ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
       ...page.waiting,
     },

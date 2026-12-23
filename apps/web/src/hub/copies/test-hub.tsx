@@ -77,6 +77,12 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
   })
 }
 
+export function tableOfEach(connections: readonly LakeTableSummary['connection'][]) {
+  return connections.map(({ id, name, connector }) =>
+    lakeTable({ connection: { id, name, connector } }),
+  )
+}
+
 /** A round that ended complete, in the table's counts; `fields` turn it into any other outcome. */
 export function lakeRun(fields: Record<string, unknown> = {}): LakeRun {
   return LakeRun.parse({

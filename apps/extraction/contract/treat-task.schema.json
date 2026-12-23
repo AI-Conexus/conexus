@@ -576,6 +576,23 @@
             }
           ]
         }
+      },
+      "measure": {
+        "type": "object",
+        "properties": {
+          "scannedBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "engineMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["scannedBytes", "engineMs"],
+        "additionalProperties": false
       }
     },
     "required": ["type", "version", "runId", "attempt", "outcome", "models"],

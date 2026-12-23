@@ -180,10 +180,10 @@ test('cada seção viva de SECTIONS tem um lugar em PLACES: nenhuma seção sem 
 
 test('um lugar planejado não é lugar de endereço nem entrada da busca, e nenhuma seção repete um ícone (critério 4)', () => {
   const planned = PLACES.filter((place) => place.status.kind === 'planned')
-  expect(planned.map((place) => place.id)).toEqual(['sources', 'runs', 'knowledge', 'lineage'])
+  expect(planned.map((place) => place.id)).toEqual(['knowledge', 'lineage'])
   const reached = placesFor(mayOf('owner')).map((place) => place.id)
   for (const place of planned) expect(reached, place.id).not.toContain(place.id)
-  expect(placeOf('/empresa-a/data/sources')?.id).toBe('data')
+  expect(placeOf('/empresa-a/data/sources')?.id).toBe('sources')
   for (const section of SECTIONS) {
     const icons = PLACES.filter((place) => place.section === section.id).map((place) => place.icon)
     expect(new Set(icons).size, section.id).toBe(icons.length)

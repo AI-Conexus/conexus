@@ -96,6 +96,8 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
     expect(within(navigation).getByRole('group', { name: group })).toBeTruthy()
   }
   for (const name of [
+    'Fontes',
+    'Execuções',
     'Catálogo',
     'Consultas',
     'Tratamentos',
@@ -104,7 +106,7 @@ test('o painel em blocos: Dados abre a Visão geral, atual, com os lugares de ho
   ]) {
     expect(place(name).hasAttribute('href'), name).toBe(true)
   }
-  for (const name of ['Fontes', 'Execuções', 'Conhecimento', 'Linhagem']) {
+  for (const name of ['Conhecimento', 'Linhagem']) {
     expect(place(name).hasAttribute('href'), name).toBe(false)
   }
 })
@@ -291,11 +293,11 @@ test('um sistema só está em dia se a cópia boa tem menos de 24 horas', async 
   expect(strip.textContent).toContain('1 sistema · 0 em dia')
 })
 
-test('a faixa dos sistemas conta os sistemas e os em dia e leva às Integrações', async () => {
+test('a faixa dos sistemas conta os sistemas e os em dia e leva às Fontes', async () => {
   open('owner', {
     tables: [lakeTable({ lastRun: lakeRun({ endedAt: new Date().toISOString() }) })],
   })
   const strip = await screen.findByRole('link', { name: /sistemas? ·/ })
   expect(strip.textContent).toContain('1 sistema · 1 em dia')
-  expect(strip.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations`)
+  expect(strip.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources`)
 })

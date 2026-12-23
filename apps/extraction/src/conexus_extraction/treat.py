@@ -14,6 +14,7 @@ from conexus_extraction.contract import (
     Match,
     ModelEnd,
     ReplyAddress,
+    RunMeasure,
     TestEnd,
     TreatError,
     TreatModel,
@@ -391,19 +392,35 @@ def _in_order(rebuilt: t.Mapping[str, TreatModel]) -> list[str]:
     return order
 
 
+def _measure(nodes: t.Iterable[RunResult], athena: Athena) -> RunMeasure:
+    """What the run read and how long the engine took: dbt's own figures for each model and test
+    (`adapter_response.data_scanned_in_bytes`, `execution_time`), plus the statements the task
+    ran itself, as Athena said of them."""
+    scanned = athena.scanned_bytes
+    milliseconds = athena.engine_ms
+    for node in nodes:
+        scanned += node.adapter_response.get("data_scanned_in_bytes") or 0
+        milliseconds += round(node.execution_time * 1000)
+    return {"scannedBytes": scanned, "engineMs": milliseconds}
+
+
 def _result(
-    address: ReplyAddress | TreatSpec, outcome: Complete | TreatError, models: list[ModelEnd]
+    address: ReplyAddress | TreatSpec,
+    outcome: Complete | TreatError,
+    models: list[ModelEnd],
+    measure: RunMeasure | None = None,
 ) -> TreatResult:
-    return checked_treat(
-        {
-            "type": "TREAT_RESULT",
-            "version": 1,
-            "runId": address["runId"],
-            "attempt": address["attempt"],
-            "outcome": outcome,
-            "models": models,
-        }
-    )
+    result: TreatResult = {
+        "type": "TREAT_RESULT",
+        "version": 1,
+        "runId": address["runId"],
+        "attempt": address["attempt"],
+        "outcome": outcome,
+        "models": models,
+    }
+    if measure is not None:
+        result["measure"] = measure
+    return checked_treat(result)
 
 
 def refused(address: ReplyAddress) -> TreatResult:
@@ -451,4 +468,9 @@ def treated(spec: TreatSpec, project: Path, lake: tuple[Athena, Swap], log: Log)
         ends[name] = _end(rebuilt[name], decided[name], ran.get(name), tests[name], lake, log)
         if decided[name] == "SWAP" and ends[name]["status"] != "BUILT":
             decided = _decided(rebuilt, {**decided, name: "FAILED"})
-    return _result(spec, {"kind": "COMPLETE"}, [ends[name] for name in spec["select"]])
+    return _result(
+        spec,
+        {"kind": "COMPLETE"},
+        [ends[name] for name in spec["select"]],
+        _measure(done.result.results, lake[0]),
+    )

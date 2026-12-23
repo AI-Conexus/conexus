@@ -160,7 +160,7 @@ test('em inglês, uma ligação: o título, o botão e o nome de uma tabela que 
   })
   await page.getByRole('heading', { name: 'The connection' }).waitFor()
   await page.getByRole('button', { name: 'Test', exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Tables' }).click()
+  await page.getByRole('link', { name: 'See in Data' }).click()
   await page.getByText('Invoices and orders').first().waitFor()
   await page.close()
 })
