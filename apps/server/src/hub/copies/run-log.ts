@@ -48,13 +48,16 @@ function writtenOf(message: string) {
   }
 }
 
+/** The swap names a table `layer.table`; the reader's names are `layer__table`. */
+function isNamed(names: ReadonlySet<string>, value: unknown): boolean {
+  return names.has(String(value).replace('.', '__'))
+}
+
 function lineOf(written: TaskLogLine, names: ReadonlySet<string> | null): RunLogLine[] {
   const line = writtenOf(written.message)
   if (line === null) return []
   const { event, ...said } = line
-  // The swap names a table `layer.table`; the reader's names are `layer__table`.
-  const readable = (value: unknown) => names === null || names.has(String(value).replace('.', '__'))
-  if (NAMING.some((key) => key in said && !readable(said[key]))) return []
+  if (names !== null && NAMING.some((key) => key in said && !isNamed(names, said[key]))) return []
   const fields: RunLogLine['fields'] = {}
   for (const [key, value] of Object.entries(said)) {
     const read = Said.safeParse(value)

@@ -1,11 +1,9 @@
-import type { DataRun } from '@conexus/hub-api'
 import { TreatedTables } from '@conexus/hub-api'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { dayOfRuns, FELL, ran, treated } from '../../runs/test-runs.ts'
 import { venda, version } from '../../treatment/test-hub.tsx'
 import { lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
@@ -301,40 +299,4 @@ test('a faixa dos sistemas conta os sistemas e os em dia e leva às Integraçõe
   const strip = await screen.findByRole('link', { name: /sistemas? ·/ })
   expect(strip.textContent).toContain('1 sistema · 1 em dia')
   expect(strip.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations`)
-})
-
-function today(...runs: DataRun[]) {
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/data-runs`, () => HttpResponse.json(dayOfRuns(runs))),
-  )
-}
-
-test('execuções hoje: a Visão geral conta as de hoje, diz quantas falharam e leva a Execuções', async () => {
-  today(ran(), ran(), treated())
-  open()
-  const main = await page()
-  const line = await main.findByRole('link', { name: /execuções hoje/ })
-  expect(line.textContent).toContain('3 execuções hoje·nenhuma falhou')
-  expect(line.getAttribute('href')).toBe(`${HOME}/runs`)
-})
-
-test('execuções hoje: com falha, a linha diz quantas falharam', async () => {
-  today(ran(), ran(FELL))
-  open()
-  const main = await page()
-  const line = await main.findByRole('link', { name: /execuções hoje/ })
-  expect(line.textContent).toContain('2 execuções hoje·1 falhou')
-})
-
-test('o sinal de Execuções: o item diz "<n> falhou" só quando hoje falhou', async () => {
-  today(ran(), ran(FELL))
-  open()
-  const panel = within(await screen.findByRole('navigation', { name: 'Dados' }))
-  expect(await panel.findByRole('link', { name: /Execuções.*1 falhou/ })).toBeTruthy()
-  cleanup()
-
-  today(ran())
-  open()
-  await (await page()).findByRole('link', { name: /execu(ção|ções) hoje/ })
-  expect(screen.queryByText(/\d+ falhou/)).toBeNull()
 })

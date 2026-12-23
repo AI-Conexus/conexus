@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { TreatedTables } from '@conexus/hub-api'
 import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -133,17 +134,16 @@ test('o que mudou hoje: uma linha por execução e por proposta de hoje, com a h
   await changed.findByRole('link', { name: 'Abrir a proposta' })
   await waitFor(() => expect(changed.getAllByRole('listitem')).toHaveLength(6))
   const [newest, first] = changed.getAllByRole('listitem')
+  assert.ok(newest && first)
   // The proposal is the newest; then the day's runs, at 10:00 in the company's clock.
-  expect(newest?.textContent).toContain('Ana')
-  expect(within(newest as HTMLElement).getByRole('link').getAttribute('href')).toBe(
+  expect(newest.textContent).toContain('Ana')
+  expect(within(newest).getByRole('link').getAttribute('href')).toBe(
     `${LIST}/treatments/venda/proposal`,
   )
-  expect(first?.textContent).toContain('10:00')
-  expect(
-    within(first as HTMLElement)
-      .getByRole('link', { name: 'Abrir' })
-      .getAttribute('href'),
-  ).toContain(`${LIST}/runs?run=`)
+  expect(first.textContent).toContain('10:00')
+  expect(within(first).getByRole('link', { name: 'Abrir' }).getAttribute('href')).toContain(
+    `${LIST}/runs?run=`,
+  )
   expect(changed.getByText(/Matriz.*(caiu|falhou)/i)).toBeTruthy()
 })
 
