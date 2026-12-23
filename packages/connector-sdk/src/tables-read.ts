@@ -2,6 +2,7 @@ import type {
   ConnectorTables,
   DiscoveredTable,
   SourceTable,
+  SourceTableFilter,
   TableColumn,
   TableDeclaration,
   TableFilter,
@@ -155,6 +156,12 @@ export async function tableCeiling(
   return read.kind === 'READ' ? { kind: 'CEILING', value: read.value.value } : read
 }
 
+/** A TABLE source's filter: a window is an operation's, which the source table's reads never ask. */
+function sourceFilterOf(table: TableDeclaration, filter: TableFilter): SourceTableFilter {
+  if (filter.kind === 'BETWEEN') throw new Error(`${table.name} reads a source table, in no window`)
+  return filter
+}
+
 /** The rows the source says one filter of a table has: the count a short page asks, from the first key. */
 export async function tableCount(
   reach: TableReach &
@@ -168,7 +175,7 @@ export async function tableCount(
     table: table.source.table,
     columns: columns.map(({ name, type }) => ({ name, type })),
     key: [...table.key],
-    filter,
+    filter: sourceFilterOf(table, filter),
     after: null,
   })
   return read.kind === 'READ' ? { kind: 'COUNT', rows: read.value.rows } : read
@@ -185,7 +192,7 @@ async function tablePage(ask: PageAsk, table: SourceTable): Promise<TablePageRea
     table,
     columns: columns.map(({ name, type }) => ({ name, type })),
     key: [...ask.table.key],
-    filter,
+    filter: sourceFilterOf(ask.table, filter),
     after: after?.kind === 'KEY' ? after.after : null,
   }
   const read = await called(ask, readTable.operation, { ...from, limit })

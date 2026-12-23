@@ -12,6 +12,7 @@ import {
   tablePrefixOf,
 } from '@conexus/connectors'
 import { z } from 'zod'
+import { paceOf } from './budget.ts'
 import type { TapFailure } from './messages.ts'
 import { Catalog, catalogEntry, isSelected, TapState } from './messages.ts'
 import type { RunTable } from './pass.ts'
@@ -73,7 +74,9 @@ async function withReach(
   const session = sessionFor(connector, { credential, send, now: deps.now })
   const signal = new AbortController().signal
   try {
-    return await use({ connector, session, send, account: { ref: config.account }, signal })
+    const pace = paceOf(connector.callLimit, deps)
+    const reach = { connector, session, send, account: { ref: config.account }, signal }
+    return await use(pace === undefined ? reach : { ...reach, pace })
   } finally {
     await session.close(signal)
   }

@@ -1,6 +1,6 @@
 // How a call to the source is tried again, and what each failed try logs.
 import type { PageAsk, TableFilter, TablePageRead, TableReadFailed } from '@conexus/connectors'
-import { readTablePage } from '@conexus/connectors'
+import { keepsWait, readTablePage } from '@conexus/connectors'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -18,6 +18,11 @@ function waitMs(failed: TableReadFailed, tried: number, random: () => number): n
   return failed.waitMs ?? Math.round((2 * 2 ** (tried - 1) + random()) * 1000)
 }
 
+/** A wait the provider asked for that no caller keeps: the table stops, untried again (Airbyte stops the stream). */
+function tooLong(failed: TableReadFailed): boolean {
+  return failed.waitMs !== null && !keepsWait(failed.waitMs)
+}
+
 /** A call the pass repeats without cutting rows: the sign-in, the discovery, the ceiling and the months, each up to `TRIES`, and each try leaves its line. `table` is empty when no table asks. */
 export async function tried<T extends Readonly<{ kind: string }>>(
   read: () => Promise<T | TableReadFailed>,
@@ -29,7 +34,7 @@ export async function tried<T extends Readonly<{ kind: string }>>(
     const done = await read()
     if (done.kind !== 'FAILED' || !('code' in done)) return done
     if (done.code !== 'COPY_SOURCE_UNREACHABLE') return done
-    const last = count === TRIES
+    const last = count === TRIES || tooLong(done)
     const wait = last ? null : waitMs(done, count, deps.random)
     logTry(deps, {
       event: last ? 'QUERY_FAILED' : 'QUERY_RETRIED',
@@ -83,6 +88,42 @@ function logTry(
 }
 
 /**
+ * A page that ended at a failed detail call keeps that call, the first try of its key: logged and
+ * waited as one, so the next ask is try 2. A failure the tries never repeat, a refusal or a wait no
+ * caller keeps, stops the table here without asking again.
+ */
+async function priorTry(
+  ask: PageAsk,
+  table: string,
+  deps: PassDeps,
+): Promise<TableReadFailed | null> {
+  const prior = ask.after?.kind === 'DETAIL' ? ask.after.failed : null
+  if (prior === null) return null
+  const failed: TableReadFailed = {
+    kind: 'FAILED',
+    ...prior,
+    smaller: false,
+    rows: null,
+    bodyBytes: null,
+  }
+  const last = failed.code !== 'COPY_SOURCE_UNREACHABLE' || tooLong(failed)
+  const wait = last ? null : waitMs(failed, 1, deps.random)
+  logTry(deps, {
+    event: last ? 'PAGE_FAILED' : 'PAGE_RETRIED',
+    table,
+    filter: ask.filter.kind,
+    attempt: 1,
+    failed,
+    nextRows: null,
+    waitMs: wait,
+    elapsedMs: 0,
+  })
+  if (wait === null) return failed
+  await deps.sleep(wait)
+  return null
+}
+
+/**
  * One page, asked until it reads or its tries end. A 5xx or an ended deadline asks half the rows at
  * the same point, since the identical ask only fails again (Airbyte `source-github`, `AGENTS.md`
  * 618-622), and the cut is the pass's ceiling to its end. At one row, when the failure is a 429 or a
@@ -96,13 +137,16 @@ export async function pageOf(
   deps: PassDeps,
 ): Promise<Readonly<{ page: TablePageRead; ceiling: number | undefined }>> {
   let { ceiling } = ask
-  for (let tries = 1; ; tries++) {
+  const prior = await priorTry(ask, table, deps)
+  if (prior !== null) return { page: prior, ceiling }
+  const after = ask.after?.kind === 'DETAIL' ? ask.after.failed : null
+  for (let tries = after === null ? 1 : 2; ; tries++) {
     const started = deps.now()
     const page = await readTablePage({ ...ask, ...(ceiling === undefined ? {} : { ceiling }) })
     if (page.kind !== 'FAILED' || page.code !== 'COPY_SOURCE_UNREACHABLE') return { page, ceiling }
     const half = page.smaller && page.rows !== null ? Math.floor(page.rows / 2) : 0
     const cut = half >= 1 && half < (ceiling ?? Infinity) ? half : null
-    const last = cut === null && tries === TRIES
+    const last = (cut === null && tries === TRIES) || tooLong(page)
     const wait = last ? null : waitMs(page, cut === null ? tries : 1, deps.random)
     const event = last ? 'PAGE_FAILED' : cut === null ? 'PAGE_RETRIED' : 'PAGE_REDUCED'
     logTry(deps, {

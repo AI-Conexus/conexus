@@ -67,7 +67,7 @@ test('U4: the report holds the evidence, the conformance of the scaffold and wha
   )
   assert.match(text, /\| horarios \| ready \|.*operations\/horarios.ts, not wired \|/)
   assert.match(text, /does not list museu/)
-  assert.match(text, /PASS: 11 passed, 0 failed/)
+  assert.match(text, /PASS: 12 passed, 0 failed/)
   assert.match(text, /- operations\/eventos\.ts:\d+/)
   assert.match(text, /- operations\/pastas\.ts:\d+/)
   assert.match(text, /- definition\.ts:\d+/)

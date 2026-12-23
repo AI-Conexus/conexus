@@ -72,6 +72,8 @@ export async function called<I, O>(
     request.continuation !== undefined
   )
     return LINK_REFUSED
+  // The pace waits before the session's key is taken, so a long wait never ages the key it sends.
+  await reach.pace?.(operation.cost ?? 1, reach.signal)
   const done = await reach.session.call(
     async (token): Promise<Answered<O> | Readonly<{ kind: 'UNSENT'; sent: TableSendFailure }>> => {
       const sent = await reach.send(request, { token, signal: reach.signal })
@@ -89,6 +91,9 @@ export type TablePageRead =
       kind: 'PAGE'
       rows: readonly Readonly<Record<string, string | null>>[]
       next: TablePosition | null
+      // the keys of a list page its detail skipped, each by the status that skipped it (null: the
+      // detail's input refused the key); never the key, which is the company's data (security S40)
+      skipped?: readonly Readonly<{ status: number | null }>[]
     }>
   | TableReadFailed
 
@@ -134,6 +139,14 @@ export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
   body: null,
 })
 
+/** A saved place the table no longer reads (a `DETAIL` place of a table that dropped its detail): the place serves no later round, and the next pass plans again. */
+export const PLACE_UNKNOWN: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
+  status: 200,
+  code: 'PLACE_UNKNOWN',
+  message: 'A leitura salva não serve mais a esta tabela.',
+  body: null,
+})
+
 /** The next page's link leaves the connector's origin or the path the read declares (its own, or its `base`), or is no URL the kit sends: refused before anything is sent, and the read stops as one the kit cannot read. */
 const LINK_REFUSED: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
   status: 200,
@@ -150,11 +163,12 @@ export const PAGE_OUT_OF_ORDER: TableReadFailed = failed('COPY_SOURCE_UNREADABLE
   body: null,
 })
 
-/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin. */
+/** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin; `pace`, when the caller paces, resolves when a call of that cost may go, and rejects when the signal ends the read. */
 export type TableReach = Readonly<{
   connector: Connector
   session: Session<Readonly<{ kind: string }>>
   send: ProviderSend<TableSendFailure>
   account: Account
   signal: AbortSignal
+  pace?: (cost: number, signal: AbortSignal) => Promise<void>
 }>

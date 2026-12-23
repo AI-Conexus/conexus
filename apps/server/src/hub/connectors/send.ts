@@ -1,9 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Connector, ConnectorId, Native, ProviderAnswer } from '@conexus/connectors'
+import { waitOf } from '@conexus/connectors'
 import type { ConnectionId, ConnectionSignInId } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { FailureLog } from '../../platform/failure.ts'
-import { retryAfterMs } from '../../platform/retry-after.ts'
 import type { Reading, Unreadable } from './wire.ts'
 import { answerOf, bodyOf, keptNativeOf, unreadable } from './wire.ts'
 
@@ -72,9 +72,10 @@ export async function sendUntil(
     const response = await deps.fetch(request, { signal })
     const { status } = response
     const bytes = await bodyOf(response)
-    const wait =
-      status === 429 ? retryAfterMs(Object.fromEntries(response.headers), Date.now()) : undefined
-    const answer = bytes === null ? null : answerOf(status, bytes, reading, wait, response.headers)
+    const read =
+      bytes === null ? null : answerOf(status, bytes, reading, undefined, response.headers)
+    const wait = waitOf(reading, status, response.headers, read?.body, Date.now())
+    const answer = read === null || wait.kind === 'NONE' ? read : { ...read, retryAfterMs: wait.ms }
     if (status >= 500) return unreachableAt(deps, where, status, answer?.body ?? null)
     return answer ?? unreadable(status, bytes, reading)
   } catch (error) {

@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
+import type { Rows } from './rows.ts'
 import type { TableDeletes } from './tables-deletes.ts'
 import { assertListed, deletesOf } from './tables-deletes.ts'
 import type { TreatedTable } from './tables-treated.ts'
-import { LakeTableName, TableName } from './tables-treated.ts'
+import { TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
 
@@ -49,9 +50,31 @@ export type TableColumn = z.infer<typeof TableColumn>
 
 type Scalar = string | number | boolean
 
+/**
+ * An OPERATION table whose list answers only keys: each key is read by `operation` (Airbyte's
+ * SubstreamPartitionRouter). A detail with no `list` answers the key's one row (a message); one that
+ * declares its own `list` answers the key's rows, paged by it (the cards of a board, the rows of a
+ * database), as Airbyte's child stream pages by its own paginator.
+ */
+export type TableDetail = Readonly<{
+  operation: Operation<Readonly<Record<string, unknown>>, Rows, 'read'>
+  input: string // the detail's input that takes the key: 'id'
+  field: string // the list row's field that holds it: 'id'
+  // the refusals of one key that skip it instead of stopping the table, by status: [404], a key gone
+  // between the list and the read (Airbyte's `response_filters` with `action: IGNORE`)
+  skips: readonly number[]
+}>
+
+type OperationSource<O> = Readonly<{
+  kind: 'OPERATION'
+  operation: O
+  input: Readonly<Record<string, Scalar>>
+  detail?: TableDetail
+}>
+
 export type TableSource =
   | Readonly<{ kind: 'TABLE'; table: SourceTable }>
-  | Readonly<{ kind: 'OPERATION'; operation: OperationId; input: Readonly<Record<string, Scalar>> }>
+  | OperationSource<OperationId>
 
 /** How a table is read each run, fixed by the connector (0080; NK:177752). */
 export type TableMode =
@@ -137,7 +160,8 @@ export type DiscoveredTable = z.infer<typeof DiscoveredTable>
 
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
-export const TableFilter = z.discriminatedUnion('kind', [
+/** What a page of a TABLE source asks: every row, since a point, by months or by keys. */
+export const SourceTableFilter = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ALL') }),
   // the saved point, as the source writes it, or the start date
   z.object({ kind: z.literal('SINCE'), column: SourceColumn, after: z.string().min(1).max(64) }),
@@ -164,6 +188,18 @@ export const TableFilter = z.discriminatedUnion('kind', [
       'Each key has one cell per column',
     ),
 ])
+export type SourceTableFilter = z.infer<typeof SourceTableFilter>
+
+/** What a page of any table asks; `BETWEEN`, from `after` to before `before`, is an operation's window. */
+export const TableFilter = z.discriminatedUnion('kind', [
+  ...SourceTableFilter.options,
+  z.object({
+    kind: z.literal('BETWEEN'),
+    column: SourceColumn,
+    after: z.string().min(1).max(64),
+    before: z.string().min(1).max(64),
+  }),
+])
 export type TableFilter = z.infer<typeof TableFilter>
 
 /** One page asked of a TABLE source: the columns in order, after the last key read, at most `limit` rows. */
@@ -171,7 +207,7 @@ export const TablePageInput = z.object({
   table: SourceTable,
   columns: z.array(TableColumn.pick({ name: true, type: true })).min(1),
   key: z.array(SourceColumn).min(1),
-  filter: TableFilter,
+  filter: SourceTableFilter,
   after: z.array(z.string()).min(1).nullable(),
   limit: z.int().min(1),
 })
@@ -185,9 +221,15 @@ export type TableCountInput = z.infer<typeof TableCountInput>
 export const TablePage = z.object({ rows: z.array(z.array(z.string().nullable())) })
 export type TablePage = z.infer<typeof TablePage>
 
-/** Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width of the rows just read (`rowsAfter`). */
-export const TablePosition = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
+/** What a source answers when it stops a table's read: the code, never the body. */
+export const TABLE_SOURCE_FAILURES = [
+  'COPY_SOURCE_NEEDS_REAUTH',
+  'COPY_SOURCE_REFUSED',
+  'COPY_SOURCE_UNREACHABLE',
+  'COPY_SOURCE_UNREADABLE',
+] as const
+
+const ListPlaces = [
   z.object({ kind: z.literal('OFFSET'), offset: z.int().min(0), rows: z.int().min(1) }),
   z.object({
     kind: z.literal('CURSOR'),
@@ -197,6 +239,38 @@ export const TablePosition = z.discriminatedUnion('kind', [
   }),
   // the full URL of the next page, as the provider wrote it; `rows` is kept for the shape, a link carries its own page size
   z.object({ kind: z.literal('LINK'), link: z.string().min(1).max(4000), rows: z.int().min(1) }),
+] as const
+
+/** Where an operation's list goes next: by offset, by the provider's cursor or by the link it wrote. */
+export const ListPlace = z.discriminatedUnion('kind', ListPlaces)
+export type ListPlace = z.infer<typeof ListPlace>
+
+/**
+ * Where the next page starts, and how many rows it asks: as many as fit the page's bytes at the width
+ * of the rows just read (`rowsAfter`). `DETAIL`: the keys of a list page its detail has still to read,
+ * the place in the first key's own list (`within`, null at its start), where the list goes after
+ * them, and the call that failed there (`failed`), which the caller counts as its first try; a failed
+ * key is asked again without the list or the keys before it.
+ */
+export const TablePosition = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('KEY'), after: z.array(z.string()).min(1), rows: z.int().min(1) }),
+  ...ListPlaces,
+  z.object({
+    kind: z.literal('DETAIL'),
+    keys: z.array(z.string()).min(1),
+    within: ListPlace.nullable(),
+    list: ListPlace.nullable(),
+    rows: z.int().min(1),
+    failed: z
+      .object({
+        code: z.enum(TABLE_SOURCE_FAILURES),
+        system: z
+          .object({ status: z.int(), code: z.string().nullable(), message: z.string().nullable() })
+          .nullable(),
+        waitMs: z.int().min(0).nullable(),
+      })
+      .nullable(),
+  }),
 ])
 export type TablePosition = z.infer<typeof TablePosition>
 
@@ -246,9 +320,7 @@ export type ConnectorTables = Readonly<{
 type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'deletes'> & {
   name: string
   deletes: z.input<typeof TableDeletes>
-  source:
-    | Readonly<{ kind: 'TABLE'; table: string }>
-    | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
+  source: Readonly<{ kind: 'TABLE'; table: string }> | OperationSource<string>
 }
 
 /** Takes each table's name and source as plain strings and brands them; throws on a bad one. */
@@ -278,82 +350,14 @@ export function sourceOf(table: TableDeclaration): string {
   return table.source.kind === 'TABLE' ? table.source.table : table.source.operation
 }
 
-/** The longest connector prefix a lake name takes: `mercado_livre__` has 15. */
-export const PREFIX_MAX = 21
-
-/** `mercado-livre` gives `mercado_livre__`, the connector's folder in the lake: its id with `-` as `_`. */
-export function tablePrefixOf(connector: string): string {
-  return `${connector.replaceAll('-', '_')}__`
-}
-
-/** The prefix plus the name; throws when the two are no lake name (LAKE_NAME_PATTERN, T.16). */
-export function lakeNameOf(prefix: string, name: string): LakeTableName {
-  return LakeTableName.parse(`${prefix}${name}`)
-}
-
-/** A connection's name as a part of a lake name: lower case, no accent, `_` between words. */
-function slugOf(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-}
-
-function longestLakeName(
-  text: string,
-  nameOn: (start: string) => string,
-): LakeTableName | undefined {
-  for (let end = text.length; end > 0; end--) {
-    const named = LakeTableName.safeParse(nameOn(text.slice(0, end)))
-    if (named.success) return named.data
-  }
-  return undefined
-}
-
-/**
- * The kit's name with the connector prefix; when another table of the company has it, the
- * connection's name goes between them, cut so the whole is still a lake name (T.16); when that one
- * is taken too, or the connection's name has no letter or digit to give, a number ends it.
- */
-export function suggestedLakeName(
-  input: Readonly<{
-    connector: string
-    table: TableName
-    connectionName: string
-    taken: (name: string) => boolean
-  }>,
-): string {
-  const prefix = tablePrefixOf(input.connector)
-  const plain = lakeNameOf(prefix, input.table)
-  if (!input.taken(plain)) return plain
-  const named =
-    longestLakeName(
-      slugOf(input.connectionName),
-      (part) => `${prefix}${part.replace(/_+$/, '')}_${input.table}`,
-    ) ?? plain
-  if (!input.taken(named)) return named
-  for (let count = 2; ; count++) {
-    const free = longestLakeName(named, (start) => `${start}_${count}`)
-    if (free !== undefined && !input.taken(free)) return free
-  }
-}
-
-/** What a source answers when it stops a table's read: the code, never the body. */
-export const TABLE_SOURCE_FAILURES = [
-  'COPY_SOURCE_NEEDS_REAUTH',
-  'COPY_SOURCE_REFUSED',
-  'COPY_SOURCE_UNREACHABLE',
-  'COPY_SOURCE_UNREADABLE',
-] as const
 export type TableSourceFailure = Readonly<{
   code: (typeof TABLE_SOURCE_FAILURES)[number]
   system: Readonly<{ status: number; code: string | null; message: string | null }> | null
 }>
 
 /**
- * A stopped read. `waitMs`: the wait a provider that answered 429 asked for, null otherwise.
+ * A stopped read. `waitMs`: the wait a provider that answered BUSY asked for, null otherwise; one
+ * above `MAX_WAIT_MS` is kept by no caller.
  * `smaller`: a 5xx or an ended deadline, which a page of fewer rows can clear; a 429 or a dead
  * network cannot. `rows`: what the stopped page asked, null when it asked none. `bodyBytes`: the
  * size of the answer's body, null when there was none; never the body (security S41).

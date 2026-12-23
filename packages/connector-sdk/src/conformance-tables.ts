@@ -232,6 +232,28 @@ function assertMoldTests(declaration: TableDeclaration, molds: ReadonlySet<strin
   }
 }
 
+/**
+ * Each table that reads its list's keys by a detail names the list in the detail's `from`, so the
+ * probes read the list first, and every page of it walks on the double through the detail.
+ */
+export async function assertDetailsRead(connector: Connector, fake: Fake): Promise<void> {
+  const detailed = (connector.tables?.declared ?? []).filter(
+    ({ source }) => source.kind === 'OPERATION' && source.detail !== undefined,
+  )
+  if (detailed.length === 0) return
+  const reach = await tableReachOf(connector, fake)
+  for (const table of detailed) {
+    const { source } = table
+    if (source.kind !== 'OPERATION' || source.detail === undefined) continue
+    const { operation } = source.detail
+    assert.ok(
+      operation.from.includes(source.operation),
+      `${table.name} reads each key by ${operation.id}, which reads no ${source.operation}`,
+    )
+    await walkTable(reach, table)
+  }
+}
+
 /** Each list read of the connector, every page of its double walked through `readTablePage`: a wrong paging declaration fails here. */
 export async function assertListsWalk(connector: Connector, fake: Fake): Promise<void> {
   const reach = await tableReachOf(connector, fake)

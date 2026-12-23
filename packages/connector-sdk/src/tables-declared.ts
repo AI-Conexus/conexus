@@ -1,14 +1,18 @@
+import { z } from 'zod'
 import type { Operation } from './operation.ts'
+import { listInputNames } from './operation.ts'
 import type {
   ConnectorTables,
   DeclaredColumn,
   TableColumnType,
   TableDeclaration,
+  TableDetail,
   TableMode,
 } from './tables.ts'
-import { PREFIX_MAX, SourceColumn, TableName, tablePrefixOf } from './tables.ts'
+import { SourceColumn, TableName } from './tables.ts'
 import type { TableDeletes } from './tables-deletes.ts'
 import { assertListed, deletesOf } from './tables-deletes.ts'
+import { PREFIX_MAX, tablePrefixOf } from './tables-names.ts'
 import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
@@ -61,20 +65,12 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
   const operation = connector.operations.find((each) => each.id === source.operation)
   const list = operation?.list
   if (list === undefined) throw new Error(`${table.name} reads ${source.operation}, no list read`)
-  const taken = Object.keys(source.input).filter((name) =>
-    [
-      ...(list.paging.kind === 'NONE' ? [] : [list.paging.limit]),
-      ...(list.paging.kind === 'OFFSET' ? [list.paging.offset] : []),
-      ...(list.paging.kind === 'LINK' ? [list.paging.link] : []),
-      ...(list.paging.kind === 'CURSOR'
-        ? [list.paging.cursor, ...Object.keys(list.paging.start)]
-        : []),
-      ...(list.changed === null ? [] : [list.changed.input]),
-    ].includes(name),
-  )
+  const filled = listInputNames(list)
+  const taken = Object.keys(source.input).filter((name) => filled.includes(name))
   if (taken.length > 0)
     throw new Error(`${table.name} fixes ${taken.join(', ')}, which the paging fills`)
   if (mode.kind === 'WINDOW') throw new Error(`${table.name} windows an operation`)
+  assertDetail(table.name, source.detail)
   if (mode.kind === 'CHANGED') {
     const path = columns.columns.find(({ name }) => name === mode.column)?.path
     if (list.changed === null || path !== list.changed.field)
@@ -82,6 +78,21 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
         `${table.name} follows ${mode.column}, which ${source.operation} cannot filter`,
       )
   }
+}
+
+const SKIPPABLE = /^4\d\d$/
+
+/** The detail's input that takes the key is a key of its `z.object` input, and it skips only refusals: a 4xx other than a 429, which is a wait. */
+function assertDetail(table: TableName, detail: TableDetail | undefined): void {
+  if (detail === undefined) return
+  const { input } = detail.operation
+  if (!(input instanceof z.ZodObject) || !(detail.input in input.shape))
+    throw new Error(
+      `${table} reads each key by ${detail.operation.id}, whose input lacks ${detail.input}`,
+    )
+  for (const status of detail.skips)
+    if (!SKIPPABLE.test(String(status)) || status === 429)
+      throw new Error(`${table} skips a key on ${status}, which is no refusal of that key`)
 }
 
 /** A child read adds to a pass by change of a source table, and names its parent by the key's first column. */

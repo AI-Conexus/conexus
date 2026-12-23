@@ -27,8 +27,9 @@ export type ResponseHeaders = Readonly<Record<string, string>>
 
 /**
  * What came back, already parsed as JSON by the executor; the raw text never reaches the kit.
- * `retryAfterMs` is the wait the provider's `Retry-After` header asked for, when it sent one;
- * `headers` are the rest of what it sent in its headers (a `Link` that names the next page).
+ * `retryAfterMs` is the wait the provider asked for, in its header or in the body the connector
+ * declares (`waitOf`), when it named one; `headers` are the rest of what it sent in its headers
+ * (a `Link` that names the next page).
  */
 export type ProviderAnswer = Readonly<{
   status: number
@@ -212,6 +213,9 @@ export type ListPaging =
 export type ListRead = Readonly<{
   paging: ListPaging
   changed: Readonly<{ input: string; field: string }> | null
+  // a read with no saved point walks windows of `days` days (Airbyte's `step`), from the start date
+  // or the instant `origin`; `before` is the input that takes each window's exclusive end
+  window?: Readonly<{ before: string; days: number; origin: string }>
 }>
 
 export type Operation<I, O, C extends OperationClass = OperationClass> = Readonly<{
@@ -228,6 +232,8 @@ export type Operation<I, O, C extends OperationClass = OperationClass> = Readonl
   from: readonly OperationId[]
   // The top-level keys of `input` that only whoever configures the tool sets; the model never fills them (decision 0062).
   fixed?: readonly string[]
+  // The units of the connector's `callLimit` one call spends; 1 when absent
+  cost?: number
   // A read that lists rows says how it pages and what it asks to read only what changed; the Builder's port tells the model, and the list conformance walks it (class `read` only).
   list?: ListRead
   // The smallest input, for the conformance and the check, from the values its `from` read
@@ -273,7 +279,7 @@ export function defineOperation(
 
 /** The input names a declaration points at: each must be a key of the operation's `z.object` input, and a fixed input never names one. */
 export function listInputNames(list: ListRead): readonly string[] {
-  const { paging, changed } = list
+  const { paging, changed, window } = list
   const paged =
     paging.kind === 'OFFSET'
       ? [paging.offset, paging.limit]
@@ -282,7 +288,11 @@ export function listInputNames(list: ListRead): readonly string[] {
         : paging.kind === 'LINK'
           ? [paging.link, paging.limit]
           : []
-  return [...paged, ...(changed === null ? [] : [changed.input])]
+  return [
+    ...paged,
+    ...(changed === null ? [] : [changed.input]),
+    ...(window === undefined ? [] : [window.before]),
+  ]
 }
 
 /** `list` is a read's, and every input name it points at is a key of the operation's `z.object` input. */
@@ -296,9 +306,20 @@ function assertList(
   for (const name of listInputNames(operation.list))
     if (!(name in operation.input.shape))
       throw new Error(`List of ${operation.id} names ${name}, which its input lacks`)
-  const paging = operation.list.paging
+  assertWindow(operation.id, operation.list)
+  const { paging } = operation.list
   if (paging.kind === 'LINK' && paging.base !== undefined && !/^\/[^?#]*$/.test(paging.base))
     throw new Error(`List of ${operation.id} declares a base that is no path`)
+}
+
+/** A window starts where the read of what changed starts, so it needs `changed`; its step is whole days, and its origin an instant. */
+function assertWindow(id: string, { window, changed }: ListRead): void {
+  if (window === undefined) return
+  if (changed === null) throw new Error(`List of ${id} walks windows, and asks nothing changed`)
+  if (!Number.isSafeInteger(window.days) || window.days < 1)
+    throw new Error(`List of ${id} walks windows of no whole day`)
+  if (!Instant.safeParse(window.origin).success)
+    throw new Error(`List of ${id} starts its windows at no instant`)
 }
 
 /** The read: the path with its query, a key left undefined is not sent; `headers` are fixed, public ones. */

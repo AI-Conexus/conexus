@@ -14,6 +14,7 @@ export {
 } from './conformance-session.ts'
 export {
   assertDeletesColumns,
+  assertDetailsRead,
   assertListsWalk,
   assertTreatedColumns,
   sendTo,
@@ -24,3 +25,4 @@ export { LOGO_MAX_BYTES, logoProblems } from './logo.ts'
 export { serveOnLoopback } from './loopback.ts'
 export { authorizePage, exchangeCode, type Held, nextKey, tokenRoute } from './oauth-double.ts'
 export { fetchText } from './page.ts'
+export { WINDOWED, type WindowedAsk, windowedFake } from './test-connector-window.ts'

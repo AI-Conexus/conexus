@@ -19,7 +19,7 @@ import { z } from 'zod'
 import { historico, lancamentos } from './test-connector-link.ts'
 import { reading } from './test-connector-reading.ts'
 
-const Listed = z
+export const Listed = z
   .object({
     items: z.array(z.record(z.string(), z.unknown())),
     total: z.int(),
@@ -30,7 +30,7 @@ const Listed = z
     Rows.parse({ linhas: items, temMais: offset + limit < total, total }),
   )
 
-const Page = z.object({
+export const Page = z.object({
   offset: z.int().min(0),
   limit: z.int().min(1).max(50),
   changedFrom: z.string().optional(),
