@@ -6,6 +6,7 @@ import {
   desktop,
   drawer,
   GRID,
+  GRID_ROW,
   inSheet,
   PHONE_SHEET,
   PLACES,
@@ -18,6 +19,25 @@ import {
 import { NO_WEEK, P1, P1_ROOT, P1_TITLE_INSET, R3 } from './parity-words.ts'
 
 // The table pages, the move dialog, Tratamentos and the phone's captures of the parity sheet.
+
+/** The grid filling the sheet under its strip, and its first row, which says how tall a row is. */
+function grid(measured: ReturnType<typeof box>, first: ReturnType<typeof box>) {
+  return {
+    grid: { ...inSheet(GRID, measured), stretched: true },
+    row: inSheet(GRID_ROW, first),
+  } as const
+}
+
+/** The metas capture's body is the 10/12 round's stat cards and "Quem lê", not the table page's tabs (#2192). */
+const METAS_BODY = [
+  'sheet:Frescor',
+  'sheet:Vem de',
+  'sheet:Quem usa',
+  'sheet:Quem lê',
+  'sheet:Quem',
+  'sheet:Lê?',
+  'sheet:De onde vem',
+] as const
 
 export const TABLE_CAPTURES: readonly Capture[] = [
   desktop(
@@ -41,48 +61,43 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Lê?',
         'De onde vem',
       ],
-      waiting: {
-        'sheet:Frescor': 'U9',
-        'sheet:Vem de': 'U9',
-        'sheet:Quem usa': 'U9',
-        'sheet:Quem lê': 'U9',
-        'sheet:Quem': 'U9',
-        'sheet:Lê?': 'U9',
-        'sheet:De onde vem': 'U9',
-      },
+      waiting: Object.fromEntries(METAS_BODY.map((key) => [key, '#2192'] as const)),
     },
   ),
   desktop('r3-tabela-tratada-claro-1366x900', 'Dados, a tabela tratada', 'r3', {
     panel: TREE_R3,
-    regions: { title: title(372, 135, 163, 14), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
+    regions: {
+      title: title(372, 135, 163, 14),
+      ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
+    },
     sheet: ['Catálogo', 'Abrir o tratamento', 'Consultar', ...TABS, 'Ver mais em Consultas'],
     accepted: [P1_ROOT, P1_TITLE_INSET],
-    waiting: {
-      grid: 'U9',
-      'sheet:Colunas': 'U9',
-    },
+    waiting: {},
   }),
-  desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Dados, uma tabela do Bronze', 'r3', {
+  desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Paridade, uma tabela do Bronze', 'r3', {
     panel: TREE_R3,
-    regions: { title: title(373, 135, 193, 15), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
+    regions: {
+      title: title(373, 135, 193, 15),
+      ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
+    },
     sheet: ['Catálogo', 'Rodar agora', 'Consultar', ...TABS, 'Ver mais em Consultas'],
     accepted: [P1_ROOT, P1_TITLE_INSET],
-    waiting: {
-      grid: 'U9',
-      'sheet:Colunas': 'U9',
-      'sheet:Ver mais em Consultas': 'U9',
-    },
+    waiting: {},
   }),
   desktop(
     'r3-tabela-bruta-aberto-claro-1366x900',
-    'Dados, uma tabela do Bronze, com o painel aberto',
+    'Paridade, uma tabela do Bronze, com o painel aberto',
     'r3',
     {
       panel: TREE_R3,
       regions: {
         title: title(373, 135, 193, 15),
-        grid: inSheet(GRID, box(352, 251, 670, 604)),
-        details: { ...inSheet('role=complementary', box(1022, 241, 336, 651)), docked: true },
+        grid: { ...inSheet(GRID, box(352, 251, 670, 604)), stretched: true },
+        details: {
+          ...inSheet('role=complementary', box(1022, 241, 336, 651)),
+          docked: true,
+          stretched: true,
+        },
       },
       sheet: [
         'Catálogo',
@@ -96,77 +111,77 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Fonte',
       ],
       accepted: [NO_WEEK, P1_ROOT, P1_TITLE_INSET],
-      waiting: {
-        grid: 'U9',
-        details: 'U9',
-        'sheet:Colunas': 'U9',
-        'sheet:Tamanho': 'U9',
-        'sheet:Criada': 'U9',
-      },
+      waiting: { 'sheet:Tamanho': '#2213', 'sheet:Criada': '#2213' },
     },
   ),
-  desktop('r3-tabela-bruta-falha-claro-1366x900', 'Dados, uma tabela do Bronze', 'r3', {
+  desktop('r3-tabela-bruta-falha-claro-1366x900', 'Paridade, uma tabela do Bronze caída', 'r3', {
     panel: TREE_R3,
-    regions: { title: title(372, 134, 184, 16), grid: inSheet(GRID, box(352, 310, 1006, 545)) },
+    regions: {
+      title: title(372, 134, 184, 16),
+      ...grid(box(352, 310, 1006, 545), box(352, 348, 1006, 34)),
+    },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
     accepted: [P1_ROOT, P1_TITLE_INSET],
-    waiting: {
-      grid: 'U9',
-      'sheet:Colunas': 'U9',
-      'sheet:Religar': 'U9',
-      'sheet:Ver mais em Consultas': 'U9',
-    },
+    waiting: {},
   }),
   desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {
     panel: TREE_R3,
     regions: { title: title(373, 134, 232, 16) },
     sheet: ['Catálogo', ...TABS],
     accepted: [P1_ROOT, P1_TITLE_INSET],
-    waiting: { 'sheet:Colunas': 'U9' },
+    waiting: {},
   }),
   desktop(
     'r3-tabela-qualidade-claro-1366x900',
-    'Dados, a aba Qualidade de uma tabela travada',
+    'Paridade, a Qualidade de uma tabela do Bronze caída',
     'r3',
     {
       panel: TREE_R3,
       regions: { title: title(372, 134, 184, 16) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
       accepted: [P1_ROOT, P1_TITLE_INSET],
-      waiting: {
-        'sheet:Colunas': 'U9',
-        'sheet:Religar': 'U9',
-      },
+      waiting: {},
     },
   ),
+  // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
+  // also drew. The Hub's words for the treatments that read the table are not the "Reescreve" ones,
+  // and its move rules and words are card #2046's: only the move nobody reads can match today.
   ...(
     [
       [
         'p1-mover-normal-claro-1366x900',
-        'Dados, Mover com quem lê e o alcance',
+        'Paridade, mover sem tratamento que leia',
         box(298, 235, 770, 430),
+        {},
       ],
       [
         'p1-mover-avisa-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(298, 211, 770, 479),
+        { dialog: '#2046' },
       ],
       [
         'p1-mover-reescreve-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(298, 221, 770, 458),
+        { dialog: '#2046' },
       ],
-      ['p1-mover-recusa-claro-1366x900', 'Dados, Mover recusado', box(298, 293, 770, 314)],
+      [
+        'p1-mover-recusa-claro-1366x900',
+        'Dados, Mover recusado',
+        box(298, 293, 770, 314),
+        { dialog: '#2046' },
+      ],
     ] as const
   ).map(
-    ([name, state, measured]): Capture => ({
+    ([name, state, measured, waiting]): Capture => ({
       name,
       viewport: DESKTOP,
       state,
       regions: { dialog: { locator: DIALOG, box: measured } },
       labels: { dialog: ['Mover tabela', 'Cancelar', 'Mover'] },
       accepted: P1,
-      waiting: { dialog: 'U9' },
+      waiting,
     }),
   ),
   desktop(

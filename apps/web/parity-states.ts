@@ -147,7 +147,16 @@ function lake(tables: readonly ReturnType<typeof bronze | typeof silver>[]) {
   }
 }
 
-const LAKE = lake([...BRONZE, ...SILVER])
+/**
+ * A copy seconds old, for the folder lists: "há <age>" grows while the sheet runs, and from
+ * "há 4 min 10 s" a Bronze row's cell wraps and the list is taller than the capture's.
+ */
+function justWritten(row: ReturnType<typeof bronze>) {
+  const at = new Date(Date.now() - 5_000).toISOString()
+  return { ...row, freshness: { kind: 'COPY', run: { ...run('COMPLETE'), endedAt: at } } }
+}
+
+const LAKE = lake([...BRONZE.map(justWritten), ...SILVER])
 const WHATSAPP_FELL = lake([
   bronze('whatsapp__mensagens', 'Mensagens que chegam', 'ERROR'),
   bronze('whatsapp__pedidos', 'Encomendas', 'ERROR'),

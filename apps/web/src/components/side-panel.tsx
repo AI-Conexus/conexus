@@ -64,7 +64,7 @@ export function SidePanel(props: {
   return (
     <aside
       aria-label={props.title}
-      className="flex w-80 shrink-0 flex-col gap-md overflow-y-auto border-line border-l p-lg"
+      className="flex w-84 shrink-0 flex-col gap-md overflow-y-auto border-line border-l p-lg"
     >
       {props.children}
     </aside>

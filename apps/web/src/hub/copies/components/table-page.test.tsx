@@ -2,6 +2,7 @@ import { listDataGrants, listTeams } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { built, listOf, notas, openTreatment, venda } from '../../treatment/test-hub.tsx'
@@ -129,6 +130,28 @@ test('abas: as seis, a aba no endereço, Execuções, Linhagem e Permissões da 
   expect(await page.findByText(/Quem lê/)).toBeTruthy()
   expect(page.getByRole('link', { name: 'Dar acesso' })).toBeTruthy()
 })
+
+test.each([
+  ['da Prata', 'silver', `${SILVER}?tab=runs`],
+  ['do Ouro', 'gold', `${GOLD}?tab=runs`],
+] as const)(
+  'rodada com data: cada rodada %s diz o dia e a hora',
+  async (_named, layer, path) => {
+    reads()
+    openTreatment(server, {
+      path,
+      rows: ROWS,
+      treatedRuns: RUNS,
+      treatedRunsLayer: layer,
+      view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 }), venda()] }) },
+    })
+    const page = await main()
+    for (const { startedAt } of RUNS) {
+      expect(await page.findByText(`${dayAndMonth(startedAt)} ${clockOf(startedAt)}`)).toBeTruthy()
+    }
+  },
+  30_000,
+)
 
 test('ações: Consultar é o principal; no Bronze Rodar agora só de quem gere cópias', async () => {
   reads()

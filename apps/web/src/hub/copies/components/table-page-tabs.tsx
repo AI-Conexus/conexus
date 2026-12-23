@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
@@ -10,12 +11,14 @@ import type { GridSelection } from '../../../components/data-grid.tsx'
 import { DataGrid } from '../../../components/data-grid.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { clockOf } from '../../../platform/dates.ts'
+import { clockOf, count } from '../../../platform/dates.ts'
 import { freshnessText, neverText } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
+import type { TableTab } from '../../../platform/table-search.ts'
 import { WhoReads } from '../../access/components/who-reads.tsx'
 import { useAccessData } from '../../access/hooks/use-access-data.ts'
 import type { Place } from '../../access/utils/reach.ts'
@@ -237,8 +240,43 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
 }
 
 /** How many columns the tab names: an Ouro table lists none, so its rows carry them. */
-export function useColumnCount(companyId: CompanyId, view: TableView): number {
+function useColumnCount(companyId: CompanyId, view: TableView): number {
   const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
   if (view.columns.length > 0) return view.columns.length
   return rows.data?.kind === 'ROWS' ? rows.data.columns.length : 0
+}
+
+/** Keeps the column count apart from its tab's name; the trigger's gap draws the room. */
+const APART = ' '
+
+/** A tab's name with the chip the capture puts on Execuções and Qualidade of a failed table. */
+function Signalled(props: { label: string; failed: boolean }) {
+  const { t } = useTranslation('copies')
+  return (
+    <>
+      {props.label}
+      {/* The trigger's gap draws the space; this one keeps it in the tab's name. */}
+      {props.failed && ' '}
+      {props.failed && <Badge>{t('table.tabs.fell')}</Badge>}
+    </>
+  )
+}
+
+export function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
+  const { t } = useTranslation('copies')
+  const columnCount = useColumnCount(companyId, view)
+  return {
+    rows: t('table.tabs.rows'),
+    columns: (
+      <>
+        {t('table.tabs.columns')}
+        {APART}
+        <Badge tone="count">{count(columnCount)}</Badge>
+      </>
+    ),
+    lineage: t('table.tabs.lineage'),
+    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
+    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
+    access: t('table.tabs.access'),
+  }
 }

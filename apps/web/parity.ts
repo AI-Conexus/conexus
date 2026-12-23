@@ -31,6 +31,12 @@ export type Region = {
    * the prototype's strip shortens: it moves by half of what the page's top moves.
    */
   readonly centered?: true
+  /**
+   * Fills what the sheet leaves under its top and left of its right edge or of the docked panel, so
+   * its bottom and right stay put: it grows by as much as its top moves up and narrows by as much
+   * as its left moves in.
+   */
+  readonly stretched?: true
 }
 
 /**
@@ -130,7 +136,7 @@ function inFrame(region: Region, shift: number): Box {
   // A centred region moves by half; a region that reaches the sheet's right side gives that side up
   // nothing, so it narrows by as much as its left moves.
   if (region.centered) return { ...box, x: box.x + shift / 2 }
-  const spans = box.x + box.width >= SHEET_RIGHT - SIDE
+  const spans = region.stretched === true || box.x + box.width >= SHEET_RIGHT - SIDE
   return { ...box, x: box.x + shift, width: spans ? box.width - shift : box.width }
 }
 
@@ -148,11 +154,12 @@ function matches(region: Region, measured: Box, origin: Origin): boolean {
   if (region.text) {
     return near(measured.x, box.x) && near(middle(measured) - shift.page, middle(box) - shift.png)
   }
+  const grown = region.stretched ? origin.png - origin.page : 0
   return (
     near(measured.x, box.x) &&
     near(measured.y - shift.page, box.y - shift.png) &&
     near(measured.width, box.width) &&
-    near(measured.height, box.height)
+    near(measured.height, box.height + grown)
   )
 }
 

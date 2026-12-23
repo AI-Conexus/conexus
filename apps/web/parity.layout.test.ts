@@ -71,6 +71,15 @@ test('toda diferença aceita tem as palavras do fundador e o link delas', () => 
   }
 })
 
+test('nenhuma espera deste cartão', () => {
+  const units = CAPTURES.flatMap((capture) =>
+    Object.entries(capture.waiting)
+      .filter(([, owner]) => owner.startsWith('U'))
+      .map(([key, owner]) => `${capture.name}: ${key} waits for ${owner}`),
+  )
+  assert.deepEqual(units, [])
+})
+
 function named(name: string): Capture {
   const found = CAPTURES.find((capture) => capture.name === name)
   if (found === undefined) throw new Error(`no capture "${name}"`)

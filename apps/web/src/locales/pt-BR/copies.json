@@ -156,7 +156,7 @@
   "access": "Acessos",
   "newFolder.oneLevel": "Escreva um nome só; a pasta de cima se escolhe em Dentro de.",
   "table.tabs.rows": "Linhas",
-  "table.tabs.columns": "Colunas {{count}}",
+  "table.tabs.columns": "Colunas",
   "table.tabs.lineage": "Linhagem",
   "table.tabs.runs": "Execuções",
   "table.tabs.fell": "caiu",

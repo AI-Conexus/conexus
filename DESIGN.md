@@ -759,7 +759,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   takes the word and tone of `stateBadge`, and none when it was never tested.
   **(target)**
 - **Badge.** A `badge` pill, `raised` with shadow `1`, the word in ink and a dot by tone: neutral,
-  success, warning, danger (V35).
+  success, warning, danger (V35); `count` is how many a tab holds, plain text under `md`.
 - **Chip.** The button's default form as a pill, `chip`; the examples under the Início composer.
 - **Switch, checkbox.** Base UI's. The switch, at the `switch` size, is the lit ipê when on and
   `surface-4` with a ring when off, its thumb white; it saves on each change and waits disabled for
@@ -768,7 +768,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Radio group** (`components/ui/radio-group.tsx`, shadcn's base-nova). A 20px disc, `surface-4`
   with a ring when off and the lit ipê with a dot when on (V5); disabled it is dimmed.
 - **Folder picker** (`components/folder-picker.tsx`). One folder of a layer, or its top, in a radio
-  group inside a `surface-3` box that scrolls past 16rem: a row of 44 each, indented by depth, with
+  group inside a `surface-3` box that scrolls past 16rem: a row of 32 each (44 on touch), indented by depth, with
   the folder icon, the chosen one `raised` with shadow `1`; one that cannot be chosen is disabled and
   says why at the row's end.
 - **Menus, select.** `menu`: `raised`, `rounded.object`, shadow `float`, its padding; `menu-item`
@@ -844,8 +844,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   With `fill`, `ObjectPage` fills the sheet edge to edge, as a table's rows do (the route's
   `staticData.sheet`): the
   path, header and tab strip keep the page's padding, the tab that fills (the grid) draws to the
-  edges and as tall as the window leaves, the others keep the padding, and the side panel docks at
-  the right under the strip.
+  edges and as tall as the window leaves, 8px under the strip, the others keep the padding, and the
+  side panel docks at the right from the strip down.
 - **List and overview pages** (`components/object-page.tsx`). `ListPage`: the path, the header with
   the actions at the end, then the list and what closes it (a layer, a folder, Tratamentos).
   `OverviewPage`: the header, then its blocks (Visão geral, the Catálogo's root). Both keep 32px at
@@ -873,14 +873,14 @@ which shadcn file it was copied from; the front matter holds their values. Their
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
 - **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
   column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
-  where the page scrolls): the header and the narrow row-number column stay while it scrolls both
+  where the page scrolls), a row of 32 (44 on touch): the header and the narrow row-number column stay while it scrolls both
   ways, a column's type shows as its icon after the name, a number sits at
   the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
   WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
   the chosen cell takes `surface-3`. Its foot, under a hairline at the column's bottom, spreads the
   size (the total only when known), the freshness and the link to read more.
 - **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: on a wide
-  screen a column of 20rem docked at the page's right edge under a hairline, with no title, which
+  screen a column of 21rem docked at the page's right edge under a hairline, with no title, which
   the button that opened it closes (`aria-expanded`); a sheet from the right with **Fechar** below
   1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
   runs past the panel.

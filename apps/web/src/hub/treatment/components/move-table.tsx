@@ -146,6 +146,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
           ) : (
             <FolderPicker
               label={t('move.to')}
+              labelHidden
               choices={folderChoices(layerName(layer), folders.data ?? [])}
               value={to}
               onValueChange={(folder) => {

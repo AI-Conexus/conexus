@@ -156,7 +156,7 @@
   "access": "Access",
   "newFolder.oneLevel": "Write one name; choose the folder above in Inside.",
   "table.tabs.rows": "Rows",
-  "table.tabs.columns": "Columns {{count}}",
+  "table.tabs.columns": "Columns",
   "table.tabs.lineage": "Lineage",
   "table.tabs.runs": "Runs",
   "table.tabs.fell": "failed",

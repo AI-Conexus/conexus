@@ -18,7 +18,6 @@ import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object
 import { SidePanel } from '../../../components/side-panel.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { isNotFound } from '../../../platform/hub.ts'
 import { folderOf, levelName } from '../../../platform/lake-folders.ts'
@@ -44,7 +43,7 @@ import {
   QualityTab,
   RowsTab,
   RunsTab,
-  useColumnCount,
+  useTabLabels,
 } from './table-page-tabs.tsx'
 import type { TableView } from './table-page-view.ts'
 import { bronzeReaders, factsView } from './table-page-view.ts'
@@ -64,32 +63,6 @@ function TablePath(props: { view: TableView }) {
       here={view.label ?? undefined}
     />
   )
-}
-
-/** A tab's name with the chip the capture puts on Execuções and Qualidade of a failed table. */
-function Signalled(props: { label: string; failed: boolean }) {
-  const { t } = useTranslation('copies')
-  return (
-    <>
-      {props.label}
-      {/* The trigger's gap draws the space; this one keeps it in the tab's name. */}
-      {props.failed && ' '}
-      {props.failed && <Badge>{t('table.tabs.fell')}</Badge>}
-    </>
-  )
-}
-
-function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
-  const { t } = useTranslation('copies')
-  const columnCount = useColumnCount(companyId, view)
-  return {
-    rows: t('table.tabs.rows'),
-    columns: t('table.tabs.columns', { count: columnCount }),
-    lineage: t('table.tabs.lineage'),
-    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
-    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
-    access: t('table.tabs.access'),
-  }
 }
 
 function tabContents(
