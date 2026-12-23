@@ -81,7 +81,7 @@ export type Connector = Readonly<{
   tables?: ConnectorTables
 }>
 
-const Version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+export const Version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
 const Origin = z
   .string()
   .refine(
@@ -120,6 +120,17 @@ export function defineConnector<A extends Auth>(
   return defined
 }
 
+/** The label and the help of each pasted field, in both languages. */
+export function assertFieldTexts(
+  id: string,
+  fields: Record<string, { label: LocalizedText; help: { text: LocalizedText } }>,
+): void {
+  for (const [name, { label, help }] of Object.entries(fields)) {
+    assertLocalized(id, `fields.${name}.label`, label)
+    assertLocalized(id, `fields.${name}.help.text`, help.text)
+  }
+}
+
 function assertTextsDeclared(
   connector: Pick<
     Connector,
@@ -131,11 +142,7 @@ function assertTextsDeclared(
   for (const [subject, label] of Object.entries(connector.subjects))
     assertLocalized(connector.id, `subjects.${subject}`, label)
   const { auth } = connector
-  const fields = auth.kind === 'client_credentials' ? Object.entries(auth.fields) : []
-  for (const [name, { label, help }] of fields) {
-    assertLocalized(connector.id, `fields.${name}.label`, label)
-    assertLocalized(connector.id, `fields.${name}.help.text`, help.text)
-  }
+  if (auth.kind === 'client_credentials') assertFieldTexts(connector.id, auth.fields)
   for (const operation of [...declaredOf(connector), ...tableReadsOf(connector.tables)]) {
     assertLocalized(`${connector.id}.${operation.id}`, 'label', operation.label)
     assertLocalized(`${connector.id}.${operation.id}`, 'summary', operation.summary)
