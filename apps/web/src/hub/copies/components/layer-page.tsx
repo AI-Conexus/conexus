@@ -195,12 +195,7 @@ function usePathAndTitle(props: {
     header: {
       title: name ?? <Skeleton className="h-7 w-48" />,
       // A folder has no description of its own (the founder's "6. A"): its line stays, empty.
-      description: (
-        <>
-          <p className="mt-xs h-5" aria-hidden="true" />
-          <TreeButton />
-        </>
-      ),
+      description: <p className="mt-xs h-5" aria-hidden="true" />,
       actions: props.actions,
       ...(folders.status === 'ok' && { lead: <FolderHeadPlate face={folders.faceOf(folder)} /> }),
     },
@@ -230,6 +225,8 @@ function LakeLayerPage(props: {
   const page = usePathAndTitle({ layer, folder, folders, actions })
   return (
     <ListPage path={page.path} header={page.header}>
+      {/* Under the header: beside a folder's plate it would pull the plate off the name. */}
+      {folder !== null && <TreeButton />}
       <WhoMoves />
       <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
     </ListPage>
