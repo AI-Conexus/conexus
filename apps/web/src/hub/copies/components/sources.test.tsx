@@ -70,6 +70,6 @@ test('a fonte abre com o estado, as duas abas e o caminho para Integrações', a
 
 test('o endereço de uma ligação que a pessoa não acha diz isso e leva de volta a Fontes', async () => {
   open(`${SOURCES}/nao-existe`, {})
-  expect(await screen.findByText('Não encontramos o que você procurou.')).toBeTruthy()
+  expect(await screen.findByText('Essa integração foi desligada.')).toBeTruthy()
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
 })
