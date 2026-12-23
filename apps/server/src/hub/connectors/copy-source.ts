@@ -42,12 +42,13 @@ import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns } from './copy-columns.ts'
 import { copyColumnsOf } from './copy-columns.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
-import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { columnDescriptionOf, databaseTableOf, tableOf } from './copy-table.ts'
 import { reachOf } from './database-reach.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn, sealContext, sealedOf, sealOf } from './rows.ts'
+import { discoveredLabels, discoveredOf } from './discovered.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
 import { renewedKey, sessionFor } from './tokens.ts'
@@ -69,6 +70,8 @@ type CopyOpened =
       connector: ConnectorId
       account: AccountRef | null
       credential: Readonly<Record<string, string>>
+      /** A database's dialect and reach, which the task needs; absent for the kit's. */
+      source?: Extract<DatabaseOpened, { kind: 'OPENED' }>['source']
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -80,6 +83,8 @@ export type CopyConnection =
       name: string
       unavailable: LakeUnavailable | null
       tables: readonly CopyTable[]
+      /** A database's tables whose name the copy cannot take; absent for the kit's. */
+      uncopyable?: readonly string[]
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -261,6 +266,18 @@ async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection
   return accessLogin(deps, scope, opened, { ...connector, auth })
 }
 
+/** A database connection's source and the tables its last discovery found; null for any other. */
+async function discoveredIn(deps: Deps, tx: ReadTx, at: Where) {
+  const [row] = await tx
+    .select({ connector: connection.connectorId, name: connection.name })
+    .from(connection)
+    .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
+  const source = deps.databases.find((each) => each.id === row?.connector)
+  if (row === undefined || source === undefined) return null
+  const found = await discoveredOf(tx, at.connectionId)
+  return { source, name: row.name, found }
+}
+
 /**
  * The connection as the lake copy reads it (decision 0056: this subject alone opens a seal and
  * imports the kit), in a company scope with no person. The dictionary is the kit's one discovery
@@ -281,10 +298,24 @@ export function createCopySource(deps: Deps): CopySource {
   return {
     async labelLookup(tx, companyId) {
       const declarationOf = await declarationsIn(deps, tx, companyId)
-      return (table) => declarationOf(table).found?.label ?? null
+      const discovered = await discoveredLabels(tx, companyId)
+      return (table) =>
+        declarationOf(table).found?.label ??
+        discovered.get(`${table.connectionId}:${table.source}`) ??
+        null
     },
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
+      const database = await deps.database.read(scopeOf(at), (tx) => discoveredIn(deps, tx, at))
+      if (database !== null)
+        return {
+          kind: 'FOUND',
+          connector: ConnectorIdSchema.parse(database.source.id),
+          name: database.name,
+          unavailable: null,
+          tables: database.found.filter((each) => each.copyable).map(databaseTableOf),
+          uncopyable: database.found.filter((each) => !each.copyable).map((each) => each.label),
+        }
       const [row] = await deps.database.read(scopeOf(at), (tx) =>
         tx
           .select({ connector: connection.connectorId, name: connection.name })
@@ -305,6 +336,9 @@ export function createCopySource(deps: Deps): CopySource {
     suggestedName: ({ connector, table, connectionName, taken }) =>
       suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
     async open(at) {
+      // A database first: it has no connector of the kit to open.
+      const database = await this.openDatabase(at)
+      if (database.kind === 'OPENED') return { ...database, account: null }
       const found = await opened(at)
       if (found === null) return { kind: 'GONE' }
       const { connector } = found
@@ -346,6 +380,13 @@ export function createCopySource(deps: Deps): CopySource {
       })
     },
     async columns(at) {
+      // A database's columns are the task's to read: here only which tables the discovery lists.
+      const database = await deps.database.read(scopeOf(at), (tx) => discoveredIn(deps, tx, at))
+      if (database !== null) {
+        const listed = database.found.filter((each) => each.copyable)
+        const columns = new Map(listed.map((each) => [each.source, []]))
+        return { kind: 'READ', columns, missing: new Set(), complete: true }
+      }
       const found = await opened(at)
       if (found === null) return { kind: 'UNAVAILABLE' }
       const { connector } = found

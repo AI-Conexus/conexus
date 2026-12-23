@@ -55,6 +55,7 @@ export type {
   MoldTest,
 } from './copy-source.ts'
 export type { CopyTable } from './copy-table.ts'
+export { databaseTableOf } from './copy-table.ts'
 export { bridgesOutside } from './database-reach.ts'
 export type { Discovered, DiscoveryEnd } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'

@@ -83,7 +83,9 @@ export function dictionaryAnswer(
   if (read.kind !== 'READ') return { kind: 'UNANSWERED' }
   const columns = read.columns.get(source)
   if (columns !== undefined) return { kind: 'FOUND', columns }
-  return read.missing.has(source) ? { kind: 'MISSING' } : { kind: 'UNANSWERED' }
+  // A complete read lists every table there is.
+  const gone = read.complete === true || read.missing.has(source)
+  return gone ? { kind: 'MISSING' } : { kind: 'UNANSWERED' }
 }
 
 /** A table's `source_state` after a start's dictionary read; only a round's close clears `RETURNED`. */
@@ -256,6 +258,7 @@ export async function specOf(
     connectionId: connection,
     account: opened.account,
     startDate: copy.startDate,
+    ...(opened.source === undefined ? {} : { source: opened.source }),
     credential: opened.credential,
     tables: carried.map((table) => {
       const confirmedEmpty = table.source === started.mayEmpty

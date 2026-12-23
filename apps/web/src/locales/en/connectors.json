@@ -354,5 +354,8 @@
   "database.failure.unreachable": "The database did not answer at that address.",
   "database.failure.bridgeOffline": "The company's bridge is off. Check the command is running on the company's machine.",
   "database.failure.connectionDropped": "The connection to the database dropped in the middle of the read.",
-  "database.failure.refused": "The database refused the connection."
+  "database.failure.refused": "The database refused the connection.",
+  "pick.keyless": "No primary key: each copy replaces the whole table in the lake.",
+  "pick.uncopyable": "Cannot be copied",
+  "pick.uncopyableHelp": "The name has capitals, spaces or accents. Ask IT for a view with a plain name."
 }

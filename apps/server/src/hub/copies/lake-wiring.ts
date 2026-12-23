@@ -13,6 +13,7 @@ import { MACHINE_CLOCK } from '../runs/public.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { TreatedNames } from './lake-folders.ts'
+import { declaringGone } from './gone-tables.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
 import { drainOnStart } from './lake-sweep.ts'
@@ -60,7 +61,8 @@ export function lakeCopiesOf(deps: {
     start: lakeRuns.iniciarRodada,
   })
   const lakeCopies = createLakeCopies({
-    ...{ database, log, source, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
+    ...{ database, log, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
+    source: declaringGone(source, database),
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
     treatable: deps.config.aws.treatable,

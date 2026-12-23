@@ -165,7 +165,10 @@ export async function lakeTablesOf(
 ): Promise<LakeTablesOfConnection> {
   const { unavailable } = found
   const row = await stored(deps.database, scope, at)
-  const empty = { ...settingsOf(row.copy), lastRun: null }
+  const { uncopyable } = found
+  // A database's copy is made by its discovery, before anyone chose an interval.
+  const chosen = uncopyable !== undefined && row.tables.length === 0 ? undefined : row.copy
+  const empty = { ...settingsOf(chosen), lastRun: null }
   if (unavailable) {
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
     return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
@@ -197,6 +200,7 @@ export async function lakeTablesOf(
       mode: declaration.mode,
       dictionary: dictionaryView(dictionary, source),
       limited: declaration.limited,
+      ...(declaration.keyless === true ? { keyless: true } : {}),
       comesWith: comesWith(names, declaration.removesFrom),
       copy:
         own === undefined
@@ -216,6 +220,7 @@ export async function lakeTablesOf(
   return LakeTablesOfConnection.parse({
     lake,
     ...empty,
+    ...(uncopyable === undefined ? {} : { uncopyable }),
     tables,
     lastRun: lastRunOf(last),
   })

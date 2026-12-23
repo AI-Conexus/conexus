@@ -44,6 +44,8 @@ export type CopyTable = Readonly<{
   limited: boolean
   /** The source of the table whose removed rows this one lists; null for any other table. */
   removesFrom: string | null
+  /** A database table with no primary key; absent for the kit's. */
+  keyless?: boolean
 }>
 
 function modeOf(mode: TableMode): CopyMode {
@@ -74,5 +76,36 @@ export function tableOf(
     mode: modeOf(declaration.mode),
     limited: startDateLimits(declaration.mode),
     removesFrom: removed === undefined ? null : sourceOf(removed),
+  }
+}
+
+/** A database table's name in the lake: its source in the lake's plain words, `schema_table` (F9). */
+function databaseTableName(source: string): string {
+  const plain = source
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^[^a-z]+/, '')
+    .slice(0, 40)
+    .replace(/_+$/, '')
+  return plain === '' ? 'tabela' : plain
+}
+
+/** A table the discovery found, as the copy offers it: read whole each round, no date, no list. */
+export function databaseTableOf(
+  found: Readonly<{ source: string; label: string; key: readonly string[] }>,
+): CopyTable {
+  const label = { 'pt-BR': found.label, en: found.label }
+  return {
+    source: found.source,
+    name: databaseTableName(found.source),
+    label,
+    description: { 'pt-BR': 'Tabela do banco.', en: 'A table of the database.' },
+    columnDescription: ({ description }) =>
+      description ? { 'pt-BR': description, en: description } : null,
+    group: found.source.split('__', 1)[0] ?? '',
+    mode: { kind: 'FULL' },
+    limited: false,
+    removesFrom: null,
+    keyless: found.key.length === 0,
   }
 }

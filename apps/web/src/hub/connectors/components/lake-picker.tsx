@@ -92,7 +92,9 @@ function Row(props: {
           </label>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
+            {table.dictionary.kind === 'FOUND' &&
+              table.dictionary.columns > 0 &&
+              ` · ${columnsText(table.dictionary.columns)}`}
           </span>
           {table.dictionary.kind === 'MISSING' && <MissingBadge />}
         </div>
@@ -100,6 +102,7 @@ function Row(props: {
           <p className="max-w-message text-text-2">{textOf(table.description)}</p>
         )}
         <p className="text-text-2">{modeText(table.mode)}</p>
+        {table.keyless === true && <p className="max-w-message text-text-2">{t('pick.keyless')}</p>}
         {withIt !== undefined && (
           <p className="max-w-message text-text-2">
             {t('lake.comesWith', {
@@ -174,6 +177,8 @@ export function LakePicker(props: {
   picks: Picks
   refusal: string | null
   search: boolean
+  /** A database's tables the copy cannot take. */
+  uncopyable?: readonly string[] | undefined
   onPicks: (picks: Picks) => void
 }) {
   const { t } = useTranslation('connectors')
@@ -218,6 +223,16 @@ export function LakePicker(props: {
           ))}
         </Group>
       ))}
+      {props.uncopyable !== undefined && props.uncopyable.length > 0 && (
+        <Group label={t('pick.uncopyable')}>
+          {props.uncopyable.map((name) => (
+            <li key={name} className="flex flex-col gap-xs border-b border-line py-md">
+              <span className="break-all">{name}</span>
+              <span className="max-w-message text-text-2">{t('pick.uncopyableHelp')}</span>
+            </li>
+          ))}
+        </Group>
+      )}
     </div>
   )
 }

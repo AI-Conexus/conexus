@@ -62,3 +62,14 @@ export function discoveredOf(tx: ReadTx, connectionId: ConnectionId) {
     .where(eq(discoveredTable.connectionId, connectionId))
     .orderBy(asc(discoveredTable.label))
 }
+
+/** The label of every table a company's discoveries found, by `connection:source`. */
+export async function discoveredLabels(tx: ReadTx, companyId: CompanyId) {
+  const rows = await tx
+    .select()
+    .from(discoveredTable)
+    .where(eq(discoveredTable.companyId, companyId))
+  return new Map(
+    rows.map((row) => [`${row.connectionId}:${row.source}`, { 'pt-BR': row.label, en: row.label }]),
+  )
+}
