@@ -1,12 +1,11 @@
-import type { CompanyId, LakeLayer, LakeTableName, TreatedTable } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableName } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
 import type { TableFreshness } from '../../../platform/freshness.ts'
-import { useTreatedTables } from '../../treatment/api/queries.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { freshnessOf } from '../../../platform/freshness.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
 import { useLayerFolders } from '../components/layer-folders.tsx'
-import { useMay } from '../utils/member.ts'
 
 export type TreeTable = { name: LakeTableName; href: string }
 
@@ -25,54 +24,25 @@ export type TreeLayer = {
 export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLayer, TreeLayer] {
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
-  const may = useMay()
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  // Prata and Ouro open no table to who may not propose a treatment, so the tree asks for none.
-  const treated = useTreatedTables(companyId, may.proposeTreatment)
+  const catalog = useQuery(lakeCatalogQuery(companyId))
   const bronze = useLayerFolders(companyId, 'bronze')
   const silver = useLayerFolders(companyId, 'silver')
   const gold = useLayerFolders(companyId, 'gold')
-  function hrefOf(layer: LakeLayer, table: LakeTableName): string {
-    return router.buildLocation({
-      to: '/$company/data/$layer/$table',
-      params: { company, layer, table },
-    }).href
+  function layerOf(layer: LakeLayer, folders: LayerFolders): TreeLayer {
+    const tables = catalog.data?.tables.filter((table) => table.layer === layer)
+    return {
+      layer,
+      folders,
+      tables: (tables ?? []).map((table) => ({
+        name: table.name,
+        href: router.buildLocation({
+          to: '/$company/data/$layer/$table',
+          params: { company, layer, table: table.name },
+        }).href,
+      })),
+      count: tables?.length,
+      freshness: (tables ?? []).map(freshnessOf),
+    }
   }
-  function treatedIn(layer: TreatedTable['layer']): TreeTable[] {
-    return (treated.data?.tables ?? [])
-      .filter((table) => table.layer === layer)
-      .map((table) => ({ name: table.name, href: hrefOf(table.layer, table.name) }))
-  }
-  function freshnessIn(layer: TreatedTable['layer']): TableFreshness[] {
-    return (treated.data?.tables ?? [])
-      .filter((table) => table.layer === layer)
-      .map((table) => ({ kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt }))
-  }
-  const copied = (lake.data ?? []).map((table) => ({
-    name: table.name,
-    href: hrefOf('bronze', table.name),
-  }))
-  return [
-    {
-      layer: 'bronze',
-      folders: bronze,
-      tables: copied,
-      count: lake.data?.length,
-      freshness: (lake.data ?? []).map((table) => ({ kind: 'bronze', lastRun: table.lastRun })),
-    },
-    {
-      layer: 'silver',
-      folders: silver,
-      tables: treatedIn('silver'),
-      count: treated.data === undefined ? undefined : treatedIn('silver').length,
-      freshness: freshnessIn('silver'),
-    },
-    {
-      layer: 'gold',
-      folders: gold,
-      tables: treatedIn('gold'),
-      count: treated.data === undefined ? undefined : treatedIn('gold').length,
-      freshness: freshnessIn('gold'),
-    },
-  ]
+  return [layerOf('bronze', bronze), layerOf('silver', silver), layerOf('gold', gold)]
 }

@@ -22,6 +22,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
+import { catalogOf } from './test-catalog.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -116,6 +117,8 @@ type Held = {
   connections?: Connection[]
   tables?: LakeTableSummary[]
   treated?: TreatedTables
+  /** The treated tables a person who reads no treatment was granted; none unless given. */
+  granted?: TreatedTables
   runs?: Record<string, LakeRun[]>
   /** The folders a person made in a layer, beside the ones its tables' names carry. */
   made?: Partial<Record<LakeLayer, string[]>>
@@ -166,6 +169,19 @@ export function openData(
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables`,
       () => held.lakeAnswer?.() ?? HttpResponse.json(held.tables ?? []),
+    ),
+    // The Hub cuts the catalog by the person's reach: who proposes treatments here reads every table.
+    http.get(
+      `*/api/companies/${COMPANY.id}/lake-catalog`,
+      () =>
+        held.lakeAnswer?.() ??
+        held.foldersAnswer?.() ??
+        HttpResponse.json(
+          catalogOf({
+            ...held,
+            treated: mayOf(role).proposeTreatment ? (held.treated ?? null) : (held.granted ?? null),
+          }),
+        ),
     ),
     http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
       const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)

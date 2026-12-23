@@ -1,4 +1,4 @@
-import type { CompanyId, CompanyNickname, LakeTableSummary } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, LakeCatalog, LakeLayer } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { DatabaseIcon, LayersIcon, SquareIcon, WaypointsIcon } from 'lucide-react'
@@ -7,16 +7,13 @@ import { LayerCard } from '../../../components/layer-card.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
-import { layerFreshness } from '../../../platform/freshness.ts'
+import { freshnessOf, layerFreshness } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { companyAppTablesQuery } from '../../apps/api/queries.ts'
-import type { useTreatedTables } from '../../treatment/api/queries.ts'
 
-export type LakeRead = UseQueryResult<LakeTableSummary[]>
-/** The treated tables, `null` for who does not read the treatments: the Hub refuses them the list, and their Prata and Ouro hold nothing they read. */
-export type TreatedRead = ReturnType<typeof useTreatedTables> | null
+export type LakeRead = UseQueryResult<LakeCatalog>
 
 function Loading() {
   return <Skeleton className="h-36 w-full" />
@@ -68,63 +65,25 @@ export function AppsCard({
   )
 }
 
-export function BronzeCard(props: { company: CompanyNickname; lake: LakeRead }) {
-  const { t } = useTranslation('copies')
-  if (props.lake.isPending) return <Loading />
-  if (props.lake.isError)
-    return <ReadFailure text={t('catalogFailed')} onRetry={() => void props.lake.refetch()} />
-  const tables = props.lake.data
-  const freshness = layerFreshness(
-    'bronze',
-    tables.map((table) => ({ kind: 'bronze', lastRun: table.lastRun })),
-  )
-  return (
-    <LayerCard
-      title={layerName('bronze')}
-      icon={<DatabaseIcon aria-hidden="true" className="size-4 text-text-2" />}
-      count={t('tables', { count: tables.length })}
-      state={freshness.state}
-      tone={freshness.tone}
-      write={freshness.write}
-      description={i18n.t('common:layers.bronze.lead')}
-      schema="bronze"
-      company={props.company}
-      search={{ layer: 'bronze' }}
-    />
-  )
-}
+const LAYER_ICONS = { bronze: DatabaseIcon, silver: LayersIcon, gold: WaypointsIcon } as const
 
-export function TreatedCard(props: {
+export function LayerCountCard(props: {
   company: CompanyNickname
-  layer: 'silver' | 'gold'
-  treated: TreatedRead
+  layer: LakeLayer
+  lake: LakeRead
 }) {
   const { t } = useTranslation('copies')
-  const { layer, treated, company } = props
-  if (treated?.isPending) return <Loading />
-  if (treated?.isError)
-    return (
-      <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
-    )
-  const tables = (treated?.data?.tables ?? []).filter((table) => table.layer === layer)
-  const freshness = layerFreshness(
-    layer,
-    tables.map((table) => ({
-      kind: layer,
-      lastRun: table.lastRun,
-      lastBuiltAt: table.lastBuiltAt,
-    })),
-  )
+  const { layer, lake, company } = props
+  if (lake.isPending) return <Loading />
+  if (lake.isError)
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void lake.refetch()} />
+  const tables = lake.data.tables.filter((table) => table.layer === layer)
+  const freshness = layerFreshness(layer, tables.map(freshnessOf))
+  const Icon = LAYER_ICONS[layer]
   return (
     <LayerCard
       title={layerName(layer)}
-      icon={
-        layer === 'silver' ? (
-          <LayersIcon aria-hidden="true" className="size-4 text-text-2" />
-        ) : (
-          <WaypointsIcon aria-hidden="true" className="size-4 text-text-2" />
-        )
-      }
+      icon={<Icon aria-hidden="true" className="size-4 text-text-2" />}
       count={t('tables', { count: tables.length })}
       state={freshness.state}
       tone={freshness.tone}

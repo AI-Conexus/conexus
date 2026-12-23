@@ -24,6 +24,7 @@ import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
 import { moveHandlers } from './test-hub-moves.tsx'
+import { catalogOf } from '../copies/test-catalog.ts'
 
 export const LIST = `/${COMPANY.nickname}/data`
 /** The Prata folder of the Sankhya, where `notas` sits. */
@@ -249,6 +250,15 @@ export function openTreatment(
         ),
       )
     }),
+    http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
+      HttpResponse.json(
+        catalogOf({
+          tables: view.copied,
+          treated: may.proposeTreatment ? view.list : null,
+          made: view.made,
+        }),
+      ),
+    ),
     http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
       HttpResponse.json({ connectors: CATALOG, connections: [connection()], mayManage: true }),
     ),

@@ -1,10 +1,25 @@
-import type { LakeLayer, LakeRun, LakeTableSummary, ModelRunView } from '@conexus/hub-api'
+import type { LakeCatalogTable, LakeLayer, LakeRun, ModelRunView } from '@conexus/hub-api'
 import { clockOf, lengthText } from './dates.ts'
 import { i18n } from './i18n.ts'
 
 export type TableFreshness =
   | { kind: 'bronze'; lastRun: LakeRun | null }
-  | { kind: 'silver' | 'gold'; lastRun: ModelRunView | null; lastBuiltAt: string | null }
+  | {
+      kind: 'silver' | 'gold'
+      lastRun: Pick<ModelRunView, 'status' | 'at'> | null
+      lastBuiltAt: string | null
+    }
+
+/** A table of the catalog as the freshness sentences read it. */
+export function freshnessOf(table: LakeCatalogTable): TableFreshness {
+  const { freshness, layer } = table
+  if (layer === 'bronze') {
+    return { kind: layer, lastRun: freshness.kind === 'COPY' ? freshness.run : null }
+  }
+  if (freshness.kind !== 'BUILD') return { kind: layer, lastRun: null, lastBuiltAt: null }
+  const { state: status, at, builtAt: lastBuiltAt } = freshness
+  return { kind: layer, lastRun: { status, at }, lastBuiltAt }
+}
 
 type FreshnessState =
   | { kind: 'current'; at: string }
@@ -102,15 +117,16 @@ type LayerFreshness = {
 const SYSTEM_CURRENT_MS = 86_400_000
 
 /** How many systems have a table whose last copy succeeded within the last 24 hours. */
-export function systemsCurrent(tables: readonly LakeTableSummary[], now = Date.now()): number {
+export function systemsCurrent(tables: readonly LakeCatalogTable[], now = Date.now()): number {
   return new Set(
-    tables
-      .filter(
-        (table) =>
-          table.lastRun?.outcome === 'COMPLETE' &&
-          now - Date.parse(table.lastRun.endedAt) < SYSTEM_CURRENT_MS,
-      )
-      .map((table) => table.connection.id),
+    tables.flatMap(({ connection, freshness }) =>
+      connection !== null &&
+      freshness.kind === 'COPY' &&
+      freshness.run.outcome === 'COMPLETE' &&
+      now - Date.parse(freshness.run.endedAt) < SYSTEM_CURRENT_MS
+        ? [connection.id]
+        : [],
+    ),
   ).size
 }
 

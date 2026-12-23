@@ -1,4 +1,4 @@
-import type { Connection, ConnectorEntry, LakeTableSummary } from '@conexus/hub-api'
+import type { Connection, ConnectorEntry, LakeCatalogTable } from '@conexus/hub-api'
 
 /**
  * The connections that are a group of Dados: each that has a table in the list, which the Hub fills
@@ -8,7 +8,7 @@ import type { Connection, ConnectorEntry, LakeTableSummary } from '@conexus/hub-
 export function connectionsOfData(
   connections: readonly Connection[],
   connectors: readonly ConnectorEntry[],
-  tables: readonly LakeTableSummary[],
+  tables: readonly LakeCatalogTable[],
   manageCopies: boolean,
 ): Connection[] {
   return connections.filter(
@@ -16,7 +16,7 @@ export function connectionsOfData(
       (manageCopies &&
         connection.state === 'ACTIVE' &&
         connectors.find((one) => one.id === connection.connector)?.lakeUnavailable === null) ||
-      tables.some((table) => table.connection.id === connection.id),
+      tables.some((table) => table.connection?.id === connection.id),
   )
 }
 

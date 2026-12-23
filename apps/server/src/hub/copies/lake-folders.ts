@@ -53,7 +53,7 @@ async function layerOf(deps: Deps, tx: ReadTx, { companyId, layer }: InLayer) {
   return { names, folders: await foldersOf(tx, layer, names) }
 }
 
-async function foldersOf(tx: ReadTx, layer: LakeLayer, names: readonly string[]) {
+export async function foldersOf(tx: ReadTx, layer: LakeLayer, names: readonly string[]) {
   const rows = await tx
     .select({ path: lakeFolder.path })
     .from(lakeFolder)
@@ -76,10 +76,10 @@ export async function lakeFolderExists(
  * The folders the reach shows: those it covers whole, and those on the way to one of them or to a
  * table it reads, each with only the tables it reads.
  */
-function seenBy(
+export function seenBy(
   reach: LakeReach,
   layer: LakeLayer,
-  { names, folders }: Awaited<ReturnType<typeof layerOf>>,
+  { names, folders }: Readonly<{ names: readonly LakeTableName[]; folders: LakeFolder[] }>,
 ): ListedFolder[] {
   const tables = names.filter((name) => reachesTable(reach, layer, name)).sort()
   const covered = folders.filter((folder) => reachesFolder(reach, layer, folder))

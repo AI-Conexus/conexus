@@ -33,10 +33,11 @@ function LayerTable(props: {
   empty: ReactNode
 }) {
   const { companyId, layer, rows } = props
+  const may = useMay()
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const moves = useRowMoves(companyId, layer === 'gold' ? 'gold' : 'silver')
-  const movable = layer !== 'bronze'
+  const movable = layer !== 'bronze' && may.proposeTreatment
   return (
     <>
       {movable && moves.dialog}
@@ -64,6 +65,8 @@ function EmptyLayer(props: { layer: LakeLayer; folder: LakeFolder | null; folder
   const { layer, folder, folders } = props
   const may = useMay()
   if (folder !== null) return <EmptyFolder layer={layer} folder={folder} />
+  if (layer !== 'bronze' && !may.proposeTreatment)
+    return <p className="font-medium">{t('noTableOfRole')}</p>
   if (layer === 'gold') return <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
   if (layer !== 'bronze') return <Empty>{i18n.t('treatment:noTreated')}</Empty>
   const sources = folders.status === 'ok' ? folders.sources : undefined
@@ -85,8 +88,9 @@ function LakeContent(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, layer, folder, folders } = props
+  const may = useMay()
   const folderRows = useFolderRows(layer, folders, folder)
-  const read = useLayerRows(companyId, layer, folders)
+  const read = useLayerRows(companyId, layer)
   if (folders.status === 'pending' || read.status === 'pending') {
     return <Skeleton className="h-24 w-full" />
   }
@@ -94,6 +98,14 @@ function LakeContent(props: {
     layer === 'bronze' ? i18n.t('copies:catalogFailed') : i18n.t('treatment:readFailed')
   if (folders.status === 'error') return <ReadFailure text={failedText} onRetry={folders.retry} />
   if (read.status === 'error') return <ReadFailure text={failedText} onRetry={read.retry} />
+  // Who reads no treatment and was granted nothing here reads the role's sentence, at any address.
+  if (
+    layer !== 'bronze' &&
+    !may.proposeTreatment &&
+    folders.listed.length === 0 &&
+    read.rows.length === 0
+  )
+    return <p className="font-medium">{t('noTableOfRole')}</p>
   if (folder !== null && !folders.listed.some(({ path }) => path === folder)) {
     return <FolderNotFound layer={layer} />
   }
@@ -210,11 +222,7 @@ function LakeLayerPage(props: {
     <>
       <PathAndTitle layer={layer} folder={folder} folders={folders} actions={actions} />
       <WhoMoves />
-      {layer !== 'bronze' && !may.proposeTreatment ? (
-        <p className="font-medium">{i18n.t('copies:noTableOfRole')}</p>
-      ) : (
-        <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
-      )}
+      <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
     </>
   )
 }

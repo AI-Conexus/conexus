@@ -8,6 +8,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { foldersOf, lakeTable } from '../copies/test-hub.tsx'
+import { catalogOf } from '../copies/test-catalog.ts'
 
 export const QUERIES = `/${COMPANY.nickname}/data/queries`
 const COPIED_AT = '2026-11-02T13:02:00.000Z'
@@ -81,6 +82,9 @@ export function openQueries(server: ReturnType<typeof hubServer>, held: Held = {
     // The catalog tree of the panel reads the lake's copies and the folders their names make.
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () =>
       HttpResponse.json(held.tables ?? [NOTAS]),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
+      HttpResponse.json(catalogOf({ tables: held.tables ?? [NOTAS] })),
     ),
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
       HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),

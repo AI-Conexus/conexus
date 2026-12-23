@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { atRest } from './at-rest.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
+import { withCatalog } from './sweep-catalog-replies.ts'
 import { FOLDER_STATES } from './sweep-folder-states.ts'
 
 // The Catálogo's tree in a real browser: at 390 px it opens over the page from "Ver a árvore do
@@ -46,6 +47,29 @@ test('a árvore sem linha: nenhum ramo desenha borda à esquerda, e cada linha t
     .locator('[data-slot=sidebar-menu-button], [data-slot=sidebar-menu-sub-button]')
     .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height))
   assert.deepEqual(new Set(rows), new Set([32]))
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+// The row notes and the waiting proposal stay the treatment's read, for who proposes treatments.
+test('uma leitura: a árvore, a camada e a pasta saem do catálogo, sem as listas inteiras (critério 16)', async () => {
+  const state = FOLDER_STATES.find((one) => one.name === 'Dados, uma pasta da Prata com tabelas')
+  assert.ok(state, 'no sweep state for a Silver folder')
+  const replies = withCatalog(state.replies)
+  const only = Object.fromEntries(
+    Object.entries(replies).filter(([key]) => !/(lake-tables|\/folders)$/.test(key)),
+  )
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies: only })
+  await state.settle(page)
+  await page
+    .getByRole('navigation', { name: 'Dados' })
+    .getByRole('button', { name: 'Abrir ou fechar Prata' })
+    .waitFor()
+  await atRest(page)
+  const asked = page.seen
+    .map((one) => one.path)
+    .filter((path) => /(lake-tables|\/folders)$/.test(path))
+  assert.deepEqual(asked, [])
   assert.deepEqual(page.problems, [])
   await page.close()
 })

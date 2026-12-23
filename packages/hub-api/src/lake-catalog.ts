@@ -1,0 +1,56 @@
+import { z } from 'zod'
+import { CompanyId } from './companies.ts'
+import { ConnectionId } from './connectors.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
+import { LakeRun, LakeTableName } from './lake-runs.ts'
+import { LakeFolder } from './data-grants.ts'
+import { LocalizedText } from './localized-text.ts'
+import { defineOperation } from './operation.ts'
+
+/** How fresh a table is: what its last copy round did, or what its last treatment build did. */
+export const LakeFreshness = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('NONE') }),
+  z.object({ kind: z.literal('COPY'), run: LakeRun }),
+  z.object({
+    kind: z.literal('BUILD'),
+    state: z.enum(['BUILT', 'FAILED', 'HELD', 'SKIPPED']),
+    at: z.iso.datetime(),
+    /** The end of the last run that built the table; null while none did. */
+    builtAt: z.iso.datetime().nullable(),
+  }),
+])
+export type LakeFreshness = z.infer<typeof LakeFreshness>
+
+/** A table of the lake as the catalog lists it, with nothing of its treatment. */
+export const LakeCatalogTable = z.object({
+  layer: z.enum(LAKE_LAYERS),
+  name: LakeTableName,
+  /** Null for a business table, which a person gave one name. */
+  label: LocalizedText.nullable(),
+  /** The kit's text, or the one a person wrote for a business table. */
+  description: z.union([LocalizedText, z.string()]),
+  rows: z.int().min(0).nullable(),
+  freshness: LakeFreshness,
+  /** Bronze only: the connection it is copied from, and its next round. */
+  connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }).nullable(),
+  next: z.iso.datetime().nullable(),
+})
+export type LakeCatalogTable = z.infer<typeof LakeCatalogTable>
+
+export const LakeCatalog = z.object({
+  /** The folders the viewer reaches, of every layer. */
+  folders: z.array(z.object({ layer: z.enum(LAKE_LAYERS), path: LakeFolder })),
+  tables: z.array(LakeCatalogTable),
+})
+export type LakeCatalog = z.infer<typeof LakeCatalog>
+
+export const listLakeCatalog = defineOperation({
+  id: 'listLakeCatalog',
+  summary: "Lists the lake's folders and tables the viewer reads, with their freshness.",
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-catalog',
+  bodyLimit: 1024,
+  input: { params: z.object({ companyId: CompanyId }) },
+  success: { status: 200, body: LakeCatalog },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})

@@ -2,9 +2,10 @@ import type {
   CompanyId,
   CompanyNickname,
   Connection,
-  LakeTableSummary,
+  LakeCatalogTable,
   TreatedTable,
 } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
@@ -13,18 +14,18 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
+import { freshnessOf, freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
-import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
-import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import type { LakeRead } from './data-home-cards.tsx'
+import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
@@ -62,7 +63,7 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
 export function Attention(props: {
   company: CompanyNickname
   proposals: readonly GoldModel[]
-  failures: readonly LakeTableSummary[]
+  failures: readonly LakeCatalogTable[]
   connections: readonly Connection[]
 }) {
   const { t } = useTranslation('copies')
@@ -77,10 +78,10 @@ export function Attention(props: {
           <Proposal key={model.id} company={props.company} model={model} />
         ))}
         {props.failures.map((table) => {
-          const connection = props.connections.find((one) => one.id === table.connection.id)
+          const connection = props.connections.find((one) => one.id === table.connection?.id)
           return (
             <div
-              key={table.id}
+              key={table.name}
               className="flex min-h-row items-center justify-between gap-md rounded-control px-sm hover:bg-surface-3"
             >
               <Link
@@ -90,9 +91,7 @@ export function Attention(props: {
                 className="flex min-w-0 flex-1 flex-col py-sm"
               >
                 <span className="font-mono text-fact">{sqlNameOf('bronze', table.name)}</span>
-                <span className="text-label text-text-2">
-                  {freshnessText({ kind: 'bronze', lastRun: table.lastRun })}
-                </span>
+                <span className="text-label text-text-2">{freshnessText(freshnessOf(table))}</span>
               </Link>
               {connection !== undefined && (
                 <Link
@@ -136,7 +135,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
       <span className="text-label">
         {t('overview.systems', {
           count: props.data.data.connections.length,
-          current: systemsCurrent(props.lake.data),
+          current: systemsCurrent(props.lake.data.tables),
         })}
       </span>
       <span className="text-label text-text-2">{t('overview.integrations')}</span>
@@ -147,7 +146,6 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
 function OverviewLayers(props: {
   company: CompanyNickname
   lake: LakeRead
-  treated: TreatedRead
   noReadableTables: boolean
   noSystem: boolean
   appCompanyId?: CompanyId
@@ -177,9 +175,9 @@ function OverviewLayers(props: {
             : 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4'
         }
       >
-        <BronzeCard company={props.company} lake={props.lake} />
-        <TreatedCard company={props.company} layer="silver" treated={props.treated} />
-        <TreatedCard company={props.company} layer="gold" treated={props.treated} />
+        {LAKE_LAYERS.map((layer) => (
+          <LayerCountCard key={layer} company={props.company} layer={layer} lake={props.lake} />
+        ))}
         {props.appCompanyId !== undefined && (
           <AppsCard company={props.company} companyId={props.appCompanyId} />
         )}
@@ -193,15 +191,15 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
   const { t } = useTranslation('copies')
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  const reads = useTreatedTables(companyId, may.proposeTreatment)
-  const treated: TreatedRead = may.proposeTreatment ? reads : null
+  const lake = useQuery(lakeCatalogQuery(companyId))
+  // The waiting proposals are the treatment's: only who may propose one reads them.
+  const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
-  const tables = lake.data ?? []
-  const treatedTables = treated?.data?.tables ?? []
-  const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
-  const treatedRead = treated === null || treated.isSuccess
-  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
+  const tables = lake.data?.tables ?? []
+  const goldTables = (treated.data?.tables ?? []).filter(
+    (table): table is GoldModel => table.layer === 'gold',
+  )
+  const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (
@@ -217,7 +215,6 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       <OverviewLayers
         company={company}
         lake={lake}
-        treated={treated}
         noReadableTables={noReadableTables}
         noSystem={noSystem}
         appCompanyId={may.viewAppData ? companyId : undefined}
@@ -225,7 +222,9 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       <Attention
         company={company}
         proposals={goldTables.filter((model) => model.proposal !== null)}
-        failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
+        failures={tables.filter(
+          (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
+        )}
         connections={connections.data?.connections ?? []}
       />
       {!noSystem && !noReadableTables && (

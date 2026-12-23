@@ -2,9 +2,9 @@ import type {
   CompanyId,
   Connection,
   ConnectorEntry,
+  LakeCatalogTable,
   LakeFolder,
   LakeLayer,
-  LakeTableSummary,
   ListedFolder,
 } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
@@ -15,15 +15,14 @@ import { dataSearchOf } from '../../../platform/data-search.ts'
 import { folderOf, foldersIn, levelName, tableCount } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
-import { lakeFoldersQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 
 /** How a folder shows: its name, and the connector whose logo stands for it in Bronze. */
 export type FolderFace = { name: string; connector?: ConnectorEntry }
 
 /** What Bronze's folders are named from, and its pages list. */
 type BronzeSources = Readonly<{
-  tables: readonly LakeTableSummary[]
-  readAt: number
+  tables: readonly LakeCatalogTable[]
   connections: readonly Connection[]
   connectors: readonly ConnectorEntry[]
 }>
@@ -45,10 +44,9 @@ export type LayerFolders =
  */
 export function useLayerFolders(companyId: CompanyId, layer: LakeLayer): LayerFolders {
   const bronze = layer === 'bronze'
-  const folders = useQuery(lakeFoldersQuery(companyId, layer))
-  const lake = useQuery({ ...lakeTablesListQuery(companyId), enabled: bronze })
+  const catalog = useQuery(lakeCatalogQuery(companyId))
   const connections = useQuery({ ...connectionsQuery(companyId), enabled: bronze })
-  const reads = bronze ? [folders, lake, connections] : [folders]
+  const reads = bronze ? [catalog, connections] : [catalog]
   const failed = reads.filter((read) => read.isError)
   if (failed.length > 0) {
     return {
@@ -58,22 +56,28 @@ export function useLayerFolders(companyId: CompanyId, layer: LakeLayer): LayerFo
       },
     }
   }
-  const sources =
-    bronze && lake.data !== undefined && connections.data !== undefined
-      ? { tables: lake.data, readAt: lake.dataUpdatedAt, ...connections.data }
-      : null
-  if (folders.data === undefined || (bronze && sources === null)) return { status: 'pending' }
+  if (catalog.data === undefined || (bronze && connections.data === undefined)) {
+    return { status: 'pending' }
+  }
+  const tables = catalog.data.tables.filter((table) => table.layer === layer)
+  const listed = catalog.data.folders
+    .filter((folder) => folder.layer === layer)
+    .map(({ path }) => ({
+      path,
+      tables: tables.map((table) => table.name).filter((name) => folderOf(name) === path),
+    }))
+  const sources = bronze && connections.data !== undefined ? { tables, ...connections.data } : null
   function faceOf(folder: LakeFolder): FolderFace {
     const source =
       folderOf(folder) === null
-        ? sources?.tables.find((table) => folderOf(table.name) === folder)?.connection.connector
+        ? sources?.tables.find((table) => folderOf(table.name) === folder)?.connection?.connector
         : undefined
     const connector = sources?.connectors.find((one) => one.id === source)
     return connector === undefined
       ? { name: levelName(folder) }
       : { name: connector.name, connector }
   }
-  return { status: 'ok', listed: folders.data, faceOf, sources }
+  return { status: 'ok', listed, faceOf, sources }
 }
 
 export function FolderPlate({ face }: { face: FolderFace }) {

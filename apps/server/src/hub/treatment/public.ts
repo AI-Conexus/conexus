@@ -2,7 +2,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import type { TreatedTable } from './lake-tables.ts'
-import { treatedTablesIn } from './lake-tables.ts'
+import { catalogTablesIn, treatedTablesIn } from './lake-tables.ts'
 import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
@@ -38,6 +38,8 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     /** The `silver` and `gold` tables the lake's catalog lists (card #1647). */
     tables: (tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]> =>
       treatedTablesIn(deps, tx, companyId),
+    /** Every `silver` and `gold` table of the lake with its freshness, for the catalog (#2270). */
+    catalog: (tx: ReadTx, companyId: CompanyId) => catalogTablesIn(deps, tx, companyId),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })

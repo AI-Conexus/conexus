@@ -10,13 +10,12 @@ import { Button } from '../../../components/ui/button.tsx'
 import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import { Attention } from './data-home.tsx'
-import type { TreatedRead } from './data-home-cards.tsx'
-import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<
@@ -41,22 +40,17 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  const reads = useTreatedTables(companyId, may.proposeTreatment)
-  const treated: TreatedRead = may.proposeTreatment ? reads : null
+  const lake = useQuery(lakeCatalogQuery(companyId))
+  // The waiting proposals are the treatment's: only who may propose one reads them.
+  const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
-  const tables = lake.data ?? []
-  const treatedTables = treated?.data?.tables ?? []
-  const treatedRead = treated === null || treated.isSuccess
-  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
+  const tables = lake.data?.tables ?? []
+  const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
-  const total = tables.length + treatedTables.length
-  const cards = [
-    <BronzeCard key="bronze" company={company} lake={lake} />,
-    <TreatedCard key="silver" company={company} layer="silver" treated={treated} />,
-    <TreatedCard key="gold" company={company} layer="gold" treated={treated} />,
-  ]
+  const cards = LAKE_LAYERS.map((layer) => (
+    <LayerCountCard key={layer} company={company} layer={layer} lake={lake} />
+  ))
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
@@ -70,10 +64,12 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
       <TreeButton />
       <Attention
         company={company}
-        proposals={treatedTables.filter(
+        proposals={(treated.data?.tables ?? []).filter(
           (table): table is GoldModel => table.layer === 'gold' && table.proposal !== null,
         )}
-        failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
+        failures={tables.filter(
+          (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
+        )}
         connections={connections.data?.connections ?? []}
       />
       {noReadableTables ? (
@@ -105,10 +101,10 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           </div>
         </section>
       )}
-      {!noSystem && !noReadableTables && lake.isSuccess && treatedRead && (
+      {!noSystem && !noReadableTables && lake.isSuccess && (
         <p className="text-label text-text-2">
           {t('catalog.foot', {
-            tables: t('tables', { count: total }),
+            tables: t('tables', { count: tables.length }),
             layers: t('catalog.layers', { count: LAKE_LAYERS.length }),
           })}
         </p>

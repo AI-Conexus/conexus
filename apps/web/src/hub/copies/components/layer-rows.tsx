@@ -1,22 +1,24 @@
 import type {
   CompanyId,
   LakeLayer,
+  LakeCatalogTable,
   LakeTableName,
-  LakeTableSummary,
   TreatedTable,
 } from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { RowLink } from '../../../components/layer-list.tsx'
 import { count } from '../../../platform/dates.ts'
 import type { TableFreshness } from '../../../platform/freshness.ts'
-import { freshnessText } from '../../../platform/freshness.ts'
+import { freshnessOf, freshnessText } from '../../../platform/freshness.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { isBad, rowText } from '../../treatment/utils/quality-sentences.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
-import type { LayerFolders } from './layer-folders.tsx'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
+import { useMay } from '../utils/member.ts'
 
 /** A table of a lake layer as the catalog lists it: the same row for Bronze, Prata and Ouro. */
 export type CatalogRow = {
@@ -32,29 +34,22 @@ export type CatalogRow = {
   model: Extract<TreatedTable, { layer: 'gold' }> | null
 }
 
-function bronzeRow(table: LakeTableSummary): CatalogRow {
+/** What a catalog row says of its table; the treatment adds its note for who reads it. */
+function rowOf(
+  table: LakeCatalogTable,
+  treated: TreatedTable | undefined,
+  all: readonly TreatedTable[],
+): CatalogRow {
+  const { layer, name, label, description } = table
   return {
-    name: table.name,
-    label: textOf(table.label),
-    description: textOf(table.description),
-    freshness: { kind: 'bronze', lastRun: table.lastRun },
+    name,
+    label: label === null ? sqlNameOf(layer, name) : textOf(label),
+    description: typeof description === 'string' ? description : textOf(description),
+    freshness: freshnessOf(table),
     rows: table.rows,
-    connectionId: table.connection.id,
-    note: null,
-    model: null,
-  }
-}
-
-function treatedRow(table: TreatedTable, all: readonly TreatedTable[]): CatalogRow {
-  return {
-    name: table.name,
-    label: table.layer === 'silver' ? textOf(table.label) : sqlNameOf('gold', table.name),
-    description: table.layer === 'silver' ? textOf(table.description) : table.description,
-    freshness: { kind: table.layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
-    rows: table.rows,
-    connectionId: null,
-    note: { text: rowText(table, all), bad: isBad(table) },
-    model: table.layer === 'gold' ? table : null,
+    connectionId: table.connection?.id ?? null,
+    note: treated === undefined ? null : { text: rowText(treated, all), bad: isBad(treated) },
+    model: treated?.layer === 'gold' ? treated : null,
   }
 }
 
@@ -131,23 +126,31 @@ export function columnsOf(
   return columns
 }
 
-/** The table rows of the layer, and the data that says what is behind them, once its folders are read. */
-export function useLayerRows(companyId: CompanyId, layer: LakeLayer, folders: LayerFolders) {
-  const treated = useTreatedTables(companyId, layer !== 'bronze')
-  if (layer === 'bronze') {
-    return {
-      status: 'ok' as const,
-      rows: (folders.status === 'ok' ? (folders.sources?.tables ?? []) : []).map(bronzeRow),
-      treated: null,
-    }
-  }
-  if (treated.isPending) return { status: 'pending' as const }
-  if (treated.isError) return { status: 'error' as const, retry: () => void treated.refetch() }
+/**
+ * The table rows of the layer: the catalog's tables, and, for who reads the treatments, what each
+ * treatment says of its own.
+ */
+export function useLayerRows(companyId: CompanyId, layer: LakeLayer) {
+  const may = useMay()
+  const reads = layer !== 'bronze' && may.proposeTreatment
+  const catalog = useQuery(lakeCatalogQuery(companyId))
+  const treated = useTreatedTables(companyId, reads)
+  if (catalog.isPending || (reads && treated.isPending)) return { status: 'pending' as const }
+  if (catalog.isError) return { status: 'error' as const, retry: () => void catalog.refetch() }
+  if (reads && treated.isError)
+    return { status: 'error' as const, retry: () => void treated.refetch() }
+  const all = treated.data?.tables ?? []
   return {
     status: 'ok' as const,
-    rows: treated.data.tables
+    rows: catalog.data.tables
       .filter((table) => table.layer === layer)
-      .map((table) => treatedRow(table, treated.data.tables)),
-    treated: treated.data,
+      .map((table) =>
+        rowOf(
+          table,
+          all.find((each) => each.layer === layer && each.name === table.name),
+          all,
+        ),
+      ),
+    treated: reads ? (treated.data ?? null) : null,
   }
 }

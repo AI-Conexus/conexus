@@ -102,7 +102,7 @@ test('a árvore: Bronze não mostra 0 quando a leitura do lake falha', async () 
     `${LIST}/catalog`,
   )
   const nav = await tree()
-  expect(await nav.findByRole('link', { name: /^Ouro\b.*1$/ })).toBeTruthy()
+  expect(await nav.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
   expect(nav.queryByRole('link', { name: 'Bronze 0' })).toBeNull()
 })
 

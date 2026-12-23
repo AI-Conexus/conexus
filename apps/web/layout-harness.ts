@@ -11,6 +11,7 @@ import type { z } from 'zod'
 import { byName } from './layout-names.ts'
 import { APPS_DOMAIN, fileOf, headersFor } from './layout-served.ts'
 import { problemOf } from './src/platform/fixtures.ts'
+import { withCatalog } from './sweep-catalog-replies.ts'
 
 // The widths come from the browser's layout of the built screens; jsdom computes none.
 const ORIGIN = 'https://hub.test'
@@ -191,10 +192,13 @@ export function createHarness(
           search: url.search,
           body: request.postData(),
         })
+        const replies = url.pathname.endsWith('/lake-catalog')
+          ? withCatalog(options.replies)
+          : options.replies
         const reply: Reply | undefined =
-          options.replies[`${key}${url.search}`] ??
-          options.replies[key] ??
-          (request.method() === 'GET' ? byName(options.replies, url.pathname) : undefined)
+          replies[`${key}${url.search}`] ??
+          replies[key] ??
+          (request.method() === 'GET' ? byName(replies, url.pathname) : undefined)
         if (!reply) {
           unanswered.push(key)
           return route.fulfill({ status: 500, json: failure('INTERNAL_UNEXPECTED').json })

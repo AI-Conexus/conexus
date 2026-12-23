@@ -299,3 +299,11 @@ test('a faixa dos sistemas conta os sistemas e os em dia e leva às Integraçõe
   expect(strip.textContent).toContain('1 sistema · 1 em dia')
   expect(strip.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations`)
 })
+
+test('o membro conta o que lê', async () => {
+  open('member', { granted: treatedOf(treatedTable('silver', ID_ONE, BUILT)) })
+  const main = await page()
+  await main.findByRole('heading', { name: 'Prata' })
+  expect(card('Prata').getByText('1 tabela')).toBeTruthy()
+  expect(card('Ouro').getByText('0 tabelas')).toBeTruthy()
+})

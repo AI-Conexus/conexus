@@ -1,6 +1,13 @@
-import type { CompanyId, LakeLayer, LakeTableId, LakeTableSummary } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeCatalog,
+  LakeLayer,
+  LakeTableId,
+  LakeTableSummary,
+} from '@conexus/hub-api'
 import {
   createLakeFolder,
+  listLakeCatalog,
   listLakeFolders,
   listLakeTableRuns,
   listLakeTables,
@@ -20,8 +27,11 @@ const LATE_FOR = 120_000
  * nothing, and a hidden tab asks nothing either (TanStack's `refetchIntervalInBackground`), so a
  * page left open adds no reads between rounds (data D27).
  */
-function nextReadIn(tables: readonly LakeTableSummary[], now: number): number | false {
-  if (tables.some((table) => table.lastRun?.outcome === 'RUNNING')) return WHILE_RUNNING
+function nextReadIn(
+  tables: readonly Readonly<{ running: boolean; next: string | null }>[],
+  now: number,
+): number | false {
+  if (tables.some((table) => table.running)) return WHILE_RUNNING
   const waits = tables.flatMap(({ next }) => {
     if (next === null) return []
     const due = Date.parse(next)
@@ -35,7 +45,25 @@ function nextReadIn(tables: readonly LakeTableSummary[], now: number): number | 
 export function lakeTablesListQuery(companyId: CompanyId) {
   return queryOptions({
     ...hubQuery(listLakeTables, { params: { companyId } }),
-    refetchInterval: (query) => nextReadIn(query.state.data ?? [], Date.now()),
+    refetchInterval: (query) => nextReadIn((query.state.data ?? []).map(ofSummary), Date.now()),
+  })
+}
+
+function ofSummary(table: LakeTableSummary) {
+  return { running: table.lastRun?.outcome === 'RUNNING', next: table.next }
+}
+
+function ofCatalog(table: LakeCatalog['tables'][number]) {
+  const running = table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'RUNNING'
+  return { running, next: table.next }
+}
+
+/** The lake the person reads, in one read: the tree, the layers, their folders and Visão geral. */
+export function lakeCatalogQuery(companyId: CompanyId) {
+  return queryOptions({
+    ...hubQuery(listLakeCatalog, { params: { companyId } }),
+    refetchInterval: (query) =>
+      nextReadIn((query.state.data?.tables ?? []).map(ofCatalog), Date.now()),
   })
 }
 
