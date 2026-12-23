@@ -2,6 +2,71 @@ import type { FailureRow } from './failure-row.ts'
 
 /** The failures of a company's connections to outside systems (steps 19 and 19.1). */
 export const CONNECTOR_FAILURES = {
+  ADDRESS_NOT_PUBLIC: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Este endereço não é público. Use o endereço do banco na internet.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  ADDRESS_NOT_IPV4: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Pela internet, o Conexus só alcança endereços IPv4.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  ADDRESS_MALFORMED: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Preencha só o endereço, sem porta, barra ou vírgula.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  PORT_NOT_REACHABLE: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Pela internet, o Conexus só alcança a porta 5432.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  REACH_FIXED: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase:
+      'Para mudar o endereço ou como o Conexus chega ao banco, apague a ligação e ligue de novo.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  BRIDGE_UNAVAILABLE: {
+    category: 'SYSTEM',
+    settles: true,
+    status: 503,
+    phrase: 'Não foi possível criar a ponte agora. Tente de novo em alguns minutos.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  BRIDGE_NOT_APPLICABLE: {
+    category: 'USER',
+    settles: true,
+    status: 404,
+    phrase: 'Essa ligação não usa a ponte.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  BRIDGE_RECORD_MISMATCH: {
+    category: 'SYSTEM',
+    settles: true,
+    status: 500,
+    phrase: 'Não foi possível apagar a ponte desta ligação. Avise o suporte.',
+    action: '',
+    actionKind: 'NONE',
+  },
   CONNECTOR_UNKNOWN: {
     category: 'USER',
     settles: true,

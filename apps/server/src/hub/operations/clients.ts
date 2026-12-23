@@ -26,6 +26,8 @@ export type CompanyAppRemoval = {
 export type OutsideResource = {
   has(tx: ReadTx, input: { admitted: OperatorProof; companyId: CompanyId }): Promise<boolean>
   release(input: { admitted: OperatorProof; companyId: CompanyId }): Promise<'GONE' | 'PENDING'>
+  /** Something of this kind can appear after the mark (a link admitted before it): asked again last. */
+  mayAppear?: boolean
 }
 
 /** What deleting a client asks of the Builder (code C4): every conversation's thread and memory. */
@@ -262,6 +264,11 @@ async function remove(deps: Deps, input: Deletion): Promise<void> {
     await identity.lockCompany(tx, companyId)
     const admitted = await identity.admitOperator({ tx, personId, action: 'deleteClient' })
     await confirmed(deps, tx, admitted, input)
+    // The company's lock does not stop a link that was admitted before the mark, so what it made
+    // since the release is found here and the same request removes it.
+    for (const resource of deps.outside)
+      if (resource.mayAppear === true && (await resource.has(tx, { admitted, companyId })))
+        throw new Failure('CLIENT_DELETION_PENDING')
     await projects.deleteCompanyProjects(tx, { admitted, companyId })
     await deps.appRemoval.deleteCompanyBlobs(tx, companyId)
     await removeRows(deps, tx, admitted, input)

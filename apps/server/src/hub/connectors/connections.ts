@@ -6,6 +6,7 @@ import type {
   Connection,
   ConnectionDetail,
   ConnectionList,
+  DatabaseReachKind,
   Revocation,
 } from '@conexus/hub-api'
 import { ConnectionId, ConnectionName } from '@conexus/hub-api'
@@ -18,6 +19,8 @@ import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
 import { recordConnection, recordRemoved } from './connection-records.ts'
+import { databaseEntryOf, linkDatabase, relinkDatabase, withDatabase } from './database.ts'
+import { reachOf } from './database-reach.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { notesOf } from './notes.ts'
@@ -39,8 +42,8 @@ export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
       .where(eq(connection.companyId, viewer.companyId))
       .orderBy(asc(connection.connectorId), asc(connection.linkedAt))
     return {
-      connectors: CONNECTORS.map(connectorEntryOf),
-      connections: rows.map(viewOf),
+      connectors: [...CONNECTORS.map(connectorEntryOf), ...deps.databases.map(databaseEntryOf)],
+      connections: await withDatabase(deps, tx, viewer.companyId, rows.map(viewOf)),
       mayManage: member.may('manageConnections'),
     }
   })
@@ -51,6 +54,7 @@ export type Link = Viewer & {
   name: string
   credential: Record<string, string>
   attemptKey: string
+  reach?: DatabaseReachKind | undefined
 }
 
 /** The connector and its pasted-fields login; an OAuth connector links through its sign-in (sign-ins.ts). */
@@ -80,6 +84,8 @@ export function lockAttempt(tx: CommandTx, companyId: CompanyId, attemptKey: str
  * called: linking only seals and keeps.
  */
 export async function link(deps: Deps, input: Link) {
+  const source = deps.databases.find((each) => each.id === input.connector)
+  if (source !== undefined) return linkWithDiscovery(deps, source, input)
   // Before the transaction opens: a name the company must fix needs no lock and no admission.
   const name = ConnectionName.safeParse(input.name)
   if (!name.success) throw new Failure('CONNECTION_NAME_INVALID')
@@ -87,6 +93,17 @@ export async function link(deps: Deps, input: Link) {
     await lockAttempt(tx, input.companyId, input.attemptKey)
     return linkIn(deps, tx, input, name.data)
   })
+}
+
+async function linkWithDiscovery(deps: Deps, source: Deps['databases'][number], input: Link) {
+  const reach = input.reach ?? 'CLOUDFLARE'
+  const made = await linkDatabase(deps, source, { ...input, reach }, (tx) =>
+    lockAttempt(tx, input.companyId, input.attemptKey),
+  )
+  // By a bridge the command has not run yet: the first discovery is Testar's.
+  if (made.created && reach === 'DIRECT')
+    await deps.discovery.start({ companyId: input.companyId, connectionId: made.connection.id })
+  return made
 }
 
 /**
@@ -150,8 +167,18 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
  */
 export async function reconnect(
   deps: Deps,
-  input: OfConnection & { credential: Record<string, string> },
+  input: OfConnection & {
+    credential: Record<string, string>
+    reach?: DatabaseReachKind | undefined
+  },
 ): Promise<Connection> {
+  const source = await databaseSourceOf(deps, input)
+  if (source !== undefined) {
+    const view = await relinkDatabase(deps, source, input)
+    if (view.database?.reach === 'DIRECT')
+      await deps.discovery.start({ companyId: input.companyId, connectionId: input.connectionId })
+    return view
+  }
   const reconnected = await deps.identity.commandAs(
     whoOf(input),
     'manageConnections',
@@ -190,6 +217,16 @@ export async function reconnect(
   // The old keys' token is logged out after the write, as a warning if it fails (the executor logs it).
   await deps.limits.forget(input.connectionId)
   return reconnected
+}
+
+async function databaseSourceOf(deps: Deps, input: OfConnection) {
+  const [row] = await deps.database.read(memberScope(whoOf(input)), (tx) =>
+    tx
+      .select({ connector: connection.connectorId })
+      .from(connection)
+      .where(ofCompany(input, input.connectionId)),
+  )
+  return deps.databases.find((each) => each.id === row?.connector)
 }
 
 /** The sealed values as they were sealed, the connector's fields in its own order, to compare a replay. */
@@ -317,6 +354,7 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
     async (tx) => {
       await deps.leaveCopy(input, tx)
       const revocation = await revoked(deps, input)
+      await removeBridge(deps, tx, input)
       const rows = await tx
         .delete(connection)
         .where(ofCompany(input, input.connectionId))
@@ -329,12 +367,60 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
   return { removed, revocation: removed ? revocation : ('NONE' as const) }
 }
 
+/**
+ * A bridged connection's Cloudflare resources go before its row does, the row held so a second
+ * Desligar waits and finds them gone; Cloudflare not answering keeps the connection.
+ */
+async function removeBridge(deps: Deps, tx: CommandTx, input: OfConnection) {
+  await tx
+    .select({ id: connection.id })
+    .from(connection)
+    .where(ofCompany(input, input.connectionId))
+    .for('update')
+  const reach = await reachOf(tx, input.companyId, input.connectionId)
+  if (reach?.kind !== 'CLOUDFLARE') return
+  const removed = await deps.bridges?.remove(reach.record)
+  if (removed?.kind === 'MISMATCH') throw new Failure('BRIDGE_RECORD_MISMATCH')
+  if (removed?.kind !== 'DONE') throw new Failure('BRIDGE_UNAVAILABLE')
+  deps.log.info({ connectionId: input.connectionId }, 'BRIDGE_DELETED')
+}
+
+/** Testar and Reler as tabelas of a database connection (criterion 19): one discovery round, one at a time. */
+export async function discover(deps: Deps, input: OfConnection): Promise<void> {
+  if ((await databaseSourceOf(deps, input)) === undefined) throw new Failure('CONNECTOR_UNKNOWN')
+  await deps.identity.commandAs(whoOf(input), 'manageConnections', (tx) =>
+    viewIn(tx, input, input.connectionId),
+  )
+  const started = await deps.discovery.start({
+    companyId: input.companyId,
+    connectionId: input.connectionId,
+  })
+  if (started === 'GONE') throw new Failure('CONNECTION_NOT_FOUND')
+  if (started === 'RUN_OPEN') throw new Failure('COPY_RUN_OPEN')
+  if (started === 'LAKE_NOT_READY') throw new Failure('COPY_LAKE_NOT_READY')
+}
+
+/** The command the company's IT runs (criterion 35): read from Cloudflare each time, never kept. */
+export async function bridgeCommand(deps: Deps, input: OfConnection): Promise<string> {
+  const reach = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
+    const found = await reachOf(tx, input.companyId, input.connectionId)
+    if (found === undefined) {
+      await viewIn(tx, input, input.connectionId)
+      throw new Failure('BRIDGE_NOT_APPLICABLE')
+    }
+    return found
+  })
+  if (reach.kind !== 'CLOUDFLARE') throw new Failure('BRIDGE_NOT_APPLICABLE')
+  const command = await deps.bridges?.command(reach.record)
+  if (command?.kind !== 'DONE') throw new Failure('BRIDGE_UNAVAILABLE')
+  return command.value
+}
+
 /** One connection, as every member reads it. */
 export function detail(deps: Deps, input: OfConnection): Promise<ConnectionDetail> {
   return deps.identity.readAs(whoOf(input), 'readConnections', async (tx) => {
-    return {
-      connection: await viewIn(tx, input, input.connectionId),
-      notes: await notesOf(tx, input),
-    }
+    const view = await viewIn(tx, input, input.connectionId)
+    const [connection] = await withDatabase(deps, tx, input.companyId, [view])
+    return { connection: connection ?? view, notes: await notesOf(tx, input) }
   })
 }

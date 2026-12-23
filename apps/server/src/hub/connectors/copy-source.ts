@@ -1,6 +1,7 @@
 import type {
   AccountRef,
   Connector,
+  DatabaseSource,
   Native,
   TableDeclaration,
   TableSourceFailure,
@@ -26,19 +27,27 @@ import type {
   LocalizedText,
   SystemMessage,
 } from '@conexus/hub-api'
-import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import {
+  ConnectorId as ConnectorIdSchema,
+  LAKE_TABLE_NAME_PATTERN,
+  SYSTEM_CODE_MAX,
+  SYSTEM_MESSAGE_MAX,
+} from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import { open } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns } from './copy-columns.ts'
 import { copyColumnsOf } from './copy-columns.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
 import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { reachOf } from './database-reach.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
-import { connectorIn } from './rows.ts'
+import { connectorIn, sealContext, sealedOf, sealOf } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
 import { renewedKey, sessionFor } from './tokens.ts'
@@ -88,6 +97,21 @@ type TreatedTemplate = TreatedTable &
 /** A copied table as the Hub keeps it, enough to find what its connector declares of it. */
 type CopiedRef = Readonly<{ connectionId: ConnectionId; source: string }>
 
+const Credentials = z.record(z.string(), z.string())
+
+export type DatabaseOpened =
+  | Readonly<{ kind: 'GONE' }>
+  | Readonly<{
+      kind: 'OPENED'
+      connector: ConnectorId
+      credential: Record<string, string>
+      source: Readonly<{
+        kind: 'DATABASE'
+        dialect: DatabaseSource['dialect']
+        reach: Readonly<{ kind: 'DIRECT' }> | Readonly<{ kind: 'CLOUDFLARE'; hostname: string }>
+      }>
+    }>
+
 export type CopySource = {
   /** The name the connector declares for a copied table; null for one it no longer declares. */
   labelLookup(tx: ReadTx, companyId: CompanyId): Promise<(table: CopiedRef) => LocalizedText | null>
@@ -97,6 +121,8 @@ export type CopySource = {
   ): Promise<(table: CopiedRef) => TreatedTemplate | null>
   connection(at: Where): Promise<CopyConnection>
   open(at: Where): Promise<CopyOpened>
+  /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
+  openDatabase(at: Where): Promise<DatabaseOpened>
   columns(at: Where): Promise<CopyColumns>
   /** A name is the connector's prefix and a part after it, inside the contract's pattern (T.16). */
   nameIsValid(connector: ConnectorId, name: string): boolean
@@ -290,6 +316,34 @@ export function createCopySource(deps: Deps): CopySource {
         account: found.accountRef,
         credential: login.credential,
       }
+    },
+    async openDatabase(at) {
+      return deps.database.read(scopeOf(at), async (tx): Promise<DatabaseOpened> => {
+        const [row] = await tx
+          .select({ connector: connection.connectorId })
+          .from(connection)
+          .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
+        const source = deps.databases.find((each) => each.id === row?.connector)
+        const reach =
+          source === undefined ? undefined : await reachOf(tx, at.companyId, at.connectionId)
+        if (source === undefined || reach === undefined) return { kind: 'GONE' }
+        const context = sealContext({
+          id: at.connectionId,
+          companyId: at.companyId,
+          connector: sealOf(source),
+        })
+        const plain = open(deps.sealKeys, context, await sealedOf(tx, at.connectionId)).reveal()
+        const to =
+          reach.kind === 'DIRECT'
+            ? ({ kind: 'DIRECT' } as const)
+            : ({ kind: 'CLOUDFLARE', hostname: reach.hostname } as const)
+        return {
+          kind: 'OPENED',
+          connector: ConnectorIdSchema.parse(source.id),
+          credential: Credentials.parse(JSON.parse(plain)),
+          source: { kind: 'DATABASE', dialect: source.dialect, reach: to },
+        }
+      })
     },
     async columns(at) {
       const found = await opened(at)

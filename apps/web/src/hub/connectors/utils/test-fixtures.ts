@@ -16,6 +16,7 @@ export const SANKHYA = ConnectorEntry.parse({
     en: 'The management system of the company: orders, inventory, finance and master data.',
   },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#66CB66"/></svg>',
+  database: null,
   auth: 'client_credentials',
   lakeUnavailable: null,
   subjects: SANKHYA_SUBJECTS,
@@ -73,6 +74,7 @@ export const MERCADO_LIVRE = ConnectorEntry.parse({
     en: 'The marketplace of the store: listings, sales, shipments and questions.',
   },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="#FFE600"/></svg>',
+  database: null,
   auth: 'oauth2_code',
   lakeUnavailable: 'EXCLUSIVE_CREDENTIAL',
   subjects: [],
@@ -96,6 +98,7 @@ export function connectionOf(fields: Partial<ConnectionOf> = {}): ConnectionOf {
     testedAt: null,
     testedBy: null,
     account: null,
+    database: null,
     ...fields,
   })
 }

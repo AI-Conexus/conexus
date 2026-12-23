@@ -75,7 +75,13 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
           eq(lakeCopy.connectionId, lakeRun.connectionId),
         ),
       )
-      .where(and(gte(lakeRun.startedAt, between[0]), lt(lakeRun.startedAt, between[1])))
+      .where(
+        and(
+          eq(lakeRun.discovery, false),
+          gte(lakeRun.startedAt, between[0]),
+          lt(lakeRun.startedAt, between[1]),
+        ),
+      )
       .orderBy(desc(lakeRun.startedAt))
     const carried =
       runs.length === 0

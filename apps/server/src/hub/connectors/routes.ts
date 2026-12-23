@@ -5,6 +5,7 @@ import {
   completeConnectionSignIn,
   createConnectionLink,
   deleteConnectionNote,
+  discoverConnectionTables,
   getConnection,
   getConnectionBySlug,
   grantProjectConnection,
@@ -12,6 +13,7 @@ import {
   listAppConnections,
   listConnections,
   listProjectConnections,
+  readBridgeCommand,
   readConnectionLink,
   reconnectConnection,
   revokeProjectConnection,
@@ -24,7 +26,7 @@ import { answer, serve } from '../../platform/http.ts'
 import type { AppCalls } from './app-calls.ts'
 import { detailBySlug } from './connection-by-slug.ts'
 import { answerLink, createLink, readLink } from './connection-links.ts'
-import { detail, link, list, reconnect, unlink } from './connections.ts'
+import { bridgeCommand, detail, discover, link, list, reconnect, unlink } from './connections.ts'
 import { grant, list as listGrants, revoke } from './grants.ts'
 import { erase } from './notes.ts'
 import type { Deps } from './rows.ts'
@@ -88,6 +90,16 @@ export function registerConnectionRoutes(app: FastifyInstance, deps: Deps): void
     log.info(fields, 'CONNECTION_RECONNECTED')
     return answer({ connection })
   })
+
+  serve(app, discoverConnectionTables, async ({ person, params, log }) => {
+    await discover(deps, { person, ...params })
+    log.info({ by: person.id, connectionId: params.connectionId }, 'CONNECTION_DISCOVERY_ASKED')
+    return answer({})
+  })
+
+  serve(app, readBridgeCommand, async ({ person, params }) =>
+    answer({ command: await bridgeCommand(deps, { person, ...params }) }),
+  )
 
   serve(app, startConnectionSignIn, async ({ person, params, body, log }) => {
     const started = await startSignIn(deps, { person, ...params, ...body })

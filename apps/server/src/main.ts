@@ -3,6 +3,8 @@ import { getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'
+import type { CloudflareBridges } from './platform/cloudflare-bridges.ts'
+import { createCloudflareBridges } from './platform/cloudflare-bridges.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf } from './data-lake-of.ts'
@@ -20,7 +22,7 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import { lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
+import { companyScope, discoveryStates, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -132,6 +134,8 @@ type SubjectDeps = {
   lakeStacks: LakeStacks
   /** The copy's tasks, its end queue and the lake's tables in AWS (step "A primeira cópia chega ao lago"). */
   copyTasks: CopyTasks
+  /** The database bridges' adapter; absent, the configuration's (a test hands its double). */
+  bridges?: CloudflareBridges | null | undefined
   copyQueue: CopyQueue
   lakeTables: LakeTables
   /** The lake's reads as the asker, through its reader role (card #1647). */
@@ -182,7 +186,10 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
   })
+  const bridges =
+    deps.bridges === undefined ? createCloudflareBridges({ config, log }) : deps.bridges
   const { lakes, operations } = centralOf({
+    ...{ bridges },
     ...{ database, identity, config, log, aws: deps.lakeStacks, projects: projects.ports },
     ...{ appRemoval, releaseConversations, tables: deps.lakeTables },
     eraseCopies: (company) => lakeCopies.erase(company),
@@ -202,6 +209,12 @@ export function subjectsOf(deps: SubjectDeps) {
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     drainCopy: (at, door) => lakeCopies.drain(at, door),
     markedTablesOf,
+    bridges,
+    discovery: {
+      start: ({ companyId, connectionId }) =>
+        lakeRuns.iniciarDescoberta(companyScope(companyId), connectionId),
+      states: discoveryStates,
+    },
   })
   const lake = { ...deps, identity, source: connectors.copies, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.

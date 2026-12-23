@@ -1,8 +1,9 @@
-import type { Connector, ConnectorId } from '@conexus/connectors'
+import type { Connector, ConnectorId, DatabaseSource } from '@conexus/connectors'
 import type {
   CompanyId,
   Connection,
   ConversationId,
+  DatabaseStatus,
   OperationId,
   Person,
   ProjectId,
@@ -13,11 +14,13 @@ import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import type { Consumer } from '../access/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import type { ConnectorApps } from './apps.ts'
+import type { Lookup4 } from './database.ts'
 import type { Executor } from './executor.ts'
 import type { Limits } from './limits.ts'
 import { connection } from './tables.ts'
@@ -40,6 +43,19 @@ type LiveReadLine = Readonly<{
   ms: number
 }>
 
+/** The discovery rounds of database connections, which the copies run and the connections read. */
+export type Discovery = {
+  /** Starts a round after a direct link; a lake not ready leaves the connection waiting for Testar. */
+  start(
+    at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
+  ): Promise<'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE'>
+  /** The last discovery round of each connection that has one. */
+  states(
+    tx: ReadTx,
+    connections: readonly ConnectionId[],
+  ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>>
+}
+
 export type Deps = {
   database: Database
   identity: IdentityPorts
@@ -55,6 +71,14 @@ export type Deps = {
   publicOrigin: string
   /** The connectors the Hub knows: the kit's `CONNECTORS`; a test adds its own. */
   catalog: readonly Connector[]
+  /** The database sources the Hub knows: the kit's `DATABASES`. */
+  databases: readonly DatabaseSource[]
+  /** The bridges' adapter; null without the four `HUB_CLOUDFLARE_BRIDGES_*`. */
+  bridges: CloudflareBridges | null
+  /** How a name's IPv4 addresses are found; a test injects its own. */
+  lookup4: Lookup4
+  /** The table discovery rounds, run by the copies (`main.ts` hands it in). */
+  discovery: Discovery
   /** The machine's clock; a test injects its own (T20). */
   now: () => Date
   /** What the connection's lake copy owes before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a subject does not import another's inside). */
@@ -136,6 +160,7 @@ export function viewOf(found: unknown): Connection {
         ? null
         : { id: row.testedById, name: row.testedByName },
     account: row.accountLabel === null ? null : { label: row.accountLabel },
+    database: null,
   }
 }
 
@@ -149,7 +174,14 @@ export function ofCompany(viewer: Pick<Viewer, 'companyId'>, id: ConnectionId) {
 }
 
 /** What a connection's seal is bound to: copied to another row, company or connector, it does not open (S32). */
-export function sealContext(row: { id: ConnectionId; companyId: CompanyId; connector: Connector }) {
+type Sealer = Readonly<{ id: string; auth: Readonly<{ kind: Connector['auth']['kind'] }> }>
+
+/** A database source's login is pasted fields, so its seal is bound as a pasted connector's is. */
+export function sealOf(source: Pick<DatabaseSource, 'id'>): Sealer {
+  return { id: source.id, auth: { kind: 'client_credentials' } }
+}
+
+export function sealContext(row: { id: ConnectionId; companyId: CompanyId; connector: Sealer }) {
   return {
     purpose: 'connection',
     rowId: row.id,

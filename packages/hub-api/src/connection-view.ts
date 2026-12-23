@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ConnectionSlug } from './address.ts'
 import { PersonId } from './identity.ts'
+import { LakeRunFailureCode } from './lake-runs.ts'
 import { LocalizedText } from './localized-text.ts'
 
 /** The states of a company's connection to an outside system (founder, C1). */
@@ -14,6 +15,22 @@ export type ConnectionId = z.infer<typeof ConnectionId>
 export const ConnectionName = z.string().trim().min(1).max(60)
 
 const Person = z.object({ id: PersonId, name: z.string() })
+
+/** How the Hub reaches a company's database (decision 0092), fixed at Ligar. */
+export const DATABASE_REACH_KINDS = ['CLOUDFLARE', 'DIRECT'] as const
+export type DatabaseReachKind = (typeof DATABASE_REACH_KINDS)[number]
+
+/** The state of a database connection's table discovery: its reach, and its last round. */
+export const DatabaseStatus = z.object({
+  reach: z.enum(DATABASE_REACH_KINDS),
+  /** `IDLE`: no round yet, or the last one ended well. */
+  discovery: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('IDLE') }),
+    z.object({ kind: z.literal('RUNNING') }),
+    z.object({ kind: z.literal('FAILED'), code: LakeRunFailureCode }),
+  ]),
+})
+export type DatabaseStatus = z.infer<typeof DatabaseStatus>
 
 /** A connection as every member reads it: never a value of its credential (S41). */
 export const Connection = z.object({
@@ -31,6 +48,8 @@ export const Connection = z.object({
   testedBy: Person.nullable(),
   // The provider's account as it names it ("PADARIASOL"); null for a connector that reports none.
   account: z.object({ label: z.string() }).nullable(),
+  // Only of a database connection; null for a connector of the kit.
+  database: DatabaseStatus.nullable(),
 })
 export type Connection = z.infer<typeof Connection>
 

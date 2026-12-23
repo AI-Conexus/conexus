@@ -19,6 +19,8 @@ import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { saveDiscovery } from '../connectors/public.ts'
+import type { Discovered } from '../connectors/public.ts'
 import type { LakeReach } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
@@ -170,13 +172,13 @@ export function stoppedEnd(
 ) {
   const read = resultLeft(CopyTaskResult, stopped)
   if (read !== null) {
-    const { outcome: end, tables, machine = null } = read
-    return { end, tables, cause: 'RESULT', machine } as const
+    const { outcome: end, tables, machine = null, discovered } = read
+    return { end, tables, cause: 'RESULT', machine, discovered } as const
   }
   const system =
     stopped.reason === null ? null : { status: null, code: null, message: stopped.reason }
   const end: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system }
-  return { end, tables: [], cause: via, machine: null } as const
+  return { end, tables: [], cause: via, machine: null, discovered: undefined } as const
 }
 
 /**
@@ -204,6 +206,8 @@ export async function closeLakeRun(
     cause: CloseCause
     /** What the task measured of its machine, from its result; written by the close that wins. */
     machine?: LakeRunMachine | null
+    /** A discovery round's tables, from its result. */
+    discovered?: readonly Discovered[] | undefined
   }>,
 ): Promise<CloseAnswer> {
   const closed = await deps.database.command(at, async (tx) => {
@@ -215,6 +219,8 @@ export async function closeLakeRun(
         stoppedBy: lakeRun.stoppedBy,
         attempt: lakeRun.attempt,
         retryable: lakeRun.retryable,
+        discovery: lakeRun.discovery,
+        startedAt: lakeRun.startedAt,
       })
       .from(lakeRun)
       .where(stillOpen)
@@ -238,6 +244,14 @@ export async function closeLakeRun(
       interrupted: end.kind === 'INTERRUPTED',
       tables: close.tables,
     })
+    if (row.discovery && end.kind !== 'INTERRUPTED') {
+      const found = { companyId: at.companyId, connectionId, startedAt: row.startedAt }
+      const said =
+        end.kind === 'ERROR' || close.discovered === undefined
+          ? ({ kind: 'ERROR' } as const)
+          : ({ kind: 'COMPLETE', tables: close.discovered } as const)
+      await saveDiscovery(tx, found, said)
+    }
     const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })

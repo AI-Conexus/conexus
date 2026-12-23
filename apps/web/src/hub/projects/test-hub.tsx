@@ -13,6 +13,7 @@ export const API = `*/api/companies/${COMPANY.id}`
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>'
 const SHARED = {
+  database: null,
   version: '1.0.0',
   summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },
   logo: LOGO,

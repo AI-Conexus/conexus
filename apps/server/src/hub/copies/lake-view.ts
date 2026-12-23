@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
 import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
@@ -48,7 +48,7 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
     const [run] = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
-      .where(eq(lakeRun.connectionId, at.connectionId))
+      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
       .limit(1)
     const carried =
