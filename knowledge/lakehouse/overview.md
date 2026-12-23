@@ -27,6 +27,10 @@ A copy runs as a task on Fargate: Meltano reads the source through the same conn
 live reads use, and writes the rows into the company's own `S3 Tables` bucket. Athena keeps a
 Bronze table per source table, and dbt builds the Silver and Gold tables on top.
 
+A [database source](../connectors/overview.md)'s task runs our own `SQLTap`
+([`database_tap.py`](../../apps/extraction/src/conexus_extraction/database_tap.py)) in place of the
+kit's adapter, after opening the reach ([`reach.py`](../../apps/extraction/src/conexus_extraction/reach.py)).
+
 [Reading](reading.md) says who reads what; [folders](folders.md), how tables are filed.
 
 The lake holds rows, never credentials: the task receives its credential in a parameter that the
