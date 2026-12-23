@@ -871,6 +871,7 @@ def test_a_descoberta_lista_as_tabelas(
     result = result_of(task)
     assert result["outcome"] == {"kind": "COMPLETE"}
     assert result["tables"] == []
+
     def found(table: str, key: list[str], named: bool = True) -> dict[str, object]:
         listed = source.id(table) if named else None
         return {"schema": source.schema, "table": table, "source": listed, "key": key}
