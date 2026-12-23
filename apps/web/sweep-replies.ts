@@ -1,6 +1,5 @@
 import type { Role } from '@conexus/hub-api'
 import {
-  describeCompanyData,
   getAccountKinds,
   getClient,
   getClientLake,
@@ -225,13 +224,6 @@ export function projectsPage(
       },
     }),
     ...dataTreeReplies(id),
-    // A table page of Dados asks the catalog for its Explorar; here the person reads no lake table.
-    [`GET /api/companies/${id}/data/catalog`]: ok(describeCompanyData, {
-      kind: 'CATALOG',
-      systems: [],
-      tables: [],
-      dialect: 'TRINO',
-    }),
     ...projectPreloadsPage(id, PROJECT.id),
   }
 }

@@ -18,7 +18,6 @@ import { isOAuth } from './apps.ts'
 import type { MarkedTablesOf } from './apps-reading.ts'
 import { appsReadingOf } from './apps-reading.ts'
 import { createAssistantConnectors } from './assistant-port.ts'
-import { createBuilderConnectors } from './builder-port.ts'
 import { createCopySource } from './copy-source.ts'
 import type { Lookup4 } from './database-address.ts'
 import { lookup4 } from './database-address.ts'
@@ -45,7 +44,6 @@ export {
   portugueseOf,
   treatedColumnType,
 } from '@conexus/connectors'
-export { CONNECTOR_CALLS_PER_TURN } from './builder-port.ts'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
 export type { CopyColumn } from './copy-columns.ts'
 export type {
@@ -59,6 +57,7 @@ export { databaseTableOf } from './copy-table.ts'
 export { bridgesOutside } from './database-reach.ts'
 export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
+export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
 export type { LiveToolCall } from './tool-door.ts'
@@ -155,8 +154,6 @@ export function createConnectors(deps: {
     },
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
-    /** What the Builder's tools and instructions read; the Builder wires it in U5. */
-    builder: createBuilderConnectors(routeDeps),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */
     assistant,
     /** The saved tools' live calls (step 24.4): the agent opens one before it calls the edge. */
