@@ -21,9 +21,9 @@ const SOURCES = `/${COMPANY.nickname}/data/sources`
 
 const TABLE_OF = { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector }
 
-function open(path: string, fields: Partial<View>, lastRun = lakeRun()) {
+function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable = true) {
   const view = viewOf({ connections: [MATRIZ], ...fields })
-  const tables = [lakeTable({ connection: TABLE_OF, lastRun })]
+  const tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : []
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json(tables)),
     ...connectionsHub(view).handlers,
@@ -72,4 +72,36 @@ test('o endereço de uma ligação que a pessoa não acha diz isso e leva de vol
   open(`${SOURCES}/nao-existe`, {})
   expect(await screen.findByText('Essa integração foi desligada.')).toBeTruthy()
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
+})
+
+const MEMBER = { mayManage: false, role: 'member' } as const
+
+test('quem não lê nenhuma tabela da ligação não vê a fonte na lista', async () => {
+  open(SOURCES, MEMBER, lakeRun(), false)
+  expect(await screen.findByText('Nenhum sistema ligado copia dados ainda.')).toBeTruthy()
+  expect(screen.queryByText('Matriz')).toBeNull()
+})
+
+test('quem não lê nenhuma tabela da ligação não acha a página da fonte', async () => {
+  open(sourceOf(MATRIZ), MEMBER, lakeRun(), false)
+  expect(await screen.findByText('Não encontramos o que você procurou.')).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Matriz' })).toBeNull()
+})
+
+test('o membro que lê uma tabela da ligação abre a fonte', async () => {
+  open(sourceOf(MATRIZ), MEMBER)
+  expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
+})
+
+test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () => {
+  const view = viewOf({ connections: [MATRIZ] })
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () =>
+      HttpResponse.json({}, { status: 500 }),
+    ),
+    ...connectionsHub(view).handlers,
+  )
+  mount(SOURCES)
+  expect(await screen.findByText('Não deu para ler as fontes.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
 })

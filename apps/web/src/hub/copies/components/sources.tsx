@@ -88,7 +88,7 @@ function SourceRow(props: {
 export function Sources({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('copies')
   const { company } = companyRoute.useParams()
-  const { listed, sources } = useSources(companyId)
+  const { listed, copied, sources } = useSources(companyId)
   const day = useQuery(dataRunsQuery(companyId))
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
@@ -111,7 +111,12 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
       {listed.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void listed.refetch()} />
       )}
-      {listed.isSuccess && sources.length === 0 && <Empty>{t('sources.none')}</Empty>}
+      {copied.isError && (
+        <ReadFailure text={t('sources.failed')} onRetry={() => void copied.refetch()} />
+      )}
+      {listed.isSuccess && copied.isSuccess && sources.length === 0 && (
+        <Empty>{t('sources.none')}</Empty>
+      )}
       {sources.length > 0 && (
         <FramedTable
           aria-label={t('sources.title')}

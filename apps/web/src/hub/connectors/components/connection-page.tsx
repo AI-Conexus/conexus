@@ -237,27 +237,28 @@ function Reauth(props: {
   )
 }
 
-/** What the connection copies: the choice while it copies nothing, and the way to its source. */
+/** What the connection copies, where it is chosen, and the way to its source in Dados. */
 function Copy(props: { companyId: CompanyId; connection: Connection; entry: ConnectorEntry }) {
   const { t } = useTranslation('copies')
   const { company } = route.useParams()
   const { connection, entry } = props
   const lake = useLakeTables(props.companyId, connection.id)
   if (lake.data?.lake.kind === 'UNAVAILABLE') return null
-  if (!lake.data?.tables.some((one) => one.copy.kind === 'MARKED')) {
-    return (
-      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
-    )
-  }
+  const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
   return (
-    <Link
-      from="/$company"
-      to="/$company/data/sources/$connection"
-      params={{ company, connection: connection.slug ?? connection.id }}
-      className={cn(buttonVariants(), 'w-fit')}
-    >
-      {t('sources.seeInData')}
-    </Link>
+    <div className="flex flex-col gap-md">
+      {copies && (
+        <Link
+          from="/$company"
+          to="/$company/data/sources/$connection"
+          params={{ company, connection: connection.slug ?? connection.id }}
+          className={cn(buttonVariants(), 'w-fit')}
+        >
+          {t('sources.seeInData')}
+        </Link>
+      )}
+      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
+    </div>
   )
 }
 

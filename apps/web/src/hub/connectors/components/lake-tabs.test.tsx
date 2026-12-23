@@ -1,5 +1,5 @@
 import type { LakeTablesOfConnection } from '@conexus/hub-api'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
@@ -23,6 +23,10 @@ test('a ligação não tem as abas Tabelas e Rodadas: tem os fatos, o Caderno e 
   expect(link.getAttribute('href')).toBe(sourceOf(MATRIZ))
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Rodadas' })).toBeNull()
+  // Choosing what to copy stays on the connection's page, after the first mark too (criterion 12).
+  const copied = within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
+  expect(copied.getAllByRole('checkbox').length).toBeGreaterThan(0)
+  expect(copied.getByRole('button', { name: 'Salvar' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'A ligação' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Caderno' })).toBeTruthy()
 })

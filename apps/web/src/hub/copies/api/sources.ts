@@ -7,6 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { useMay } from '../utils/member.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 
 /** A connection the lake can copy, with its connector and what its copy last did. */
@@ -30,12 +31,15 @@ function latestRun(tables: readonly LakeTableSummary[]): LakeRun | null {
  * two reads of the Hub's own records, never one that asks a company's system.
  */
 export function useSources(companyId: CompanyId, asked = true) {
+  const may = useMay()
   const listed = useQuery({ ...connectionsQuery(companyId), enabled: asked })
   const copied = useQuery({ ...lakeTablesListQuery(companyId), enabled: asked })
   const sources: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
     const entry = listed.data?.connectors.find((one) => one.id === connection.connector)
     if (entry === undefined || entry.lakeUnavailable !== null) return []
     const tables = copied.data?.filter((table) => table.connection.id === connection.id)
+    // Who reads none of its tables does not see the source; who manages copies sees every one.
+    if (!may.manageCopies && (tables === undefined || tables.length === 0)) return []
     return [{ connection, entry, tables, lastRun: tables && latestRun(tables) }]
   })
   return { listed, copied, sources }
