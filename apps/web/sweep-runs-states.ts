@@ -62,7 +62,7 @@ function treatment(name: string, hour: number, minute: number, seconds: number):
   const at5 = at(hour, minute, seconds)
   return {
     kind: 'treatment',
-    id: `99999999-9999-4999-8999-1111111${hour.toString().padStart(2, '0')}${minute.toString().padStart(3, '0')}`,
+    id: `99999999-9999-4999-8999-11111${[hour, minute].map((n) => String(n).padStart(2, '0')).join('')}${String(seconds).padStart(3, '0')}`,
     cause: 'COPY',
     run: { state: 'DONE', at: at5 },
     startedAt: at(hour, minute),
@@ -132,7 +132,7 @@ export const RUNS_STATES: readonly State[] = [
     path: PAGE,
     replies: {
       ...runsReplies(OK_RUNS, 0),
-      [`GET ${API}/data-runs/treatment/99999999-9999-4999-8999-111111109012/log`]: ok(
+      [`GET ${API}/data-runs/treatment/99999999-9999-4999-8999-111110912009/log`]: ok(
         getDataRunLog,
         { kind: 'UNAVAILABLE' },
       ),
