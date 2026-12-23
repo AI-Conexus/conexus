@@ -124,7 +124,6 @@ export {
   DATABASE_REACH_KINDS,
   type DatabaseReachKind,
   DatabaseStatus,
-  discoverConnectionTables,
   GRANT_DEADLINE_MS,
   getConnection,
   LakeUnavailable,
@@ -134,7 +133,6 @@ export {
   NoteApproval,
   OperationEffect,
   Revocation,
-  readBridgeCommand,
   reconnectConnection,
   SignInCompleted,
   startConnectionSignIn,
@@ -157,6 +155,7 @@ export {
 export * from './data-grants.ts'
 export * from './data-reads.ts'
 export * from './data-runs.ts'
+export { discoverConnectionTables, readBridgeCommand } from './database-connections.ts'
 export type { FailureRow } from './failure-row.ts'
 export { FAILURES, type FailureCode, PROBLEM_MEDIA_TYPE, Problem, phraseOf } from './failures.ts'
 export { getHealth, Health } from './health.ts'

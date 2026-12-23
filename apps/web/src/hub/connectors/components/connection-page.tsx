@@ -6,7 +6,7 @@ import type {
   ConnectionNote,
   ConnectorEntry,
 } from '@conexus/hub-api'
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -26,10 +26,10 @@ import {
 } from '../../../components/ui/dropdown-menu.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
-import { connectionQuery, connectionsQuery, sendDiscover, sendTest } from '../api/queries.ts'
+import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
   connectorName,
@@ -38,8 +38,8 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
-import { BridgePanel, DiscoveryState } from './database-panel.tsx'
-import { DatabaseLinkDialog } from './database-link.tsx'
+import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
+import { DiscoveryState } from './database-panel.tsx'
 import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
@@ -62,10 +62,6 @@ function BackLink() {
       {t('page.title')}
     </Link>
   )
-}
-
-function isGone(error: unknown) {
-  return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
 }
 
 /** The page's `errorComponent`: a connection that is gone says so and leads back to the list. */
@@ -323,30 +319,11 @@ export function ConnectionPage() {
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  // A discovery takes a minute or two and ends outside this browser: read again while it runs.
-  const detail = useSuspenseQuery({
-    ...connectionQuery(companyId, connectionId),
-    refetchInterval: (query) =>
-      query.state.data?.connection.database?.discovery.kind === 'RUNNING' ? 5_000 : false,
-  }).data
   const [unlinking, setUnlinking] = useState(false)
-  const test = useMutation(sendTest)
-  const discover = useMutation(sendDiscover)
-  const [relinking, setRelinking] = useState(false)
-  // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
-  const gone = isGone(test.error) || isGone(discover.error)
+  const checks = useChecks({ companyId, connectionId })
+  const { detail, connection, test, discover, gone, database } = checks
   const entry = connectors.find((one) => one.id === detail.connection.connector)
   const name = connectorName(connectors, detail.connection.connector)
-  const connection = test.data?.connection ?? detail.connection
-
-  const database = connection.database
-  const discovering = database?.discovery.kind === 'RUNNING' || discover.isPending
-
-  function run() {
-    const at = { params: { companyId, connectionId } }
-    if (database === null) test.mutate(at)
-    else discover.mutate(at)
-  }
   useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
 
   return (
@@ -357,20 +334,7 @@ export function ConnectionPage() {
         name={name}
         connection={connection}
         actions={
-          mayManage &&
-          !gone && (
-            <Actions
-              busy={database === null ? test.isPending : discovering}
-              {...(database === null
-                ? {}
-                : {
-                    label: t(connection.state === 'ACTIVE' ? 'database.reread' : 'database.test'),
-                    onReconnect: () => setRelinking(true),
-                  })}
-              onTest={run}
-              onUnlink={() => setUnlinking(true)}
-            />
-          )
+          mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
         }
       />
       {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
@@ -394,18 +358,14 @@ export function ConnectionPage() {
       ) : (
         <DiscoveryState connection={connection} system={name} error={discover.error} />
       )}
-      {database?.reach === 'CLOUDFLARE' && (
-        <BridgePanel companyId={companyId} connection={connection} mayManage={mayManage && !gone} />
-      )}
-      {relinking && entry && (
-        <DatabaseLinkDialog
-          companyId={companyId}
-          entry={entry}
-          connections={[]}
-          reconnecting={connection}
-          onClose={() => setRelinking(false)}
-        />
-      )}
+      <DatabaseExtras
+        companyId={companyId}
+        connection={connection}
+        entry={entry}
+        mayManage={mayManage && !gone}
+        relinking={checks.relinking}
+        onClose={() => checks.setRelinking(false)}
+      />
       <Details
         companyId={companyId}
         connection={connection}

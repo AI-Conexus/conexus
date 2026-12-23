@@ -1,6 +1,6 @@
 import type { Connection } from '@conexus/hub-api'
 import { ConnectorEntry } from '@conexus/hub-api'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
@@ -66,11 +66,8 @@ test('a página da ligação pela ponte diz o passo da máquina primeiro e só l
     }),
   )
   open([databaseOf('CLOUDFLARE')])
-  const [first] = await screen
-    .findAllByRole('listitem')
-    .then((all) =>
-      all.filter((item) => item.closest('section')?.getAttribute('aria-label') === 'A ponte'),
-    )
+  const panel = await screen.findByRole('region', { name: 'A ponte' })
+  const [first] = within(panel).getAllByRole('listitem')
   expect(first?.textContent).toContain('Use uma máquina só para a ponte')
   expect(reads).toBe(0)
   expect(screen.queryByText(/segredo-da-ponte/)).toBeNull()

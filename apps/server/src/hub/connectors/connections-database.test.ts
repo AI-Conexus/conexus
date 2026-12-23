@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
-import { chooserAt } from '../access/test-principal.ts'
-import { reseal } from './reseal.ts'
-import { parseSealKeys } from '../../platform/seal.ts'
 import { testSealKeyLine } from '../../platform/test-database.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { chooserAt } from '../access/test-principal.ts'
 import { call } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { sealingWith } from './test-connections.ts'
-import { databasesOn, fields, PASSWORD_SENTINEL } from './test-database-connections.ts'
+import {
+  databasesOn,
+  fields,
+  PASSWORD_SENTINEL,
+  resealedWith,
+} from './test-database-connections.ts'
 
 test('ligar pela internet recusa um endereço que não é público, sem gravar nem criar nada', async (t) => {
   const { ana, cloudflare, link, rows } = await databasesOn(t)
@@ -66,8 +69,7 @@ test('a senha fica selada com a ligação e nunca sai em resposta, log ou databa
   assert.equal(said.includes('secret-'), false)
   const [row] = await rows('select sealed, key_id from connectors.connection where id = $1', [id])
   assert.ok(Object(row).sealed.length > 0)
-  const newKeys = parseSealKeys([old, current].join('\n'))
-  const resealed = await reseal({ database: hub.test.database, sealKeys: newKeys })
+  const resealed = await resealedWith(hub, [old, current])
   assert.deepEqual(resealed, { moved: 1, refused: 0 })
 })
 

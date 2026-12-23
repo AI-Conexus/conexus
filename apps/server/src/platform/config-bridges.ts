@@ -9,18 +9,20 @@ export const BridgeDomain = z
 export type BridgeDomain = z.infer<typeof BridgeDomain>
 
 const CloudflareId = z.string().regex(/^[0-9a-f]{32}$/)
+export const CloudflareAccountId = CloudflareId.brand('CloudflareAccountId')
+export const CloudflareZoneId = CloudflareId.brand('CloudflareZoneId')
 
 export type BridgesConfig = Readonly<{
-  accountId: string
-  zoneId: string
+  accountId: z.infer<typeof CloudflareAccountId>
+  zoneId: z.infer<typeof CloudflareZoneId>
   domain: BridgeDomain
   /** The bridges' own token: Tunnel, Access apps and policies, service tokens, and DNS in the one zone. */
   token: Secret<'CloudflareBridgesToken'>
 }>
 
 export const BridgesEnvironment = z.object({
-  HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID: CloudflareId.optional(),
-  HUB_CLOUDFLARE_BRIDGES_ZONE_ID: CloudflareId.optional(),
+  HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID: CloudflareAccountId.optional(),
+  HUB_CLOUDFLARE_BRIDGES_ZONE_ID: CloudflareZoneId.optional(),
   HUB_CLOUDFLARE_BRIDGES_DOMAIN: BridgeDomain.optional(),
   HUB_CLOUDFLARE_BRIDGES_TOKEN_FILE: z.string().min(1).optional(),
 })

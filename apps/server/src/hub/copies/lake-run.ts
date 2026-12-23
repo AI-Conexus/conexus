@@ -13,20 +13,21 @@ import type { CopySource } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
-import { closeLakeRun, deleteParameter, lakeOf } from './lake-close.ts'
-import { discoverySpec, ensureCopy } from './lake-discover.ts'
+import { closeLakeRun, deleteParameter } from './lake-close.ts'
+import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import { takeRetry } from './lake-retry.ts'
 import type { Started } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import type { Line } from './start-line.ts'
+import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
 const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
-const PARAMETER_WRITES_PER_SECOND = 3
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
  * first load or reads every table, 1 vCPU and 2 GB otherwise, the task definition's own.
@@ -35,7 +36,6 @@ const MACHINES = {
   LARGE: { cpu: 2_048, memory: 4_096 },
   SMALL: { cpu: 1_024, memory: 2_048 },
 } as const
-const SECOND_MS = 1_000
 const UNAVAILABLE: RunEnd = {
   kind: 'ERROR',
   code: 'COPY_LAKE_UNAVAILABLE',
@@ -74,37 +74,6 @@ export type LakeRunDeps = {
   retrySet?: () => void
   /** The treatment, made after the copies: its rounds end through the same queue. */
   treatment?: () => TreatmentHooks
-}
-
-type Line = ReturnType<typeof startLine>
-
-async function afterTurn(turn: Promise<unknown>): Promise<void> {
-  await Promise.allSettled([turn])
-}
-
-function startLine(clock: StartClock) {
-  let tail: Promise<void> = Promise.resolve()
-  let waiting = 0
-  const written: number[] = []
-  async function writeTurn(): Promise<void> {
-    for (;;) {
-      const oldest = written[0]
-      if (written.length < PARAMETER_WRITES_PER_SECOND || oldest === undefined) break
-      const wait = oldest + SECOND_MS - clock.now()
-      if (wait <= 0) written.shift()
-      else await clock.sleep(wait)
-    }
-    written.push(clock.now())
-  }
-  function inLine<T>(work: () => Promise<T>): Promise<T> {
-    waiting += 1
-    const turn = tail.then(work).finally(() => {
-      waiting -= 1
-    })
-    tail = afterTurn(turn)
-    return turn
-  }
-  return { inLine, writeTurn, waiting: () => waiting, clock }
 }
 
 /** What a start needs of its round: whose, and which. */
@@ -229,41 +198,6 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec, large }))
 }
 
-export type DiscoveryAnswer = 'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE'
-
-/** The discovery round opened beside the copy's: its own row, never a retry nor a taken try. */
-async function openedDiscovery(
-  deps: LakeRunDeps,
-  at: CompanyScope,
-  connection: ConnectionId,
-  connectorId: string,
-) {
-  const run = LakeRunId.parse(randomUUID())
-  try {
-    return await deps.database.command(at, async (tx) => {
-      await ensureCopy(tx, { companyId: at.companyId, connectionId: connection }, connectorId)
-      const [inserted] = await tx
-        .insert(lakeRun)
-        .values({
-          id: run,
-          companyId: at.companyId,
-          connectionId: connection,
-          whole: false,
-          discovery: true,
-          attempt: 1,
-          retryable: false,
-          startedAt: sql`statement_timestamp()`,
-        })
-        .returning({ startedAt: lakeRun.startedAt })
-      if (inserted === undefined) throw new Error('the insert of the round returned no row')
-      return { run, order: inserted.startedAt.getTime() }
-    })
-  } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return null
-    throw error
-  }
-}
-
 type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
   Readonly<{ connectionId: ConnectionId }>
 
@@ -286,6 +220,21 @@ async function opened(write: Writer, row: NewRound) {
   } catch (error) {
     if (violatedConstraint(error) === 'lake_run_open_key') return null
     throw error
+  }
+}
+
+/** What the discovery's starter takes of this file's line of starts. */
+function discoveryLine(
+  deps: LakeRunDeps,
+  line: Line,
+  starting: Set<string>,
+  pending: Set<Promise<void>>,
+): Parameters<typeof discoveryStarter>[1] {
+  return {
+    sweep: (at, connection, where) => sweepCopy(deps, { at, connection, where, starting }),
+    launch: (started, a) => line.inLine(() => launched(deps, line, started, a)),
+    starting,
+    pending,
   }
 }
 
@@ -356,49 +305,10 @@ export function createLakeRuns(input: LakeRunDeps) {
     return { kind: 'QUEUED', run }
   }
 
-  async function iniciarDescoberta(
-    at: CompanyScope,
-    connection: ConnectionId,
-  ): Promise<DiscoveryAnswer> {
-    const fields = { companyId: at.companyId, connectionId: connection }
-    const lake = await deps.database.read(at, (tx) => lakeOf(tx, at.companyId))
-    if (lake === null || !lake.ready) return 'LAKE_NOT_READY'
-    const login = await deps.source.openDatabase({
-      companyId: at.companyId,
-      connectionId: connection,
-    })
-    if (login.kind === 'GONE') return 'GONE'
-    await sweepCopy(deps, { at, connection, where: lake.where, starting })
-    const round = await openedDiscovery(deps, at, connection, login.connector)
-    if (round === null) return 'RUN_OPEN'
-    const { run, order } = round
-    deps.watch.opened(at.companyId, run)
-    starting.add(run)
-    const spec = discoverySpec(
-      login,
-      { run, order, companyId: at.companyId, connectionId: connection },
-      { where: lake.where, bucket: bucketName(lake.lakeId) },
-    )
-    const writer = writerRoleArn(lake.where.account, lake.lakeId)
-    const where = { ...lake.where, lake: lake.lakeId }
-    const started = { at, connection, run }
-    const job: Promise<void> = line
-      .inLine(() => launched(deps, line, started, { where, writer, spec, large: false }))
-      .then(() => undefined)
-      .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
-      .finally(() => {
-        starting.delete(run)
-        pending.delete(job)
-      })
-    pending.add(job)
-    deps.log.info({ ...fields, runId: run }, 'COPY_DISCOVERY_QUEUED')
-    return 'QUEUED'
-  }
+  const iniciarDescoberta = discoveryStarter(deps, discoveryLine(deps, line, starting, pending))
 
   return Object.freeze({
-    iniciarRodada,
-    /** A database connection's round that lists its tables (criterion 19). */
-    iniciarDescoberta,
+    ...{ iniciarRodada, iniciarDescoberta },
     /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
     closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
       closeLakeRun(deps, at, close),

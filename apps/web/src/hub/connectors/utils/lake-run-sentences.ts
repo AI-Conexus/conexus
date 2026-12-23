@@ -66,6 +66,8 @@ export function isoDayText(day: string): string {
 }
 
 type Failed = Extract<LakeRun, { outcome: 'ERROR' }>
+/** What a failure's sentence reads of its round. */
+type FailedColumn = Pick<Failed, 'changedColumn' | 'failedTable'>
 
 /** What happened, in the failures the Hub tries again; what comes next is said by the round. */
 const OUTAGES = {
@@ -95,7 +97,7 @@ export function columnKindText({ type, decimal }: LakeColumnKind): string {
 }
 
 /** Founder, 2026-12-09 (#1943): the column, what it was and is, and the button that brings the table back. */
-function changedColumnText(run: Failed, system: string, where: string | null): string {
+function changedColumnText(run: FailedColumn, system: string, where: string | null): string {
   const column = run.changedColumn
   if (column === null || where === null) return i18n.t('connectors:changed.unknown', { system })
   return i18n.t('connectors:changed.column', {
@@ -123,7 +125,7 @@ export function labelOf(
   return stopped === undefined ? null : textOf(stopped.label)
 }
 
-function whereOf(run: Failed, said: Said): string | null {
+function whereOf(run: FailedColumn, said: Said): string | null {
   return run.failedTable === null ? null : (said.label ?? run.failedTable)
 }
 
@@ -147,7 +149,7 @@ const RUN_FAILURES = {
   },
 } as const satisfies Record<
   Exclude<Failed['code'], LakeRetriedCode>,
-  (system: string, run: Failed, said: Said) => string
+  (system: string, run: FailedColumn, said: Said) => string
 >
 
 function isOutage(code: Failed['code']): code is LakeRetriedCode {
@@ -174,12 +176,15 @@ const DISCOVERY = {
   COPY_SOURCE_REFUSED: 'connectors:database.failure.refused',
 } as const
 
+function isDiscoveryCode(code: string): code is keyof typeof DISCOVERY {
+  return Object.hasOwn(DISCOVERY, code)
+}
+
 export function discoveryFailureText(code: Failed['code'], system: string): string {
-  if (Object.hasOwn(DISCOVERY, code)) return i18n.t(DISCOVERY[code as keyof typeof DISCOVERY])
-  const run = { code, table: null, system: null, retryAt: null, attempt: 1 } as unknown as Failed
+  if (isDiscoveryCode(code)) return i18n.t(DISCOVERY[code])
   return isOutage(code)
     ? `${i18n.t(OUTAGES[code], { system })}.`
-    : RUN_FAILURES[code](system, run, {})
+    : RUN_FAILURES[code](system, { changedColumn: null, failedTable: null }, {})
 }
 
 /** Which try a round is, for a round that follows a failed one; null on a first one. */

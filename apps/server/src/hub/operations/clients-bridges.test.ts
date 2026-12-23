@@ -25,8 +25,9 @@ test('cliente: excluir o cliente apaga a ponte de cada ligação; o que a Cloudf
     },
   })
   assert.equal(made.statusCode, 201, made.body)
-  const remove = () =>
-    call(hub, ana, 'DELETE', `/api/clients/${a.companyId}`, { name: a.name, revision: 0 })
+  function remove() {
+    return call(hub, ana, 'DELETE', `/api/clients/${a.companyId}`, { name: a.name, revision: 0 })
+  }
   cloudflare.fail()
   const first = await remove()
   assert.equal(codeOf(first), 'CLIENT_DELETION_PENDING', JSON.stringify(hub.errors))

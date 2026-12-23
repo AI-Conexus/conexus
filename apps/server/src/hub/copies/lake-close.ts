@@ -19,8 +19,8 @@ import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
-import { saveDiscovery } from '../connectors/public.ts'
 import type { Discovered } from '../connectors/public.ts'
+import { saveDiscovery } from '../connectors/public.ts'
 import type { LakeReach } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
@@ -181,6 +181,22 @@ export function stoppedEnd(
   return { end, tables: [], cause: via, machine: null, discovered: undefined } as const
 }
 
+/** What a discovery round's end says of its connection; an interrupted one says nothing. */
+async function discoveryEnded(
+  tx: Parameters<typeof saveDiscovery>[0],
+  found: Parameters<typeof saveDiscovery>[1],
+  end: RunEnd,
+  discovered: readonly Discovered[] | undefined,
+) {
+  if (end.kind === 'INTERRUPTED') return
+  const failed = end.kind === 'ERROR' || discovered === undefined
+  await saveDiscovery(
+    tx,
+    found,
+    failed ? { kind: 'ERROR' } : { kind: 'COMPLETE', tables: discovered },
+  )
+}
+
 /**
  * A stop takes the round's parameter, so its task may leave by itself before ECS stops it: the task
  * without a result is then the stop's doing, not a lost task.
@@ -244,13 +260,9 @@ export async function closeLakeRun(
       interrupted: end.kind === 'INTERRUPTED',
       tables: close.tables,
     })
-    if (row.discovery && end.kind !== 'INTERRUPTED') {
+    if (row.discovery) {
       const found = { companyId: at.companyId, connectionId, startedAt: row.startedAt }
-      const said =
-        end.kind === 'ERROR' || close.discovered === undefined
-          ? ({ kind: 'ERROR' } as const)
-          : ({ kind: 'COMPLETE', tables: close.discovered } as const)
-      await saveDiscovery(tx, found, said)
+      await discoveryEnded(tx, found, end, close.discovered)
     }
     const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }

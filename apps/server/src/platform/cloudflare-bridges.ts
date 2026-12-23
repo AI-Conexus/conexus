@@ -1,28 +1,37 @@
+import { ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { Caller, CloudflareAnswer, Sent } from './cloudflare.ts'
 import { CLOUDFLARE_DEADLINE_MS, refused, send } from './cloudflare.ts'
-import type { BridgesConfig } from './config-bridges.ts'
 import type { Config } from './config.ts'
+import type { BridgesConfig } from './config-bridges.ts'
 import type { FailureLog } from './failure.ts'
+
+/** The id Cloudflare gave one of a bridge's resources. */
+const BridgeResourceId = z.string().min(1).brand('BridgeResourceId')
+const ServiceTokenClientId = z.string().min(1).brand('ServiceTokenClientId')
 
 /**
  * The Cloudflare resources of one connection's bridge, by their ids: what `remove` takes. Only
  * `create` and the reader of `connectors.database_reach` make one, so no caller names a resource.
  * A partly created bridge has the ids it got.
  */
-export type BridgeRecord = Readonly<{
-  connectionId: string
-  tunnelId: string | null
-  dnsRecordId: string | null
-  accessAppId: string | null
-  accessPolicyId: string | null
-  serviceTokenId: string | null
-}>
+export const BridgeRecord = z.object({
+  connectionId: ConnectionId,
+  tunnelId: BridgeResourceId.nullable(),
+  dnsRecordId: BridgeResourceId.nullable(),
+  accessAppId: BridgeResourceId.nullable(),
+  accessPolicyId: BridgeResourceId.nullable(),
+  serviceTokenId: BridgeResourceId.nullable(),
+})
+export type BridgeRecord = Readonly<z.infer<typeof BridgeRecord>>
 
 /** The machine token of one bridge; it goes into the connection's seal and nowhere else (S32). */
-export type BridgeToken = Readonly<{ clientId: string; clientSecret: string }>
+type BridgeToken = Readonly<{
+  clientId: z.infer<typeof ServiceTokenClientId>
+  clientSecret: string
+}>
 
-export type BridgeTarget = Readonly<{ host: string; port: number }>
+type BridgeTarget = Readonly<{ host: string; port: number }>
 
 export type Bridge = Readonly<{
   record: BridgeRecord
@@ -31,22 +40,22 @@ export type Bridge = Readonly<{
 }>
 
 /** `MISMATCH`: an id points to a resource that is not this bridge's; nothing of it is deleted. */
-export type BridgeRemoved = CloudflareAnswer<'REMOVED'> | Readonly<{ kind: 'MISMATCH' }>
+type BridgeRemoved = CloudflareAnswer<'REMOVED'> | Readonly<{ kind: 'MISMATCH' }>
 
 export type CloudflareBridges = {
-  hostnameOf(connectionId: string): string
+  hostnameOf(connectionId: ConnectionId): string
   /** Creates the bridge's five resources; a failure removes what it made. */
-  create(connectionId: string, target: BridgeTarget): Promise<CloudflareAnswer<Bridge>>
+  create(connectionId: ConnectionId, target: BridgeTarget): Promise<CloudflareAnswer<Bridge>>
   /** The command the company's IT runs; it carries the tunnel's token, so it is read and never kept. */
   command(record: BridgeRecord): Promise<CloudflareAnswer<string>>
   /** Removes the bridge; one already gone is removed. */
   remove(record: BridgeRecord): Promise<BridgeRemoved>
 }
 
-const Id = z.looseObject({ id: z.string().min(1) })
+const Id = z.looseObject({ id: BridgeResourceId })
 const ServiceToken = z.looseObject({
-  id: z.string().min(1),
-  client_id: z.string().min(1),
+  id: BridgeResourceId,
+  client_id: ServiceTokenClientId,
   client_secret: z.string().min(1),
 })
 const Named = z.looseObject({ name: z.string(), deleted_at: z.string().nullish() })
@@ -80,7 +89,7 @@ async function answered<T>(
   return { kind: 'NO_ANSWER' }
 }
 
-function nameOf(api: Api, connectionId: string) {
+function nameOf(api: Api, connectionId: ConnectionId) {
   const name = `${PREFIX}${connectionId}`
   return { name, hostname: `${name}.${api.domain}` }
 }
@@ -92,9 +101,80 @@ function assertBridgeName(name: string): void {
 
 type Made = { -readonly [K in keyof BridgeRecord]: BridgeRecord[K] }
 
+/** The tunnel's one rule and the name that leads to it; null when both are made. */
+async function routedTo(api: Api, made: Made, hostname: string, target: BridgeTarget) {
+  const config = {
+    ingress: [
+      { hostname, service: `tcp://${target.host}:${target.port}` },
+      { service: 'http_status:404' },
+    ],
+  }
+  const routed = await call(api, `${api.accounts}/cfd_tunnel/${made.tunnelId}/configurations`, {
+    method: 'PUT',
+    json: { config },
+  })
+  if (routed.kind !== 'REPLY' || !routed.reply.success) return refused(api, routed)
+
+  const record = await answered(
+    api,
+    api.records,
+    {
+      method: 'POST',
+      json: {
+        type: 'CNAME',
+        name: hostname,
+        content: `${made.tunnelId}.cfargotunnel.com`,
+        proxied: true,
+      },
+    },
+    Id,
+  )
+  if (record.kind !== 'DONE') return record
+  made.dnsRecordId = record.value.id
+  return null
+}
+
+/** The Access policy and application that admit the connection's token alone; null when both are made. */
+async function guardedBy(api: Api, made: Made, { name, hostname }: ReturnType<typeof nameOf>) {
+  const policy = await answered(
+    api,
+    `${api.accounts}/access/policies`,
+    {
+      method: 'POST',
+      json: {
+        name,
+        decision: 'non_identity',
+        include: [{ service_token: { token_id: made.serviceTokenId } }],
+      },
+    },
+    Id,
+  )
+  if (policy.kind !== 'DONE') return policy
+  made.accessPolicyId = policy.value.id
+
+  const app = await answered(
+    api,
+    `${api.accounts}/access/apps`,
+    {
+      method: 'POST',
+      json: {
+        name,
+        domain: hostname,
+        type: 'self_hosted',
+        service_auth_401_redirect: true,
+        policies: [{ id: made.accessPolicyId }],
+      },
+    },
+    Id,
+  )
+  if (app.kind !== 'DONE') return app
+  made.accessAppId = app.value.id
+  return null
+}
+
 async function create(
   api: Api,
-  connectionId: string,
+  connectionId: ConnectionId,
   target: BridgeTarget,
 ): Promise<CloudflareAnswer<Bridge>> {
   const { name, hostname } = nameOf(api, connectionId)
@@ -132,68 +212,10 @@ async function create(
   if (tunnel.kind !== 'DONE') return undone(tunnel)
   made.tunnelId = tunnel.value.id
 
-  const config = {
-    ingress: [
-      { hostname, service: `tcp://${target.host}:${target.port}` },
-      { service: 'http_status:404' },
-    ],
-  }
-  const routed = await call(api, `${api.accounts}/cfd_tunnel/${made.tunnelId}/configurations`, {
-    method: 'PUT',
-    json: { config },
-  })
-  if (routed.kind !== 'REPLY' || !routed.reply.success) return undone(refused(api, routed))
-
-  const record = await answered(
-    api,
-    api.records,
-    {
-      method: 'POST',
-      json: {
-        type: 'CNAME',
-        name: hostname,
-        content: `${made.tunnelId}.cfargotunnel.com`,
-        proxied: true,
-      },
-    },
-    Id,
-  )
-  if (record.kind !== 'DONE') return undone(record)
-  made.dnsRecordId = record.value.id
-
-  const policy = await answered(
-    api,
-    `${api.accounts}/access/policies`,
-    {
-      method: 'POST',
-      json: {
-        name,
-        decision: 'non_identity',
-        include: [{ service_token: { token_id: made.serviceTokenId } }],
-      },
-    },
-    Id,
-  )
-  if (policy.kind !== 'DONE') return undone(policy)
-  made.accessPolicyId = policy.value.id
-
-  const app = await answered(
-    api,
-    `${api.accounts}/access/apps`,
-    {
-      method: 'POST',
-      json: {
-        name,
-        domain: hostname,
-        type: 'self_hosted',
-        service_auth_401_redirect: true,
-        policies: [{ id: made.accessPolicyId }],
-      },
-    },
-    Id,
-  )
-  if (app.kind !== 'DONE') return undone(app)
-  made.accessAppId = app.value.id
+  const routed = await routedTo(api, made, hostname, target)
+  if (routed !== null) return undone(routed)
+  const guarded = await guardedBy(api, made, { name, hostname })
+  if (guarded !== null) return undone(guarded)
 
   const bridgeToken = { clientId: token.value.client_id, clientSecret: token.value.client_secret }
   return { kind: 'DONE', value: { record: made, hostname, token: bridgeToken } }
@@ -237,29 +259,39 @@ async function at(api: Api, resource: Resource) {
     : ({ kind: 'MISMATCH' } as const)
 }
 
-/** Every resource is checked before any is deleted: a record that names another's deletes nothing. */
-async function remove(api: Api, record: BridgeRecord): Promise<BridgeRemoved> {
-  const resources = resourcesOf(api, record)
+/** The record's resources that are there and are this bridge's; or the first answer that stops. */
+async function oursOf(api: Api, record: BridgeRecord) {
   const ours: Resource[] = []
-  for (const resource of resources) {
+  for (const resource of resourcesOf(api, record)) {
     const found = await at(api, resource)
     if (found.kind === 'GONE') continue
-    if (found.kind === 'MISMATCH') {
+    if (found.kind === 'MISMATCH')
       api.log.error({ connectionId: record.connectionId }, 'BRIDGE_RECORD_MISMATCH')
-      return found
-    }
-    if (found.kind !== 'OURS') return found
+    if (found.kind !== 'OURS') return { stopped: found }
     ours.push(resource)
   }
+  return { ours }
+}
+
+/** Deletes one resource; one already gone is deleted. */
+async function deleted(api: Api, resource: Resource) {
+  // A tunnel with a connector running is not deleted; its connections are closed first.
+  if (resource.url.includes('/cfd_tunnel/')) {
+    const closed = await call(api, `${resource.url}/connections`, { method: 'DELETE' })
+    if (closed.kind !== 'REPLY' || !closed.reply.success) return refused(api, closed)
+  }
+  const sent = await call(api, resource.url, { method: 'DELETE' })
+  if (sent.kind === 'REPLY' && sent.status === 404) return null
+  return sent.kind !== 'REPLY' || !sent.reply.success ? refused(api, sent) : null
+}
+
+/** Every resource is checked before any is deleted: a record that names another's deletes nothing. */
+async function remove(api: Api, record: BridgeRecord): Promise<BridgeRemoved> {
+  const { ours, stopped } = await oursOf(api, record)
+  if (stopped !== undefined) return stopped
   for (const resource of ours) {
-    // A tunnel with a connector running is not deleted; its connections are closed first.
-    if (resource.url.includes('/cfd_tunnel/')) {
-      const closed = await call(api, `${resource.url}/connections`, { method: 'DELETE' })
-      if (closed.kind !== 'REPLY' || !closed.reply.success) return refused(api, closed)
-    }
-    const deleted = await call(api, resource.url, { method: 'DELETE' })
-    if (deleted.kind === 'REPLY' && deleted.status === 404) continue
-    if (deleted.kind !== 'REPLY' || !deleted.reply.success) return refused(api, deleted)
+    const failed = await deleted(api, resource)
+    if (failed !== null) return failed
   }
   return { kind: 'DONE', value: 'REMOVED' }
 }
@@ -292,8 +324,8 @@ export function createCloudflareBridges(deps: {
     log: deps.log,
   }
   return Object.freeze({
-    hostnameOf: (connectionId: string) => nameOf(api, connectionId).hostname,
-    create: (connectionId: string, target: BridgeTarget) => create(api, connectionId, target),
+    hostnameOf: (connectionId: ConnectionId) => nameOf(api, connectionId).hostname,
+    create: (connectionId: ConnectionId, target: BridgeTarget) => create(api, connectionId, target),
     command: (record: BridgeRecord) => command(api, record),
     remove: (record: BridgeRecord) => remove(api, record),
   })

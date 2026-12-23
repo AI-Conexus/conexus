@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
-import { CompanyId, ConnectionId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'
@@ -17,6 +17,18 @@ import { plantLake, TEST_LAKE } from './test-lake-run.ts'
 type Ending =
   | Readonly<{ kind: 'COMPLETE'; tables: readonly Discovered[] }>
   | Readonly<{ kind: 'ERROR'; code: LakeRunFailureCode }>
+
+/** The company's lake, planted with its stack, so that the Hub reads it as ready. */
+async function readyLake(hub: Awaited<ReturnType<typeof hubWithLog>>, companyId: CompanyId) {
+  await plantLake(hub, companyId, hub.config.aws)
+  const { account, region, templateVersion } = hub.config.aws
+  const { stacks } = createAws({ config: hub.config, log: silent })
+  const at = { company: companyId, account, region }
+  const stack = await stacks.create(at, { id: LakeId.parse(TEST_LAKE), template: templateVersion })
+  assert.ok(stack.kind === 'DONE')
+  // The double answers a new stack as in progress once, then as ready.
+  await stacks.status(at, stack.value)
+}
 
 /** A database connection through the bridge, on a Hub whose AWS is the double and whose lake is ready. */
 export async function discovering(t: TestContext) {
@@ -36,15 +48,7 @@ export async function discovering(t: TestContext) {
   )
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = CompanyId.parse(await plantCompany(hub.test, ana.id))
-  await plantLake(hub, companyId, hub.config.aws)
-  // The planted lake's stack, so that the Hub reads it as ready.
-  const { account, region, templateVersion } = hub.config.aws
-  const { stacks } = createAws({ config: hub.config, log: silent })
-  const at = { company: companyId, account, region }
-  const stack = await stacks.create(at, { id: LakeId.parse(TEST_LAKE), template: templateVersion })
-  assert.ok(stack.kind === 'DONE')
-  // The double answers a new stack as in progress once, then as ready.
-  await stacks.status(at, stack.value)
+  await readyLake(hub, companyId)
   const base = `/api/companies/${companyId}/connections`
   const made = await post(hub, ana, base, {
     connector: 'postgresql',
@@ -60,13 +64,18 @@ export async function discovering(t: TestContext) {
   })
   assert.equal(made.statusCode, 201, made.body)
   const id = ConnectionId.parse(Object(made.json()).connection.id)
-  const discover = () => post(hub, ana, `${base}/${id}/discover`, {})
-  const rows = (statement: string, values: unknown[] = []) => hub.test.asOwner(statement, values)
-  const rounds = () =>
-    rows(
+  function discover() {
+    return post(hub, ana, `${base}/${id}/discover`, {})
+  }
+  function rows(statement: string, values: unknown[] = []) {
+    return hub.test.asOwner(statement, values)
+  }
+  function rounds() {
+    return rows(
       'select id, discovery, code, outcome from copies.lake_run where connection_id = $1 order by started_at',
       [id],
     )
+  }
   async function detail() {
     const read = await call(hub, ana, 'GET', `${base}/${id}`)
     return Object(read.json()).connection
@@ -75,7 +84,7 @@ export async function discovering(t: TestContext) {
     const answer = await discover()
     assert.equal(answer.statusCode, 202, answer.body)
     const all = await rounds()
-    return Object(all.at(-1)).id as LakeRunId
+    return LakeRunIdSchema.parse(Object(all.at(-1)).id)
   }
   function ended(run: LakeRunId, end: Ending) {
     return hub.lakeRuns.closeLakeRun(companyScope(companyId), {

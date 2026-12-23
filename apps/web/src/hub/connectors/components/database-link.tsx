@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import type { z } from 'zod'
 import {
   Form,
   FormAlert,
@@ -16,8 +17,8 @@ import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../compon
 import { Label } from '../../../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { i18n } from '../../../platform/i18n.ts'
 import { unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendLink, sendReconnect } from '../api/queries.ts'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
@@ -45,7 +46,10 @@ function ReachChoice(props: {
       <legend className="pb-sm font-medium">{t('database.reach.legend')}</legend>
       <RadioGroup
         value={props.reach}
-        onValueChange={(value) => props.onChange(value as DatabaseReachKind)}
+        onValueChange={(value) => {
+          const chosen = REACHES.find((kind) => kind === value)
+          if (chosen) props.onChange(chosen)
+        }}
         className="gap-md"
       >
         {REACHES.map((kind) => (
@@ -97,7 +101,9 @@ function DatabaseForm(props: Props) {
   const [reach, setReach] = useState<DatabaseReachKind>(
     reconnecting?.database?.reach ?? 'CLOUDFLARE',
   )
-  const form = useSchemaForm(schemaOf(entry), {
+  // Widened to the connector's own fields, which the schema's static shape does not name.
+  const schema: z.ZodType<Record<string, string>, Record<string, string>> = schemaOf(entry)
+  const form = useSchemaForm(schema, {
     [NAME]: reconnecting?.name ?? suggestedName(entry, props.connections),
     ...Object.fromEntries(
       entry.fields.map((field) => [
@@ -140,11 +146,10 @@ function DatabaseForm(props: Props) {
       setWriteError(form, error, unconfirmedText(t('unconfirmed.link'), t('unconfirmed.retry')), {
         CONNECTION_NAME_INVALID: NAME,
         CONNECTION_NAME_TAKEN: NAME,
-        // The connector's own fields are not in the form's static shape.
-        ADDRESS_NOT_PUBLIC: 'host' as typeof NAME,
-        ADDRESS_NOT_IPV4: 'host' as typeof NAME,
-        ADDRESS_MALFORMED: 'host' as typeof NAME,
-        PORT_NOT_REACHABLE: 'port' as typeof NAME,
+        ADDRESS_NOT_PUBLIC: 'host',
+        ADDRESS_NOT_IPV4: 'host',
+        ADDRESS_MALFORMED: 'host',
+        PORT_NOT_REACHABLE: 'port',
       })
     }
   }

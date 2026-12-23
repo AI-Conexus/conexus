@@ -1,7 +1,6 @@
 import type {
   AccountRef,
   Connector,
-  DatabaseSource,
   Native,
   TableDeclaration,
   TableSourceFailure,
@@ -27,33 +26,30 @@ import type {
   LocalizedText,
   SystemMessage,
 } from '@conexus/hub-api'
-import {
-  ConnectorId as ConnectorIdSchema,
-  LAKE_TABLE_NAME_PATTERN,
-  SYSTEM_CODE_MAX,
-  SYSTEM_MESSAGE_MAX,
-} from '@conexus/hub-api'
+import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import { z } from 'zod'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import { open } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns } from './copy-columns.ts'
 import { copyColumnsOf } from './copy-columns.ts'
+import type { DatabaseOpened, Where } from './copy-source-database.ts'
+import {
+  databaseColumns,
+  databaseConnection,
+  openDatabase,
+  scopeOf,
+} from './copy-source-database.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
-import { columnDescriptionOf, databaseTableOf, tableOf } from './copy-table.ts'
-import { reachOf } from './database-reach.ts'
+import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
-import { connectorIn, sealContext, sealedOf, sealOf } from './rows.ts'
-import { discoveredLabels, discoveredOf } from './discovered.ts'
+import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
 import { renewedKey, sessionFor } from './tokens.ts'
-
-type Where = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 
 /** Why a round cannot start: the source's code, and what it answered, never its body (S41). */
 type CopyRefused = Readonly<{
@@ -101,21 +97,6 @@ type TreatedTemplate = TreatedTable &
 
 /** A copied table as the Hub keeps it, enough to find what its connector declares of it. */
 type CopiedRef = Readonly<{ connectionId: ConnectionId; source: string }>
-
-const Credentials = z.record(z.string(), z.string())
-
-export type DatabaseOpened =
-  | Readonly<{ kind: 'GONE' }>
-  | Readonly<{
-      kind: 'OPENED'
-      connector: ConnectorId
-      credential: Record<string, string>
-      source: Readonly<{
-        kind: 'DATABASE'
-        dialect: DatabaseSource['dialect']
-        reach: Readonly<{ kind: 'DIRECT' }> | Readonly<{ kind: 'CLOUDFLARE'; hostname: string }>
-      }>
-    }>
 
 export type CopySource = {
   /** The name the connector declares for a copied table; null for one it no longer declares. */
@@ -204,6 +185,31 @@ async function treatedLookupIn(
   }
 }
 
+async function labelLookupIn(deps: Deps, tx: ReadTx, companyId: CompanyId) {
+  const declarationOf = await declarationsIn(deps, tx, companyId)
+  const discovered = await discoveredLabels(tx, companyId)
+  return (table: CopiedRef) => declarationOf(table).found?.label ?? discovered(table)
+}
+
+/** A connection of a connector of the kit, as the copy marks it. */
+async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
+  const [row] = await deps.database.read(scopeOf(at), (tx) =>
+    tx
+      .select({ connector: connection.connectorId, name: connection.name })
+      .from(connection)
+      .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId))),
+  )
+  const connector = row === undefined ? undefined : connectorIn(deps, row.connector)
+  if (row === undefined || connector === undefined) return { kind: 'GONE' }
+  return {
+    kind: 'FOUND',
+    connector: connector.id,
+    name: row.name,
+    unavailable: unavailableFor(connector),
+    tables: tablesOf(connector.tables?.declared ?? []),
+  }
+}
+
 function refusedBy(code: TableSourceFailure['code'], native?: Native | null): CopyRefused {
   const system =
     native === undefined || native === null
@@ -266,27 +272,12 @@ async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection
   return accessLogin(deps, scope, opened, { ...connector, auth })
 }
 
-/** A database connection's source and the tables its last discovery found; null for any other. */
-async function discoveredIn(deps: Deps, tx: ReadTx, at: Where) {
-  const [row] = await tx
-    .select({ connector: connection.connectorId, name: connection.name })
-    .from(connection)
-    .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
-  const source = deps.databases.find((each) => each.id === row?.connector)
-  if (row === undefined || source === undefined) return null
-  const found = await discoveredOf(tx, at.connectionId)
-  return { source, name: row.name, found }
-}
-
 /**
  * The connection as the lake copy reads it (decision 0056: this subject alone opens a seal and
  * imports the kit), in a company scope with no person. The dictionary is the kit's one discovery
  * (`discoverTables`), on the connection's one session, as a live read is.
  */
 export function createCopySource(deps: Deps): CopySource {
-  function scopeOf({ companyId }: Where): CompanyScope {
-    return { kind: 'COMPANY', companyId, personId: null }
-  }
   async function opened(at: Where): Promise<OpenedConnection | null> {
     try {
       return await deps.database.read(scopeOf(at), (tx) => openedIn(deps, tx, at))
@@ -296,48 +287,19 @@ export function createCopySource(deps: Deps): CopySource {
     }
   }
   return {
-    async labelLookup(tx, companyId) {
-      const declarationOf = await declarationsIn(deps, tx, companyId)
-      const discovered = await discoveredLabels(tx, companyId)
-      return (table) =>
-        declarationOf(table).found?.label ??
-        discovered.get(`${table.connectionId}:${table.source}`) ??
-        null
-    },
+    labelLookup: (tx, companyId) => labelLookupIn(deps, tx, companyId),
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
-      const database = await deps.database.read(scopeOf(at), (tx) => discoveredIn(deps, tx, at))
-      if (database !== null)
-        return {
-          kind: 'FOUND',
-          connector: ConnectorIdSchema.parse(database.source.id),
-          name: database.name,
-          unavailable: null,
-          tables: database.found.filter((each) => each.copyable).map(databaseTableOf),
-          uncopyable: database.found.filter((each) => !each.copyable).map((each) => each.label),
-        }
-      const [row] = await deps.database.read(scopeOf(at), (tx) =>
-        tx
-          .select({ connector: connection.connectorId, name: connection.name })
-          .from(connection)
-          .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId))),
-      )
-      const connector = row === undefined ? undefined : connectorIn(deps, row.connector)
-      if (row === undefined || connector === undefined) return { kind: 'GONE' }
-      return {
-        kind: 'FOUND',
-        connector: connector.id,
-        name: row.name,
-        unavailable: unavailableFor(connector),
-        tables: tablesOf(connector.tables?.declared ?? []),
-      }
+      const database = await databaseConnection(deps, at)
+      if (database !== null) return database
+      return kitConnection(deps, at)
     },
     nameIsValid,
     suggestedName: ({ connector, table, connectionName, taken }) =>
       suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
     async open(at) {
       // A database first: it has no connector of the kit to open.
-      const database = await this.openDatabase(at)
+      const database = await openDatabase(deps, at)
       if (database.kind === 'OPENED') return { ...database, account: null }
       const found = await opened(at)
       if (found === null) return { kind: 'GONE' }
@@ -351,42 +313,10 @@ export function createCopySource(deps: Deps): CopySource {
         credential: login.credential,
       }
     },
-    async openDatabase(at) {
-      return deps.database.read(scopeOf(at), async (tx): Promise<DatabaseOpened> => {
-        const [row] = await tx
-          .select({ connector: connection.connectorId })
-          .from(connection)
-          .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
-        const source = deps.databases.find((each) => each.id === row?.connector)
-        const reach =
-          source === undefined ? undefined : await reachOf(tx, at.companyId, at.connectionId)
-        if (source === undefined || reach === undefined) return { kind: 'GONE' }
-        const context = sealContext({
-          id: at.connectionId,
-          companyId: at.companyId,
-          connector: sealOf(source),
-        })
-        const plain = open(deps.sealKeys, context, await sealedOf(tx, at.connectionId)).reveal()
-        const to =
-          reach.kind === 'DIRECT'
-            ? ({ kind: 'DIRECT' } as const)
-            : ({ kind: 'CLOUDFLARE', hostname: reach.hostname } as const)
-        return {
-          kind: 'OPENED',
-          connector: ConnectorIdSchema.parse(source.id),
-          credential: Credentials.parse(JSON.parse(plain)),
-          source: { kind: 'DATABASE', dialect: source.dialect, reach: to },
-        }
-      })
-    },
+    openDatabase: (at) => openDatabase(deps, at),
     async columns(at) {
-      // A database's columns are the task's to read: here only which tables the discovery lists.
-      const database = await deps.database.read(scopeOf(at), (tx) => discoveredIn(deps, tx, at))
-      if (database !== null) {
-        const listed = database.found.filter((each) => each.copyable)
-        const columns = new Map(listed.map((each) => [each.source, []]))
-        return { kind: 'READ', columns, missing: new Set(), complete: true }
-      }
+      const database = await databaseColumns(deps, at)
+      if (database !== null) return database
       const found = await opened(at)
       if (found === null) return { kind: 'UNAVAILABLE' }
       const { connector } = found

@@ -1,13 +1,14 @@
+import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
-import type { CloudflareBridges } from './cloudflare-bridges.ts'
+import { z } from 'zod'
 import { createCloudflareBridges } from './cloudflare-bridges.ts'
-import { BridgeDomain } from './config-bridges.ts'
 import { CloudflareApiUrl } from './config.ts'
-import type { FailureLog } from './failure.ts'
+import { BridgeDomain, CloudflareAccountId, CloudflareZoneId } from './config-bridges.ts'
 import { Secret } from './secret.ts'
+import { silent } from './test-database.ts'
 
 /** A Cloudflare of memory (T14) behind the real adapter: what it holds, what it was asked, and the next refusals. */
 export type Held = { kind: Kind; id: string; name: string; body: Record<string, unknown> }
@@ -20,37 +21,33 @@ const COLLECTION: Record<Kind, string> = {
   policy: 'access/policies',
   app: 'access/apps',
 }
-const KINDS = Object.keys(COLLECTION) as Kind[]
+const KINDS: readonly Kind[] = ['token', 'tunnel', 'record', 'policy', 'app']
+const Fields = z.record(z.string(), z.unknown())
 
 type Call = { method: string; path: string; body: unknown }
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
-  for await (const chunk of request) chunks.push(chunk as Buffer)
+  for await (const chunk of request) chunks.push(Buffer.from(chunk))
   const text = Buffer.concat(chunks).toString('utf8')
   return text === '' ? undefined : JSON.parse(text)
 }
 
-export async function fakeBridges(t: TestContext) {
-  const held = new Map<string, Held>()
-  const calls: Call[] = []
-  // A refusal of the next call that matches: `POST access/apps`, `DELETE cfd_tunnel`.
-  const refusals: { method: string; part: string; status: number }[] = []
-  let down = false
+function reply(status: number, result: unknown) {
+  const success = status < 400
+  return { status, body: { success, errors: success ? [] : [{ code: status }], result } }
+}
 
-  function reply(status: number, result: unknown) {
-    const success = status < 400
-    return { status, body: { success, errors: success ? [] : [{ code: status }], result } }
-  }
-
-  function answer(method: string, path: string, body: unknown) {
+/** What the account answers to one call, over what it holds. */
+function accountOf(held: Map<string, Held>) {
+  return (method: string, path: string, body: unknown) => {
     const kind = KINDS.find((each) => path.includes(`/${COLLECTION[each]}`))
     if (kind === undefined) return reply(404, null)
     const rest = path.slice(path.indexOf(COLLECTION[kind]) + COLLECTION[kind].length + 1)
     const [id, sub] = rest.split('/')
     if (method === 'POST' && !id) {
       const made = randomUUID()
-      const given = (body ?? {}) as Record<string, unknown>
+      const given = Fields.parse(body ?? {})
       const name = String(given.name)
       held.set(made, { kind, id: made, name, body: given })
       const extra =
@@ -61,13 +58,22 @@ export async function fakeBridges(t: TestContext) {
     if (found === undefined || found.kind !== kind) return reply(404, null)
     if (sub === 'token') return reply(200, Buffer.from(`tunnel-token-${id}`).toString('base64'))
     if (sub === 'configurations') {
-      found.body = { ...found.body, ...(body as Record<string, unknown>) }
+      found.body = { ...found.body, ...Fields.parse(body) }
       return reply(200, {})
     }
     if (sub === 'connections') return reply(200, {})
     if (method === 'DELETE') held.delete(found.id)
     return reply(200, { id: found.id, name: found.name })
   }
+}
+
+export async function fakeBridges(t: TestContext) {
+  const held = new Map<string, Held>()
+  const calls: Call[] = []
+  const answer = accountOf(held)
+  // A refusal of the next call that matches: `POST access/apps`, `DELETE cfd_tunnel`.
+  const refusals: { method: string; part: string; status: number }[] = []
+  let down = false
 
   const server = createServer((request, response) => {
     void bodyOf(request).then((body) => {
@@ -90,17 +96,17 @@ export async function fakeBridges(t: TestContext) {
   const address = server.address()
   if (address === null || typeof address === 'string') throw new Error('no port')
 
-  const log: FailureLog = { error: () => undefined, info: () => undefined } as unknown as FailureLog
   const config = {
     cloudflareApiUrl: CloudflareApiUrl.parse(`http://127.0.0.1:${address.port}/client/v4`),
     bridges: {
-      accountId: 'b'.repeat(32),
-      zoneId: 'c'.repeat(32),
+      accountId: CloudflareAccountId.parse('b'.repeat(32)),
+      zoneId: CloudflareZoneId.parse('c'.repeat(32)),
       domain: BridgeDomain.parse('conexus.fun'),
       token: new Secret('CloudflareBridgesToken', 'test-bridges-token'),
     },
   }
-  const bridges = createCloudflareBridges({ config, log }) as CloudflareBridges
+  const bridges = createCloudflareBridges({ config, log: silent })
+  assert.ok(bridges)
 
   return {
     bridges,

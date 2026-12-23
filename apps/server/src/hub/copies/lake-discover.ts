@@ -1,10 +1,21 @@
-import type { CompanyId, ConnectionId, DatabaseStatus, LakeRunId } from '@conexus/hub-api'
-import { LakeRunFailureCode } from '@conexus/hub-api'
+import { randomUUID } from 'node:crypto'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorId,
+  DatabaseStatus,
+  LakeRunId,
+} from '@conexus/hub-api'
+import { LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
-import type { Where } from '../../platform/aws.ts'
-import { runResultObject } from '../../platform/aws.ts'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import type { DatabaseOpened } from '../connectors/public.ts'
+import type { LakeId, Where } from '../../platform/aws.ts'
+import { bucketName, runResultObject, writerRoleArn } from '../../platform/aws.ts'
+import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
+import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
+import type { FailureLog } from '../../platform/failure.ts'
+import { logFailure } from '../../platform/failure.ts'
+import type { CopySource, DatabaseOpened } from '../connectors/public.ts'
+import { companyScope, lakeOf } from './lake-close.ts'
 import { CopyTaskSpec } from './lake-task.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
@@ -12,10 +23,10 @@ import { lakeCopy, lakeRun } from './tables.ts'
  * A database connection's copy exists from its first discovery, with no table and no interval, since
  * a round belongs to a copy.
  */
-export async function ensureCopy(
+async function ensureCopy(
   tx: CommandTx,
   at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
-  connectorId: string,
+  connectorId: ConnectorId,
 ): Promise<void> {
   await tx
     .insert(lakeCopy)
@@ -28,8 +39,10 @@ export async function ensureCopy(
     .onConflictDoNothing()
 }
 
+type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
+
 /** A discovery round's spec: the login and the reach, no table to copy and nothing to publish. */
-export function discoverySpec(
+function discoverySpec(
   opened: Extract<DatabaseOpened, { kind: 'OPENED' }>,
   round: Readonly<{
     run: LakeRunId
@@ -63,7 +76,7 @@ export function discoverySpec(
 }
 
 /** The state of each connection's last discovery round; one that ended well says nothing. */
-export async function discoveryStates(
+async function discoveryStates(
   tx: ReadTx,
   connections: readonly ConnectionId[],
 ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>> {
@@ -84,4 +97,127 @@ export async function discoveryStates(
       states.set(row.connectionId, { kind: 'FAILED', code: LakeRunFailureCode.parse(row.code) })
   }
   return states
+}
+
+export type DiscoveryAnswer = 'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE'
+
+/** The discovery round opened beside the copy's: its own row, never a retry nor a taken try. */
+async function openedDiscovery(
+  deps: StarterDeps,
+  at: CompanyScope,
+  connection: ConnectionId,
+  connectorId: ConnectorId,
+) {
+  const run = LakeRunIdSchema.parse(randomUUID())
+  try {
+    return await deps.database.command(at, async (tx) => {
+      await ensureCopy(tx, { companyId: at.companyId, connectionId: connection }, connectorId)
+      const [inserted] = await tx
+        .insert(lakeRun)
+        .values({
+          id: run,
+          companyId: at.companyId,
+          connectionId: connection,
+          whole: false,
+          discovery: true,
+          attempt: 1,
+          retryable: false,
+          startedAt: sql`statement_timestamp()`,
+        })
+        .returning({ startedAt: lakeRun.startedAt })
+      if (inserted === undefined) throw new Error('the insert of the round returned no row')
+      return { run, order: inserted.startedAt.getTime() }
+    })
+  } catch (error) {
+    if (violatedConstraint(error) === 'lake_run_open_key') return null
+    throw error
+  }
+}
+
+type StarterDeps = Readonly<{
+  database: Database
+  source: Pick<CopySource, 'openDatabase'>
+  watch: Readonly<{ opened(companyId: CompanyId, run: LakeRunId): void }>
+  log: FailureLog
+}>
+
+/** The line of starts, which `lake-run.ts` owns: a sweep of what was left, then this round's turn. */
+type StartLine = Readonly<{
+  sweep(at: CompanyScope, connection: ConnectionId, where: Where): Promise<unknown>
+  launch(
+    started: Readonly<{ at: CompanyScope; connection: ConnectionId; run: LakeRunId }>,
+    launching: Launching,
+  ): Promise<unknown>
+  starting: Set<string>
+  pending: Set<Promise<void>>
+}>
+
+type Launching = Readonly<{
+  where: Where & { lake: LakeId }
+  writer: string
+  spec: string
+  large: boolean
+}>
+
+/** The round's turn in the line, waited for by nobody but `idle`. */
+function queued(
+  deps: StarterDeps,
+  line: StartLine,
+  started: Parameters<StartLine['launch']>[0],
+  launching: Launching,
+): void {
+  line.starting.add(started.run)
+  const job: Promise<void> = line
+    .launch(started, launching)
+    .then(() => undefined)
+    .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
+    .finally(() => {
+      line.starting.delete(started.run)
+      line.pending.delete(job)
+    })
+  line.pending.add(job)
+}
+
+/** A database connection's round that lists its tables (criterion 19). */
+export function discoveryStarter(deps: StarterDeps, line: StartLine) {
+  return async function iniciarDescoberta(
+    at: CompanyScope,
+    connection: ConnectionId,
+  ): Promise<DiscoveryAnswer> {
+    const of = { companyId: at.companyId, connectionId: connection }
+    const lake = await deps.database.read(at, (tx) => lakeOf(tx, at.companyId))
+    if (lake === null || !lake.ready) return 'LAKE_NOT_READY'
+    const login = await deps.source.openDatabase(of)
+    if (login.kind === 'GONE') return 'GONE'
+    await line.sweep(at, connection, lake.where)
+    const round = await openedDiscovery(deps, at, connection, login.connector)
+    if (round === null) return 'RUN_OPEN'
+    const { run, order } = round
+    deps.watch.opened(at.companyId, run)
+    const to = { where: lake.where, bucket: bucketName(lake.lakeId) }
+    queued(
+      deps,
+      line,
+      { at, connection, run },
+      {
+        where: { ...lake.where, lake: lake.lakeId },
+        writer: writerRoleArn(lake.where.account, lake.lakeId),
+        spec: discoverySpec(login, { ...of, run, order }, to),
+        large: false,
+      },
+    )
+    deps.log.info({ ...of, runId: run }, 'COPY_DISCOVERY_QUEUED')
+    return 'QUEUED'
+  }
+}
+
+/** The discovery as the connections call it; the runs are read when called, as they are made later. */
+export function discoveryOf(
+  runs: () => Readonly<{ iniciarDescoberta: ReturnType<typeof discoveryStarter> }>,
+) {
+  return {
+    start: ({ companyId, connectionId }: OfConnection) =>
+      runs().iniciarDescoberta(companyScope(companyId), connectionId),
+    states: discoveryStates,
+  }
 }

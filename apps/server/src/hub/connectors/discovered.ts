@@ -69,7 +69,9 @@ export async function discoveredLabels(tx: ReadTx, companyId: CompanyId) {
     .select()
     .from(discoveredTable)
     .where(eq(discoveredTable.companyId, companyId))
-  return new Map(
-    rows.map((row) => [`${row.connectionId}:${row.source}`, { 'pt-BR': row.label, en: row.label }]),
-  )
+  const labels = new Map(rows.map((row) => [`${row.connectionId}:${row.source}`, row.label]))
+  return ({ connectionId, source }: Readonly<{ connectionId: ConnectionId; source: string }>) => {
+    const label = labels.get(`${connectionId}:${source}`)
+    return label === undefined ? null : { 'pt-BR': label, en: label }
+  }
 }

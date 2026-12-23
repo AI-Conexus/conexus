@@ -16,7 +16,9 @@ async function discovered(t: Parameters<typeof discovering>[0]) {
   const on = await discovering(t)
   await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
   const lake = `${on.base}/${on.id}/lake-tables`
-  const read = async () => Object((await call(on.hub, on.ana, 'GET', lake)).json())
+  async function read() {
+    return Object((await call(on.hub, on.ana, 'GET', lake)).json())
+  }
   function mark(sources: readonly string[]) {
     return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, {
       tables: sources.map((source) => ({
@@ -106,8 +108,9 @@ test('uma tabela marcada que sumiu do banco aparece como faltando e não vai na 
 test('marcar mais tabelas do que o spec leva recusa a rodada sem pedir tarefa', async (t) => {
   const on = await discovering(t)
   // The most a copy takes, with the longest names: past the 8 KB a task's parameter holds.
-  const long = (index: number) => `t${String(index).padStart(2, '0')}_${'a'.repeat(44)}`
-  const many = Array.from({ length: 60 }, (_, index) => table(long(index), ['id']))
+  const many = Array.from({ length: 60 }, (_, index) =>
+    table(`t${String(index).padStart(2, '0')}_${'a'.repeat(44)}`, ['id']),
+  )
   await on.ended(await on.started(), { kind: 'COMPLETE', tables: many })
   const marked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, {
     tables: many.map((each) => ({ source: each.source, name: `postgresql__${each.table}` })),

@@ -3,8 +3,6 @@ import { getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'
-import type { CloudflareBridges } from './platform/cloudflare-bridges.ts'
-import { createCloudflareBridges } from './platform/cloudflare-bridges.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf } from './data-lake-of.ts'
@@ -22,7 +20,7 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import { companyScope, discoveryStates, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
+import { discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -40,6 +38,8 @@ import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
 import { createCloudflareApps } from './platform/cloudflare.ts'
+import type { CloudflareBridges } from './platform/cloudflare-bridges.ts'
+import { createCloudflareBridges } from './platform/cloudflare-bridges.ts'
 import type { CompanyPostgres } from './platform/company-postgres.ts'
 import { createCompanyPostgres, neonTransport } from './platform/company-postgres.ts'
 import type { Config } from './platform/config.ts'
@@ -186,11 +186,9 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
   })
-  const bridges =
-    deps.bridges === undefined ? createCloudflareBridges({ config, log }) : deps.bridges
+  const { bridges = createCloudflareBridges({ config, log }) } = deps
   const { lakes, operations } = centralOf({
-    ...{ bridges },
-    ...{ database, identity, config, log, aws: deps.lakeStacks, projects: projects.ports },
+    ...{ bridges, database, identity, config, log, aws: deps.lakeStacks, projects: projects.ports },
     ...{ appRemoval, releaseConversations, tables: deps.lakeTables },
     eraseCopies: (company) => lakeCopies.erase(company),
   })
@@ -208,13 +206,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     drainCopy: (at, door) => lakeCopies.drain(at, door),
-    markedTablesOf,
-    bridges,
-    discovery: {
-      start: ({ companyId, connectionId }) =>
-        lakeRuns.iniciarDescoberta(companyScope(companyId), connectionId),
-      states: discoveryStates,
-    },
+    ...{ markedTablesOf, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   const lake = { ...deps, identity, source: connectors.copies, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.

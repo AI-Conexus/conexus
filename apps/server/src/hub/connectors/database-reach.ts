@@ -1,6 +1,7 @@
 import type { CompanyId, ConnectionId, DatabaseReachKind } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import type { Bridge, BridgeRecord, CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
+import type { Bridge, CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
+import { BridgeRecord } from '../../platform/cloudflare-bridges.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { OperatorProof } from '../identity/public.ts'
@@ -20,14 +21,7 @@ function reachOfRow(row: Row): Reach {
   return {
     kind: 'CLOUDFLARE',
     hostname: row.hostname ?? '',
-    record: {
-      connectionId: row.connectionId,
-      tunnelId: row.tunnelId,
-      dnsRecordId: row.dnsRecordId,
-      accessAppId: row.accessAppId,
-      accessPolicyId: row.accessPolicyId,
-      serviceTokenId: row.serviceTokenId,
-    },
+    record: BridgeRecord.parse(row),
   }
 }
 

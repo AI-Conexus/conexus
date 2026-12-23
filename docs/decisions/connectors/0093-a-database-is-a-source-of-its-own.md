@@ -11,20 +11,16 @@ takes the chosen tables to the lake. How it is reached is
 
 ## Decision
 
-- **A declaration of its own.** A `DatabaseSource` lives in `DATABASES`, beside the kit's
-  `CONNECTORS`: it has no operation, write, HTTP login or origin, so the tools, grants and live
-  reads of the kit never see it. What serves every connection (seal, list, link) reads both.
-- **Our tap.** A thin subclass of the Singer SDK's `SQLTap`. The ready PostgreSQL taps are licensed
-  so that they cannot be offered as a hosted service, or are archived.
-- **Whole reads.** Every table is read whole on each round, with the version in milliseconds, so a
-  deleted row leaves. Reading by what changed waits for a real table that asks.
+- **A declaration of its own.** A `DatabaseSource` lives in `DATABASES`, beside `CONNECTORS`, with
+  no operation or origin, so no tool, grant or live read sees it.
+- **Our tap.** A subclass of the Singer SDK's `SQLTap`: the ready PostgreSQL taps are archived or
+  licensed against a hosted service.
+- **Whole reads.** Every table, every round, so a deleted row leaves.
 - **Table ids.** `<schema>__<table>` when both names are plain and fit; otherwise the table is listed
   and cannot be marked.
-- **The reach is the connection's.** `connectors.database_reach` holds it, with one writer, fixed
-  once linked. Through Cloudflare: one bridge per connection, named from its id, made with the link
-  and removed with the connection or its company. A failed link removes what it made.
-- **TLS.** Required through the internet; preferred through the bridge, where Cloudflare encrypts up
-  to the company's machine.
+- **The reach is the connection's,** fixed once linked. Through Cloudflare: one bridge per
+  connection, named from its id, removed with it. A failed link removes what it made.
+- **TLS.** Required through the internet, preferred through the bridge.
 - **Retry.** `COPY_SOURCE_BRIDGE_OFFLINE` and `COPY_SOURCE_CONNECTION_DROPPED` use the existing
   retry. No checkpoint or resumable read.
 - **No stored command.** The bridge's command is read from Cloudflare each time it is shown.

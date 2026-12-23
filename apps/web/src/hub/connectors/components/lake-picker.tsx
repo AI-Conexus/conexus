@@ -226,7 +226,7 @@ export function LakePicker(props: {
       {props.uncopyable !== undefined && props.uncopyable.length > 0 && (
         <Group label={t('pick.uncopyable')}>
           {props.uncopyable.map((name) => (
-            <li key={name} className="flex flex-col gap-xs border-b border-line py-md">
+            <li key={name} className="flex flex-col gap-xs py-md">
               <span className="break-all">{name}</span>
               <span className="max-w-message text-text-2">{t('pick.uncopyableHelp')}</span>
             </li>

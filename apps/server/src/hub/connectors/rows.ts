@@ -11,16 +11,17 @@ import type {
 import { CONNECTION_STATES, ConnectionId, ConnectionSlug, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import type { Consumer } from '../access/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import type { ConnectorApps } from './apps.ts'
-import type { Lookup4 } from './database.ts'
+import type { Lookup4 } from './database-address.ts'
 import type { Executor } from './executor.ts'
 import type { Limits } from './limits.ts'
 import { connection } from './tables.ts'
@@ -44,7 +45,7 @@ type LiveReadLine = Readonly<{
 }>
 
 /** The discovery rounds of database connections, which the copies run and the connections read. */
-export type Discovery = {
+type Discovery = {
   /** Starts a round after a direct link; a lake not ready leaves the connection waiting for Testar. */
   start(
     at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
@@ -200,4 +201,20 @@ export async function sealedOf(tx: ReadTx, id: ConnectionId) {
   if (result.rows[0] === undefined) throw new Failure('CONNECTION_NOT_FOUND')
   const found = Sealed.parse(result.rows[0])
   return { keyId: found.key_id, blob: found.sealed }
+}
+
+export async function viewIn(tx: ReadTx, viewer: Viewer, id: ConnectionId): Promise<Connection> {
+  const [row] = await tx.select(columns).from(connection).where(ofCompany(viewer, id))
+  if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+  return viewOf(row)
+}
+
+export async function databaseSourceOf(deps: Deps, input: OfConnection) {
+  const [row] = await deps.database.read(memberScope(whoOf(input)), (tx) =>
+    tx
+      .select({ connector: connection.connectorId })
+      .from(connection)
+      .where(ofCompany(input, input.connectionId)),
+  )
+  return deps.databases.find((each) => each.id === row?.connector)
 }

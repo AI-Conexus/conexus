@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { lookup } from 'node:dns/promises'
-import { BlockList, isIPv4 } from 'node:net'
 import type { DatabaseSource } from '@conexus/connectors'
 import type {
   CompanyId,
@@ -18,6 +16,8 @@ import { memberScope, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { recordConnection } from './connection-records.ts'
+import type { DatabaseLogin } from './database-address.ts'
+import { assertPublic, pastedOf } from './database-address.ts'
 import { reachKinds, reachOf, writeReach } from './database-reach.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
 import { columns, ofCompany, sealContext, sealedOf, sealOf, viewOf, whoOf } from './rows.ts'
@@ -39,70 +39,6 @@ export function databaseEntryOf(source: DatabaseSource): ConnectorEntry {
     database: { defaultPort: source.defaultPort },
     fields: Object.entries(source.fields).map(([name, field]) => ({ name, ...field })),
   }
-}
-
-// The IPv4 ranges no host of the internet has (IANA's special-purpose registry, multicast and reserved).
-const NOT_PUBLIC = new BlockList()
-for (const [network, prefix] of [
-  ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['100.64.0.0', 10],
-  ['127.0.0.0', 8],
-  ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
-  ['192.0.0.0', 24],
-  ['192.0.2.0', 24],
-  ['192.168.0.0', 16],
-  ['198.18.0.0', 15],
-  ['198.51.100.0', 24],
-  ['203.0.113.0', 24],
-  ['224.0.0.0', 4],
-  ['240.0.0.0', 4],
-] as const)
-  NOT_PUBLIC.addSubnet(network, prefix)
-
-/** The IPv4 addresses a name resolves to; none when it has none. */
-export type Lookup4 = (host: string) => Promise<readonly string[]>
-
-export const lookup4: Lookup4 = async (host) => {
-  try {
-    return (await lookup(host, { family: 4, all: true })).map((found) => found.address)
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && typeof error.code === 'string') return []
-    throw error
-  }
-}
-
-/** The port the copy's network leaves by to the internet (`infra/aws/lib/copy.ts`). */
-const DIRECT_PORT = '5432'
-
-/** Through the internet the address must be public; through the bridge it is the company's own. */
-async function assertPublic(deps: Pick<Deps, 'lookup4'>, fields: DatabaseLogin): Promise<void> {
-  if (fields.port !== DIRECT_PORT) throw new Failure('PORT_NOT_REACHABLE')
-  const addresses = isIPv4(fields.host) ? [fields.host] : await deps.lookup4(fields.host)
-  if (addresses.length === 0) throw new Failure('ADDRESS_NOT_IPV4')
-  if (addresses.some((address) => NOT_PUBLIC.check(address)))
-    throw new Failure('ADDRESS_NOT_PUBLIC')
-}
-
-const DatabaseLogin = z.intersection(
-  z.record(z.string(), z.string()),
-  z.object({ host: z.string(), port: z.string() }),
-)
-type DatabaseLogin = z.infer<typeof DatabaseLogin>
-
-/** The pasted fields, trimmed, by the source's schema; a bad address has its own answer. */
-function pastedOf(source: DatabaseSource, credential: Record<string, string>): DatabaseLogin {
-  const trimmed = Object.fromEntries(
-    Object.entries(credential)
-      .map(([name, value]) => [name, name === 'password' ? value : value.trim()])
-      .filter(([name, value]) => name !== 'port' || value !== ''),
-  )
-  const parsed = source.credential.safeParse(trimmed)
-  if (parsed.success) return DatabaseLogin.parse(parsed.data)
-  if (parsed.error.issues.some((issue) => issue.path[0] === 'host'))
-    throw new Failure('ADDRESS_MALFORMED')
-  throw new Failure('CONNECTION_CREDENTIAL_INVALID')
 }
 
 const BRIDGE_FIELDS = ['bridge_client_id', 'bridge_client_secret']
@@ -148,12 +84,12 @@ export type LinkDatabase = Viewer & {
   attemptKey: string
 }
 
-async function viewIn(tx: ReadTx, deps: Deps, viewer: Viewer, id: ConnectionId) {
+async function viewWithDatabase(tx: ReadTx, deps: Deps, viewer: Viewer, id: ConnectionId) {
   const [row] = await tx.select(columns).from(connection).where(ofCompany(viewer, id))
   if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
-  return withDatabase(deps, tx, viewer.companyId, [viewOf(row)]).then(
-    (views) => views[0] as Connection,
-  )
+  const view = viewOf(row)
+  const [withReach] = await withDatabase(deps, tx, viewer.companyId, [view])
+  return withReach ?? view
 }
 
 /** The replay of an attempt: the same request answers the connection it made (code C37). */
@@ -181,7 +117,7 @@ async function replayed(
       pasted,
     )
   if (!same) throw new Failure('IDEMPOTENCY_CONFLICT')
-  return { connection: await viewIn(tx, deps, input, id), created: false }
+  return { connection: await viewWithDatabase(tx, deps, input, id), created: false }
 }
 
 /**
@@ -234,7 +170,7 @@ async function insertDatabase(
   }
   await writeReach(tx, { companyId: input.companyId, connectionId: id }, bridge)
   await recordConnection(tx, { ...input, connectionId: id }, 'CONNECTION_LINKED', source.id)
-  return { connection: await viewIn(tx, deps, input, id), created: true }
+  return { connection: await viewWithDatabase(tx, deps, input, id), created: true }
 }
 
 async function createBridge(deps: Deps, id: ConnectionId, fields: DatabaseLogin): Promise<Bridge> {
@@ -329,7 +265,7 @@ export async function relinkDatabase(
         testedBy: null,
       })
       .where(ofCompany(input, id))
-    return viewIn(tx, deps, input, id)
+    return viewWithDatabase(tx, deps, input, id)
   })
 }
 

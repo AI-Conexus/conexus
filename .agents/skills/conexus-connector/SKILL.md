@@ -70,9 +70,9 @@ order of the work, each with its step in [add](references/add.md):
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
 11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
 12. [factory](references/factory.md): reads written from pinned sources.
-13. [database](references/database.md): a system read through its database, and how the copy reaches it.
+13. [database](references/database.md).
 
-A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
+A build reads 1 to 3, 8, and 4 to 7 when the card declares tables, 11 when the connector is
 in use, 12 for reads from pinned sources. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases

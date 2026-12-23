@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
+import { parseSealKeys } from '../../platform/seal.ts'
 import { fakeBridges } from '../../platform/test-cloudflare-bridges.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
 import { memberOn, plantCompany } from '../identity/test-library.ts'
+import { reseal } from './reseal.ts'
 
 export const PASSWORD_SENTINEL = 'sentinela-senha-9f3'
 
@@ -64,16 +66,29 @@ export async function databasesOn(t: TestContext, change?: Parameters<typeof hub
     return Object(made.json()).connection.id
   }
 
-  const relink = (person: Person, id: string, credential: Record<string, string>, reach?: string) =>
-    call(hub, person, 'PUT', `${base}/${id}/credential`, { credential, reach })
-  const unlink = (person: Person, id: string) => call(hub, person, 'DELETE', `${base}/${id}`)
-  const commandOf = (person: Person, id: string) =>
-    call(hub, person, 'GET', `${base}/${id}/bridge-command`)
-
-  const rows = (statement: string, values: unknown[] = []) => hub.test.asOwner(statement, values)
+  function relink(person: Person, id: string, credential: Record<string, string>, reach?: string) {
+    return call(hub, person, 'PUT', `${base}/${id}/credential`, { credential, reach })
+  }
+  function unlink(person: Person, id: string) {
+    return call(hub, person, 'DELETE', `${base}/${id}`)
+  }
+  function commandOf(person: Person, id: string) {
+    return call(hub, person, 'GET', `${base}/${id}/bridge-command`)
+  }
+  function rows(statement: string, values: unknown[] = []) {
+    return hub.test.asOwner(statement, values)
+  }
 
   return {
     ...{ hub, cloudflare, ana, bruno, carla, companyId, base },
     ...{ link, linked, relink, unlink, commandOf, rows },
   }
+}
+
+/** The deploy's reseal over the Hub's database, with the key file holding `lines`. */
+export function resealedWith(
+  hub: Awaited<ReturnType<typeof hubWithLog>>,
+  lines: readonly string[],
+) {
+  return reseal({ database: hub.test.database, sealKeys: parseSealKeys(lines.join('\n')) })
 }
