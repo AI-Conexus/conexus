@@ -5,6 +5,8 @@ import { cn } from '../platform/cn.ts'
 import type { DataLayer } from '../platform/data-search.ts'
 import { Card } from './ui/card.tsx'
 
+const SEPARATOR = ' · '
+
 const TONES = {
   success: 'text-success-text',
   warning: 'text-warning-text',
@@ -57,14 +59,19 @@ export function LayerCard(props: {
         {overview && <p className="text-label text-text-2 tabular-nums">{props.count}</p>}
         {props.state !== undefined && (
           <p className="text-label">
-            {props.current != null && <span>{props.current} · </span>}
+            {props.current != null && (
+              <span>
+                {props.current}
+                {SEPARATOR}
+              </span>
+            )}
             <span className={cn(TONES[tone])}>{props.state}</span>
           </p>
         )}
         {overview && (props.write != null || props.schema !== undefined) && (
           <p className="text-fact text-text-2">
             {props.write}
-            {props.write != null && props.schema !== undefined && ' · '}
+            {props.write != null && props.schema !== undefined && SEPARATOR}
             {props.schema !== undefined && <span className="font-mono">{props.schema}</span>}
           </p>
         )}
