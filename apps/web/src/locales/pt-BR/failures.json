@@ -215,7 +215,7 @@
   "ADDRESS_MALFORMED.phrase": "Preencha só o endereço, sem porta, barra ou vírgula.",
   "PORT_NOT_REACHABLE.phrase": "Pela internet, o Conexus só alcança a porta 5432.",
   "REACH_FIXED.phrase": "Para mudar o endereço ou como o Conexus chega ao banco, apague a ligação e ligue de novo.",
-  "BRIDGE_UNAVAILABLE.phrase": "Não foi possível criar a ponte agora. Tente de novo em alguns minutos.",
+  "BRIDGE_UNAVAILABLE.phrase": "A ponte não respondeu agora. Tente de novo em alguns minutos.",
   "BRIDGE_NOT_APPLICABLE.phrase": "Essa ligação não usa a ponte.",
   "BRIDGE_RECORD_MISMATCH.phrase": "Não foi possível apagar a ponte desta ligação. Avise o suporte.",
   "CONNECTOR_UNKNOWN.phrase": "Esse conector não existe no Conexus.",

@@ -215,7 +215,7 @@
   "ADDRESS_MALFORMED.phrase": "Fill in only the address, with no port, slash or comma.",
   "PORT_NOT_REACHABLE.phrase": "Through the internet, Conexus only reaches port 5432.",
   "REACH_FIXED.phrase": "To change the address or how Conexus reaches the database, delete the connection and link again.",
-  "BRIDGE_UNAVAILABLE.phrase": "The bridge could not be created now. Try again in a few minutes.",
+  "BRIDGE_UNAVAILABLE.phrase": "The bridge did not answer now. Try again in a few minutes.",
   "BRIDGE_NOT_APPLICABLE.phrase": "This connection does not use the bridge.",
   "BRIDGE_RECORD_MISMATCH.phrase": "This connection’s bridge could not be deleted. Tell support.",
   "CONNECTOR_UNKNOWN.phrase": "That connector doesn't exist in Conexus.",
