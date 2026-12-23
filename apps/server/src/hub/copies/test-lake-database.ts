@@ -30,8 +30,8 @@ async function readyLake(hub: Awaited<ReturnType<typeof hubWithLog>>, companyId:
   await stacks.status(at, stack.value)
 }
 
-/** A database connection through the bridge, on a Hub whose AWS is the double and whose lake is ready. */
-export async function discovering(t: TestContext) {
+/** A database connection, through the bridge unless said otherwise, on a Hub whose AWS is the double and whose lake is ready. */
+export async function discovering(t: TestContext, reach: 'CLOUDFLARE' | 'DIRECT' = 'CLOUDFLARE') {
   const aws = await awsServer(t)
   const cloudflare = await fakeBridges(t)
   const hub = await hubWithLog(
@@ -53,9 +53,9 @@ export async function discovering(t: TestContext) {
   const made = await post(hub, ana, base, {
     connector: 'postgresql',
     name: 'Banco',
-    reach: 'CLOUDFLARE',
+    reach,
     credential: {
-      host: '10.0.0.5',
+      host: reach === 'DIRECT' ? 'db.exemplo.test' : '10.0.0.5',
       port: '5432',
       database: 'vendas',
       user: 'leitor',

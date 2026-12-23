@@ -77,6 +77,15 @@ test('a descoberta não aparece nas rodadas da cópia', async (t) => {
   assert.equal(listed.body.includes((await on.rounds()).map((row) => Object(row).id).join()), false)
 })
 
+test('ligar pela internet já começa a descoberta', async (t) => {
+  const on = await discovering(t, 'DIRECT')
+  const rounds = await on.rows(
+    'select discovery, retryable from copies.lake_run where connection_id = $1',
+    [on.id],
+  )
+  assert.deepEqual(rounds, [{ discovery: true, retryable: false }])
+})
+
 test('um banco com mais tabelas do que um comando leva grava todas', async (t) => {
   const on = await discovering(t)
   const many = Array.from({ length: 11_000 }, (_, at) => ({
@@ -89,6 +98,14 @@ test('um banco com mais tabelas do que um comando leva grava todas', async (t) =
   const counted = await on.rows('select count(*)::int as total from connectors.discovered_table')
   assert.deepEqual(counted, [{ total: 11_000 }])
   assert.equal((await on.detail()).state, 'ACTIVE')
+})
+
+test('apagar a ligação apaga as tabelas descobertas', async (t) => {
+  const on = await discovering(t)
+  await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
+  const deleted = await call(on.hub, on.ana, 'DELETE', `${on.base}/${on.id}`)
+  assert.equal(deleted.statusCode, 200, deleted.body)
+  assert.deepEqual(await on.rows('select * from connectors.discovered_table'), [])
 })
 
 test('depois de "Conectar de novo", o erro do login antigo não aparece', async (t) => {
