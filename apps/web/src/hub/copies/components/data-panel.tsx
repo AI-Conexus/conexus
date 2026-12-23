@@ -6,6 +6,8 @@ import { panelPlacesFor } from '../../../config/places.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { useFailedRuns } from '../../runs/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
+import { useSources } from '../api/sources.ts'
+import { isFallen } from '../utils/source-state.ts'
 import { DataTree } from './data-tree.tsx'
 
 /**
@@ -34,6 +36,10 @@ export function DataPanel(props: {
     companyId,
     places.some((place) => place.count === 'runsFailed'),
   )
+  const down = useSources(
+    companyId,
+    places.some((place) => place.count === 'sourcesDown'),
+  ).sources.filter(isFallen).length
   return (
     <SectionPanel
       label={props.label}
@@ -51,6 +57,12 @@ export function DataPanel(props: {
           tone: 'danger',
           text: i18n.t('runs:fell', { count: fell }),
           label: i18n.t('runs:fell', { count: fell }),
+        },
+        sourcesDown: {
+          value: down,
+          tone: 'danger',
+          text: i18n.t('copies:sources.down', { count: down }),
+          label: i18n.t('copies:sources.down', { count: down }),
         },
       }}
       bodies={{ catalogTree: <DataTree companyId={companyId} />, ...props.lent }}

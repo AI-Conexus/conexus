@@ -48,7 +48,7 @@ test('o painel de Dados: a cabeça, Visão geral e os quatro blocos na ordem do 
 test('um lugar planejado fica no seu lugar, apagado e inerte: sem endereço, fora do Tab, sem "em breve" (critério 4)', async () => {
   const { navigation, history } = await panel('owner')
   const before = history.location.href
-  for (const name of ['Nova conversa', 'Fontes', 'Conhecimento', 'Linhagem']) {
+  for (const name of ['Nova conversa', 'Conhecimento', 'Linhagem']) {
     const line = within(navigation).getByRole('link', { name })
     expect(line.getAttribute('aria-disabled'), name).toBe('true')
     expect(line.hasAttribute('href'), name).toBe(false)

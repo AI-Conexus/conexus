@@ -1,0 +1,31 @@
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { connectionQuery, connectionsQuery } from '../../../hub/connectors/api/queries.ts'
+import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
+import { lakeTablesListQuery } from '../../../hub/copies/api/lake-queries.ts'
+import { SourcePage, SourceReadFailure } from '../../../hub/copies/components/source-page.tsx'
+import { readOrNotFound } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+
+export const Route = createFileRoute('/_app/$company/data/sources/$connection')({
+  staticData: { place: i18n.t('common:nav.sources') },
+  ...connectionEntry,
+  loader: async ({ context }) => {
+    const [, , copied] = await readOrNotFound(
+      Promise.all([
+        context.queryClient.query(connectionsQuery(context.companyId)),
+        context.queryClient.query(connectionQuery(context.companyId, context.connectionId)),
+        context.queryClient.query(lakeTablesListQuery(context.companyId)),
+      ]),
+    )
+    // Who reads none of the connection's tables does not find its source.
+    const reads = copied.some((table) => table.connection.id === context.connectionId)
+    if (!context.may.manageCopies && !reads) throw notFound()
+  },
+  errorComponent: SourceReadFailure,
+  component: SourceRoute,
+})
+
+function SourceRoute() {
+  const { companyId, connectionId } = Route.useRouteContext()
+  return <SourcePage companyId={companyId} connectionId={connectionId} />
+}

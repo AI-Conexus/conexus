@@ -91,7 +91,6 @@ test('no celular o prefixo e o nome no lago têm 16 px, abaixo disso o navegador
     viewport: PHONE,
     replies,
   })
-  await page.getByRole('tab', { name: 'Tabelas' }).click()
   await page.getByRole('button', { name: 'Escolher o que copiar' }).click()
   const dialog = page.getByRole('dialog', { name: 'Ligar Sankhya' })
   await dialog.getByRole('checkbox', { name: 'Notas e pedidos' }).click()

@@ -11,6 +11,7 @@ import {
 } from './parity-frame.ts'
 import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
 import { RUNS_CAPTURES } from './parity-runs-captures.ts'
+import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
@@ -147,4 +148,5 @@ export const CAPTURES: readonly Capture[] = [
   ...TABLE_CAPTURES,
   ...QUERIES_CAPTURES,
   ...RUNS_CAPTURES,
+  ...SOURCES_CAPTURES,
 ]

@@ -59,7 +59,7 @@ type PlaceBase = {
   /** The data layers whose pages are this place's, by the address's second word. */
   readonly holds?: readonly string[]
   /** The number its panel line shows, which the route reads. */
-  readonly count?: 'treatmentsWaiting' | 'runsFailed'
+  readonly count?: 'treatmentsWaiting' | 'runsFailed' | 'sourcesDown'
   /** What the panel draws while this place is open, instead of the places. */
   readonly panel?: 'catalogTree' | 'queriesPanel'
 }
@@ -150,10 +150,12 @@ export const PLACES: readonly Place[] = [
   {
     id: 'sources',
     section: 'data',
-    status: { kind: 'planned', card: '#2196' },
+    status: LIVE,
+    to: '/$company/data/sources',
     label: 'nav.sources',
     icon: CableIcon,
     group: 'bring',
+    count: 'sourcesDown',
   },
   {
     id: 'runs',
