@@ -11,8 +11,9 @@ import { ConnectionId, ConnectionName } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Bridge } from '../../platform/cloudflare-bridges.ts'
+import { BRIDGE_IDLE_MS } from '../../platform/cloudflare-bridges.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { memberScope, violatedConstraint } from '../../platform/database.ts'
+import { allowIdle, memberScope, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { recordConnection } from './connection-records.ts'
@@ -158,6 +159,7 @@ async function insertDatabase(
       throw new Failure('CONNECTION_NAME_TAKEN', { cause: error })
     throw error
   }
+  await allowIdle(tx, BRIDGE_IDLE_MS)
   const bridge = input.reach === 'CLOUDFLARE' ? await createBridge(deps, id, pasted) : null
   if (bridge !== null) {
     made(bridge)

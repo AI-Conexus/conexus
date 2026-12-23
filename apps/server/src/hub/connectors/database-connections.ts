@@ -1,4 +1,6 @@
+import { BRIDGE_IDLE_MS } from '../../platform/cloudflare-bridges.ts'
 import type { CommandTx } from '../../platform/database.ts'
+import { allowIdle } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { LinkDatabase } from './database.ts'
 import { linkDatabase } from './database.ts'
@@ -34,6 +36,7 @@ export async function removeBridge(deps: Deps, tx: CommandTx, input: OfConnectio
     .for('update')
   const reach = await reachOf(tx, input.companyId, input.connectionId)
   if (reach?.kind !== 'CLOUDFLARE') return
+  await allowIdle(tx, BRIDGE_IDLE_MS)
   const removed = await deps.bridges?.remove(reach.record)
   if (removed?.kind === 'MISMATCH') throw new Failure('BRIDGE_RECORD_MISMATCH')
   if (removed?.kind !== 'DONE') throw new Failure('BRIDGE_UNAVAILABLE')

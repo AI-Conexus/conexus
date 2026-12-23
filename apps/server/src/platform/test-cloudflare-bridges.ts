@@ -74,6 +74,7 @@ export async function fakeBridges(t: TestContext) {
   // A refusal of the next call that matches: `POST access/apps`, `DELETE cfd_tunnel`.
   const refusals: { method: string; part: string; status: number }[] = []
   let down = false
+  let delayMs = 0
 
   const server = createServer((request, response) => {
     void bodyOf(request).then((body) => {
@@ -87,8 +88,10 @@ export async function fakeBridges(t: TestContext) {
         : refusal !== undefined
           ? reply(refusal.status, null)
           : answer(method, path, body)
-      response.writeHead(said.status, { 'content-type': 'application/json' })
-      response.end(JSON.stringify(said.body))
+      setTimeout(() => {
+        response.writeHead(said.status, { 'content-type': 'application/json' })
+        response.end(JSON.stringify(said.body))
+      }, delayMs)
     })
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -122,6 +125,10 @@ export async function fakeBridges(t: TestContext) {
     },
     refuse(method: string, part: string, status = 400) {
       refusals.push({ method, part, status })
+    },
+    /** Each answer from now on takes `ms`, the call already applied. */
+    slow(ms: number) {
+      delayMs = ms
     },
     /** Cloudflare answers 500 to everything until `up`. */
     fail() {

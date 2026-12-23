@@ -84,6 +84,18 @@ test('uma ligação que desfaz no commit não deixa a ponte criada', async (t) =
   assert.deepEqual(await rows('select id from connectors.connection'), [])
 })
 
+test('uma Cloudflare lenta não derruba a transação de ligar nem a de desligar', async (t) => {
+  const { cloudflare, ana, link, unlink } = await databasesOn(t)
+  // Six calls in series past the login's 10 s idle limit, and eleven to take it down.
+  cloudflare.slow(2_000)
+  const made = await link(ana)
+  assert.equal(made.statusCode, 201, made.body)
+  cloudflare.slow(1_100)
+  const deleted = await unlink(ana, Object(made.json()).connection.id)
+  assert.equal(deleted.statusCode, 200, deleted.body)
+  assert.deepEqual(cloudflare.held(), [])
+})
+
 test('a mesma criação repetida, mesmo ao mesmo tempo, faz uma ponte só', async (t) => {
   const { ana, cloudflare, link, rows } = await databasesOn(t)
   const key = randomUUID()

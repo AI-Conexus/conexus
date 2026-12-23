@@ -66,12 +66,24 @@ const TunnelToken = z
 
 const PREFIX = 'ponte-'
 
-type Api = Caller & Readonly<{ accounts: string; records: string; domain: string }>
+type Api = Caller &
+  Readonly<{ accounts: string; records: string; domain: string; signal?: AbortSignal }>
 
 type Ask = Readonly<{ method: string; json?: unknown }>
 
+/** The whole of one `create` or `remove`, whatever its number of calls. */
+const BRIDGE_DEADLINE_MS = 45_000
+
+/** The longest a bridge link or removal waits on Cloudflare: a failed create also removes. */
+export const BRIDGE_IDLE_MS = 2 * BRIDGE_DEADLINE_MS + 30_000
+
 function call(api: Api, url: string, ask: Ask): Promise<Sent> {
-  return send(api, url, { ...ask, signal: AbortSignal.timeout(CLOUDFLARE_DEADLINE_MS) })
+  const signal = api.signal ?? AbortSignal.timeout(CLOUDFLARE_DEADLINE_MS)
+  return send(api, url, { ...ask, signal })
+}
+
+function bounded(api: Api): Api {
+  return { ...api, signal: AbortSignal.timeout(BRIDGE_DEADLINE_MS) }
 }
 
 /** The result of a successful answer, by `schema`; anything else is the refusal or the silence. */
@@ -193,7 +205,7 @@ async function create(
     serviceTokenId: null,
   }
   async function undone<T extends { kind: 'REFUSED' } | { kind: 'NO_ANSWER' }>(failed: T) {
-    const removed = await remove(api, made)
+    const removed = await remove(bounded(api), made)
     if (removed.kind !== 'DONE')
       api.log.error({ connectionId, answer: removed.kind }, 'BRIDGE_LEFT')
     return failed
@@ -335,8 +347,9 @@ export function createCloudflareBridges(deps: {
   }
   return Object.freeze({
     hostnameOf: (connectionId: ConnectionId) => nameOf(api, connectionId).hostname,
-    create: (connectionId: ConnectionId, target: BridgeTarget) => create(api, connectionId, target),
+    create: (connectionId: ConnectionId, target: BridgeTarget) =>
+      create(bounded(api), connectionId, target),
     command: (record: BridgeRecord) => command(api, record),
-    remove: (record: BridgeRecord) => remove(api, record),
+    remove: (record: BridgeRecord) => remove(bounded(api), record),
   })
 }
