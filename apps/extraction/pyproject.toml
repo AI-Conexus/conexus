@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 target-conexus = "conexus_extraction.target:TargetConexus.cli"
+tap-conexus-banco = "conexus_extraction.database_tap:main"
 conexus-copy = "conexus_extraction.entry:main"
 
 [dependency-groups]

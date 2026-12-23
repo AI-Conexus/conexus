@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -22,6 +23,8 @@ from conexus_extraction.contract import (
     PROJECT,
     ChangedColumn,
     Complete,
+    DatabaseSource,
+    Discovered,
     Failed,
     Interrupted,
     Lake,
@@ -41,6 +44,7 @@ from conexus_extraction.contract import (
 from conexus_extraction.machine import Meter
 from conexus_extraction.progress import Beat, times_of
 from conexus_extraction.publish import publish
+from conexus_extraction.reach import Endpoint, Refused, open_reach
 from conexus_extraction.swap import Swap
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import (
@@ -131,43 +135,75 @@ class Stopping:
                 self._child = None
 
 
+def _database_of(spec: Spec) -> DatabaseSource | None:
+    source = spec.get("source")
+    return source if source is not None and source["kind"] == "DATABASE" else None
+
+
 class Round:
-    def __init__(self, spec: Spec, work: Path, base: Mapping[str, str], stopping: Stopping) -> None:
+    def __init__(
+        self,
+        spec: Spec,
+        work: Path,
+        base: Mapping[str, str],
+        stopping: Stopping,
+        reached: Endpoint | None = None,
+    ) -> None:
         self.spec = spec
         self.meltano = stopping.meltano
         self.tap_result = work / "tap-result.json"
         self.report = work / TARGET_REPORT
         self.catalog = work / "catalog.json"
-        tap = {
-            "connector": spec["connector"],
-            "account": spec["account"],
-            "secret_path": str(_secret_file(work, spec["credential"])),
-            "result_path": str(self.tap_result),
-            "start_date": spec["startDate"],
-            "tables": spec["tables"],
-        }
+        secret = str(_secret_file(work, spec["credential"]))
+        database = _database_of(spec)
+        if database is not None and reached is not None:
+            self.extractor, tap = (
+                "tap-conexus-banco",
+                {
+                    "dialect": database["dialect"],
+                    "host": reached.host,
+                    "hostaddr": reached.hostaddr,
+                    "port": reached.port,
+                    "sslmode": reached.sslmode,
+                    "secret_path": secret,
+                    "result_path": str(self.tap_result),
+                },
+            )
+        else:
+            self.extractor, tap = (
+                "tap-conexus",
+                {
+                    "connector": spec["connector"],
+                    "account": spec["account"],
+                    "secret_path": secret,
+                    "result_path": str(self.tap_result),
+                    "start_date": spec["startDate"],
+                    "tables": spec["tables"],
+                },
+            )
+        self.prefix = self.extractor.upper().replace("-", "_")
         self.env = {
             **base,
             "MELTANO_SYS_DIR_ROOT": str(work / "meltano"),
             "MELTANO_STATE_BACKEND_URI": (
                 f"{base['CONEXUS_STATE_URI']}/{spec['companyId']}/{spec['connectionId']}"
             ),
-            **_settings("TAP_CONEXUS", tap),
+            **_settings(self.prefix, tap),
         }
 
     def discovered(self) -> dict[str, t.Any] | None:
         with self.catalog.open("w") as out:
-            code = self.meltano(["invoke", "--dump=catalog", "tap-conexus"], self.env, stdout=out)
+            code = self.meltano(["invoke", "--dump=catalog", self.extractor], self.env, stdout=out)
         return json.loads(self.catalog.read_text()) if code == 0 else None
 
     def run(self, catalog: dict[str, t.Any], target: Mapping[str, object]) -> int:
         self.catalog.write_text(json.dumps(catalog))
         env = {
             **self.env,
-            "TAP_CONEXUS__CATALOG": str(self.catalog),
+            f"{self.prefix}__CATALOG": str(self.catalog),
             **_settings("TARGET_CONEXUS", {**target, "report_path": str(self.report)}),
         }
-        return self.meltano(["run", "tap-conexus", "target-conexus"], env)
+        return self.meltano(["run", self.extractor, "target-conexus"], env)
 
     def tap_failure(self) -> Failed | None:
         if not self.tap_result.exists():
@@ -178,7 +214,7 @@ class Round:
             "kind": "ERROR",
             "code": failure["code"],
             "table": table,
-            "system": failure["system"],
+            "system": failure.get("system"),
         }
 
     def target_report(self) -> dict[str, t.Any]:
@@ -194,9 +230,61 @@ def _removes_of(listed: Mapping[str, t.Any] | None, asked: Mapping[str, t.Any]) 
     return {"table": asked[listed["source"]]["name"], "key": listed["key"]}
 
 
+NAME = r"[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*"
+LISTED = re.compile(f"({NAME})__({NAME})")
+
+
+def _root_of(stream: Mapping[str, t.Any]) -> dict[str, t.Any]:
+    return t.cast(
+        "dict[str, t.Any]",
+        next(entry["metadata"] for entry in stream["metadata"] if entry["breadcrumb"] == []),
+    )
+
+
+def _source_id(stream: Mapping[str, t.Any]) -> str | None:
+    """`<schema>__<table>` when both names are plain (no `_` at the start, the end or doubled, so
+    that `__` only separates) and the whole fits the id; a table that does not is listed by no one
+    and marked by no one."""
+    named = f"{_root_of(stream)['schema-name']}__{stream['table_name']}"
+    return named if len(named) <= 60 and LISTED.fullmatch(named) else None
+
+
+def _chosen_database(
+    catalog: dict[str, t.Any], spec: Spec
+) -> tuple[dict[str, object], dict[str, Plan], str | None]:
+    """A database table is read whole each round, named by what the person marked: the stream is
+    renamed to the lake's name, so the STATE and the target agree on it, and its key is the
+    database's own."""
+    asked = {table["source"]: table for table in spec["tables"]}
+    named = [(_source_id(stream), stream) for stream in catalog["streams"]]
+    found = {source for source, _ in named}
+    missing = next(
+        (table["name"] for table in spec["tables"] if table["source"] not in found), None
+    )
+    tables: dict[str, object] = {}
+    plans: dict[str, Plan] = {}
+    for source, stream in named:
+        top = _root_of(stream)
+        top["selected"] = source in asked
+        if source is not None and source in asked:
+            name = asked[source]["name"]
+            stream["tap_stream_id"] = stream["stream"] = name
+            label = f"{top['schema-name']}.{stream['table_name']}"
+            tables[name] = {"origin": source, "label": label, "meanings": {}, "whole": True}
+            plans[name] = {
+                "key": stream["key_properties"],
+                "mode": {"kind": "FULL"},
+                "history": False,
+                "removes": None,
+            }
+    return tables, plans, missing
+
+
 def _chosen(
     catalog: dict[str, t.Any], spec: Spec
 ) -> tuple[dict[str, object], dict[str, Plan], str | None]:
+    if _database_of(spec) is not None:
+        return _chosen_database(catalog, spec)
     asked = {table["source"]: table for table in spec["tables"]}
     found = {stream["table_name"]: stream for stream in catalog["streams"]}
     missing = next(
@@ -234,35 +322,42 @@ def _result(
     outcome: Complete | Failed | Interrupted,
     report: Mapping[str, t.Any],
     updated: Mapping[str, UpdateCounts] | None = None,
+    listed: list[Discovered] | None = None,
 ) -> Result:
     counts = report["tables"]
     times = report.get("times", {})
     applied = updated or {}
     return checked(
-        {
-            "type": "RESULT",
-            "version": 1,
-            "runId": spec["runId"],
-            "attempt": spec["attempt"],
-            "outcome": outcome,
-            "tables": [
-                {
-                    "name": asked["name"],
-                    "read": counts.get(asked["name"], {}).get("read", 0),
-                    "written": counts.get(asked["name"], {}).get("written", 0),
-                    "rounded": counts.get(asked["name"], {}).get("rounded", 0),
-                    "rows": applied[asked["name"]].rows if asked["name"] in applied else None,
-                    **_bytes_of(applied, asked["name"]),
-                    "whole": applied[asked["name"]].whole
-                    if asked["name"] in applied
-                    else asked["whole"],
-                    "applied": asked["name"] in applied and not applied[asked["name"]].kept,
-                    "totals": applied[asked["name"]].totals if asked["name"] in applied else None,
-                    **times_of(times, asked["name"]),
-                }
-                for asked in spec["tables"]
-            ],
-        }
+        t.cast(
+            "Result",
+            {
+                "type": "RESULT",
+                "version": 1,
+                "runId": spec["runId"],
+                "attempt": spec["attempt"],
+                "outcome": outcome,
+                **({} if listed is None else {"discovered": listed}),
+                "tables": [
+                    {
+                        "name": asked["name"],
+                        "read": counts.get(asked["name"], {}).get("read", 0),
+                        "written": counts.get(asked["name"], {}).get("written", 0),
+                        "rounded": counts.get(asked["name"], {}).get("rounded", 0),
+                        "rows": applied[asked["name"]].rows if asked["name"] in applied else None,
+                        **_bytes_of(applied, asked["name"]),
+                        "whole": applied[asked["name"]].whole
+                        if asked["name"] in applied
+                        else asked["whole"],
+                        "applied": asked["name"] in applied and not applied[asked["name"]].kept,
+                        "totals": applied[asked["name"]].totals
+                        if asked["name"] in applied
+                        else None,
+                        **times_of(times, asked["name"]),
+                    }
+                    for asked in spec["tables"]
+                ],
+            },
+        ),
     )
 
 
@@ -421,10 +516,46 @@ def copied(
     guard: tuple[Stopping, StillOpen],
     beat: Beat,
 ) -> Result | None:
+    """The reach opens once, here, before the first `meltano`, and stays until the round ends: its
+    `cloudflared` is the task's child and goes with it, on an error too."""
+    database = _database_of(spec)
+    reached: Endpoint | None = None
+    if database is not None:
+        try:
+            reached = open_reach(database["reach"], spec["credential"], work)
+        except Refused as refused:
+            log("REACH_REFUSED", runId=spec["runId"], code=refused.code)
+            failed: Failed = {"kind": "ERROR", "code": refused.code, "table": None, "system": None}
+            return _result(spec, failed, {"tables": {}})
+    try:
+        return _copied(spec, work, base, lake, guard, beat, reached)
+    finally:
+        if reached is not None:
+            reached.close()
+
+
+def _listed(spec: Spec, catalog: Mapping[str, t.Any], report: Mapping[str, t.Any]) -> Result:
+    tables: list[Discovered] = [
+        {"source": source, "key": stream["key_properties"]}
+        for stream in catalog["streams"]
+        if (source := _source_id(stream)) is not None
+    ]
+    return _result(spec, {"kind": "COMPLETE"}, report, listed=tables)
+
+
+def _copied(
+    spec: Spec,
+    work: Path,
+    base: Mapping[str, str],
+    lake: tuple[CatalogOf, Athena, PlanOf],
+    guard: tuple[Stopping, StillOpen],
+    beat: Beat,
+    reached: Endpoint | None,
+) -> Result | None:
     catalog_of, athena, plan_of = lake
     stopping, still_open = guard
     try:
-        round_ = Round(spec, work, base, stopping)
+        round_ = Round(spec, work, base, stopping, reached)
     except OSError:
         log("SECRET_NOT_WRITTEN", runId=spec["runId"])
         return None
@@ -434,6 +565,8 @@ def copied(
         if failure is None:
             return _interrupted_if_closed(spec, round_.target_report(), still_open)
         return _result(spec, failure, round_.target_report())
+    if spec.get("discover") is True:
+        return _listed(spec, discovered, round_.target_report())
     tables, plans, missing = _chosen(discovered, spec)
     if missing is not None:
         unreadable: Failed = {

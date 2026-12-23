@@ -70,6 +70,7 @@ export {
   connectorSkill,
   continued,
   credentialsSource,
+  DATABASE_DIALECTS,
   DiscoveredTable,
   deniesAccess,
   discoverTables,

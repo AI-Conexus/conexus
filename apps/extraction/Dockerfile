@@ -6,6 +6,12 @@ ARG NODE_IMAGE=mirror.gcr.io/library/node:24-slim@sha256:d6aa754f16b3197301076f0
 ARG PYTHON_IMAGE=mirror.gcr.io/library/python:3.13-slim@sha256:7249d5587b78209a006dc4a3b5340678f84ea729239193aa559962cd8c1fce50
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d
 
+# The bridge's client (decision 0092): one fixed release, checked against the sha256 its release page
+# prints, so a changed binary stops the build. It runs only in a round that reaches a database
+# through a bridge, as the task's child.
+ARG CLOUDFLARED_VERSION=2026.12.2
+ARG CLOUDFLARED_SHA256=758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+
 FROM ${UV_IMAGE} AS uv
 
 FROM ${PNPM_IMAGE} AS pnpm
@@ -38,6 +44,15 @@ COPY apps/extraction/pyproject.toml apps/extraction/uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
   UV_PYTHON_DOWNLOADS=never uv sync --frozen --no-dev --no-install-project
 
+FROM ${PYTHON_IMAGE} AS cloudflared
+ARG CLOUDFLARED_VERSION
+ARG CLOUDFLARED_SHA256
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN curl --fail --silent --show-error --location --output /cloudflared \
+    "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" \
+  && echo "${CLOUDFLARED_SHA256}  /cloudflared" | sha256sum --check - \
+  && chmod 755 /cloudflared
+
 FROM ${PYTHON_IMAGE}
 COPY --from=adapter /usr/local/bin/node /usr/local/bin/node
 COPY --from=adapter /app /app
@@ -52,6 +67,8 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
   && printf '#!/bin/sh\nexec node /app/apps/extraction/tap/src/tap.ts "$@"\n' > /usr/local/bin/tap-conexus \
   && chmod 755 /usr/local/bin/tap-conexus \
   && useradd --create-home copia
-ENV PATH=/app/apps/extraction/.venv/bin:$PATH
+COPY --from=cloudflared /cloudflared /usr/local/bin/cloudflared
+# libpq words its refusals by the locale: the tap reads two of them (database_tap.py, code_of).
+ENV PATH=/app/apps/extraction/.venv/bin:$PATH LC_MESSAGES=C
 USER copia
 ENTRYPOINT ["conexus-copy"]

@@ -38,6 +38,7 @@ export type { Connector } from '@conexus/connectors'
 export {
   AccountRef,
   CONNECTORS,
+  DATABASE_DIALECTS,
   portugueseOf,
   treatedColumnType,
 } from '@conexus/connectors'

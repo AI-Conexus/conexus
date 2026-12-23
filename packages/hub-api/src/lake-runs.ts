@@ -20,6 +20,13 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_SOURCE_EMPTIED',
   'COPY_COLUMN_TYPE_CHANGED',
   'COPY_SOURCE_NOT_SERVED',
+  'COPY_SOURCE_ADDRESS_REFUSED',
+  'COPY_SOURCE_LOGIN_REFUSED',
+  'COPY_SOURCE_TLS_REFUSED',
+  'COPY_SOURCE_NOTHING_READABLE',
+  'COPY_SOURCE_BRIDGE_REFUSED',
+  'COPY_SOURCE_BRIDGE_OFFLINE',
+  'COPY_SOURCE_CONNECTION_DROPPED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
@@ -30,6 +37,8 @@ export const LAKE_RETRIED_CODES = [
   'COPY_LAKE_UNAVAILABLE',
   'COPY_TASK_LOST',
   'COPY_LAKE_WRITE_FAILED',
+  'COPY_SOURCE_BRIDGE_OFFLINE',
+  'COPY_SOURCE_CONNECTION_DROPPED',
 ] as const satisfies readonly LakeRunFailureCode[]
 export type LakeRetriedCode = (typeof LAKE_RETRIED_CODES)[number]
 
