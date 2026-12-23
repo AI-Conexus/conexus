@@ -198,6 +198,16 @@ export async function transactionLock(tx: CommandTx, key: string): Promise<void>
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`)
 }
 
+/**
+ * Lets this transaction, and no other, sit idle for `ms` while an outside call runs under its locks
+ * (data D22): the Hub's login ends any other after 10 s. The caller bounds the call below `ms`.
+ */
+export async function allowIdle(tx: CommandTx, ms: number): Promise<void> {
+  await tx.execute(
+    sql`select set_config('idle_in_transaction_session_timeout', ${`${ms}ms`}, true)`,
+  )
+}
+
 const READ = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const
 const WRITE = { isolationLevel: 'read committed', accessMode: 'read write' } as const
 

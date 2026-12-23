@@ -5,7 +5,7 @@ import type {
   ConnectionId,
   ConnectorEntry,
 } from '@conexus/hub-api'
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -24,10 +24,10 @@ import {
   DropdownMenuTrigger,
 } from '../../../components/ui/dropdown-menu.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
-import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
+import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
   connectorName,
@@ -36,6 +36,8 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
+import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
+import { DiscoveryState } from './database-panel.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
@@ -59,10 +61,6 @@ function BackLink() {
   )
 }
 
-function isGone(error: unknown) {
-  return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
-}
-
 /** The page's `errorComponent`: a connection that is gone says so and leads back to the list. */
 export function ConnectionReadFailure(props: { error: unknown; reset: () => void }) {
   if (isGone(props.error)) {
@@ -76,12 +74,18 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
   return <RouteReadFailure error={props.error} reset={props.reset} />
 }
 
-function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => void }) {
+function Actions(props: {
+  busy: boolean
+  label?: string
+  onTest: () => void
+  onUnlink: () => void
+  onReconnect?: (() => void) | undefined
+}) {
   const { t } = useTranslation('connectors')
   return (
     <div className="flex gap-sm">
       <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? t('connection.testing') : t('connection.test')}
+        {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -90,6 +94,11 @@ function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => voi
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
+          {props.onReconnect && (
+            <DropdownMenuItem onClick={props.onReconnect}>
+              {t('database.reconnect')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
             {t('connection.unlink')}
           </DropdownMenuItem>
@@ -272,18 +281,11 @@ export function ConnectionPage() {
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const detail = useSuspenseQuery(connectionQuery(companyId, connectionId)).data
   const [unlinking, setUnlinking] = useState(false)
-  const test = useMutation(sendTest)
-  // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
-  const gone = isGone(test.error)
+  const checks = useChecks({ companyId, connectionId })
+  const { detail, connection, test, discover, gone, database } = checks
   const entry = connectors.find((one) => one.id === detail.connection.connector)
   const name = connectorName(connectors, detail.connection.connector)
-  const connection = test.data?.connection ?? detail.connection
-
-  function run() {
-    test.mutate({ params: { companyId, connectionId } })
-  }
   useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
 
   return (
@@ -294,10 +296,7 @@ export function ConnectionPage() {
         name={name}
         connection={connection}
         actions={
-          mayManage &&
-          !gone && (
-            <Actions busy={test.isPending} onTest={run} onUnlink={() => setUnlinking(true)} />
-          )
+          mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
         }
       />
       {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
@@ -310,12 +309,24 @@ export function ConnectionPage() {
           mayManage={mayManage && !gone}
         />
       )}
-      <Test
-        name={name}
+      {database === null ? (
+        <Test
+          name={name}
+          connection={connection}
+          pending={test.isPending}
+          error={test.error}
+          answer={test.data}
+        />
+      ) : (
+        <DiscoveryState connection={connection} system={name} error={discover.error} />
+      )}
+      <DatabaseExtras
+        companyId={companyId}
         connection={connection}
-        pending={test.isPending}
-        error={test.error}
-        answer={test.data}
+        entry={entry}
+        mayManage={mayManage && !gone}
+        relinking={checks.relinking}
+        onClose={() => checks.setRelinking(false)}
       />
       {entry && <Copy companyId={companyId} connection={connection} entry={entry} />}
       <Facts name={name} connection={connection} />

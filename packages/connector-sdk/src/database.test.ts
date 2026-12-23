@@ -48,6 +48,11 @@ test('a port out of range is refused, in the declaration', () => {
     assert.equal(defineDatabaseSource({ ...BASE, defaultPort }).defaultPort, defaultPort)
 })
 
+test('a version that is not three numbers is refused', () => {
+  // @ts-expect-error a version that is not three numbers does not type-check either
+  assert.throws(() => defineDatabaseSource({ ...BASE, version: '1.0' }))
+})
+
 test('a dialect off the list is refused', () => {
   assert.throws(
     () =>

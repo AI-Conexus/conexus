@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { AppLoginKey, CloudflareAppsToken, CloudflareName } from './config-apps.ts'
 import type { AwsConfig } from './config-aws.ts'
 import { AwsEnvironment, awsConfigOf } from './config-aws.ts'
+import type { BridgesConfig } from './config-bridges.ts'
+import { BridgesEnvironment, bridgesConfigOf } from './config-bridges.ts'
 import type { ConnectorApp } from './config-connectors.ts'
 import { ConnectorApps } from './config-connectors.ts'
 import type { GitCopyBucket } from './config-git.ts'
@@ -132,6 +134,8 @@ export type Config = BaseConfig & {
   cloudflareAccountId: CloudflareName
   appsNamespace: CloudflareName
   cloudflareAppsToken: CloudflareAppsToken
+  /** The bridges to a company's private database; absent, a bridge link answers 503. */
+  bridges?: BridgesConfig
   toolsOrigin: ToolsOrigin
   toolsAccess: ToolsAccess
   sealKeys: SealKeys
@@ -191,6 +195,7 @@ const ServeEnvironment = z.object({
   ...MachineEnvironment.shape,
   ...AwsEnvironment.shape,
   ...StudioEnvironment.shape,
+  ...BridgesEnvironment.shape,
 })
 
 function invalid(variables: string, reason?: string): Failure {
@@ -275,6 +280,7 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
       CloudflareAppsToken.parse,
     ),
     ...toolsConfigOf(serve, readSecretFile),
+    ...bridgesOf(serve),
     sealKeys: readSecret('HUB_SEAL_KEYS_FILE', serve.HUB_SEAL_KEYS_FILE, parseSealKeys),
     gitRoot: serve.HUB_GIT_ROOT,
     gitCopyBucket: serve.HUB_GIT_COPY_BUCKET,
@@ -298,6 +304,12 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
     aws: awsConfigOf(serve, env, template),
     ...studioOf(serve),
   }
+}
+
+function bridgesOf(serve: z.output<typeof ServeEnvironment>): { bridges?: BridgesConfig } {
+  const bridges = bridgesConfigOf(serve, readSecretFile)
+  if (bridges === 'PARTIAL') throw invalid('HUB_CLOUDFLARE_BRIDGES', 'all four or none')
+  return bridges === undefined ? {} : { bridges }
 }
 
 function studioOf(serve: z.output<typeof ServeEnvironment>): { studio?: StudioConfig } {

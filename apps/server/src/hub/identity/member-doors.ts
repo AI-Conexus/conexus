@@ -19,6 +19,14 @@ export async function lockCompany(tx: CommandTx, companyId: CompanyId): Promise<
     .for('no key update')
 }
 
+/**
+ * The company's row held against new rows that name it: a link still committing is waited for, so
+ * what it made is read by the next statement. A deletion takes it before it asks what is outside.
+ */
+export async function holdCompanyRows(tx: CommandTx, companyId: CompanyId): Promise<void> {
+  await tx.select({ id: company.id }).from(company).where(eq(company.id, companyId)).for('update')
+}
+
 /** The person and the company of the session, the only scope a member's work runs in. */
 export type Member = Readonly<{ personId: PersonId; companyId: CompanyId }>
 

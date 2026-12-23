@@ -40,6 +40,7 @@ export function connection(fields: Partial<Connection> = {}): Connection {
     testedAt: null,
     testedBy: null,
     account: null,
+    database: null,
     ...fields,
   })
 }

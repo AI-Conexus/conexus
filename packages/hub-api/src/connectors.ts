@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
-import { Connection, ConnectionId, Native, TestResult } from './connection-view.ts'
+import {
+  Connection,
+  ConnectionId,
+  DATABASE_REACH_KINDS,
+  Native,
+  TestResult,
+} from './connection-view.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
@@ -10,6 +16,9 @@ export {
   Connection,
   ConnectionId,
   ConnectionName,
+  DATABASE_REACH_KINDS,
+  type DatabaseReachKind,
+  DatabaseStatus,
   Native,
   TestResult,
 } from './connection-view.ts'
@@ -74,6 +83,8 @@ export const ConnectorEntry = z.object({
   logo: z.string(),
   // What the kit offers to choose among: a role's screen and an agent's tools read it.
   subjects: z.array(ConnectorSubject),
+  /** A database source links by a reach and a port beside its fields; null for a connector of the kit. */
+  database: z.object({ defaultPort: z.number().int() }).nullable(),
   // How the company links it: pasted fields, or a trip to the provider (`fields` empty).
   auth: z.enum(['client_credentials', 'oauth2_code']),
   /** Why none of its tables can be copied to the lake, or null when they can: the Hub's one rule for the lake, read by Dados. */
@@ -101,6 +112,15 @@ export type ConnectionList = z.infer<typeof ConnectionList>
 const PastedCredential = z
   .record(z.string().max(64), z.string().max(4096))
   .refine((fields) => Object.keys(fields).length <= 8)
+
+/** What linking or relinking a database refuses beyond the fields' own shape. */
+const DATABASE_LINK_FAILURES = [
+  'ADDRESS_NOT_PUBLIC',
+  'ADDRESS_NOT_IPV4',
+  'ADDRESS_MALFORMED',
+  'PORT_NOT_REACHABLE',
+  'BRIDGE_UNAVAILABLE',
+] as const
 
 const InCompany = z.object({ companyId: CompanyId })
 export const OfConnection = InCompany.extend({ connectionId: ConnectionId })
@@ -131,6 +151,8 @@ export const linkConnection = defineOperation({
       connector: z.string().max(64),
       name: z.string(),
       credential: PastedCredential,
+      // A database source alone: how the Hub reaches it.
+      reach: z.enum(DATABASE_REACH_KINDS).optional(),
     }),
   },
   attemptKey: true,
@@ -142,6 +164,7 @@ export const linkConnection = defineOperation({
     'CONNECTION_NAME_INVALID',
     'CONNECTION_NAME_TAKEN',
     'IDEMPOTENCY_CONFLICT',
+    ...DATABASE_LINK_FAILURES,
   ],
 })
 
@@ -221,7 +244,12 @@ export const unlinkConnection = defineOperation({
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 200, body: z.object({ revocation: Revocation }) },
-  failures: [...READ_FAILURES, 'COPY_AWS_UNAVAILABLE'],
+  failures: [
+    ...READ_FAILURES,
+    'COPY_AWS_UNAVAILABLE',
+    'BRIDGE_UNAVAILABLE',
+    'BRIDGE_RECORD_MISMATCH',
+  ],
 })
 
 export const startConnectionSignIn = defineOperation({
@@ -300,12 +328,21 @@ export const reconnectConnection = defineOperation({
   method: 'PUT',
   path: '/api/companies/{companyId}/connections/{connectionId}/credential',
   bodyLimit: 16 * 1024,
-  input: { params: OfConnection, body: z.object({ credential: PastedCredential }) },
+  input: {
+    params: OfConnection,
+    body: z.object({
+      credential: PastedCredential,
+      // A database source alone; a reach other than the connection's is refused.
+      reach: z.enum(DATABASE_REACH_KINDS).optional(),
+    }),
+  },
   success: { status: 200, body: z.object({ connection: Connection }) },
   failures: [
     ...READ_FAILURES,
     'CONNECTION_NOT_FOUND',
     'CONNECTION_CREDENTIAL_INVALID',
     'CONNECTOR_UNKNOWN',
+    'REACH_FIXED',
+    ...DATABASE_LINK_FAILURES,
   ],
 })

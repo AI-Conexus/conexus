@@ -1,6 +1,6 @@
 ---
 title: How a copy reaches a source
-description: What the copy network and the Hub's live reads can reach today, which is public endpoints only, and where the plan for private paths is written.
+description: What the copy and the Hub's live reads can reach, and the one private path built, a database's Cloudflare bridge.
 packages:
   - "@conexus/server"
   - "@conexus/infra-aws"
@@ -9,6 +9,7 @@ code:
   - infra/aws/lib/copy.ts
   - apps/server/src/platform/aws-copy.ts
   - apps/server/src/hub/connectors/send.ts
+  - apps/server/src/platform/cloudflare-bridges.ts
   - packages/connector-sdk/src/definition.ts
 ---
 
@@ -33,28 +34,25 @@ and reaches the system from AWS over the internet.
 
 ## What exists today
 
-The copy and the live calls reach **public endpoints only**. An address inside a company's network
-(a `10.x` database, a system only the company's VPN sees) has no route from the task or from the
-Hub. A company cannot allow-list the copy by address, because the address changes every round.
+A live call reaches **public endpoints only**. A [database source](../../docs/how-to/database-source.md)'s
+copy has two reaches, chosen when it is linked: the internet (a public IPv4 address, port 5432) or a
+Cloudflare bridge into the company's network, on `conexus.fun` in the current account
+([0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md), "Account and domain").
 
-No private path is built. The plan is card
-[#2277](https://github.com/AI-Conexus/conexus/issues/2277) in milestone
-[M2](https://github.com/AI-Conexus/conexus/milestone/6); its classes of path, its scope and its
-limits are in decision [0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md) and in
-[the study](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
+- `apps/server/src/platform/cloudflare-bridges.ts`: makes and removes a bridge.
+- `apps/server/src/hub/connectors/database-reach.ts`: what the Hub keeps of each connection's reach.
+- `apps/extraction/src/conexus_extraction/reach.py`: how the task opens the path.
 
-The planned bridges sit on `conexus.fun` in the current Cloudflare account; decision
-[0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md), "Account and domain", holds the permissions and the accepted risk.
+Enterprise VPNs, SSH and agents inside the company are not built.
 
 ## How to change it
 
-A task that needs a database or a private source stops and asks, as the
-[sources reference](../../.agents/skills/conexus-connector/references/sources.md) says. When the card's
-code lands, this page changes in the pull request that brings it.
+A new path is one more kind of reach; a connector does not learn it. A system that needs a path not
+built here stops and asks.
 
 ## Decisions and rules
 
 [0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md) holds the
-guideline and the scope. [0071](../../docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md)
-reopens when a client asks for a database source. [0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)
+guideline and the scope. [0093](../../docs/decisions/connectors/0093-a-database-is-a-source-of-its-own.md) holds the
+database family. [0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)
 says how a credential reaches the task.

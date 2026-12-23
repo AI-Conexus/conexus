@@ -1,4 +1,4 @@
-import { CONNECTION_STATES } from '@conexus/hub-api'
+import { CONNECTION_STATES, DATABASE_REACH_KINDS } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -248,5 +248,60 @@ export const connectionLink = connectors.table(
       to: 'hub_links',
       using: sql`true`,
     }),
+  ],
+)
+
+/** How a database connection is reached (decision 0092): written at Ligar, read by the round and by Desligar. The ids are Cloudflare's; no secret lives here. */
+export const databaseReach = connectors.table(
+  'database_reach',
+  {
+    connectionId: uuid('connection_id').primaryKey(),
+    companyId: text('company_id').notNull(),
+    kind: text('kind', { enum: DATABASE_REACH_KINDS }).notNull(),
+    hostname: text('hostname'),
+    tunnelId: text('tunnel_id'),
+    dnsRecordId: text('dns_record_id'),
+    accessAppId: text('access_app_id'),
+    accessPolicyId: text('access_policy_id'),
+    serviceTokenId: text('service_token_id'),
+  },
+  (table) => [
+    foreignKey({
+      name: 'database_reach_connection_fkey',
+      columns: [table.companyId, table.connectionId],
+      foreignColumns: [connection.companyId, connection.id],
+    }).onDelete('cascade'),
+    check(
+      'database_reach_kind',
+      sql`(${table.kind} = 'DIRECT' AND num_nonnulls(${table.hostname}, ${table.tunnelId}, ${table.dnsRecordId}, ${table.accessAppId}, ${table.accessPolicyId}, ${table.serviceTokenId}) = 0)
+        OR (${table.kind} = 'CLOUDFLARE' AND num_nonnulls(${table.hostname}, ${table.tunnelId}, ${table.dnsRecordId}, ${table.accessAppId}, ${table.accessPolicyId}, ${table.serviceTokenId}) = 6)`,
+    ),
+    policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
+    // Deleting a client removes each bridge and its row (F18).
+    policy(SCOPE_ROLES.OPERATOR, 'all', sql`company_id = ${scoped.companyId}`),
+  ],
+)
+
+/** The tables the last discovery of a database connection found (criterion 19); each discovery replaces the set. */
+export const discoveredTable = connectors.table(
+  'discovered_table',
+  {
+    connectionId: uuid('connection_id').notNull(),
+    companyId: text('company_id').notNull(),
+    // The id a copy asks the table by; a table whose name does not fit keeps its `schema.table`,
+    // which no id can be, so it is listed and never marked (finding 6).
+    source: text('source').notNull(),
+    label: text('label').notNull(),
+    copyable: boolean('copyable').notNull(),
+    key: text('key').array().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.connectionId, table.source] }),
+    foreignKey({
+      name: 'discovered_table_connection_fkey',
+      columns: [table.companyId, table.connectionId],
+      foreignColumns: [connection.companyId, connection.id],
+    }).onDelete('cascade'),
+    policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

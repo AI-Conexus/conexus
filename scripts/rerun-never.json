@@ -265,6 +265,14 @@
       "name": "o link: o login do Hub o acha só por connectors.link_of, vivo, pelo resumo"
     },
     {
+      "file": "apps/server/src/hub/connectors/connections-bridge.test.ts",
+      "name": "um registro que aponta para o recurso de outro não apaga nada"
+    },
+    {
+      "file": "apps/server/src/hub/connectors/connections-database.test.ts",
+      "name": "só dono ou administrador liga um banco; outra empresa não o encontra"
+    },
+    {
       "file": "apps/server/src/hub/connectors/connections-several.test.ts",
       "name": "o id de outra empresa dá 404 no Testar, no Desligar e no getConnection"
     },

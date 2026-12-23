@@ -58,7 +58,11 @@ function storedOf(deps: Deps, viewer: Viewer) {
       copied.map((row) => LakeTableId.parse(row.id)),
     )
     const marked = copied.filter((row) => readsTable(read, LakeTableId.parse(row.id)))
-    const all = await tx.select(RUN_COLUMNS).from(lakeRun).orderBy(desc(lakeRun.startedAt))
+    const all = await tx
+      .select(RUN_COLUMNS)
+      .from(lakeRun)
+      .where(eq(lakeRun.discovery, false))
+      .orderBy(desc(lakeRun.startedAt))
     const runs = [...new Map(all.reverse().map((run) => [run.connectionId, run])).values()]
     const carried =
       runs.length === 0

@@ -4,12 +4,14 @@ import {
   completeConnectionSignIn,
   createConnectionLink,
   deleteConnectionNote,
+  discoverConnectionTables,
   getConnection,
   getConnectionBySlug,
   grantProjectConnection,
   linkConnection,
   listConnections,
   listProjectConnections,
+  readBridgeCommand,
   readConnectionLink,
   reconnectConnection,
   revokeProjectConnection,
@@ -39,6 +41,8 @@ export function connectionBySlugQuery(companyId: CompanyId, slug: ConnectionSlug
 }
 
 export const sendLink = hubMutation(linkConnection)
+export const sendDiscover = hubMutation(discoverConnectionTables)
+export const sendBridgeCommand = hubMutation(readBridgeCommand)
 export const sendTest = hubMutation(testConnection, { deadlineMs: TEST_WAIT_MS })
 export const sendUnlink = hubMutation(unlinkConnection)
 export const sendSignInStart = hubMutation(startConnectionSignIn)

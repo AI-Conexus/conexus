@@ -35,8 +35,8 @@ export const postgres = defineDatabaseSource({
       maxLength: 5,
       help: {
         text: {
-          'pt-BR': 'De 1 a 65535; deixe em branco para usar a do PostgreSQL, 5432',
-          en: 'From 1 to 65535; leave it empty to use the PostgreSQL one, 5432',
+          'pt-BR': 'A porta do banco. Vem com a do PostgreSQL, 5432.',
+          en: "The database's port. It comes filled with PostgreSQL's, 5432.",
         },
         url: `${LIBPQ}#LIBPQ-CONNECT-PORT`,
       },

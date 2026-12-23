@@ -243,7 +243,7 @@ def _root_of(stream: Mapping[str, t.Any]) -> dict[str, t.Any]:
 
 def _source_id(stream: Mapping[str, t.Any]) -> str | None:
     """`<schema>__<table>` when both names are plain (no `_` at the start, the end or doubled, so
-    that `__` only separates) and the whole fits the id; a table that does not is listed by no one
+    that `__` only separates) and the whole fits the id; a table that does not is listed with no id
     and marked by no one."""
     named = f"{_root_of(stream)['schema-name']}__{stream['table_name']}"
     return named if len(named) <= 60 and LISTED.fullmatch(named) else None
@@ -536,9 +536,13 @@ def copied(
 
 def _listed(spec: Spec, catalog: Mapping[str, t.Any], report: Mapping[str, t.Any]) -> Result:
     tables: list[Discovered] = [
-        {"source": source, "key": stream["key_properties"]}
+        {
+            "schema": _root_of(stream)["schema-name"],
+            "table": stream["table_name"],
+            "source": _source_id(stream),
+            "key": stream["key_properties"],
+        }
         for stream in catalog["streams"]
-        if (source := _source_id(stream)) is not None
     ]
     return _result(spec, {"kind": "COMPLETE"}, report, listed=tables)
 

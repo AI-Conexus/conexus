@@ -23,7 +23,7 @@ export const BRUNO = { personId: 'person-bruno', name: 'Bruno Reis', email: 'bru
 export const MATRIZ = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const LINKED = listConnections.success.body.shape.connections.element.parse({
   ...{ id: MATRIZ, name: 'Matriz', connector: 'sankhya', connectorVersion: '1', state: 'ACTIVE' },
-  ...{ account: null, linkedAt: '2026-11-01T12:00:00.000Z', linkedBy: null },
+  ...{ account: null, database: null, linkedAt: '2026-11-01T12:00:00.000Z', linkedBy: null },
   ...{ testedAt: null, testedBy: null, slug: 'matriz' },
 })
 export const THREAD = '88888888-8888-4888-8888-888888888888'
