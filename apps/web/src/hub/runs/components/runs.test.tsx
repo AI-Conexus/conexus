@@ -1,9 +1,10 @@
-import { DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
+import { ConnectionId, ConnectionList, DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
+import { connectionOf, SANKHYA } from '../../connectors/utils/test-fixtures.ts'
 import { openData } from '../../copies/test-hub.tsx'
 import { dayOfRuns, FELL, ran, treated } from '../test-runs.ts'
 
@@ -139,6 +140,35 @@ test('sem medida: uma cópia sem medida diz "Não medida", nunca zero', async ()
   await page()
 
   expect(detail().getAllByText('Não medida')).toHaveLength(2)
+})
+
+test('ligação recusada: Religar religa, em vez de pedir outra rodada', async () => {
+  let asked = 0
+  open(dayOfRuns([ran(FELL)]))
+  const refused = connectionOf({
+    id: ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+    name: 'Matriz',
+    state: 'NEEDS_REAUTH',
+  })
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
+      HttpResponse.json(
+        ConnectionList.parse({ connectors: [SANKHYA], connections: [refused], mayManage: true }),
+      ),
+    ),
+    http.post(`*/api/companies/${COMPANY.id}/connections/:connectionId/lake-copy/runs`, () => {
+      asked += 1
+      return HttpResponse.json({}, { status: 500 })
+    }),
+  )
+  await page()
+
+  const reconnect = await detail().findByRole('button', { name: 'Conectar de novo' })
+  expect(detail().queryByRole('button', { name: 'Religar' })).toBeNull()
+  fireEvent.click(reconnect)
+
+  expect(await screen.findByRole('dialog')).toBeTruthy()
+  expect(asked).toBe(0)
 })
 
 test('quem não gere cópias não vê Religar', async () => {
