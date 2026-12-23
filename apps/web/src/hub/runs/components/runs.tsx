@@ -10,6 +10,7 @@ import { SearchField } from '../../../components/search-field.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import {
   Table,
@@ -217,7 +218,7 @@ function Listed(props: {
   const shown = picked ?? failed[0] ?? rest[0]
   const shownId = shown === undefined ? undefined : idOf(shown)
   return (
-    <div className="flex min-h-0 flex-1 border-line border-t">
+    <div className="flex min-h-0 flex-1">
       <div className={cn('min-w-0 flex-1 lg:overflow-y-auto', picked && 'max-lg:hidden')}>
         <RunsTable
           {...{ companyId, company, search, shown: shownId }}
@@ -321,7 +322,10 @@ export function Runs({ companyId, search }: { companyId: CompanyId; search: Runs
         (runs.length === 0 ? (
           <Nothing company={company} />
         ) : (
-          <Listed companyId={companyId} company={company} runs={runs} search={search} />
+          <>
+            <Separator />
+            <Listed companyId={companyId} company={company} runs={runs} search={search} />
+          </>
         ))}
     </div>
   )

@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../../../components/page-header.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
@@ -214,23 +215,24 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
   const failures = sentencesOf(run)
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <div className="flex flex-wrap items-start justify-between gap-md">
-        <div className="flex min-w-0 flex-col gap-xs">
-          <h2 className="font-display text-title">
-            <RunName companyId={companyId} run={run} />
-          </h2>
+      <PageHeader
+        level="section"
+        title={<RunName companyId={companyId} run={run} />}
+        description={
           <p className="text-text-2">
             {t(run.kind === 'copy' ? 'detail.copyToday' : 'detail.treatmentToday', {
               clock: clockOf(startOf(run)),
             })}
           </p>
-        </div>
-        {run.kind === 'copy' ? (
-          <Reconnect companyId={companyId} run={run} />
-        ) : (
-          <OpenTreatment company={company} run={run} />
-        )}
-      </div>
+        }
+        actions={
+          run.kind === 'copy' ? (
+            <Reconnect companyId={companyId} run={run} />
+          ) : (
+            <OpenTreatment company={company} run={run} />
+          )
+        }
+      />
       {failures.length > 0 && (
         <AlertBox>
           <div className="flex min-w-0 flex-col gap-xs">

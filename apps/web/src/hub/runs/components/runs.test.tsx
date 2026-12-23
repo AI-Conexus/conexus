@@ -20,6 +20,10 @@ async function page() {
   await screen.findByRole('navigation', { name: 'Dados' })
   const main = within(screen.getByRole('main'))
   await main.findByRole('heading', { name: 'Execuções', level: 1 })
+  // The heading shows while the day is still being read.
+  await waitFor(() =>
+    expect(main.queryByRole('status', { name: 'Carregando as execuções' })).toBeNull(),
+  )
   return main
 }
 
