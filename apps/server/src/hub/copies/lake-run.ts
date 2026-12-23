@@ -282,8 +282,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const asked = { ...row, requestedBy }
-    const round = await opened(write, asked)
+    const round = await opened(write, { ...row, requestedBy })
     if (round === null) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
