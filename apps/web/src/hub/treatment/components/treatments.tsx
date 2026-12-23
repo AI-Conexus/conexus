@@ -11,7 +11,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
-import { freshnessText } from '../../../platform/freshness.ts'
+import { lastText } from '../../../platform/freshness.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { copiedTablesQuery, isOpen, useTreatedTables } from '../api/queries.ts'
@@ -79,7 +79,7 @@ function ListTable(props: { label: string; children: ReactNode }) {
     { name: t('page.columnTreatment') },
     { name: t('page.columnReadsFrom'), leavesOnPhone: true },
     { name: t('page.columnVersion'), width: 'lg:w-36' },
-    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true },
+    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true, align: 'right' as const },
   ]
   return (
     <FramedTable aria-label={props.label} columns={columns} showHeader>
@@ -89,7 +89,7 @@ function ListTable(props: { label: string; children: ReactNode }) {
 }
 
 function lastOf(table: TreatedTable): string {
-  return freshnessText({
+  return lastText({
     kind: table.layer,
     lastRun: table.lastRun,
     lastBuiltAt: table.lastBuiltAt,
@@ -128,7 +128,9 @@ function ListRow(props: {
       {!phone && <TableCell className="whitespace-normal wrap-anywhere">{props.reads}</TableCell>}
       <TableCell>{props.version}</TableCell>
       {/* Última says a held or failed run in a whole sentence: it wraps in its column. */}
-      {!phone && <TableCell className="whitespace-normal">{last}</TableCell>}
+      {!phone && (
+        <TableCell className="whitespace-normal text-right tabular-nums">{last}</TableCell>
+      )}
     </TableRow>
   )
 }

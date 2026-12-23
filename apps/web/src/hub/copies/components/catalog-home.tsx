@@ -6,8 +6,6 @@ import { ArrowRightIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OverviewPage } from '../../../components/object-page.tsx'
-import { Button } from '../../../components/ui/button.tsx'
-import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeCatalogQuery } from '../api/lake-queries.ts'
@@ -16,23 +14,13 @@ import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import { Attention } from './data-home.tsx'
 import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
+import { TreeButton } from './tree-button.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<
   NonNullable<ReturnType<typeof useTreatedTables>['data']>['tables'][number],
   { layer: 'gold' }
 >
-
-function TreeButton() {
-  const { t } = useTranslation('copies')
-  const { isMobile, setOpenMobile } = useSidebar()
-  if (!isMobile) return null
-  return (
-    <Button className="self-start" onClick={() => setOpenMobile(true)}>
-      {t('catalog.openTree')}
-    </Button>
-  )
-}
 
 /** The Catálogo's root, "Hoje no lake": what needs the person, then each layer, in the order the data flows. */
 export function CatalogHome({ companyId }: { companyId: CompanyId }) {
@@ -49,17 +37,13 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   const cards = LAKE_LAYERS.map((layer) => (
-    <LayerCountCard key={layer} company={company} layer={layer} lake={lake} />
+    <LayerCountCard key={layer} variant="catalog" company={company} layer={layer} lake={lake} />
   ))
   return (
     <OverviewPage
       header={{
         title: t('catalog.title'),
-        description: (
-          <p className="max-w-message text-text-2">
-            {t('catalog.intro', { company: companyName })}
-          </p>
-        ),
+        description: <p className="text-text-2">{t('catalog.intro', { company: companyName })}</p>,
       }}
     >
       <TreeButton />
@@ -72,17 +56,21 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
         )}
         connections={connections.data?.connections ?? []}
+        failuresAs="banners"
       />
       {noReadableTables ? (
         <p className="font-medium">{t('noTableOfRole')}</p>
       ) : noSystem ? (
         <NoSystem />
       ) : (
-        <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="catalog-layers">
+        <div className="flex min-w-0 flex-col gap-md">
           <h2 id="catalog-layers" className="text-label font-semibold">
             {t('catalog.layersNow')}
           </h2>
-          <div className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:flex xl:items-stretch">
+          <section
+            aria-labelledby="catalog-layers"
+            className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:flex xl:items-stretch"
+          >
             {cards.map((card, at) => (
               <Fragment key={card.key}>
                 <div className="min-w-0 xl:flex-1">{card}</div>
@@ -96,11 +84,11 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
             ))}
             {may.viewAppData && (
               <div className="min-w-0 xl:flex-1">
-                <AppsCard company={company} companyId={companyId} />
+                <AppsCard variant="catalog" company={company} companyId={companyId} />
               </div>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
       )}
       {!noSystem && !noReadableTables && lake.isSuccess && (
         <p className="text-label text-text-2">

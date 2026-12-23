@@ -16,6 +16,8 @@ export type LayerColumn<Row> = {
   /** A class for `lg` and up. */
   width?: string
   align?: 'right'
+  /** What this column says of a folder; with none, its cell in a folder's row is empty. */
+  folder?: 'name' | 'count'
 }
 
 export type LayerFolder = {
@@ -42,6 +44,9 @@ export type LayerListProps<Row> = {
   folders?: readonly LayerFolder[]
 }
 
+/** A row is 48px, taller only when its words wrap. */
+const CELL = 'h-12 whitespace-normal py-xs'
+
 const RowHref = createContext<string | undefined>(undefined)
 
 /** The name in a row of a `LayerList`, which opens that row's table. */
@@ -54,22 +59,33 @@ export function RowLink(props: { className?: string; children: ReactNode }) {
   )
 }
 
-function FolderLink({ folder }: { folder: LayerFolder }) {
-  return (
-    <span className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
-      <Link
-        to={folder.to}
-        search={folder.search}
-        className="flex min-w-0 items-center gap-sm font-medium underline-offset-2 hover:underline"
-      >
-        {folder.plate}
-        <span className="wrap-anywhere">{folder.name}</span>
-      </Link>
-      <span className="text-text-2 tabular-nums">
-        {i18n.t('copies:folderCount', { count: folder.count })}
-      </span>
-    </span>
-  )
+/** What a folder's row says under one column. */
+function folderCell(folder: LayerFolder, column: LayerColumn<never>): ReactNode {
+  switch (column.folder) {
+    case 'name':
+      return (
+        <Link
+          to={folder.to}
+          search={folder.search}
+          className="flex w-fit min-w-0 items-center gap-md font-medium underline-offset-2 hover:underline"
+        >
+          <span className="grid size-6 shrink-0 place-items-center rounded-control bg-surface-3">
+            {folder.plate}
+          </span>
+          <span className="wrap-anywhere">{folder.name}</span>
+        </Link>
+      )
+    case 'count':
+      return (
+        <span className="text-text-2 tabular-nums">
+          {i18n.t('copies:folderCount', { count: folder.count })}
+        </span>
+      )
+    case undefined:
+      return null
+    default:
+      return column.folder satisfies never
+  }
 }
 
 /** One layer, or one folder of it: a framed table, folders first, whose rows open their folder or table. */
@@ -79,7 +95,10 @@ export function LayerList<Row>(props: LayerListProps<Row>) {
   if (props.rows.length === 0 && folders.length === 0) return props.empty
   const columns = props.columns.filter((column) => !(phone && column.leavesOnPhone))
   return (
-    <div className="overflow-hidden rounded-object border border-transparent bg-raised shadow-1">
+    <div
+      data-slot="layer-list"
+      className="overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
+    >
       <Table aria-label={props.label} className="lg:table-fixed">
         <colgroup>
           {columns.map((column) => (
@@ -90,7 +109,7 @@ export function LayerList<Row>(props: LayerListProps<Row>) {
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
-                <TableHead key={column.id} className={cn(column.align && 'text-right')}>
+                <TableHead key={column.id} className={cn('h-9', column.align && 'text-right')}>
                   {column.header}
                 </TableHead>
               ))}
@@ -100,19 +119,18 @@ export function LayerList<Row>(props: LayerListProps<Row>) {
         <TableBody>
           {folders.map((folder) => (
             <TableRow key={folder.key}>
-              <TableCell colSpan={Math.max(columns.length, 1)} className="whitespace-normal">
-                <FolderLink folder={folder} />
-              </TableCell>
+              {columns.map((column) => (
+                <TableCell key={column.id} className={cn(CELL, column.align && 'text-right')}>
+                  {folderCell(folder, column)}
+                </TableCell>
+              ))}
             </TableRow>
           ))}
           {props.rows.map((row) => (
             <RowHref.Provider key={props.rowKey(row)} value={props.rowHref(row)}>
               <TableRow>
                 {columns.map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn('whitespace-normal', column.align && 'text-right')}
-                  >
+                  <TableCell key={column.id} className={cn(CELL, column.align && 'text-right')}>
                     {column.cell(row)}
                   </TableCell>
                 ))}

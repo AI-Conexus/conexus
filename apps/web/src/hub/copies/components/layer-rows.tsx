@@ -6,9 +6,11 @@ import type {
   TreatedTable,
 } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { RowLink } from '../../../components/layer-list.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
 import type { TableFreshness } from '../../../platform/freshness.ts'
 import { freshnessOf, freshnessText } from '../../../platform/freshness.ts'
@@ -68,22 +70,37 @@ export function columnsOf(
     {
       id: 'name',
       header: i18n.t('copies:layerPage.name'),
+      folder: 'name',
       cell: (row) => (
-        <div className="flex min-w-0 flex-col gap-xs">
-          <RowLink className="w-fit font-medium">{row.label}</RowLink>
-          {row.note !== null && row.note.text !== '' && (
-            <span className={row.note.bad ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
-              {row.note.text}
-            </span>
-          )}
-          {row.model?.proposal != null && (
-            <span className="text-text-2">{proposalLine(row.model.proposal.number)}</span>
-          )}
-          {row.label !== sqlNameOf(layer, row.name) && (
-            <span className="wrap-anywhere font-mono text-fact text-text-2">
-              {sqlNameOf(layer, row.name)}
-            </span>
-          )}
+        <div className="flex min-w-0 items-center gap-md">
+          <span className="grid size-6 shrink-0 place-items-center text-text-2">
+            <TableIcon aria-hidden="true" className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-xs">
+            <RowLink
+              className={cn(
+                'w-fit',
+                row.label === sqlNameOf(layer, row.name)
+                  ? 'wrap-anywhere font-mono text-fact'
+                  : 'font-medium',
+              )}
+            >
+              {row.label}
+            </RowLink>
+            {row.note !== null && row.note.text !== '' && (
+              <span className={row.note.bad ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
+                {row.note.text}
+              </span>
+            )}
+            {row.model?.proposal != null && (
+              <span className="text-text-2">{proposalLine(row.model.proposal.number)}</span>
+            )}
+            {row.label !== sqlNameOf(layer, row.name) && (
+              <span className="wrap-anywhere font-mono text-fact text-text-2">
+                {sqlNameOf(layer, row.name)}
+              </span>
+            )}
+          </div>
         </div>
       ),
     },
@@ -96,7 +113,8 @@ export function columnsOf(
     {
       id: 'freshness',
       header: i18n.t('copies:layerPage.freshness'),
-      width: 'lg:w-64',
+      width: 'lg:w-40',
+      folder: 'count',
       cell: (row) => (
         <span className={isFailed(row) ? 'text-danger-text' : 'text-text-2'}>
           {freshnessText(row.freshness)}
@@ -118,7 +136,7 @@ export function columnsOf(
     columns.push({
       id: 'move',
       header: null,
-      width: 'lg:w-16',
+      width: 'lg:w-14',
       align: 'right',
       cell: (row) => menu(row.name),
     })

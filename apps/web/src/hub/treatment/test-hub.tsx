@@ -250,6 +250,7 @@ export function openTreatment(
         ),
       )
     }),
+    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () => HttpResponse.json({ apps: [] })),
     http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
       HttpResponse.json(
         catalogOf({

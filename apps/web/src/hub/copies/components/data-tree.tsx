@@ -1,9 +1,11 @@
-import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { CompanyId, LakeFolder, LakeLayer, listCompanyAppTables } from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ArrowLeftIcon, TableIcon } from 'lucide-react'
+import { ArrowLeftIcon, SquareIcon, TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { z } from 'zod'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { SearchField } from '../../../components/search-field.tsx'
 import {
@@ -29,6 +31,7 @@ import {
   tableCount,
 } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
+import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
 import { useMay } from '../utils/member.ts'
@@ -48,6 +51,8 @@ const SIGN = {
   danger: 'bg-danger',
   neutral: 'bg-text-2',
 } as const
+
+type CompanyApp = z.infer<typeof listCompanyAppTables.success.body>['apps'][number]
 
 type Listing = Extract<LayerFolders, { status: 'ok' }>
 
@@ -263,26 +268,94 @@ function LayerLine(props: {
   )
 }
 
-/** The apps' tables, a layer with no folders of its own. */
-function AppsLine() {
-  const { t } = useTranslation('copies')
+/** The apps that keep tables, each a line under Apps that opens its Projeto's data. */
+function AppBranches({ apps }: { apps: readonly CompanyApp[] }) {
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        room="arrow"
-        className={ICON}
-        render={
-          <Link
-            from="/$company"
-            to="/$company/data/catalog"
-            search={{ layer: 'apps' }}
-            activeOptions={{ exact: true }}
-          />
-        }
-      >
-        <span className="min-w-0 truncate">{t('appsLayer')}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+    <SidebarMenuSub>
+      {apps.map(({ project, tables }) => (
+        <SidebarMenuSubItem key={project.id}>
+          <SidebarMenuSubButton
+            render={
+              <Link
+                from="/$company"
+                to="/$company/projects/$project/data"
+                params={{ project: project.id }}
+              />
+            }
+          >
+            <span className="min-w-0 truncate">{project.name}</span>
+            {tables.kind === 'COUNTED' && <span className={TAIL}>{tables.count}</span>}
+          </SidebarMenuSubButton>
+        </SidebarMenuSubItem>
+      ))}
+    </SidebarMenuSub>
+  )
+}
+
+/** How many tables the apps keep; undefined while one did not answer, so it never shows too few. */
+function appTableCount(apps: readonly CompanyApp[]): number | undefined {
+  let total = 0
+  for (const { tables } of apps) {
+    if (tables.kind !== 'COUNTED') return undefined
+    total += tables.count
+  }
+  return total
+}
+
+/** The apps' tables, drawn as a layer is; with no app it shows 0 and opens nothing. */
+function AppsLine({ companyId, pathIsApps }: { companyId: CompanyId; pathIsApps: boolean }) {
+  const { t } = useTranslation('copies')
+  const apps = useQuery(companyAppTablesQuery(companyId)).data?.apps
+  const count = apps === undefined ? undefined : appTableCount(apps)
+  const content = (
+    <>
+      <span className="inline-flex min-w-0 items-center gap-xs">
+        <SquareIcon aria-hidden="true" className="size-3 shrink-0" />
+        <span className="truncate">{t('appsLayer')}</span>
+      </span>
+      {SPACE}
+      {count !== undefined && <span className={TAIL}>{count}</span>}
+    </>
+  )
+  if (apps?.length === 0) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          room="arrow"
+          className={ICON}
+          // An anchor with no address, kept out of the Tab order: named and announced as off.
+          // biome-ignore lint/a11y/useValidAnchor: there is no app to open
+          render={<a role="link" aria-disabled="true" tabIndex={-1} />}
+        >
+          {content}
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    )
+  }
+  const line = (
+    <SidebarMenuButton
+      room="arrow"
+      className={ICON}
+      render={
+        <Link
+          from="/$company"
+          to="/$company/data/catalog"
+          search={{ layer: 'apps' }}
+          activeOptions={{ exact: true }}
+        />
+      }
+    >
+      {content}
+    </SidebarMenuButton>
+  )
+  return (
+    <Branching
+      label={t('foldersLabel', { name: t('appsLayer') })}
+      onPath={pathIsApps}
+      render={<SidebarMenuItem />}
+      item={() => (apps === undefined ? <SidebarMenuItem>{line}</SidebarMenuItem> : line)}
+      branch={apps === undefined ? null : <AppBranches apps={apps} />}
+    />
   )
 }
 
@@ -309,6 +382,9 @@ export function CatalogTree({ companyId, pick }: { companyId: CompanyId; pick?: 
   const { t } = useTranslation('copies')
   const may = useMay()
   const trees = useTreeLayers(companyId)
+  const onApps = useRouterState({
+    select: (state) => DataSearch.parse(state.location.search).layer === 'apps',
+  })
   const [query, setQuery] = useState('')
   return (
     <>
@@ -322,7 +398,9 @@ export function CatalogTree({ companyId, pick }: { companyId: CompanyId; pick?: 
             {trees.map((tree) => (
               <LayerLine key={tree.layer} layer={tree.layer} tree={tree} pick={pick} />
             ))}
-            {may.viewAppData && pick === undefined && <AppsLine />}
+            {may.viewAppData && pick === undefined && (
+              <AppsLine companyId={companyId} pathIsApps={onApps} />
+            )}
           </SidebarMenu>
           <LakeFailure companyId={companyId} />
         </SidebarGroup>

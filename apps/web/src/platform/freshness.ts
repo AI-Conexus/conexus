@@ -107,7 +107,15 @@ function newest(items: readonly { at: string }[]): { at: string } | undefined {
   return items.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
 }
 
+/** A treatment list's "Última": the hour of a run that wrote the table, else what the run left, in words. */
+export function lastText(table: TableFreshness): string {
+  const state = stateOf(table)
+  return state.kind === 'current' ? clockOf(state.at) : freshnessText(table)
+}
+
 type LayerFreshness = {
+  /** How many tables the last run wrote. */
+  current: number
   state: string
   write: string | null
   tone: 'success' | 'warning' | 'danger' | 'neutral'
@@ -138,9 +146,10 @@ export function layerFreshness(
   const never =
     layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment'
   if (tables.length === 0 || tables.every((table) => table.lastRun === null))
-    return { state: i18n.t(never), write: null, tone: 'neutral' }
+    return { state: i18n.t(never), write: null, tone: 'neutral', current: 0 }
 
   const states = tables.map(stateOf)
+  const current = states.filter((state) => state.kind === 'current').length
   const latest = newest(states.flatMap((state) => (state.kind === 'current' ? [state] : [])))
   const write =
     latest === undefined
@@ -150,7 +159,7 @@ export function layerFreshness(
           age: ageOf(latest.at, now),
         })
   function warn(state: string): LayerFreshness {
-    return { state, write, tone: 'warning' }
+    return { state, write, tone: 'warning', current }
   }
   const failed = newest(states.flatMap((state) => (state.kind === 'failed' ? [state] : [])))
   if (failed !== undefined) {
@@ -161,6 +170,7 @@ export function layerFreshness(
       }),
       write,
       tone: 'danger',
+      current,
     }
   }
   const held = states.filter((state) => state.kind === 'held').length
@@ -174,6 +184,6 @@ export function layerFreshness(
     return warn(i18n.t(stopping ? 'copies:freshness.stopping' : 'copies:freshness.running'))
   }
   if (states.some((state) => state.kind === 'never'))
-    return { state: i18n.t(never), write, tone: 'neutral' }
-  return { state: i18n.t('copies:freshness.allCurrent'), write, tone: 'success' }
+    return { state: i18n.t(never), write, tone: 'neutral', current }
+  return { state: i18n.t('copies:freshness.allCurrent'), write, tone: 'success', current }
 }

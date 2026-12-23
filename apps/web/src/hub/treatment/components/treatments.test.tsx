@@ -64,7 +64,8 @@ test('Tratamentos mostra a proposta à espera, as duas listas e as colunas aprov
   }
   expect(silver.getByRole('link', { name: 'sankhya__notas' })).toBeTruthy()
   expect(silver.getByText('—')).toBeTruthy()
-  expect(silver.getByText(/Em dia/)).toBeTruthy()
+  // Última says the hour of a run that wrote the table.
+  expect(silver.getByText(/^\d\d:\d\d$/)).toBeTruthy()
 
   expect(page.getByRole('heading', { name: 'Da Prata ao Ouro' })).toBeTruthy()
   const gold = within(page.getByRole('table', { name: 'Da Prata ao Ouro' }))
@@ -190,4 +191,17 @@ test('Tratamentos sem tabela no endereço não marca linha nenhuma', async () =>
       .closest('tr')
       ?.getAttribute('aria-current'),
   ).toBeNull()
+})
+
+test.each([
+  ['uma proposta à espera', version({ number: 2 }), 'Tratamentos1'],
+  ['nenhuma proposta', null, 'Tratamentos'],
+])('o número de Tratamentos: com %s o item diz %s', async (_, proposal, text) => {
+  openTreatment(server, {
+    path: PAGE,
+    view: { list: listOf({ tables: [notas(), venda({ active: bound(), proposal })] }) },
+  })
+  const navigation = within(await screen.findByRole('navigation', { name: 'Dados' }))
+  await (await main()).findByRole('table', { name: 'Da Prata ao Ouro' })
+  expect(navigation.getByRole('link', { name: /Tratamentos/ }).textContent).toBe(text)
 })

@@ -209,7 +209,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     labels: { sheet: ['Catálogo', 'Ver a árvore do catálogo'] },
     anchor: 'title',
     accepted: R3,
-    waiting: { tree: 'U8', 'sheet:Ver a árvore do catálogo': 'U8' },
+    waiting: {},
   },
   {
     name: 'r3-tabela-tratada-claro-390x844',

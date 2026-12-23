@@ -50,7 +50,7 @@ test('a árvore na ordem do protótipo: Lugares de Dados, a busca, Camadas com B
     'Bronze 1',
     'Prata 1',
     'Ouro 1',
-    'Apps',
+    'Apps 0',
     'Nova pasta',
   ])
   expect(nav.getByRole('group', { name: 'Camadas' })).toBeTruthy()
@@ -106,8 +106,20 @@ test('a árvore: Bronze não mostra 0 quando a leitura do lake falha', async () 
   expect(nav.queryByRole('link', { name: 'Bronze 0' })).toBeNull()
 })
 
+/** One app that keeps two tables, so Apps is a layer the person can open. */
+function oneApp() {
+  return {
+    apps: [
+      {
+        project: { id: 'a'.repeat(32), name: 'Arquivo' },
+        tables: { kind: 'COUNTED' as const, count: 2 },
+      },
+    ],
+  }
+}
+
 async function currentGroups(path: string) {
-  openData(server, {}, path)
+  openData(server, { appTables: oneApp }, path)
   const nav = await tree()
   async function current(name: string) {
     return (await nav.findByRole('link', { name })).getAttribute('aria-current')
@@ -116,7 +128,7 @@ async function currentGroups(path: string) {
     await current('Bronze 0'),
     await current('Prata 0'),
     await current('Ouro 0'),
-    await current('Apps'),
+    await current('Apps 2'),
   ]
 }
 
@@ -279,4 +291,56 @@ test('a árvore: a camada com uma tabela caída leva o sinal do seu estado', asy
   openData(server, { tables: [lakeTable({ lastRun })] }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
   expect(await nav.findByRole('img', { name: /^1 caiu às / })).toBeTruthy()
+})
+
+test('a árvore: sem app nenhum, Apps diz 0 apagado, sem seta nem linha vazia', async () => {
+  openData(server, { appTables: () => ({ apps: [] }) }, `${LIST}/catalog`)
+  const nav = await tree()
+  const apps = await nav.findByRole('link', { name: 'Apps 0' })
+  expect(apps.getAttribute('aria-disabled')).toBe('true')
+  expect(apps.getAttribute('href')).toBeNull()
+  expect(nav.queryByRole('button', { name: 'Abrir ou fechar Apps' })).toBeNull()
+})
+
+test('a árvore: com apps, Apps conta as tabelas e a seta abre os apps, como uma camada', async () => {
+  openData(
+    server,
+    {
+      appTables: () => ({
+        apps: [
+          {
+            project: { id: 'a'.repeat(32), name: 'Arquivo' },
+            tables: { kind: 'COUNTED', count: 3 },
+          },
+        ],
+      }),
+    },
+    `${LIST}/catalog`,
+  )
+  const nav = await tree()
+  const apps = await nav.findByRole('link', { name: 'Apps 3' })
+  expect(apps.getAttribute('href')).toBe(`${LIST}/catalog?layer=apps`)
+  const arrow = nav.getByRole('button', { name: 'Abrir ou fechar Apps' })
+  expect(arrow.getAttribute('aria-expanded')).toBe('false')
+  expect(nav.queryByRole('link', { name: /Arquivo/ })).toBeNull()
+  fireEvent.click(arrow)
+  const app = await nav.findByRole('link', { name: /Arquivo/ })
+  expect(app.getAttribute('href')).toContain(`/projects/${'a'.repeat(32)}/data`)
+})
+
+test('a árvore: com um app que não respondeu, Apps não diz contagem nenhuma', async () => {
+  openData(
+    server,
+    {
+      appTables: () => ({
+        apps: [
+          { project: { id: 'a'.repeat(32), name: 'Arquivo' }, tables: { kind: 'UNAVAILABLE' } },
+        ],
+      }),
+    },
+    `${LIST}/catalog`,
+  )
+  const nav = await tree()
+  await nav.findByRole('button', { name: 'Abrir ou fechar Apps' })
+  expect(nav.getByRole('link', { name: /^Apps/ }).textContent).toBe('Apps ')
 })

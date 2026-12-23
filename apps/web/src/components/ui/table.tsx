@@ -70,7 +70,12 @@ export function TableCell({ className, ...props }: ComponentProps<'td'>) {
  * One column of a `FramedTable`'s header; `leavesOnPhone` columns move under the name there,
  * and `width` (a class, for `lg` and up) is shared by every table that names the column.
  */
-export type FramedColumn = { name: string; leavesOnPhone?: boolean; width?: string }
+export type FramedColumn = {
+  name: string
+  leavesOnPhone?: boolean
+  width?: string
+  align?: 'right'
+}
 
 /** A settings table in its frame: white, its edge a shadow, a header read by screen readers alone unless `showHeader`, and the columns that leave on a phone. */
 export function FramedTable({
@@ -92,7 +97,9 @@ export function FramedTable({
         <TableHeader className={showHeader ? undefined : 'sr-only'}>
           <TableRow>
             {shown.map((column) => (
-              <TableHead key={column.name}>{column.name}</TableHead>
+              <TableHead key={column.name} className={cn(column.align && 'text-right')}>
+                {column.name}
+              </TableHead>
             ))}
           </TableRow>
         </TableHeader>

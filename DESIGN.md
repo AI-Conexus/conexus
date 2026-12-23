@@ -718,7 +718,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
   `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
   Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
-  count, and "Nova pasta" at its foot, off with the words of who may. With a table to choose, as under
+  count, then Apps as a layer's line (its square, name and how many tables its apps keep; with no app
+  "0", off, with no arrow; with apps an arrow that lists them), and "Nova pasta" at its foot, off with
+  the words of who may. With a table to choose, as under
   Consultas' Tabelas, the same tree has a button for each table and for each folder, which only opens,
   and no Apps or "Nova pasta".
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
@@ -857,14 +859,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
   in Dados: a default button that opens Settings › Acessos at that place.
 - **Layer list** (`components/layer-list.tsx`). The tables of a layer, or of one of its folders, in one
-  framed table: the folders first, each a row with its plate, name and how many tables it holds, then
-  the subject's columns; the subject's own notice takes their place when there is neither. The name in
+  framed table: the folders first, each a row in the subject's columns (the plate and name, and how
+  many tables it holds; the other cells empty), then the tables; the subject's own notice takes their place when there is neither. The name in
   each row opens its folder or table. A column that has no room on a phone leaves, and the subject
   says it under the name.
-- **Layer card** (`components/layer-card.tsx`). One layer of the lake on the Overview and on the
-  Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
-  how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
-  successful write, the layer's sentence and its SQL schema in mono `fact`.
+- **Layer card** (`components/layer-card.tsx`). One layer of the lake: a `Card` that is one link to
+  the layer in the Catalog, as tall as the ones beside it, its state in text of the tone's colour (the
+  worst table decides). `overview` (Visão geral): the name, the count under it, the state, the hour of
+  the last successful write and the SQL schema in mono. `catalog` (the Catálogo's root): the count
+  beside the name, the state and the layer's sentence.
 - **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
   text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.

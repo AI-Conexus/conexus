@@ -14,6 +14,12 @@ async function page() {
   return within(screen.getByRole('main'))
 }
 
+/** A card's count line, whose number the Visão geral writes large. */
+function countLine(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === text
+}
+
 test('sem tabela do papel o membro lê a frase do papel, não a de ligar um sistema', async () => {
   openData(server, { tables: [] }, HOME, 'member')
   const main = await page()
@@ -38,6 +44,6 @@ test('o membro que lê uma cópia vê a Prata e o Ouro sem tabela, não uma falh
   openData(server, { tables: [lakeTable()] }, HOME, 'member')
   const main = await page()
   const silver = within(await main.findByRole('link', { name: /^Prata\b/ }))
-  expect(silver.getByText('0 tabelas')).toBeTruthy()
+  expect(silver.getByText(countLine('0 tabelas'))).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
 })

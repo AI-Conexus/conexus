@@ -77,6 +77,19 @@ function named(name: string): Capture {
   return found
 }
 
+// The sheet measures the block of cards; each card is as tall as the capture draws it (card #2273).
+test('os quatro cartões de camada da Visão geral têm a altura da captura', async () => {
+  const { page } = await differences(named('r3-visao-a-normal-claro-1366x900'))
+  const heights = await page
+    .getByRole('region', { name: 'Camadas' })
+    .locator('[data-slot=card]')
+    .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().height))
+  assert.equal(heights.length, 4)
+  assert.equal(new Set(heights).size, 1, heights.join(', '))
+  assert.ok(Math.abs((heights[0] ?? 0) - 149) <= 4, heights.join(', '))
+  await page.close()
+})
+
 // The test of the test (card #2265, criterion 1): the regressions the sheet must turn red, made on
 // the page itself, one by one, and the stale excuse it must refuse.
 describe('o teste acusa o que muda no painel', () => {

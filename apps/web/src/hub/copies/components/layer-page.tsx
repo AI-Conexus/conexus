@@ -1,7 +1,7 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { useParams, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import type { LayerFolder } from '../../../components/layer-list.tsx'
@@ -17,12 +17,19 @@ import { useRowMoves, WhoMoves } from '../../treatment/components/move-table.tsx
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { AppsLayer } from './apps-layer.tsx'
-import { EmptyFolder, FailedNotice, FolderNotFound, NoSystem } from './catalog-notices.tsx'
+import {
+  BronzeNote,
+  EmptyFolder,
+  FailedNotice,
+  FolderNotFound,
+  NoSystem,
+} from './catalog-notices.tsx'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderHeadPlate, useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
 import { columnsOf, isFailed, useLayerRows } from './layer-rows.tsx'
 import { NewFolder } from './new-folder.tsx'
+import { TreeButton } from './tree-button.tsx'
 
 function LayerTable(props: {
   companyId: CompanyId
@@ -120,8 +127,9 @@ function LakeContent(props: {
   const place = folder === null ? layerName(layer) : folders.faceOf(folder).name
   const total = folder === null ? read.rows.length : tableCount(folders.listed, folder)
   return (
-    <div className="flex flex-col gap-lg">
+    <div className="flex flex-col gap-xl">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
+      {layer === 'bronze' && <BronzeNote folder={folder} folders={folders} />}
       <LayerTable
         companyId={companyId}
         layer={layer}
@@ -163,15 +171,8 @@ function usePathAndTitle(props: {
         title: layerName(layer),
         description: (
           <>
-            <p className="max-w-message text-text-2">{t(`layers.${layer}.lead`)}</p>
-            <p className="text-text-2">
-              <Trans
-                t={t}
-                i18nKey="layers.inSql"
-                values={{ layer }}
-                components={{ fact: <code className="font-mono text-fact" /> }}
-              />
-            </p>
+            <p className="mt-xs text-text-2">{t(`layers.${layer}.lead`)}</p>
+            <TreeButton className="mt-lg" />
           </>
         ),
         actions: props.actions,
@@ -193,6 +194,13 @@ function usePathAndTitle(props: {
     ),
     header: {
       title: name ?? <Skeleton className="h-7 w-48" />,
+      // A folder has no description of its own (the founder's "6. A"): its line stays, empty.
+      description: (
+        <>
+          <p className="mt-xs h-5" aria-hidden="true" />
+          <TreeButton />
+        </>
+      ),
       actions: props.actions,
       ...(folders.status === 'ok' && { lead: <FolderHeadPlate face={folders.faceOf(folder)} /> }),
     },

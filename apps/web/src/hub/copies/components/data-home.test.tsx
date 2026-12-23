@@ -46,6 +46,12 @@ const APPS = [
   counted({ id: 'c'.repeat(32), name: 'Vazio' }, 0),
 ]
 
+/** A card's count line, whose number the Visão geral writes large. */
+function countLine(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === text
+}
+
 test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
   const appTables = vi.fn(() => ({ apps: APPS }))
   open('member', { tables: [lakeTable()], appTables })
@@ -120,17 +126,14 @@ test('Visão geral mostra o estado e a contagem das três camadas', async () => 
   expect(await main.findByRole('heading', { name: 'Prata' })).toBeTruthy()
   expect(await main.findByRole('heading', { name: 'Ouro' })).toBeTruthy()
   expect(await main.findByRole('link', { name: 'Abrir o Catálogo' })).toBeTruthy()
-  expect(main.getAllByText('1 tabela')).toHaveLength(2)
+  expect(main.getAllByText(countLine('1 tabela'))).toHaveLength(2)
   expect(main.getAllByText('Todas em dia')).toHaveLength(2)
   expect(main.getAllByText(/Escrita às/)).toHaveLength(2)
 })
 
-test('o cartão de cada camada leva o nome e a frase da camada, e o esquema em SQL', async () => {
+test('o cartão de cada camada leva o nome, a contagem e o esquema em SQL', async () => {
   open('owner', { tables: [lakeTable()] })
   await screen.findByRole('heading', { name: 'Bronze' })
-  expect(
-    card('Bronze').getByText('O dado como chegou de cada sistema, uma linha por registro.'),
-  ).toBeTruthy()
   expect(card('Bronze').getByText('bronze')).toBeTruthy()
   expect(card('Ouro').getByText('gold')).toBeTruthy()
 })
@@ -304,6 +307,6 @@ test('o membro conta o que lê', async () => {
   open('member', { granted: treatedOf(treatedTable('silver', ID_ONE, BUILT)) })
   const main = await page()
   await main.findByRole('heading', { name: 'Prata' })
-  expect(card('Prata').getByText('1 tabela')).toBeTruthy()
-  expect(card('Ouro').getByText('0 tabelas')).toBeTruthy()
+  expect(card('Prata').getByText(countLine('1 tabela'))).toBeTruthy()
+  expect(card('Ouro').getByText(countLine('0 tabelas'))).toBeTruthy()
 })

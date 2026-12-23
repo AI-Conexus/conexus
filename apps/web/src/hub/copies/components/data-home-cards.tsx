@@ -2,7 +2,7 @@ import type { CompanyId, CompanyNickname, LakeCatalog, LakeLayer } from '@conexu
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { DatabaseIcon, LayersIcon, SquareIcon, WaypointsIcon } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { LayerCard } from '../../../components/layer-card.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
@@ -19,10 +19,26 @@ function Loading() {
   return <Skeleton className="h-36 w-full" />
 }
 
+type Variant = 'overview' | 'catalog'
+
+/** "13 tabelas" with its number large, as the Visão geral's cards say it. */
+function BigCount({ count }: { count: number }) {
+  return (
+    <Trans
+      t={useTranslation('copies').t}
+      i18nKey="overview.count"
+      count={count}
+      components={{ n: <span className="font-display text-title text-text" /> }}
+    />
+  )
+}
+
 export function AppsCard({
+  variant,
   company,
   companyId,
 }: {
+  variant: Variant
   company: CompanyNickname
   companyId: CompanyId
 }) {
@@ -55,6 +71,7 @@ export function AppsCard({
   }
   return (
     <LayerCard
+      variant={variant}
       title={t('appsLayer')}
       icon={<SquareIcon aria-hidden="true" className="size-4 text-text-2" />}
       count={t('apps.count', { tables: t('tables', { count: tables }), count: apps })}
@@ -68,25 +85,39 @@ export function AppsCard({
 const LAYER_ICONS = { bronze: DatabaseIcon, silver: LayersIcon, gold: WaypointsIcon } as const
 
 export function LayerCountCard(props: {
+  variant: Variant
   company: CompanyNickname
   layer: LakeLayer
   lake: LakeRead
 }) {
   const { t } = useTranslation('copies')
-  const { layer, lake, company } = props
+  const { variant, layer, lake, company } = props
   if (lake.isPending) return <Loading />
   if (lake.isError)
     return <ReadFailure text={t('catalogFailed')} onRetry={() => void lake.refetch()} />
   const tables = lake.data.tables.filter((table) => table.layer === layer)
   const freshness = layerFreshness(layer, tables.map(freshnessOf))
   const Icon = LAYER_ICONS[layer]
+  const behind = freshness.tone === 'danger' || freshness.tone === 'warning'
   return (
     <LayerCard
+      variant={variant}
       title={layerName(layer)}
       icon={<Icon aria-hidden="true" className="size-4 text-text-2" />}
-      count={t('tables', { count: tables.length })}
+      count={
+        variant === 'overview' ? (
+          <BigCount count={tables.length} />
+        ) : (
+          t('tables', { count: tables.length })
+        )
+      }
       state={freshness.state}
       tone={freshness.tone}
+      current={
+        variant === 'overview' && behind && freshness.current > 0
+          ? t('freshness.someCurrent', { count: freshness.current })
+          : null
+      }
       write={freshness.write}
       description={i18n.t(`common:layers.${layer}.lead`)}
       schema={layer}
