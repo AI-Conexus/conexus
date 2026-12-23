@@ -47,7 +47,7 @@ export const CONNECTOR_FAILURES = {
     category: 'SYSTEM',
     settles: true,
     status: 503,
-    phrase: 'Não foi possível criar a ponte agora. Tente de novo em alguns minutos.',
+    phrase: 'A ponte não respondeu agora. Tente de novo em alguns minutos.',
     action: '',
     actionKind: 'NONE',
   },
