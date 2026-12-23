@@ -7,7 +7,7 @@ import { i18n } from '../../../../platform/i18n.ts'
 
 // Like Sobre, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute('/_app/$company/projects/$project_/access')({
-  staticData: { place: i18n.t('projects:whoUsesApp') },
+  staticData: { place: i18n.t('projects:whoUsesApp'), sheet: 'fill' },
   ...projectEntry,
   loader: ({ context }) =>
     readOrNotFound(context.queryClient.query(projectQuery(context.companyId, context.projectId))),

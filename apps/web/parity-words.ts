@@ -9,6 +9,7 @@ const WORDS = {
   collapse: 'https://github.com/AI-Conexus/conexus/issues/2045#issuecomment-7619020801',
   layers: 'https://github.com/AI-Conexus/conexus/issues/2182',
   consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
+  frame: 'https://github.com/AI-Conexus/conexus/issues/2265',
 } as const
 
 const LIGHT: Accepted = {
@@ -73,6 +74,33 @@ export const NO_WEEK: Accepted = {
   words: '6: A. Fora por agora, como diferença aceita',
   link: WORDS.approval,
   keys: [],
+}
+
+/** At 1366px the frame of the 10/12 round keeps the sheet's margin at its left too. */
+export const SHEET_MARGIN: Accepted = {
+  what: 'A folha tem a margem também à esquerda, como na moldura da rodada de 10/12 (r3)',
+  words: '1: B. Clara, como na rodada de 10/12',
+  link: WORDS.study,
+  keys: ['sheet'],
+}
+const P1_WORDS = '"Vale a rodada de 10/12 para esses três itens (Dados, Acessos e 33 px)?" - "Sim"'
+export const P1_ROOT: Accepted = {
+  what: 'O caminho começa em "Dados", e não em "Catálogo" (r3)',
+  words: P1_WORDS,
+  link: WORDS.frame,
+  keys: ['sheet:Catálogo'],
+}
+export const P1_ACCESS: Accepted = {
+  what: 'O botão diz "Acessos", e não "Permissões" (r3)',
+  words: P1_WORDS,
+  link: WORDS.frame,
+  keys: ['sheet:Permissões'],
+}
+export const P1_TITLE_INSET: Accepted = {
+  what: 'O título da tabela entra 33px, e não 20 (r3)',
+  words: P1_WORDS,
+  link: WORDS.frame,
+  keys: ['title'],
 }
 
 export const R3 = [MARK, COLLAPSE, LAYER_NAMES, NO_PINNED, P1_TREE, LIGHT]

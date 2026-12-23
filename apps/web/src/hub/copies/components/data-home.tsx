@@ -10,7 +10,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
@@ -203,15 +203,16 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader
-        title={t('overview.title')}
-        description={
+    <OverviewPage
+      header={{
+        title: t('overview.title'),
+        description: (
           <p className="max-w-message text-text-2">
             {t('overview.intro', { company: companyName })}
           </p>
-        }
-      />
+        ),
+      }}
+    >
       <OverviewLayers
         company={company}
         lake={lake}
@@ -230,6 +231,6 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       {!noSystem && !noReadableTables && (
         <Systems company={company} data={connections} lake={lake} />
       )}
-    </div>
+    </OverviewPage>
   )
 }

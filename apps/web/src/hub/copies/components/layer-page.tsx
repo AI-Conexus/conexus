@@ -6,8 +6,8 @@ import { AccessLink } from '../../../components/access-link.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import type { LayerFolder } from '../../../components/layer-list.tsx'
 import { LayerList } from '../../../components/layer-list.tsx'
-import { ObjectPath } from '../../../components/object-page.tsx'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ListPage, ObjectPath } from '../../../components/object-page.tsx'
+import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
@@ -19,7 +19,7 @@ import { useMay } from '../utils/member.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import { EmptyFolder, FailedNotice, FolderNotFound, NoSystem } from './catalog-notices.tsx'
 import type { LayerFolders } from './layer-folders.tsx'
-import { useFolderRows, useLayerFolders } from './layer-folders.tsx'
+import { FolderHeadPlate, useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
 import { columnsOf, isFailed, useLayerRows } from './layer-rows.tsx'
 import { NewFolder } from './new-folder.tsx'
@@ -139,12 +139,12 @@ function LakeContent(props: {
   )
 }
 
-function PathAndTitle(props: {
+function usePathAndTitle(props: {
   layer: LakeLayer
   folder: LakeFolder | null
   folders: LayerFolders
   actions: ReactNode
-}) {
+}): { path: ReactNode; header: PageHeaderProps } {
   const { t } = useTranslation('common')
   const { layer, folder, folders } = props
   function nameOf(step: LakeFolder) {
@@ -152,16 +152,16 @@ function PathAndTitle(props: {
     return layer === 'bronze' ? undefined : step.split('__').at(-1)
   }
   if (folder === null) {
-    return (
-      <PageHeader
-        path={
-          <ObjectPath
-            links={folderLinks({ layer, folder: null }).slice(0, 1)}
-            here={layerName(layer)}
-          />
-        }
-        title={layerName(layer)}
-        description={
+    return {
+      path: (
+        <ObjectPath
+          links={folderLinks({ layer, folder: null }).slice(0, 1)}
+          here={layerName(layer)}
+        />
+      ),
+      header: {
+        title: layerName(layer),
+        description: (
           <>
             <p className="max-w-message text-text-2">{t(`layers.${layer}.lead`)}</p>
             <p className="text-text-2">
@@ -173,29 +173,30 @@ function PathAndTitle(props: {
               />
             </p>
           </>
-        }
-        actions={props.actions}
-      />
-    )
+        ),
+        actions: props.actions,
+      },
+    }
   }
   const name = nameOf(folder)
   const source = nameOf(stepsOf(folder)[0] ?? folder)
-  return (
-    <PageHeader
-      path={
-        <ObjectPath
-          links={folderLinks({
-            layer,
-            folder: folderOf(folder),
-            ...(source !== undefined && { source }),
-          })}
-          here={name}
-        />
-      }
-      title={name ?? <Skeleton className="h-7 w-48" />}
-      actions={props.actions}
-    />
-  )
+  return {
+    path: (
+      <ObjectPath
+        links={folderLinks({
+          layer,
+          folder: folderOf(folder),
+          ...(source !== undefined && { source }),
+        })}
+        here={name}
+      />
+    ),
+    header: {
+      title: name ?? <Skeleton className="h-7 w-48" />,
+      actions: props.actions,
+      ...(folders.status === 'ok' && { lead: <FolderHeadPlate face={folders.faceOf(folder)} /> }),
+    },
+  }
 }
 
 function LakeLayerPage(props: {
@@ -218,30 +219,29 @@ function LakeLayerPage(props: {
       {here && <AccessLink may={may.manageDataGrants} layer={layer} folder={folder} />}
     </>
   )
+  const page = usePathAndTitle({ layer, folder, folders, actions })
   return (
-    <>
-      <PathAndTitle layer={layer} folder={folder} folders={folders} actions={actions} />
+    <ListPage path={page.path} header={page.header}>
       <WhoMoves />
       <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
-    </>
+    </ListPage>
   )
 }
 
 function AppsPage({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('copies')
   return (
-    <>
-      <PageHeader
-        path={
-          <ObjectPath
-            links={folderLinks({ layer: 'bronze', folder: null }).slice(0, 1)}
-            here={t('appsLayer')}
-          />
-        }
-        title={t('appsLayer')}
-      />
+    <ListPage
+      path={
+        <ObjectPath
+          links={folderLinks({ layer: 'bronze', folder: null }).slice(0, 1)}
+          here={t('appsLayer')}
+        />
+      }
+      header={{ title: t('appsLayer') }}
+    >
       <AppsLayer companyId={companyId} />
-    </>
+    </ListPage>
   )
 }
 
@@ -252,13 +252,6 @@ export function LayerPage(props: {
   folder: LakeFolder | null
 }) {
   const { companyId, layer, folder } = props
-  return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      {layer === 'apps' ? (
-        <AppsPage companyId={companyId} />
-      ) : (
-        <LakeLayerPage companyId={companyId} layer={layer} folder={folder} />
-      )}
-    </div>
-  )
+  if (layer === 'apps') return <AppsPage companyId={companyId} />
+  return <LakeLayerPage companyId={companyId} layer={layer} folder={folder} />
 }

@@ -120,10 +120,7 @@ describe('o teste acusa o que muda no painel', () => {
 
 describe('o teste acusa o que muda na folha', () => {
   test('a folha deslocada', async () => {
-    for (const name of [
-      'r3-catalogo-hoje-normal-claro-1366x900',
-      'r3-pasta-falha-claro-1366x900',
-    ]) {
+    for (const name of ['p1-camada-bronze-claro-1366x900', 'p1-pasta-vendas-claro-1366x900']) {
       const { page, found } = await differences(named(name), (page) =>
         page.evaluate(() => {
           const sheet = document.querySelector<HTMLElement>('[data-slot=sidebar-inset]')
@@ -157,7 +154,7 @@ describe('o teste acusa o que muda na folha', () => {
 
   test('uma exceção que não exclui nada faz o caso falhar', async () => {
     const stale: Capture = {
-      ...named('r3-catalogo-hoje-normal-claro-1366x900'),
+      ...named('p1-camada-bronze-claro-1366x900'),
       accepted: [
         { what: 'a margem', words: 'palavra', link: 'https://example.test', keys: ['sheet'] },
       ],

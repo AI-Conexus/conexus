@@ -1,8 +1,9 @@
+import { TreatedTables } from '@conexus/hub-api'
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData, treatedOf, treatedTable } from '../test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
 const CATALOG_ROOT = `${LIST}/catalog`
@@ -116,7 +117,8 @@ test('a árvore do painel é a do Catálogo, com Lugares de Dados no alto', asyn
 })
 
 test('o membro conta o que lê', async () => {
-  const granted = treatedOf([treatedTable('silver', '44444444-4444-4444-8444-444444444444', null)])
+  const silver = treatedTable('silver', '44444444-4444-4444-8444-444444444444', null)
+  const granted = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [silver] })
   openData(server, { granted }, CATALOG_ROOT, 'member')
   const main = await page()
   expect(await main.findByText(/^1 tabela em 3 camadas\./)).toBeTruthy()

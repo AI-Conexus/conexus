@@ -1,6 +1,6 @@
 import { DESKTOP, PHONE } from './layout-harness.ts'
 import type { Accepted, Box, Capture, Region } from './parity.ts'
-import { CLOSE_LINE, P1, PLANNED_LOOK, R3, WIDE_PANEL } from './parity-words.ts'
+import { CLOSE_LINE, P1, PLANNED_LOOK, R3, SHEET_MARGIN, WIDE_PANEL } from './parity-words.ts'
 import type { State } from './sweep-kit.ts'
 import { STATES } from './sweep-states.ts'
 
@@ -71,6 +71,8 @@ const DATA = [
   /^[Ss]ankhya$/,
   /^(vendas|notas|pedidos|venda)$/,
   /^regiao_/,
+  /^norte$/,
+  /^metas_de_vendas_/,
 ]
 export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas']
 export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']
@@ -82,8 +84,6 @@ const PLACES_WAITING: Waiting = {}
 /** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
 const APPS_LINE = 'U8'
 const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
-/** The p1 pages keep the frame's margin at the sheet's left, the sheet's mode (U7). */
-const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
 function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: boolean) {
@@ -150,13 +150,13 @@ export function desktop(
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
+      ...(round === 'r3' ? [SHEET_MARGIN] : []),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
       ...(page.panel === PLACES ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),
     ],
     waiting: {
       ...(page.panel === PLACES ? PLACES_WAITING : page.own === true ? {} : TREE_WAITING),
-      ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
       ...page.waiting,
     },
   }

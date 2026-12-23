@@ -24,6 +24,8 @@ export type Region = {
   readonly box: Box
   readonly text?: true
   readonly page?: true
+  /** Docked at the sheet's right edge, which every round of the prototype draws at the same place. */
+  readonly docked?: true
   /**
    * Sits in the middle of the room the page leaves from its top down to the sheet's bottom, which
    * the prototype's strip shortens: it moves by half of what the page's top moves.
@@ -64,6 +66,10 @@ export type Capture = {
 }
 
 const TOLERANCE = 4
+
+/** Where every round draws the sheet's right edge at 1366px, and the widest side padding under it. */
+const SHEET_RIGHT = 1358
+const SIDE = 48
 
 function near(a: number, b: number): boolean {
   return Math.abs(a - b) <= TOLERANCE
@@ -114,8 +120,22 @@ async function wordsOf(page: Page, locator: string): Promise<readonly string[]> 
   return pieces.map((piece) => piece.replaceAll('­', '').replace(/\s+/g, ' ').trim()).filter(Boolean)
 }
 
-function matches(region: Region, measured: Box, origin: { png: number; page: number }): boolean {
+/**
+ * A page region is measured from the sheet's left edge: the rounds of the prototype draw panels of
+ * different widths, which the sheet's own box compares, and its content moves with them.
+ */
+function inFrame(region: Region, shift: number): Box {
   const { box } = region
+  if (!region.page || region.docked) return box
+  // A centred region moves by half; a region that reaches the sheet's right side gives that side up
+  // nothing, so it narrows by as much as its left moves.
+  if (region.centered) return { ...box, x: box.x + shift / 2 }
+  const spans = box.x + box.width >= SHEET_RIGHT - SIDE
+  return { ...box, x: box.x + shift, width: spans ? box.width - shift : box.width }
+}
+
+function matches(region: Region, measured: Box, origin: Origin): boolean {
+  const box = inFrame(region, origin.sheet)
   if (region.centered) {
     return (
       near(measured.x, box.x) &&
@@ -135,6 +155,9 @@ function matches(region: Region, measured: Box, origin: { png: number; page: num
     near(measured.height, box.height)
   )
 }
+
+/** Where the page's own origin stands against the PNG's. */
+type Origin = { readonly png: number; readonly page: number; readonly sheet: number }
 
 /** Refuses a capture whose accepted difference has no words of the founder (criterion 2). */
 function checkAccepted(capture: Capture): void {
@@ -164,6 +187,7 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
   const origin = {
     png: anchor === undefined ? 0 : middle(anchor.box),
     page: anchored === undefined ? 0 : middle(anchored),
+    sheet: (boxes.get('sheet')?.x ?? 0) - (capture.regions['sheet']?.box.x ?? 0),
   }
   const differing: string[] = []
   for (const [key, region] of Object.entries(capture.regions)) {
@@ -197,6 +221,17 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
       }
     }
   }
+  if (process.env['PARITY_LOG'])
+    for (const key of differing)
+      if (capture.regions[key])
+        console.log(
+          'PARITY',
+          capture.name,
+          key,
+          JSON.stringify(boxes.get(key)),
+          JSON.stringify(capture.regions[key].box),
+          origin.png - origin.page,
+        )
   const all = new Set(differing)
   for (const row of capture.accepted) {
     for (const key of row.keys) {

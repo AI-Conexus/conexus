@@ -496,8 +496,8 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 **Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
 (`list`, 280px) are together the `sidebar` (352px): fixed, on the frame, with a `line` between the
 two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
-list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at
-its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
+list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame on every side, as the
+round of 10/12 draws it, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
 whole screen, with no margin and no corner.
 
 - **Rail.** At its top the Conexus mark, a 44px link to Início. With a panel, on a fine pointer, the
@@ -839,10 +839,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
-  `FilledObjectPage` fills the sheet edge to edge, as a table's rows do (the frame's `fills`): the
+  With `fill`, `ObjectPage` fills the sheet edge to edge, as a table's rows do (the route's
+  `staticData.sheet`): the
   path, header and tab strip keep the page's padding, the tab that fills (the grid) draws to the
   edges and as tall as the window leaves, the others keep the padding, and the side panel docks at
   the right under the strip.
+- **List and overview pages** (`components/object-page.tsx`). `ListPage`: the path, the header with
+  the actions at the end, then the list and what closes it (a layer, a folder, Tratamentos).
+  `OverviewPage`: the header, then its blocks (Visão geral, the Catálogo's root). Both keep 32px at
+  the sides from `md` up. A folder's header takes its plate at the left of its name (`lead`).
 - **Folder path** (`components/folder-links.tsx`). The links of an object page's path in Dados:
   Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
   each opening that folder's list.

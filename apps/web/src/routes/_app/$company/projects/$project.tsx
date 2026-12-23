@@ -22,6 +22,7 @@ const Search = z.object({
 
 export const Route = createFileRoute('/_app/$company/projects/$project')({
   ...projectEntry,
+  staticData: { sheet: 'fill' },
   validateSearch: Search,
   beforeLoad: async ({ context, params, search, location }) => {
     const entered = await enterProject({ context, params, location })

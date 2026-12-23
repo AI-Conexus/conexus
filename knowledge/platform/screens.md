@@ -48,7 +48,7 @@ planned sections too, and `panelPlacesFor` gives a panel all three. A section in
 today) has its panel drawn by `components/section-panel.tsx`, which the route lends the counts, the
 palette and the body of a place that draws its own: the Catálogo's tree (`data-tree.tsx`) and Consultas' panel, which the route
 draws with that same tree as its Tabelas, so that `copies` and `queries` import nothing of each other. A page that fills the sheet
-(`staticData.fills`, as a table's rows and Consultas) gets the frame's edge-to-edge sheet, and its grid reaches the sheet's bottom.
+(`staticData.sheet: 'fill'` on the deepest route, as a table's rows, Consultas and a Projeto) gets the frame's edge-to-edge sheet, and its grid reaches the sheet's bottom.
 
 The server keeps no list of these addresses. A `GET` or `HEAD` with no route, outside `/api/` and
 `/assets/`, gets the screens' page with 200, and the router says when no screen answers the address

@@ -12,7 +12,7 @@ const LIST_FRESH_MS = 30_000
 // The Dados page of a Projeto's app, beside the Construir's workbench: its list of tables, with a
 // table's rows in the child route.
 export const Route = createFileRoute('/_app/$company/projects/$project_/data')({
-  staticData: { place: i18n.t('projects:rail.data') },
+  staticData: { place: i18n.t('projects:rail.data'), sheet: 'fill' },
   ...projectEntry,
   // The one read: a 404 of it is a Projeto, or a person, the page is not for; the rail reads the Projeto.
   loader: ({ context }) =>

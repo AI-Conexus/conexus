@@ -5,7 +5,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { ArrowRightIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { OverviewPage } from '../../../components/object-page.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -52,15 +52,16 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
     <LayerCountCard key={layer} company={company} layer={layer} lake={lake} />
   ))
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader
-        title={t('catalog.title')}
-        description={
+    <OverviewPage
+      header={{
+        title: t('catalog.title'),
+        description: (
           <p className="max-w-message text-text-2">
             {t('catalog.intro', { company: companyName })}
           </p>
-        }
-      />
+        ),
+      }}
+    >
       <TreeButton />
       <Attention
         company={company}
@@ -109,6 +110,6 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           })}
         </p>
       )}
-    </div>
+    </OverviewPage>
   )
 }

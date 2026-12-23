@@ -282,7 +282,7 @@ function HouseFrame() {
       return context !== undefined && 'projectId' in context ? context.projectId : undefined
     },
   })
-  const fills = useMatches({ select: (matches) => matches.some((one) => one.staticData.fills) })
+  const sheet = useMatches({ select: (matches) => matches.at(-1)?.staticData.sheet })
   useEffect(() => {
     if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
   }, [person.id, companyId, projectId])
@@ -318,7 +318,7 @@ function HouseFrame() {
       panel={panel}
       menuNote={menuNote}
       search={{ open: searching, onOpenChange: setSearching, groups }}
-      compact={projectId !== undefined || fills}
+      compact={sheet === 'fill'}
     >
       <Outlet />
     </HubLayout>

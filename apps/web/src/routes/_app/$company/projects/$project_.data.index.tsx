@@ -3,6 +3,6 @@ import { i18n } from '../../../../platform/i18n.ts'
 
 // No table is open: on a computer, an empty space beside the list; on a phone, the list alone.
 export const Route = createFileRoute('/_app/$company/projects/$project_/data/')({
-  staticData: { place: i18n.t('projects:rail.data') },
+  staticData: { place: i18n.t('projects:rail.data'), sheet: 'fill' },
   component: () => null,
 })

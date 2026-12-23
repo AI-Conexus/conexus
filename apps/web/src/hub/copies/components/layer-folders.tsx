@@ -88,6 +88,15 @@ export function FolderPlate({ face }: { face: FolderFace }) {
   )
 }
 
+/** The plate beside a folder's name at the head of its page, 44px. */
+export function FolderHeadPlate({ face }: { face: FolderFace }) {
+  return (
+    <span className="grid size-11 shrink-0 place-items-center rounded-control bg-surface-3 [&_svg]:size-5">
+      <FolderPlate face={face} />
+    </span>
+  )
+}
+
 /** The rows of a list for the folders directly inside `at`. */
 export function useFolderRows(
   layer: LakeLayer,
