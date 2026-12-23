@@ -50,10 +50,7 @@ test('cliente: excluir o cliente apaga a ponte de cada ligação; o que a Cloudf
 
 test('excluir o cliente durante uma ligação espera por ela e apaga a ponte', async (t) => {
   const { cloudflare, hub, link, remove } = await companyWithBridges(t)
-  let started = () => {}
-  const calling = new Promise<void>((resolve) => {
-    started = resolve
-  })
+  const { promise: calling, resolve: started } = Promise.withResolvers<void>()
   cloudflare.during('POST', 'cfd_tunnel', async () => started())
   cloudflare.slow(300)
   const linking = link('Banco')
@@ -88,4 +85,3 @@ test('uma ponte ligada durante a exclusão segura o cliente até o mesmo pedido 
   assert.equal((await remove()).statusCode, 204)
   assert.deepEqual(await hub.test.asOwner('select * from connectors.database_reach'), [])
 })
-

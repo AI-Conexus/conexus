@@ -203,7 +203,9 @@ export async function transactionLock(tx: CommandTx, key: string): Promise<void>
  * (data D22): the Hub's login ends any other after 10 s. The caller bounds the call below `ms`.
  */
 export async function allowIdle(tx: CommandTx, ms: number): Promise<void> {
-  await tx.execute(sql`select set_config('idle_in_transaction_session_timeout', ${`${ms}ms`}, true)`)
+  await tx.execute(
+    sql`select set_config('idle_in_transaction_session_timeout', ${`${ms}ms`}, true)`,
+  )
 }
 
 const READ = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const
