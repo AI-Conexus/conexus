@@ -30,7 +30,7 @@ const BASE = `*/api/companies/${COMPANY.id}`
 export const AUTHORIZE_URL = 'https://auth.example.test/authorize?state=x'
 
 /** What the Hub holds of the company's connections; a write changes it, a read shows it. */
-import { lakeTable } from '../copies/test-hub.tsx'
+import { tableOfEach } from '../copies/test-hub.tsx'
 
 export type View = {
   connections: Connection[]
@@ -53,14 +53,7 @@ export type Answers = LakeAnswers &
 
 function reads(view: View): HttpHandler[] {
   return [
-    // The person reads one copied table of each connection, so its source in Dados is theirs.
-    http.get(`${BASE}/lake-tables`, () =>
-      HttpResponse.json(
-        view.connections.map(({ id, name, connector }) =>
-          lakeTable({ connection: { id, name, connector } }),
-        ),
-      ),
-    ),
+    http.get(`${BASE}/lake-tables`, () => HttpResponse.json(tableOfEach(view.connections))),
     sessionRead(() => ANA),
     ...companyRead({
       role: view.role ?? (view.mayManage ? 'owner' : 'member'),
