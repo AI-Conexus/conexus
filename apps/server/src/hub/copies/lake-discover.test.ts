@@ -76,3 +76,17 @@ test('a descoberta não aparece nas rodadas da cópia', async (t) => {
   const listed = await call(on.hub, on.ana, 'GET', `${on.base}/${on.id}/copy/runs`)
   assert.equal(listed.body.includes((await on.rounds()).map((row) => Object(row).id).join()), false)
 })
+
+test('um banco com mais tabelas do que um comando leva grava todas', async (t) => {
+  const on = await discovering(t)
+  const many = Array.from({ length: 11_000 }, (_, at) => ({
+    schema: 'public',
+    table: `t${at}`,
+    source: SourceTableId.parse(`public__t${at}`),
+    key: ['id'],
+  }))
+  await on.ended(await on.started(), { kind: 'COMPLETE', tables: many })
+  const counted = await on.rows('select count(*)::int as total from connectors.discovered_table')
+  assert.deepEqual(counted, [{ total: 11_000 }])
+  assert.equal((await on.detail()).state, 'ACTIVE')
+})

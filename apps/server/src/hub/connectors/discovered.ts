@@ -15,6 +15,9 @@ export type DiscoveryEnd =
   | Readonly<{ kind: 'COMPLETE'; tables: readonly Discovered[] }>
   | Readonly<{ kind: 'ERROR' }>
 
+/** A statement takes 65,535 parameters and a table uses six, so a large database is inserted in parts. */
+const INSERT_CHUNK = 1_000
+
 /**
  * A discovery round's end on the connection (criteria 19 to 21): a good one replaces the tables and
  * makes it work, a refused one keeps them and leaves it not working. One whose round began before
@@ -33,9 +36,9 @@ export async function saveDiscovery(
   if (row === undefined || row.linkedAt > at.startedAt) return 'STALE'
   if (end.kind === 'COMPLETE') {
     await tx.delete(discoveredTable).where(eq(discoveredTable.connectionId, at.connectionId))
-    if (end.tables.length > 0)
+    for (let from = 0; from < end.tables.length; from += INSERT_CHUNK)
       await tx.insert(discoveredTable).values(
-        end.tables.map(({ schema, table, source, key }) => ({
+        end.tables.slice(from, from + INSERT_CHUNK).map(({ schema, table, source, key }) => ({
           connectionId: at.connectionId,
           companyId: at.companyId,
           source: source ?? JSON.stringify([schema, table]),
