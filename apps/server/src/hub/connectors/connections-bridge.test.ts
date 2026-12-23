@@ -7,9 +7,9 @@ import { databasesOn, fields } from './test-database-connections.ts'
 const MADE = [
   'access/service_tokens',
   'cfd_tunnel',
-  'dns_records',
   'access/policies',
   'access/apps',
+  'dns_records',
 ]
 
 test('ligar pela ponte cria o túnel, o registro, a aplicação e o token daquela ligação', async (t) => {
@@ -165,6 +165,29 @@ test('apagar a ligação apaga a ponte dela e só a dela', async (t) => {
     [other],
   )
   assert.deepEqual(await rows('select * from connectors.database_reach'), [])
+})
+
+test('nenhuma falha no meio do desligar deixa o nome da ponte sem o Access na frente', async (t) => {
+  const { cloudflare, ana, linked, unlink } = await databasesOn(t)
+  for (const step of MADE) {
+    const id = await linked({ name: `Banco ${step}` })
+    cloudflare.refuse('DELETE', step)
+    const refused = await unlink(ana, id)
+    assert.equal(codeOf(refused), 'BRIDGE_UNAVAILABLE', step)
+    const held = new Set(cloudflare.held().map((each) => each.kind))
+    assert.ok(!held.has('record') || (held.has('app') && held.has('policy')), step)
+    assert.equal((await unlink(ana, id)).statusCode, 200, step)
+    assert.deepEqual(cloudflare.held(), [], step)
+  }
+})
+
+test('o Access existe antes de o nome da ponte existir', async (t) => {
+  const { cloudflare, linked } = await databasesOn(t)
+  await linked()
+  const made = cloudflare.calls
+    .filter((each) => each.method === 'POST')
+    .map((each) => each.path.split('/').slice(-1)[0])
+  assert.ok(made.indexOf('apps') < made.indexOf('dns_records'), made.join(' '))
 })
 
 test('um registro que aponta para o recurso de outro não apaga nada', async (t) => {

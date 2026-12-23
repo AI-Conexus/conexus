@@ -101,7 +101,7 @@ function assertBridgeName(name: string): void {
 
 type Made = { -readonly [K in keyof BridgeRecord]: BridgeRecord[K] }
 
-/** The tunnel's one rule and the name that leads to it; null when both are made. */
+/** The tunnel's one rule; null when it is set. */
 async function routedTo(api: Api, made: Made, hostname: string, target: BridgeTarget) {
   const config = {
     ingress: [
@@ -115,6 +115,11 @@ async function routedTo(api: Api, made: Made, hostname: string, target: BridgeTa
   })
   if (routed.kind !== 'REPLY' || !routed.reply.success) return refused(api, routed)
 
+  return null
+}
+
+/** The name that leads to the tunnel, made after Access guards it; null when it is made. */
+async function namedAt(api: Api, made: Made, hostname: string) {
   const record = await answered(
     api,
     api.records,
@@ -216,6 +221,8 @@ async function create(
   if (routed !== null) return undone(routed)
   const guarded = await guardedBy(api, made, { name, hostname })
   if (guarded !== null) return undone(guarded)
+  const named = await namedAt(api, made, hostname)
+  if (named !== null) return undone(named)
 
   const bridgeToken = { clientId: token.value.client_id, clientSecret: token.value.client_secret }
   return { kind: 'DONE', value: { record: made, hostname, token: bridgeToken } }
@@ -223,22 +230,25 @@ async function create(
 
 type Resource = Readonly<{ url: string; name: string }>
 
-/** The bridge's resources that exist in its record, in the order they are deleted. */
+/**
+ * The bridge's resources that exist in its record, in the order they are deleted: the name and the
+ * tunnel first, so that nothing left by a failure midway is reachable without Access.
+ */
 function resourcesOf(api: Api, record: BridgeRecord): readonly Resource[] {
   const { name, hostname } = nameOf(api, record.connectionId)
   const all: readonly (Readonly<{ url: string; name: string }> | null)[] = [
-    record.accessAppId === null
-      ? null
-      : { url: `${api.accounts}/access/apps/${record.accessAppId}`, name },
-    record.accessPolicyId === null
-      ? null
-      : { url: `${api.accounts}/access/policies/${record.accessPolicyId}`, name },
     record.dnsRecordId === null
       ? null
       : { url: `${api.records}/${record.dnsRecordId}`, name: hostname },
     record.tunnelId === null
       ? null
       : { url: `${api.accounts}/cfd_tunnel/${record.tunnelId}`, name },
+    record.accessAppId === null
+      ? null
+      : { url: `${api.accounts}/access/apps/${record.accessAppId}`, name },
+    record.accessPolicyId === null
+      ? null
+      : { url: `${api.accounts}/access/policies/${record.accessPolicyId}`, name },
     record.serviceTokenId === null
       ? null
       : { url: `${api.accounts}/access/service_tokens/${record.serviceTokenId}`, name },
