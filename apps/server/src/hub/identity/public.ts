@@ -24,7 +24,7 @@ import { mailInvitation } from './invitation-mail.ts'
 import { lateBinding } from './late-binding.ts'
 import type { ReachOf } from './may-use.ts'
 import { mayUseOn } from './may-use.ts'
-import { lockCompany, memberDoors } from './member-doors.ts'
+import { holdCompanyRows, lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
 import { companyMembersOf, membersAllowed, peopleNamed } from './memberships.ts'
@@ -125,6 +125,7 @@ export function createIdentity(deps: {
     ports: Object.freeze({
       libraryCommand,
       lockCompany,
+      holdCompanyRows,
       // A member's work on their company, admitted in the transaction that does it (S8).
       ...memberDoors(database),
       // Who uses which operation and table: the role, then the company's grants of data (step C, U3).

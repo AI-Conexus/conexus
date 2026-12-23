@@ -75,12 +75,15 @@ export async function fakeBridges(t: TestContext) {
   const refusals: { method: string; part: string; status: number }[] = []
   let down = false
   let delayMs = 0
+  const hooks: { method: string; part: string; run: () => Promise<unknown> }[] = []
 
   const server = createServer((request, response) => {
-    void bodyOf(request).then((body) => {
+    void bodyOf(request).then(async (body) => {
       const method = request.method ?? 'GET'
       const path = request.url ?? '/'
       calls.push({ method, path, body })
+      const hook = hooks.findIndex((each) => each.method === method && path.includes(each.part))
+      if (hook >= 0) await hooks.splice(hook, 1)[0]?.run()
       const at = refusals.findIndex((each) => each.method === method && path.includes(each.part))
       const [refusal] = at < 0 ? [] : refusals.splice(at, 1)
       const said = down
@@ -125,6 +128,10 @@ export async function fakeBridges(t: TestContext) {
     },
     refuse(method: string, part: string, status = 400) {
       refusals.push({ method, part, status })
+    },
+    /** Runs `run` before the answer to the next call that matches. */
+    during(method: string, part: string, run: () => Promise<unknown>) {
+      hooks.push({ method, part, run })
     },
     /** Each answer from now on takes `ms`, the call already applied. */
     slow(ms: number) {
