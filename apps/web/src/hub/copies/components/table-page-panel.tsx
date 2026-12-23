@@ -106,7 +106,7 @@ export function PanelBody(props: {
               {view.writtenAt === null ? NO_VALUE : whenText(view.writtenAt)}
             </span>
           </PanelFact>
-          {view.bronze === null && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
+          {view.layer !== 'bronze' && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
           {view.generatedBy !== null && (
             <PanelFact label={t('table.generatedByLabel')}>{view.generatedBy}</PanelFact>
           )}

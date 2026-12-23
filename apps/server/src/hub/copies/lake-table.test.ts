@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import type { TestContext } from 'node:test'
+import { test } from 'node:test'
+import { LakeTableView } from '@conexus/hub-api'
+import { NO_LAKE } from '../access/test-grants.ts'
+import type { Person } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
+import { plantRun, treatmentOn } from '../treatment/test-treatment.ts'
+
+async function tableOn(t: TestContext) {
+  const on = await treatmentOn(t)
+  const company = `/api/companies/${on.companyId}`
+  function ask(who: Person, layer: string, name: string) {
+    return call(on.hub, who, 'GET', `${company}/lake-layers/${layer}/tables/${name}`)
+  }
+  async function opened(who: Person, layer: string, name: string) {
+    const answered = await ask(who, layer, name)
+    assert.equal(answered.statusCode, 200, answered.body)
+    return LakeTableView.parse(answered.json())
+  }
+  async function idOf(name: string) {
+    const [row] = await on.rows('select id from copies.lake_table where name = $1', [name])
+    return String(row?.id)
+  }
+  async function mark(who: Person, lake: object) {
+    const to = { kind: 'PERSON', personId: who.id }
+    const answered = await call(on.hub, on.ana, 'PUT', `${company}/data-grants/lake`, {
+      to,
+      lake: { ...NO_LAKE, ...lake },
+    })
+    assert.equal(answered.statusCode, 204, answered.body)
+  }
+  return { ...on, ask, opened, idOf, mark }
+}
+
+test('uma tabela: o dono lê as três camadas, com colunas, tamanho e criação', async (t) => {
+  const on = await tableOn(t)
+  await on.proposed('select nunota from silver.sankhya__notas')
+  const [row] = await on.rows('select lake_id from lake.company_lake')
+  const run = { lake: String(row?.lake_id), state: 'DONE', hours: 1, rows: 7, bytes: 4096 } as const
+  await plantRun(on, run, 'silver__sankhya__notas')
+
+  const bronze = await on.opened(on.ana, 'bronze', 'sankhya__notas')
+  assert.ok(bronze.columns.some((column) => column.name === 'NUNOTA'))
+  assert.equal(bronze.connection?.connector, 'sankhya')
+  assert.equal(bronze.created?.by?.name, 'Ana Lima')
+
+  const silver = await on.opened(on.ana, 'silver', 'sankhya__notas')
+  assert.ok(silver.columns.length > 0)
+  assert.deepEqual([silver.rows, silver.bytes], [7, 4096])
+  assert.equal(silver.freshness.kind, 'BUILD')
+  assert.equal(silver.created?.by?.name, 'Ana Lima')
+
+  const gold = await on.opened(on.ana, 'gold', 'venda')
+  assert.deepEqual([gold.columns, gold.bytes, gold.created?.by?.name], [[], null, 'Ana Lima'])
+})
+
+test('uma tabela: o membro lê só a que lhe deram, com tamanho e criação', async (t) => {
+  const on = await tableOn(t)
+  await on.markCopiedWithoutRun('sankhya__notas')
+  const member = await on.member('Bia', 'member')
+  const id = await on.idOf('sankhya__notas')
+  await on.mark(member, {
+    bronze: { kind: 'TABLES', tables: [id] },
+    silver: { kind: 'TABLES', tables: [id] },
+  })
+
+  for (const layer of ['bronze', 'silver']) {
+    const table = await on.opened(member, layer, 'sankhya__notas')
+    assert.ok(table.columns.length > 0, layer)
+    assert.ok(table.created !== null, layer)
+  }
+})
+
+test('uma tabela fora do acesso e uma que não existe: o mesmo NOT_FOUND, sem nome de coluna', async (t) => {
+  const on = await tableOn(t)
+  await on.proposed('select nunota from silver.sankhya__notas')
+  const member = await on.member('Bia', 'member')
+  await on.mark(member, {
+    silver: { kind: 'TABLES', tables: [await on.idOf('sankhya__parceiros')] },
+  })
+  const stranger = await personOn(on.hub, { name: 'Fora', email: 'fora@example.test' })
+  await on.opened(member, 'silver', 'sankhya__parceiros')
+
+  const refused = []
+  for (const layer of ['bronze', 'silver', 'gold']) {
+    const name = layer === 'gold' ? 'venda' : 'sankhya__notas'
+    refused.push(await on.ask(member, layer, name))
+    refused.push(await on.ask(member, layer, 'sankhya__nada'))
+    refused.push(await on.ask(on.ana, layer, 'sankhya__nada'))
+    refused.push(await on.ask(stranger, layer, name))
+  }
+  for (const answered of refused) {
+    assert.deepEqual([answered.statusCode, codeOf(answered)], [404, 'NOT_FOUND'])
+    assert.ok(!answered.body.toLowerCase().includes('nunota'), answered.body)
+  }
+  const bodies = new Set(
+    refused.map((answered) => JSON.stringify({ ...answered.json(), traceId: undefined })),
+  )
+  assert.equal(bodies.size, 1, [...bodies].join('\n'))
+})

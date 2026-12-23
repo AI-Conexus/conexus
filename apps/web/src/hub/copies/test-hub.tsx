@@ -6,6 +6,7 @@ import {
   LakeTableName,
   LakeTableSummary,
   ListedFolder,
+  LAKE_LAYERS,
   listCompanyAppTables,
   listConnections,
   listLakeFolders,
@@ -16,13 +17,13 @@ import {
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
-import { catalogOf } from './test-catalog.ts'
+import { catalogOf, tableViewOf } from './test-catalog.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -183,6 +184,12 @@ export function openData(
           }),
         ),
     ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table`, ({ params }) => {
+      const layer = z.enum(LAKE_LAYERS).parse(params.layer)
+      const treated = mayOf(role).proposeTreatment ? held.treated : held.granted
+      const view = tableViewOf({ ...held, treated: treated ?? null }, layer, String(params.table))
+      return held.lakeAnswer?.() ?? (view === null ? refusal('NOT_FOUND') : HttpResponse.json(view))
+    }),
     http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
       const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
       const names =

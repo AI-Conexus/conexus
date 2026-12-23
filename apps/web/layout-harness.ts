@@ -192,9 +192,8 @@ export function createHarness(
           search: url.search,
           body: request.postData(),
         })
-        const replies = url.pathname.endsWith('/lake-catalog')
-          ? withCatalog(options.replies)
-          : options.replies
+        const derived = /\/(lake-catalog|lake-layers\/\w+\/tables\/\w+)$/.test(url.pathname)
+        const replies = derived ? withCatalog(options.replies) : options.replies
         const reply: Reply | undefined =
           replies[`${key}${url.search}`] ??
           replies[key] ??

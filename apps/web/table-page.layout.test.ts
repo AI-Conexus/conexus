@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import {
+  getCompany,
+  getLakeTable,
   LakeTableSummary,
   listConnections,
   listLakeTableRuns,
@@ -10,6 +12,7 @@ import {
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
+import { mayOf } from './src/platform/test-may.ts'
 
 // The tab strip of a lake table is as tall as its tabs: the browser's own scrollbars, which the
 // headless shell hides by default, must find nothing to scroll (issue 1385).
@@ -274,6 +277,48 @@ test(`o painel aberto não corta nenhum valor em ${DESKTOP.width}px`, async () =
       .map((value) => value.textContent)
   })
   assert.deepEqual(cut, [])
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+// A member who was granted one Prata table opens it on one read of it and its rows: no list of
+// the lake's copies or of the treated tables (#2271 criterion 19).
+test('uma leitura: a tabela da Prata de um membro não pede lista inteira', async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/silver/${TABLE.name}`, {
+    viewport: DESKTOP,
+    replies: {
+      ...replies,
+      [`GET ${API}`]: ok(getCompany, {
+        company: COMPANY,
+        role: 'member',
+        mayInviteAs: [],
+        may: mayOf('member'),
+      }),
+      [`GET ${API}/lake-layers/silver/tables/${TABLE.name}`]: ok(getLakeTable, {
+        layer: 'silver',
+        name: TABLE.name,
+        label: TABLE.label,
+        description: TABLE.description,
+        rows: 1,
+        freshness: {
+          kind: 'BUILD',
+          state: 'BUILT',
+          at: '2026-11-02T13:02:14.000Z',
+          builtAt: '2026-11-02T13:02:14.000Z',
+        },
+        connection: null,
+        next: null,
+        columns: [{ name: 'NUNOTA', type: 'inteiro', description: null }],
+        bytes: null,
+        created: null,
+      }),
+    },
+  })
+  await page.locator('table').first().waitFor()
+  const lists = page.seen
+    .map(({ path }) => path.slice(API.length))
+    .filter((path) => path === '/lake-tables' || path === '/data/treated')
+  assert.deepEqual(lists, [])
   assert.deepEqual(page.problems, [])
   await page.close()
 })

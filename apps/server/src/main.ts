@@ -210,6 +210,8 @@ export function subjectsOf(deps: SubjectDeps) {
     treatment: () => treatment.hooks,
     treatedNames: (tx, companyId) => treatedNamesOf(connectors.copies, tx, companyId),
     treatedCatalog: (tx, companyId) => treatment.catalog(tx, companyId),
+    treatedTable: (tx, companyId, layer, name) =>
+      treatment.catalogTable(tx, companyId, layer, name),
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },

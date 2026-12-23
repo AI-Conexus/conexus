@@ -2,6 +2,7 @@ import type { FailureCode, LakeTableSummary } from '@conexus/hub-api'
 import {
   FAILURES,
   getCompany,
+  LAKE_LAYERS,
   listLakeFolders,
   listTreatedTableRuns,
   PROBLEM_MEDIA_TYPE,
@@ -15,6 +16,7 @@ import {
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
@@ -24,7 +26,7 @@ import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
 import { moveHandlers } from './test-hub-moves.tsx'
-import { catalogOf } from '../copies/test-catalog.ts'
+import { catalogOf, tableViewOf } from '../copies/test-catalog.ts'
 
 export const LIST = `/${COMPANY.nickname}/data`
 /** The Prata folder of the Sankhya, where `notas` sits. */
@@ -249,6 +251,12 @@ export function openTreatment(
           view.made?.[layer],
         ),
       )
+    }),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table`, ({ params }) => {
+      const layer = z.enum(LAKE_LAYERS).parse(params.layer)
+      const treated = may.proposeTreatment ? view.list : null
+      const table = tableViewOf({ tables: view.copied, treated }, layer, String(params.table))
+      return table === null ? refused('NOT_FOUND') : HttpResponse.json(table)
     }),
     http.get(`*/api/companies/${COMPANY.id}/app-tables`, () => HttpResponse.json({ apps: [] })),
     http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>

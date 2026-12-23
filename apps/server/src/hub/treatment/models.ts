@@ -170,6 +170,20 @@ export async function treatmentLakeOf(
   return { state: lake.ready ? 'CURRENT' : 'NONE', lakeId: lake.lakeId }
 }
 
+type Template = Awaited<ReturnType<typeof markedAndTemplatesOf>>['templates'][number]
+
+/** A `silver` table's columns as the mold declares them; a kept column takes its copied type. */
+export function treatedColumnsOf({ columns, treated }: Template) {
+  return treated.columns.map(({ column, as, cast }) => {
+    const copied = columns.find((each) => each.name === column)
+    return {
+      name: as,
+      type: treatedColumnType(cast, copied?.type ?? null),
+      description: copied === undefined ? null : treated.columnDescription(copied),
+    }
+  })
+}
+
 /** What a table shows of its runs: who reads it, its last run, its tests with their last results, and when it last built. */
 async function standingOf(
   tx: ReadTx,
@@ -219,7 +233,7 @@ export async function treatedTablesOf(
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
       ...templates.map((template) => {
-        const { id, silverName: name, connectionId, columns, created, treated } = template
+        const { id, silverName: name, connectionId, created, treated } = template
         return {
           layer: 'silver' as const,
           id,
@@ -228,14 +242,7 @@ export async function treatedTablesOf(
           created,
           label: treated.label,
           description: treated.description,
-          columns: treated.columns.map(({ column, as, cast }) => {
-            const copied = columns.find((each) => each.name === column)
-            return {
-              name: as,
-              type: treatedColumnType(cast, copied?.type ?? null),
-              description: copied === undefined ? null : treated.columnDescription(copied),
-            }
-          }),
+          columns: treatedColumnsOf(template),
           ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
         }
       }),

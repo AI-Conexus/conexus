@@ -130,6 +130,7 @@ export function treatedView(
 /** Abrir o tratamento: an Ouro table's own treatment, or a Prata table's row in the Tratamentos list. */
 function OpenTreatment({ view }: { view: TableView }) {
   const { t } = useTranslation('copies')
+  const may = useMay()
   const look = buttonVariants({ variant: 'default' })
   const label = (
     <>
@@ -137,7 +138,8 @@ function OpenTreatment({ view }: { view: TableView }) {
       {t('table.openTreatment')}
     </>
   )
-  if (view.layer === 'bronze') return null
+  // The treatments are read only by who proposes them: to the rest there is nothing to open.
+  if (view.layer === 'bronze' || !may.proposeTreatment) return null
   if (view.layer === 'gold') {
     return (
       <Link
@@ -210,7 +212,11 @@ export function TableActions(props: {
 export function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
+  const may = useMay()
   if (!view.failed) return null
+  // A copy's reason is on the copy's list; a treatment's, on the list only its readers get.
+  if (view.layer === 'bronze' && view.bronze === null) return null
+  if (view.layer !== 'bronze' && view.notice === null && !may.approveTreatment) return null
   if (view.notice !== null) {
     return (
       <TreatedNotice notice={view.notice}>

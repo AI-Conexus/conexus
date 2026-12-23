@@ -20,7 +20,7 @@ import type { DayRunsDeps } from './lake-day-runs.ts'
 import { lakeDayRunsOf } from './lake-day-runs.ts'
 import type { TreatedNames } from './lake-folders.ts'
 import { createLakeCatalog } from './lake-catalog.ts'
-import type { TreatedCatalog } from './lake-catalog.ts'
+import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeFolders } from './lake-folders.ts'
 import { createLakeLeave } from './lake-leave.ts'
 import { createLakeList } from './lake-list.ts'
@@ -62,7 +62,11 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
 export function createLakeCopies(
   deps: LakeCopyDeps &
     Pick<DayRunsDeps, 'treatment'> &
-    Readonly<{ treatedNames: TreatedNames; treatedCatalog: TreatedCatalog }>,
+    Readonly<{
+      treatedNames: TreatedNames
+      treatedCatalog: TreatedCatalog
+      treatedTable: TreatedTableFacts
+    }>,
 ) {
   const copy = createLakeCopy(deps)
   const away = createLakeLeave(deps)

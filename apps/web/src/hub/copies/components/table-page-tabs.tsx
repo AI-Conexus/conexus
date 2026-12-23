@@ -133,6 +133,10 @@ export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
 export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
+  const may = useMay()
+  if (view.layer !== 'bronze' && !may.proposeTreatment) {
+    return <Empty>{t('table.lineageOfAdmins')}</Empty>
+  }
   return (
     <div className="flex flex-col gap-xl">
       <section className="flex flex-col gap-sm">
@@ -151,7 +155,10 @@ export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
 
 export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
   const { companyId, view } = props
-  if (view.bronze !== null) {
+  const { t } = useTranslation('copies')
+  const may = useMay()
+  if (view.layer === 'bronze') {
+    if (view.bronze === null) return <Skeleton className="h-24 w-full" />
     return (
       <Runs
         companyId={companyId}
@@ -163,19 +170,16 @@ export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
       />
     )
   }
-  return (
-    <TreatedTableRuns
-      companyId={companyId}
-      layer={view.layer === 'gold' ? 'gold' : 'silver'}
-      name={view.name}
-    />
-  )
+  if (!may.proposeTreatment) return <Empty>{t('table.runsOfAdmins')}</Empty>
+  return <TreatedTableRuns companyId={companyId} layer={view.layer} name={view.name} />
 }
 
 export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  if (view.bronze !== null) {
+  const may = useMay()
+  if (view.layer === 'bronze') {
+    if (view.bronze === null) return <Skeleton className="h-24 w-full" />
     return (
       <div className="flex flex-col gap-xl">
         <DayStrip companyId={companyId} table={view.bronze} />
@@ -183,13 +187,10 @@ export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
       </div>
     )
   }
+  if (!may.proposeTreatment) return <Empty>{t('table.qualityOfAdmins')}</Empty>
   return (
     <div className="flex flex-col gap-xl">
-      <TreatedDayStrip
-        companyId={companyId}
-        layer={view.layer === 'gold' ? 'gold' : 'silver'}
-        name={view.name}
-      />
+      <TreatedDayStrip companyId={companyId} layer={view.layer} name={view.name} />
       <Tests
         companyId={companyId}
         is={(one) => one.layer === view.layer && one.name === view.name}
@@ -208,6 +209,7 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
   const { companyId, view } = props
   const may = useMay()
   const place = view.place
+  const hidden = view.layer === 'bronze' ? 'table.whoReadsNone' : 'table.accessOfAdmins'
   return (
     <div className="flex flex-col gap-md">
       <div className="flex flex-wrap items-center justify-between gap-md">
@@ -223,12 +225,12 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
           </Link>
         )}
       </div>
-      {may.manageDataGrants ? (
+      {!may.manageDataGrants && <Empty>{t(hidden)}</Empty>}
+      {may.manageDataGrants && place === null && <Skeleton className="h-24 w-full" />}
+      {may.manageDataGrants && place !== null && (
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <WhoReadsHere companyId={companyId} place={place} />
         </Suspense>
-      ) : (
-        <Empty>{t('table.whoReadsNone')}</Empty>
       )}
     </div>
   )

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
+import { TableCreated } from './lake-copies.ts'
 import { LakeRun, LakeTableName } from './lake-runs.ts'
 import { LakeFolder } from './data-grants.ts'
 import { LocalizedText } from './localized-text.ts'
@@ -52,5 +53,30 @@ export const listLakeCatalog = defineOperation({
   bodyLimit: 1024,
   input: { params: z.object({ companyId: CompanyId }) },
   success: { status: 200, body: LakeCatalog },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+/** A column's type or description as its source says it: the kit's two languages, or one text. */
+const Said = z.union([LocalizedText, z.string()]).nullable()
+
+/** One table of the lake, with what the catalog says of it and its columns, size and creation. */
+export const LakeTableView = LakeCatalogTable.extend({
+  /** Empty for an Ouro table, whose columns come with its rows. A null type is not yet known. */
+  columns: z.array(z.object({ name: z.string(), type: Said, description: Said })),
+  bytes: z.int().min(0).nullable(),
+  created: TableCreated.nullable(),
+})
+export type LakeTableView = z.infer<typeof LakeTableView>
+
+export const getLakeTable = defineOperation({
+  id: 'getLakeTable',
+  summary: 'Reads one table of the lake the viewer reads, with its columns and freshness.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}',
+  bodyLimit: 1024,
+  input: {
+    params: z.object({ companyId: CompanyId, layer: z.enum(LAKE_LAYERS), table: LakeTableName }),
+  },
+  success: { status: 200, body: LakeTableView },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
