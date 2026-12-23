@@ -69,7 +69,7 @@ lets whoever opens it answer with the keys, with no session (`connection-links.t
 A second family is the **database source** (`DatabaseSource`, registered in `DATABASES`): a system
 read through its database. It has fields and a reach, no operation, write or origin, so no agent
 tool sees it. The Hub discovers its tables and the copy reads them with a tap of its own
-([the guide](../../.agents/skills/conexus-connector/references/database.md)).
+([the guide](../../docs/how-to/database-source.md)).
 
 ## Where it lives
 

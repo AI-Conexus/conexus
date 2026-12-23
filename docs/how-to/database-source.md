@@ -1,8 +1,12 @@
+---
+description: Add a database system and give a company the steps to link its database.
+---
+
 # A source read through its database
 
 Use this family when a system is read by its database, not by an API. Decisions:
-[0093](../../../../docs/decisions/connectors/0093-a-database-is-a-source-of-its-own.md) and
-[0092](../../../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md).
+[0093](../decisions/connectors/0093-a-database-is-a-source-of-its-own.md) and
+[0092](../decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md).
 
 ## A second database
 

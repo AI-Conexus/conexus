@@ -34,7 +34,7 @@ and reaches the system from AWS over the internet.
 
 ## What exists today
 
-A live call reaches **public endpoints only**. A [database source](../../.agents/skills/conexus-connector/references/database.md)'s
+A live call reaches **public endpoints only**. A [database source](../../docs/how-to/database-source.md)'s
 copy has two reaches, chosen when it is linked: the internet (a public IPv4 address, port 5432) or a
 Cloudflare bridge into the company's network, on `conexus.fun` in the current account
 ([0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md), "Account and domain").
