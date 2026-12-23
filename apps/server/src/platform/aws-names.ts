@@ -26,6 +26,8 @@ export const BUCKET_TYPE = 'AWS::S3Tables::TableBucket'
 export const RUN_PARAMETER_PREFIX = '/conexus/copia/'
 /** The container of the copy task definition, which a round's overrides name. */
 export const COPY_CONTAINER = 'copia'
+/** Where the tasks write their lines (`infra/aws/lib/names.ts` `COPY_LOGS`), one stream per task. */
+export const COPY_LOG_GROUP = 'conexus-plataforma-copia'
 /** The variable that carries the round's parameter name to the task (the parameter holds the secret, S31). */
 export const RUN_PARAMETER_VARIABLE = 'CONEXUS_RUN_PARAMETER'
 /** The variable that carries a treatment round's specification object to the task. */

@@ -108,6 +108,9 @@ class Athena:
         self._workgroup = workgroup
         self._catalog = catalog
         self._sleep = sleep
+        # What the statements run through here have read and taken, as Athena said of each.
+        self.scanned_bytes = 0
+        self.engine_ms = 0
 
     def run(self, sql: str, database: str = CURRENT) -> str:
         query: str = self._client.start_query_execution(
@@ -130,10 +133,12 @@ class Athena:
 
     def _finished(self, query: str) -> None:
         while True:
-            status = self._client.get_query_execution(QueryExecutionId=query)["QueryExecution"][
-                "Status"
-            ]
+            execution = self._client.get_query_execution(QueryExecutionId=query)["QueryExecution"]
+            status = execution["Status"]
             if status["State"] in FINISHED:
+                statistics = execution.get("Statistics", {})
+                self.scanned_bytes += statistics.get("DataScannedInBytes", 0)
+                self.engine_ms += statistics.get("EngineExecutionTimeInMillis", 0)
                 break
             self._sleep(POLL_SECONDS)
         if status["State"] != "SUCCEEDED":

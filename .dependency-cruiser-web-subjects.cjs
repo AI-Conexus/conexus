@@ -6,13 +6,16 @@ const ALLOWED = {
   apps: ['projects'],
   connectors: ['identity'],
   // copies -> access: the table page's Permissions tab reads who-reads.tsx (#2192, card #2182).
-  copies: ['access', 'apps', 'connectors', 'projects', 'treatment'],
+  // copies -> runs: the Visão geral, the Catálogo and the panel say the day's runs (card #2183).
+  copies: ['access', 'apps', 'connectors', 'projects', 'runs', 'treatment'],
   data: ['copies'],
   'model-accounts': ['identity'],
   network: ['identity'],
   'observational-memory': ['model-accounts'],
   operations: ['identity'],
   projects: ['apps', 'connectors', 'identity'],
+  // runs -> connectors and treatment: a run's plate, failure sentence and Religar (card #2183).
+  runs: ['connectors', 'treatment'],
   treatment: ['connectors'],
 }
 

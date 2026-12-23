@@ -1,4 +1,5 @@
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation'
+import { CloudWatchLogsClient } from '@aws-sdk/client-cloudwatch-logs'
 import { ECSClient } from '@aws-sdk/client-ecs'
 import { S3Client } from '@aws-sdk/client-s3'
 import { S3TablesClient } from '@aws-sdk/client-s3tables'
@@ -42,6 +43,7 @@ export type AwsCall =
   | 'StopTask'
   | 'DescribeTasks'
   | 'ListTasks'
+  | 'GetLogEvents'
   | 'ReceiveMessage'
   | 'DeleteMessage'
   | 'ListTables'
@@ -126,6 +128,7 @@ type Clients = {
   /** The copies' stopping points, in the bucket the task's Meltano writes them to. */
   state: S3Client
   ecs: ECSClient
+  logs: CloudWatchLogsClient
   ssm: SSMClient
   sqs: SQSClient
   /** The queue's long poll, whose request outlasts the others' deadline. */
@@ -183,6 +186,7 @@ function sessionsOf(aws: AwsConfig, deadlines: AwsDeadlines, reads: ReadDeadline
       state: new S3Client({ ...shared, ...pathStyle, credentials }),
       ecs: new ECSClient({ ...shared, credentials }),
       ssm: new SSMClient({ ...shared, credentials }),
+      logs: new CloudWatchLogsClient({ ...shared, credentials }),
       sqs: new SQSClient({ ...shared, credentials }),
       poll: new SQSClient({ ...shared, requestHandler: pollHandler, credentials }),
     }

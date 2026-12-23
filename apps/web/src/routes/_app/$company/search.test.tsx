@@ -59,6 +59,7 @@ test('o membro: a busca não tem Apps em "Ir para" nem o grupo Projetos; Ctrl K 
   expect(groups['Ir para']).toEqual([
     'Início',
     'Visão geral',
+    'Execuções',
     'Catálogo',
     'Consultas',
     'Configurações',

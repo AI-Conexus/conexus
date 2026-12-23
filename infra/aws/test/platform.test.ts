@@ -83,6 +83,7 @@ test('o Hub tem só estas ações', () => {
     'ecs:RunTask',
     'ecs:StopTask',
     'iam:PassRole',
+    'logs:GetLogEvents',
     's3:GetObject',
     's3:ListBucket',
     's3:PutObject',
@@ -117,6 +118,11 @@ test('os poderes do Hub', () => {
       ['ecs:StopTask', 'ecs:DescribeTasks', 'ecs:ListTasks'],
       [`${ECS}:task/conexus-copia/*`, `${ECS}:container-instance/conexus-copia/*`],
       inTheCluster,
+    ],
+    [
+      'ReadTheCopyTaskLines',
+      'logs:GetLogEvents',
+      `arn:aws:logs:${REGION}:${ACCOUNT}:log-group:conexus-plataforma-copia:log-stream:*`,
     ],
     [
       'PassOnlyTheCompanyTaskRoles',

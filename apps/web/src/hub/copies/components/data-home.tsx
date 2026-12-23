@@ -17,6 +17,7 @@ import { freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { RunsToday } from '../../runs/components/home-lines.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
@@ -229,7 +230,10 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         connections={connections.data?.connections ?? []}
       />
       {!noSystem && !noReadableTables && (
-        <Systems company={company} data={connections} lake={lake} />
+        <div className="flex min-w-0 flex-col gap-sm">
+          <Systems company={company} data={connections} lake={lake} />
+          <RunsToday companyId={companyId} company={company} />
+        </div>
       )}
     </div>
   )

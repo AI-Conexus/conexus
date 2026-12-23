@@ -1,0 +1,63 @@
+import type { DayHour } from '@conexus/hub-api'
+import { DAY_ZONE } from '@conexus/hub-api'
+import { useTranslation } from 'react-i18next'
+import { Bar, BarChart, XAxis, YAxis } from 'recharts'
+import { ChartContainer } from '../../../components/ui/chart.tsx'
+
+const HOUR = new Intl.DateTimeFormat('en-US', {
+  timeZone: DAY_ZONE,
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
+
+/** The hours the axis names, besides the current one. */
+const NAMED = [0, 6, 18]
+
+/**
+ * The day's 24 hours as bars, as Databricks' "Finished runs count": what worked in green, what
+ * failed in red, the current hour outlined. The words say the same for who cannot see it.
+ */
+export function HourStrip({ hours, now = new Date() }: { hours: readonly DayHour[]; now?: Date }) {
+  const { t } = useTranslation('runs')
+  const current = Number(HOUR.format(now))
+  const data = hours.map((hour, at) => ({ at, ...hour }))
+  const failed = hours.flatMap((hour, at) =>
+    hour.failed > 0 ? [t('strip.failedAt', { hour: at, count: hour.failed })] : [],
+  )
+  const said = [
+    t('strip.label', {
+      count: hours.reduce((sum, hour) => sum + hour.ok + hour.failed, 0),
+    }),
+    ...failed,
+  ].join('. ')
+  return (
+    <div role="img" aria-label={said}>
+      <ChartContainer
+        className="h-16"
+        config={{ ok: { color: 'var(--color-success)' }, failed: { color: 'var(--color-danger)' } }}
+      >
+        <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap={2}>
+          <XAxis
+            dataKey="at"
+            tickLine={false}
+            interval={0}
+            tickFormatter={(at: number) => {
+              if (at === current) return t('strip.now', { hour: at })
+              return NAMED.includes(at) && Math.abs(at - current) > 1
+                ? t('strip.hour', { hour: at })
+                : ''
+            }}
+          />
+          <YAxis hide />
+          <Bar dataKey="ok" stackId="runs" fill="var(--color-ok)" isAnimationActive={false} />
+          <Bar
+            dataKey="failed"
+            stackId="runs"
+            fill="var(--color-failed)"
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ChartContainer>
+    </div>
+  )
+}

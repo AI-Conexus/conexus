@@ -34,3 +34,13 @@ export function objectAnswer(
     ? awsRecording('get-object-ausente')
     : { ...awsRecording('get-object'), body: held }
 }
+
+/** `GetLogEvents` in CloudWatch Logs' documented shape; no recording of it exists yet. */
+export function logAnswer(events: readonly object[] | undefined): WireAnswer {
+  const contentType = 'application/x-amz-json-1.1'
+  if (events === undefined) {
+    const body = JSON.stringify({ __type: 'ResourceNotFoundException' })
+    return { status: 400, contentType, errorType: 'ResourceNotFoundException', body }
+  }
+  return { status: 200, contentType, body: JSON.stringify({ events }) }
+}

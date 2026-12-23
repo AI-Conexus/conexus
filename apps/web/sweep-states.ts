@@ -35,6 +35,7 @@ import {
   SIGNED_OUT,
   WITH_EXPIRED,
 } from './sweep-replies.ts'
+import { RUNS_STATES } from './sweep-runs-states.ts'
 import { LAYER_STATES } from './sweep-table-states.ts'
 
 /** Submits the invitation form, which the state's replies refuse, and waits for the refusal. */
@@ -59,6 +60,7 @@ export const STATES: State[] = [
   ...PROJECT_INTEGRATIONS_STATES,
   ...DATA_STATES,
   ...QUERIES_STATES,
+  ...RUNS_STATES,
   ...LAYER_STATES,
   ...DATA_READS_STATES,
   ...ACCESS_STATES,
