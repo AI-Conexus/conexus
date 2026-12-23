@@ -184,8 +184,6 @@
 - [Vision](/VISION.md): What Conexus is for, who it serves, what it owns and what it refuses.
 
 ## In the repository, not on the site
-- [As jornadas](/docs/product/jornadas.md): Who reaches each area, what they want, which screens they pass and where they stop today.
-- [O que cada tela deve ter](/docs/product/telas.md): One sheet for what each screen must have.
 - [Impeccable in Conexus](/docs/reference/impeccable.md): What Conexus allows of the Impeccable front-end skill.
 - [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 - [Conexus: instructions for agents](/AGENTS.md)

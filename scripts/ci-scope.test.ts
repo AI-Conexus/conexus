@@ -59,8 +59,7 @@ test('o job site roda o build só quando muda o que o site lê', () => {
     ])
       assert.equal(after(path), `${path} run=true`)
     for (const path of [
-      'docs/product/jornadas.md',
-      'docs/product/telas.md',
+      'docs/product/rascunho.md',
       'apps/web/src/main.tsx',
       'packages/connectors/src/index.ts',
       'packages/connectors/docs/README.md',
