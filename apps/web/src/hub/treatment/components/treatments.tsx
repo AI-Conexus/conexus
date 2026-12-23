@@ -129,7 +129,9 @@ function ListRow(props: {
       <TableCell>{props.version}</TableCell>
       {/* Última says a held or failed run in a whole sentence: it wraps in its column. */}
       {!phone && (
-        <TableCell className="whitespace-normal text-right tabular-nums">{last}</TableCell>
+        <TableCell className="whitespace-normal text-right">
+          <span className="tabular-nums">{last}</span>
+        </TableCell>
       )}
     </TableRow>
   )
