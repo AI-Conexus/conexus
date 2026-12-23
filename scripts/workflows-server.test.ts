@@ -141,6 +141,19 @@ test('the test deploy receives the image and the template of its own run', () =>
   })
 })
 
+test('voltar atrás passa a configuração das pontes, ou o Hub volta sem elas', () => {
+  const rollback = workflow('rollback.yml').jobs.rollback?.steps?.at(-1)
+  for (const name of ['ACCOUNT_ID', 'ZONE_ID', 'DOMAIN'])
+    assert.equal(
+      rollback?.env?.[`HUB_CLOUDFLARE_BRIDGES_${name}`],
+      `\${{ vars.HUB_CLOUDFLARE_BRIDGES_${name} }}`,
+    )
+  assert.equal(
+    rollback?.env?.HUB_CLOUDFLARE_BRIDGES_TOKEN,
+    `\${{ secrets.HUB_CLOUDFLARE_BRIDGES_TOKEN }}`,
+  )
+})
+
 test('o deploy do teste recusa, antes do deploy.sh, um commit que já tem código mais novo no main', () => {
   const steps = teste.jobs.deploy?.steps ?? []
   assert.equal(steps[0]?.with?.['fetch-depth'], 0)
