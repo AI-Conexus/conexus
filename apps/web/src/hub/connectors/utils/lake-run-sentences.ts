@@ -166,6 +166,22 @@ export function runFailureText(run: Failed, system: string, said: Said = {}): st
     : i18n.t('connectors:failure.nextRun', { happened })
 }
 
+/** The sentence of a discovery that did not work: it is never tried again by itself (criterion 38). */
+const DISCOVERY = {
+  COPY_SOURCE_UNREACHABLE: 'connectors:database.failure.unreachable',
+  COPY_SOURCE_BRIDGE_OFFLINE: 'connectors:database.failure.bridgeOffline',
+  COPY_SOURCE_CONNECTION_DROPPED: 'connectors:database.failure.connectionDropped',
+  COPY_SOURCE_REFUSED: 'connectors:database.failure.refused',
+} as const
+
+export function discoveryFailureText(code: Failed['code'], system: string): string {
+  if (Object.hasOwn(DISCOVERY, code)) return i18n.t(DISCOVERY[code as keyof typeof DISCOVERY])
+  const run = { code, table: null, system: null, retryAt: null, attempt: 1 } as unknown as Failed
+  return isOutage(code)
+    ? `${i18n.t(OUTAGES[code], { system })}.`
+    : RUN_FAILURES[code](system, run, {})
+}
+
 /** Which try a round is, for a round that follows a failed one; null on a first one. */
 export function attemptText(attempt: number): string | null {
   // The catalogs join it with non-breaking spaces: a narrow cell wraps before it, never inside it.

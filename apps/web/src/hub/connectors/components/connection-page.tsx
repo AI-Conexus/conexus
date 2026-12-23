@@ -29,7 +29,7 @@ import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
-import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
+import { connectionQuery, connectionsQuery, sendDiscover, sendTest } from '../api/queries.ts'
 import {
   accountText,
   connectorName,
@@ -38,6 +38,8 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
+import { BridgePanel, DiscoveryState } from './database-panel.tsx'
+import { DatabaseLinkDialog } from './database-link.tsx'
 import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
@@ -79,12 +81,18 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
   return <RouteReadFailure error={props.error} reset={props.reset} />
 }
 
-function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => void }) {
+function Actions(props: {
+  busy: boolean
+  label?: string
+  onTest: () => void
+  onUnlink: () => void
+  onReconnect?: (() => void) | undefined
+}) {
   const { t } = useTranslation('connectors')
   return (
     <div className="flex gap-sm">
       <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? t('connection.testing') : t('connection.test')}
+        {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -93,6 +101,11 @@ function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => voi
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
+          {props.onReconnect && (
+            <DropdownMenuItem onClick={props.onReconnect}>
+              {t('database.reconnect')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
             {t('connection.unlink')}
           </DropdownMenuItem>
@@ -310,17 +323,29 @@ export function ConnectionPage() {
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const detail = useSuspenseQuery(connectionQuery(companyId, connectionId)).data
+  // A discovery takes a minute or two and ends outside this browser: read again while it runs.
+  const detail = useSuspenseQuery({
+    ...connectionQuery(companyId, connectionId),
+    refetchInterval: (query) =>
+      query.state.data?.connection.database?.discovery.kind === 'RUNNING' ? 5_000 : false,
+  }).data
   const [unlinking, setUnlinking] = useState(false)
   const test = useMutation(sendTest)
+  const discover = useMutation(sendDiscover)
+  const [relinking, setRelinking] = useState(false)
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
-  const gone = isGone(test.error)
+  const gone = isGone(test.error) || isGone(discover.error)
   const entry = connectors.find((one) => one.id === detail.connection.connector)
   const name = connectorName(connectors, detail.connection.connector)
   const connection = test.data?.connection ?? detail.connection
 
+  const database = connection.database
+  const discovering = database?.discovery.kind === 'RUNNING' || discover.isPending
+
   function run() {
-    test.mutate({ params: { companyId, connectionId } })
+    const at = { params: { companyId, connectionId } }
+    if (database === null) test.mutate(at)
+    else discover.mutate(at)
   }
   useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
 
@@ -334,7 +359,17 @@ export function ConnectionPage() {
         actions={
           mayManage &&
           !gone && (
-            <Actions busy={test.isPending} onTest={run} onUnlink={() => setUnlinking(true)} />
+            <Actions
+              busy={database === null ? test.isPending : discovering}
+              {...(database === null
+                ? {}
+                : {
+                    label: t(connection.state === 'ACTIVE' ? 'database.reread' : 'database.test'),
+                    onReconnect: () => setRelinking(true),
+                  })}
+              onTest={run}
+              onUnlink={() => setUnlinking(true)}
+            />
           )
         }
       />
@@ -348,13 +383,29 @@ export function ConnectionPage() {
           mayManage={mayManage && !gone}
         />
       )}
-      <Test
-        name={name}
-        connection={connection}
-        pending={test.isPending}
-        error={test.error}
-        answer={test.data}
-      />
+      {database === null ? (
+        <Test
+          name={name}
+          connection={connection}
+          pending={test.isPending}
+          error={test.error}
+          answer={test.data}
+        />
+      ) : (
+        <DiscoveryState connection={connection} system={name} error={discover.error} />
+      )}
+      {database?.reach === 'CLOUDFLARE' && (
+        <BridgePanel companyId={companyId} connection={connection} mayManage={mayManage && !gone} />
+      )}
+      {relinking && entry && (
+        <DatabaseLinkDialog
+          companyId={companyId}
+          entry={entry}
+          connections={[]}
+          reconnecting={connection}
+          onClose={() => setRelinking(false)}
+        />
+      )}
       <Details
         companyId={companyId}
         connection={connection}

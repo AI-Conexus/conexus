@@ -23,9 +23,14 @@ export function connectionsCount(count: number): string {
 
 /** The state as a badge, in words and a tone (design V35); a connection never tested has none. What a refusal means depends on how the connector links. */
 export function stateBadge(
-  connection: Pick<Connection, 'state'>,
+  connection: Pick<Connection, 'state'> & Partial<Pick<Connection, 'database'>>,
   auth: Auth,
 ): { text: string; tone: 'success' | 'danger' } | null {
+  const discovery = connection.database?.discovery.kind
+  if (discovery === 'FAILED')
+    return { text: i18n.t('connectors:database.state.failed'), tone: 'danger' }
+  if (discovery === 'RUNNING')
+    return { text: i18n.t('connectors:database.state.testing'), tone: 'success' }
   if (connection.state === 'ACTIVE')
     return { text: i18n.t('connectors:state.working'), tone: 'success' }
   if (connection.state !== 'NEEDS_REAUTH') return null

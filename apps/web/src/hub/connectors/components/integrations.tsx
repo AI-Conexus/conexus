@@ -20,6 +20,7 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
+import { DatabaseLinkDialog } from './database-link.tsx'
 import { LinkDialog } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
 import { ConnectorLogo } from './logo.tsx'
@@ -93,6 +94,7 @@ function ConnectorHead(props: {
 
 /** The window that links `entry`: a dialog for an OAuth code flow, a link window for the rest. */
 function Linking(props: ComponentProps<typeof LinkDialog>) {
+  if (props.entry.database !== null) return <DatabaseLinkDialog {...props} />
   return props.entry.auth === 'oauth2_code' ? <LinkDialog {...props} /> : <LinkWindow {...props} />
 }
 

@@ -1,0 +1,112 @@
+import type { Connection } from '@conexus/hub-api'
+import { ConnectorEntry } from '@conexus/hub-api'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
+import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionOf } from '../utils/test-fixtures.ts'
+
+const server = hubServer()
+const BASE = `*/api/companies/${COMPANY.id}/connections`
+
+function field(name: string, label: string, visible: boolean) {
+  const text = { 'pt-BR': `Ajuda de ${label}.`, en: `${label} help.` }
+  const help = { text, url: 'https://example.test/guia' }
+  return { name, label: { 'pt-BR': label, en: label }, maxLength: 200, help, visible }
+}
+
+const POSTGRES = ConnectorEntry.parse({
+  id: 'postgresql',
+  name: 'PostgreSQL',
+  version: '1.0.0',
+  category: { 'pt-BR': 'Banco de dados', en: 'Database' },
+  summary: { 'pt-BR': 'O banco da empresa.', en: "The company's database." },
+  logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>',
+  database: { defaultPort: 5432 },
+  auth: 'client_credentials',
+  lakeUnavailable: null,
+  subjects: [],
+  fields: [
+    field('host', 'Endereço', true),
+    field('port', 'Porta', true),
+    field('database', 'Banco', true),
+    field('user', 'Usuário', true),
+    field('password', 'Senha', false),
+  ],
+})
+
+function databaseOf(
+  reach: 'CLOUDFLARE' | 'DIRECT',
+  discovery: NonNullable<Connection['database']>['discovery'] = { kind: 'IDLE' },
+) {
+  return connectionOf({
+    connector: 'postgresql',
+    name: 'Vendas',
+    database: { reach, discovery },
+  })
+}
+
+function open(connections: Connection[], mayManage = true) {
+  const view = viewOf({ connections, connectors: [POSTGRES], mayManage })
+  const hub = connectionsHub(view)
+  server.use(...hub.handlers)
+  const [first] = connections
+  if (first) mount(pageOf(first))
+  return hub
+}
+
+test('a página da ligação pela ponte diz o passo da máquina primeiro e só lê o comando quando pedem', async () => {
+  let reads = 0
+  server.use(
+    http.get(`${BASE}/:id/bridge-command`, () => {
+      reads += 1
+      return HttpResponse.json({ command: 'cloudflared service install segredo-da-ponte' })
+    }),
+  )
+  open([databaseOf('CLOUDFLARE')])
+  const [first] = await screen
+    .findAllByRole('listitem')
+    .then((all) =>
+      all.filter((item) => item.closest('section')?.getAttribute('aria-label') === 'A ponte'),
+    )
+  expect(first?.textContent).toContain('Use uma máquina só para a ponte')
+  expect(reads).toBe(0)
+  expect(screen.queryByText(/segredo-da-ponte/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar o comando' }))
+  expect(await screen.findByText(/segredo-da-ponte/)).toBeTruthy()
+  expect(screen.getByText(/O comando leva a senha da ponte/)).toBeTruthy()
+})
+
+test('pela internet não há painel da ponte, e Testar começa a descoberta', async () => {
+  let asked = 0
+  server.use(
+    http.post(`${BASE}/:id/discover`, () => {
+      asked += 1
+      return new HttpResponse(null, { status: 202 })
+    }),
+  )
+  open([databaseOf('DIRECT')])
+  fireEvent.click(await screen.findByRole('button', { name: 'Testar' }))
+  await waitFor(() => expect(asked).toBe(1))
+  expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
+})
+
+test.each([
+  [{ kind: 'RUNNING' } as const, /Lendo as tabelas do banco/],
+  [
+    { kind: 'FAILED', code: 'COPY_SOURCE_BRIDGE_OFFLINE' } as const,
+    /A ponte da empresa está desligada/,
+  ],
+])('a descoberta %s diz a sua frase', async (discovery, sentence) => {
+  open([databaseOf('CLOUDFLARE', discovery)])
+  expect(await screen.findByText(sentence)).toBeTruthy()
+})
+
+test('um membro lê os passos e não vê botão', async () => {
+  open([databaseOf('CLOUDFLARE')], false)
+  expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull()
+})
