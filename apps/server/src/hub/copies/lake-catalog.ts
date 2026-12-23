@@ -15,8 +15,7 @@ import { foldersOf, seenBy } from './lake-folders.ts'
 import type { createLakeList } from './lake-list.ts'
 
 /** A `silver` or `gold` table as the catalog lists it; the treatment owns it, given by the Hub's start. */
-export type TreatedCatalogTable = LakeCatalogTable &
-  Readonly<{ layer: Exclude<LakeLayer, 'bronze'> }>
+type TreatedCatalogTable = LakeCatalogTable & Readonly<{ layer: Exclude<LakeLayer, 'bronze'> }>
 
 export type TreatedCatalog = (
   tx: ReadTx,

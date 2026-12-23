@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
+import { LakeFolder } from './data-grants.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { LakeRun, LakeTableName } from './lake-runs.ts'
-import { LakeFolder } from './data-grants.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 

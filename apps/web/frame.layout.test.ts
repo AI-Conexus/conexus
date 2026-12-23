@@ -8,9 +8,9 @@ import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE, ZOOMED_PHONE } from './layout-harness.ts'
 import { ANA, COMPANY } from './src/platform/fixtures.ts'
 import { ACCESS_STATES } from './sweep-access-states.ts'
-import { STATES } from './sweep-states.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
+import { STATES } from './sweep-states.ts'
 
 // The company's frame in a real browser: the rail opened by the mark and the panel, the axis of
 // Início, the drawer (card #2045, criteria 1, 2, 4, 6, 17 and 18).

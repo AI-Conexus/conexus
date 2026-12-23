@@ -119,13 +119,36 @@ function LakeContent(props: {
   if (read.treated?.lake === 'OUTDATED') {
     return <p className="font-medium">{i18n.t('treatment:outdatedLake')}</p>
   }
-  const here = read.rows.filter((row) => folderOf(row.name) === folder)
-  const inScope = read.rows.filter(
+  return (
+    <LakeList
+      companyId={companyId}
+      layer={layer}
+      folder={folder}
+      folders={folders}
+      folderRows={folderRows}
+      rows={read.rows}
+    />
+  )
+}
+
+/** The notices, the list and the foot of a layer or folder that was read. */
+function LakeList(props: {
+  companyId: CompanyId
+  layer: LakeLayer
+  folder: LakeFolder | null
+  folders: Extract<LayerFolders, { status: 'ok' }>
+  folderRows: ReturnType<typeof useFolderRows>
+  rows: readonly CatalogRow[]
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId, layer, folder, folders, folderRows, rows } = props
+  const here = rows.filter((row) => folderOf(row.name) === folder)
+  const inScope = rows.filter(
     (row) => folder === null || String(row.name) === folder || row.name.startsWith(`${folder}__`),
   )
   const connections = folders.sources?.connections ?? []
   const place = folder === null ? layerName(layer) : folders.faceOf(folder).name
-  const total = folder === null ? read.rows.length : tableCount(folders.listed, folder)
+  const total = folder === null ? rows.length : tableCount(folders.listed, folder)
   return (
     <div className="flex flex-col gap-xl">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />

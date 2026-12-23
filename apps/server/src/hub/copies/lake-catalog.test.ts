@@ -27,8 +27,9 @@ async function catalogOn(t: TestContext) {
     })
     assert.equal(answered.statusCode, 204, answered.body)
   }
-  const names = (tables: LakeCatalog['tables']) =>
-    tables.map(({ layer, name }) => `${layer}.${name}`).sort()
+  function names(tables: LakeCatalog['tables']) {
+    return tables.map(({ layer, name }) => `${layer}.${name}`).sort()
+  }
   return { ...on, ask, catalog, mark, names }
 }
 

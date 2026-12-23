@@ -25,6 +25,17 @@ const SYSTEMS = {
 } as const
 type System = keyof typeof SYSTEMS
 
+function isSystem(value: string): value is System {
+  return Object.hasOwn(SYSTEMS, value)
+}
+
+/** The system a Bronze table's name starts with. */
+function systemOf(name: string): System {
+  const [system = ''] = name.split('__')
+  if (!isSystem(system)) throw new Error(`${name}: no system of the lake`)
+  return system
+}
+
 const WRITTEN_AT = new Date(Date.now() - 4 * 60_000).toISOString()
 const FELL_AT = new Date().toISOString()
 
@@ -52,7 +63,7 @@ function run(outcome: 'COMPLETE' | 'ERROR') {
 }
 
 function bronze(name: string, description: string, outcome: 'COMPLETE' | 'ERROR' = 'COMPLETE') {
-  const system = name.split('__')[0] as System
+  const system = systemOf(name)
   return {
     layer: 'bronze',
     name,

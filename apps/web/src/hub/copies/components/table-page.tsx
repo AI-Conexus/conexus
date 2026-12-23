@@ -70,6 +70,19 @@ function Signalled(props: { label: string; failed: boolean }) {
   )
 }
 
+function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
+  const { t } = useTranslation('copies')
+  const columnCount = useColumnCount(companyId, view)
+  return {
+    rows: t('table.tabs.rows'),
+    columns: t('table.tabs.columns', { count: columnCount }),
+    lineage: t('table.tabs.lineage'),
+    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
+    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
+    access: t('table.tabs.access'),
+  }
+}
+
 function Page(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
@@ -77,7 +90,7 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
   const navigate = route.useNavigate()
   const [panel, setPanel] = useState(false)
   const [selection, setSelection] = useState<GridSelection | null>(null)
-  const columnCount = useColumnCount(companyId, view)
+  const labels = useTabLabels(companyId, view)
   const contents: Record<TableTab, ReactNode> = {
     rows: (
       <RowsTab
@@ -94,14 +107,6 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
     runs: <RunsTab companyId={companyId} view={view} />,
     quality: <QualityTab companyId={companyId} view={view} />,
     access: <AccessTab companyId={companyId} view={view} />,
-  }
-  const labels: Record<TableTab, ReactNode> = {
-    rows: t('table.tabs.rows'),
-    columns: t('table.tabs.columns', { count: columnCount }),
-    lineage: t('table.tabs.lineage'),
-    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
-    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
-    access: t('table.tabs.access'),
   }
   return (
     <ObjectPage

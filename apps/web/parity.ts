@@ -221,17 +221,6 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
       }
     }
   }
-  if (process.env['PARITY_LOG'])
-    for (const key of differing)
-      if (capture.regions[key])
-        console.log(
-          'PARITY',
-          capture.name,
-          key,
-          JSON.stringify(boxes.get(key)),
-          JSON.stringify(capture.regions[key].box),
-          origin.png - origin.page,
-        )
   const all = new Set(differing)
   for (const row of capture.accepted) {
     for (const key of row.keys) {
