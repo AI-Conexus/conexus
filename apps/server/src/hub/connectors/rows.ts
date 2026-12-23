@@ -53,7 +53,7 @@ type Discovery = {
   /** The last discovery round of each connection that has one. */
   states(
     tx: ReadTx,
-    connections: readonly ConnectionId[],
+    linkedAt: ReadonlyMap<ConnectionId, Date>,
   ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>>
 }
 

@@ -90,3 +90,20 @@ test('um banco com mais tabelas do que um comando leva grava todas', async (t) =
   assert.deepEqual(counted, [{ total: 11_000 }])
   assert.equal((await on.detail()).state, 'ACTIVE')
 })
+
+test('depois de "Conectar de novo", o erro do login antigo não aparece', async (t) => {
+  const on = await discovering(t)
+  await on.ended(await on.started(), { kind: 'ERROR', code: 'COPY_SOURCE_BRIDGE_OFFLINE' })
+  const sent = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/credential`, {
+    reach: 'CLOUDFLARE',
+    credential: {
+      host: '10.0.0.5',
+      port: '5432',
+      database: 'vendas',
+      user: 'leitor',
+      password: 'outra',
+    },
+  })
+  assert.equal(sent.statusCode, 200, sent.body)
+  assert.deepEqual((await on.detail()).database.discovery, { kind: 'IDLE' })
+})

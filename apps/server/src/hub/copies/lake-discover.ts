@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type {
-  CompanyId,
-  ConnectionId,
-  ConnectorId,
-  DatabaseStatus,
-  LakeRunId,
-} from '@conexus/hub-api'
-import { LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectorId, DatabaseStatus, LakeRunId } from '@conexus/hub-api'
+import { ConnectionId, LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { LakeId, Where } from '../../platform/aws.ts'
 import { bucketName, runResultObject, writerRoleArn } from '../../platform/aws.ts'
@@ -75,23 +69,27 @@ function discoverySpec(
   )
 }
 
-/** The state of each connection's last discovery round; one that ended well says nothing. */
+/** The state of each connection's last discovery round since it was linked; one that ended well says nothing. */
 async function discoveryStates(
   tx: ReadTx,
-  connections: readonly ConnectionId[],
+  linkedAt: ReadonlyMap<ConnectionId, Date>,
 ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>> {
   const states = new Map<string, DatabaseStatus['discovery']>()
-  if (connections.length === 0) return states
+  if (linkedAt.size === 0) return states
   const rows = await tx
     .selectDistinctOn([lakeRun.connectionId], {
       connectionId: lakeRun.connectionId,
+      startedAt: lakeRun.startedAt,
       endedAt: lakeRun.endedAt,
       code: lakeRun.code,
     })
     .from(lakeRun)
-    .where(and(eq(lakeRun.discovery, true), inArray(lakeRun.connectionId, [...connections])))
+    .where(and(eq(lakeRun.discovery, true), inArray(lakeRun.connectionId, [...linkedAt.keys()])))
     .orderBy(lakeRun.connectionId, desc(lakeRun.startedAt))
   for (const row of rows) {
+    // A round from before "Conectar de novo" read with a login that is gone.
+    const since = linkedAt.get(ConnectionId.parse(row.connectionId))
+    if (since === undefined || row.startedAt < since) continue
     if (row.endedAt === null) states.set(row.connectionId, { kind: 'RUNNING' })
     else if (row.code !== null)
       states.set(row.connectionId, { kind: 'FAILED', code: LakeRunFailureCode.parse(row.code) })

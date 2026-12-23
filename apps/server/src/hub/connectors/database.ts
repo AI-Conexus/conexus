@@ -282,9 +282,17 @@ export async function withDatabase(
 ): Promise<Connection[]> {
   const kinds = await reachKinds(tx, companyId)
   if (kinds.size === 0) return [...views]
+  const linked = await tx
+    .select({ id: connection.id, linkedAt: connection.linkedAt })
+    .from(connection)
+    .where(eq(connection.companyId, companyId))
   const rounds = await deps.discovery.states(
     tx,
-    [...kinds.keys()].map((id) => ConnectionId.parse(id)),
+    new Map(
+      linked
+        .filter((each) => kinds.has(each.id))
+        .map((each) => [ConnectionId.parse(each.id), each.linkedAt] as const),
+    ),
   )
   return views.map((view) => {
     const reach = kinds.get(view.id)
