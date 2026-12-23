@@ -44,6 +44,7 @@ test('registro: só as linhas JSON de código conhecido, sem frase nem valor que
     { event: 'INVENTADO', table: NOTAS.name },
     { event: 'PUBLISHED', table: NOTAS.name, rows: 4, runId: run },
     { event: 'RUN_UNEXPLAINED', runId: run, error: 'linha 1: valor "segredo"' },
+    { event: 'PUBLISH_FAILED', table: NOTAS.name },
   )
 
   assert.deepEqual(await linesOf(on, run), {
@@ -51,8 +52,11 @@ test('registro: só as linhas JSON de código conhecido, sem frase nem valor que
     lines: [
       { at: AT, code: 'PUBLISHED', fields: { table: NOTAS.name, rows: 4 } },
       { at: AT, code: 'RUN_UNEXPLAINED', fields: {} },
+      { at: AT, code: 'PUBLISH_FAILED', fields: { table: NOTAS.name } },
     ],
   })
+  // The newest events, so a long stream keeps its failure.
+  assert.deepEqual(on.aws.logFromHead(), [false])
 })
 
 test('registro: sem fluxo no CloudWatch ou sem tarefa, está indisponível', async (t) => {
@@ -74,6 +78,7 @@ test('registro: quem não lê a rodada não a acha, e quem lê uma tabela não v
     AT,
     { event: 'PUBLISHED', table: NOTAS.name },
     { event: 'PUBLISHED', table: PARCEIROS.name },
+    { event: 'TREAT_SWAP_BACK_FAILED', table: NOTAS.name.replace('__', '.') },
   )
   const caio = await on.member('Caio', 'member')
   const bia = await on.member('Bia', 'member')
@@ -90,5 +95,6 @@ test('registro: quem não lê a rodada não a acha, e quem lê uma tabela não v
   const mine = await linesOf(on, run, bia)
   assert.deepEqual(mine.kind === 'LINES' && mine.lines.map((line) => line.fields.table), [
     NOTAS.name,
+    NOTAS.name.replace('__', '.'),
   ])
 })

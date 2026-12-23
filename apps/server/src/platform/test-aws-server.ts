@@ -45,6 +45,7 @@ const Asked = z.looseObject({
   taskDefinition: z.string().optional(),
   ReceiptHandle: z.string().optional(),
   logStreamName: z.string().optional(),
+  startFromHead: z.boolean().optional(),
 })
 
 class AwsState {
@@ -56,6 +57,7 @@ class AwsState {
   readonly objects = new Map<string, string>()
   /** The events of each log stream, by its name, as CloudWatch holds them. */
   readonly logs = new Map<string, readonly { timestamp: number; message: string }[]>()
+  readonly logFromHead: boolean[] = []
   readonly silent = { gets: 0, puts: 0 }
   readonly queue: { handle: string; body: string }[] = []
   readonly start = new CopyStart()
@@ -131,6 +133,7 @@ class AwsState {
       case 'DeleteMessage':
         return this.acknowledge(asked)
       case 'GetLogEvents':
+        this.logFromHead.push(asked.startFromHead === true)
         return logAnswer(this.logs.get(asked.logStreamName ?? ''))
       default:
         return { status: 501, body: '' }
@@ -304,6 +307,7 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     },
     /** The calls of the rounds' actions it answered, in order (DeleteParameter, StopTask, DescribeTasks, DeleteTable...). */
     calls: () => [...state.calls],
+    logFromHead: () => [...state.logFromHead],
     /** How many messages wait in the queue, and their bodies, as a consumer reads them. */
     queued: () => state.queue.length,
     messages: () => state.queue.map(({ body }) => body),

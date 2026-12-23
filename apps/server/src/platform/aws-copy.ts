@@ -268,7 +268,8 @@ async function taskLog({ clients, abortSignal }: Session, task: TaskArn) {
     new GetLogEventsCommand({
       logGroupName: COPY_LOG_GROUP,
       logStreamName: `${COPY_CONTAINER}/${COPY_CONTAINER}/${task.slice(task.lastIndexOf('/') + 1)}`,
-      startFromHead: true,
+      // The newest events: a failure is at the end of a stream longer than one answer.
+      startFromHead: false,
     }),
     { abortSignal },
   )
