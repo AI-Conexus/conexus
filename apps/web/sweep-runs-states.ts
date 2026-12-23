@@ -5,6 +5,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER } from './sweep-replies.ts'
+import { FELL, sourceReplies } from './sweep-source-fixtures.ts'
 
 const API = `/api/companies/${COMPANY.id}`
 const PAGE = `/${COMPANY.nickname}/data/runs`
@@ -124,7 +125,7 @@ export const RUNS_STATES: readonly State[] = [
   {
     name: 'Dados, as execuções com uma que caiu',
     path: PAGE,
-    replies: runsReplies([copy(true, 8, 40), ...OK_RUNS], 1),
+    replies: { ...runsReplies([copy(true, 8, 40), ...OK_RUNS], 1), ...sourceReplies(FELL) },
     settle: (page) => waitFor(page, 'Precisa de você'),
   },
   {

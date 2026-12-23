@@ -61,7 +61,6 @@ export const RUNS_CAPTURES: readonly Capture[] = [
       if (place === 'Fontes') return [place, '1 caiu']
       return place === 'Execuções' ? [place, '1 falhou'] : [place]
     }),
-    waiting: { 'panel:1 caiu': '#2196' },
     sheet: [...FILTERS, 'Precisa de você', 'O resto de hoje', ...COLUMNS, 'Religar', ...FACTS],
   }),
   capture('normal', 'Dados, as execuções que deram certo', {

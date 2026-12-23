@@ -51,6 +51,8 @@ export type Answers = LakeAnswers &
 
 function reads(view: View): HttpHandler[] {
   return [
+    // Dados' panel reads the company's copied tables for the Fontes count; sources.test fills it.
+    http.get(`${BASE}/lake-tables`, () => HttpResponse.json([])),
     sessionRead(() => ANA),
     ...companyRead({
       role: view.role ?? (view.mayManage ? 'owner' : 'member'),
@@ -253,6 +255,10 @@ export function connectionsHub(
 export const PAGE = `/${COMPANY.nickname}/integrations`
 export function pageOf(connection: Connection) {
   return `${PAGE}/${connection.slug}`
+}
+/** The connection's page in Dados > Fontes, with its tables and last copies. */
+export function sourceOf(connection: Connection) {
+  return `/${COMPANY.nickname}/data/sources/${connection.slug}`
 }
 export const SECRETS = {
   'Client ID': 'id-plantado-1',

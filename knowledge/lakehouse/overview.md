@@ -97,7 +97,7 @@ new events.Rule(stack, 'CopyStopped', {
 
 6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, or `INTERRUPTED`) and
    deletes the parameter. See [treatment eligibility](passes.md) and
-   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts), which shows table times;
+   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts), with table times;
    [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments;
    [log](../../apps/server/src/hub/copies/run-log.ts).
 

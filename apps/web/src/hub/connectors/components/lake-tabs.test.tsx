@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, pageOf, sourceOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
 import { connectionOf, MERCADO_LIVRE } from '../utils/test-fixtures.ts'
 import { copiedLake, NO_LAKE, NOT_SERVED, readyLake } from '../utils/test-lake-fixtures.ts'
@@ -15,14 +15,14 @@ function lake(fields: Partial<LakeTablesOfConnection> = {}) {
   return copiedLake(COPIED, { startDate: '2021-11-24', ...fields })
 }
 
-test('a página do Sankhya tem as abas Visão geral (a padrão, com os fatos e o Caderno) e Tabelas; os outros sistemas seguem sem abas', async () => {
+test('a ligação não tem as abas Tabelas e Rodadas: tem os fatos, o Caderno e "Ver em Dados"', async () => {
   const view = viewOf({ connections: [MATRIZ], lake: lake() })
   server.use(...connectionsHub(view).handlers)
   mount(pageOf(MATRIZ))
-  expect(await screen.findByRole('tab', { name: 'Tabelas' })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Visão geral' }).getAttribute('aria-selected')).toBe(
-    'true',
-  )
+  const link = await screen.findByRole('link', { name: 'Ver em Dados' })
+  expect(link.getAttribute('href')).toBe(sourceOf(MATRIZ))
+  expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Rodadas' })).toBeNull()
   expect(screen.getByRole('region', { name: 'A ligação' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Caderno' })).toBeTruthy()
 })
@@ -48,14 +48,13 @@ test('uma ligação de outro sistema não tem abas nem a seção', async () => {
   expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
 })
 
-test('a ligação que a cópia não lê continua com as três abas', async () => {
+test('a fonte que a cópia não lê continua com as duas abas', async () => {
   const view = viewOf({
     connections: [MATRIZ],
     lake: readyLake({ lake: NOT_SERVED, tables: [] }),
   })
   server.use(...connectionsHub(view).handlers)
-  mount(pageOf(MATRIZ))
+  mount(sourceOf(MATRIZ))
   expect(await screen.findByRole('tab', { name: 'Tabelas' })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Visão geral' })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Rodadas' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Últimas cópias' })).toBeTruthy()
 })

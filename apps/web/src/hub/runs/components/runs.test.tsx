@@ -63,7 +63,8 @@ test('filtros: estado, tipo e busca mudam a lista e o endereço, e a contagem ba
   expect(main.getByRole('button', { name: 'Deram certo 2' })).toBeTruthy()
   fireEvent.click(main.getByRole('button', { name: 'Falharam 1' }))
   await waitFor(() => expect(history.location.search).toContain('status=failed'))
-  expect(main.queryByRole('table', { name: 'O resto de hoje' })).toBeNull()
+  // The address changes before the list draws again.
+  await waitFor(() => expect(main.queryByRole('table', { name: 'O resto de hoje' })).toBeNull())
 
   fireEvent.click(await main.findByRole('button', { name: 'Todas 3' }))
   fireEvent.click(main.getByRole('button', { name: 'Tratamentos' }))
