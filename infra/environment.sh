@@ -15,3 +15,6 @@ case "${CONEXUS_ENV:-}" in
     exit 1
     ;;
 esac
+if [ -n "${HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID:-}" ]; then
+  compose+=(--file compose.bridges.yaml)
+fi

@@ -91,6 +91,14 @@ value is copied from production.
 
 `infra/compose.teste.yaml` holds the four public values, `HUB_APPS_DOMAIN` among them.
 
+The database bridges take nothing on the server. In the GitHub environment `teste`, and only with the
+founder's word for the token:
+
+| In the environment | What it is |
+| --- | --- |
+| Secret `HUB_CLOUDFLARE_BRIDGES_TOKEN` | An account token with `Cloudflare Tunnel` Edit, `Access: Apps and Policies` Edit, `Access: Service Tokens` Edit and, on the bridges' zone alone, `DNS` Edit; with an expiry. The publish writes it to `secrets/hub_cloudflare_bridges_token` |
+| Variables `HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID`, `HUB_CLOUDFLARE_BRIDGES_ZONE_ID`, `HUB_CLOUDFLARE_BRIDGES_DOMAIN` | The account and zone the bridges are made in, and the zone's name; all three or none |
+
 Then:
 
 1. Only with the founder's word, since it writes in `/etc/conexus` and restarts production's runner:
