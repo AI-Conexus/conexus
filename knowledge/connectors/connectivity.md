@@ -29,8 +29,8 @@ and reaches the system from AWS over the internet.
   group that lets traffic out only on ports 443 and 5432.
 - `apps/server/src/platform/aws-copy.ts`, `runTaskInput`: each round's task gets a public address
   (`assignPublicIp: 'ENABLED'`) that is not the same from one round to the next.
-- `packages/connector-sdk/src/definition.ts`, `Connector.origin`: one `https` origin, the same for
-  every company.
+- `packages/connector-sdk/src/definition.ts`, `Connector.origin` and `origins`: the `https` origins
+  of the system's API, the same for every company.
 
 ## What exists today
 
