@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-The old code's folder rules were prose, broken in practice. The founder asked to study structure, imports and packages against references. The first rule (two consumers or a versioned contract) no longer fits.
+The old code's folder rules were prose, broken in practice. The founder asked to study structure, imports and packages against references.
 
 ## Decision
 
@@ -19,7 +19,7 @@ The old code's folder rules were prose, broken in practice. The founder asked to
 - `packages/agents` (agents [0084]), `packages/contracts` (the Hub's operations and schemas, one folder per domain), `packages/client` (Hub client), `packages/app-contract` (the generated app's versioned contract), `packages/connector-sdk`, `packages/connectors` (kit).
 - `packages/app-sdk` (app SDK; nothing outside imports it), `packages/app-authoring` (skills, starter; `starter/` is outside the workspaces), `packages/evals`.
 
-The folders inside the server: [0095]. A new package enters this list in its pull request.
+Server folders: [0095]. Until its blocks land, `main` keeps the old names. A new package enters this list in its pull request.
 
 **Other repositories.** None is method or architecture source; their code enters only by a card.
 
