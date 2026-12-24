@@ -12,7 +12,7 @@ import { get } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { assertReviewed, main } from '../scripts/live.ts'
 import type { Login } from '../scripts/live-run.ts'
-import { copying, reading } from './check-fixture.ts'
+import { copying, paged as pagedBy, reading, TABLE } from './check-fixture.ts'
 import { meuSistema } from './meu-sistema/definition.ts'
 import { meuSistemaFake } from './meu-sistema/fake.ts'
 import { sankhya } from './sankhya/definition.ts'
@@ -48,6 +48,8 @@ async function live(
     args?: readonly string[]
     origins?: readonly string[]
     out?: string
+    // Scripted pages of rows, in place of the double's, by the cursor asked.
+    pages?: Readonly<Record<string, object>>
   }> = {},
 ): Promise<Run> {
   const connector = a.connector ?? paged
@@ -81,8 +83,12 @@ async function live(
       reviewed: () => '0123456789abcdef',
       login,
       async fetch(request) {
-        asked.push(new URL(request.url))
-        return fake.handle(request)
+        const url = new URL(request.url)
+        asked.push(url)
+        const page = a.pages?.[url.searchParams.get('cursor') ?? '']
+        return url.pathname === '/registros' && page !== undefined
+          ? Response.json(page)
+          : fake.handle(request)
       },
     },
   )
@@ -148,6 +154,38 @@ test('a count that differs from the screen is different, and judging again calls
 test('a list with no second page, and an empty table, are not proved', async (t) => {
   const run = await live(t, { connector: copying(reading({ probe: () => ({ limit: 5 }) })) })
   assert.ok(run.printed.includes('NOT PROVED read registros: 3 rows and no second page'))
+})
+
+/** Two rows a page, copied as a table with its name column. */
+const named = copying(reading({ ...pagedBy(2), probe: () => ({ limit: 2 }) }), {
+  ...TABLE,
+  columns: {
+    kind: 'DECLARED',
+    columns: [
+      { name: 'id', type: 'text', path: 'id', description: null },
+      { name: 'nome', type: 'text', path: 'nome', description: null },
+    ],
+  },
+})
+
+function row(id: string, nome: string) {
+  return { id, nome }
+}
+
+test('a table is copied to its last page and counted by key, as the lake keeps it', async (t) => {
+  const again = {
+    '': { items: [row('a', 'um'), row('b', 'dois')], next: '2' },
+    '2': { items: [row('b', 'dois'), row('c', 'tres')] },
+  }
+  const run = await live(t, { connector: named, pages: again })
+  assert.ok(run.printed.includes('table registros: 3 read'), run.printed)
+  const changed = { ...again, '2': { items: [row('b', 'outro'), row('c', 'tres')] } }
+  const other = await live(t, { connector: named, pages: changed })
+  assert.ok(
+    other.printed.includes('DIFFERENT table registros: one key came with two different rows'),
+    other.printed,
+  )
+  assert.equal(other.code, 1)
 })
 
 test('a person’s value is what a filter is asked with', async (t) => {
