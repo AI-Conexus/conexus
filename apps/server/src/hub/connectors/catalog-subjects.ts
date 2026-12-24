@@ -63,6 +63,7 @@ export function connectorEntryOf(connector: Connector): ConnectorEntry {
     summary: connector.summary,
     logo: connector.logo,
     subjects: subjectsOf(connector),
+    database: null,
     auth: connector.auth.kind,
     lakeUnavailable: unavailableFor(connector),
     fields:

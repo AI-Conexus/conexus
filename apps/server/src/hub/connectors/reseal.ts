@@ -1,4 +1,4 @@
-import { connectorOf } from '@conexus/connectors'
+import { sourceOfConnector } from '@conexus/connectors'
 import type { CompanyId } from '@conexus/hub-api'
 import { ConnectionId } from '@conexus/hub-api'
 import { eq, sql } from 'drizzle-orm'
@@ -6,7 +6,7 @@ import type { CommandTx, Database } from '../../platform/database.ts'
 import type { Resealed } from '../../platform/reseal.ts'
 import { resealCompanies, resealOne } from '../../platform/reseal.ts'
 import type { Sealed, SealKeys } from '../../platform/seal.ts'
-import { sealContext, sealedOf } from './rows.ts'
+import { sealContext, sealedOf, sealOf } from './rows.ts'
 import { connection } from './tables.ts'
 
 /** One company's connections; one of a connector the kit no longer has cannot rebuild its context. */
@@ -23,11 +23,12 @@ async function resealCompany(
   const outcomes: Resealed[] = []
   for (const row of rows) {
     const id = ConnectionId.parse(row.id)
-    const connector = connectorOf(row.connectorId)
-    if (connector === undefined) {
+    const source = sourceOfConnector(row.connectorId)
+    if (source === undefined) {
       outcomes.push('refused')
       continue
     }
+    const connector = 'family' in source ? sealOf(source) : source
     const context = sealContext({ id, companyId, connector })
     async function write(sealed: Sealed) {
       await tx

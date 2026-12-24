@@ -12,7 +12,9 @@ import {
 } from '../../../components/ui/sidebar-tree.tsx'
 import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import { Branching } from './tree-branching.tsx'
-import { ICON, SPACE, TAIL } from './tree-line.ts'
+import { SPACE, TAIL } from './tree-line.ts'
+
+const ICON = '[&_svg]:size-4'
 
 type CompanyApp = z.infer<typeof listCompanyAppTables.success.body>['apps'][number]
 

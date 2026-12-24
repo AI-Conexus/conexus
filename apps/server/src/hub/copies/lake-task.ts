@@ -156,7 +156,17 @@ export const CopyTaskResult = z.object({
     z.object({ kind: z.literal('INTERRUPTED') }),
   ]),
   /** Only a round that discovers, and ended `COMPLETE`: the tables the login reads and their keys. */
-  discovered: z.array(z.object({ source: SourceTableId, key: z.array(z.string()) })).optional(),
+  discovered: z
+    .array(
+      z.object({
+        schema: z.string(),
+        table: z.string(),
+        /** Null when the name does not fit `SourceTableId`: the table is listed and not marked. */
+        source: SourceTableId.nullable(),
+        key: z.array(z.string()),
+      }),
+    )
+    .optional(),
   tables: z.array(
     z.object({
       name: LakeTableName,

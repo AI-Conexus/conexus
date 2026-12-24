@@ -89,7 +89,7 @@ value is copied from production.
 | `HUB_AWS_TEMPLATE_BUCKET` | Output `TemplatesBucket` of the test platform |
 | `HUB_AWS_COPY_*` | Outputs `CopyClusterArn`, `CopyTaskFamily`, `CopySubnets`, `CopySecurityGroup`, `CopyQueueUrl` |
 
-`infra/compose.teste.yaml` holds the four public values, `HUB_APPS_DOMAIN` among them.
+`infra/compose.teste.yaml` holds the public values. Bridges: `HUB_CLOUDFLARE_BRIDGES_*`.
 
 Then:
 

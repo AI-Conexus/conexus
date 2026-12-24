@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Credential, Field } from './auth.ts'
 import { oneLine } from './auth.ts'
-import { ConnectorId } from './definition.ts'
+import { assertFieldTexts, ConnectorId, Version } from './definition.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
 
@@ -32,7 +32,6 @@ export type DatabaseSource = Readonly<{
   credential: z.ZodType<Credential> // strict, from `fields`
 }>
 
-const Version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
 const Port = z.number().int().min(1).max(65535)
 
 /** A host name or an IPv4 address: no port, slash, comma or space (libpq reads a comma as a list of hosts and a slash as a socket directory). */
@@ -67,10 +66,7 @@ export function defineDatabaseSource(
     throw new Error(`Port out of range in ${source.id}: ${String(source.defaultPort)}`)
   assertLocalized(source.id, 'category', source.category)
   assertLocalized(source.id, 'summary', source.summary)
-  for (const [name, { label, help }] of Object.entries(source.fields)) {
-    assertLocalized(source.id, `fields.${name}.label`, label)
-    assertLocalized(source.id, `fields.${name}.help.text`, help.text)
-  }
+  assertFieldTexts(source.id, source.fields)
   return Object.freeze({
     ...source,
     id: ConnectorId.parse(source.id),

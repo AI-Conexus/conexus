@@ -46,7 +46,7 @@ A system's copy cannot be declared as data, or a client asks for a database sour
 ## State
 
 Accepted 2026-11-21. Founder, 2026-11-19: "A sim"; 2026-11-20: "sim" (the kit for credentials),
-"Confirma" (the adapter's tap); 2026-11-21: "G2 a". Amended by [0082](../lakehouse/0082-the-lake-holds-tables-and-files.md) and 0083.
+"Confirma" (the adapter's tap); 2026-11-21: "G2 a". Amended by [0082](../lakehouse/0082-the-lake-holds-tables-and-files.md), 0083 and [0093](0093-a-database-is-a-source-of-its-own.md).
 
 [0056]: 0056-connectors-kit-and-one-executor.md
 [0057]: 0057-connections-by-oauth.md

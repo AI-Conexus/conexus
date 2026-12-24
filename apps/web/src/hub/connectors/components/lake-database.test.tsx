@@ -1,0 +1,24 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { openTables } from '../test-lake.tsx'
+import { copiedLake } from '../utils/test-lake-fixtures.ts'
+
+const server = hubServer()
+
+const KEYLESS = 'Sem chave primária: cada cópia substitui a tabela inteira no lago.'
+
+test('as tabelas de um banco: o aviso de sem chave só na tabela sem chave, e o nome fora do padrão sem caixa', async () => {
+  const [first, second] = copiedLake(['TGFCAB']).tables
+  if (first === undefined || second === undefined) throw new Error('two tables')
+  const lake = copiedLake(['TGFCAB'], {
+    tables: [first, { ...second, keyless: true }],
+    uncopyable: ['public.Itens Pedido'],
+  })
+  const { section } = await openTables(server, { lake })
+  fireEvent.click(within(section).getByRole('button', { name: /^Outras tabelas/ }))
+  expect(await screen.findAllByText(KEYLESS)).toHaveLength(1)
+  const odd = screen.getByText('public.Itens Pedido').closest('li')
+  expect(odd?.textContent).toContain('Peça à TI uma view com nome simples.')
+  expect(odd?.querySelector('[role="checkbox"]')).toBeNull()
+})

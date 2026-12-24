@@ -1,3 +1,4 @@
+import { databaseOf } from '@conexus/connectors'
 import { ConnectionId, OperationId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { AccessSources } from '../access/public.ts'
@@ -16,6 +17,8 @@ export function accessSystems(deps: Pick<Deps, 'catalog' | 'log'>): AccessSource
       projectId === undefined ? { companyId } : { companyId, projectId },
     )
     return rows.flatMap((row) => {
+      // A database offers no operation: nothing for a grant to reach (F10).
+      if (databaseOf(row.connector) !== undefined) return []
       const connector = connectorIn(deps, row.connector)
       if (connector === undefined) {
         deps.log.error({ companyId, connector: row.connector }, 'DATA_CONNECTOR_UNKNOWN')

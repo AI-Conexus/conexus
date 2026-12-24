@@ -15,7 +15,7 @@
 - [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
 
 ## Connectors
-- [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy network and the Hub's live reads can reach today, which is public endpoints only, and where the plan for private paths is written.
+- [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy and the Hub's live reads can reach, and the one private path built, a database's Cloudflare bridge.
 - [The Connector Factory](/knowledge/connectors/factory.md): The build-time commands that turn pinned documentation into the typed operation files of a connector, and what they refuse.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
@@ -59,6 +59,7 @@
 - [Build the Builder's machine template](/docs/how-to/builder-template.md): Build the machine template the Builder's machines start from.
 - [Review the health of the CI each week](/docs/how-to/ci-health.md): Find each week why the CI got slower and propose fixes at the root.
 - [Give the Hub a connector's OAuth app](/docs/how-to/connector-apps.md): Add a connector's OAuth app keys to the Hub from a GitHub environment secret, with no edit on the server.
+- [A source read through its database](/docs/how-to/database-source.md): Add a database system and give a company the steps to link its database.
 - [Set up the companies' databases](/docs/how-to/hub-company-databases.md): Give the Hub the key that creates and deletes each company's Neon project.
 - [Restore the Hub database](/docs/how-to/hub-database-restore.md): Take the Hub database back to an earlier minute and check that the Hub returned correctly.
 - [Set up the invitation mail](/docs/how-to/hub-mail.md): Give the Hub the token and the addresses it sends invitations with.
@@ -119,6 +120,7 @@
 - [0071 Connectors: the kit serves live calls, copies run as Singer taps](/docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md): Accepted
 - [0085 Old copies and live reads are rebuilt in the new pattern](/docs/decisions/connectors/0085-old-copies-and-live-reads-are-rebuilt.md): Accepted
 - [0092 Connectors: a connector does not know how it is reached](/docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md): Accepted
+- [0093 Connectors: a database is a second family of source](/docs/decisions/connectors/0093-a-database-is-a-source-of-its-own.md): Accepted
 - [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/lakehouse/0063-copy-models-proof.md): Accepted
 - [0070 Copied company data lives in a lake on AWS](/docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
 - [0072 The lab AWS account is provisional](/docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md): Accepted

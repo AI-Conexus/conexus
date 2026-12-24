@@ -189,7 +189,9 @@ class Machine(t.TypedDict):
 class Discovered(t.TypedDict):
     """A table the login reads and its key, as the database says it."""
 
-    source: str
+    schema: str
+    table: str
+    source: str | None
     key: list[str]
 
 

@@ -218,3 +218,11 @@ test('as tabelas do lago: a tabela movida para uma pasta aparece e se lê pelo n
   assert.equal(read.kind, 'ROWS', JSON.stringify(read))
   assert.equal(on.started()[0]?.QueryString, 'select * from "vendas__notas" limit 201')
 })
+
+test('uma cópia sem colunas registradas diz colunas desconhecidas, nunca zero colunas', async (t) => {
+  const on = await lakeReadingOn(t)
+  await on.rows(`update copies.lake_table set columns = '[]' where name = 'sankhya__parceiros'`)
+  const described = await on.hub.data(on.principalOf(on.ana), { thread: null }).describe()
+  const tables = Catalog.parse(described).tables
+  assert.equal(tables.find((each) => each.table === 'bronze.sankhya__parceiros')?.columns, null)
+})

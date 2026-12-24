@@ -1,8 +1,9 @@
 import type { Connector, ConnectorId } from '@conexus/connectors'
-import { CONNECTORS } from '@conexus/connectors'
+import { CONNECTORS, DATABASES } from '@conexus/connectors'
 import { CALL_DEADLINE_MS, CompanyId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
+import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { Config } from '../../platform/config.ts'
 import type { ConnectorApp } from '../../platform/config-connectors.ts'
 import type { Database } from '../../platform/database.ts'
@@ -19,6 +20,8 @@ import { appsReadingOf } from './apps-reading.ts'
 import { createAssistantConnectors } from './assistant-port.ts'
 import { createBuilderConnectors } from './builder-port.ts'
 import { createCopySource } from './copy-source.ts'
+import type { Lookup4 } from './database-address.ts'
+import { lookup4 } from './database-address.ts'
 import { createExecutor } from './executor.ts'
 import type { OfGrant } from './grants.ts'
 import { grant, mayGrant } from './grants.ts'
@@ -50,7 +53,12 @@ export type {
   CopySource,
   MoldTest,
 } from './copy-source.ts'
+export type { DatabaseOpened } from './copy-source-database.ts'
 export type { CopyTable } from './copy-table.ts'
+export { databaseTableOf } from './copy-table.ts'
+export { bridgesOutside } from './database-reach.ts'
+export type { Discovered } from './discovered.ts'
+export { saveDiscovery } from './discovered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
 export type { LiveToolCall } from './tool-door.ts'
@@ -64,6 +72,7 @@ export type ConnectorTuning = {
   callDeadlineMs?: number
   now?: (() => Date) | undefined
   catalog?: readonly Connector[] | undefined
+  lookup4?: Lookup4 | undefined
 }
 
 export type Connectors = ReturnType<typeof createConnectors>
@@ -85,6 +94,8 @@ export function createConnectors(deps: {
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
   drainCopy: Deps['drainCopy']
+  bridges: CloudflareBridges | null
+  discovery: Deps['discovery']
   /** The lake's marked tables, for who reads them through an app. */
   markedTablesOf: MarkedTablesOf
   tuning?: ConnectorTuning
@@ -127,6 +138,8 @@ export function createConnectors(deps: {
     log: deps.log,
     callDeadlineMs: deps.tuning?.callDeadlineMs ?? CALL_DEADLINE_MS,
     catalog,
+    databases: DATABASES,
+    lookup4: deps.tuning?.lookup4 ?? lookup4,
     now,
   }
   const appCalls = createAppCalls(routeDeps, deps.door)

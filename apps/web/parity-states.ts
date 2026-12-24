@@ -144,6 +144,7 @@ function lake(tables: readonly ReturnType<typeof bronze | typeof silver>[]) {
           testedAt: null,
           testedBy: null,
           account: null,
+          database: null,
         }),
       ),
       mayManage: true,

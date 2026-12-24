@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
 import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
@@ -48,7 +48,7 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
     const [run] = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
-      .where(eq(lakeRun.connectionId, at.connectionId))
+      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
       .limit(1)
     const carried =
@@ -165,7 +165,10 @@ export async function lakeTablesOf(
 ): Promise<LakeTablesOfConnection> {
   const { unavailable } = found
   const row = await stored(deps.database, scope, at)
-  const empty = { ...settingsOf(row.copy), lastRun: null }
+  const { uncopyable } = found
+  // A database's copy is made by its discovery, before anyone chose an interval.
+  const chosen = uncopyable !== undefined && row.tables.length === 0 ? undefined : row.copy
+  const empty = { ...settingsOf(chosen), lastRun: null }
   if (unavailable) {
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
     return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
@@ -197,6 +200,7 @@ export async function lakeTablesOf(
       mode: declaration.mode,
       dictionary: dictionaryView(dictionary, source),
       limited: declaration.limited,
+      ...(declaration.keyless === true ? { keyless: true } : {}),
       comesWith: comesWith(names, declaration.removesFrom),
       copy:
         own === undefined
@@ -216,6 +220,7 @@ export async function lakeTablesOf(
   return LakeTablesOfConnection.parse({
     lake,
     ...empty,
+    ...(uncopyable === undefined ? {} : { uncopyable }),
     tables,
     lastRun: lastRunOf(last),
   })
