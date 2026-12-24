@@ -5,6 +5,7 @@ import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { treatmentModel, treatmentVersion } from './tables.ts'
+import { TreatmentVersionId } from './treat-task.ts'
 
 const MODEL_COLUMNS = {
   ...getTableColumns(treatmentModel),
@@ -31,7 +32,7 @@ function versionViewOf(row: VersionRow): VersionView {
 }
 
 /** `active` is the highest approved version, or with `pinned` the version of those a run pinned. */
-export async function businessModelsOf(tx: ReadTx, pinned?: readonly string[]) {
+export async function businessModelsOf(tx: ReadTx, pinned?: readonly TreatmentVersionId[]) {
   const models = await tx
     .select(MODEL_COLUMNS)
     .from(treatmentModel)
@@ -45,7 +46,9 @@ export async function businessModelsOf(tx: ReadTx, pinned?: readonly string[]) {
     const versions = own.map(versionViewOf)
     const [newest] = versions
     const active = own.find((row) =>
-      pinned === undefined ? row.approvedAt !== null : pinned.includes(row.id),
+      pinned === undefined
+        ? row.approvedAt !== null
+        : pinned.includes(TreatmentVersionId.parse(row.id)),
     )
     return {
       ...TreatmentModel.pick({ id: true, name: true, description: true }).parse(model),
@@ -55,7 +58,7 @@ export async function businessModelsOf(tx: ReadTx, pinned?: readonly string[]) {
       },
       versions,
       active: active === undefined ? null : versionViewOf(active),
-      activeId: active?.id ?? null,
+      activeId: active === undefined ? null : TreatmentVersionId.parse(active.id),
       proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
     }
   })

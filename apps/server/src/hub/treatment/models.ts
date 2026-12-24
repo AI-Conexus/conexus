@@ -24,6 +24,7 @@ import {
 } from './model-runs.ts'
 import { tableReadsOf } from './sql.ts'
 import { treatmentModel, treatmentMovedTable, treatmentRun } from './tables.ts'
+import type { TreatmentVersionId } from './treat-task.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
 import { moldTestsOf, testViewsOf } from './treatment-tests.ts'
 
@@ -63,9 +64,9 @@ export async function treatModelsOf(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
-  pinned?: readonly string[],
+  pinned?: readonly TreatmentVersionId[],
 ): Promise<
-  (TreatModel & Readonly<{ inputs: readonly TableRef[]; versionId: string | null }>)[]
+  (TreatModel & Readonly<{ inputs: readonly TableRef[]; versionId: TreatmentVersionId | null }>)[]
 > {
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx, pinned)
