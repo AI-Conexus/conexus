@@ -196,7 +196,10 @@ test('avisos de tratamento: a página, o número e a marcação leem os avisos c
   const on = await notifying(t)
   const bia = await memberOn(on.hub, on.companyId, BIA, 'admin')
   await on.hub.notify.automationRan(endedRun(on, { trigger: 'MANUAL' }))
-  const at = new Date()
+  // The treatment notices carry this instant and the bell lists the newest first, while the automation
+  // notice above is stamped by the database's clock, in microseconds: an instant read here, cut to
+  // the millisecond, can fall before it.
+  const at = new Date(Date.now() + 1_000)
   const names = ['venda', 'compra']
   const first = changed(on, [on.ana.id, bia.id], names, at)
   await on.hub.notify.treatmentChanged(first)

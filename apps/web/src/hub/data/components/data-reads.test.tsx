@@ -40,6 +40,15 @@ async function choose(field: string, option: string) {
   fireEvent.click(item)
 }
 
+/**
+ * The page the address names is on the screen. The address changes first, and a read slower than the
+ * router's `defaultPendingMs` then swaps the whole page for its skeleton, filters and open menu included.
+ */
+async function onScreen(router: ReturnType<typeof openReads>['router'], search: object) {
+  await waitFor(() => expect(router.state.location.search).toEqual(search))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
+}
+
 test('o item só para quem administra', async () => {
   for (const role of ['owner', 'admin']) {
     readsHub({ as: role })
@@ -116,14 +125,13 @@ test('a lista e o filtro no endereço', async () => {
   expect(screen.getByText('Não encontrada').getAttribute('title')).toBe('NOT_IN_CATALOG')
   expect(rowTexts()[0]?.[0]).toMatch(/^hoje, \d\d:\d\d$/)
   await choose('Pessoa', 'Bruno Reis')
-  await waitFor(() => expect(router.state.location.search).toEqual({ person: BRUNO.personId }))
+  await onScreen(router, { person: BRUNO.personId })
   await choose('Resultado', 'Recusada')
-  await waitFor(() =>
-    expect(router.state.location.search).toEqual({ person: BRUNO.personId, outcome: 'REFUSED' }),
-  )
-  await waitFor(() => expect(asked.at(-1)).toBe(`?person=${BRUNO.personId}&outcome=REFUSED`))
+  await onScreen(router, { person: BRUNO.personId, outcome: 'REFUSED' })
+  expect(asked.at(-1)).toBe(`?person=${BRUNO.personId}&outcome=REFUSED`)
   router.history.push(`/${COMPANY.nickname}/settings/data-reads?outcome=NOT_FOUND`)
-  await waitFor(() => expect(asked.at(-1)).toBe('?outcome=NOT_FOUND'))
+  await onScreen(router, { outcome: 'NOT_FOUND' })
+  expect(asked.at(-1)).toBe('?outcome=NOT_FOUND')
   expect(screen.getByRole('combobox', { name: 'Resultado' }).textContent).toBe('Não encontrada')
 })
 

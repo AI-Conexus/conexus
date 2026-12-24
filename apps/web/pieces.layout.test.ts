@@ -259,6 +259,7 @@ test('o celular desenhado da Prévia mede 390', async () => {
   assert.ok(state, 'the sweep lacks the Prévia no Celular')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
   await state.settle(page)
+  await page.getByRole('button', { name: 'Celular', exact: true, pressed: true }).waitFor()
   const frame = await page.locator('iframe').first().boundingBox()
   assert.equal(frame?.width, 390, 'the drawn phone is not 390 wide')
   await page.close()
@@ -271,8 +272,8 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
   const page = await harness.open(home.path, { viewport: DESKTOP, replies: home.replies })
   await home.settle(page)
   await page.getByRole('button', { name: /^Conta de / }).click()
-  await atRest(page)
   await touching(page)
+  await atRest(page)
   const rows = await page
     .locator('[data-slot=sidebar-menu-item] > a')
     .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height))

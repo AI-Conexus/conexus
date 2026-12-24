@@ -260,6 +260,8 @@ test('passagem: o Hub abre o app numa aba nova e ele vai direto ao app, numa nav
   // only once a Builder version is on the air, and the apps journey clicks it (`versions.test.ts`).
   // No version is published here, so the dispatcher answers with its not-published page.
   const before = s.seen.length
+  // The Início's heading shows before the sign-in's address has become the company's own.
+  await page.waitForURL(`${HUB}/acme`)
   const projectAddress = page.url()
   const [app] = await Promise.all([
     page.context().waitForEvent('page'),

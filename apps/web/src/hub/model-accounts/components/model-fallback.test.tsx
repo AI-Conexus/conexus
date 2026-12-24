@@ -193,10 +193,13 @@ test('Troca automática: descer troca com o próximo, diz o lugar novo e mostra 
       { enabled: true, chain: [GPT, SONNET], revision: 0 },
     ]),
   )
-  expect(
-    (await within(screen.getByRole('region', { name: 'Troca automática' })).findByRole('status'))
-      .textContent,
-  ).toBe('Claude Sonnet 4 agora é a 2ª da fila da troca.')
+  // The status region is on the page before the move is answered, empty until then.
+  const status = within(screen.getByRole('region', { name: 'Troca automática' })).getByRole(
+    'status',
+  )
+  await waitFor(() =>
+    expect(status.textContent).toBe('Claude Sonnet 4 agora é a 2ª da fila da troca.'),
+  )
 })
 
 test('Troca automática: uma mudança recusada não deixa foco nem frase para a próxima', async () => {

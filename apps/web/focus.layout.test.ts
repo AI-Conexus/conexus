@@ -46,6 +46,8 @@ test('o Tab passa pela entrada com o foco visível em cada parada: halo nos camp
 test('o contorno não vai ao título focado pelo programa', async () => {
   const page = await open('/', DESKTOP, HOUSE)
   await page.getByRole('button', { name: 'Conta de Ana Lima' }).waitFor()
+  // The sidebar shows before the page's content has loaded.
+  await page.locator('main h1').waitFor()
   await page.keyboard.press('Tab')
   const outlines = await page.evaluate(() => {
     const title = document.querySelector<HTMLElement>('main h1')
