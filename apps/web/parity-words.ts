@@ -10,6 +10,7 @@ const WORDS = {
   layers: 'https://github.com/AI-Conexus/conexus/issues/2182',
   consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
   frame: 'https://github.com/AI-Conexus/conexus/issues/2265',
+  finishing: 'https://github.com/AI-Conexus/conexus/issues/2313#issuecomment-8039461712',
 } as const
 
 const LIGHT: Accepted = {
@@ -96,8 +97,15 @@ export const P1_TITLE_INSET: Accepted = {
   keys: ['title'],
 }
 
+const TABLE_LABEL: Accepted = {
+  what: 'A lista de tabelas mostra o rótulo com o nome SQL embaixo, e não só o nome SQL (#2046, E6 A)',
+  words: 'certo é 4. oKAY 5a 6a',
+  link: WORDS.finishing,
+  keys: [],
+}
+
 export const R3 = [MARK, COLLAPSE, LAYER_NAMES, NO_PINNED, P1_TREE, LIGHT]
-export const P1 = [COLLAPSE]
+export const P1 = [COLLAPSE, TABLE_LABEL]
 
 /** The error's marked line and its "Trocar por from" are left for their own card. */
 export const NO_ERROR_MARK: Accepted = {

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import {
   LIST,
@@ -26,7 +27,10 @@ async function main() {
 
 async function openDialog() {
   fireEvent.click(await (await main()).findByRole('button', { name: 'Nova pasta' }))
-  return within(await screen.findByRole('dialog', { name: 'Nova pasta' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Nova pasta' }))
+  // The destinations are offered once the folders are read.
+  await dialog.findByRole('radio', { name: /sem pasta/ })
+  return dialog
 }
 
 type Dialog = Awaited<ReturnType<typeof openDialog>>
@@ -36,7 +40,7 @@ function name(dialog: Dialog, value: string) {
 }
 
 function submit(dialog: Dialog) {
-  return dialog.getByRole('button', { name: 'Criar pasta' })
+  return dialog.getByRole<HTMLButtonElement>('button', { name: 'Criar pasta' })
 }
 
 function create(dialog: Dialog) {
@@ -264,4 +268,23 @@ test('o Bronze não oferece Nova pasta nem Mover', async () => {
   expect(await page.findByText('Notas e pedidos')).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
   expect(page.queryByRole('button', { name: /^Mais ações de/ })).toBeNull()
+})
+
+test('as pastas não lidas: a janela diz a falha, não oferece destino e não cria; Tentar de novo lê', async () => {
+  openTreatment(server, { path: `${LIST}/catalog?layer=silver`, view: { list: SILVER } })
+  let fail = true
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      fail ? refusal('DATABASE_UNAVAILABLE') : HttpResponse.json([]),
+    ),
+  )
+  fireEvent.click(await (await main()).findByRole('button', { name: 'Nova pasta' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Nova pasta' }))
+  const retry = await dialog.findByRole('button', { name: 'Tentar de novo' })
+  expect(dialog.queryByRole('radio')).toBeNull()
+  expect(submit(dialog).disabled).toBe(true)
+  fail = false
+  fireEvent.click(retry)
+  expect(await dialog.findByRole('radio', { name: /sem pasta/ })).toBeTruthy()
+  expect(submit(dialog).disabled).toBe(false)
 })

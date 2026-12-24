@@ -121,7 +121,7 @@ export async function migrateApp(
 }
 
 /** The company's database and host once the Projeto has an app in it, or none. */
-export async function appDatabaseOf(
+async function appDatabaseOf(
   deps: Pick<AppDatabaseDeps, 'database' | 'projects'>,
   input: { scope: { companyId: CompanyId; personId: PersonId }; projectId: ProjectId },
 ) {

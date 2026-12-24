@@ -5,39 +5,6 @@ import { silent } from '../../platform/test-database.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { createIdentity } from './public.ts'
 
-/** The typed reads of the Sankhya kit, written out so the kit may grow and no test moves (T6). */
-export const SANKHYA_READS = [
-  'consultar',
-  'carregar',
-  'empresas',
-  'clientes',
-  'vendedores',
-  'tiposOperacao',
-  'naturezas',
-  'centrosResultado',
-  'buscarParceiros',
-  'buscarVendedores',
-  'produtos',
-  'gruposProduto',
-  'buscarProdutos',
-  'pedidos',
-  'notasFiscais',
-  'notaFiscal',
-  'devolucoes',
-  'notasCanceladas',
-  'estoque',
-  'estoqueDoProduto',
-  'locaisEstoque',
-  'estoqueDosProdutos',
-  'contasAReceber',
-  'contasAPagar',
-  'tiposPagamento',
-  'precosDoProduto',
-  'precosDaTabela',
-  'transportadoras',
-  'ordensCarga',
-] as const
-
 /** The identity a test Hub starts with, with no log. */
 export function testIdentity(deps: { database: Database; config: Config; sendMail: SendMail }) {
   return createIdentity({ ...deps, log: silent })

@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { after } from 'node:test'
@@ -33,6 +41,7 @@ echo "$* [HUB_IMAGE=\${HUB_IMAGE:-}] [HUB_E2B_TEMPLATE=\${HUB_E2B_TEMPLATE:-}]" 
 case "$*" in
   *" ps --quiet hub") echo "\${STUB_RUNNING_ID:-}" ;;
   "inspect --format {{.Config.Image}}"*) echo "\${STUB_RUNNING_IMAGE:-}" ;;
+  "inspect --format {{.State.StartedAt}}"*) echo "2020-06-01T12:00:00.000000000Z" ;;
   "inspect --format {{range .Config.Env}}"*)
     echo "PATH=/usr/bin"; [ -n "\${STUB_RUNNING_ENV:-}" ] && echo "$STUB_RUNNING_ENV"; [ -n "\${STUB_RUNNING_TEMPLATE:-}" ] && echo "HUB_E2B_TEMPLATE=$STUB_RUNNING_TEMPLATE"; exit 0 ;;
   "image inspect"*) [ -n "\${STUB_INSPECT_STATUS:-}" ] && exit "$STUB_INSPECT_STATUS"
@@ -88,6 +97,8 @@ export type Stub = {
   runningEnv?: string
   /** What `hub_cloudflare_bridges_token` holds before the deploy; none plants no file. */
   existingBridgesToken?: string
+  /** An earlier deploy's secrets folder, for a second deploy on the same server. */
+  secretsFrom?: string
   /** The folder the stub writes in does not exist, so the write fails. */
   secretsMissing?: boolean
   /** Calls `infra/deploy.sh` from the repository's root, as the workflows do. */
@@ -125,16 +136,23 @@ function stubEnv(stub: Stub, secrets: string): Record<string, string> {
   }
 }
 
+/** Puts a secret the server held before the running Hub started. */
+function plant(file: string, value: string) {
+  writeFileSync(file, value, { mode: 0o400 })
+  const before = new Date('2020-01-01T00:00:00Z')
+  utimesSync(file, before, before)
+}
+
 function plantSecrets(dir: string, stub: Stub): string {
+  if (stub.secretsFrom !== undefined) return stub.secretsFrom
   const secrets = join(dir, stub.secretsMissing ? 'absent' : 'secrets')
   if (stub.secretsMissing) return secrets
   mkdirSync(secrets)
   if (stub.existingConnectorApps !== undefined) {
-    writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
+    plant(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps)
   }
   if (stub.existingBridgesToken !== undefined) {
-    const file = join(secrets, 'hub_cloudflare_bridges_token')
-    writeFileSync(file, stub.existingBridgesToken, { mode: 0o400 })
+    plant(join(secrets, 'hub_cloudflare_bridges_token'), stub.existingBridgesToken)
   }
   return secrets
 }

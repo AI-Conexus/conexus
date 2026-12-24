@@ -1,0 +1,132 @@
+import { ConnectionId, ConnectionSlug, TreatedTables } from '@conexus/hub-api'
+import { screen, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
+import { afterEach, expect, test, vi } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { connection, lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
+
+const server = hubServer()
+afterEach(() => vi.useRealTimers())
+const HOME = `/${COMPANY.nickname}/data`
+const BUILT = { status: 'BUILT', rows: 118402, at: '2026-11-02T13:02:14.000Z' }
+const OTHER_ID = '33333333-3333-4333-8333-333333333333'
+const ID_ONE = '44444444-4444-4444-8444-444444444444'
+
+function open(held: Parameters<typeof openData>[1]) {
+  return openData(server, held, HOME, 'owner')
+}
+
+function treatedOf(...tables: object[]) {
+  return TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables })
+}
+
+async function page() {
+  await screen.findByRole('navigation', { name: 'Dados' })
+  return within(screen.getByRole('main'))
+}
+
+function card(name: string) {
+  return within(screen.getByRole('link', { name: new RegExp(`^${name}\\b`) }))
+}
+
+test('um sistema com várias tabelas caídas tem uma linha e um Religar só', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  open({
+    tables: [lakeTable({ lastRun }), lakeTable({ id: OTHER_ID, name: 'sankhya__itens', lastRun })],
+  })
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByRole('link', { name: 'Religar' })).toBeTruthy()
+  expect(attention.getAllByRole('link', { name: 'Religar' })).toHaveLength(1)
+  expect(attention.getByText('2 tabelas caíram com ele. Nada se perdeu.')).toBeTruthy()
+  expect(attention.getByRole('link', { name: /^Matriz/ }).getAttribute('href')).toBe(
+    `${HOME}/sources/matriz`,
+  )
+})
+
+test('uma camada em parte diz quantas de quantas, e uma sem tabela diz Nenhuma tabela', async () => {
+  open({
+    tables: [lakeTable(), lakeTable({ id: OTHER_ID, name: 'sankhya__itens', lastRun: null })],
+    treated: treatedOf(
+      treatedTable('silver', ID_ONE, BUILT),
+      treatedTable('silver', OTHER_ID, null),
+    ),
+  })
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(card('Bronze').getByText('1 de 2 copiadas')).toBeTruthy()
+  expect(card('Prata').getByText('1 de 2 tratadas')).toBeTruthy()
+  expect(card('Ouro').getByText('Nenhuma tabela')).toBeTruthy()
+})
+
+test('o Religar que não dá para mostrar é dito, com tentar de novo', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  open({
+    tables: [lakeTable({ lastRun })],
+    answer: () => HttpResponse.json({}, { status: 500 }),
+  })
+  expect(
+    await screen.findByText(/Não deu para ler as ligações, por isso o Religar não aparece/),
+  ).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Religar' })).toBeNull()
+})
+
+const SECOND = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+const UNCOPIABLE = ConnectionId.parse('cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+
+test('a contagem de sistemas é a de Fontes: uma ligação que o lake não copia não conta', async () => {
+  // Within a day of the fixture's last copy, so the system is "em dia".
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  open({
+    connections: [
+      connection(),
+      connection({ id: UNCOPIABLE, connector: 'hubspot', slug: ConnectionSlug.parse('crm') }),
+    ],
+    tables: [lakeTable()],
+  })
+  expect(await (await page()).findByText('1 sistema · 1 em dia')).toBeTruthy()
+})
+
+test('um membro conta só os sistemas de que lê alguma tabela', async () => {
+  // Within a day of the fixture's last copy, so the system is "em dia".
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  openData(
+    server,
+    {
+      connections: [
+        connection(),
+        connection({ id: SECOND, name: 'Filial', slug: ConnectionSlug.parse('filial') }),
+      ],
+      tables: [lakeTable()],
+    },
+    HOME,
+    'member',
+  )
+  expect(await (await page()).findByText('1 sistema · 1 em dia')).toBeTruthy()
+})
+
+test('as ligações que não dão para ler são ditas uma vez, com um Tentar de novo só', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  open({
+    tables: [lakeTable({ lastRun })],
+    answer: () => HttpResponse.json({}, { status: 500 }),
+  })
+  await screen.findByText(/por isso o Religar não aparece/)
+  expect(screen.getAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(1)
+  expect(screen.queryByText('Não deu para ler as ligações agora.')).toBeNull()
+})

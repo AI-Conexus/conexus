@@ -12,17 +12,24 @@ export function isGone(error: unknown) {
   return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
 }
 
-/** A discovery round ends outside this browser, so what it wrote is read again when it stops running. */
-function useTablesAfterDiscovery(
-  { companyId, connectionId }: { companyId: CompanyId; connectionId: ConnectionId },
-  reading: boolean,
-) {
+/**
+ * The connection with its discovery followed: a round ends outside this browser, so the connection is
+ * read again while one runs, and the tables it wrote when it stops.
+ */
+export function useFollowedConnection(companyId: CompanyId, connectionId: ConnectionId) {
+  const detail = useSuspenseQuery({
+    ...connectionQuery(companyId, connectionId),
+    refetchInterval: (query) =>
+      query.state.data?.connection.database?.discovery.kind === 'RUNNING' ? 5_000 : false,
+  }).data
+  const reading = detail.connection.database?.discovery.kind === 'RUNNING'
   const client = useQueryClient()
   useEffect(() => {
     if (!reading) return
     const { queryKey } = lakeTablesQuery(companyId, connectionId)
     return () => void client.invalidateQueries({ queryKey })
   }, [client, companyId, connectionId, reading])
+  return detail
 }
 
 /**
@@ -31,17 +38,12 @@ function useTablesAfterDiscovery(
  */
 export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId }) {
   const { t } = useTranslation('connectors')
-  const detail = useSuspenseQuery({
-    ...connectionQuery(at.companyId, at.connectionId),
-    refetchInterval: (query) =>
-      query.state.data?.connection.database?.discovery.kind === 'RUNNING' ? 5_000 : false,
-  }).data
+  const detail = useFollowedConnection(at.companyId, at.connectionId)
   const test = useMutation(sendTest)
   const discover = useMutation(sendDiscover)
   const [relinking, setRelinking] = useState(false)
   const connection = test.data?.connection ?? detail.connection
   const { database } = connection
-  useTablesAfterDiscovery(at, database?.discovery.kind === 'RUNNING')
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
   const gone = isGone(test.error) || isGone(discover.error)
   const actions =

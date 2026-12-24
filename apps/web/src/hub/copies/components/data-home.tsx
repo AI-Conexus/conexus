@@ -6,7 +6,6 @@ import type {
   TreatedTable,
 } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
-import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, GitPullRequestArrowIcon, TriangleAlertIcon } from 'lucide-react'
@@ -20,13 +19,14 @@ import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
-import { freshnessOf, freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
+import { systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { RunsToday } from '../../runs/components/home-lines.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
+import { useSources } from '../api/sources.ts'
 import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
@@ -36,9 +36,6 @@ import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
-type ConnectionsRead = UseQueryResult<
-  Awaited<ReturnType<ReturnType<typeof connectionsQuery>['queryFn']>>
->
 
 function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
   const { model, company } = props
@@ -85,14 +82,27 @@ function RowPlate({ children }: { children: ReactNode }) {
 // The row wraps before its words are squeezed out, on a phone at 200% zoom (design V18).
 const ROW = 'flex flex-wrap items-center gap-md px-md py-sm hover:bg-surface-3'
 
+/** When the newest of a system's failed copies ended. */
+function fellAt(failures: readonly LakeCatalogTable[]): string | undefined {
+  return failures
+    .flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
+    .flatMap((run) => (run.outcome === 'ERROR' ? [run.endedAt] : []))
+    .toSorted()
+    .at(-1)
+}
+
+/** The Visão geral's line for one system that fell, with its tables counted and one way back. */
 function FailureRow(props: {
   company: CompanyNickname
-  table: LakeCatalogTable
+  failures: readonly LakeCatalogTable[]
   connections: readonly Connection[]
 }) {
   const { t } = useTranslation('copies')
-  const { table } = props
-  const connection = props.connections.find((one) => one.id === table.connection?.id)
+  const { failures } = props
+  const system = failures[0]?.connection
+  if (system === null || system === undefined) return null
+  const connection = props.connections.find((one) => one.id === system.id)
+  const endedAt = fellAt(failures)
   return (
     <div className={ROW}>
       <RowPlate>
@@ -100,17 +110,21 @@ function FailureRow(props: {
       </RowPlate>
       <Link
         from="/$company"
-        to="/$company/data/$layer/$table"
-        params={{ company: props.company, layer: 'bronze', table: table.name }}
+        to="/$company/data/sources/$connection"
+        params={{ company: props.company, connection: connection?.slug ?? system.id }}
         className="flex min-w-0 flex-1 basis-32 flex-col"
       >
         <span className="flex flex-wrap items-baseline gap-x-sm">
-          <span className="wrap-anywhere font-mono text-fact leading-5">
-            {sqlNameOf('bronze', table.name)}
-          </span>
-          <span className="text-label text-danger-text">{freshnessText(freshnessOf(table))}</span>
+          <span className="wrap-anywhere text-label font-medium">{system.name}</span>
+          {endedAt !== undefined && (
+            <span className="text-label text-danger-text">
+              {t('freshness.failed', { clock: clockOf(endedAt) })}
+            </span>
+          )}
         </span>
-        <span className="text-label text-text-2">{table.connection?.name}</span>
+        <span className="text-label text-text-2">
+          {t('overview.sourceFell', { count: failures.length })}
+        </span>
       </Link>
       {connection !== undefined && (
         <Link
@@ -136,11 +150,7 @@ function FailureBanner(props: {
   const { failures } = props
   const system = failures[0]?.connection
   const connection = props.connections.find((one) => one.id === system?.id)
-  const endedAt = failures
-    .flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
-    .flatMap((run) => (run.outcome === 'ERROR' ? [run.endedAt] : []))
-    .toSorted()
-    .at(-1)
+  const endedAt = fellAt(failures)
   return (
     <AlertBox>
       <div className="flex min-w-0 flex-1 flex-col gap-sm">
@@ -181,8 +191,8 @@ function FailureBanner(props: {
 }
 
 /**
- * What waits for the person: the tables that fell and the proposals waiting for the yes. `rows` is
- * the Visão geral's list, one row per table; `banners` is the Catálogo's, one notice per system.
+ * What waits for the person: the systems whose tables fell and the proposals waiting for the yes.
+ * `rows` is the Visão geral's list and `banners` the Catálogo's, each with one per system.
  */
 export function Attention(props: {
   company: CompanyNickname
@@ -192,6 +202,8 @@ export function Attention(props: {
   failuresAs: 'rows' | 'banners'
   /** Set when the proposals could not be read, so that none shown is not none waiting. */
   onRetryProposals: (() => void) | undefined
+  /** Set when the connections could not be read, so a missing Religar is said and not silent. */
+  onRetryConnections: (() => void) | undefined
 }) {
   const { t } = useTranslation('copies')
   const nothing = props.proposals.length === 0 && props.failures.length === 0
@@ -216,14 +228,17 @@ export function Attention(props: {
         {props.onRetryProposals !== undefined && (
           <ReadFailure text={t('catalogFailed')} onRetry={props.onRetryProposals} />
         )}
+        {props.onRetryConnections !== undefined && props.failures.length > 0 && (
+          <ReadFailure text={t('overview.reconnectUnread')} onRetry={props.onRetryConnections} />
+        )}
         {((rows && props.failures.length > 0) || props.proposals.length > 0) && (
           <div className="flex min-w-0 flex-col divide-y divide-line rounded-object border border-transparent bg-raised p-xs shadow-1">
             {rows &&
-              props.failures.map((table) => (
+              [...systems].map(([id, failures]) => (
                 <FailureRow
-                  key={table.name}
+                  key={id ?? 'none'}
                   company={props.company}
-                  table={table}
+                  failures={failures}
                   connections={props.connections}
                 />
               ))}
@@ -237,19 +252,27 @@ export function Attention(props: {
   )
 }
 
-function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake: LakeRead }) {
+/** The systems line, counted as Fontes counts them: the same sources, and "em dia" among them. */
+function Systems(props: {
+  companyId: CompanyId
+  company: CompanyNickname
+  /** Set when the unread connections are already said above, with their "Tentar de novo". */
+  unreadSaid: boolean
+}) {
   const { t } = useTranslation('copies')
-  if (props.data.isPending || props.lake.isPending) return <Skeleton className="h-12 w-full" />
-  if (props.data.isError) {
+  const { listed, copied, sources } = useSources(props.companyId)
+  if (listed.isPending || copied.isPending) return <Skeleton className="h-12 w-full" />
+  if (listed.isError) {
+    if (props.unreadSaid) return null
     return (
       <ReadFailure
         text={i18n.t('copies:overview.connectionsFailed')}
-        onRetry={() => void props.data.refetch()}
+        onRetry={() => void listed.refetch()}
       />
     )
   }
-  if (props.lake.isError) {
-    return <ReadFailure text={t('catalogFailed')} onRetry={() => void props.lake.refetch()} />
+  if (copied.isError) {
+    return <ReadFailure text={t('catalogFailed')} onRetry={() => void copied.refetch()} />
   }
   return (
     <Link
@@ -260,8 +283,8 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
     >
       <span className="text-label">
         {t('overview.systems', {
-          count: props.data.data.connections.length,
-          current: systemsCurrent(props.lake.data.tables),
+          count: sources.length,
+          current: systemsCurrent(sources.flatMap((source) => source.tables ?? [])),
         })}
       </span>
       <span className="text-label text-text-2">{t('sources.title')}</span>
@@ -332,6 +355,9 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const goldTables = (treated.data?.tables ?? []).filter(
     (table): table is GoldModel => table.layer === 'gold',
   )
+  const failures = tables.filter(
+    (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
+  )
   const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
@@ -352,16 +378,15 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       <Attention
         company={company}
         proposals={goldTables.filter((model) => model.proposal !== null)}
-        failures={tables.filter(
-          (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
-        )}
+        failures={failures}
         connections={connections.data?.connections ?? []}
         failuresAs="rows"
         onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
+        onRetryConnections={connections.isError ? () => void connections.refetch() : undefined}
       />
       {!noSystem && !noReadableTables && (
         <div className="flex min-w-0 flex-col gap-sm">
-          <Systems company={company} data={connections} lake={lake} />
+          <Systems companyId={companyId} company={company} unreadSaid={failures.length > 0} />
           <RunsToday companyId={companyId} company={company} />
         </div>
       )}
