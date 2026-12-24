@@ -1,4 +1,4 @@
-import { ConnectionId, TreatedTables } from '@conexus/hub-api'
+import { ConnectionId, ConnectionSlug, TreatedTables } from '@conexus/hub-api'
 import { screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -88,7 +88,10 @@ test('a contagem de sistemas é a de Fontes: uma ligação que o lake não copia
   // Within a day of the fixture's last copy, so the system is "em dia".
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
   open({
-    connections: [connection(), connection({ id: UNCOPIABLE, connector: 'hubspot', slug: 'crm' })],
+    connections: [
+      connection(),
+      connection({ id: UNCOPIABLE, connector: 'hubspot', slug: ConnectionSlug.parse('crm') }),
+    ],
     tables: [lakeTable()],
   })
   expect(await (await page()).findByText('1 sistema · 1 em dia')).toBeTruthy()
@@ -100,7 +103,10 @@ test('um membro conta só os sistemas de que lê alguma tabela', async () => {
   openData(
     server,
     {
-      connections: [connection(), connection({ id: SECOND, name: 'Filial', slug: 'filial' })],
+      connections: [
+        connection(),
+        connection({ id: SECOND, name: 'Filial', slug: ConnectionSlug.parse('filial') }),
+      ],
       tables: [lakeTable()],
     },
     HOME,
