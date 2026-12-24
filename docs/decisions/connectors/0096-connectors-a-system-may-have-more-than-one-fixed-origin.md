@@ -34,5 +34,5 @@ A system's address is one the company types (TOTVS).
 
 ## State
 
-Accepted. Founder, 2026-12-24, on the scope card of #1876, whose allowed addresses of the API are
-`https://www.googleapis.com` and `https://sheets.googleapis.com`: "2. Sim".
+Accepted. Founder, 2026-12-24, approving card #1876, whose unit U2 adds the second fixed API origin
+(`origins` and `to`, "lista fixa e conferida"): "2. Sim".
