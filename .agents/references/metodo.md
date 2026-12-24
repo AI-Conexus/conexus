@@ -699,4 +699,4 @@ Documents only: `.agents/skills/conexus-connector/references/factory.md` says to
 
 On 2026-12-24, asked who sees the block "Quem leu" on a source page, the founder objected to deciding case by case: "toda a gente vai ter que ficar escolhendo tipo ah só o dono ou administrador como que a gente tá administrando isso". The rule proposed to him: "informação sobre o que outras pessoas fizeram (quem leu, quem rodou, quem mudou) é de dono e administrador; informação sobre o dado em si é de quem tem acesso ao dado. Novas telas seguem a regra sem passar por ele, e só uma exceção vira pergunta." He answered: "Sim confirma" (L20).
 
-Documents only: `docs/guides/security.md` gains S49 beside S6.
+Documents only: `docs/guides/security.md` gains S49 beside S6. The line S49 draws between an attribute of the data and a record of activity is the reading firstmate gave him the same day, after the review asked for it; he confirms it at the merge.
