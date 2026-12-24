@@ -209,6 +209,23 @@ for (const [viewport, panel] of [
   })
 }
 
+test(`em ${DESKTOP.width}px, o Escape fecha o painel e devolve o foco à célula escolhida`, async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
+    viewport: DESKTOP,
+    replies: gridReplies,
+  })
+  const cell = page.getByRole('gridcell', { name: 'valor 1.1', exact: true })
+  await cell.click()
+  const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+  await panel.waitFor()
+  await panel.getByText('Tamanho', { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  assert.equal(await cell.evaluate((one) => one === document.activeElement), true)
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
 // The approved capture's table page (Q8, Q9 of #2182): the grid as tall as the window leaves, its
 // foot at the sheet's bottom, and the details docked as a column at the sheet's right edge, from the
 // tab strip down, a little above the grid, with no title of its own.

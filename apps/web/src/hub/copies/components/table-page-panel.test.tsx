@@ -88,6 +88,55 @@ test('grade: a célula escolhida abre o registro da linha, campo a campo, nulo e
   expect(missing.className).toContain('italic')
 })
 
+const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+async function choose(grid: ReturnType<typeof within>, value: string) {
+  const cell = grid.getByText(value).closest('td') ?? document.body
+  cell.focus()
+  fireEvent.click(cell)
+  await screen.findByRole('complementary', { name: 'Detalhes da tabela' })
+  return cell
+}
+
+test('painel: o Escape o fecha e o foco fica na célula escolhida', async () => {
+  const { page, grid } = await open()
+  const cell = await choose(grid, 'boleto')
+  escape()
+  await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
+  expect(document.activeElement).toBe(cell)
+})
+
+test('painel: o Escape com o foco dentro dele devolve o foco à célula', async () => {
+  const { page, grid } = await open()
+  const cell = await choose(grid, 'boleto')
+  screen.getByRole('button', { name: /Deu certo|Copiado|Em dia/ }).focus()
+  escape()
+  await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
+  expect(document.activeElement).toBe(cell)
+})
+
+test('painel: aberto pelo botão, o Escape devolve o foco ao botão', async () => {
+  const { page } = await open()
+  const button = page.getByRole('button', { name: 'Detalhes da tabela' })
+  button.focus()
+  fireEvent.click(button)
+  const panel = await page.findByRole('complementary', { name: 'Detalhes da tabela' })
+  panel.querySelector('button')?.focus()
+  escape()
+  await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
+  expect(document.activeElement).toBe(button)
+})
+
+test('painel: o Escape que outra camada já atendeu não fecha o painel', async () => {
+  const { page, grid } = await open()
+  const cell = await choose(grid, 'boleto')
+  const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  taken.preventDefault()
+  fireEvent(cell, taken)
+  fireEvent.keyDown(cell, { key: 'a' })
+  expect(page.queryByRole('complementary')).not.toBeNull()
+})
+
 test('grade: o número fica à direita e o texto à esquerda', async () => {
   const { grid } = await open()
   expect(grid.getByText('10.5').closest('[class*="text-right"]')).not.toBeNull()

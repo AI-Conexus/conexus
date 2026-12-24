@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { useSyncExternalStore } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Sheet, SheetContent } from './ui/sheet.tsx'
 
@@ -39,9 +39,39 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
 }
 
 /**
+ * Escape closes the docked column, as the sheet's own dialog does below 1024 px, and focus goes
+ * back to the last place it had outside the panel: what opened it, or the cell chosen since. A
+ * layer that took the key (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
+ */
+function useDockedEscape(docked: boolean, panel: RefObject<HTMLElement | null>, onClose: () => void) {
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    if (!docked) return
+    let opener: HTMLElement | null = null
+    function remember(target: EventTarget | null) {
+      if (target instanceof HTMLElement && panel.current?.contains(target) !== true) opener = target
+    }
+    remember(document.activeElement)
+    const onFocus = (event: FocusEvent) => remember(event.target)
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      close()
+      opener?.focus()
+    }
+    document.addEventListener('focusin', onFocus)
+    globalThis.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('focusin', onFocus)
+      globalThis.removeEventListener('keydown', onKeyDown)
+    }
+  }, [docked, panel])
+}
+
+/**
  * The panel beside a page: closed until asked, a column docked at the page's right on a wide
- * screen, which the button that opened it closes, and a sheet over the page below 1024 px, with
- * Fechar. `title` names it to a reader; the docked column draws none, as the approved capture.
+ * screen, which the button that opened it or Escape closes, and a sheet over the page below
+ * 1024 px, with Fechar. `title` names it to a reader; the docked column draws none, as the approved capture.
  */
 export function SidePanel(props: {
   open: boolean
@@ -51,6 +81,8 @@ export function SidePanel(props: {
 }) {
   const { t } = useTranslation('common')
   const isNarrow = useSyncExternalStore(subscribe, narrow)
+  const panel = useRef<HTMLElement>(null)
+  useDockedEscape(props.open && !isNarrow, panel, props.onClose)
   if (!props.open) return null
   if (isNarrow) {
     return (
@@ -63,6 +95,7 @@ export function SidePanel(props: {
   }
   return (
     <aside
+      ref={panel}
       aria-label={props.title}
       className="flex w-84 shrink-0 flex-col gap-md overflow-y-auto border-line border-l p-lg"
     >
