@@ -4,11 +4,14 @@ export type Several<T> = readonly [T, ...T[]]
 
 type Problem = { level: 'RED' | 'ASK'; what: string }
 
+/** What was not compared: a text, or one every place has under the same `head` with its own `detail`. */
+type Missing = string | Readonly<{ head: string; detail: string }>
+
 export type Verdict =
   | { kind: 'OK'; compared: Several<string> }
   /** What was not compared stays beside the problems: one never hides the other. */
-  | { kind: 'PROBLEM'; problems: Several<Problem>; missing: readonly string[] }
-  | { kind: 'NO_FACT'; missing: Several<string> }
+  | { kind: 'PROBLEM'; problems: Several<Problem>; missing: readonly Missing[] }
+  | { kind: 'NO_FACT'; missing: Several<Missing> }
 
 export type Rule<S> = (subject: S) => Verdict
 
@@ -25,7 +28,7 @@ export function ask(what: string): Verdict {
 }
 
 /** The fact the comparison needs is not there, or the check has no comparison for it. */
-export function noFact(missing: string): Verdict {
+export function noFact(missing: Missing): Verdict {
   return { kind: 'NO_FACT', missing: [missing] }
 }
 
@@ -88,9 +91,31 @@ function linesOf(where: string, verdicts: readonly Verdict[]) {
     red: said('RED'),
     ask: said('ASK'),
     // Two rules may miss the same fact: it is said once.
-    unchecked: [...new Set(missing)].map((what) => `NOT CHECKED ${where}: ${what}`),
+    missing: [...new Map(missing.map((what) => [JSON.stringify(what), { where, what }])).values()],
     ok: compared.length === 0 ? [] : [`OK ${where}: ${compared.join('; ')}`],
   }
+}
+
+type Unchecked = { where: string; what: Missing }
+
+function lineOf([head, found]: [string, Unchecked[]]): string {
+  const places = found.map(({ where }) => where).join(', ')
+  const details = found.flatMap(({ where, what }) =>
+    typeof what === 'string' ? [] : [{ where, detail: what.detail }],
+  )
+  const [first, ...rest] = details
+  if (first === undefined) return `NOT CHECKED ${places}: ${head}`
+  if (rest.length === 0) return `NOT CHECKED ${places}: ${head}: ${first.detail}`
+  const each = details.map(({ where, detail }) => `${where} (${detail})`).join('; ')
+  return `NOT CHECKED ${head}: ${each}`
+}
+
+/** What was not compared, one line for all the places it holds in; what one place alone misses comes first. */
+function uncheckedOf(missing: readonly Unchecked[]): string[] {
+  const alike = Map.groupBy(missing, ({ what }) => (typeof what === 'string' ? what : what.head))
+  return [...alike]
+    .toSorted(([, one], [, other]) => Math.min(one.length, 2) - Math.min(other.length, 2))
+    .map(lineOf)
 }
 
 export function reportOf(all: readonly Judged[]): Report {
@@ -100,11 +125,15 @@ export function reportOf(all: readonly Judged[]): Report {
       group.map(({ verdict }) => verdict),
     ),
   )
+  // What a person must act on leads the whole report, whatever place it is in.
+  const red = places.flatMap(({ red }) => red)
+  const ask = places.flatMap(({ ask }) => ask)
+  const unchecked = uncheckedOf(places.flatMap(({ missing }) => missing))
   return {
-    lines: places.flatMap(({ red, ask, unchecked, ok }) => [...red, ...ask, ...unchecked, ...ok]),
-    red: places.flatMap(({ red }) => red).length,
-    ask: places.flatMap(({ ask }) => ask).length,
-    unchecked: places.flatMap(({ unchecked }) => unchecked).length,
+    lines: [...red, ...ask, ...unchecked, ...places.flatMap(({ ok }) => ok)],
+    red: red.length,
+    ask: ask.length,
+    unchecked: unchecked.length,
     green: all.length > 0 && all.every(({ verdict }) => verdict.kind === 'OK'),
   }
 }

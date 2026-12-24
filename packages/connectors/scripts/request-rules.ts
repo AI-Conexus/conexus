@@ -26,19 +26,19 @@ export type Requests = {
   today: string
 }
 
-function quoted(names: readonly string[]): string {
-  return names.map((name) => `"${name}"`).join(', ')
-}
-
 function knownFor(parameters: readonly Known[], sent: Sent): Known | undefined {
   return parameters.find((one) => same(one, sent))
 }
 
 function readFromTheFile({ facts, complete }: Requests): Verdict {
   const [first] = facts
-  return complete && first !== undefined
-    ? ok(`read from ${first.address}`)
-    : noFact('an OpenAPI file of this route: facts by the agent only; open each excerpt')
+  if (!complete || first === undefined)
+    return noFact('an OpenAPI file of this route: facts by the agent only; open each excerpt')
+  const also = facts.flatMap(({ says }) => (says.about === 'route' ? (says.also ?? []) : []))
+  return all([
+    ok(`read from ${first.address}`),
+    ...said(also, 'the source also says of this route'),
+  ])
 }
 
 function readLately({ facts, today }: Requests): Verdict {
@@ -110,7 +110,7 @@ function piecesOf(value: unknown, known: Known): unknown[] {
   return known.list && typeof value === 'string' ? value.split(',') : [value]
 }
 
-function numberOf(piece: unknown): number {
+export function numberOf(piece: unknown): number {
   return typeof piece === 'number' || (typeof piece === 'string' && piece !== '')
     ? Number(piece)
     : Number.NaN
@@ -133,6 +133,18 @@ function broken(piece: unknown, { min, max, above, below, values }: Known): stri
 const MAXIMUM = 'maximum'
 const VALUES = 'accepted values'
 
+/** What the source says that no rule compares. */
+function said(also: readonly string[], of: string): Verdict[] {
+  return also.length === 0 ? [] : [noFact(`${of}: ${[...new Set(also)].join('; ')}`)]
+}
+
+/** A default only the prose holds: one line of its own, so a list of names never hides it. */
+export function inProse({ name, proseDefault }: Known): Verdict[] {
+  return proseDefault
+    ? [noFact(`"${name}" is not sent and its description speaks of a default: read the source`)]
+    : []
+}
+
 /** An object is named with its fields: a default inside it may hide rows too. */
 export function insideRead({ name, inside }: Known, how: 'is' | 'is not sent and is'): Verdict[] {
   return inside.length === 0
@@ -153,6 +165,7 @@ function valueTaken({ name, value }: Sent, known: Known): { verdict: Verdict; la
     verdict: all([
       wrong ? red(`sends "${name}" ${value}, ${wrong}`) : ok(`"${name}" ${JSON.stringify(value)}`),
       ...insideRead(known, 'is'),
+      ...said(known.also, `the source also says of "${name}"`),
       ...known.limitedByAgent.map((quote) =>
         noFact(`the limit of "${name}" is the agent's word: "${quote}"`),
       ),
@@ -189,10 +202,45 @@ export function valuesTaken(
   )
 }
 
-function realValuesTaken({ real, named, choices, parameters }: Requests): Verdict {
+function isLimited({ values, min, max, above, below }: Known): boolean {
+  return [values, min, max, above, below].some((limit) => limit !== undefined)
+}
+
+/** What no real request shows: a parameter it does not send, or another value of one it does. */
+function valuesUnseen({ real, named, choices, parameters }: Requests): Verdict[] {
   const sent = real.flatMap((one) => one.sent)
-  const unseen = distinct(named).filter((one) => !sent.some((other) => same(one, other)))
-  const refused = choices.flatMap((one) => {
+  const absent = distinct(named).filter((one) => !sent.some((other) => same(one, other)))
+  const other = distinct(named.filter((one) => !sentAlready(one, [...sent, ...choices]))).filter(
+    (one) => {
+      const known = knownFor(parameters, one)
+      return known !== undefined && isLimited(known) && !absent.some((gone) => same(gone, one))
+    },
+  )
+  return [
+    ...missingFor(
+      absent.map(({ name }) => name),
+      (names) => `the values of ${names}: only an input fills them`,
+    ),
+    ...missingFor(
+      other.map(({ name }) => name),
+      (names) => `the other values of ${names}: only an input fills them`,
+    ),
+  ]
+}
+
+function sentAlready(one: Sent, sent: readonly Sent[]): boolean {
+  return sent.some((other) => same(one, other) && String(other.value) === String(one.value))
+}
+
+function realValuesTaken(requests: Requests): Verdict {
+  const { real, choices, carried, parameters } = requests
+  const sent = real.flatMap((one) => one.sent)
+  // The real ones are judged below, and the paging's own by its largest page; each other is said once.
+  const judgedElsewhere = [...sent, ...carried]
+  const others = choices.filter(
+    (one, at) => !sentAlready(one, [...judgedElsewhere, ...choices.slice(0, at)]),
+  )
+  const refused = others.flatMap((one) => {
     const known = knownFor(parameters, one)
     const wrong = known && piecesOf(one.value, known).map((piece) => broken(piece, known))
     const [why] = (wrong ?? []).filter((found) => found !== null)
@@ -201,13 +249,7 @@ function realValuesTaken({ real, named, choices, parameters }: Requests): Verdic
   return all([
     valuesTaken(sent, parameters, ok('no request with real values sends a parameter')),
     ...refused,
-    ...(unseen.length === 0
-      ? []
-      : [
-          noFact(
-            `the values of ${quoted(unseen.map(({ name }) => name))}: only an input fills them`,
-          ),
-        ]),
+    ...valuesUnseen(requests),
   ])
 }
 

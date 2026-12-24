@@ -4,6 +4,7 @@ import { extract } from '../scripts/openapi.ts'
 import { apiOf, query } from './openapi-fixture.ts'
 
 const ROUTE = 'GET /registros'
+const REPEATED = 'a list is the name repeated (a=1&a=2), and the kit sends one value per name'
 
 /** What the file says of the one parameter it has, without its name, place and need. */
 function saidOf(schema: object, more: object = {}) {
@@ -27,9 +28,9 @@ test('a limit is kept as the file writes it, exclusive ones in both versions', (
 })
 
 test('the limits of a list are those of each item', () => {
-  assert.deepEqual(saidOf({ type: 'array', items: { enum: ['A', 'B'] } }), [
-    { values: ['A', 'B'], list: true },
-  ])
+  const list = { type: 'array', items: { enum: ['A', 'B'] } }
+  assert.deepEqual(saidOf(list, { explode: false }), [{ values: ['A', 'B'], list: true }])
+  assert.deepEqual(saidOf(list), [{ values: ['A', 'B'], list: true, also: [REPEATED] }])
 })
 
 test('a limit no fact holds is named, and a note is not', () => {
@@ -98,4 +99,36 @@ test('every status outside 2xx is an error, a range and the default too', () => 
     { about: 'error', status: '4XX' },
     { about: 'error', status: 'default' },
   ])
+})
+
+/** What the file says of the route beside its parameters. */
+function routeSaid(more: object, api: object = {}) {
+  const facts = extract({ ...apiOf([], undefined, more), ...api }, ROUTE)
+  return facts.flatMap(({ says }) => (says.about === 'route' ? [says.also ?? []] : []))[0]
+}
+
+test('what the file says beside a schema is named, never dropped', () => {
+  assert.deepEqual(saidOf({}, { deprecated: true, style: 'deepObject', allowReserved: true }), [
+    { also: ['deprecated', 'written in style deepObject', 'allowReserved'] },
+  ])
+  assert.deepEqual(saidOf({}, { deprecated: false, example: 'x', 'x-own': 1 }), [{}])
+  const scopes = [{ OAuth2: ['read:work'] }, { basicAuth: [] }]
+  const form = { content: { 'application/x-www-form-urlencoded': { schema: {} } } }
+  assert.deepEqual(routeSaid({ deprecated: true, requestBody: form, callbacks: {} }), [
+    'deprecated',
+    'callbacks',
+    'a body only as application/x-www-form-urlencoded, and the kit sends JSON',
+  ])
+  assert.deepEqual(routeSaid({ security: scopes }), ['the login scopes read:work'])
+  // The file's own security holds for an operation that says none; an empty one asks none.
+  assert.deepEqual(routeSaid({}, { security: scopes }), ['the login scopes read:work'])
+  assert.deepEqual(routeSaid({ security: [] }, { security: scopes }), [])
+})
+
+test('a default written only in a description is marked', () => {
+  const prose = { type: 'string', description: 'Defaults to live.' }
+  assert.deepEqual(saidOf(prose), [{ proseDefault: true }])
+  assert.deepEqual(saidOf({}, { description: 'By default, all.' }), [{ proseDefault: true }])
+  // A stated default is compared, so its prose adds nothing.
+  assert.deepEqual(saidOf({ ...prose, default: 'live' }), [{ default: 'live' }])
 })

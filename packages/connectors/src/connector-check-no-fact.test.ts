@@ -31,8 +31,7 @@ test('a page size the source gives no maximum for is named, also when only its p
   ]) {
     const connector = copying(reading({ input: Wide, ...paged(5000) }))
     assert.deepEqual(await said(connector, factsOf(apiOf([limit, CURSOR]))), [
-      'NOT CHECKED registros: the source states no maximum for "limit"',
-      'NOT CHECKED table registros: the source states no maximum for "limit"',
+      'NOT CHECKED registros, table registros: the source states no maximum for "limit"',
     ])
   }
 })
@@ -87,10 +86,10 @@ test('an object is named with the defaults inside it, sent or not', async () => 
   }
   const inside = 'not read inside: status (default "ACTIVE")'
   const unsent = await said(sending({}), moved)
-  for (const where of ['registros', 'table registros'])
-    assert.ok(unsent.includes(`NOT CHECKED ${where}: "filter" is not sent and is ${inside}`))
+  const both = `NOT CHECKED registros, table registros: "filter" is not sent and is ${inside}`
+  assert.ok(unsent.includes(both))
   const sent = await said(sending({ filter: {} }), moved)
-  assert.ok(sent.includes(`NOT CHECKED table registros: "filter" is ${inside}`))
+  assert.ok(sent.includes(`NOT CHECKED registros, table registros: "filter" is ${inside}`))
 })
 
 test('what the source says or not of an answer is named, part by part', async () => {
@@ -134,7 +133,8 @@ test('a list no paging name matches is named with what the read leaves out', asy
 test('a default written only in the prose is named with the other unsent parameters', async () => {
   const prose = { ...query('globais', { type: 'boolean' }), description: 'Defaults to false.' }
   assert.deepEqual(await said(copying(meuSistema), factsOf(openApi([prose, query('q', {})]))), [
-    'NOT CHECKED table registros: the source states no default for what it does not send: "globais", "q"',
+    'NOT CHECKED table registros: the source states no default for what it does not send: "q"',
+    'NOT CHECKED registros, table registros: "globais" is not sent and its description speaks of a default: read the source',
   ])
 })
 
