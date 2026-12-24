@@ -1,5 +1,6 @@
 // The way into the real system and out of it: each request only to an allowed address, the login,
 // the renewal and the logout.
+import { randomBytes } from 'node:crypto'
 import type { Connector, Operation, ProviderAnswer } from '@conexus/connectors'
 import {
   AccountRef,
@@ -53,6 +54,20 @@ function originAllowed(deps: LiveDeps, url: string): void {
     throw new Refused(`${origin} is not an address facts.json allows: nothing was sent to it`)
 }
 
+/** The system gave no answer: the network failed or the deadline passed. */
+export class Unreachable extends Error {}
+
+/** A body that is no JSON, as an error page of a gateway, reads as no body: the status says what it was. */
+function bodyOf(text: string, numbers: Connector['numbers']): ProviderAnswer['body'] {
+  if (text === '') return undefined
+  try {
+    return parseJson(text, numbers)
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined
+    throw error
+  }
+}
+
 /** One request of the connector, only to an allowed address. The body comes back and nothing prints it. */
 export async function send(
   connector: Connector,
@@ -62,15 +77,25 @@ export async function send(
 ): Promise<ProviderAnswer> {
   const built = toRequest(connector, request, token)
   originAllowed(deps, built.url)
-  const response = await deps.fetch(
-    new Request(built, { signal: AbortSignal.timeout(DEADLINE_MS) }),
-  )
-  const text = await response.text()
-  const headers = responseHeaders(response.headers, (value) => value)
+  const { status, headers, text } = await exchanged(deps, built)
+  const kept = responseHeaders(headers, (value) => value)
   return {
-    status: response.status,
-    body: text === '' ? undefined : parseJson(text, connector.numbers),
-    ...(headers === undefined ? {} : { headers }),
+    status,
+    body: bodyOf(text, connector.numbers),
+    ...(kept === undefined ? {} : { headers: kept }),
+  }
+}
+
+async function exchanged(deps: LiveDeps, built: Request) {
+  try {
+    const response = await deps.fetch(
+      new Request(built, { signal: AbortSignal.timeout(DEADLINE_MS) }),
+    )
+    return { status: response.status, headers: response.headers, text: await response.text() }
+  } catch (error) {
+    // `fetch` rejects a dead network with a TypeError and the deadline with a DOMException.
+    if (error instanceof TypeError || error instanceof DOMException) throw new Unreachable()
+    throw error
   }
 }
 
@@ -94,7 +119,7 @@ export async function signIn(connector: Connector, deps: LiveDeps): Promise<Sign
   }
   if (auth.kind !== 'oauth2_code' || login.kind !== 'oauth')
     throw new Refused(`the keys file does not fit ${connector.id}'s login`)
-  const state = 'connector.live'
+  const state = randomBytes(16).toString('base64url')
   const page = authorizeUrl(auth, {
     clientId: login.app.clientId,
     redirectUri: login.redirectUri,
@@ -142,8 +167,15 @@ export async function call(
   return operation.answer(answer)
 }
 
-/** A new key from the login, then the connector's check with it. */
-export async function renew({ connector, deps, signed }: Reading): Promise<Stop | null | 'NONE'> {
+/**
+ * A new key from the login, then the connector's check with it. The key goes into `held` as soon
+ * as it is issued, so the logout ends its session too.
+ */
+export async function renew(
+  { connector, deps, signed }: Reading,
+  held: string[],
+  input: unknown,
+): Promise<Stop | null | 'NONE'> {
   const { auth, check } = connector
   const { login } = deps
   let token: string
@@ -162,7 +194,7 @@ export async function renew({ connector, deps, signed }: Reading): Promise<Stop 
     if (granted.kind !== 'OK') return stopOf(granted)
     token = granted.accessToken
   }
-  const input = check.probe(new Map())
+  held.push(token)
   const answered = await call(
     { connector, deps, signed: { ...signed, token } },
     check,
@@ -172,17 +204,21 @@ export async function renew({ connector, deps, signed }: Reading): Promise<Stop 
   return answered.kind === 'OK' ? null : stopOf(answered)
 }
 
-export async function disconnect({
-  connector,
-  deps,
-  signed,
-}: Reading): Promise<Stop | null | 'NONE'> {
+/** Ends every session the proof opened; a revoke of the newest key ends the whole grant. */
+export async function disconnect(
+  { connector, deps, signed }: Reading,
+  held: readonly string[],
+): Promise<Stop | null | 'NONE'> {
   const { auth } = connector
   if (auth.kind === 'client_credentials') {
     const request = logoutRequest(auth)
     if (request === null) return 'NONE'
-    const answer = await send(connector, deps, request, signed.token)
-    return loggedOutBy(auth, answer) ? null : { code: 'NOT_LOGGED_OUT', status: answer.status }
+    let refused: Stop | null = null
+    for (const token of new Set(held)) {
+      const answer = await send(connector, deps, request, token)
+      if (!loggedOutBy(auth, answer)) refused ??= { code: 'NOT_LOGGED_OUT', status: answer.status }
+    }
+    return refused
   }
   if (deps.login.kind !== 'oauth' || signed.ref === null) return 'NONE'
   const request = revokeRequest(auth, {
@@ -190,6 +226,6 @@ export async function disconnect({
     clientId: deps.login.app.clientId,
   })
   if (request === null) return 'NONE'
-  const answer = await send(connector, deps, request, signed.token)
+  const answer = await send(connector, deps, request, held.at(-1) ?? signed.token)
   return isOk(answer.status) ? null : { code: 'NOT_REVOKED', status: answer.status }
 }

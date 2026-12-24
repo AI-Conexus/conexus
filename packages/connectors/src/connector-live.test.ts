@@ -50,6 +50,8 @@ async function live(
     out?: string
     // Scripted pages of rows, in place of the double's, by the cursor asked.
     pages?: Readonly<Record<string, object>>
+    // Answers some requests in place of the double and the pages.
+    answer?: (url: URL) => Response | undefined
   }> = {},
 ): Promise<Run> {
   const connector = a.connector ?? paged
@@ -86,9 +88,8 @@ async function live(
         const url = new URL(request.url)
         asked.push(url)
         const page = a.pages?.[url.searchParams.get('cursor') ?? '']
-        return url.pathname === '/registros' && page !== undefined
-          ? Response.json(page)
-          : fake.handle(request)
+        if (url.pathname !== '/registros') return fake.handle(request)
+        return a.answer?.(url) ?? (page === undefined ? fake.handle(request) : Response.json(page))
       },
     },
   )
@@ -103,12 +104,12 @@ test('each read goes to its second page, each filter and table is used, and no v
   const run = await live(t, { args: ['--at', 'reviewed', '--screen', 'table.registros=3'] })
   assert.equal(run.code, 0, run.printed)
   assert.deepEqual(linesOf(run), [
-    '  EQUAL login meu-sistema: done',
+    '  DONE login meu-sistema: answered',
     '  NOT PROVED read registros: 3 read, no count from the system’s screen',
-    '  EQUAL filter registros.situacao: done',
+    '  NOT PROVED filter registros.situacao: answered: what it filtered is not compared',
     '  NOT PROVED filter registros.nome: no value to send: --filter registros.nome=<value>',
     '  EQUAL table registros: 3 read, 3 on the screen',
-    '  EQUAL renew meu-sistema: done',
+    '  DONE renew meu-sistema: answered',
     '  NOT PROVED disconnect meu-sistema: the connector declares none',
   ])
   const reads = run.asked.filter(({ pathname }) => pathname === '/registros')
@@ -188,9 +189,64 @@ test('a table is copied to its last page and counted by key, as the lake keeps i
   assert.equal(other.code, 1)
 })
 
+/** A read that brings a next page only when its first call says `scan`, as Mercado Livre's lists. */
+const scanned = reading({
+  input: z.object({
+    limit: z.number().int().optional(),
+    cursor: z.string().optional(),
+    scan: z.boolean().optional(),
+  }),
+  probe: () => ({ limit: 2 }),
+  list: {
+    paging: {
+      kind: 'CURSOR',
+      cursor: 'cursor',
+      limit: 'limit',
+      max: 2,
+      start: { scan: true },
+      ttlMs: 1,
+    },
+    changed: null,
+  },
+  request(input) {
+    const { limit, cursor, scan } = Object(input)
+    return get('/registros', { limit, cursor, scan })
+  },
+})
+
+test('the first page is asked as the kit asks it, with what the paging starts with', async (t) => {
+  const pages = {
+    '': { items: [row('a', 'um'), row('b', 'dois')], next: '2' },
+    '2': { items: [row('c', 'tres')] },
+  }
+  const run = await live(t, {
+    connector: scanned,
+    answer: (url) =>
+      url.searchParams.has('cursor') || url.searchParams.get('scan') === 'true'
+        ? undefined
+        : Response.json({ items: pages[''].items }),
+    pages,
+  })
+  assert.ok(run.printed.includes('NOT PROVED read registros: 3 read, no count'), run.printed)
+  assert.equal(run.code, 0)
+})
+
+test('a list with more to come is never equal, and a count given for it is refused', async (t) => {
+  const connector = reading({ ...pagedBy(1), probe: () => ({ limit: 1 }) })
+  const run = await live(t, { connector })
+  assert.ok(
+    run.printed.includes('NOT PROVED read registros: 2 rows answered and more follow'),
+    run.printed,
+  )
+  await assert.rejects(
+    live(t, { connector, args: ['--at', 'reviewed', '--screen', 'read.registros=999'] }),
+    /--screen on a line that no count is compared with: read\.registros/,
+  )
+})
+
 test('a person’s value is what a filter is asked with', async (t) => {
   const run = await live(t, { args: ['--at', 'reviewed', '--filter', 'registros.nome=abc'] })
-  assert.ok(run.printed.includes('EQUAL filter registros.nome: done'))
+  assert.ok(run.printed.includes('NOT PROVED filter registros.nome: answered'), run.printed)
   assert.ok(run.asked.some(({ searchParams }) => searchParams.get('nome') === 'abc'))
 })
 
@@ -235,7 +291,8 @@ test('the bodies and the keys never sit inside the repository, and a bad keys fi
   )
 })
 
-test('a login by pasted fields signs in, reads, copies its tables, renews and logs out', async (t) => {
+/** The Sankhya proof against its double; `broken` drops the network for the requests it picks. */
+async function pasted(t: TestContext, broken: (body: string) => boolean = () => false) {
   const fake = sankhyaFake()
   const folder = mkdtempSync(join(tmpdir(), 'live-'))
   const facts = join(folder, 'facts.json')
@@ -249,13 +306,20 @@ test('a login by pasted fields signs in, reads, copies its tables, renews and lo
     connectors: [sankhya],
     reviewed: () => '0123456789abcdef',
     login: { kind: 'credential', credential: fake.credential },
-    fetch: (request) => fake.handle(request),
+    async fetch(request) {
+      if (broken(await request.clone().text())) throw new TypeError('fetch failed')
+      return fake.handle(request)
+    },
   })
-  const report = printed.join('\n')
+  return { report: printed.join('\n'), open: fake.open(), out: join(folder, 'out') }
+}
+
+test('a login by pasted fields signs in, reads, copies its tables, renews and leaves no session', async (t) => {
+  const { report, open } = await pasted(t)
   for (const line of [
-    'EQUAL login sankhya: done',
-    'EQUAL renew sankhya: done',
-    'EQUAL disconnect sankhya: done',
+    'DONE login sankhya: answered',
+    'DONE renew sankhya: answered',
+    'DONE disconnect sankhya: answered',
   ])
     assert.ok(report.includes(line), line)
   assert.match(
@@ -263,4 +327,13 @@ test('a login by pasted fields signs in, reads, copies its tables, renews and lo
     /\n {2}NOT PROVED read consultar: \d+ read, no count from the system’s screen/,
   )
   assert.match(report, /\n {2}\S+ \S*( PROVED)? table \S+/)
+  assert.equal(open, 0, 'the first key and the renewed one are both logged out')
+})
+
+test('a network that drops stops its line, not the proof, and still logs out', async (t) => {
+  const { report, open, out } = await pasted(t, (body) => body.includes('TGFVEN'))
+  assert.match(report, /NOT PROVED (read|table) \S+: (UNREACHABLE|COPY_SOURCE_UNREACHABLE)/)
+  assert.ok(report.includes('DONE disconnect sankhya: answered'), report)
+  assert.equal(open, 0)
+  assert.ok(readFileSync(join(out, 'observed.json'), 'utf8').includes('UNREACHABLE'))
 })

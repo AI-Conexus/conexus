@@ -17,6 +17,7 @@ import { observe } from './live-run.ts'
 
 const USAGE = `usage: pnpm run connector-live <id> --at <reviewed commit> --keys <file> --out <folder>
   --at <commit>          the commit the review approved; it must be HEAD, with nothing uncommitted
+  --facts <file>         another facts.json than the connector's own: its allowed addresses
   --keys <file>          outside the repository: {"<id>":{"clientId":"…","clientSecret":"…"}} for a
                          login on the system's page, {"<field>":"…"} for pasted fields
   --out <folder>         outside the repository: the real bodies and what was observed
@@ -138,7 +139,7 @@ function report(observed: readonly Observed[], screen: Record<string, number>): 
     return lines.filter((line) => line.verdict === verdict).length
   }
   console.log(
-    `connector-live: equal ${count('EQUAL')}, different ${count('DIFFERENT')}, not proved ${count('NOT PROVED')}`,
+    `connector-live: equal ${count('EQUAL')}, different ${count('DIFFERENT')}, not proved ${count('NOT PROVED')}, done ${count('DONE')}`,
   )
   return count('DIFFERENT') === 0
 }

@@ -21,7 +21,16 @@ import {
 } from '@conexus/connectors'
 import { z } from 'zod'
 import type { LiveDeps, Reading, Stop } from './live-session.ts'
-import { call, DEADLINE_MS, disconnect, renew, send, signIn, stopOf } from './live-session.ts'
+import {
+  call,
+  DEADLINE_MS,
+  disconnect,
+  renew,
+  send,
+  signIn,
+  stopOf,
+  Unreachable,
+} from './live-session.ts'
 import { inputSchema, listedValues } from './samples.ts'
 
 export type { LiveDeps, Login, Stop } from './live-session.ts'
@@ -60,7 +69,25 @@ const Listed = z.looseObject({
 
 type ReadSeen = Extract<Observed, { part: 'read' }>
 
-/** The read as its probe asks it, then its second page by the kit's own paging rule. */
+/** One step alone: a system that does not answer stops this line and not the proof. */
+async function step<T>(run: () => Promise<T>, stopped: (stop: Stop) => T): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!(error instanceof Unreachable)) throw error
+    return stopped({ code: 'UNREACHABLE', status: null })
+  }
+}
+
+/** The first page of a paged read as the kit asks it, the paging's `start` and all. */
+function firstPage(operation: Operation<unknown, unknown>, input: unknown): unknown {
+  const paging = operation.list?.paging
+  if (paging === undefined || paging.kind === 'NONE') return input
+  const asked = Input.parse(input)
+  return pageInput(operation, asked, null, Number(asked[paging.limit] ?? paging.max))
+}
+
+/** The read's first page, then its second by the kit's own paging rule. */
 async function readPages(
   reading: Reading,
   operation: Operation<unknown, unknown>,
@@ -142,8 +169,14 @@ async function readFilters(
       found.push({ part: 'filter', name, stop: 'NO_VALUE' })
       continue
     }
-    const answered = await call(reading, operation, asked, `${name}-filter`)
-    found.push({ part: 'filter', name, stop: answered.kind === 'OK' ? null : stopOf(answered) })
+    const stop = await step(
+      async () => {
+        const answered = await call(reading, operation, asked, `${name}-filter`)
+        return answered.kind === 'OK' ? null : stopOf(answered)
+      },
+      (unreachable) => unreachable,
+    )
+    found.push({ part: 'filter', name, stop })
   }
   return found
 }
@@ -153,15 +186,20 @@ async function reads(reading: Reading): Promise<readonly Observed[]> {
   const earlier = new Map<OperationId, unknown>()
   for (const operation of inProbeOrder(reading.connector)) {
     if (operation.class !== 'read') continue
-    const input = operation.probe(earlier)
-    if (input === null) {
-      found.push({ part: 'read', name: operation.id, stop: 'NO_PROBE', list: null })
+    const probed = operation.probe(earlier)
+    const seen = { part: 'read', name: operation.id, list: null } as const
+    if (probed === null) {
+      found.push({ ...seen, stop: 'NO_PROBE' })
       continue
     }
-    const { seen, value } = await readPages(reading, operation, input)
-    if (value !== undefined) earlier.set(operation.id, value)
-    found.push(seen)
-    if (seen.stop === null) found.push(...(await readFilters(reading, operation, input)))
+    const input = firstPage(operation, probed)
+    const read = await step(
+      () => readPages(reading, operation, input),
+      (stop) => ({ seen: { ...seen, stop }, value: undefined }),
+    )
+    if (read.value !== undefined) earlier.set(operation.id, read.value)
+    found.push(read.seen)
+    if (read.seen.stop === null) found.push(...(await readFilters(reading, operation, input)))
   }
   return found
 }
@@ -226,8 +264,21 @@ async function tables({ connector, deps, signed }: Reading): Promise<readonly Ta
       return answer
     },
   }
+  const listed = await step<Awaited<ReturnType<typeof discoverTables>> | Stop>(
+    () => discoverTables(reach),
+    (stop) => stop,
+  )
+  if ('code' in listed)
+    return connector.tables.declared.map(({ name, label }) => ({
+      part: 'table',
+      name,
+      label: portugueseOf(label),
+      stop: listed,
+      rows: 0,
+      clashed: false,
+    }))
   const found: TableSeen[] = []
-  for (const { declaration, columns, failed } of await discoverTables(reach)) {
+  for (const { declaration, columns, failed } of listed) {
     const seen = {
       part: 'table',
       name: declaration.name,
@@ -238,21 +289,46 @@ async function tables({ connector, deps, signed }: Reading): Promise<readonly Ta
       found.push({ ...seen, stop, rows: 0, clashed: false })
       continue
     }
-    found.push({ ...seen, ...(await walk(reach, declaration, columns)) })
+    const copied = await step(
+      () => walk(reach, declaration, columns),
+      (stop) => ({ stop, rows: 0, clashed: false }),
+    )
+    found.push({ ...seen, ...copied })
   }
   return found
 }
 
-/** The whole proof of one connector: login, every read and filter, every table, renewal and logout. */
+/**
+ * The whole proof of one connector: login, every read and filter, every table, renewal and logout.
+ * The logout runs even when the proof stops in the middle.
+ */
 export async function observe(connector: Connector, deps: LiveDeps): Promise<readonly Observed[]> {
-  const signed = await signIn(connector, deps)
   const login = { part: 'login', name: connector.id } as const
+  const signed = await step<Awaited<ReturnType<typeof signIn>>>(
+    () => signIn(connector, deps),
+    (stop) => stop,
+  )
   if ('code' in signed) return [{ ...login, stop: signed }]
   const reading = { connector, deps, signed }
   const found: Observed[] = [{ ...login, stop: null }]
-  found.push(...(await reads(reading)), ...(await tables(reading)))
-  found.push({ part: 'renew', name: connector.id, stop: await renew(reading) })
-  if (!deps.keepLogin)
-    found.push({ part: 'disconnect', name: connector.id, stop: await disconnect(reading) })
+  const held = [signed.token]
+  try {
+    found.push(...(await reads(reading)), ...(await tables(reading)))
+    const { check } = connector
+    const input = firstPage(check, check.probe(new Map()))
+    const stop = await step(
+      () => renew(reading, held, input),
+      (unreachable) => unreachable,
+    )
+    found.push({ part: 'renew', name: connector.id, stop })
+  } finally {
+    if (!deps.keepLogin) {
+      const stop = await step(
+        () => disconnect(reading, held),
+        (unreachable) => unreachable,
+      )
+      found.push({ part: 'disconnect', name: connector.id, stop })
+    }
+  }
   return found
 }
