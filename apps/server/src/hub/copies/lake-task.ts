@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import {
+  LAKE_COLUMN_TYPES,
   ChangedColumn,
   CompanyId,
   ConnectionId,
@@ -13,7 +14,6 @@ import {
   SourceTableId,
   SystemMessage,
 } from '@conexus/hub-api'
-import { TableColumnType } from '@conexus/connectors'
 import { z } from 'zod'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
@@ -184,7 +184,7 @@ export const CopyTaskResult = z.object({
       /** Absent from an image that does not count. */
       totals: LakeTableTotals.nullable().optional(),
       /** Only a database's table: its columns as the lake holds them; the kit's come from the dictionary. */
-      columns: z.array(z.object({ name: z.string(), type: TableColumnType })).optional(),
+      columns: z.array(z.object({ name: z.string(), type: z.enum(LAKE_COLUMN_TYPES) })).optional(),
       ...TableTimes,
     }),
   ),

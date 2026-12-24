@@ -79,8 +79,9 @@ test('a aba de um banco conta as colunas que a cópia escreveu, e a rodada segui
   const on = await discovered(t)
   assert.equal((await on.mark(['public__vendas'])).statusCode, 200)
   await on.hub.lakeRuns.idle()
-  const counted = async () =>
-    (await on.read()).tables.map((table: { dictionary: object }) => table.dictionary)
+  async function counted() {
+    return (await on.read()).tables.map((table: { dictionary: object }) => table.dictionary)
+  }
   assert.deepEqual(await counted(), [
     { kind: 'FOUND', columns: 0 },
     { kind: 'FOUND', columns: 0 },

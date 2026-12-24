@@ -5,7 +5,7 @@ export { discoveryOf } from './lake-discover.ts'
 export { COPY_TIMEZONE } from './lake-due.ts'
 export { lakeFolderExists } from './lake-folders.ts'
 export {
-  copiedColumnsOf,
+  copiedColumns,
   copiedTablesOf,
   markedTablesOf,
   renameSilverTable,

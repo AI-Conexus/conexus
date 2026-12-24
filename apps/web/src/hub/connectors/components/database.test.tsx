@@ -121,7 +121,9 @@ test('quando a descoberta termina, o assistente lista as tabelas sem recarregar'
     server.use(...connectionsHub(view).handlers)
     mount(pageOf(connection))
     await screen.findByText(/Lendo as tabelas do banco/)
-    const choose = () => screen.getByRole('button', { name: 'Escolher o que copiar' })
+    function choose() {
+      return screen.getByRole('button', { name: 'Escolher o que copiar' })
+    }
     await waitFor(() => expect(choose()).toBeTruthy())
     view.lake = readyLake()
     view.connections = [
