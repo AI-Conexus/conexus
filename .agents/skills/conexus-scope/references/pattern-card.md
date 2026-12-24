@@ -15,7 +15,7 @@ The light method, gate by gate:
   that only adds kit operations covered by the conformance test is read in the step review.
 - **Re-review.** At most one; a second returns to the card.
 - **Step review.** One Opus review of the whole step, with QA when the step has screens.
-- **Closing.** Folded into the last group's pull request.
+- **Closing.** Folded into the last pull request.
 - **Ownership.** A unit stays in `packages/connectors/src/<provider>/` and its fakes; a shared
   contract in its diff goes to a frontier review.
 
