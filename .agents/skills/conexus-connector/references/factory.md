@@ -92,14 +92,14 @@ pnpm run connector-check <id> --base origin/main
 
 | Line | What to do |
 | --- | --- |
-| RED | Fix the code, or read the source again when the fact is wrong. Never edit a fact to pass |
+| RED | Fix the code, or read the source again when the fact is wrong. Never edit a fact to pass. A source that is itself wrong (it requires a cursor on the first page) has no edit or answer: stop and ask, with the proof. If it repeats, the tool gets a recorded answer |
 | ASK | A default the table does not send may hide rows. Send it, or add to `answers` in `facts.json`: `{ "table", "parameter", "default", "answer", "why" }`, with the `default` it answers. A new default asks again |
 | NOT CHECKED | The check had nothing to compare with, and the line names what: a limit or default the source does not state, a list with no recognised paging parameter, an object not read inside, the agent's word alone, or what the connector's code holds (the answer, an output built by code, writes, the read door, the login). Send a named parameter, state the fact, or say it in the pull request; the reviewer opens the source or the code. It never counts as passed |
 | OK | What was compared, and with what |
 
 Two answers to an ASK: `hides-no-row` when the provider's words say the default leaves no row out,
 quoted in `why`; `gate-2` when they do not, with what to count there in `why`. The second leaves the
-question and stays not checked. To fix a value, send it: then it is no question.
+question and stays not checked.
 
 Gate 1 passes with no red and no open question, and always leaves "not checked" lines, since no rule
 compares an answer; the review is the only check of those lines.
@@ -113,9 +113,8 @@ A green check means "like the documentation", never "works": only gate 2 proves 
 A fix raises the last number; a new read, column or table, the middle one; what
 [changes](changes.md) says to stop and ask raises the first, with the founder's word. The check is red
 when the version did not go up and something an app, the agent or a copy meets changed
-([the list](../../../../knowledge/connectors/factory.md)); a reworded label or description is not a
-change. An output built by code has no shape to compare: the review reads it. The number informs; a
-company always runs the current definition.
+([the list](../../../../knowledge/connectors/factory.md), with what it cannot compare). The number
+informs; a company always runs the current definition.
 
 `pnpm run connector-source <id> --check` reads each source again, names what changed and which reads
 it touches, and writes nothing. Run it before any change; firstmate runs it once a month. Facts read

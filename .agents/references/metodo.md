@@ -689,6 +689,12 @@ Documents only: testing T29 takes that one exception. Under `.agents/skills/cone
 
 The second independent review of 2026-12-24 left four closings in the guide, answered in the same pull request: `add.md` and `checklist.md` say the T29 exception everywhere, the review runs `connector-source --check`, the prose of an OpenAPI file is read by the agent, and each answer to a question is defined.
 
+## Method change: what to do when a factory fact is wrong (card #2298)
+
+The third independent review of 2026-12-24 left one closing in the factory guide (G1): when the provider's source is itself wrong, as a search that marks its cursor required, the guide gave no way out of the red. The founder approved the factory's definition the same day ("1. Aprovo", L20); he gave no separate word for this sentence.
+
+Documents only: `.agents/skills/conexus-connector/references/factory.md` says to stop and ask with the proof, and that a repeat earns a recorded answer in the tool. Two sentences the knowledge page already holds left the guide, so it stays under its word ceiling.
+
 ## Method change: who sees what other people did (security S49)
 
 On 2026-12-24, asked who sees the block "Quem leu" on a source page, the founder objected to deciding case by case: "toda a gente vai ter que ficar escolhendo tipo ah só o dono ou administrador como que a gente tá administrando isso". The rule proposed to him: "informação sobre o que outras pessoas fizeram (quem leu, quem rodou, quem mudou) é de dono e administrador; informação sobre o dado em si é de quem tem acesso ao dado. Novas telas seguem a regra sem passar por ele, e só uma exceção vira pergunta." He answered: "Sim confirma" (L20).
