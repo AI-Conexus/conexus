@@ -22,9 +22,17 @@ export type Box = {
 export type Region = {
   readonly locator: string
   readonly box: Box
+  /**
+   * On the `sheet` of a desktop capture, where the PNG draws it, inset in the frame; `box` is then
+   * where the founder's flush sheet stands (`INSET`), and the PNG's other boxes are read from this.
+   */
+  readonly inset?: Box
   readonly text?: true
   readonly page?: true
-  /** Docked at the sheet's right edge, which every round of the prototype draws at the same place. */
+  /**
+   * Docked at the sheet's right edge, which every round of the prototype draws at the same place,
+   * and running to the sheet's bottom.
+   */
   readonly docked?: true
   /**
    * Sits in the middle of the room the page leaves from its top down to the sheet's bottom, which
@@ -72,6 +80,15 @@ export type Capture = {
 }
 
 const TOLERANCE = 4
+
+/**
+ * The frame the rounds of the prototype draw round the sheet, which the founder's "B" (2026-12-24,
+ * card #2343) removed: the page's sheet starts this much higher than the PNG's, and its right and
+ * bottom edges reach this much further, to the window's.
+ */
+const INSET = 8
+/** The flush sheet's hairline at its left, which its content starts after. */
+const LINE = 1
 
 /** Where every round draws the sheet's right edge at 1366px, and the widest side padding under it. */
 const SHEET_RIGHT = 1358
@@ -130,31 +147,35 @@ async function wordsOf(page: Page, locator: string): Promise<readonly string[]> 
  * A page region is measured from the sheet's left edge: the rounds of the prototype draw panels of
  * different widths, which the sheet's own box compares, and its content moves with them.
  */
-function inFrame(region: Region, shift: number): Box {
+function inFrame(region: Region, shift: number, out: number): Box {
   const { box } = region
-  if (!region.page || region.docked) return box
-  // A centred region moves by half; a region that reaches the sheet's right side gives that side up
-  // nothing, so it narrows by as much as its left moves.
-  if (region.centered) return { ...box, x: box.x + shift / 2 }
+  if (region.docked) return { ...box, x: box.x + out }
+  if (!region.page) return box
+  // A centred region moves by half of each side; a region that reaches the sheet's right side keeps
+  // its distance to it, so its width takes what the two sides move.
+  if (region.centered) return { ...box, x: box.x + (shift + out) / 2 }
   const spans = region.stretched === true || box.x + box.width >= SHEET_RIGHT - SIDE
-  return { ...box, x: box.x + shift, width: spans ? box.width - shift : box.width }
+  return { ...box, x: box.x + shift, width: spans ? box.width - shift + out : box.width }
 }
 
 function matches(region: Region, measured: Box, origin: Origin): boolean {
-  const box = inFrame(region, origin.sheet)
+  const box = inFrame(region, origin.sheet, origin.out)
+  // A region the sheet does not hold, such as the rail or the panel, is read where the PNG has it.
+  const shift = region.page ? origin : { png: 0, page: 0 }
   if (region.centered) {
     return (
       near(measured.x, box.x) &&
-      near(measured.y, box.y - (origin.png - origin.page) / 2) &&
+      near(measured.y, box.y - (origin.png - origin.page - origin.out) / 2) &&
       near(measured.width, box.width) &&
       near(measured.height, box.height)
     )
   }
-  const shift = region.page ? origin : { png: 0, page: 0 }
   if (region.text) {
     return near(measured.x, box.x) && near(middle(measured) - shift.page, middle(box) - shift.png)
   }
-  const grown = region.stretched ? origin.png - origin.page : 0
+  // A docked panel that does not stretch with the page still takes what the sheet's top and bottom give.
+  const docked = region.docked ? 2 * origin.out : 0
+  const grown = region.stretched ? origin.png - origin.page + origin.out : docked
   return (
     near(measured.x, box.x) &&
     near(measured.y - shift.page, box.y - shift.png) &&
@@ -163,8 +184,16 @@ function matches(region: Region, measured: Box, origin: Origin): boolean {
   )
 }
 
-/** Where the page's own origin stands against the PNG's. */
-type Origin = { readonly png: number; readonly page: number; readonly sheet: number }
+/**
+ * Where the page's own origin stands against the PNG's: the heights' anchor on each, how far the
+ * sheet's left edge moved, and how far its right and bottom edges moved out.
+ */
+type Origin = {
+  readonly png: number
+  readonly page: number
+  readonly sheet: number
+  readonly out: number
+}
 
 /** Refuses a capture whose accepted difference has no words of the founder (criterion 2). */
 function checkAccepted(capture: Capture): void {
@@ -191,10 +220,17 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
   }
   const anchor = capture.anchor === undefined ? undefined : capture.regions[capture.anchor]
   const anchored = capture.anchor === undefined ? undefined : boxes.get(capture.anchor)
+  const sheet = capture.regions.sheet
+  // With no anchor the two origins are the sheets' tops, which differ by the frame's margin.
+  const out = sheet?.inset === undefined ? 0 : INSET
   const origin = {
-    png: anchor === undefined ? 0 : middle(anchor.box),
+    png: anchor === undefined ? out : middle(anchor.box),
     page: anchored === undefined ? 0 : middle(anchored),
-    sheet: (boxes.get('sheet')?.x ?? 0) - (capture.regions['sheet']?.box.x ?? 0),
+    sheet:
+      (boxes.get('sheet')?.x ?? 0) -
+      ((sheet?.inset ?? sheet?.box)?.x ?? 0) +
+      (sheet?.inset === undefined ? 0 : LINE),
+    out,
   }
   const differing: string[] = []
   for (const [key, region] of Object.entries(capture.regions)) {

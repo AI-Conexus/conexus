@@ -89,8 +89,9 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 
 ## Elevation and depth
 
-- **V19.** The screen **should** be two regions, the frame (chrome) and the sheet inset in it with
-  a 16px corner, leaving the frame quiet and the Preview as content. The frame is graphite in the
+- **V19.** The screen **should** be two regions, the frame (chrome) and the sheet flush against it,
+  one hairline between them, no gap and no corner (founder, 2026-12-24: "B"), leaving the frame quiet
+  and the Preview as content. The frame is graphite in the
   dark theme; in the light one it is `canvas`, with the current place in `surface-4` and its icon
   in `accent-text`. An edge is a
   shadow, not a hairline: what is white (button, field, row, card) draws no border. What floats
@@ -102,7 +103,7 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 - **V22.** Every radius comes from `rounded`: `control` (10) for buttons and inputs, `object` (14) for windows,
   popovers and panels, `card` (16) for Project cards, `composer` (22) for the composer, `pill` for
   chips.
-  Regions and panes take none, but the inset sheet's 16px corner (V19). One more radius, 36 px, is
+  Regions and panes take none, the sheet included (V19). One more radius, 36 px, is
   for the Prévia's drawn phone frame only, as its own token, `rounded.phone`. [oxlint `shadcn/no-arbitrary-values` in warning under the ratchet, review]
 
 ## Components

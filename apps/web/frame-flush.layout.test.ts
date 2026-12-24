@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import type { Locator } from 'playwright-core'
+import type { Locator, Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import { owner } from './frame-replies.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
@@ -8,8 +8,8 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
 import { OWNER, PROJECT_ADDRESS_NAME, projectsPage } from './sweep-replies.ts'
 
-// The frame in a real browser (design V5, V19): the graphite round the sheet, the sheet
-// inset in it, and the current place of the sidebar.
+// The frame in a real browser (design V5, V19): the graphite of the sidebar, the sheet flush
+// against it behind one hairline, and the current place of the sidebar.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -22,6 +22,51 @@ function tickDrawn(element: Element): boolean {
   const tick = getComputedStyle(element, '::before')
   return tick.content !== 'none' && tick.backgroundColor !== 'rgba(0, 0, 0, 0)'
 }
+
+type Edges = { left: number; top: number; right: number; bottom: number }
+
+/** How the sheet stands in the frame, against the column at its left, and the two left lines. */
+async function frameOf(page: Page, edge: 'navigation' | 'rail') {
+  const nav = page.getByRole('navigation', { name: 'Navegação' })
+  const rail = nav.locator('[data-slot=sidebar-rail-column]')
+  const sheet = page.locator('[data-slot=sidebar-inset]')
+  const [around, inset, column] = await Promise.all([
+    page.locator('[data-slot=sidebar-wrapper]').boundingBox(),
+    sheet.boundingBox(),
+    (edge === 'rail' ? rail : nav).boundingBox(),
+  ])
+  assert.ok(around && inset && column, 'the frame is not laid out')
+  const gaps: Edges = {
+    left: inset.x - (column.x + column.width),
+    top: inset.y - around.y,
+    right: around.x + around.width - (inset.x + inset.width),
+    bottom: around.y + around.height - (inset.y + inset.height),
+  }
+  return {
+    gaps,
+    ...(await sheet.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { corner: style.borderRadius, shadow: style.boxShadow, line: style.borderLeftWidth }
+    })),
+    railLine: await rail.evaluate((element) => getComputedStyle(element).borderRightColor),
+    icon: await rail
+      .locator('[data-slot=rail-icon]')
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().x),
+    sideways: await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  }
+}
+
+const FLUSH = {
+  gaps: { left: 0, top: 0, right: 0, bottom: 0 },
+  corner: '0px',
+  shadow: 'none',
+  line: '1px',
+}
+
+const NO_LINE = 'rgba(0, 0, 0, 0)'
 
 /** A computed colour as sRGB channels, whatever notation the browser answers in. */
 function channelsOf(locator: Locator, property: 'backgroundColor' | 'color'): Promise<number[]> {
@@ -54,7 +99,7 @@ const GRAPHITE = {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`a folha encaixada na moldura, no tema ${scheme}`, async () => {
+  test(`a folha encostada na moldura, no tema ${scheme}`, async () => {
     const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
       viewport: DESKTOP,
       replies: owner(),
@@ -74,42 +119,56 @@ for (const scheme of ['light', 'dark'] as const) {
       'the sidebar paints a ground of its own over the frame',
     )
     assert.deepEqual(await channelsOf(label, 'color'), GRAPHITE[scheme].text2)
-    const [around, inset, bar] = await Promise.all([
-      frame.boundingBox(),
-      sheet.boundingBox(),
-      nav.boundingBox(),
-    ])
-    assert.ok(around && inset && bar, 'the frame is not laid out')
-    assert.deepEqual(
-      {
-        left: inset.x - (bar.x + bar.width),
-        top: inset.y - around.y,
-        right: around.x + around.width - (inset.x + inset.width),
-        bottom: around.y + around.height - (inset.y + inset.height),
-        corner: await sheet.evaluate((element) => getComputedStyle(element).borderRadius),
-      },
-      { left: 8, top: 8, right: 8, bottom: 8, corner: '16px' },
-    )
+    const { railLine, icon, sideways, ...drawn } = await frameOf(page, 'navigation')
+    assert.deepEqual(drawn, FLUSH)
+    assert.notEqual(railLine, NO_LINE, 'no line between the rail and the panel')
+    assert.equal(sideways, 0)
     assert.deepEqual(page.problems, [])
     await page.close()
   })
 }
 
-test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px ocupa a tela sem rolagem lateral', async () => {
+test('o trilho sozinho desenha um só fio, e os seus ícones não andam: sem painel, com o painel e com ele recolhido', async () => {
+  const home = await harness.open(`/${COMPANY.nickname}`, { viewport: DESKTOP, replies: owner() })
+  await home.getByRole('navigation', { name: 'Navegação' }).waitFor()
+  await atRest(home)
+  const alone = await frameOf(home, 'rail')
+  await home.close()
+
+  const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
+    viewport: DESKTOP,
+    replies: owner(),
+  })
+  await page
+    .getByRole('navigation', { name: 'Navegação' })
+    .getByText('O app', { exact: true })
+    .waitFor()
+  await atRest(page)
+  const open = await frameOf(page, 'navigation')
+  await page.keyboard.press('Control+b')
+  await page.getByRole('button', { name: 'Expandir o painel' }).waitFor({ state: 'attached' })
+  await atRest(page)
+  const collapsed = await frameOf(page, 'rail')
+  await page.close()
+
+  for (const { railLine, icon, sideways, ...drawn } of [alone, collapsed]) {
+    assert.deepEqual(drawn, FLUSH)
+    assert.equal(railLine, NO_LINE, 'the rail draws a second line beside the sheet')
+    assert.equal(sideways, 0)
+  }
+  assert.deepEqual([alone.icon, collapsed.icon], [open.icon, open.icon])
+})
+
+test('a 768 px a folha encosta no trilho e nas bordas, a 390 px ocupa a tela sem rolagem lateral', async () => {
   const tablet = await harness.open(`/${COMPANY.nickname}`, {
     viewport: { width: 768, height: 900 },
     replies: owner(),
   })
-  const inset = tablet.locator('[data-slot=sidebar-inset]')
   await tablet.getByRole('navigation', { name: 'Navegação' }).waitFor()
   await atRest(tablet)
-  const box = await inset.boundingBox()
-  assert.deepEqual(
-    [box?.y, 768 - ((box?.x ?? 0) + (box?.width ?? 0))],
-    [8, 8],
-    'at 768px the sheet is not inset',
-  )
-  assert.equal(await inset.evaluate((element) => getComputedStyle(element).borderRadius), '16px')
+  const { railLine, icon, sideways, ...drawn } = await frameOf(tablet, 'rail')
+  assert.deepEqual(drawn, FLUSH)
+  assert.equal(sideways, 0)
   await tablet.close()
 
   const phone = await harness.open(`/${COMPANY.nickname}`, {
@@ -121,7 +180,7 @@ test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px oc
   await atRest(phone)
   const whole = await sheet.boundingBox()
   assert.deepEqual([whole?.x, whole?.y, whole?.width], [0, 0, PHONE.width])
-  assert.equal(await sheet.evaluate((element) => getComputedStyle(element).borderRadius), '0px')
+  assert.equal(await sheet.evaluate((element) => getComputedStyle(element).borderLeftWidth), '0px')
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), PHONE.width)
   await phone.getByRole('button', { name: /Abrir navegação/ }).click()
   const drawer = phone.locator('[data-slot=sheet-content]')
