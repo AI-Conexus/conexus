@@ -15,8 +15,6 @@ import { E2bApiKey, MachineEnvironment } from './config-machine.ts'
 import { PublicOrigin } from './config-origin.ts'
 import type { StudioConfig } from './config-studio.ts'
 import { StudioEnvironment, studioConfigOf } from './config-studio.ts'
-import type { ToolsAccess, ToolsOrigin } from './config-tools.ts'
-import { ToolsEnvironment, toolsConfigOf } from './config-tools.ts'
 import { DatabaseUrl } from './database.ts'
 import { Failure } from './failure.ts'
 import type { SealKeys } from './seal.ts'
@@ -136,8 +134,6 @@ export type Config = BaseConfig & {
   cloudflareAppsToken: CloudflareAppsToken
   /** The bridges to a company's private database; absent, a bridge link answers 503. */
   bridges?: BridgesConfig
-  toolsOrigin: ToolsOrigin
-  toolsAccess: ToolsAccess
   sealKeys: SealKeys
   gitRoot: string
   gitCopyBucket: GitCopyBucket
@@ -183,7 +179,6 @@ const ServeEnvironment = z.object({
   HUB_CLOUDFLARE_ACCOUNT_ID: CloudflareName,
   HUB_APPS_NAMESPACE: CloudflareName,
   HUB_CLOUDFLARE_APPS_TOKEN_FILE: z.string().min(1),
-  ...ToolsEnvironment.shape,
   HUB_SEAL_KEYS_FILE: z.string().min(1),
   ...GitEnvironment.shape,
   HUB_GIT_COPY_URL: GitCopyUrl.optional(),
@@ -276,7 +271,6 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
       serve.HUB_CLOUDFLARE_APPS_TOKEN_FILE,
       CloudflareAppsToken.parse,
     ),
-    ...toolsConfigOf(serve, readSecretFile),
     ...bridgesOf(serve),
     sealKeys: readSecret('HUB_SEAL_KEYS_FILE', serve.HUB_SEAL_KEYS_FILE, parseSealKeys),
     gitRoot: serve.HUB_GIT_ROOT,

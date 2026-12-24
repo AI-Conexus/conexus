@@ -27,14 +27,9 @@ import { grant, mayGrant } from './grants.ts'
 import { createLimits } from './limits.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
-import {
-  registerAppCallRoutes,
-  registerConnectionRoutes,
-  registerToolCallRoutes,
-} from './routes.ts'
+import { registerAppCallRoutes, registerConnectionRoutes } from './routes.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
-import { createToolDoor } from './tool-door.ts'
 
 export type { Connector } from '@conexus/connectors'
 export {
@@ -60,7 +55,6 @@ export { saveDiscovery } from './discovered.ts'
 export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
-export type { LiveToolCall } from './tool-door.ts'
 export type { WriteRequest } from './write.ts'
 
 /**
@@ -143,21 +137,14 @@ export function createConnectors(deps: {
     now,
   }
   const appCalls = createAppCalls(routeDeps, deps.door)
-  // One door for the agents and the saved tools they call, so a turn's 50 reads count both.
   const assistant = createAssistantConnectors(routeDeps)
-  const toolDoor = createToolDoor(assistant, deps.log)
   return Object.freeze({
     routes: (app: FastifyInstance) => registerConnectionRoutes(app, routeDeps),
-    edgeRoutes: (edge: FastifyInstance) => {
-      registerAppCallRoutes(edge, appCalls)
-      registerToolCallRoutes(edge, toolDoor)
-    },
+    edgeRoutes: (edge: FastifyInstance) => registerAppCallRoutes(edge, appCalls),
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */
     assistant,
-    /** The saved tools' live calls (step 24.4): the agent opens one before it calls the edge. */
-    tools: { open: toolDoor.open },
     /** What the Assistant's hand-off releases to the Projeto it made (step 24.3.2), as the grant route does. */
     grants: {
       may: (viewer: Parameters<typeof mayGrant>[1]) => mayGrant(routeDeps, viewer),

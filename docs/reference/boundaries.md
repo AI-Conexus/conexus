@@ -596,10 +596,9 @@ changes, reread the line it names.
 
 ### The agents' data contract has no reader
 
-- **Library line.** None: the contract (`CompanyData`) and the saved tools' door are the Hub's own.
+- **Library line.** None: the contract (`CompanyData`) is the Hub's own.
 - **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
-  `access`, and nothing calls `tools.open`, so `/api/tool-connector-calls` answers `NOT_DECLARED`
-  (`connectors/tool-door.ts`) until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
+  `access`, until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
   the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
   reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; those
   cards pass them through `reachFailureOf` when they wire them.

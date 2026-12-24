@@ -32,7 +32,6 @@ import {
   TEST_APP_LOGIN_KEY,
   TEST_NAMESPACE,
   testAppsConfig,
-  toolsEnvironment,
 } from './test-cloudflare.ts'
 import type { Lifetime } from './test-database-admin.ts'
 import { afterTheRest, asAdmin, connected } from './test-database-admin.ts'
@@ -340,7 +339,6 @@ export function serveEnvironment(
     HUB_CLOUDFLARE_ACCOUNT_ID: TEST_ACCOUNT,
     HUB_APPS_NAMESPACE: TEST_NAMESPACE,
     HUB_CLOUDFLARE_APPS_TOKEN_FILE: keyFile(t, 'hub_apps_token', randomBytes(16).toString('hex')),
-    ...toolsEnvironment((name, value) => keyFile(t, name, value)),
     HUB_SEAL_KEYS_FILE: keyFile(t, 'hub_seal_keys', testSealKeyLine()),
     HUB_GIT_ROOT: testGitRoot(url),
     HUB_GIT_COPY_BUCKET: 'conexus-test-git',

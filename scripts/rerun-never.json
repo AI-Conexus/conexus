@@ -150,10 +150,6 @@
       "name": "o muro"
     },
     {
-      "file": "apps/edge/src/tools.test.ts",
-      "name": "sem o Access ou com outro público"
-    },
-    {
       "file": "apps/server/src/harness/model-accounts/claude/claude.test.ts",
       "name": "troca recusada: 422 e nada gravado, e a entrada acaba; fornecedor fora: 502; tarde ou de outro: 410"
     },
@@ -296,10 +292,6 @@
     {
       "file": "apps/server/src/hub/connectors/sign-ins.test.ts",
       "name": "outra empresa: a mesma conta, sem nomear quem a tem"
-    },
-    {
-      "file": "apps/server/src/hub/connectors/tool-door.test.ts",
-      "name": "a chave da chamada"
     },
     {
       "file": "apps/server/src/hub/connectors/write-grant.test.ts",
@@ -644,14 +636,6 @@
     {
       "file": "apps/server/src/platform/database-type.test.ts",
       "name": "o tipo"
-    },
-    {
-      "file": "apps/server/src/platform/edge-tools.test.ts",
-      "name": "a borda fora"
-    },
-    {
-      "file": "apps/server/src/platform/edge-tools.test.ts",
-      "name": "o prazo"
     },
     {
       "file": "apps/server/src/platform/http.test.ts",

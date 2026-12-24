@@ -83,8 +83,8 @@ tool sees it. The Hub discovers its tables and the copy reads them with a tap of
 ## What exists today
 
 The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda`, and the database source is `postgresql`. Connections, Testar, the release to a
-Projeto, the calls of [apps](../../docs/glossary.md#app) and the copies run. The doors for the [Assistant](../../docs/glossary.md#assistant) and saved tools are
-built, but nothing on `main` calls them ([live](live.md)).
+Projeto, the calls of [apps](../../docs/glossary.md#app) and the copies run. The door for the [Assistant](../../docs/glossary.md#assistant) is
+built, but nothing on `main` calls it ([live](live.md)).
 
 ## How to change it
 
