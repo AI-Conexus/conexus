@@ -43,19 +43,18 @@ async function twoAdministrators(t: TestContext) {
         call(on.hub, person, 'PUT', `${base}/connection`, {
           to: grantee,
           connectionId,
-          from: seen.connection,
-          set: access,
+          from: { access: seen.connection },
+          set: { access },
         }),
       saveLake: (chosen: Partial<LakeAccess>) =>
         call(on.hub, person, 'PATCH', `${base}/lake`, {
           to: grantee,
-          lake: Object.fromEntries(
+          from: Object.fromEntries(
             LAKE_LAYERS.flatMap((layer) =>
-              chosen[layer] === undefined
-                ? []
-                : [[layer, { from: seen.lake[layer], set: chosen[layer] }]],
+              chosen[layer] === undefined ? [] : [[layer, seen.lake[layer]]],
             ),
           ),
+          set: chosen,
         }),
     }
   }
@@ -69,7 +68,26 @@ async function twoAdministrators(t: TestContext) {
     })
   }
 
-  return { ...on, connectionId, grants, grantee, standing, screen, carlaUses }
+  /** Two writes, both open and waiting before either writes. */
+  function released<Answers>(writes: () => Promise<Answers>): Promise<Answers> {
+    return withOwnerLock(
+      on.hub.test,
+      'lock table access.data_grant in access exclusive mode',
+      [],
+      async (release) => {
+        const both = writes()
+        await queued(on.hub.test, 2)
+        await release()
+        return both
+      },
+    )
+  }
+
+  return { ...on, connectionId, grants, grantee, standing, screen, carlaUses, released }
+}
+
+function folders(path: string): LakeAccess['bronze'] {
+  return LakeAccess.shape.bronze.parse({ kind: 'FOLDERS', folders: [path], tables: [] })
 }
 
 test('o acesso à ligação que um administrador tirou não volta quando o outro salva', async (t) => {
@@ -108,25 +126,46 @@ test('duas gravações ao mesmo tempo em camadas diferentes: as duas valem', asy
   const ofAna = await on.screen(on.ana)
   const ofBruno = await on.screen(on.bruno)
 
-  const [removed, added] = await withOwnerLock(
-    on.hub.test,
-    'lock table access.data_grant in access exclusive mode',
-    [],
-    async (release) => {
-      const both = Promise.all([
-        ofAna.saveLake({ bronze: NONE }),
-        ofBruno.saveLake({ silver: LAYER }),
-      ])
-      // Both transactions are open and waiting before either writes.
-      await queued(on.hub.test, 2)
-      await release()
-      return both
-    },
+  const [removed, added] = await on.released(() =>
+    Promise.all([ofAna.saveLake({ bronze: NONE }), ofBruno.saveLake({ silver: LAYER })]),
   )
 
   assert.equal(removed.statusCode, 204, removed.body)
   assert.equal(added.statusCode, 204, added.body)
   assert.deepEqual((await on.standing()).lake, { bronze: NONE, silver: LAYER, gold: NONE })
+})
+
+test('duas gravações soltas juntas na mesma camada: uma vale, a outra recebe 412', async (t) => {
+  const on = await twoAdministrators(t)
+  const ofAna = await on.screen(on.ana)
+  const ofBruno = await on.screen(on.bruno)
+  const chosen = [folders('vendas'), folders('compras')] as const
+
+  const answered = await on.released(() =>
+    Promise.all([
+      ofAna.saveLake({ bronze: chosen[0] }),
+      ofBruno.saveLake({ bronze: chosen[1] }),
+    ]),
+  )
+
+  assert.deepEqual(answered.map((each) => each.statusCode).toSorted(), [204, 412])
+  const winner = chosen[answered[0].statusCode === 204 ? 0 : 1]
+  assert.deepEqual((await on.standing()).lake.bronze, winner, 'the two lists were added up')
+})
+
+test('duas gravações soltas juntas na mesma ligação: uma vale, a outra recebe 412', async (t) => {
+  const on = await twoAdministrators(t)
+  const ofAna = await on.screen(on.ana)
+  const ofBruno = await on.screen(on.bruno)
+  const chosen = [tools(READ), tools(WRITE)] as const
+
+  const answered = await on.released(() =>
+    Promise.all([ofAna.saveConnection(chosen[0]), ofBruno.saveConnection(chosen[1])]),
+  )
+
+  assert.deepEqual(answered.map((each) => each.statusCode).toSorted(), [204, 412])
+  const winner = chosen[answered[0].statusCode === 204 ? 0 : 1]
+  assert.deepEqual((await on.standing()).connection, winner, 'the two lists were added up')
 })
 
 test('a mesma camada mudada por outro: 412, nada é gravado, nem as outras camadas da chamada', async (t) => {
@@ -163,18 +202,25 @@ test('repetir o que já vale responde 204 sem segunda linha, mesmo de uma tela a
   assert.equal(lines.length, 1)
 })
 
-test('sem dizer o que viu, a gravação é recusada', async (t) => {
+test('sem dizer o que viu, parte por parte, a gravação é recusada', async (t) => {
   const on = await twoAdministrators(t)
   const base = `/api/companies/${on.companyId}/data-grants`
-  const connection = await call(on.hub, on.ana, 'PUT', `${base}/connection`, {
-    to: on.grantee,
-    connectionId: on.connectionId,
-    set: { kind: 'READ' },
-  })
-  const lake = await call(on.hub, on.ana, 'PATCH', `${base}/lake`, {
-    to: on.grantee,
-    lake: NO_LAKE,
-  })
-  for (const answered of [connection, lake])
-    assert.equal(Object(answered.json()).code, 'REQUEST_MALFORMED', answered.body)
+  const to = on.grantee
+  const connection = { to, connectionId: on.connectionId, set: { access: { kind: 'READ' } } }
+  const refused = [
+    ['PUT', 'connection', connection],
+    ['PUT', 'connection', { ...connection, from: {} }],
+    ['PUT', 'connection', { ...connection, from: {}, set: {} }],
+    ['PATCH', 'lake', { to, set: NO_LAKE }],
+    ['PATCH', 'lake', { to, from: {}, set: {} }],
+    ['PATCH', 'lake', { to, from: { bronze: NONE }, set: { gold: LAYER } }],
+    ['PATCH', 'lake', { to, from: { bronze: NONE }, set: { bronze: LAYER, gold: LAYER } }],
+    ['PATCH', 'lake', { to, from: { bronze: NONE, gold: NONE }, set: { bronze: LAYER } }],
+    ['PATCH', 'lake', { to, from: { bronze: NONE, x: NONE }, set: { bronze: LAYER, x: NONE } }],
+  ] as const
+  for (const [method, what, body] of refused) {
+    const answered = await call(on.hub, on.ana, method, `${base}/${what}`, body)
+    assert.equal(Object(answered.json()).code, 'REQUEST_MALFORMED', JSON.stringify(body))
+  }
+  assert.deepEqual((await on.standing()).lake, NO_LAKE)
 })

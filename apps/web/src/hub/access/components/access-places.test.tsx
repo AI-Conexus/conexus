@@ -184,12 +184,8 @@ test('Tirar só no marcado aqui', async () => {
     'lake',
     {
       to: gil,
-      lake: {
-        silver: {
-          from: { kind: 'FOLDERS', folders: ['vendas'], tables: [] },
-          set: { kind: 'NONE' },
-        },
-      },
+      from: { silver: { kind: 'FOLDERS', folders: ['vendas'], tables: [] } },
+      set: { silver: { kind: 'NONE' } },
     },
   ])
   await waitFor(() => expect(rowTexts()).toContain('Gil SouzaLêPela empresa toda, em Prata'))

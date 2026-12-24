@@ -21,11 +21,12 @@ import { layerName } from '../../../platform/lake-layers.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Choice, Target } from '../hooks/use-access-data.ts'
 import { keyOf, tablesIn } from '../hooks/use-access-data.ts'
+import { useOpened } from '../hooks/use-opened.ts'
 import { changesOf } from '../utils/marks.ts'
 import type { Place } from '../utils/reach.ts'
 import { holds, originOf, samePlace } from '../utils/reach.ts'
 import { Box, toggled } from './choices.tsx'
-import { useOpened, WriteRefusal } from './refused.tsx'
+import { WriteRefusal } from './refused.tsx'
 
 type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
@@ -285,7 +286,6 @@ function LakeForm(
     gold: modelsOf(sentOf('gold', gold, byId(lake.gold, modelPlace))),
   }
   const changes = changesOf(start, access)
-  const unchanged = Object.keys(changes).length === 0
   const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   const each = { data, target }
   return (
@@ -320,10 +320,11 @@ function LakeForm(
         size="sm"
         className="self-start"
         aria-label={t('saveDataAccess')}
-        disabled={unchanged || [bronze, silver, gold].some(isEmpty) || send.isPending}
-        onClick={() =>
-          send.mutate({ params: { companyId }, body: { to: target.to, lake: changes } })
-        }
+        disabled={changes === undefined || [bronze, silver, gold].some(isEmpty) || send.isPending}
+        onClick={() => {
+          if (changes !== undefined)
+            send.mutate({ params: { companyId }, body: { to: target.to, ...changes } })
+        }}
       >
         {send.isPending ? t('saving') : t('save')}
       </Button>

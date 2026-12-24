@@ -84,16 +84,16 @@ A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, wh
 on one operation (a tool), on a layer of the lake, on a folder of a layer (a name prefix of one or
 two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on one treatment model
 (its `gold` table). A lake grant has one level, read. Screen: Configurações, Acessos, for owners and administrators
-(`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`): by group or person, a tree of each
+(`PUT .../data-grants/connection`, `PATCH .../data-grants/lake`, `GET .../data-grants`): by group or person, a tree of each
 layer's folders and tables to mark; by place (`?tab=resource&layer=…&folder=…` or `&table=…`), who reads a
 layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
 the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases)
 and one editor of a target's lake from a place ([`marks.ts`](../../apps/web/src/hub/access/utils/marks.ts));
 a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name.
 
-A write carries `from`, what its author saw, and `set`, what they chose (code C38): per
-connection, or per changed lake layer. What changed since `from` refuses the whole write with 412
-`WRITE_STALE`; a layer left out stays.
+A write carries `from`, what its author saw, and `set`, what they chose (code C38), naming the
+same parts: a connection's `access`, or the lake's changed layers. What changed since `from` refuses
+the whole write with 412 `WRITE_STALE`; a layer left out stays.
 
 Acessos shows connector subject and tool labels in the screen's language, using `textOf`.
 Grants still identify a tool by its operation id, not by the displayed label.

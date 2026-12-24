@@ -54,9 +54,11 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
     setGiving(true)
     for (const { target } of rows.filter((row) => chosen.includes(row.target.key))) {
       const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
-      const lake = changesOf(from, withMark(from, place))
+      const changes = changesOf(from, withMark(from, place))
       try {
-        await send.mutateAsync({ params: { companyId }, body: { to: target.to, lake } })
+        // Nothing to send when another administrator gave it since this dialog opened.
+        if (changes !== undefined)
+          await send.mutateAsync({ params: { companyId }, body: { to: target.to, ...changes } })
         setChosen((before) => before.filter((key) => key !== target.key))
       } catch {
         // Every write, refused or not, has the grants read again (platform/cache.ts): who was given shows given.

@@ -4,6 +4,8 @@ import {
   listDataGrants,
   listLakeFolders,
   listTeams,
+  setConnectionAccess,
+  setLakeAccess,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -61,11 +63,11 @@ function stale(standing: unknown, change: { from: unknown; set: unknown }) {
 }
 
 /** The target's grants with the lake's changed layers, or a refusal. */
-function lakeWritten(kept: { lake: object }, changes: object) {
+function lakeWritten(kept: { lake: object }, body: { from: object; set: object }) {
   const lake: Record<string, unknown> = { ...kept.lake }
-  for (const [layer, change] of Object.entries(changes)) {
-    if (stale(lake[layer], Object(change))) return undefined
-    lake[layer] = Object(change).set
+  for (const [layer, set] of Object.entries(body.set)) {
+    if (stale(lake[layer], { from: Object(body.from)[layer], set })) return undefined
+    lake[layer] = set
   }
   return { ...kept, lake }
 }
@@ -73,12 +75,13 @@ function lakeWritten(kept: { lake: object }, changes: object) {
 /** The target's grants with one connection changed, or a refusal. */
 function connectionWritten(
   kept: { connections: { connectionId: string; access: unknown }[] },
-  body: { connectionId: string; from: unknown; set: unknown },
+  body: { connectionId: string; from: object; set: object },
 ) {
   const others = kept.connections.filter((one) => one.connectionId !== body.connectionId)
   const standing = kept.connections.find((one) => one.connectionId === body.connectionId)
-  if (stale(standing?.access ?? { kind: 'NONE' }, body)) return undefined
-  const changed = { connectionId: body.connectionId, access: body.set }
+  const change = { from: Object(body.from).access, set: Object(body.set).access }
+  if (stale(standing?.access ?? { kind: 'NONE' }, change)) return undefined
+  const changed = { connectionId: body.connectionId, access: change.set }
   return { ...kept, connections: [...others, changed] }
 }
 
@@ -88,11 +91,13 @@ function writesOn(stored: Grants, sent: [string, unknown][], answers: (() => Res
     const what = String(Object(params).what)
     const body = Object(await request.json())
     sent.push([what, body])
+    const operation = what === 'lake' ? setLakeAccess : setConnectionAccess
+    if (!operation.input.body.safeParse(body).success) return refusal('REQUEST_MALFORMED')
     const answer = (what === 'lake' ? answers.shift() : undefined)?.()
     if (answer !== undefined && !answer.ok) return answer
     const at = stored.findIndex((one) => JSON.stringify(Object(one).to) === JSON.stringify(body.to))
     const kept = at === -1 ? { to: body.to, connections: [], lake: NO_LAKE } : Object(stored[at])
-    const next = what === 'lake' ? lakeWritten(kept, body.lake) : connectionWritten(kept, body)
+    const next = what === 'lake' ? lakeWritten(kept, body) : connectionWritten(kept, body)
     if (next === undefined) return refusal('WRITE_STALE')
     stored.splice(at === -1 ? stored.length : at, at === -1 ? 0 : 1, next)
     return new HttpResponse(null, { status: 204 })

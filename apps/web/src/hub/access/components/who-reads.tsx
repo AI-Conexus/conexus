@@ -113,10 +113,12 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                       disabled={remove.isPending}
                       onClick={() => {
                         const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
-                        remove.mutate({
-                          params: { companyId },
-                          body: { to: target.to, lake: changesOf(from, withoutMark(from, place)) },
-                        })
+                        const changes = changesOf(from, withoutMark(from, place))
+                        if (changes !== undefined)
+                          remove.mutate({
+                            params: { companyId },
+                            body: { to: target.to, ...changes },
+                          })
                       }}
                     >
                       {t('remove')}

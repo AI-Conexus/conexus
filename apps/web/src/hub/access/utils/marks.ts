@@ -1,12 +1,12 @@
 import type {
   LakeAccess,
-  LakeChange,
   LakeFolder,
   LakeTableId,
   ModelLayerAccess,
   TableLayerAccess,
   TreatmentModelId,
 } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/hub-api'
 import type { Place } from './reach.ts'
 
 // The one editor of a target's lake from a place: "Dar acesso" adds a place, "Tirar" removes the
@@ -138,15 +138,21 @@ function differs(from: unknown, access: unknown): boolean {
   return JSON.stringify(from) !== JSON.stringify(access)
 }
 
+type LakeParts = Partial<LakeAccess>
+
 /**
- * What a write of the lake sends: each layer that differs, with what the screen showed (code C38). A
- * layer the person did not change is not sent, so saving never puts it back.
+ * What a write of the lake sends: each layer that differs, as the screen showed it and as chosen
+ * (code C38). A layer the person did not change is not sent, so saving never puts it back.
+ * Nothing changed: nothing to send.
  */
-export function changesOf(from: LakeAccess, access: LakeAccess): LakeChange {
-  const { bronze, silver, gold } = access
-  return {
-    ...(differs(from.bronze, bronze) && { bronze: { from: from.bronze, set: bronze } }),
-    ...(differs(from.silver, silver) && { silver: { from: from.silver, set: silver } }),
-    ...(differs(from.gold, gold) && { gold: { from: from.gold, set: gold } }),
+export function changesOf(
+  opened: LakeAccess,
+  wanted: LakeAccess,
+): { from: LakeParts; set: LakeParts } | undefined {
+  const changed = LAKE_LAYERS.filter((layer) => differs(opened[layer], wanted[layer]))
+  if (changed.length === 0) return undefined
+  function partsOf(lake: LakeAccess): LakeParts {
+    return Object.fromEntries(changed.map((layer) => [layer, lake[layer]]))
   }
+  return { from: partsOf(opened), set: partsOf(wanted) }
 }

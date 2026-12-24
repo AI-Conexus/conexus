@@ -4,12 +4,14 @@ import type {
   ConnectionAccess,
   DataGrantTarget,
   GrantTo,
-  LakeChange,
   PersonId,
+  setConnectionAccess,
+  setLakeAccess,
 } from '@conexus/hub-api'
 import { ConnectionId, LAKE_LAYERS, LakeAccess } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, or } from 'drizzle-orm'
+import type { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedReference } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -39,6 +41,9 @@ export type DataGrantDeps = Readonly<{
 }>
 
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
+
+type ConnectionWrite = z.output<typeof setConnectionAccess.input.body>
+type LakeWrite = z.output<typeof setLakeAccess.input.body>
 
 /**
  * Whether a unit of access must be written (code C38): not when it already stands as chosen, so a
@@ -141,12 +146,7 @@ function listOf(
 async function setConnection(
   deps: DataGrantDeps,
   who: Who,
-  body: Readonly<{
-    to: GrantTo
-    connectionId: ConnectionId
-    from: ConnectionAccess
-    set: ConnectionAccess
-  }>,
+  body: ConnectionWrite,
 ): Promise<void> {
   await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
     const offered = await deps.sources.operationsOf(tx, {
@@ -154,7 +154,11 @@ async function setConnection(
       connectionId: body.connectionId,
     })
     if (offered === undefined) throw new Failure('DATA_GRANT_RESOURCE_GONE')
-    if (body.set.kind === 'TOOLS' && body.set.operations.some((each) => !offered.includes(each)))
+    const wanted = body.set.access
+    const seen = body.from.access
+    // The contract takes no body without both; its types leave a part optional.
+    if (wanted === undefined || seen === undefined) throw new Failure('REQUEST_MALFORMED')
+    if (wanted.kind === 'TOOLS' && wanted.operations.some((each) => !offered.includes(each)))
       throw new Failure('REQUEST_MALFORMED', { details: { reason: 'TOOL_NOT_IN_KIT' } })
     const granted = { companyId: who.companyId, to: body.to, by: who.personId, at: new Date() }
     const { rows, where } = await standingRows(
@@ -170,8 +174,8 @@ async function setConnection(
       return connectionAccessOf(connectionRows(granted, body.connectionId, access))
     }
     const previous = connectionAccessOf(rows)
-    const access = inRead(body.set)
-    if (!mustWrite(previous, { from: inRead(body.from), set: access })) return
+    const access = inRead(wanted)
+    if (!mustWrite(previous, { from: inRead(seen), set: access })) return
     await replaceRows(tx, where, connectionRows(granted, body.connectionId, access))
     await recordGrant(tx, granted, {
       kind: 'CONNECTION',
@@ -182,11 +186,7 @@ async function setConnection(
   })
 }
 
-async function setLake(
-  deps: DataGrantDeps,
-  who: Who,
-  body: Readonly<{ to: GrantTo; lake: LakeChange }>,
-): Promise<void> {
+async function setLake(deps: DataGrantDeps, who: Who, body: LakeWrite): Promise<void> {
   await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
     const granted = { companyId: who.companyId, to: body.to, by: who.personId, at: new Date() }
     const { rows, where } = await standingRows(
@@ -198,10 +198,11 @@ async function setLake(
     const previous = lakeAccessOf(rows)
     // Every layer is checked before the first is written: one that changed refuses them all.
     const changed = LAKE_LAYERS.flatMap((layer) => {
-      const change = body.lake[layer]
-      if (change === undefined) return []
-      const access = inReadOrder(granted, layer, change.set)
-      const from = inReadOrder(granted, layer, change.from)
+      const wanted = body.set[layer]
+      const seen = body.from[layer]
+      if (wanted === undefined || seen === undefined) return []
+      const access = inReadOrder(granted, layer, wanted)
+      const from = inReadOrder(granted, layer, seen)
       return mustWrite(previous[layer], { from, set: access }) ? [{ layer, access }] : []
     })
     if (changed.length === 0) return
@@ -222,9 +223,8 @@ async function setLake(
 /** The grants' routes' work: change a connection's, change the lake's, list them all. */
 export function dataGrantsOf(deps: DataGrantDeps) {
   return Object.freeze({
-    setConnection: (who: Who, body: Parameters<typeof setConnection>[2]) =>
-      setConnection(deps, who, body),
-    setLake: (who: Who, body: Parameters<typeof setLake>[2]) => setLake(deps, who, body),
+    setConnection: (who: Who, body: ConnectionWrite) => setConnection(deps, who, body),
+    setLake: (who: Who, body: LakeWrite) => setLake(deps, who, body),
     list: (who: Who) => listOf(deps, who),
   })
 }

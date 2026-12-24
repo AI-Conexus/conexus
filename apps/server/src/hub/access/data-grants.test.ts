@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { answering } from '../apps/test-answering.ts'
@@ -67,6 +68,30 @@ test('só as ferramentas marcadas abrem; as outras da ligação seguem fechadas'
   assert.deepEqual(await on.carlaUses(), { [READ]: true, [OTHER_READ]: false, [WRITE]: false })
   await on.grants.set(on.ana, carla, on.connectionId, { kind: 'TOOLS', operations: [WRITE] })
   assert.deepEqual(await on.carlaUses(), { [READ]: false, [OTHER_READ]: false, [WRITE]: true })
+})
+
+test('tirar um modelo do Ouro não deixa linha, mesmo ela não guardando a camada', async (t) => {
+  const on = await companyOn(t)
+  const carla = { kind: 'PERSON', personId: on.carla.id }
+  const model = randomUUID()
+  await on.hub.test.asOwner(
+    `insert into treatment.model (id, company_id, name, description, created_by, created_at)
+     values ($1, $2, 'vendas', '', $3, now())`,
+    [model, on.companyId, on.ana.id],
+  )
+  async function rows() {
+    const found = await on.hub.test.asOwner(
+      'select 1 from access.data_grant where treatment_model_id = $1',
+      [model],
+    )
+    return found.length
+  }
+  const given = await on.grants.lake(on.ana, carla, { gold: { kind: 'MODELS', models: [model] } })
+  assert.equal(given.statusCode, 204, given.body)
+  assert.equal(await rows(), 1)
+  const taken = await on.grants.lake(on.ana, carla, { gold: { kind: 'NONE' } })
+  assert.equal(taken.statusCode, 204, taken.body)
+  assert.equal(await rows(), 0, 'the model is still given')
 })
 
 test('vence o maior: dois grupos somam, e nada nega', async (t) => {

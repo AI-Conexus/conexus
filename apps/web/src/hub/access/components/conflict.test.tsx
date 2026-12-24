@@ -56,8 +56,10 @@ test('outra camada muda sem pisar na que outro tirou', async () => {
   saveData()
 
   expect(await screen.findByText('Acesso salvo.')).toBeTruthy()
-  expect(Object(sent[0]?.[1]).lake).toEqual({
-    gold: { from: { kind: 'NONE' }, set: { kind: 'LAYER' } },
+  expect(sent[0]?.[1]).toEqual({
+    to: gil.to,
+    from: { gold: { kind: 'NONE' } },
+    set: { gold: { kind: 'LAYER' } },
   })
   await shows('Acesso à camada Bronze', 'Nada')
 })

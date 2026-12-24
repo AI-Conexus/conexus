@@ -11,7 +11,8 @@ import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { sendConnectionAccess } from '../api/queries.ts'
 import type { System, Target } from '../hooks/use-access-data.ts'
-import { useOpened, WriteRefusal } from './refused.tsx'
+import { useOpened } from '../hooks/use-opened.ts'
+import { WriteRefusal } from './refused.tsx'
 
 function connectionChoices(t: TFunction<'access'>) {
   return [
@@ -147,7 +148,12 @@ function SystemForm(
           onClick={() =>
             send.mutate({
               params: { companyId },
-              body: { to: target.to, connectionId: system.id, from: start, set: access },
+              body: {
+                to: target.to,
+                connectionId: system.id,
+                from: { access: start },
+                set: { access },
+              },
             })
           }
         >

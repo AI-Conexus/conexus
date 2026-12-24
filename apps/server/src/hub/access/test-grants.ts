@@ -32,19 +32,21 @@ export function grantsOf(hub: Hub, companyId: string) {
   async function connection(person: Person, to: object, connectionId: string, access: object) {
     const seen = await shown(person, to)
     const from = seen.connections.find((each) => each.connectionId === connectionId)?.access
-    const body = { to, connectionId, from: from ?? { kind: 'NONE' }, set: access }
+    const body = {
+      to,
+      connectionId,
+      from: { access: from ?? { kind: 'NONE' } },
+      set: { access },
+    }
     return call(hub, person, 'PUT', `${base}/connection`, body)
   }
   async function lake(person: Person, to: object, access: typeof NO_LAKE | object) {
     const seen = await shown(person, to)
+    const from = Object.keys(access).map((layer) => [layer, Object(seen.lake)[layer]])
     return call(hub, person, 'PATCH', `${base}/lake`, {
       to,
-      lake: Object.fromEntries(
-        Object.entries(access).map(([layer, chosen]) => [
-          layer,
-          { from: Object(seen.lake)[layer], set: chosen },
-        ]),
-      ),
+      from: Object.fromEntries(from),
+      set: access,
     })
   }
   return {

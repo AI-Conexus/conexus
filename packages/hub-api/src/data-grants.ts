@@ -65,21 +65,6 @@ export const LakeAccess = z.object({
 })
 export type LakeAccess = z.infer<typeof LakeAccess>
 
-/** A write of one unit of access: what its author saw, and what they chose (code C38). */
-function changeOf<Access extends z.ZodType>(access: Access) {
-  return z.object({ from: access, set: access }).strict()
-}
-
-/** The layers a write of the lake changes. A layer left out stays as it stands. */
-export const LakeChange = z
-  .object({
-    bronze: changeOf(TableLayerAccess).optional(),
-    silver: changeOf(TableLayerAccess).optional(),
-    gold: changeOf(ModelLayerAccess).optional(),
-  })
-  .strict()
-export type LakeChange = z.infer<typeof LakeChange>
-
 /** One target's grants: each connection it uses, and the lake. */
 export const DataGrantTarget = z.object({
   to: GrantTo,
@@ -98,6 +83,27 @@ export const AppReading = z.object({
 export type AppReading = z.infer<typeof AppReading>
 
 const InCompany = z.object({ companyId: CompanyId })
+
+function sameParts({ from, set }: { from: object; set: object }): boolean {
+  const parts = Object.keys(set)
+  return (
+    parts.length > 0 &&
+    parts.length === Object.keys(from).length &&
+    parts.every((part) => part in from)
+  )
+}
+
+/**
+ * The body of a write made from what its author saw (code C38): `from` and `set` name the same parts
+ * of `state`, and only the parts this write changes. `address` says what is written.
+ */
+function editBody<State extends z.ZodRawShape, Address extends z.ZodRawShape>(
+  state: z.ZodObject<State>,
+  address: Address,
+) {
+  const parts = state.partial().strict()
+  return z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
+}
 const GRANT_FAILURES = [
   'NOT_FOUND',
   'SESSION_REQUIRED',
@@ -118,7 +124,10 @@ export const setConnectionAccess = defineOperation({
   write: { kind: 'edit' },
   input: {
     params: InCompany,
-    body: changeOf(ConnectionAccess).extend({ to: GrantTo, connectionId: ConnectionId }),
+    body: editBody(z.object({ access: ConnectionAccess }), {
+      to: GrantTo,
+      connectionId: ConnectionId,
+    }),
   },
   success: { status: 204 },
   failures: GRANT_FAILURES,
@@ -132,7 +141,7 @@ export const setLakeAccess = defineOperation({
   path: '/api/companies/{companyId}/data-grants/lake',
   bodyLimit: 128 * 1024,
   write: { kind: 'edit' },
-  input: { params: InCompany, body: z.object({ to: GrantTo, lake: LakeChange }).strict() },
+  input: { params: InCompany, body: editBody(LakeAccess, { to: GrantTo }) },
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })
