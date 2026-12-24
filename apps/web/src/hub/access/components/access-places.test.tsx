@@ -214,3 +214,24 @@ test('uma tabela da Prata movida continua em Acessos', async () => {
     prata.getByRole('checkbox', { name: 'Notas e pedidos' }).getAttribute('aria-checked'),
   ).toBe('true')
 })
+
+test('quem lê pelo papel, o dono, não aparece também como pessoa, nem no diálogo Dar acesso', async () => {
+  accessHub(server, 'owner', [], [], vendasWorld())
+  openAccess('?tab=resource&layer=silver&folder=vendas')
+  await screen.findByRole('heading', { name: 'Quem lê Prata › vendas' })
+  expect(rowTexts()).toContain('Gil SouzaNão lêNinguém marcou')
+  expect(rowTexts().filter((row) => row.startsWith('Ana Lima'))).toEqual([])
+  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByRole('checkbox', { name: 'Gil Souza' })).toBeTruthy()
+  expect(dialog.queryByRole('checkbox', { name: 'Ana Lima' })).toBeNull()
+})
+
+test('na árvore de lugares, a tabela do endereço está dentro do item da sua pasta', async () => {
+  accessHub(server, 'owner', [], [], vendasWorld())
+  openAccess('?tab=resource&layer=silver&table=vendas__norte__metas')
+  const places = within(await screen.findByRole('navigation', { name: 'Onde dar acesso' }))
+  const table = await places.findByRole('link', { name: 'Metas' })
+  const folder = table.closest('ul')?.closest('li')
+  expect(folder?.querySelector(':scope > a')?.textContent).toBe('norte')
+})

@@ -53,18 +53,19 @@ export function QueryForm(props: {
   const field = useRef<HTMLTextAreaElement>(null)
   // Not a <form> element: a dialog drawn under it (Salvar) would pass its own submit up to it.
   const submit = form.handleSubmit(async ({ sql }) => run.mutate(sql))
-  // A table of the panel writes its name where the cursor was.
+  // A table of the panel writes its name where the cursor was; a recent query takes the whole text.
   useEffect(
     () =>
       onEdit((edit) => {
-        if (edit.kind !== 'write') return
+        if (edit.kind === 'start') return
         const current = form.getValues('sql')
         const input = field.current
+        const replaced = edit.kind === 'replace'
         const next = written(
           current,
           {
-            start: input?.selectionStart ?? current.length,
-            end: input?.selectionEnd ?? current.length,
+            start: replaced ? 0 : (input?.selectionStart ?? current.length),
+            end: replaced ? current.length : (input?.selectionEnd ?? current.length),
           },
           edit.text,
         )
@@ -96,7 +97,8 @@ export function QueryForm(props: {
               inputRef={field}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-md">
+          {/* A button wider than a phone at 200% zoom wraps its words instead of the page (V18). */}
+          <div className="flex flex-wrap items-center gap-md max-[15rem]:[&_button]:h-auto max-[15rem]:[&_button]:whitespace-normal">
             <Run running={run.isPending} onRun={() => void submit()} />
             <SaveQuery companyId={companyId} sql={sql} />
             {rows > 0 &&

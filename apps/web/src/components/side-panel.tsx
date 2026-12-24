@@ -40,8 +40,9 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
 
 /**
  * Escape closes the docked column, as the sheet's own dialog does below 1024 px, and focus goes
- * back to the last place it had outside the panel: what opened it, or the cell chosen since. A
- * layer that took the key (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
+ * back to the last place it had outside the panel: what opened it, or the cell chosen since. When
+ * a tab change has taken that place off the page, focus goes to the tab now open. A layer that
+ * took the key (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
  */
 function useDockedEscape(
   docked: boolean,
@@ -62,8 +63,10 @@ function useDockedEscape(
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
+      const main = panel.current?.closest('main')
       close()
-      opener?.focus()
+      if (opener?.isConnected) opener.focus()
+      else main?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus()
     }
     document.addEventListener('focusin', onFocus)
     globalThis.addEventListener('keydown', onKeyDown)

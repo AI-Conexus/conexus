@@ -1,6 +1,6 @@
 import type { ReadAnswer } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
@@ -209,4 +209,35 @@ test('a lista de salvas fora do ar não impede a página em branco de rodar', as
   const page = await main()
   await run(page, 'select 1')
   expect(await page.findByRole('grid', { name: 'Resultado' })).toBeTruthy()
+})
+
+test('recentes: a lista é a do Hub, Rodar a relê com a nova no alto, e clicar numa põe o SQL no editor', async () => {
+  const ran = [
+    { id: '00000000-0000-4000-9000-000000000001', at: '2026-11-02T12:00:00Z', query: 'select 1' },
+  ]
+  openQueries(server, {
+    read: (asked) => {
+      if (asked.kind === 'QUERY')
+        ran.unshift({
+          id: '00000000-0000-4000-9000-000000000002',
+          at: new Date().toISOString(),
+          query: asked.sql,
+        })
+      return rows()
+    },
+    recent: () => ran,
+  })
+  const page = await main()
+  const list = await screen.findByRole('list', { name: 'Recentes' })
+  function texts() {
+    return within(list)
+      .getAllByRole('button')
+      .map((one) => one.textContent)
+  }
+  await run(page, 'select 2')
+  await waitFor(() => expect(texts()).toHaveLength(2))
+  expect(texts()[0]).toMatch(/^select 2\d\d:\d\d$/)
+  expect(texts()[1]).toMatch(/^select 1.*(há|ontem|anteontem)/)
+  fireEvent.click(within(list).getByRole('button', { name: /^select 1/ }))
+  expect(field(page)).toHaveProperty('value', 'select 1')
 })

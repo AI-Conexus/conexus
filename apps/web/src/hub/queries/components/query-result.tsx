@@ -68,7 +68,11 @@ const CELLS = Array.from({ length: 24 }, (_, at) => ({ id: `cell-${at}`, head: a
 /** The shape of a result that is not here yet: a header row and three of cells, as the capture draws it. */
 function GridGlyph() {
   return (
-    <div aria-hidden="true" data-slot="grid-glyph" className="grid w-71 grid-cols-6 gap-1">
+    <div
+      aria-hidden="true"
+      data-slot="grid-glyph"
+      className="grid w-71 max-w-full grid-cols-6 gap-1"
+    >
       {CELLS.map((cell) => (
         <span
           key={cell.id}

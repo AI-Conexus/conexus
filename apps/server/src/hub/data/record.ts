@@ -194,6 +194,31 @@ export function pageOfReads(
     .limit(input.limit)
 }
 
+/**
+ * The person's own queries at the Consultas screen, each text once with its newest run, newest first,
+ * `limit` at most. The table's row policy is the whole company's, so this filter is what keeps them
+ * the person's. Read in the caller's transaction, which admitted the reader.
+ */
+export function ownQueriesOf(
+  tx: ReadTx,
+  input: { companyId: CompanyId; personId: PersonId; limit: number },
+) {
+  const newest = tx
+    .selectDistinctOn([dataRead.query], { id: dataRead.id, at: dataRead.at, query: dataRead.query })
+    .from(dataRead)
+    .where(
+      and(
+        eq(dataRead.companyId, input.companyId),
+        eq(dataRead.personId, input.personId),
+        eq(dataRead.agent, AGENT_OF.explorer),
+        eq(dataRead.verb, 'QUERY'),
+      ),
+    )
+    .orderBy(dataRead.query, ...NEWEST_FIRST)
+    .as('newest')
+  return tx.select().from(newest).orderBy(desc(newest.at), desc(newest.id)).limit(input.limit)
+}
+
 /** The filters' rows in `[from, to)`, newest first, `limit` at most. */
 export function periodOfReads(
   tx: ReadTx,

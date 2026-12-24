@@ -157,6 +157,8 @@ test('um nome com __ é recusado na tela: a pasta de cima se escolhe em Dentro d
   expect(
     await dialog.findByText('Escreva um nome só; a pasta de cima se escolhe em Dentro de.'),
   ).toBeTruthy()
+  expect(dialog.queryByText(/a__b/)).toBeNull()
+  expect(dialog.getByText('silver.nome__…')).toBeTruthy()
   expect(sent).toEqual([])
 })
 
@@ -186,6 +188,8 @@ test('trocar a pasta de dentro apaga a recusa do nome', async () => {
   create(dialog)
   const field = dialog.getByRole('textbox', { name: 'Nome' })
   await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'))
+  // A name the Hub refused is not shown as a table's name either.
+  expect(dialog.getByText('silver.nome__…')).toBeTruthy()
   fireEvent.click(dialog.getByRole('radio', { name: 'vendas' }))
   await waitFor(() => expect(field.getAttribute('aria-invalid')).toBeNull())
 })
@@ -203,6 +207,7 @@ test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode'
   // The folder's actions wait for the list that says the folder is there.
   const newFolder = await page.findByRole<HTMLButtonElement>('button', { name: 'Nova pasta' })
   expect(newFolder.disabled).toBe(true)
+  expect(page.getByRole<HTMLButtonElement>('button', { name: 'Acessos' }).disabled).toBe(true)
   fireEvent.click(await page.findByRole('button', { name: 'Mais ações de silver.vendas__pedidos' }))
   const move = await screen.findByRole('menuitem', { name: 'Mover para outra pasta' })
   expect(move.getAttribute('aria-disabled')).toBe('true')

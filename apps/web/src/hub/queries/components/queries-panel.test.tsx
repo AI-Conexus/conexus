@@ -79,7 +79,7 @@ test('o painel: Salvas em Minhas e Da empresa, com quem salvou, e a volta a Luga
   expect(side.getByRole('link', { name: 'Lugares de Dados' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/data`,
   )
-  // Recentes is the server's (U9): this panel keeps its place and nothing of it in the browser.
+  // Who ran nothing has no Recentes section.
   expect(side.queryByText('Recentes')).toBeNull()
 })
 

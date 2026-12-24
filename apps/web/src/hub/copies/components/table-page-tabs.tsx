@@ -156,12 +156,23 @@ export function LineageTab(props: { companyId: CompanyId; view: TableView }) {
   )
 }
 
-export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
+/** What a Bronze tab shows while its table's list has not come, or why it did not. */
+function Listing(props: { unread: (() => void) | null }) {
+  const { t } = useTranslation('copies')
+  if (props.unread === null) return <Skeleton className="h-24 w-full" />
+  return <ReadFailure text={t('catalogFailed')} onRetry={props.unread} />
+}
+
+export function RunsTab(props: {
+  companyId: CompanyId
+  view: TableView
+  unread: (() => void) | null
+}) {
   const { companyId, view } = props
   const { t } = useTranslation('copies')
   const may = useMay()
   if (view.layer === 'bronze') {
-    if (view.bronze === null) return <Skeleton className="h-24 w-full" />
+    if (view.bronze === null) return <Listing unread={props.unread} />
     return (
       <Runs
         companyId={companyId}
@@ -177,12 +188,16 @@ export function RunsTab(props: { companyId: CompanyId; view: TableView }) {
   return <TreatedTableRuns companyId={companyId} layer={view.layer} name={view.name} />
 }
 
-export function QualityTab(props: { companyId: CompanyId; view: TableView }) {
+export function QualityTab(props: {
+  companyId: CompanyId
+  view: TableView
+  unread: (() => void) | null
+}) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   const may = useMay()
   if (view.layer === 'bronze') {
-    if (view.bronze === null) return <Skeleton className="h-24 w-full" />
+    if (view.bronze === null) return <Listing unread={props.unread} />
     return (
       <div className="flex flex-col gap-xl">
         <DayStrip companyId={companyId} table={view.bronze} />

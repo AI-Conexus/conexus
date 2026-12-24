@@ -143,8 +143,8 @@ export const TABLE_CAPTURES: readonly Capture[] = [
   ),
   // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
   // also drew. The Hub's words for the treatments that read the table are not the "Reescreve" ones,
-  // and its move rules and words are card #2046's. The founder keeps the Hub's dialog over the
-  // "Reescreve" capture; the other two still wait.
+  // and its move rules and words came with card #2046, now closed. The founder keeps the Hub's dialog over the
+  // "Reescreve" capture; the other two wait for card #2338.
   ...(
     [
       [
@@ -158,7 +158,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'p1-mover-avisa-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(298, 211, 770, 479),
-        { dialog: '#2046' },
+        { dialog: '#2338' },
         P1,
       ],
       [
@@ -172,7 +172,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'p1-mover-recusa-claro-1366x900',
         'Dados, Mover recusado',
         box(298, 293, 770, 314),
-        { dialog: '#2046' },
+        { dialog: '#2338' },
         P1,
       ],
     ] as const

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { PanelFact, PanelFactButton } from '../../../components/side-panel.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
 import { count, createdOn, sizeOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -93,6 +94,7 @@ export function PanelBody(props: {
   view: TableView
   selection: GridSelection | null
   onRuns: () => void
+  unread: (() => void) | null
 }) {
   const { t } = useTranslation('copies')
   const { view, selection } = props
@@ -129,6 +131,7 @@ export function PanelBody(props: {
           )}
         </dl>
       </section>
+      {props.unread !== null && <ReadFailure text={t('catalogFailed')} onRetry={props.unread} />}
       {view.bronze !== null && (
         <Source table={view.bronze} system={view.system ?? NO_VALUE} last={last} />
       )}

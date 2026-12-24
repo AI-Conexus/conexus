@@ -13,49 +13,67 @@ import { searchOf } from '../utils/search.ts'
 const ITEM =
   'flex min-h-row w-full min-w-0 items-center rounded-control px-sm text-label text-text-2 transition-colors duration-row hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-text'
 
+function Item(props: { at: Place; current: Place; children: ReactNode }) {
+  const { at } = props
+  return (
+    <Link
+      from="/$company"
+      to="/$company/settings/access"
+      search={searchOf(at)}
+      activeOptions={{ exact: true }}
+      className={ITEM}
+      {...(samePlace(at, props.current) ? { 'aria-current': 'page', 'data-status': 'active' } : {})}
+    >
+      <span className="truncate">{props.children}</span>
+    </Link>
+  )
+}
+
+type Tree = Readonly<{
+  data: AccessData
+  place: Place
+  /** The folder of the table the address names, null at its layer's top. */
+  tableAt: LakeFolder | null
+}>
+
+function Branch(props: { tree: Tree; layer: LakeLayer; at: LakeFolder | null }): ReactNode {
+  const { tree, layer, at } = props
+  const { data, place } = tree
+  const inside = foldersIn(data.folders[layer], at)
+  const table =
+    place.kind === 'TABLE' && place.layer === layer && tree.tableAt === at ? place : null
+  if (inside.length === 0 && table === null) return null
+  return (
+    <ul className="flex flex-col pl-md">
+      {inside.map(({ path }) => (
+        <li key={path}>
+          <Item at={{ kind: 'FOLDER', layer, folder: path }} current={place}>
+            {data.folderName(layer, path)}
+          </Item>
+          <Branch tree={tree} layer={layer} at={path} />
+        </li>
+      ))}
+      {table !== null && (
+        <li>
+          <Item at={table} current={place}>
+            {data.tableLabel(table)}
+          </Item>
+        </li>
+      )}
+    </ul>
+  )
+}
+
 /** "Onde dar acesso": the layers, their folders and subfolders, and the table the address names. */
 export function PlaceTree(props: { data: AccessData; place: Place }) {
   const { t } = useTranslation('access')
   const { data, place } = props
-  function Item({ at, children }: { at: Place; children: ReactNode }) {
-    return (
-      <Link
-        from="/$company"
-        to="/$company/settings/access"
-        search={searchOf(at)}
-        activeOptions={{ exact: true }}
-        className={ITEM}
-        {...(samePlace(at, place) ? { 'aria-current': 'page', 'data-status': 'active' } : {})}
-      >
-        <span className="truncate">{children}</span>
-      </Link>
-    )
-  }
   // The table the address names sits in its own folder, or at its layer's top when the layer does not list that folder.
   const tableAt =
     place.kind === 'TABLE'
       ? (data.folders[place.layer].find(({ path }) => path === folderOf(place.name))?.path ?? null)
       : null
-  function Branch({ layer, at }: { layer: LakeLayer; at: LakeFolder | null }): ReactNode {
-    const inside = foldersIn(data.folders[layer], at)
-    const table = place.kind === 'TABLE' && place.layer === layer && tableAt === at ? place : null
-    if (inside.length === 0 && table === null) return null
-    return (
-      <ul className="flex flex-col pl-md">
-        {inside.map(({ path }) => (
-          <li key={path}>
-            <Item at={{ kind: 'FOLDER', layer, folder: path }}>{data.folderName(layer, path)}</Item>
-            <Branch layer={layer} at={path} />
-          </li>
-        ))}
-        {table !== null && (
-          <li>
-            <Item at={table}>{data.tableLabel(table)}</Item>
-          </li>
-        )}
-      </ul>
-    )
-  }
+  const tree = { data, place, tableAt }
   return (
     <nav
       aria-label={t('whereToGive')}
@@ -64,8 +82,10 @@ export function PlaceTree(props: { data: AccessData; place: Place }) {
       <ul className="flex flex-col">
         {LAKE_LAYERS.map((layer) => (
           <li key={layer}>
-            <Item at={{ kind: 'LAYER', layer }}>{layerName(layer)}</Item>
-            <Branch layer={layer} at={null} />
+            <Item at={{ kind: 'LAYER', layer }} current={place}>
+              {layerName(layer)}
+            </Item>
+            <Branch tree={tree} layer={layer} at={null} />
           </li>
         ))}
       </ul>

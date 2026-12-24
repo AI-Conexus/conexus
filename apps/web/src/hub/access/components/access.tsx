@@ -101,7 +101,7 @@ function Reached(props: {
       <TableBody>
         {props.rows.map((row) => (
           <TableRow key={row.key}>
-            <TableCell className="wrap-anywhere whitespace-normal">{row.name}</TableCell>
+            <TableCell className="wrap-break-word whitespace-normal">{row.name}</TableCell>
             <TableCell className="whitespace-normal">
               {row.who}
               {row.apps.length > 0 && (

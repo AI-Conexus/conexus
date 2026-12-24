@@ -17,12 +17,12 @@ export function ProposalBand(props: {
       from="/$company"
       to="/$company/data/treatments/$name/proposal"
       params={{ name }}
-      className="flex min-h-row items-center gap-md rounded-card bg-raised px-md py-sm shadow-1 hover:shadow-2"
+      className="flex min-h-row flex-wrap items-center gap-md rounded-card bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
       <Badge tone="warning" className="shrink-0">
         {t('page.waitsApproval')}
       </Badge>
-      <span className="flex min-w-0 flex-1 flex-wrap gap-x-sm wrap-anywhere">
+      <span className="flex min-w-0 flex-1 basis-32 flex-wrap gap-x-sm wrap-anywhere">
         <span className="font-mono text-fact">{name}</span>
         {t('page.proposalBy', {
           number: proposal.number,

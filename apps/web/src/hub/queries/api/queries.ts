@@ -1,12 +1,20 @@
 import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
-import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/hub-api'
+import { deleteSavedQuery, listOwnQueries, listSavedQueries, saveQuery } from '@conexus/hub-api'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 import { lakeRead } from '../../../platform/lake-read.ts'
 
 type Ran = { answer: ReadAnswer; ms: number }
 
-/** One query, with how long the browser waited for it. It reads, so it leaves the cache as it was. */
+/** The queries the person ran at this screen, as the Registro keeps them. */
+export function ownQueriesQuery(companyId: CompanyId) {
+  return queryOptions(hubQuery(listOwnQueries, { params: { companyId } }))
+}
+
+/**
+ * One query, with how long the browser waited for it. It reads, so it leaves the cache as it was,
+ * but for the recent ones: the Hub records the run, refused or not, before it answers.
+ */
 export function runQueryMutation(companyId: CompanyId) {
   return mutationOptions({
     mutationKey: lakeRead.mutationKey,
@@ -19,6 +27,8 @@ export function runQueryMutation(companyId: CompanyId) {
       })
       return { answer, ms: performance.now() - started }
     },
+    onSettled: (_ran, _failure, _sql, _held, { client }) =>
+      client.invalidateQueries({ queryKey: ownQueriesQuery(companyId).queryKey }),
   })
 }
 

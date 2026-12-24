@@ -108,7 +108,7 @@ export function createLakeCatalog(deps: Deps) {
       const found = copied.find((each) => each.name === name)
       if (found === undefined) throw noTable()
       const { columns, bytes, created } = found
-      return { ...bronzeRow(found), columns, bytes, created }
+      return { ...bronzeRow(found), columns, bytes, created, treating: false }
     }
     return deps.identity.readAs(
       { personId: person, companyId },

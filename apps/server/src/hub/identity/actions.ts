@@ -106,6 +106,9 @@ export const ACTIONS = {
   // "2: B").
   readSavedQueries: { by: 'MEMBER', statement: undefined, locks: false },
   keepSavedQueries: { by: 'MEMBER', statement: undefined, locks: true },
+  // Every member reads the queries they ran at the Consultas screen, and only theirs (founder,
+  // 2026-12-13, L8); the whole Registro stays the owner's and the administrator's.
+  readOwnQueries: { by: 'MEMBER', statement: undefined, locks: false },
   readTreatment: { by: 'MEMBER', statement: PROPOSE_TREATMENT, locks: false },
   proposeTreatment: { by: 'MEMBER', statement: PROPOSE_TREATMENT, locks: true },
   approveTreatment: { by: 'MEMBER', statement: APPROVE_TREATMENT, locks: true },

@@ -65,6 +65,8 @@ export const LakeTableView = LakeCatalogTable.extend({
   columns: z.array(z.object({ name: z.string(), type: Said, description: Said })),
   bytes: z.int().min(0).nullable(),
   created: TableCreated.nullable(),
+  /** Prata and Ouro only: a treatment run is open, so these facts may change; always false for Bronze, whose round is in its freshness. */
+  treating: z.boolean(),
 })
 export type LakeTableView = z.infer<typeof LakeTableView>
 

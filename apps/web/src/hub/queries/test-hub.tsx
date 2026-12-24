@@ -1,5 +1,5 @@
-import type { LakeTableSummary, ReadAnswer } from '@conexus/hub-api'
-import { readCompanyData, SavedQuery } from '@conexus/hub-api'
+import type { LakeTableSummary, OwnQuery, ReadAnswer } from '@conexus/hub-api'
+import { listOwnQueries, readCompanyData, SavedQuery } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -64,6 +64,8 @@ type Held = {
   read?: (asked: Asked) => ReadAnswer | Response | Promise<ReadAnswer | Response>
   role?: string
   saved?: SavedQuery[]
+  /** The person's own runs, read again after each Rodar. */
+  recent?: () => OwnQuery[]
 }
 
 /** Opens `path` as a person of `role`; `asked` lists the reads the Hub received. */
@@ -98,6 +100,9 @@ export function openQueries(server: ReturnType<typeof hubServer>, held: Held = {
     ),
     http.get(`*/api/companies/${COMPANY.id}/data/saved-queries`, () =>
       HttpResponse.json({ queries: held.saved ?? [] }),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/data-reads/own-queries`, () =>
+      HttpResponse.json(listOwnQueries.success.body.parse(held.recent?.() ?? [])),
     ),
     ...projectsRead({ projects: [PEDIDOS], databaseReady: true, mayDelete: false, role }),
   )

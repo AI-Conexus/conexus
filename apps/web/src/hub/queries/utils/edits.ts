@@ -1,8 +1,12 @@
 /**
  * What the panel asks of the editor, which sits in the page beside it and shares no parent with it
- * (web W5): write a table's name at the cursor, or start the text over.
+ * (web W5): write a table's name at the cursor, put a whole query in place of the text, or start
+ * the text over.
  */
-export type Edit = { kind: 'write'; text: string } | { kind: 'start' }
+export type Edit =
+  | { kind: 'write'; text: string }
+  | { kind: 'replace'; text: string }
+  | { kind: 'start' }
 
 const listeners = new Set<(edit: Edit) => void>()
 

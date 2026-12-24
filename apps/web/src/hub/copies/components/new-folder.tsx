@@ -58,7 +58,10 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
   const choices = folderChoices(layerName(layer), folders.data ?? []).map((choice) =>
     choice.depth === 2 ? { ...choice, refusal: t('newFolder.secondLevel') } : choice,
   )
-  const prefix = nameIn(inside, typed || t('newFolder.placeholderName'))
+  // A name refused on the screen or by the Hub is no table's name: the line keeps the placeholder.
+  const refused = !isOneLevel(typed) || form.formState.errors.name !== undefined
+  const shown = typed === '' || refused ? t('newFolder.placeholderName') : typed
+  const prefix = nameIn(inside, shown)
 
   async function create({ name }: z.infer<typeof Named>) {
     const path = nameIn(inside, name)
