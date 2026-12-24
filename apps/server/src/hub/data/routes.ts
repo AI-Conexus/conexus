@@ -3,6 +3,7 @@ import {
   describeCompanyData,
   exportDataReads,
   listDataReads,
+  listOwnQueries,
   readCompanyData,
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
@@ -11,7 +12,11 @@ import { answer, serve } from '../../platform/http.ts'
 import type { Principal } from '../access/public.ts'
 import { principalFor } from '../access/public.ts'
 import type { ReadsDeps } from './reads.ts'
-import { exportDataReads as exportReads, listDataReads as listReads } from './reads.ts'
+import {
+  exportDataReads as exportReads,
+  listOwnQueries as listQueries,
+  listDataReads as listReads,
+} from './reads.ts'
 
 /**
  * Thirty reads a minute for a person in a company, which an Explorer's clicks and runs stay under
@@ -38,6 +43,9 @@ export function registerDataReadRoutes(
     const { page, ...filters } = query
     return answer(await listReads(deps, { ...params, personId: person.id, filters, page }))
   })
+  serve(app, listOwnQueries, async ({ person, params }) =>
+    answer(await listQueries(deps, { ...params, personId: person.id })),
+  )
   serve(app, exportDataReads, async ({ person, params, query }) => {
     const { from, to, ...filters } = query
     return answer(await exportReads(deps, { ...params, personId: person.id, filters, from, to }))

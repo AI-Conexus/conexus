@@ -19,6 +19,7 @@ const PANEL_WORDS = [
 const SAVED_NAMES =
   /^(Vendas de hoje por loja|Hoje por forma de pagamento|O que está acabando|Vendas por vendedor no mês.*)$/
 const OWNERS = /^(Rafael|Marina), ontem$/
+const RECENT_RUNS = /^(select .*|\d{2}:\d{2}|ontem)$/
 
 /** What the three captures share: the editor, its two buttons and the panel's tabs. */
 function shared(name: string, newTitle: Region): Record<string, Region> {
@@ -40,10 +41,6 @@ function shared(name: string, newTitle: Region): Record<string, Region> {
   }
 }
 
-const WAITING = {
-  'panel:Recentes': 'U9',
-} as const
-
 function capture(
   name: string,
   state: string,
@@ -58,11 +55,11 @@ function capture(
   return desktop(`r3-consultas-${name}-claro-1366x900`, state, 'r3', {
     panel: PANEL_WORDS,
     own: true,
-    data: [SAVED_NAMES, OWNERS],
+    data: [SAVED_NAMES, OWNERS, RECENT_RUNS],
     regions: { ...shared(name, heading), ...page.regions },
     sheet: page.sheet,
     accepted: [PANEL_TABS, RUN_200, ...(page.accepted ?? [])],
-    waiting: { ...WAITING, ...page.waiting },
+    waiting: page.waiting ?? {},
   })
 }
 

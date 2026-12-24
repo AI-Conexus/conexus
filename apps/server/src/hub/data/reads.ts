@@ -2,6 +2,7 @@ import type { CompanyId, DataReadFilters, Next, PersonId } from '@conexus/hub-ap
 import {
   DATA_READS_EXPORT_MAX,
   DataReadEntry,
+  OwnQuery,
   PAGE_SIZE,
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
@@ -12,7 +13,7 @@ import { Failure } from '../../platform/failure.ts'
 import { pageKey, pageOf } from '../../platform/pages.ts'
 import type { DataDeps } from './deps.ts'
 import type { StoredRead } from './record.ts'
-import { pageOfReads, periodOfReads } from './record.ts'
+import { ownQueriesOf, pageOfReads, periodOfReads } from './record.ts'
 
 export type ReadsDeps = Pick<DataDeps, 'database' | 'identity' | 'projects'>
 
@@ -71,6 +72,15 @@ export async function listDataReads(
     const rows = await pageOfReads(tx, { companyId, filters, after, limit: PAGE_SIZE + 1 })
     const page = pageOf(rows, (row) => row.id)
     return { reads: await entriesOf(deps, tx, companyId, page.rows), next: page.next }
+  })
+}
+
+/** The person's own queries at the Consultas screen, one page. Every member reads theirs; anyone else gets the not-found of S10. */
+export async function listOwnQueries(deps: ReadsDeps, input: InCompany): Promise<OwnQuery[]> {
+  const { companyId, personId } = input
+  return deps.identity.readAs({ companyId, personId }, 'readOwnQueries', async (tx) => {
+    const rows = await ownQueriesOf(tx, { companyId, personId, limit: PAGE_SIZE })
+    return rows.map((row) => OwnQuery.parse({ ...row, at: row.at.toISOString() }))
   })
 }
 

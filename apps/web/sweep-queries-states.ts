@@ -1,4 +1,4 @@
-import { listLakeTables, listSavedQueries, readCompanyData } from '@conexus/hub-api'
+import { listLakeTables, listOwnQueries, listSavedQueries, readCompanyData } from '@conexus/hub-api'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -59,6 +59,13 @@ const QUERIES = [
   },
 ] as const
 
+/** The runs of the approved captures, two of today and one of yesterday; the last never fits a line. */
+const RECENT = [
+  ['select * from tratado.vendas where dia = current_date order by valor desc', 0],
+  ['select loja, vendas from negocio.vendas_do_dia order by vendas desc', 0],
+  ['select count(*) from whatsapp.mensagens where recebida_em > current_date', 86_400_000],
+] as const
+
 function consultas() {
   return {
     ...OWNER,
@@ -66,6 +73,14 @@ function consultas() {
     ...dataTreeReplies(COMPANY.id),
     [`GET ${API}/lake-tables`]: ok(listLakeTables, []),
     [`POST ${API}/data/read`]: ok(readCompanyData, ROWS),
+    [`GET ${API}/data-reads/own-queries`]: ok(
+      listOwnQueries,
+      RECENT.map(([query, ago], at) => ({
+        id: `00000000-0000-4000-9000-00000000000${at}`,
+        at: new Date(Date.now() - ago).toISOString(),
+        query,
+      })),
+    ),
     [`GET ${API}/data/saved-queries`]: ok(listSavedQueries, {
       queries: QUERIES.map((query) => ({
         id: query.id,

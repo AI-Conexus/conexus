@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AgentId } from './agent-ids.ts'
-import { CompanyId, Next, Page } from './companies.ts'
+import { CompanyId, Next, PAGE_SIZE, Page } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { ConversationId } from './conversations.ts'
 import { PersonId } from './identity.ts'
@@ -107,6 +107,26 @@ export const listDataReads = defineOperation({
   bodyLimit: 1024,
   input: { params: InCompany, query: DataReadFilters.extend(Page.shape) },
   success: { status: 200, body: z.object({ reads: z.array(DataReadEntry), next: Next }) },
+  failures: FAILURES,
+})
+
+/** One query the asking person ran at the Consultas screen, as the Registro keeps it. */
+export const OwnQuery = z.object({
+  id: z.uuid(),
+  at: z.iso.datetime({ offset: true }),
+  query: z.string(),
+})
+export type OwnQuery = z.infer<typeof OwnQuery>
+
+export const listOwnQueries = defineOperation({
+  id: 'listOwnQueries',
+  summary:
+    'Lists the queries the asking person ran at the Consultas screen, each text once, newest first, at most one page: the person’s own and no one else’s.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/data-reads/own-queries',
+  bodyLimit: 1024,
+  input: { params: InCompany },
+  success: { status: 200, body: z.array(OwnQuery).max(PAGE_SIZE) },
   failures: FAILURES,
 })
 

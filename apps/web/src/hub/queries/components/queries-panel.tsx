@@ -5,15 +5,17 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSidebar } from '../../../components/ui/sidebar.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
+import type { Edit } from '../utils/edits.ts'
 import { askEdit } from '../utils/edits.ts'
+import { RecentQueries } from './recent-queries.tsx'
 import { SavedQueries } from './saved-queries.tsx'
 
 /**
  * Consultas' panel in the frame's `nav` (prototype r3): back to Dados' places, then the saved
  * queries, and the catalog's tree under its own tab, whose tables write their name in the query.
  * The tree is the catalog's (`copies`), which this subject never imports (web W4), so the route
- * draws it and gets here what to do with a table. The place of Recentes, which the Registro fills
- * from the server (#2234), is held below the saved ones.
+ * draws it and gets here what to do with a table. Recentes, which the Registro fills from the
+ * server, sits below the saved ones.
  */
 export function QueriesPanel(props: {
   companyId: CompanyId
@@ -21,10 +23,13 @@ export function QueriesPanel(props: {
 }) {
   const { t } = useTranslation('queries')
   const sidebar = useSidebar()
-  function write(sqlName: string) {
-    askEdit({ kind: 'write', text: sqlName })
-    // On a phone the panel is a drawer over the page: the name is only seen once it closes.
+  function edit(asked: Edit) {
+    askEdit(asked)
+    // On a phone the panel is a drawer over the page: the text is only seen once it closes.
     sidebar.setOpenMobile(false)
+  }
+  function write(sqlName: string) {
+    edit({ kind: 'write', text: sqlName })
   }
   return (
     <nav aria-label={t('panel.label')} className="flex min-w-0 flex-col gap-sm">
@@ -48,7 +53,10 @@ export function QueriesPanel(props: {
             <div className="flex flex-col gap-md">
               <h2 className="px-sm text-eyebrow text-text-2">{t('saved.title')}</h2>
               <SavedQueries companyId={props.companyId} />
-              <div data-slot="recent-queries" />
+              <RecentQueries
+                companyId={props.companyId}
+                onPick={(sql) => edit({ kind: 'replace', text: sql })}
+              />
             </div>
           </TabsContent>
           <TabsContent value="tables">{props.tables(write)}</TabsContent>
