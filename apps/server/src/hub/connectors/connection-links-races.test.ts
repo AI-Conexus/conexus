@@ -74,5 +74,9 @@ test('o papel tirado durante a exclusão de uma tabela do lago: essa tabela term
   assert.equal((await taking)?.statusCode, 200)
   assert.deepEqual([unlinked.statusCode, codeOf(unlinked)], [404, 'NOT_FOUND'])
   assert.equal(drops.length, 3, 'the raw, bronze and silver of one table, and none after')
-  assert.equal((await counts(on)).tables, 1)
+  const left = await on.rows(
+    'select count(*)::int as n from copies.lake_table where connection_id = $1',
+    [connection],
+  )
+  assert.deepEqual(left, [{ n: 1 }])
 })
