@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { hubServer, pageMain, refusal } from '../../../platform/test-hub.tsx'
 import { MODEL_ID } from '../../treatment/test-hub.tsx'
 import {
   accessHub,
@@ -162,7 +162,7 @@ test('quem não administra não vê o item e o endereço responde não encontrad
   for (const role of ['member', 'developer']) {
     accessHub(server, role)
     const view = openAccess()
-    const main = within(await screen.findByRole('main'))
+    const main = within(await pageMain())
     expect(
       await main.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
       role,

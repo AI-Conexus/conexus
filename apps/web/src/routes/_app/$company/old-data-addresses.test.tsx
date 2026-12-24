@@ -10,7 +10,7 @@ import {
   openTreatment,
   venda,
 } from '../../../hub/treatment/test-hub.tsx'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer, pageMain } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 
@@ -20,7 +20,7 @@ test.each([
   ['?folder=sankhya', '?layer=bronze&folder=sankhya'],
 ])('redirects the old Data address %s to the Catalog', async (old, canonical) => {
   const history = openData(server, {}, `${LIST}${old}`)
-  await screen.findByRole('main')
+  await pageMain()
   await waitFor(() => expect(history.location.href).toBe(`${LIST}/catalog${canonical}`))
 })
 
@@ -35,7 +35,7 @@ test.each(['sql', 'versions'])(
         models: { [MODEL_ID]: modelOf({ versions: [bound()] }) },
       },
     })
-    await screen.findByRole('main')
+    await pageMain()
     await waitFor(() => expect(history.location.href).toBe(`${LIST}/treatments/venda`))
     expect(await screen.findByRole('heading', { name: 'Versões' })).toBeTruthy()
   },
@@ -47,7 +47,7 @@ test.each([
   ['?table=bronze.sankhya__notas', '?table=bronze.sankhya__notas'],
 ])('explorer: /data/explorer%s abre /data/queries%s', async (old, canonical) => {
   const { history } = openQueries(server, {}, `${LIST}/explorer${old}`)
-  await screen.findByRole('main')
+  await pageMain()
   await waitFor(() => expect(history.location.href).toBe(`${LIST}/queries${canonical}`))
   expect(await screen.findByRole('textbox', { name: 'Consulta' })).toBeTruthy()
 })

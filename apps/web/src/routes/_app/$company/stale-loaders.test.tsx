@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx'
+import { hubServer, PEDIDOS, pageMain, projectsRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 
@@ -22,7 +22,7 @@ async function projectsList() {
   )
   render(<Conexus conexus={{ router, queryClient }} />)
   // The Apps panel's Recentes may list Pedidos too; the link is the list's, in the page.
-  const link = await within(await screen.findByRole('main')).findByRole('link', { name: /Pedidos/ })
+  const link = await within(await pageMain()).findByRole('link', { name: /Pedidos/ })
   return { view, reads, router, queryClient, link }
 }
 
