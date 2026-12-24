@@ -21,7 +21,7 @@ import type { FastifyInstance } from 'fastify'
 import { memberScope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
-import { deliveredOrRefused } from '../identity/public.ts'
+import { deliveredOrRefused, serveMember } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
 import { putAccess, readProjectAccess, revokeAccess } from './app-access.ts'
 import { inviteToAppCommand } from './app-invitation-invite.ts'
@@ -130,8 +130,9 @@ export function registerProjectRoutes(
     answer(await projects.getByName({ person, ...params })),
   )
 
-  serve(app, createProject, async ({ person, params, body, attemptKey, log }) => {
-    const made = await projects.create({ person, ...params, name: body.name, attemptKey })
+  serveMember(app, access.identity, createProject, async (input) => {
+    const { person, params, body, attemptKey, log, door } = input
+    const made = await projects.create({ door, name: body.name, attemptKey })
     if (made.databaseCreated)
       log.info({ by: person.id, companyId: params.companyId }, 'COMPANY_DATABASE_CREATED')
     if (made.created) {

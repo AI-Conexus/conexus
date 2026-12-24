@@ -39,6 +39,7 @@ const FAILURES = [
 
 export const listSavedQueries = defineOperation({
   id: 'listSavedQueries',
+  access: 'readSavedQueries',
   summary:
     'Lists the asking member’s saved queries and the company’s shared ones of others when they read the lake, newest first.',
   method: 'GET',
@@ -51,6 +52,7 @@ export const listSavedQueries = defineOperation({
 
 export const saveQuery = defineOperation({
   id: 'saveQuery',
+  access: 'keepSavedQueries',
   summary:
     'Keeps a query with a name for the asking member, for them alone or shared with the company.',
   method: 'POST',
@@ -64,6 +66,7 @@ export const saveQuery = defineOperation({
 
 export const deleteSavedQuery = defineOperation({
   id: 'deleteSavedQuery',
+  access: 'keepSavedQueries',
   summary: 'Deletes one of the asking member’s saved queries.',
   method: 'DELETE',
   path: '/api/companies/{companyId}/data/saved-queries/{savedQueryId}',

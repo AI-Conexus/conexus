@@ -261,7 +261,7 @@ export function answer<T>(
   return { body, setCookie, afterReply }
 }
 
-type Body<O extends Operation> = O['success'] extends {
+export type Body<O extends Operation> = O['success'] extends {
   status: 200 | 201 | 202
   body: infer S extends z.ZodType
 }
@@ -272,7 +272,7 @@ type Parsed<O extends Operation, K extends 'params' | 'query' | 'body'> = NonNul
 >[K] extends infer S extends z.ZodType
   ? { [P in K]: z.output<S> }
   : unknown
-type Input<O extends Operation> = {
+export type Input<O extends Operation> = {
   headers: Headers
   log: FailureLog
   /** The request's id, the one every log line of it carries as `traceId`. */
@@ -291,10 +291,13 @@ type Input<O extends Operation> = {
         : { person: Person; sessionToken: string })
 type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
 
+/** `never` for an operation that declares its access, which only the identity's gate serves. */
+type Ungated<O> = O extends { access: string } ? never : unknown
+
 /** The parts are parsed with the operation's schemas, and the reply checked before it is sent. */
 export function serve<O extends DeclaredOperation>(
   app: FastifyInstance,
-  operation: O,
+  operation: O & Ungated<O>,
   handler: Handler<O>,
 ): void
 export function serve(
