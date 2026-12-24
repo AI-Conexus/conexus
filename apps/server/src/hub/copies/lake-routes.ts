@@ -11,7 +11,7 @@ import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
-import type { TreatedCatalog } from './lake-catalog.ts'
+import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeCatalog } from './lake-catalog.ts'
 import { companyScope } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
@@ -62,7 +62,11 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
 export function createLakeCopies(
   deps: LakeCopyDeps &
     Pick<DayRunsDeps, 'treatment'> &
-    Readonly<{ treatedNames: TreatedNames; treatedCatalog: TreatedCatalog }>,
+    Readonly<{
+      treatedNames: TreatedNames
+      treatedCatalog: TreatedCatalog
+      treatedTable: TreatedTableFacts
+    }>,
 ) {
   const copy = createLakeCopy(deps)
   const away = createLakeLeave(deps)

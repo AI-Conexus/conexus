@@ -83,6 +83,7 @@
   "lake.onlyCopyManager": "Só quem gerencia as cópias muda o que se copia.",
   "lake.rowsStay": "As linhas ficam no lake da empresa.",
   "lake.sectionLead": "As linhas ficam no lake da empresa. Marque outra tabela e salve: ela começa inteira, numa rodada só dela. O nome das que já existem não muda mais.",
+  "lake.sectionLeadDatabase": "As linhas ficam no lake da empresa. Cada rodada lê inteiras todas as tabelas marcadas. O nome das que já existem não muda mais.",
   "since.wholeHistoryRow": "· todo o histórico",
   "lake.chooseLead": "Escolha as tabelas do {{system}}, quando copiar e desde que data. As linhas ficam no lake da empresa.",
   "save": "Salvar",

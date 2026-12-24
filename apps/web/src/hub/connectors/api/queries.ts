@@ -40,11 +40,12 @@ export function connectionBySlugQuery(companyId: CompanyId, slug: ConnectionSlug
   return hubQuery(getConnectionBySlug, { params: { companyId, slug } })
 }
 
-export const sendLink = hubMutation(linkConnection)
+// Ligar and Desligar wait on Cloudflare and AWS, longer than a common write: up to the edge's cut.
+export const sendLink = hubMutation(linkConnection, { deadlineMs: EDGE_CUT_MS })
 export const sendDiscover = hubMutation(discoverConnectionTables)
 export const sendBridgeCommand = hubMutation(readBridgeCommand)
 export const sendTest = hubMutation(testConnection, { deadlineMs: TEST_WAIT_MS })
-export const sendUnlink = hubMutation(unlinkConnection)
+export const sendUnlink = hubMutation(unlinkConnection, { deadlineMs: EDGE_CUT_MS })
 export const sendSignInStart = hubMutation(startConnectionSignIn)
 export const sendSignInEnd = hubMutation(completeConnectionSignIn)
 export const sendReconnect = hubMutation(reconnectConnection)

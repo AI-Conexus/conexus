@@ -3,10 +3,12 @@ import type {
   LakeCatalog,
   LakeLayer,
   LakeTableId,
+  LakeTableName,
   LakeTableSummary,
 } from '@conexus/hub-api'
 import {
   createLakeFolder,
+  getLakeTable,
   listLakeCatalog,
   listLakeFolders,
   listLakeTableRuns,
@@ -64,6 +66,17 @@ export function lakeCatalogQuery(companyId: CompanyId) {
     ...hubQuery(listLakeCatalog, { params: { companyId } }),
     refetchInterval: (query) =>
       nextReadIn((query.state.data?.tables ?? []).map(ofCatalog), Date.now()),
+  })
+}
+
+/** One table of the lake by its layer and name, as the person reads it: its facts and columns. */
+export function lakeTableQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
+  return queryOptions({
+    ...hubQuery(getLakeTable, { params: { companyId, layer, table } }),
+    refetchInterval: (query) => {
+      const read = query.state.data
+      return nextReadIn(read === undefined ? [] : [ofCatalog(read)], Date.now())
+    },
   })
 }
 

@@ -1,15 +1,17 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
+import type { CopySource } from '../connectors/public.ts'
+import { treatedNamesOf } from './lake-names.ts'
 import type { TreatedTable } from './lake-tables.ts'
-import { catalogTablesIn, treatedTablesIn } from './lake-tables.ts'
+import { catalogTableIn, catalogTablesIn, treatedTablesIn } from './lake-tables.ts'
 import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
 import type { TreatmentRunDeps } from './treatment-run.ts'
 import { createTreatmentRuns } from './treatment-run.ts'
 
-export { lakeNamesOf, treatedNamesOf } from './lake-names.ts'
+export { lakeNamesOf } from './lake-names.ts'
 export type { TreatedTable } from './lake-tables.ts'
 export { deleteCompanyTreatments, treatModelsOf } from './models.ts'
 export type { LastStatus, ModelGraph } from './select.ts'
@@ -22,6 +24,17 @@ export {
   TreatTaskSpec,
   treatTaskSchema,
 } from './treat-task.ts'
+
+type Treatment = ReturnType<typeof createTreatment>
+
+/** What the copies read of a treatment made after them: its tables' names and the catalog's reads. */
+export function copiesReadsOf(source: CopySource, treatment: () => Treatment) {
+  return {
+    treatedNames: (tx: ReadTx, companyId: CompanyId) => treatedNamesOf(source, tx, companyId),
+    treatedCatalog: (...of: Parameters<Treatment['catalog']>) => treatment().catalog(...of),
+    treatedTable: (...of: Parameters<Treatment['catalogTable']>) => treatment().catalogTable(...of),
+  }
+}
 
 /**
  * The treatment of the Hub: its routes and its runs, which share the copies' task and queue; the
@@ -41,6 +54,14 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     /** Every `silver` and `gold` table of the lake with its freshness, for the catalog (#2270). */
     catalog: (tx: ReadTx, companyId: CompanyId, readsTreatments: boolean) =>
       catalogTablesIn(deps, tx, companyId, readsTreatments),
+    /** One `silver` or `gold` table with its columns, size and creation (#2271). */
+    catalogTable: (
+      tx: ReadTx,
+      companyId: CompanyId,
+      readsTreatments: boolean,
+      layer: 'silver' | 'gold',
+      name: LakeTableName,
+    ) => catalogTableIn(deps, tx, companyId, readsTreatments, layer, name),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })

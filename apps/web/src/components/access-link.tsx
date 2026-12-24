@@ -1,5 +1,6 @@
 import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import { ShieldCheckIcon } from 'lucide-react'
 import { i18n } from '../platform/i18n.ts'
 import { Button, buttonVariants } from './ui/button.tsx'
 
@@ -13,9 +14,27 @@ export function AccessLink(props: {
   layer: LakeLayer
   folder?: LakeFolder | null
   table?: LakeTableName
+  /** Under `md` it is its icon alone, named for a reader, as the button's `phoneIcon` draws it. */
+  phoneIcon?: true
 }) {
-  const { layer, folder, table } = props
-  if (!props.may) return <Button disabled>{i18n.t('copies:access')}</Button>
+  const { layer, folder, table, phoneIcon = false } = props
+  const label = i18n.t('copies:access')
+  const contents = phoneIcon ? (
+    <>
+      <ShieldCheckIcon className="md:hidden" aria-hidden="true" />
+      <span className="max-md:hidden">{label}</span>
+    </>
+  ) : (
+    label
+  )
+  const name = phoneIcon ? label : undefined
+  if (!props.may) {
+    return (
+      <Button disabled phoneIcon={phoneIcon} aria-label={name}>
+        {contents}
+      </Button>
+    )
+  }
   return (
     <Link
       from="/$company"
@@ -26,9 +45,10 @@ export function AccessLink(props: {
         ...(folder !== undefined && folder !== null && { folder }),
         ...(table !== undefined && { table }),
       }}
-      className={buttonVariants()}
+      className={buttonVariants({ phoneIcon })}
+      aria-label={name}
     >
-      {i18n.t('copies:access')}
+      {contents}
     </Link>
   )
 }

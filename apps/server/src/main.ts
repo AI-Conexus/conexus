@@ -20,7 +20,7 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import { discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
+import { copiedColumns, discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -31,7 +31,7 @@ import type { StartClock } from './hub/runs/public.ts'
 import { savedQueriesOf } from './hub/saved-queries/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
-import { createTreatment, lakeNamesOf, treatedNamesOf } from './hub/treatment/public.ts'
+import { copiesReadsOf, createTreatment, lakeNamesOf } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './platform/aws.ts'
@@ -206,14 +206,13 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     drainCopy: (at, door) => lakeCopies.drain(at, door),
-    ...{ markedTablesOf, bridges, discovery: discoveryOf(() => lakeRuns) },
+    ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies, lakeClock } = lakeCopiesOf({
     ...{ ...deps, identity, source: connectors.copies, apps },
     treatment: () => treatment.hooks,
-    treatedNames: (tx, companyId) => treatedNamesOf(connectors.copies, tx, companyId),
-    treatedCatalog: (tx, id, readsAll) => treatment.catalog(tx, id, readsAll),
+    ...copiesReadsOf(connectors.copies, () => treatment),
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },

@@ -147,12 +147,17 @@ export async function readOrMissing<T>(read: Promise<T>): Promise<T | undefined>
   }
 }
 
+/** Whether the read failed because the Hub holds no such thing for this person. */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof HubFailure && NOT_FOUND_CODES.has(error.code)
+}
+
 /** A read the Hub answers 404 shows the route's not-found, as an id that cannot exist does. */
 export async function readOrNotFound<T>(read: Promise<T>): Promise<T> {
   try {
     return await read
   } catch (error) {
-    if (error instanceof HubFailure && NOT_FOUND_CODES.has(error.code)) throw notFound()
+    if (isNotFound(error)) throw notFound()
     throw error
   }
 }

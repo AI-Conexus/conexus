@@ -1,14 +1,28 @@
 import type { CompanyId, Connection, ConnectionId, ConnectorEntry } from '@conexus/hub-api'
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HubFailure } from '../../../platform/hub.ts'
+import { lakeTablesQuery } from '../api/lake-queries.ts'
 import { connectionQuery, sendDiscover, sendTest } from '../api/queries.ts'
 import { DatabaseLinkDialog } from './database-link.tsx'
 import { BridgePanel } from './database-panel.tsx'
 
 export function isGone(error: unknown) {
   return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
+}
+
+/** A discovery round ends outside this browser, so what it wrote is read again when it stops running. */
+function useTablesAfterDiscovery(
+  { companyId, connectionId }: { companyId: CompanyId; connectionId: ConnectionId },
+  reading: boolean,
+) {
+  const client = useQueryClient()
+  useEffect(() => {
+    if (!reading) return
+    const { queryKey } = lakeTablesQuery(companyId, connectionId)
+    return () => void client.invalidateQueries({ queryKey })
+  }, [client, companyId, connectionId, reading])
 }
 
 /**
@@ -27,6 +41,7 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
   const [relinking, setRelinking] = useState(false)
   const connection = test.data?.connection ?? detail.connection
   const { database } = connection
+  useTablesAfterDiscovery(at, database?.discovery.kind === 'RUNNING')
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
   const gone = isGone(test.error) || isGone(discover.error)
   const actions =

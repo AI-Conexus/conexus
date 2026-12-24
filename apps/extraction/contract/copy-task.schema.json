@@ -1084,6 +1084,23 @@
                 }
               ]
             },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["text", "numeric", "bigint", "date", "timestamp", "boolean", "binary"]
+                  }
+                },
+                "required": ["name", "type"],
+                "additionalProperties": false
+              }
+            },
             "startedAt": {
               "anyOf": [
                 {

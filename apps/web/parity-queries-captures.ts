@@ -41,7 +41,8 @@ function shared(name: string, newTitle: Region): Record<string, Region> {
 }
 
 const WAITING = {
-  'panel:Recentes': 'U9',
+  // Recentes is the server's read of one's own queries, card #2234 (#2182's U9).
+  'panel:Recentes': '#2234',
 } as const
 
 function capture(

@@ -4,6 +4,7 @@ import {
   CompanyId,
   ConnectionId,
   ConnectorId,
+  LAKE_COLUMN_TYPES,
   LakeRunFailureCode,
   LakeRunId,
   LakeRunMachine,
@@ -182,6 +183,8 @@ export const CopyTaskResult = z.object({
       applied: z.boolean().optional(),
       /** Absent from an image that does not count. */
       totals: LakeTableTotals.nullable().optional(),
+      /** Only a database's table: its columns as the lake holds them; the kit's come from the dictionary. */
+      columns: z.array(z.object({ name: z.string(), type: z.enum(LAKE_COLUMN_TYPES) })).optional(),
       ...TableTimes,
     }),
   ),

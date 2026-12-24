@@ -73,7 +73,7 @@ function Head(props: { columns: readonly GridColumn[] }) {
       <tr className="border-line border-b">
         <th
           scope="col"
-          className="sticky top-0 left-0 z-20 h-10 w-px bg-raised px-sm text-right align-middle font-medium text-label text-text-2"
+          className="sticky top-0 left-0 z-20 h-9 w-px bg-raised px-sm text-right align-middle font-medium text-label text-text-2"
         >
           <span className="sr-only">{t('grid.row')}</span>
         </th>
@@ -83,7 +83,7 @@ function Head(props: { columns: readonly GridColumn[] }) {
             <th
               key={column.name}
               scope="col"
-              className="sticky top-0 z-10 h-10 bg-raised px-md text-left align-middle font-medium whitespace-nowrap text-label text-text-2"
+              className="sticky top-0 z-10 h-9 bg-raised px-md text-left align-middle font-medium whitespace-nowrap text-label text-text-2"
             >
               <span className="flex items-center gap-xs" title={column.type ?? undefined}>
                 <span className="font-mono">{column.name}</span>
@@ -174,7 +174,7 @@ function GridRow(props: {
     <tr className="border-line border-b transition-colors hover:bg-surface-3/50">
       <th
         scope="row"
-        className="sticky left-0 z-10 w-px bg-raised px-sm py-md text-right align-middle font-normal text-text-2 tabular-nums"
+        className="sticky left-0 z-10 h-row w-px bg-raised px-sm text-right align-middle font-normal text-text-2 tabular-nums pointer-coarse:h-11"
       >
         {at + 1}
       </th>
@@ -192,7 +192,7 @@ function GridRow(props: {
             tabIndex={focus.stop.row === at && focus.stop.column === index ? 0 : -1}
             aria-selected={selected}
             className={cn(
-              'cursor-pointer whitespace-nowrap px-md py-md align-middle',
+              'h-row cursor-pointer whitespace-nowrap px-md align-middle pointer-coarse:h-11',
               isNumber(column.type, value) && 'text-right tabular-nums',
               selected && 'bg-surface-3',
             )}

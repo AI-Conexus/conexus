@@ -2,11 +2,12 @@ import type { Connection } from '@conexus/hub-api'
 import { ConnectorEntry } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
+import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const BASE = `*/api/companies/${COMPANY.id}/connections`
@@ -106,4 +107,51 @@ test('um membro lê os passos e não vê botão', async () => {
   expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull()
+})
+
+test('quando a descoberta termina, o assistente lista as tabelas sem recarregar', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const connection = databaseOf('CLOUDFLARE', { kind: 'RUNNING' })
+    const view = viewOf({
+      connections: [connection],
+      connectors: [POSTGRES],
+      lake: readyLake({ tables: [] }),
+    })
+    server.use(...connectionsHub(view).handlers)
+    mount(pageOf(connection))
+    await screen.findByText(/Lendo as tabelas do banco/)
+    function choose() {
+      return screen.getByRole('button', { name: 'Escolher o que copiar' })
+    }
+    await waitFor(() => expect(choose()).toBeTruthy())
+    view.lake = readyLake()
+    view.connections = [
+      { ...connection, database: { reach: 'CLOUDFLARE', discovery: { kind: 'IDLE' } } },
+    ]
+    await vi.advanceTimersByTimeAsync(5_100)
+    await waitFor(() => expect(screen.queryByText(/Lendo as tabelas do banco/)).toBeNull())
+    fireEvent.click(choose())
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(await dialog.findByText('Parceiros')).toBeTruthy()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('num banco a seção diz que cada rodada lê todas, e uma que falhou no teste não diz "ainda não testada"', async () => {
+  const connection = databaseOf('CLOUDFLARE', {
+    kind: 'FAILED',
+    code: 'COPY_SOURCE_BRIDGE_OFFLINE',
+  })
+  const failed = { ...connection, testedAt: '2026-12-23T12:00:00.000Z' }
+  const view = viewOf({
+    connections: [failed],
+    connectors: [POSTGRES],
+    lake: copiedLake(['TGFCAB']),
+  })
+  server.use(...connectionsHub(view).handlers)
+  mount(pageOf(failed))
+  expect(await screen.findByText(/Cada rodada lê inteiras todas as tabelas marcadas/)).toBeTruthy()
+  expect(screen.queryByText(/ainda não testada/)).toBeNull()
 })

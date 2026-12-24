@@ -4,7 +4,12 @@ export { companyScope, lakeOf } from './lake-close.ts'
 export { discoveryOf } from './lake-discover.ts'
 export { COPY_TIMEZONE } from './lake-due.ts'
 export { lakeFolderExists } from './lake-folders.ts'
-export { copiedTablesOf, markedTablesOf, renameSilverTable } from './lake-marked.ts'
+export {
+  copiedColumns,
+  copiedTablesOf,
+  markedTablesOf,
+  renameSilverTable,
+} from './lake-marked.ts'
 export type { LakeRuns } from './lake-run.ts'
 export { requestTaskStop } from './lake-stop.ts'
 export { COPY_TASK_SCHEMA, CopyTaskResult, CopyTaskSpec, copyTaskSchema } from './lake-task.ts'

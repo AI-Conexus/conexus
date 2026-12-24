@@ -2,6 +2,7 @@ import { listDataGrants, listTeams } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { built, listOf, notas, openTreatment, venda } from '../../treatment/test-hub.tsx'
@@ -130,6 +131,28 @@ test('abas: as seis, a aba no endereço, Execuções, Linhagem e Permissões da 
   expect(page.getByRole('link', { name: 'Dar acesso' })).toBeTruthy()
 })
 
+test.each([
+  ['da Prata', 'silver', `${SILVER}?tab=runs`],
+  ['do Ouro', 'gold', `${GOLD}?tab=runs`],
+] as const)(
+  'rodada com data: cada rodada %s diz o dia e a hora',
+  async (_named, layer, path) => {
+    reads()
+    openTreatment(server, {
+      path,
+      rows: ROWS,
+      treatedRuns: RUNS,
+      treatedRunsLayer: layer,
+      view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 }), venda()] }) },
+    })
+    const page = await main()
+    for (const { startedAt } of RUNS) {
+      expect(await page.findByText(`${dayAndMonth(startedAt)} ${clockOf(startedAt)}`)).toBeTruthy()
+    }
+  },
+  30_000,
+)
+
 test('ações: Consultar é o principal; no Bronze Rodar agora só de quem gere cópias', async () => {
   reads()
   openData(server, { tables: [lakeTable()], rows: ROWS }, BRONZE)
@@ -227,6 +250,36 @@ test.each([
   expect(page.queryByRole('columnheader')).toBeNull()
   expect(page.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
 })
+
+test('quem tem acesso abre: o membro vê as linhas, o frescor e a hora escrita; as abas de tratamento dizem quem vê', async () => {
+  reads()
+  openData(
+    server,
+    {
+      // No copy time on the rows: "escrita às" can only come from the table's freshness.
+      rows: { ...ROWS, copiedAt: null },
+      granted: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }),
+    },
+    SILVER,
+    'member',
+  )
+  const page = await main()
+  await page.findByRole('grid', { name: /silver\.sankhya__notas/ })
+  expect(page.getByRole('tab', { name: 'Linhas' }).getAttribute('aria-selected')).toBe('true')
+  expect(page.getAllByText(/Em dia/).length).toBeGreaterThan(0)
+  expect(page.getByText(/ · escrita às \d{2}:\d{2}$/)).toBeTruthy()
+  expect(page.queryByRole('link', { name: 'Abrir o tratamento' })).toBeNull()
+  const sentences = [
+    ['Execuções', 'As execuções desta tabela ficam com quem administra os tratamentos.'],
+    ['Qualidade', 'Os testes desta tabela ficam com quem administra os tratamentos.'],
+    ['Linhagem', 'De onde vem e quem lê esta tabela ficam com quem administra os tratamentos.'],
+    ['Permissões', 'Quem lê esta tabela fica com quem administra os acessos.'],
+  ] as const
+  for (const [tab, sentence] of sentences) {
+    fireEvent.click(page.getByRole('tab', { name: tab }))
+    expect(await page.findByText(sentence)).toBeTruthy()
+  }
+}, 30_000)
 
 test('Abrir o tratamento leva à página do tratamento, não à aba Qualidade', async () => {
   reads()

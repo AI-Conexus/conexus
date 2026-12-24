@@ -56,7 +56,10 @@ export function linkedText(connection: Connection): string {
     connection.linkedBy === null
       ? i18n.t('connectors:linked.on', { day })
       : i18n.t('connectors:linked.onBy', { name: connection.linkedBy.name, day })
-  return connection.state === 'NEW' ? i18n.t('connectors:linked.untested', { linked }) : linked
+  // A test that failed leaves it NEW too, and the header says that itself.
+  return connection.state === 'NEW' && connection.testedAt === null
+    ? i18n.t('connectors:linked.untested', { linked })
+    : linked
 }
 
 /** "testada em 29/10, 14:02". */

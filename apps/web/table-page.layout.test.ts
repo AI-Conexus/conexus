@@ -209,9 +209,26 @@ for (const [viewport, panel] of [
   })
 }
 
+test(`em ${DESKTOP.width}px, o Escape fecha o painel e devolve o foco à célula escolhida`, async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
+    viewport: DESKTOP,
+    replies: gridReplies,
+  })
+  const cell = page.getByRole('gridcell', { name: 'valor 1.1', exact: true })
+  await cell.click()
+  const panel = page.getByRole('complementary', { name: 'Detalhes da tabela' })
+  await panel.waitFor()
+  await panel.getByText('Tamanho', { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  assert.equal(await cell.evaluate((one) => one === document.activeElement), true)
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
 // The approved capture's table page (Q8, Q9 of #2182): the grid as tall as the window leaves, its
 // foot at the sheet's bottom, and the details docked as a column at the sheet's right edge, from the
-// grid's top down, with no title of its own.
+// tab strip down, a little above the grid, with no title of its own.
 test(`a grade vai até o pé da janela e o painel fica encaixado à direita em ${DESKTOP.width}px`, async () => {
   const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
     viewport: DESKTOP,
@@ -235,7 +252,7 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
       // A healthy table has no notice: the grid starts right under the strip, as the capture draws.
       gridUnderStrip: box.top - strip.bottom >= 0 && box.top - strip.bottom < 16,
       gridToFoot: under > 0 && under < 64,
-      panelBesideGrid: Math.abs(aside.top - box.top) <= 1,
+      panelUnderStrip: Math.abs(aside.top - strip.bottom) <= 1,
       panelAtRight: Math.abs(aside.right - sheet.right) <= 1,
       panelToBottom: Math.abs(aside.bottom - sheet.bottom) <= 1,
       panelTitled: side.textContent?.includes('Detalhes da tabela') ?? false,
@@ -244,7 +261,7 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
   assert.deepEqual(drawn, {
     gridUnderStrip: true,
     gridToFoot: true,
-    panelBesideGrid: true,
+    panelUnderStrip: true,
     panelAtRight: true,
     panelToBottom: true,
     panelTitled: false,

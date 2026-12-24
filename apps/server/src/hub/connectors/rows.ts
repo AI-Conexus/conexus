@@ -21,6 +21,7 @@ import type { Consumer } from '../access/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import type { ConnectorApps } from './apps.ts'
+import type { CopyColumn } from './copy-columns.ts'
 import type { Lookup4 } from './database-address.ts'
 import type { Executor } from './executor.ts'
 import type { Limits } from './limits.ts'
@@ -92,6 +93,11 @@ export type Deps = {
     at: { companyId: CompanyId; connectionId: ConnectionId },
     door: <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>,
   ) => Promise<void>
+  /** The columns each of a connection's copied tables has in the lake; handed in by `main.ts`. */
+  copiedColumns: (
+    tx: ReadTx,
+    connectionId: ConnectionId,
+  ) => Promise<ReadonlyMap<string, readonly CopyColumn[]>>
   /** The one writer of the Registro (`hub/data`), handed in by `main.ts`. */
   recordRead: (line: LiveReadLine) => Promise<'RECORDED' | 'UNRECORDED'>
 }

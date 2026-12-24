@@ -11,6 +11,8 @@ const badgeVariants = cva(
     variants: {
       tone: {
         neutral: 'text-text-2 before:hidden',
+        // How many a tab holds. Six tabs leave no room for the chip at 390px: there it is text.
+        count: 'text-text-2 before:hidden max-md:bg-transparent max-md:px-0 max-md:shadow-none',
         success: 'before:bg-success',
         warning: 'before:bg-warning',
         danger: 'before:bg-danger',

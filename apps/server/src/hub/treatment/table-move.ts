@@ -14,7 +14,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { companyScope, lakeFolderExists, lakeOf, renameSilverTable } from '../copies/public.ts'
-import { businessModelsOf } from './business-models.ts'
+import { businessModelsOf, readersOf, readsIt, same } from './business-models.ts'
 import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { readModelSql, renamedReads } from './sql.ts'
 import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentVersion } from './tables.ts'
@@ -26,29 +26,6 @@ export type MoveDeps = VersionDeps & Readonly<{ tables: LakeTables; log: Failure
 export type OfTable = Asked & Readonly<{ layer: LakeLayer; table: LakeTableName }>
 
 type Text = Readonly<{ sql: string; inputs: TableRef[]; tests: TreatTest[]; hash: string }>
-
-function same(a: TableRef, b: TableRef) {
-  return a.layer === b.layer && a.table === b.table
-}
-
-function readsIt(
-  version: Readonly<{ inputs: readonly TableRef[]; tests: readonly TreatTest[] }>,
-  ref: TableRef,
-) {
-  return (
-    version.inputs.some((input) => same(input, ref)) ||
-    version.tests.some((test) => test.kind === 'RELATIONSHIP' && same(test.to, ref))
-  )
-}
-
-/** Each business model whose live versions, the active one and an open proposal, read the table. */
-async function readersOf(tx: ReadTx, ref: TableRef) {
-  return (await businessModelsOf(tx)).flatMap((model) => {
-    const live = [model.active, model.proposal].filter((version) => version !== null)
-    if (!live.some((version) => readsIt(version, ref))) return []
-    return [{ id: model.id, name: model.name, active: model.active, proposal: model.proposal }]
-  })
-}
 
 /** The copied table or the model the name is, in its area; a name the area does not hold is not found. */
 async function tableAt(deps: MoveDeps, tx: ReadTx, at: OfTable) {
@@ -67,7 +44,7 @@ async function tableAt(deps: MoveDeps, tx: ReadTx, at: OfTable) {
 export function listReaders(deps: MoveDeps, at: OfTable): Promise<TableReader[]> {
   return deps.identity.commandAs(whoOf(at), 'manageDataGrants', async (tx) => {
     await tableAt(deps, tx, at)
-    const readers = await readersOf(tx, TableRef.parse(at))
+    const readers = readersOf(await businessModelsOf(tx), TableRef.parse(at))
     return readers.map(({ id, name }) => ({ id, name }))
   })
 }
@@ -129,7 +106,10 @@ async function planOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFolde
   const from = TableRef.parse(at)
   const to = TableRef.parse({ layer: at.layer, table: name })
   const readers = []
-  for (const { id, name: reader, active, proposal } of await readersOf(tx, from)) {
+  for (const { id, name: reader, active, proposal } of readersOf(
+    await businessModelsOf(tx),
+    from,
+  )) {
     async function rewriteOf(version: typeof active) {
       if (version === null) return null
       const [row] = await tx

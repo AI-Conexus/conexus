@@ -317,6 +317,12 @@ def _bytes_of(applied: Mapping[str, UpdateCounts], name: str) -> TableSize:
     return {"bytes": applied[name].bytes} if name in applied and not applied[name].kept else {}
 
 
+def _columns_of(spec: Spec, report: Mapping[str, t.Any], name: str) -> dict[str, t.Any]:
+    """A database has no dictionary the Hub asks, so its round says each table's columns."""
+    columns = report.get("columns", {}).get(name)
+    return {} if columns is None or _database_of(spec) is None else {"columns": columns}
+
+
 def _result(
     spec: Spec,
     outcome: Complete | Failed | Interrupted,
@@ -353,6 +359,7 @@ def _result(
                         if asked["name"] in applied
                         else None,
                         **times_of(times, asked["name"]),
+                        **_columns_of(spec, report, asked["name"]),
                     }
                     for asked in spec["tables"]
                 ],
