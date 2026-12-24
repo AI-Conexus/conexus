@@ -77,7 +77,7 @@ function keysOf(connector: Connector, file: string, port: number): Login {
   const wrong = new Refused(`--keys is not the file ${connector.id}'s login takes (see --help)`)
   let held: unknown
   try {
-    held = JSON.parse(text)
+    held = z.unknown().parse(JSON.parse(text))
   } catch {
     throw wrong
   }

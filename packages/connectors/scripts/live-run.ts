@@ -52,6 +52,11 @@ export type Observed =
 const MOST_PAGES = 1000
 
 const Input = z.record(z.string(), z.unknown())
+// What is counted of an answer: its rows, whatever each one is, and whether more follow.
+const Listed = z.looseObject({
+  linhas: z.array(z.unknown()),
+  temMais: z.boolean().nullable().optional(),
+})
 
 type ReadSeen = Extract<Observed, { part: 'read' }>
 
@@ -65,7 +70,7 @@ async function readPages(
   const first = await call(reading, operation, input, `${operation.id}-1`)
   if (first.kind !== 'OK')
     return { seen: { ...seen, stop: stopOf(first), list: null }, value: undefined }
-  const answered = Rows.safeParse(first.value)
+  const answered = Listed.safeParse(first.value)
   if (!answered.success) return { seen: { ...seen, stop: null, list: null }, value: first.value }
   const rows = answered.data.linhas
   const paging = operation.list?.paging
@@ -77,7 +82,7 @@ async function readPages(
   }
   const asked = Input.parse(input)
   const size = Number(asked[paging.limit] ?? paging.max)
-  const next = placeAfter(operation, null, answered.data, size)
+  const next = placeAfter(operation, null, Rows.parse(first.value), size)
   if (next.kind === 'FAILED') {
     const stop = { code: next.code, status: null }
     return { seen: { ...seen, stop, list: null }, value: first.value }
@@ -90,7 +95,7 @@ async function readPages(
   const second = await call(reading, operation, again, `${operation.id}-2`)
   if (second.kind !== 'OK')
     return { seen: { ...seen, stop: stopOf(second), list: null }, value: first.value }
-  const following = Rows.safeParse(second.value).data
+  const following = Listed.safeParse(second.value).data
   const more = following?.linhas ?? []
   const before = new Set(rows.map((row) => JSON.stringify(row)))
   const list = {
@@ -110,7 +115,7 @@ async function readPages(
 function filterValue(schema: Json | boolean, given: string | undefined): unknown {
   const type = typeof schema === 'boolean' ? undefined : schema.type
   const scalar = type === 'string' || type === 'integer' || type === 'number' || type === 'boolean'
-  if (given !== undefined) return type === 'string' ? given : JSON.parse(given)
+  if (given !== undefined) return type === 'string' ? given : z.json().parse(JSON.parse(given))
   if (type === 'boolean') return true
   return scalar ? listedValues(schema)[0] : undefined
 }
