@@ -54,3 +54,28 @@ test('o sinal de Execuções: o item diz "<n> falhou" só quando hoje falhou', a
   await (await page()).findByRole('link', { name: /execu(ção|ções) hoje/ })
   expect(screen.queryByText(/\d+ falhou/)).toBeNull()
 })
+
+test('execuções que não deu para ler não somem do painel nem do que mudou hoje', async () => {
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs`, () =>
+      HttpResponse.json({}, { status: 500 }),
+    ),
+  )
+  open()
+  const panel = within(await screen.findByRole('navigation', { name: 'Dados' }))
+  expect(
+    await panel.findByRole('link', { name: /Execuções.*Não deu para ler/ }, { timeout: 10_000 }),
+  ).toBeTruthy()
+  cleanup()
+
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs`, () =>
+      HttpResponse.json({}, { status: 500 }),
+    ),
+  )
+  openData(server, {}, `${HOME}/catalog`, 'owner')
+  const changed = within(
+    await screen.findByRole('region', { name: 'O que mudou hoje' }, { timeout: 10_000 }),
+  )
+  expect(changed.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy()
+})

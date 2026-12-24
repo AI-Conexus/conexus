@@ -16,10 +16,12 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../../../components/ui/sidebar.tsx'
-import { HubFailure, sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { HubFailure, sentenceOf, sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { isOneLevel, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -91,15 +93,21 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
       <DialogBody>
         <div className="flex flex-col gap-lg">
           <TextField name="name" label={t('newFolder.name')} type="text" autoComplete="off" />
-          <FolderPicker
-            label={t('newFolder.inside')}
-            choices={choices}
-            value={inside}
-            onValueChange={(folder) => {
-              setInside(folder)
-              form.clearErrors()
-            }}
-          />
+          {folders.data !== undefined ? (
+            <FolderPicker
+              label={t('newFolder.inside')}
+              choices={choices}
+              value={inside}
+              onValueChange={(folder) => {
+                setInside(folder)
+                form.clearErrors()
+              }}
+            />
+          ) : folders.isError ? (
+            <ReadFailure text={sentenceOf(folders.error)} onRetry={() => void folders.refetch()} />
+          ) : (
+            <Skeleton className="h-24 w-full" />
+          )}
           <p className="text-text-2">
             <Trans
               t={t}
@@ -114,7 +122,11 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
         <FormAlert />
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('treatment:cancel')}</Button>
-          <SubmitButton idle={t('newFolder.create')} pending={t('newFolder.creating')} />
+          <SubmitButton
+            idle={t('newFolder.create')}
+            pending={t('newFolder.creating')}
+            disabled={folders.data === undefined}
+          />
         </div>
       </DialogFooter>
     </Form>

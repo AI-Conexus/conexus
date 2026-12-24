@@ -188,7 +188,7 @@ test('com um sistema ligado e nenhuma tabela copiada a Visão geral mostra as ca
   expect(await main.findByRole('heading', { name: 'Bronze' })).toBeTruthy()
   expect(main.getByRole('heading', { name: 'Prata' })).toBeTruthy()
   expect(main.getByRole('heading', { name: 'Ouro' })).toBeTruthy()
-  expect(card('Bronze').getByText('Ainda sem cópia')).toBeTruthy()
+  expect(card('Bronze').getByText('Nenhuma tabela')).toBeTruthy()
   expect((await main.findByRole('link', { name: /sistemas? ·/ })).textContent).toContain(
     '1 sistema · 0 em dia',
   )
@@ -210,7 +210,7 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   })
   const main = await page()
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
-  expect(attention.getByText('bronze.sankhya__notas')).toBeTruthy()
+  expect(attention.getByText('1 tabela caiu com ele. Nada se perdeu.')).toBeTruthy()
   expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )

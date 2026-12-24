@@ -336,6 +336,7 @@
   "database.test": "Testar",
   "database.reread": "Reler as tabelas",
   "database.reading": "Lendo as tabelas do banco. Leva um ou dois minutos.",
+  "database.noTables": "Nenhuma tabela foi lida deste banco ainda.",
   "database.state.failed": "Não funcionou",
   "database.state.testing": "Testando",
   "database.reconnect": "Conectar de novo",

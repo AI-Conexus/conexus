@@ -17,7 +17,7 @@ import { noticeOf } from '../../treatment/utils/quality-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
 import { RunCopy, TreatedRun } from './table-page-run.tsx'
-import type { TableView } from './table-page-view.ts'
+import type { ListedView, TableView } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
@@ -28,7 +28,7 @@ export function bronzeView(
   slug: TableView['connectionAddress'],
   tablesInRound: number | null,
   readBy: TableView['readBy'],
-): TableView {
+): ListedView {
   const run = table.lastRun
   return {
     layer: 'bronze',
@@ -46,7 +46,6 @@ export function bronzeView(
     created: table.created,
     freshness: { kind: 'bronze', lastRun: run },
     failed: run?.outcome === 'ERROR',
-    writtenAt: run?.outcome === 'COMPLETE' ? run.endedAt : null,
     readBy,
     from: [],
     generatedBy: null,
@@ -91,7 +90,7 @@ export function treatedView(
   table: TreatedTable,
   copy: LakeTableSummary | undefined,
   tables: readonly TreatedTable[],
-): TableView {
+): ListedView {
   const layer = table.layer
   const notice = noticeOf(table, tables)
   const failed = notice?.kind === 'failed'
@@ -111,8 +110,6 @@ export function treatedView(
     created: table.created,
     freshness: { kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
     failed,
-    // The Hub sends lastBuiltAt only while a run holds the table; a run that built it wrote it then.
-    writtenAt: table.lastRun?.status === 'BUILT' ? table.lastRun.at : table.lastBuiltAt,
     readBy: table.readBy,
     from: fromOf(table, copy),
     generatedBy: generatedByOf(table, copy),

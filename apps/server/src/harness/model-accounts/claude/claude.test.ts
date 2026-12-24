@@ -107,6 +107,10 @@ test('troca recusada: 422 e nada gravado, e a entrada acaba; fornecedor fora: 50
   assert.deepEqual(refused, [422, 'MODEL_ACCOUNT_REFUSED'])
   const down = await attempt((verifier) => `codigo#${verifier}`, 503)
   assert.deepEqual(down, [502, 'MODEL_ACCOUNT_UNAVAILABLE'])
+  for (const status of [408, 429]) {
+    const busy = await attempt((verifier) => `codigo#${verifier}`, status)
+    assert.deepEqual(busy, [502, 'MODEL_ACCOUNT_UNAVAILABLE'])
+  }
   assert.deepEqual(await hub.test.asOwner(`select id from builder.model_account`), [])
   vendor.state.status = 200
   const started = await start()
@@ -118,6 +122,6 @@ test('troca recusada: 422 e nada gravado, e a entrada acaba; fornecedor fora: 50
   )
   const late = await post(hub, ana, started.url, { code: `codigo#${started.verifier}` })
   assert.deepEqual([late.statusCode, codeOf(late)], [410, 'MODEL_ACCOUNT_SIGN_IN_EXPIRED'])
-  assert.equal(vendor.trades.length, 2)
+  assert.equal(vendor.trades.length, 4)
   assert.deepEqual(await hub.test.asOwner(`select id from builder.model_account_sign_in`), [])
 })

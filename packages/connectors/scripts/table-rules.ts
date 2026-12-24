@@ -5,7 +5,7 @@ import type { Facts } from './facts.ts'
 import type { Known } from './parameters.ts'
 import { same } from './parameters.ts'
 import type { Requests } from './request-rules.ts'
-import { insideRead, REQUEST_RULES } from './request-rules.ts'
+import { inProse, insideRead, REQUEST_RULES } from './request-rules.ts'
 import type { Table } from './requests.ts'
 import type { Rule, Verdict } from './verdict.ts'
 import { all, ask, missingFor, noFact, ok } from './verdict.ts'
@@ -32,7 +32,9 @@ function defaultsAnswered(requests: TableRequests): Verdict {
     (known) => known.in !== 'path' && !sent.some((one) => same(known, one)),
   )
   const defaulted = unsent.filter((known) => known.default !== undefined)
-  const unsaid = unsent.filter((known) => known.default === undefined && !known.required)
+  const unsaid = unsent.filter(
+    (known) => known.default === undefined && !known.required && !known.proseDefault,
+  )
   return all([
     complete
       ? ok('the source lists every parameter')
@@ -45,7 +47,7 @@ function defaultsAnswered(requests: TableRequests): Verdict {
       unsaid.map(({ name }) => name),
       (names) => `the source states no default for what it does not send: ${names}`,
     ),
-    ...unsent.flatMap((known) => insideRead(known, 'is not sent and is')),
+    ...unsent.flatMap((known) => [...insideRead(known, 'is not sent and is'), ...inProse(known)]),
   ])
 }
 

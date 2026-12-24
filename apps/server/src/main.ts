@@ -74,7 +74,7 @@ const SHUTDOWN_LOGOUT_MS = 5_000
 /** `webRoot` is where the built screens are; without them `/` answers 404. */
 export async function createHub(
   config: Config,
-  deps: Omit<Subjects, 'data' | 'access' | 'lakeRuns' | 'lakeClock' | 'ownedConversations'> & {
+  deps: Omit<Subjects, 'data' | 'access' | 'lakeRuns' | 'lakeClock'> & {
     status: Status
     identity: Identity
     webRoot?: string
@@ -179,7 +179,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
     builder: builderOf({ ...deps, identity }),
   })
-  const { owned, releaseConversations } = ownedConversationsOf({
+  const { releaseConversations } = ownedConversationsOf({
     ...{ database, identity, conversations },
   })
   const projects = createProjects({
@@ -237,7 +237,7 @@ export function subjectsOf(deps: SubjectDeps) {
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
     ...{ conversations, notifications, connectors, data, audit, dataGrants },
-    ...{ ownedConversations: owned, releaseConversations },
+    ...{ releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment, savedQueries },
   }
 }

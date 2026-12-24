@@ -60,15 +60,17 @@ test('Rodar agora: a releitura que chega antes de a rodada abrir não encerra o 
   expect(await section.findAllByText('Em dia')).toHaveLength(2)
 })
 
-test('a seção para de reler quando não há rodada aberta e o tempo depois do pedido acabou', async () => {
+test('sem rodada aberta e passado o tempo do pedido, a seção relê uma vez por minuto', async () => {
   const { reads, view, section } = await openSection({ lake: IDLE })
   fireEvent.click(section.getByRole('button', { name: 'Rodar agora' }))
   await section.findAllByText('Rodando…')
   view.lake = IDLE
   await tick(40)
   const settled = reads.count
-  await tick(30)
-  expect(reads.count).toBe(settled)
+  // 150 s: two or three reads at the quiet pace, not thirty.
+  await tick(150)
+  expect(reads.count - settled).toBeGreaterThanOrEqual(1)
+  expect(reads.count - settled).toBeLessThanOrEqual(3)
 })
 
 test('uma rodada aberta ao entrar na página é seguida até fechar, sem pedido da pessoa', async () => {

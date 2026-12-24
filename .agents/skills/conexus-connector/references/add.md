@@ -3,10 +3,14 @@
 The steps below build a connector in the pattern. Start from the template (step 1). For what it
 lacks, copy the example [sources](sources.md) names for each need. A connector outside the step in
 construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
-A change to a connector in use first reads [changes](changes.md).
+A change to a connector in use first reads [changes](changes.md). The whole path is
+[the factory](factory.md); these are its build steps.
 
 ## Before code
 
+- The approved scope card ([factory](factory.md#the-scope-card-step-1)).
+- `facts.json`, written by `connector-source` ([factory](factory.md#facts-step-2)), and the fit
+  table with no open "stop".
 - The source type, in [sources](sources.md). A way marked "not built" is a stop.
 - The system's API documentation, one page per route you will read or write. Each operation cites
   its page, and a test can check the route against it, as `mercado-livre/docs.test.ts` does (online
@@ -19,30 +23,33 @@ A change to a connector in use first reads [changes](changes.md).
 ## The two gates
 
 The work passes two gates in order (CF4 §6 of the Connector Foundation study, approved by the
-founder on 2026-12-16). No recording, no operation, in both.
+founder on 2026-12-16). No body, no operation, in both: a marked one before gate 2, a
+recording after it.
 
 1. **Without real access.** The official documentation, with the link of each page; the source type
-   ([sources](sources.md)); the folder from the template (step 1); a recording of each answer the
-   documentation shows, with invented values (step 4); the conformance and the tests (step 8); the
-   pull request, reviewed. It ends when `runConformance` is green against the double and the review
-   approves.
-2. **With authorized access.** The credential and the environment the founder releases, a test
-   account or a sandbox; one test read; its result compared with the source by counts; the
-   recording updated from the real answers, with invented values; the tests run again against the
-   double. It ends when the counts match and `runConformance` is green on the new recording. A
-   real write asks its own approval first, even inside this gate.
+   ([sources](sources.md)); the folder from the template (step 1); a body for each answer the
+   documentation shows, with invented values and marked as written from it (step 4); the conformance
+   and the tests (step 8); the pull request, reviewed. It ends when `runConformance` is green against
+   the double and the review approves.
+2. **With authorized access.** The credential and environment the founder releases, a test account
+   or a sandbox. Until `live` exists, by hand, at the reviewed commit: call every read through its
+   second page, with every filter; copy every table; renew and disconnect. Compare each count with
+   the system's screen, never the API's total, which passes the same filter. Record each marked body
+   from the real answer, values invented, in its own pull request: the raw body stays out, and a
+   person reads the diff. Report each read equal, different or not proved (an empty account, no
+   second page). No write, no address off the card, no value printed; a real write asks its own
+   approval.
 
 ## Steps
 
 1. **Make the folder** with `pnpm run new-connector <id> "<Name>"`. The id matches
    `^[a-z][a-z0-9-]{1,31}$` (`ConnectorId`). It copies `meu-sistema/`, an invented system that passes
-   the conformance, so the later steps change files that exist. `catalog.test.ts` lists each line
+   the conformance. `catalog.test.ts` lists each line
    that still holds an invented value, marked with a `.invalid` address: replace the value and put the
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
    you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
-   Without one, go on: the conformance is the check. For reads the documentation pins, the
-   [Factory](factory.md) stages this folder and the operation files.
+   Without one, go on.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -51,8 +58,8 @@ founder on 2026-12-16). No recording, no operation, in both.
 3. **Write the operations** under `<id>/operations/`, one file per subject, with an `index.ts` that
    passes them to `readsOf` in probe order (each read after the ones its `from` names) and exports
    `<id>Operations`, `<id>Reads` and `<id>Subjects`, as `mercado-livre/operations/index.ts` does.
-   Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`. A small local helper, like `defineRoute` in `mercado-livre/operations/route.ts`, keeps
-   each read short. Each operation has:
+   Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`.
+   `defineRoute` in `mercado-livre/operations/route.ts` keeps each read short. Each operation has:
    - an id in Portuguese, permanent once shipped ([live](../../../../knowledge/connectors/live.md));
    - a `summary` and a `label` in `pt-BR` and `en` (from card #2049 on; Portuguese only before),
      read by the agent in Portuguese and by **Testar** in the screen's language;
@@ -65,14 +72,16 @@ founder on 2026-12-16). No recording, no operation, in both.
    - `idempotent: true` for a read, which the conformance checks;
    - `probe` and `from`, so the conformance can call it against the double;
    - `list` when it pages, which makes `callLimit` required on the connector.
-4. **Record the shapes.** Every body the double sends comes from the real service, with each value
-   swapped for an invented one ([testing T29](../../../../docs/guides/testing.md),
+4. **Record the shapes.** Every body the double sends ends up recorded from the real service, with
+   values invented ([testing T29](../../../../docs/guides/testing.md),
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
    Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
-   and add the system's cases beside theirs. This is a large job: an OAuth system needs its own
+   and add the system's cases beside theirs. An OAuth system needs its own
    recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
-   holds stops the work (T26).
+   holds stops the work (T26). Before gate 2, a body may be written from the facts and the
+   provider's pages (T29). Each file says `"writtenFrom": "documentation"` or `"service"`, or the
+   conformance refuses it; the double's `recordings` names the folder.
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
    `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
    ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
@@ -94,8 +103,9 @@ founder on 2026-12-16). No recording, no operation, in both.
    where an id comes from, and how a number arrives. Never name a tool, never list the operations by
    id, and never promise a tool or screen that does not exist. `readSkill` needs `references/`, and
    the conformance keeps the whole skill under 500 lines. The kit adds the generated part.
-8. **Write the double and the tests.** `<id>/fake.ts` serves the recorded bodies on loopback as a
-   `CredentialFake` or an `OAuthFake`, with invented keys. `<id>/<id>.test.ts` calls
+8. **Write the double and the tests**, before the login and the reads: the conformance needs the
+   double. `<id>/fake.ts` serves the recorded bodies on loopback as a `CredentialFake` or an
+   `OAuthFake`, with invented keys; every list has two pages, and a test asks for the second. `<id>/<id>.test.ts` calls
    `runConformance(<connector>, <fake>())` and tests each operation through the kit's public
    functions, including each refusal.
 9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`, the one
@@ -103,7 +113,8 @@ founder on 2026-12-16). No recording, no operation, in both.
    `ConnectorReads` and its `perProject` to the value `PER_PROJECT`, both in
    `packages/connectors/src/calls.ts`. When a Hub test uses its double, export the double from
    `packages/connectors/src/testing.ts`, never from the index, which `index.test.ts` refuses.
-10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
+10. **Give the installation its OAuth app**, for `oauth2Code`: one entry per connector (whether two
+    share a provider app is the founder's choice), the key `<id>` with `clientId` and
     `clientSecret` in the JSON of the environment secret `HUB_CONNECTOR_APPS`, which each publish
     writes to the file `HUB_CONNECTOR_APPS_FILE` names
     ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds the keys.
@@ -123,7 +134,8 @@ founder on 2026-12-16). No recording, no operation, in both.
 ## Check it
 
 Format with `pnpm exec biome format --write packages/connectors/src`: a new name can make a line too
-long. The pull request says which gate it closes, and for a connector in use, its row of
+long. `pnpm run connector-check <id> --base origin/main` has no red and no open question
+([factory](factory.md#what-connector-check-says-steps-7-to-10)). The pull request says which gate it closes, and for a connector in use, its row of
 [changes](changes.md) and what a running copy sees. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
 When the skill's frontmatter changed, update the request snapshots. Then open the pull request
 ([delivery](../../../references/delivery.md)).

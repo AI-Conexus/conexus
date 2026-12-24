@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { built, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
+import { built, listOf, notas, openTreatment, venda } from '../../treatment/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // The Linhas tab of a table as the lake answers its first rows: each answer with its own sentence.
@@ -102,4 +102,48 @@ test('a primeira cópia que caiu antes de escrever diz Ainda sem cópia, não qu
   const page = await main()
   expect(await page.findByText('Ainda sem cópia')).toBeTruthy()
   expect(page.queryByText(NOT_IN_LAKE)).toBeNull()
+})
+
+const GOLD_COLUMNS = `${LIST}/gold/venda?tab=columns`
+
+/** An Ouro table lists its columns only through its rows, which this answers with `rows`. */
+function openGoldColumns(rows: () => Response | Promise<Response>) {
+  openTreatment(server, {
+    path: GOLD_COLUMNS,
+    view: { list: listOf({ tables: [venda({ lastRun: built(), rows: 3 })] }) },
+  })
+  server.use(http.post(`*/api/companies/${COMPANY.id}/data/read`, rows))
+}
+
+test('as colunas de uma tabela do Ouro ainda não lidas não são "Ainda sem colunas" nem 0', async () => {
+  const held = Promise.withResolvers<Response>()
+  openGoldColumns(() => held.promise)
+  const page = await main()
+  const tab = await page.findByRole('tab', { name: 'Colunas' })
+  expect(tab.getAttribute('aria-selected')).toBe('true')
+  expect(page.queryByText('Ainda sem colunas.')).toBeNull()
+  held.resolve(
+    HttpResponse.json(
+      readCompanyData.success.body.parse({
+        kind: 'ROWS',
+        columns: [{ name: 'nunota', type: 'bigint' }],
+        rows: [],
+        more: false,
+        copiedAt: null,
+      }),
+    ),
+  )
+  expect(await page.findByRole('tab', { name: 'Colunas 1' })).toBeTruthy()
+  expect(await page.findByText('nunota')).toBeTruthy()
+})
+
+test('as colunas que não dão para ler dizem a falha e Tentar de novo, sem contar 0', async () => {
+  openGoldColumns(() => refusal('LAKE_READS_EXCEEDED'))
+  const page = await main()
+  expect(
+    await page.findByText('Muitas leituras do lake seguidas. Espere um minuto e tente de novo.'),
+  ).toBeTruthy()
+  expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
+  expect(page.queryByText('Ainda sem colunas.')).toBeNull()
+  expect(page.getByRole('tab', { name: 'Colunas' })).toBeTruthy()
 })

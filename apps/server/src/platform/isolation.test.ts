@@ -270,7 +270,7 @@ test('conexão reciclada: A, B e sem contexto, com commit, rollback e savepoint,
         ),
         (error: unknown) => {
           assert.ok(error instanceof Error && 'code' in error)
-          assert.equal(error.code, 'DATABASE_UNAVAILABLE')
+          assert.equal(error.code, 'INTERNAL_UNEXPECTED')
           return true
         },
       )

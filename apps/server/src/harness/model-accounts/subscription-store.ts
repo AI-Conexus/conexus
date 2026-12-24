@@ -40,6 +40,11 @@ export class SubscriptionRefusal extends Error {
   }
 }
 
+/** A status that refuses the token or the code: a 408, a 429 or a 5xx is the vendor unavailable. */
+export function vendorRefused(status: number) {
+  return status < 500 && status !== 408 && status !== 429
+}
+
 /** One kind's renewal: the sealed tokens in, the vendor's new ones out. */
 export type Renewal = (tokens: SubscriptionTokens) => Promise<SubscriptionTokens>
 
@@ -137,7 +142,10 @@ export async function subscriptionAccess(
     try {
       renewed = await renew(tokens)
     } catch (error) {
-      const refused = error instanceof SubscriptionRefusal && (error.status ?? 500) < 500
+      const refused =
+        error instanceof SubscriptionRefusal &&
+        error.status !== undefined &&
+        vendorRefused(error.status)
       await release(deps, account, refused)
       throw new Failure(refused ? 'MODEL_ACCOUNT_REFUSED' : 'MODEL_ACCOUNT_UNAVAILABLE', {
         details: { provider: account.provider },

@@ -64,18 +64,22 @@ test('Dados em dia: logo depois do horário da cópia a lista é lida de novo e 
   expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   await vi.advanceTimersByTimeAsync(9 * MINUTE)
-  expect(held.asked).toBe(first)
+  expect(held.asked - first).toBeLessThanOrEqual(9)
   held.tables = [lakeTable({ lastRun: lakeRun(OPEN), next: null })]
   await vi.advanceTimersByTimeAsync(MINUTE + 6_000)
   expect(await screen.findByText('Copiando agora')).toBeTruthy()
 })
 
-test('Dados em dia: a cópia manual não faz a página perguntar nada', async () => {
+test('Dados em dia: sem horário marcado, a página lê de novo uma vez por minuto e vê o que começou', async () => {
   const held = openScheduled(null)
   expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
-  await vi.advanceTimersByTimeAsync(60 * MINUTE)
-  expect(held.asked).toBe(first)
+  await vi.advanceTimersByTimeAsync(10 * MINUTE)
+  expect(held.asked - first).toBeGreaterThanOrEqual(9)
+  expect(held.asked - first).toBeLessThanOrEqual(10)
+  held.tables = [lakeTable({ lastRun: lakeRun(OPEN), next: null })]
+  await vi.advanceTimersByTimeAsync(MINUTE)
+  expect(await screen.findByText('Copiando agora')).toBeTruthy()
 })
 
 test('Dados em dia numa aba escondida: o horário passa e nada é perguntado', async () => {
@@ -88,16 +92,16 @@ test('Dados em dia numa aba escondida: o horário passa e nada é perguntado', a
   hidden.mockRestore()
 })
 
-test('Dados esquecida: um horário que passou sem rodada é perguntado por 2 minutos e depois não mais', async () => {
+test('Dados esquecida: um horário que passou sem rodada é perguntado de perto por 2 minutos e depois uma vez por minuto', async () => {
   const held = openScheduled(MINUTE)
   expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   const first = held.asked
   await vi.advanceTimersByTimeAsync(4 * MINUTE)
   const late = held.asked
   expect(late - first).toBeGreaterThan(1)
-  expect(late - first).toBeLessThanOrEqual(25)
-  await vi.advanceTimersByTimeAsync(60 * MINUTE)
-  expect(held.asked).toBe(late)
+  expect(late - first).toBeLessThanOrEqual(30)
+  await vi.advanceTimersByTimeAsync(10 * MINUTE)
+  expect(held.asked - late).toBeLessThanOrEqual(10)
 })
 
 test('Rodadas da tabela em dia: a rodada que a lista de Dados vê aparece na aba', async () => {
@@ -134,6 +138,15 @@ test('Prata: com o tratamento rodando, o frescor e as linhas são lidos de novo'
   await tick()
   expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
   expect(screen.getAllByText('118.402')).not.toHaveLength(0)
+})
+
+test('Prata parada: o que um tratamento iniciado depois escreveu aparece em até um minuto', async () => {
+  const held = { treated: treatedWith(RUN_DONE, BUILT_NOW) }
+  openData(server, held, `${LIST}/catalog?layer=silver&folder=sankhya`)
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
+  held.treated = treatedWith(RUN_DONE, { ...BUILT_NOW, rows: 200_000 })
+  await vi.advanceTimersByTimeAsync(MINUTE + 1_000)
+  expect(await screen.findAllByText('200.000')).not.toHaveLength(0)
 })
 
 test('Visão geral: quando o tratamento termina, o cartão da Prata chega ao estado final', async () => {

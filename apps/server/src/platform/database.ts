@@ -220,15 +220,10 @@ const WRITE = { isolationLevel: 'read committed', accessMode: 'read write' } as 
 async function enter(tx: CommandTx, scope: Scope): Promise<void> {
   const companyId = 'companyId' in scope ? (scope.companyId ?? '') : ''
   const invitationId = scope.kind === 'INVITATION' ? scope.invitationId : ''
-  try {
-    await tx.execute(sql.raw(`set local role ${SCOPE_ROLES[scope.kind]}`))
-    await tx.execute(sql`select set_config(${SETTINGS.companyId}, ${companyId}, true),
-      set_config(${SETTINGS.personId}, ${scope.personId ?? ''}, true),
-      set_config(${SETTINGS.invitationId}, ${invitationId}, true)`)
-  } catch (error) {
-    // Nothing runs outside its scope: a transaction that cannot enter it ends here.
-    throw new Failure('DATABASE_UNAVAILABLE', { cause: error })
-  }
+  await tx.execute(sql.raw(`set local role ${SCOPE_ROLES[scope.kind]}`))
+  await tx.execute(sql`select set_config(${SETTINGS.companyId}, ${companyId}, true),
+    set_config(${SETTINGS.personId}, ${scope.personId ?? ''}, true),
+    set_config(${SETTINGS.invitationId}, ${invitationId}, true)`)
 }
 
 export function openDatabase(deps: {

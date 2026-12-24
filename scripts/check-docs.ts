@@ -20,7 +20,7 @@ import {
   withoutFences,
   words,
 } from './check-docs-method.ts'
-import { pathProblems, suffixesOf } from './check-docs-paths.ts'
+import { pathProblems } from './check-docs-paths.ts'
 import { publishedProblems } from './check-docs-published.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
@@ -327,7 +327,16 @@ for (const [file, text] of texts) {
 checkRules(texts)
 const decisionFolders = modules(root).flatMap((each) => (each.decisions ? [each.folder] : []))
 problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decisionFolders)))
-pathProblems(texts, suffixesOf(repository), fail)
+// The package instructions are read for their paths alone: no ceiling or rule check is theirs.
+const instructions = repository.filter((path) => /^(apps|packages)\/[^/]+\/AGENTS\.md$/.test(path))
+pathProblems(
+  new Map([
+    ...texts,
+    ...instructions.map((file) => [file, readFileSync(join(root, file), 'utf8')] as const),
+  ]),
+  repository,
+  fail,
+)
 problems.push(...stackProblems(root), ...publishedProblems(root))
 checkKnowledge()
 checkPackagesPage()

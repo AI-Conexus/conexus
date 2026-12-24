@@ -5,13 +5,12 @@ import { Failure } from '../../platform/failure.ts'
 import type { AppDataDeps } from './app-data.ts'
 import { createAppData } from './app-data.ts'
 import { recordedAppRead } from './app-data-record.ts'
-import { appDatabaseOf, readAppData } from './app-database.ts'
+import { readAppData } from './app-database.ts'
 import { endAppSessions } from './app-sessions.ts'
-import { appTablesOf } from './app-tables.ts'
 import { createAppVersions } from './app-versions.ts'
 import { createBuilderData } from './builder-data.ts'
 import { endConference, openConference } from './conference.ts'
-import { presentUnlessReadsAll, reachesAppData } from './data-reach.ts'
+import { reachesAppData } from './data-reach.ts'
 import type { AppDeps } from './handoff.ts'
 import { createAppDoor } from './handoff.ts'
 import type { PublishDeps } from './live.ts'
@@ -103,9 +102,6 @@ export function createApps(
     connectorCall: door.connectorCall,
     /** One pass over the companies' apps at start (architecture §8). */
     repair: () => repairApps(deps),
-    /** The app's catalog a publish by a decision compares with, read before its transaction. */
-    presentUnlessReadsAll: (input: Parameters<typeof presentUnlessReadsAll>[1]) =>
-      presentUnlessReadsAll(deps, input),
     /** Where a Builder turn's version goes to the Projeto's app (step 14.1). */
     sendFromBuilder: versions.sendFromBuilder,
     /** Where a Builder turn's version opens for its browser, and its session ends. */
@@ -129,12 +125,8 @@ export function createApps(
     },
     /** What the Builder reads and checks of a Projeto's app data, admitted by `useConversations` on each call (Capacidade 3). */
     builderData: createBuilderData(deps),
-    /** The app's tables with their columns, one list for the Dados page and the Construtor. */
-    appTables: (input: Parameters<typeof appTablesOf>[1]) => appTablesOf(deps, input),
     /** What a round of the lake publishes to the company's apps (lake 4, U4). */
     publications: (at: Parameters<typeof publicationsOf>[1], tables: readonly string[]) =>
       publicationsOf(deps, at, tables),
-    hasAppData: async (input: Parameters<typeof appDatabaseOf>[1]) =>
-      (await appDatabaseOf(deps, input)) !== undefined,
   })
 }

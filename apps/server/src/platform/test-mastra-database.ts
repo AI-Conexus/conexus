@@ -56,15 +56,6 @@ export function testMastraPool(
   return pool
 }
 
-/** A pool of Mastra's own login at `address`, the database behind a test's door (`database-down.test.ts`). */
-export function mastraPoolAt(address: string): MastraPool {
-  return openMastraPool({
-    url: DatabaseUrl.parse(address),
-    log: { info: () => undefined, error: () => undefined },
-    timings: TEST_POOL_TIMINGS,
-  })
-}
-
 export type Outage = 'REFUSED' | 'SILENT'
 
 /**

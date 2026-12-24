@@ -16,9 +16,12 @@ function textSamples({ format }: Json): unknown[] {
   return [format === undefined ? TEXT : INSTANT]
 }
 
-/** Two, because a read may leave out the value that is its source's own default. */
+/**
+ * Two low ones, because a read may leave out the value that is its source's own default, and the
+ * input's largest, which a caller can send and the source may refuse.
+ */
 function numberSamples({ minimum = 1, maximum = minimum + 1 }: Json): unknown[] {
-  return [minimum, Math.min(minimum + 1, maximum)]
+  return [...new Set([minimum, Math.min(minimum + 1, maximum), maximum])]
 }
 
 function listSamples({ items }: Json): unknown[] {
