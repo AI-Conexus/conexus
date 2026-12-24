@@ -2,15 +2,11 @@ import { randomBytes } from 'node:crypto'
 import type { CloudflareAnswer, CloudflareApps, WorkerUpload } from './cloudflare.ts'
 import { CloudflareApiUrl } from './config.ts'
 import { AppLoginKey, CloudflareAppsToken, CloudflareName } from './config-apps.ts'
-import { ToolsOrigin } from './config-tools.ts'
-import { Secret } from './secret.ts'
 
 // Nothing listens on the discard port, so a Hub that reaches Cloudflare without a double fails loudly.
 export const NO_CLOUDFLARE_SERVER = 'http://127.0.0.1:9/client/v4'
 export const TEST_ACCOUNT = 'a'.repeat(32)
 export const TEST_NAMESPACE = 'conexus-apps-test'
-// Nothing listens on the discard port: a Hub that calls the tools' host without a double fails loudly.
-const NO_TOOLS_ORIGIN = 'http://127.0.0.1:9'
 
 /** One app login key for every test Hub, so an app login's derived password is the same in every test. */
 export const TEST_APP_LOGIN_KEY = 'a1'.repeat(32)
@@ -23,26 +19,7 @@ export function testAppsConfig(apiUrl = NO_CLOUDFLARE_SERVER) {
     cloudflareAccountId: CloudflareName.parse(TEST_ACCOUNT),
     appsNamespace: CloudflareName.parse(TEST_NAMESPACE),
     cloudflareAppsToken: CloudflareAppsToken.parse(randomBytes(16).toString('hex')),
-    toolsOrigin: ToolsOrigin.parse(NO_TOOLS_ORIGIN),
-    toolsAccess: {
-      clientId: new Secret('ToolsAccessClientId', `${randomBytes(16).toString('hex')}.access`),
-      clientSecret: new Secret('ToolsAccessClientSecret', randomBytes(32).toString('hex')),
-    },
   }
-}
-
-/** The saved tools' variables of a served Hub, each half of the token in a file `keyFile` writes. */
-export function toolsEnvironment(keyFile: (name: string, value: string) => string) {
-  return {
-    HUB_TOOLS_ORIGIN: NO_TOOLS_ORIGIN,
-    HUB_TOOLS_ACCESS_CLIENT_ID_FILE: keyFile('hub_tools_access_client_id', 'id.access'),
-    HUB_TOOLS_ACCESS_CLIENT_SECRET_FILE: keyFile('hub_tools_access_client_secret', 'secret'),
-  }
-}
-
-/** The tools' host at a test's double on this machine. */
-export function toolsAt(origin: string): ToolsOrigin {
-  return ToolsOrigin.parse(origin)
 }
 
 type Call = 'upload' | 'remove' | 'exists'

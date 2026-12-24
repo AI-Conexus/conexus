@@ -1,10 +1,8 @@
 // Defect: the entry is not Start here, a word of it does not open its glossary entry, or the Product
 // tab shows more than the vision. It opens what `npm run build` wrote in Chromium.
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
-import { BUILD, cards, NAVBAR, ORIGIN, open } from './browser.mjs'
+import { cards, NAVBAR, ORIGIN, open } from './browser.mjs'
 
 test('the entry is Start here', async () => {
   const page = await open('/', 'light', 1366)
@@ -57,9 +55,5 @@ test('Product is the vision', async () => {
     .locator('.theme-doc-sidebar-menu a[href]')
     .evaluateAll((all) => all.map((link) => link.getAttribute('href')))
   assert.deepEqual(links, ['/product/', '/VISION/'])
-  for (const proposed of ['jornadas', 'telas']) {
-    assert.ok(!existsSync(join(BUILD, 'docs/product', proposed)), `${proposed} is in the build`)
-    assert.ok(!existsSync(join(BUILD, `docs/product/${proposed}.md`)), `${proposed}.md is served`)
-  }
   await page.close()
 })

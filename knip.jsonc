@@ -10,22 +10,14 @@
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
-      // @mastra/server is held for the Hub's conversation screen [0050]; stryker.config.json names the command-runner.
-      "ignoreDependencies": ["@stryker-mutator/command-runner", "@mastra/server"],
+      // stryker.config.json names the command-runner.
+      "ignoreDependencies": ["@stryker-mutator/command-runner"],
       "ignoreIssues": {
         "src/harness/model-accounts/**": ["exports", "types"]
       }
     },
     "apps/web": {
-      "entry": ["src/components/showcase/pieces-fixture.tsx"],
-      // Held for the Hub's conversation screen [0050].
-      "ignoreDependencies": [
-        "@mastra/client-js",
-        "mermaid",
-        "react-markdown",
-        "remark-gfm",
-        "remend"
-      ]
+      "entry": ["src/components/showcase/pieces-fixture.tsx"]
     },
     "packages/connectors": {
       "entry": ["scripts/*.ts"]

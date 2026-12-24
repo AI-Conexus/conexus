@@ -35,7 +35,7 @@ const ORDERED: Record<string, string> = {
   'packages/a/package.json': JSON.stringify({ description: 'The A package.' }),
   'VISION.md': described('# Vision\n'),
   'docs/product/conceito.md': '---\ntitle: x\ndescription: The concept.\n---\n\n# Conceito\n',
-  'docs/product/telas.md': described('# Telas\n'),
+  'docs/product/rascunho.md': described('# Rascunho\n'),
   // Another order than the repository's, so the index can only have read it from here.
   'site/modules.json': JSON.stringify([
     { folder: 'apps', label: 'Apps e Construtor' },
@@ -82,7 +82,7 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
     '## Product\n- [Vision](/VISION.md): A planted page.\n- [Conceito](/docs/product/conceito.md): The concept.',
     [
       `## ${REPOSITORY_SECTION}`,
-      '- [Telas](/docs/product/telas.md): A planted page.',
+      '- [Rascunho](/docs/product/rascunho.md): A planted page.',
       '- [Instructions](/AGENTS.md)',
     ].join('\n'),
     '## Not documented yet',

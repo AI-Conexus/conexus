@@ -1,29 +1,13 @@
 import { z } from 'zod'
 import type { CompanyNickname } from './address.ts'
-import { AutomationId } from './assistant.ts'
-import { AutomationFailureCode } from './automations.ts'
 import { CompanyId, Next, Page } from './companies.ts'
-import { ConversationId } from './conversations.ts'
 import type { FailureCode } from './failures.ts'
 import { LakeTableName } from './lake-copies.ts'
-import { ProjectId } from './library-ids.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
 export const NotificationId = z.uuid().brand('NotificationId')
 export type NotificationId = z.infer<typeof NotificationId>
-
-const OfNotification = {
-  id: NotificationId,
-  createdAt: z.iso.datetime(),
-  read: z.boolean(),
-}
-
-const OfAutomation = {
-  ...OfNotification,
-  automation: z.object({ id: AutomationId, name: z.string() }),
-  projectId: ProjectId.nullable(),
-}
 
 /** The table a treatment notice is about, as the screen opens it: by its layer and its name. */
 const NoticedTable = z.discriminatedUnion('layer', [
@@ -32,26 +16,15 @@ const NoticedTable = z.discriminatedUnion('layer', [
 ])
 export type NoticedTable = z.infer<typeof NoticedTable>
 
-/** `table` is null once the table left: the notice stays and opens the company's page. */
-const OfTreatment = { ...OfNotification, table: NoticedTable.nullable() }
-
-/** What the Hub tells a person: an automation's run ended (step 24.2), or a treated table held or came back. */
-export const NotificationRow = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('AUTOMATION_DONE'),
-    ...OfAutomation,
-    conversationId: ConversationId,
-  }),
-  z.object({
-    kind: z.literal('AUTOMATION_FAILED'),
-    ...OfAutomation,
-    code: AutomationFailureCode,
-    conversationId: ConversationId.nullable(),
-  }),
-  z.object({ kind: z.literal('AUTOMATION_PAUSED'), ...OfAutomation }),
-  z.object({ kind: z.literal('TREATMENT_HELD'), ...OfTreatment }),
-  z.object({ kind: z.literal('TREATMENT_BACK'), ...OfTreatment }),
-])
+/** What the Hub tells a person: a treated table held or came back. */
+export const NotificationRow = z.object({
+  kind: z.enum(['TREATMENT_HELD', 'TREATMENT_BACK']),
+  id: NotificationId,
+  createdAt: z.iso.datetime(),
+  read: z.boolean(),
+  /** Null once the table left: the notice stays and opens the company's page. */
+  table: NoticedTable.nullable(),
+})
 export type NotificationRow = z.infer<typeof NotificationRow>
 
 /** The most notifications one marking names. */
@@ -61,31 +34,6 @@ const MarkRead = z.union([
   z.strictObject({ ids: z.array(NotificationId).min(1).max(READ_MAX) }),
   z.strictObject({ all: z.literal(true) }),
 ])
-
-/**
- * Where a conversation of the Assistant opens in the Hub, from the company's Início or from a
- * Projeto: the one owner of the address, which the e-mail and the screens both use (code C26).
- */
-export function conversationPath(
-  companyId: CompanyId,
-  projectId: ProjectId | null,
-  conversationId: ConversationId,
-): string {
-  return projectId === null
-    ? `/companies/${companyId}/conversations/${conversationId}`
-    : `/companies/${companyId}/projects/${projectId}/assistant/${conversationId}`
-}
-
-/** Where an automation's page opens, on the same floor as its place (the company's or the Projeto's). */
-export function automationPath(
-  companyId: CompanyId,
-  projectId: ProjectId | null,
-  automationId: AutomationId,
-): string {
-  return projectId === null
-    ? `/companies/${companyId}/automations/${automationId}`
-    : `/companies/${companyId}/projects/${projectId}/automations/${automationId}`
-}
 
 /** Where a treated table opens in Dados, by its layer and its name under the company's nickname (code C26). */
 export function noticedTablePath(company: CompanyNickname, table: NoticedTable): string {

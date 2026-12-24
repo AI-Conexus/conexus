@@ -16,7 +16,6 @@ import { chromium } from 'playwright-core'
 import type { Exports } from '../../apps/edge/src/dispatch.ts'
 import { serveDispatch } from '../../apps/edge/src/dispatch.ts'
 import { AppsDomain, PublicOrigin } from '../../apps/server/src/platform/config.ts'
-import { NO_TOOLS } from './apps-edge.ts'
 import {
   closeBrowser,
   liveHub,
@@ -110,7 +109,6 @@ function edgeEnv(edgePort: number, numbers: Map<string, number>) {
       },
     },
     DISPATCHER: versionsNamespace(numbers),
-    ...NO_TOOLS,
   } satisfies Env
 }
 

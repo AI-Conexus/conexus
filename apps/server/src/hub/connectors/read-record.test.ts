@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { Role } from '@conexus/hub-api'
-import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'
@@ -55,13 +55,7 @@ async function shopOn(t: TestContext, role: Role = 'admin') {
       [on.companyId],
     )
   }
-  function builder() {
-    return on.hub.connectors.builder.read(
-      { companyId, projectId },
-      { connectionId, personId, runId: RunId.parse(randomUUID()), operation, input },
-    )
-  }
-  return { ...on, through, scopes, records, builder, connectionId, projectId, personId }
+  return { ...on, through, scopes, records, connectionId, projectId, personId }
 }
 
 test('a leitura ao vivo deixa uma linha LIVE', async (t) => {
@@ -69,11 +63,10 @@ test('a leitura ao vivo deixa uma linha LIVE', async (t) => {
   for (const scope of [on.scopes.assistant, on.scopes.construtor, on.scopes.agent]) {
     assert.equal((await on.through(scope)).kind, 'OK')
   }
-  assert.equal((await on.builder()).kind, 'OK')
   const records = await on.records()
   assert.deepEqual(
     records.map((record) => record.agent),
-    ['ASSISTANT', 'CONSTRUTOR', 'AGENT', 'BUILDER'],
+    ['ASSISTANT', 'CONSTRUTOR', 'AGENT'],
   )
   for (const record of records) {
     assert.equal(record.verb, 'LIVE')

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
 import { chooserAt } from '../access/test-principal.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, post } from '../identity/test-hub.ts'
@@ -10,8 +10,6 @@ import { changeRoleOf } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
-
-type Reader = { kind: 'assistant' | 'builder'; person: Person }
 
 /** Empresa Teste with Loja 1 linked, tested and released to the Projeto; Carla, an administrator, reads it. */
 async function shopOn(t: TestContext) {
@@ -36,13 +34,8 @@ async function asAdministrator(
     [on.companyId, on.carla.id],
   )
   const companyId = CompanyId.parse(on.companyId)
-  async function read(reader: Reader, operation: string, input: unknown) {
-    const personId = PersonId.parse(reader.person.id)
-    if (reader.kind === 'builder')
-      return on.hub.connectors.builder.read(
-        { companyId, projectId },
-        { connectionId, personId, runId: RunId.parse(randomUUID()), operation, input },
-      )
+  async function read(person: Person, operation: string, input: unknown) {
+    const personId = PersonId.parse(person.id)
     const scope = chooserAt({ companyId, personId, place: { kind: 'PROJECT', projectId } }, [
       connectionId,
     ])
@@ -78,9 +71,9 @@ async function sankhyaOn(t: TestContext) {
 const PARTNER = { codigos: [202] }
 const PARTNER_DOCUMENT = '11122233344'
 
-test('o Builder lê pedidos e recebe o comprador como o dublê manda', async (t) => {
+test('o Assistente lê pedidos e recebe o comprador como o dublê manda', async (t) => {
   const on = await shopOn(t)
-  const orders = await on.read({ kind: 'builder', person: on.carla }, 'pedidos', { limit: 2 })
+  const orders = await on.read(on.carla, 'pedidos', { limit: 2 })
   assert.equal(orders.kind, 'OK')
   const shown = JSON.stringify(orders)
   assert.ok(
@@ -89,15 +82,11 @@ test('o Builder lê pedidos e recebe o comprador como o dublê manda', async (t)
   )
 })
 
-test('o Assistente e o Builder recebem a nota com o documento de quem recebe', async (t) => {
+test('o Assistente recebe a nota com o documento de quem recebe', async (t) => {
   const on = await shopOn(t)
-  for (const kind of ['assistant', 'builder'] as const) {
-    const invoice = await on.read({ kind, person: on.carla }, 'notaFiscalDoPedido', {
-      orderId: '2000000000001',
-    })
-    assert.equal(invoice.kind, 'OK', kind)
-    assert.ok(JSON.stringify(invoice).includes('52998224725'), `${kind}: the recipient's document`)
-  }
+  const invoice = await on.read(on.carla, 'notaFiscalDoPedido', { orderId: '2000000000001' })
+  assert.equal(invoice.kind, 'OK')
+  assert.ok(JSON.stringify(invoice).includes('52998224725'), "the recipient's document")
 })
 
 test('o administrador e a dona recebem o parceiro com o documento', async (t) => {

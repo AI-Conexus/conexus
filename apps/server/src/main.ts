@@ -175,7 +175,7 @@ export function subjectsOf(deps: SubjectDeps) {
     noticed: (...args) => treatment.noticed(...args),
   })
   const conversations = conversationsOf({
-    ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
+    ...{ log, mastraPool: deps.mastraPool, schedulerTickMs: config.schedulerTickMs },
     ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
     builder: builderOf({ ...deps, identity }),
   })
