@@ -60,6 +60,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
         connections={connections.data?.connections ?? []}
         failuresAs="banners"
         onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
+        onRetryConnections={connections.isError ? () => void connections.refetch() : undefined}
       />
       {noReadableTables ? (
         <p className="font-medium">{t('noTableOfRole')}</p>

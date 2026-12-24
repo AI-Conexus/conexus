@@ -694,3 +694,9 @@ The second independent review of 2026-12-24 left four closings in the guide, ans
 The founder asked that analysis, review and criticism of code be objective: "Objetivo é o clean code, architecture, system design mas para análise, revisão e critico tem que estar alinhado o que isso significa sem ficar subjetivo, além do thermo". A repository audit answered with a rubric of twelve items, each with a test two readers answer the same way, and a plan with twelve decisions. On 2026-12-24 he approved them: "Aprovo recomendacao das 12" (L20). Decision 10 adopts the rubric as the standing review criterion with two choices: (a) where an export only a test uses conflicts with testing T5, a test-door file per subject; (b) the 300-line limit stays, and a cut passes only when the new file has a subject name. Asked "Abro agora o bloco da rubrica e das verificações automáticas?", he answered: "3. Sim".
 
 Documents only: `.agents/references/rubric.md` is new; `conexus-build` has the author check the diff against it before the push, and `conexus-review` has the verdict cite the item and test letter. No guide changes: each item names the `C`, `T` and `W` rules that already exist. The automatic checks the same decisions approved each land in their own pull request.
+
+## Method change: what to do when a factory fact is wrong (card #2298)
+
+The third independent review of 2026-12-24 left one closing in the factory guide (G1): when the provider's source is itself wrong, as a search that marks its cursor required, the guide gave no way out of the red. The founder approved the factory's definition the same day ("1. Aprovo", L20); he gave no separate word for this sentence.
+
+Documents only: `.agents/skills/conexus-connector/references/factory.md` says to stop and ask with the proof, and that a repeat earns a recorded answer in the tool. Two sentences the knowledge page already holds left the guide, so it stays under its word ceiling.

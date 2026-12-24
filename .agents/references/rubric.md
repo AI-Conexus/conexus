@@ -90,7 +90,7 @@ ch. 7.
 - a. A file's name says its subject: no `-more`, `-parts`, `-rest`, `-2`, `utils`, `helpers`,
   `common`.
 - b. No exported function whose body is one call that passes its own parameters on.
-- c. A module's door (`public.ts` today, `index.ts` in the target layout) only re-exports and
+- c. A module's door (`public.ts` today, `index.ts` in decision 0095's layout) only re-exports and
   assembles: no SQL, no rule.
 - d. A file split to fit the line limit gives each part a subject name. Does a comment or the history
   say "moved out of X unchanged" or "to stay under 300 lines"? Yes fails. The 300-line limit stays;
@@ -104,24 +104,25 @@ moved out of `record-provider.ts` unchanged (d).
 
 Enforced by: the reviewer.
 
-## R5. Code depends in one direction, and reaches another module only by its door
+## R5. Code depends in one direction, and reaches another subject as its guide says
 
 Rules C3 to C8, W4 to W6. From memory: Martin, *Clean Architecture*, ch. 14 and 22; Evans, ch. 4.
 
 - a. `pnpm run deps` has no violation.
-- b. In the audit plan's target layout (`modules` to `platform` to `infra`), nothing in `infra/`
-  imports `platform/` or `modules/`, and nothing in `platform/` imports `modules/`. A foreign key is
-  an import like any other.
+- b. Applies once the folders move to decision 0095's layout (pull request 2387): nothing in `infra`
+  imports `platform` or `modules`, and nothing in `platform` imports `modules`. A foreign key is an
+  import like any other.
 - c. No cycle.
-- d. Another module only through its door.
+- d. On the server, another subject or module only through its door (C4). The web keeps no door: it
+  follows W4.
 
 Passes: `apps/server/src/platform/`: no production file imports `hub/`, `harness/` or `mastra/`
 (`platform-does-not-import-subject` in `.dependency-cruiser.cjs`). Fails:
-`apps/server/src/hub/notifications/treatment-notices.ts`: `notifications`, which the target puts in
-the platform, imports `portugueseOf` from `connectors/public.ts`, a product module (b).
+`apps/server/src/hub/notifications/treatment-notices.ts`, once b applies: `notifications`, which
+decision 0095 puts in the platform, imports `portugueseOf` from `connectors/public.ts`, a product
+module (b).
 
-Enforced by: dependency-cruiser for a, c and d; b, the reviewer until its rule lands with the folder
-moves.
+Enforced by: dependency-cruiser for a, c and d; b, its rule lands with the folder moves.
 
 ## R6. Each fact is written in one place
 
@@ -151,15 +152,15 @@ ch. 21.
 
 - a. One subject has the same folder name in the server, the web and the contract: compare
   `apps/server/src/hub` with `apps/web/src/hub`.
-- b. A path reads as `<module>/<role>`, the role from the closed list of the target layout (routes,
-  schema, door, store, service, queries, components, test). No loose file at the root of `src/`
-  beyond the entry point.
+- b. A file sits where its guide puts it: is a web file outside the tree of W1, or a file loose in
+  `apps/server/src/hub` (C6)? Yes fails. Once the folders move to decision 0095's layout (pull request
+  2387), also: is a file of `apps/server/src` outside `testing`, `infra`, `platform` and `modules`,
+  other than `main.ts` and the files that wire it? Yes fails.
 - c. No file carries another module's prefix in its name.
 
 Passes: `apps/web/src/hub/treatment/` and `apps/server/src/hub/treatment/`. Fails:
 `apps/web/src/hub/queries/` against `apps/server/src/hub/saved-queries/` (a);
-`apps/server/src/central-of.ts` and its `*-of.ts` neighbours, whose names say no role and no subject
-(b); the `lake-` files in `apps/server/src/hub/copies/`, beside a `hub/lake/` subject (c).
+the `lake-` files in `apps/server/src/hub/copies/`, beside a `hub/lake/` subject (c).
 
 Enforced by: dependency-cruiser for loose files under `hub/`; the rest, the reviewer, with
 [the glossary](../../docs/glossary.md) owning the words.
@@ -242,8 +243,8 @@ Engineering at Google*, ch. 15; Fowler, ch. 3.
 
 Passes: `apps/server/src/platform/retry-after.ts`: its one export has two production importers.
 Fails: `apps/web/src/hub/apps/components/preview/queries.ts`, `previewChanged`, called only by
-`preview.test.tsx` (b); `knip.jsonc`, the `ignoreIssues` of `src/harness/model-accounts/**` and the
-`scripts/*.ts` entry of `packages/connectors`, neither with a reason (c). No failing example of d on
+`preview.test.tsx` (b); `knip.jsonc`, the `scripts/*.ts` entry of
+`packages/connectors`, with no reason (c). No failing example of d on
 `main` today.
 
 Enforced by: knip for a; b, c and d, the reviewer.

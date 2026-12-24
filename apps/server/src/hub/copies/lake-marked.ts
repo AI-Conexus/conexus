@@ -6,12 +6,13 @@ import {
   LakeTableName,
   SourceTableId,
 } from '@conexus/hub-api'
-import { and, eq } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, desc, eq, gt, or } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { personNameColumn } from '../identity/public.ts'
-import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 /** The columns `createdOf` reads; the name is null when no person was recorded. */
 export const CREATED_COLUMNS = {
@@ -57,6 +58,42 @@ export async function copiedColumns(tx: ReadTx, connectionId: ConnectionId) {
     .from(lakeTable)
     .where(eq(lakeTable.connectionId, connectionId))
   return new Map(rows.map((row) => [row.source, StoredColumns.parse(row.columns)]))
+}
+
+/**
+ * Each table's newest round that wrote it, among the rounds `of` names: the lake applied the table,
+ * or a complete round brought rows and only held its deletions back.
+ */
+export function lastWritingRounds(tx: ReadTx, of?: SQL) {
+  return tx
+    .selectDistinctOn([lakeTableRun.tableId], {
+      tableId: lakeTableRun.tableId,
+      runId: lakeTableRun.runId,
+      endedAt: lakeRun.endedAt,
+    })
+    .from(lakeTableRun)
+    .innerJoin(
+      lakeRun,
+      and(eq(lakeRun.companyId, lakeTableRun.companyId), eq(lakeRun.id, lakeTableRun.runId)),
+    )
+    .where(
+      and(
+        of,
+        or(
+          eq(lakeTableRun.applied, true),
+          and(gt(lakeTableRun.written, 0), eq(lakeRun.outcome, 'COMPLETE')),
+        ),
+      ),
+    )
+    .orderBy(lakeTableRun.tableId, desc(lakeRun.startedAt))
+}
+
+/** When each copied table was last written, by its id; a table no round wrote is absent. */
+export async function lastWritesOf(tx: ReadTx): Promise<ReadonlyMap<string, Date>> {
+  const rows = await lastWritingRounds(tx)
+  return new Map(
+    rows.flatMap((row) => (row.endedAt === null ? [] : [[row.tableId, row.endedAt] as const])),
+  )
 }
 
 /** The `silver` table's own name; null gives it the copy's name back. */
@@ -113,8 +150,8 @@ const ENGINE_TYPE: Readonly<Record<string, string>> = {
 
 /**
  * The tables the lake holds in `bronze`: each copied table a round has applied, with its label and
- * the name its connector declares, its columns as the engine names them, and when the round that
- * brought it last ended (`null` for none).
+ * the name its connector declares, its columns as the engine names them, and when it was last
+ * written (`lastWritesOf`; null for none).
  */
 export async function copiedTablesOf(
   source: Pick<CopySource, 'labelLookup'>,
@@ -124,19 +161,16 @@ export async function copiedTablesOf(
   const declaredLabelOf = await source.labelLookup(tx, companyId)
   const rows = await tx
     .select({
+      id: lakeTable.id,
       connectionId: lakeTable.connectionId,
       source: lakeTable.sourceTable,
       name: lakeTable.name,
       label: lakeTable.label,
       columns: lakeTable.columns,
       rows: lakeTable.rows,
-      copiedAt: lakeRun.endedAt,
     })
     .from(lakeTable)
-    .leftJoin(
-      lakeRun,
-      and(eq(lakeRun.companyId, lakeTable.companyId), eq(lakeRun.id, lakeTable.lastRunId)),
-    )
+  const writes = await lastWritesOf(tx)
   return rows
     .filter((row) => row.rows !== null)
     .map((row) => {
@@ -154,7 +188,7 @@ export async function copiedTablesOf(
           name: column.name,
           type: ENGINE_TYPE[column.type] ?? column.type,
         })),
-        copiedAt: row.copiedAt,
+        copiedAt: writes.get(row.id) ?? null,
       }
     })
 }

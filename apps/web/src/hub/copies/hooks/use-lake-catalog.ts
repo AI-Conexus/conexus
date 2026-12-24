@@ -2,8 +2,9 @@ import type { CompanyId, LakeCatalog } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import { WHILE_RUNNING } from '../../../platform/follow-run.ts'
 import { isOpen, useTreatedTables } from '../../treatment/api/queries.ts'
-import { lakeCatalogQuery, WHILE_RUNNING } from '../api/lake-queries.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 
 /**

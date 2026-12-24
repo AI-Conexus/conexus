@@ -121,7 +121,7 @@ test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e a
     if (day === 100)
       await on.rows(
         `insert into copies.lake_table_run (run_id, table_id, company_id, read, written, rows, whole)
-         values ($1, $2, $3, 1, 1, 1, false)`,
+         values ($1, $2, $3, 1, 0, 1, false)`,
         [old, table?.id, on.companyId],
       )
   }

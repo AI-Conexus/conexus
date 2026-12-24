@@ -218,14 +218,20 @@ export function setWriteError<I extends FieldValues, O>(
   } else setServerError(form, error, field)
 }
 
-export function SubmitButton(props: { idle: string; pending: string; label?: string }) {
+export function SubmitButton(props: {
+  idle: string
+  pending: string
+  label?: string
+  /** Off while what the submit depends on is not read. */
+  disabled?: boolean
+}) {
   const { formState } = useFormContext()
   return (
     <Button
       type="submit"
       variant="primary"
       aria-label={props.label}
-      disabled={formState.isSubmitting}
+      disabled={formState.isSubmitting || props.disabled === true}
     >
       {formState.isSubmitting ? props.pending : props.idle}
     </Button>

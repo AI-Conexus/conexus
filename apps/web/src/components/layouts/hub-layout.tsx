@@ -15,11 +15,25 @@ import { SidebarInset, SidebarProvider, useSidebar } from '../ui/sidebar.tsx'
 
 const PALETTE_SHORTCUT = 'k'
 
-const InFrame = createContext(false)
+/** A page's margin inside the sheet. */
+const MARGIN = 'px-lg py-xl md:p-xl'
+
+/** No frame; a frame whose content has a margin; a frame that fills the sheet edge to edge. */
+const InFrame = createContext<'NONE' | 'PADDED' | 'BARE'>('NONE')
 
 /** Whether a page is drawn inside a frame, so its waits and failures stay in the content area. */
 export function useInFrame(): boolean {
-  return useContext(InFrame)
+  return useContext(InFrame) !== 'NONE'
+}
+
+/** The margin a page's wait or failure draws itself, inside a sheet that has none. */
+export function useMissingMargin(): string | undefined {
+  return useContext(InFrame) === 'BARE' ? MARGIN : undefined
+}
+
+/** For a page of an edge-to-edge sheet that draws its own margin, so nothing inside adds a second. */
+export function OwnMargin({ children }: { children: ReactNode }) {
+  return <InFrame.Provider value="PADDED">{children}</InFrame.Provider>
 }
 
 const PhoneSlot = createContext<HTMLElement | null | undefined>(undefined)
@@ -124,13 +138,8 @@ function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactN
       <SidebarInset>
         <PhoneTop slot={setSlot} menuNote={props.menuNote} />
         <PhoneSlot.Provider value={slot}>
-          <InFrame.Provider value={true}>
-            <div
-              className={cn(
-                'flex min-w-0 flex-1 flex-col',
-                props.compact ? 'min-h-0' : 'px-lg py-xl md:p-xl',
-              )}
-            >
+          <InFrame.Provider value={props.compact ? 'BARE' : 'PADDED'}>
+            <div className={cn('flex min-w-0 flex-1 flex-col', props.compact ? 'min-h-0' : MARGIN)}>
               {props.children}
             </div>
           </InFrame.Provider>

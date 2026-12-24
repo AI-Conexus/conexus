@@ -135,19 +135,21 @@ function MoveForm(props: Props & { onDone: () => void }) {
   })
   const moved = nameIn(to, levelName(table))
   // The warning is the condition of the move: without the list of who reads, there is no Mover.
-  const ready = readers.isSuccess && !readers.isFetching && to !== from
+  const ready =
+    folders.data !== undefined && readers.isSuccess && !readers.isFetching && to !== from
   const failed = folders.isError ? folders : readers.isError ? readers : null
   return (
     <>
       <DialogBody>
         <div className="flex flex-col gap-lg">
-          {folders.isPending ? (
-            <Skeleton className="h-24 w-full" />
+          {folders.data === undefined ? (
+            // The failure below says why; the root alone would read as the only destination.
+            folders.isPending && <Skeleton className="h-24 w-full" />
           ) : (
             <FolderPicker
               label={t('move.to')}
               labelHidden
-              choices={folderChoices(layerName(layer), folders.data ?? [])}
+              choices={folderChoices(layerName(layer), folders.data)}
               value={to}
               onValueChange={(folder) => {
                 setTo(folder)

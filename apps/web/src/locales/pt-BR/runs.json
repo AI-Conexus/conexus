@@ -69,6 +69,8 @@
   "detail.wrote": "O que escreveu",
   "detail.lines_one": "{{count}} linha",
   "detail.lines_other": "{{count}} linhas",
+  "unread": "não lido",
+  "unreadLabel": "Não deu para ler as execuções de hoje",
   "fell_one": "{{count}} falhou",
   "fell_other": "{{count}} falharam",
   "home.today_one": "{{count}} execução hoje",

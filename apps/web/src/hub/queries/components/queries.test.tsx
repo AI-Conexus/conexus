@@ -241,3 +241,10 @@ test('recentes: a lista é a do Hub, Rodar a relê com a nova no alto, e clicar 
   fireEvent.click(within(list).getByRole('button', { name: /^select 1/ }))
   expect(field(page)).toHaveProperty('value', 'select 1')
 })
+
+test('o exemplo do campo de consulta nomeia uma camada que existe', async () => {
+  openQueries(server)
+  const page = await main()
+  const written = await page.findByRole<HTMLTextAreaElement>('textbox', { name: 'Consulta' })
+  expect(written.placeholder).toBe('select … from silver.tabela')
+})

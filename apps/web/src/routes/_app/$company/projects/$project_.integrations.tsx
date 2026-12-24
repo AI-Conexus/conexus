@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { OwnMargin } from '../../../../components/layouts/hub-layout.tsx'
 import { RouteReadFailure } from '../../../../components/states.tsx'
 import {
   connectionsQuery,
@@ -33,8 +34,10 @@ export const Route = createFileRoute('/_app/$company/projects/$project_/integrat
 function IntegrationsPage() {
   const { companyId, projectId } = Route.useRouteContext()
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-xl">
-      <ProjectIntegrations companyId={companyId} projectId={projectId} />
-    </div>
+    <OwnMargin>
+      <div className="min-h-0 flex-1 overflow-y-auto p-xl">
+        <ProjectIntegrations companyId={companyId} projectId={projectId} />
+      </div>
+    </OwnMargin>
   )
 }
