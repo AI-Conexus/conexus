@@ -71,6 +71,21 @@ read through its database. It has fields and a reach, no operation, write or ori
 tool sees it. The Hub discovers its tables and the copy reads them with a tap of its own
 ([the guide](../../docs/how-to/database-source.md)).
 
+## Disconnecting
+
+A disconnection outlasts one request when a copy holds many tables, so it is a state of the
+connection, `REMOVING`, which no other write replaces.
+[`unlink`](../../apps/server/src/hub/connectors/connections.ts) sets it first, then
+[drops each copied table and deletes its row](../../apps/server/src/hub/copies/lake-leave.ts) in a
+commit of its own, and deletes the connection's row last. A disconnection that stops midway leaves
+the connection `REMOVING`, and Desligar again does only what is left. The Hub goes on after the
+browser gives up, and the screens reread the connection until it is gone.
+
+While it is `REMOVING`, whatever would start work on it answers `CONNECTION_REMOVING`
+([`removing.ts`](../../apps/server/src/hub/connectors/removing.ts)): Testar, connecting again, a
+copy saved or run, a discovery and a Silver table's move. The scheduled rounds skip it, live calls
+reach only an `ACTIVE` connection, and work begun before cannot write another state back.
+
 ## Where it lives
 
 | Part | Where |

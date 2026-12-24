@@ -3,6 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import type { LakeTables } from '../../platform/aws.ts'
+import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
 import {
@@ -146,6 +147,8 @@ test('em "Desligando", Testar, Conectar de novo, Rodar agora e Salvar cópia rec
   const connection = await copied(on, 3)
   await halfway(on, drops, connection)
   const tasks = on.aws.tasks().length
+  // Counted down by the first read that reaches the provider.
+  on.fake.switches.busyReads = 1
 
   const refused = [
     await testOf(on.hub, on.ana, on.base, connection),
@@ -159,6 +162,7 @@ test('em "Desligando", Testar, Conectar de novo, Rodar agora e Salvar cópia rec
     refused.map((each) => [each.statusCode, codeOf(each)]),
     Array.from({ length: 4 }, () => [409, 'CONNECTION_REMOVING']),
   )
+  assert.equal(on.fake.switches.busyReads, 1, 'nothing reached the provider')
   assert.equal(on.aws.tasks().length, tasks)
   assert.equal(await stateOf(on, connection), 'REMOVING')
   assert.equal(await tableRows(on, connection), 3)
@@ -188,20 +192,6 @@ test('um Testar começado antes de desligar, que termina depois, não muda o est
   assert.equal(await stateOf(on, connection), 'REMOVING')
 })
 
-test('uma ligação "Desligando" não é usada: liberar para um Projeto recusa', async (t) => {
-  const { on, drops } = await removingOn(t)
-  const connection = await copied(on, 3)
-  assert.equal((await testOf(on.hub, on.ana, on.base, connection)).statusCode, 200)
-  assert.equal(await stateOf(on, connection), 'ACTIVE')
-  await halfway(on, drops, connection)
-
-  const [usable] = await on.rows(
-    `select count(*)::int as n from connectors.connection where id = $1 and state = 'ACTIVE'`,
-    [connection],
-  )
-  assert.equal(usable?.n, 0)
-})
-
 test('dois Desligar ao mesmo tempo terminam sem erro', async (t) => {
   const { on, drops } = await removingOn(t)
   const connection = await copied(on, 20)
@@ -225,7 +215,7 @@ test('o navegador desiste no meio do desligamento e o servidor termina', async (
   const browser = new AbortController()
   const request = fetch(`http://127.0.0.1:${address?.port}${on.base}/${connection}`, {
     method: 'DELETE',
-    headers: { origin: 'http://127.0.0.1:8080', cookie: on.ana.cookie },
+    headers: { origin: TEST_ORIGIN, cookie: on.ana.cookie },
     signal: browser.signal,
   })
   const gaveUp = assert.rejects(request, { name: 'AbortError' })

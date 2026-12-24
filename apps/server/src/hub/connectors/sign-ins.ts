@@ -9,7 +9,7 @@ import {
   GRANT_DEADLINE_MS,
   REDIRECT_PATH,
 } from '@conexus/hub-api'
-import { and, eq, lte, sql } from 'drizzle-orm'
+import { and, eq, lte, ne, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -19,6 +19,7 @@ import { Secret } from '../../platform/secret.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { recordConnection } from './connection-records.ts'
+import { refuseRemoving } from './removing.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
 import { newSlug } from './slugs.ts'
@@ -82,10 +83,15 @@ async function targetOf(
     return { connector, name: input.name, connectionId: null, revision: null }
   }
   const [row] = await tx
-    .select({ connector: connection.connectorId, revision: connection.revision })
+    .select({
+      connector: connection.connectorId,
+      revision: connection.revision,
+      state: connection.state,
+    })
     .from(connection)
     .where(ofCompany(input, input.connectionId))
   if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+  if (row.state === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
   const connector = oauthConnectorOf(row.connector)
   return { connector, name: null, connectionId: input.connectionId, revision: row.revision }
 }
@@ -314,10 +320,18 @@ async function written(
             ...{ ...linked, revision: target.revision + 1, refreshUntil: null },
             ...{ testedAt: null, testedBy: null },
           })
-          .where(and(ofCompany(viewer, id), eq(connection.revision, target.revision)))
+          .where(
+            and(
+              ofCompany(viewer, id),
+              eq(connection.revision, target.revision),
+              ne(connection.state, 'REMOVING'),
+            ),
+          )
           .returning({ id: connection.id })
-        // Nothing written: the connection left, or changed meanwhile (another Conectar de novo).
+        // Nothing written: the connection left, is being disconnected, or changed meanwhile
+        // (another Conectar de novo).
         if (updated === undefined) {
+          await refuseRemoving(tx, { companyId: viewer.companyId, connectionId: id })
           const [there] = await tx
             .select({ id: connection.id })
             .from(connection)

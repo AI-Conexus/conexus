@@ -11,6 +11,7 @@ import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
+import { refuseRemoving } from '../connectors/public.ts'
 import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeCatalog } from './lake-catalog.ts'
 import { companyScope } from './lake-close.ts'
@@ -82,6 +83,8 @@ export function createLakeCopies(
 
   async function set(at: Asked, body: Parameters<typeof copy.set>[1]) {
     const { scope, ...found } = await admitted(deps, at, 'manageCopies')
+    // Before the source is asked anything; the write itself checks again.
+    await writerOf(at)((tx) => refuseRemoving(tx, at))
     await copy.set(at, body, found)
     // Who manages copies reads every table.
     return lakeTablesOf(deps, scope, at, found, { kind: 'ALL' })
@@ -91,12 +94,15 @@ export function createLakeCopies(
     await admitted(deps, at, 'manageCopies')
     const scope = companyScope(at.companyId)
     const writer = writerOf(at)
+    // Before the copy is read: a disconnection halfway may have left it no table to run.
+    await writer((tx) => refuseRemoving(tx, at))
     const started = await deps.runs.iniciarRodada(
       ...([scope, at.connectionId, 'NOW', ask, writer, at.person] as const),
     )
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
     if (started.kind === 'LAKE_OUTDATED') throw new Failure('COPY_LAKE_NOT_READY')
+    if (started.kind === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
     return { already: started.kind === 'ALREADY_RUNNING' }
   }
 

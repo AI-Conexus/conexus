@@ -1,0 +1,1 @@
+ALTER TABLE "connectors"."connection" DROP CONSTRAINT "connection_state", ADD CONSTRAINT "connection_state" CHECK ("state" IN ('NEW', 'ACTIVE', 'NEEDS_REAUTH', 'REMOVING'));

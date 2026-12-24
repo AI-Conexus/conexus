@@ -1,6 +1,6 @@
 import { AccountRef } from '@conexus/connectors'
 import type { CompanyId, ConnectionId, Person, TestResult } from '@conexus/hub-api'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -8,15 +8,16 @@ import { open } from '../../platform/seal.ts'
 import type { Checked } from './check.ts'
 import { checked } from './check.ts'
 import type { OpenedConnection } from './executor.ts'
+import { refuseRemoving } from './removing.ts'
 import type { Deps, OfConnection } from './rows.ts'
 import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 import { sessionFor } from './tokens.ts'
 
 /**
- * Testar's first step (the failure table): a short command that admits and opens the seal, so no
- * database connection is held while the provider answers (data D22). The row's `linked_at` is kept
- * as the database wrote it, to tell the same row from one linked again meanwhile.
+ * A short command that admits and opens the seal, so no database connection is held while the
+ * provider answers (data D22). The row's `linked_at` is kept as the database wrote it, to tell the
+ * same row from one linked again meanwhile.
  */
 export function opened(deps: Deps, input: OfConnection): Promise<OpenedConnection> {
   return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
@@ -66,8 +67,9 @@ function writtenBy(check: Written, tester: Pick<Person, 'id'>) {
 
 /**
  * Testar's last step: the state is written only on the row the first step opened (its id and
- * `linked_at`); one removed meanwhile is not found and nothing changes. Only a working check and a
- * refused key change the state: the others say nothing about the key.
+ * `linked_at`); one removed meanwhile is not found, one being disconnected is refused, and nothing
+ * changes. Only a working check and a refused key change the state: the others say nothing about
+ * the key.
  */
 function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, check: Checked) {
   return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
@@ -82,16 +84,22 @@ function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, che
         : await tx
             .update(connection)
             .set(writtenBy(written, input.person))
-            .where(same)
+            .where(and(same, ne(connection.state, 'REMOVING')))
             .returning(columns)
-    if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+    if (row === undefined) {
+      await refuseRemoving(tx, input)
+      throw new Failure('CONNECTION_NOT_FOUND')
+    }
     return viewOf(row)
   })
 }
 
 /** Testar: the three steps of the failure table, one check read between them (founder, 2026-10-30). */
 export async function test(deps: Deps, input: OfConnection): Promise<TestResult> {
-  const open = await opened(deps, input)
+  const open = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
+    await refuseRemoving(tx, input)
+    return openedIn(deps, tx, input)
+  })
   // The connection's turn: an app's call on it finishes first, and the Testar never shares its token with one.
   const turn = await deps.limits.inTurn(open.id, deps.callDeadlineMs, () =>
     checked({ ...deps, session: sessionFor(deps, memberScope(whoOf(input)), open) }, open),

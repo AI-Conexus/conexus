@@ -1,4 +1,10 @@
-import type { CompanyId, ConnectionId, ConnectionSlug, ProjectId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectionList,
+  ConnectionSlug,
+  ProjectId,
+} from '@conexus/hub-api'
 import {
   answerConnectionLink,
   completeConnectionSignIn,
@@ -28,8 +34,16 @@ export const EDGE_CUT_MS = 100_000
 const TEST_WAIT_MARGIN_MS = 10_000
 export const TEST_WAIT_MS = TEST_LONGEST_MS + TEST_WAIT_MARGIN_MS
 
+/** How often a screen rereads what ends outside this browser. */
+export const REREAD_MS = 5_000
+
 export function connectionsQuery(companyId: CompanyId) {
-  return hubQuery(listConnections, { params: { companyId } })
+  return {
+    ...hubQuery(listConnections, { params: { companyId } }),
+    // A disconnection ends on the Hub's time: the list is read until the connection is gone.
+    refetchInterval: (query: { state: { data?: ConnectionList | undefined } }) =>
+      query.state.data?.connections.some((one) => one.state === 'REMOVING') ? REREAD_MS : false,
+  }
 }
 
 export function connectionQuery(companyId: CompanyId, connectionId: ConnectionId) {
