@@ -42,6 +42,8 @@ export function bronzeView(
       description: column.description === null ? null : textOf(column.description),
     })),
     total: table.rows,
+    bytes: table.bytes,
+    created: table.created,
     freshness: { kind: 'bronze', lastRun: run },
     failed: run?.outcome === 'ERROR',
     writtenAt: run?.outcome === 'COMPLETE' ? run.endedAt : null,
@@ -105,6 +107,8 @@ export function treatedView(
       description: column.description === null ? null : textOf(column.description),
     })),
     total: table.rows,
+    bytes: table.bytes,
+    created: table.created,
     freshness: { kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
     failed,
     // The Hub sends lastBuiltAt only while a run holds the table; a run that built it wrote it then.

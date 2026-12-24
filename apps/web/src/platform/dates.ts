@@ -34,6 +34,12 @@ export function dayAndMonth(instant: string): string {
   return DAY_AND_MONTH.format(new Date(instant))
 }
 
+/** "12/11" in the current year of `now`, "12/11/2025" in another. */
+export function createdOn(instant: string, now: Date): string {
+  const sameYear = new Date(instant).getFullYear() === now.getFullYear()
+  return sameYear ? dayAndMonth(instant) : dayOf(instant)
+}
+
 /** The day, the month and the hour, as "28/10 09:30". */
 export function dayMonthAndHour(instant: string): string {
   return `${dayAndMonth(instant)} ${clockOf(instant)}`
@@ -86,9 +92,27 @@ export function greetingOf(now: Date, fullName: string): string {
 
 const COUNT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
-/** A number as a person reads it in Portuguese, "1.234" or "1,5": row counts, sizes. */
+/** A number as a person reads it in Portuguese, "1.234" or "1,5": row counts. */
 export function count(value: number): string {
   return COUNT.format(value)
+}
+
+const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+
+/** A table's size as the panel writes it: "0 bytes", "812 bytes", "1,5 kB", "6,1 MB", "1,2 GB", with SI units and one decimal. */
+export function sizeOf(bytes: number): string {
+  let value = bytes
+  let step = 0
+  while (value >= 1000 && step < SIZE_UNITS.length - 1) {
+    value /= 1000
+    step += 1
+  }
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'unit',
+    unit: SIZE_UNITS[step],
+    unitDisplay: 'short',
+    maximumFractionDigits: 1,
+  }).format(value)
 }
 
 const SECONDS_PER_MINUTE = 60

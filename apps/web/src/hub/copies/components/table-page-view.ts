@@ -31,6 +31,10 @@ export type TableView = {
   description: string
   columns: readonly TableColumn[]
   total: number | null
+  /** The bytes of the table's current files; null before a round read them. */
+  bytes: number | null
+  /** When the table was created and by whom; null when not recorded. */
+  created: LakeTableView['created']
   freshness: TableFreshness
   failed: boolean
   /** When a run last wrote the table; null when none did. */
@@ -102,6 +106,8 @@ export function factsView(table: LakeTableView): TableView {
       description: said(column.description),
     })),
     total: table.rows,
+    bytes: table.bytes,
+    created: table.created,
     freshness: freshnessOf(table),
     failed:
       (freshness.kind === 'COPY' && freshness.run.outcome === 'ERROR') ||

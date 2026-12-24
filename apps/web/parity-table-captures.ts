@@ -109,7 +109,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Fonte',
       ],
       accepted: [NO_WEEK, P1_ROOT, P1_TITLE_INSET],
-      waiting: { 'sheet:Tamanho': '#2213', 'sheet:Criada': '#2213' },
+      waiting: {},
     },
   ),
   desktop('r3-tabela-bruta-falha-claro-1366x900', 'Paridade, uma tabela do Bronze caída', 'r3', {
