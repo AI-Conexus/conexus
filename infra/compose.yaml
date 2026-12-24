@@ -56,8 +56,9 @@ services:
       HUB_CLOUDFLARE_API_URL: https://api.cloudflare.com/client/v4
       HUB_CLOUDFLARE_APPS_TOKEN_FILE: /run/secrets/hub_cloudflare_apps_token
       HUB_APPS_NAMESPACE: conexus-apps
-      # The saved tools (step 24.4): their host on the edge,
-      # behind Cloudflare Access, which the Hub passes with the service token's two halves.
+      # Unread since the saved tools left. Kept with their two secrets for one release, so that an
+      # image built before they left still starts, as deploy.sh's return to the previous one needs.
+      # v0.24.137 does not start either way: it also reads HUB_TOOLS_NAMESPACE. Delete after it.
       HUB_TOOLS_ORIGIN: https://tools.conexusapp.tech
       HUB_TOOLS_ACCESS_CLIENT_ID_FILE: /run/secrets/hub_tools_access_client_id
       HUB_TOOLS_ACCESS_CLIENT_SECRET_FILE: /run/secrets/hub_tools_access_client_secret

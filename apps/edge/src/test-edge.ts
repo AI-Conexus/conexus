@@ -1,4 +1,4 @@
-import type { AppProps, ToolProps } from '@conexus/app-contract'
+import type { AppProps } from '@conexus/app-contract'
 import { FAILURES } from '@conexus/hub-api'
 import type { ConnectorsProps } from './connectors.ts'
 import { connectorsOf } from './connectors.ts'
@@ -6,8 +6,6 @@ import type { DbProps } from './db.ts'
 import type { Exports } from './dispatch.ts'
 import { serveDispatch } from './dispatch.ts'
 import { hubOf } from './hub.ts'
-import type { ToolDataProps } from './tools.ts'
-import { serveTool, toolDataOf } from './tools.ts'
 
 // Doubles of the two bindings, answering as the contract does: the Hub through its VPC service and
 // the namespace that holds the apps' Workers.
@@ -29,11 +27,6 @@ export const CALLER = {
 } as const
 
 type App = (request: Request, ctx: { props: AppProps }) => Response | Promise<Response>
-/** A saved tool's Worker, as the tools' namespace holds it by its name `t-<id>`. */
-export type Tool = (request: Request, ctx: { props: ToolProps }) => Response | Promise<Response>
-/** The audience of the Access application in front of the tools' host (`wrangler.jsonc`). */
-export const TOOLS_AUD = '91331491ad702b62868605b9604ba7cf47bd92c170f8c5a374362d060ef55d16'
-export const TOOLS_ORIGIN = 'https://tools.conexusapp.tech'
 type Hub = (request: Request) => Response | Promise<Response>
 
 export function problem(code: keyof typeof FAILURES): Response {
@@ -69,38 +62,13 @@ function greets(_request: Request, ctx: { props: AppProps }): Response {
 /** One call a namespace double received, by Worker name. */
 type Called = { name: string; options: unknown; request: Request }
 
-/** The tools' namespace: it holds `tools` by Worker name, and keeps every call in `calls`. */
-function toolsNamespace(tools: Record<string, Tool>, calls: Called[]) {
-  return {
-    get(name: string, args: { props: ToolProps }, options: unknown) {
-      const tool = tools[name]
-      // The namespace raises "Worker not found." for a script it does not hold, as Cloudflare does.
-      if (tool === undefined) throw new Error('Worker not found.')
-      return {
-        async fetch(input: RequestInfo | URL, init?: RequestInit) {
-          const request = new Request(input, init)
-          calls.push({ name, options, request: request.clone() })
-          return tool(request, args)
-        },
-        connect(): Socket {
-          throw new Error('the dispatcher never opens a socket to a tool')
-        },
-      }
-    },
-  }
-}
-
 /** The dispatcher with both doubles; every call each double received is kept. */
-export function edge(
-  doubles: { hub?: Hub; app?: App; missingScript?: boolean; tools?: Record<string, Tool> } = {},
-) {
+export function edge(doubles: { hub?: Hub; app?: App; missingScript?: boolean } = {}) {
   const hub = doubles.hub ?? admits
   const app = doubles.app ?? greets
   const hubCalls: Request[] = []
   const appCalls: (Called & { args: { props: AppProps } })[] = []
   const dbBindings: DbProps[] = []
-  const toolCalls: Called[] = []
-  const toolBindings: ToolDataProps[] = []
   const connectorBindings: ConnectorsProps[] = []
   const exports: Exports = {
     Db({ props }) {
@@ -119,16 +87,9 @@ export function edge(
       return connectorsOf(hubOf(env), props)
     },
   }
-  const toolExports = {
-    ToolData({ props }: { props: ToolDataProps }) {
-      toolBindings.push(props)
-      return toolDataOf(hubOf(env), props)
-    },
-  }
   const env = {
     HUB_PUBLIC_ORIGIN: HUB_ORIGIN,
     APPS_DOMAIN: 'conexusapp.tech',
-    TOOLS_ACCESS_AUD: TOOLS_AUD,
     APP_LOGIN_KEY: 'k'.repeat(43),
     HUB: {
       async fetch(input: RequestInfo | URL, init?: RequestInit) {
@@ -157,15 +118,8 @@ export function edge(
         }
       },
     },
-    TOOLS: toolsNamespace(doubles.tools ?? {}, toolCalls),
   } satisfies Env
   return {
-    toolCalls,
-    toolBindings,
-    /** A request to the tools' host; `access` is what Access gave the request, none by default. */
-    tool(path: string, init: RequestInit = {}, access?: { aud: string }): Promise<Response> {
-      return serveTool(new Request(`${TOOLS_ORIGIN}${path}`, init), env, toolExports, access)
-    },
     hubCalls,
     /** The dispatcher's port to the Hub double, for an entrypoint tested on its own. */
     hub: hubOf(env),

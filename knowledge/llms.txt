@@ -18,7 +18,7 @@
 - [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy and the Hub's live reads can reach, and the one private path built, a database's Cloudflare bridge.
 - [The Connector Factory](/knowledge/connectors/factory.md): The two build-time tools of the factory, one that reads a provider's documentation into facts and one that checks a connector against them, and what they refuse.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
-- [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
+- [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the door built for the Assistant.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
 
 ## Lakehouse
@@ -52,7 +52,6 @@
 - [Build an app in Claude Code with the Conexus skills](/docs/how-to/app-authoring-in-claude-code.md): Build an app on your computer with Claude Code and the Conexus skills; publishing from there is not possible yet.
 - [Set up the apps' edge](/docs/how-to/apps-edge.md): Set up, publish and put back the apps' edge.
 - [Set up the apps' token and key](/docs/how-to/apps-token-and-key.md): Give the Hub the token and the key that send each app version and open its logins.
-- [Set up the saved tools' host](/docs/how-to/apps-tools-host.md): Set up the host the Hub calls the saved tools on.
 - [Prepare the AWS lab account](/docs/how-to/aws-conta-de-laboratorio.md): Prepare the AWS lab account for Publish.
 - [Run the second preparation of the AWS account for the copy platform](/docs/how-to/aws-segunda-preparacao.md): The second preparation of the AWS account, so the Release publishes the copy platform.
 - [Run the third preparation of the AWS account for the stopping point bucket](/docs/how-to/aws-terceira-preparacao.md): The third preparation of the AWS account, so the Release creates the bucket of the stopping point.
@@ -185,8 +184,6 @@
 - [Vision](/VISION.md): What Conexus is for, who it serves, what it owns and what it refuses.
 
 ## In the repository, not on the site
-- [As jornadas](/docs/product/jornadas.md): Who reaches each area, what they want, which screens they pass and where they stop today.
-- [O que cada tela deve ter](/docs/product/telas.md): One sheet for what each screen must have.
 - [Impeccable in Conexus](/docs/reference/impeccable.md): What Conexus allows of the Impeccable front-end skill.
 - [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 - [Conexus: instructions for agents](/AGENTS.md)

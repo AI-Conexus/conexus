@@ -3,7 +3,6 @@ import {
   APP_CONNECTOR_REPLY_BYTES,
   APP_SESSION_HEADER,
   callAppConnector,
-  callToolConnector,
   checkAppCall,
   createAppSession,
   listAppConnections,
@@ -31,7 +30,6 @@ type CheckRequest = z.infer<typeof checkAppCall.input.query> & { session: AppSes
 type CallRequest = Omit<z.infer<typeof callAppConnector.input.body>, 'deadlineMs'> & {
   session: AppSessionToken
 }
-type ToolReadRequest = Omit<z.infer<typeof callToolConnector.input.body>, 'deadlineMs'>
 type ConnectionsRequest = z.infer<typeof listAppConnections.input.query> & {
   session: AppSessionToken
 }
@@ -54,11 +52,6 @@ export type HubPort = {
   listAppConnections(
     input: ConnectionsRequest,
   ): Promise<HubAnswer<z.infer<typeof listAppConnections.success.body>>>
-  /** A saved tool's read (step 24.4); `deadlineMs` is what remains of the tool's call. */
-  callToolConnector(
-    input: ToolReadRequest,
-    deadlineMs: number,
-  ): Promise<HubAnswer<z.infer<typeof callToolConnector.success.body>>>
   /** An app's `db.query`, told after the app had its answer (the Registro de dados). */
   recordAppRead(input: NoticeRequest): Promise<HubAnswer<undefined>>
 }
@@ -73,7 +66,7 @@ const SHORT_ANSWER = { deadlineMs: HUB_CHECK_DEADLINE_MS, capBytes: REPLY_CAP_BY
 const HUB_ORIGIN = 'http://hub:8081'
 
 /** The reply's text, or nothing once it passes the cap (code C59); leaving the loop cancels the body. */
-export async function cappedText(
+async function cappedText(
   body: ReadableStream<Uint8Array>,
   capBytes: number,
 ): Promise<string | undefined> {
@@ -88,7 +81,7 @@ export async function cappedText(
   return text + decoder.decode()
 }
 
-export function parsedJson(text: string): unknown {
+function parsedJson(text: string): unknown {
   try {
     return JSON.parse(text)
   } catch {
@@ -172,17 +165,6 @@ export function hubOf(env: Env): HubPort {
           'Content-Type': 'application/json',
           [APP_SESSION_HEADER]: session,
         }),
-        body: JSON.stringify({ ...body, deadlineMs }),
-        deadlineMs,
-        capBytes: APP_CONNECTOR_REPLY_BYTES,
-      })
-    },
-    callToolConnector(body, deadlineMs) {
-      return call({
-        operation: callToolConnector,
-        reply: callToolConnector.success.body,
-        url: callToolConnector.path,
-        headers: new Headers({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ ...body, deadlineMs }),
         deadlineMs,
         capBytes: APP_CONNECTOR_REPLY_BYTES,

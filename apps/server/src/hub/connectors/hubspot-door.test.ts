@@ -10,7 +10,6 @@ import {
   PersonId,
   ProjectId,
   REDIRECT_PATH,
-  RunId,
 } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
@@ -64,21 +63,18 @@ async function portalOn(t: TestContext) {
     [on.companyId, on.carla.id],
   )
   const companyId = CompanyId.parse(on.companyId)
-  const runId = RunId.parse(randomUUID())
-  function builderRead(person: { id: string }, operation: string, input: unknown, run = runId) {
-    return on.hub.connectors.builder.read(
-      { companyId, projectId },
-      { connectionId, personId: PersonId.parse(person.id), runId: run, operation, input },
-    )
-  }
   function scopeOf(person: { id: string }) {
     return chooserAt(
       { companyId, personId: PersonId.parse(person.id), place: { kind: 'PROJECT', projectId } },
       [connectionId],
     )
   }
-  function assistantRead(person: { id: string }, operation: string, input: unknown) {
-    const turn = TurnKey.parse(randomUUID())
+  function assistantRead(
+    person: { id: string },
+    operation: string,
+    input: unknown,
+    turn = TurnKey.parse(randomUUID()),
+  ) {
     return on.hub.connectors.assistant.read(scopeOf(person), {
       connectionId,
       turn,
@@ -97,7 +93,7 @@ async function portalOn(t: TestContext) {
       speaker: { kind: 'PERSON', personId },
     }
   }
-  return { ...on, connectionId, builderRead, assistantRead, noteBy }
+  return { ...on, connectionId, assistantRead, noteBy }
 }
 
 test('a dona começa o login e recebe a página do dublê com os escopos do HubSpot', async (t) => {
@@ -144,9 +140,9 @@ test('completar cria a ligação selada com a conta do portal', async (t) => {
   assert.equal(stored.includes(on.fake.app.clientSecret), false)
 })
 
-test('o Builder lê os contatos com a mesma forma de uma leitura do Mercado Livre', async (t) => {
+test('o Assistente lê os contatos com a mesma forma de uma leitura do Mercado Livre', async (t) => {
   const on = await portalOn(t)
-  const read = await on.builderRead(on.ana, 'contatos', { limit: 5 })
+  const read = await on.assistantRead(on.ana, 'contatos', { limit: 5 })
   assert.equal(read.kind, 'OK')
   if (read.kind !== 'OK') return
   const page = Rows.parse(read.value)
@@ -160,21 +156,17 @@ test('o Builder lê os contatos com a mesma forma de uma leitura do Mercado Livr
     'properties',
     'updatedAt',
   ])
-  const next = await on.builderRead(on.ana, 'contatos', { limit: 5, after: page.seguinte })
+  const next = await on.assistantRead(on.ana, 'contatos', { limit: 5, after: page.seguinte })
   assert.equal(next.kind, 'OK')
   assert.equal(Rows.parse(Object(next).value).linhas[0]?.id, '1005')
 })
 
-test('o Assistente e o Builder recebem o e-mail e o telefone', async (t) => {
+test('o Assistente recebe o e-mail e o telefone', async (t) => {
   const on = await portalOn(t)
-  for (const read of [
-    await on.builderRead(on.carla, 'contatos', { limit: 1 }),
-    await on.assistantRead(on.carla, 'contatos', { limit: 1 }),
-  ]) {
-    assert.equal(read.kind, 'OK')
-    const shown = JSON.stringify(read)
-    assert.ok(shown.includes(FIRST_CONTACT_EMAIL) && shown.includes(FIRST_CONTACT_PHONE))
-  }
+  const read = await on.assistantRead(on.carla, 'contatos', { limit: 1 })
+  assert.equal(read.kind, 'OK')
+  const shown = JSON.stringify(read)
+  assert.ok(shown.includes(FIRST_CONTACT_EMAIL) && shown.includes(FIRST_CONTACT_PHONE))
   const logged = JSON.stringify(on.hub.lines)
   for (const value of [FIRST_CONTACT_EMAIL, FIRST_CONTACT_PHONE])
     assert.equal(logged.includes(value), false, `the log carries ${value}`)
@@ -183,7 +175,7 @@ test('o Assistente e o Builder recebem o e-mail e o telefone', async (t) => {
 test('o HubSpot que recusa a leitura chega com o status e o corpo', async (t) => {
   const on = await portalOn(t)
   on.fake.switches.readRefused = true
-  const refused = await on.builderRead(on.ana, 'contatos', { limit: 1 })
+  const refused = await on.assistantRead(on.ana, 'contatos', { limit: 1 })
   assert.equal(refused.kind, 'REFUSED')
   const { native } = Object(refused)
   assert.deepEqual(
@@ -204,7 +196,7 @@ test('o 401 marca precisa religar', async (t) => {
   )
   const on = await portalOn(t)
   expired = true
-  const refused = await on.builderRead(on.ana, 'contatos', { limit: 1 })
+  const refused = await on.assistantRead(on.ana, 'contatos', { limit: 1 })
   assert.equal(refused.kind, 'AUTH_REFUSED')
   assert.equal(on.fake.refreshes(), 1, 'one renewal, then the repeat is refused too')
   const [row] = await on.hub.test.asOwner('select state from connectors.connection')
@@ -215,7 +207,7 @@ test('a renovação recusada marca precisa religar', async (t) => {
   const on = await portalOn(t)
   on.fake.expireAccess()
   on.fake.switches.revoke = true
-  const refused = await on.builderRead(on.ana, 'contatos', { limit: 1 })
+  const refused = await on.assistantRead(on.ana, 'contatos', { limit: 1 })
   assert.equal(refused.kind, 'AUTH_REFUSED')
   assert.equal(on.fake.refreshes(), 0)
   const [row] = await on.hub.test.asOwner('select state from connectors.connection')
@@ -262,11 +254,11 @@ test('a nota num contato que não existe volta recusada, não incerta, e nada fo
 
 test('o limite por turno conta a chamada do HubSpot', async (t) => {
   const on = await portalOn(t)
-  const run = RunId.parse(randomUUID())
+  const turn = TurnKey.parse(randomUUID())
   for (let spent = 0; spent < 50; spent += 1)
-    assert.equal((await on.builderRead(on.ana, 'contatos', { limit: 1 }, run)).kind, 'OK')
+    assert.equal((await on.assistantRead(on.ana, 'contatos', { limit: 1 }, turn)).kind, 'OK')
   const reached = on.fake.calls()
-  assert.deepEqual(await on.builderRead(on.ana, 'contatos', { limit: 1 }, run), {
+  assert.deepEqual(await on.assistantRead(on.ana, 'contatos', { limit: 1 }, turn), {
     kind: 'CALLS_SPENT',
   })
   assert.equal(on.fake.calls(), reached, 'the 51st never reached HubSpot')

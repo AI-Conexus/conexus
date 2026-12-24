@@ -12,9 +12,9 @@ import { ANA_OWNER, BRUNO, CARLA, call, hubWithLog, personOn, post } from '../id
 import { memberOn, plantCompany } from '../identity/test-library.ts'
 import { forward, linkSankhya, testOf } from './test-connections.ts'
 
-export { CONNECTOR_CALLS_PER_TURN, described, TURNS_KEPT } from './builder-port.ts'
 export { shaped } from './cut.ts'
 export { readOf } from './grants.ts'
+export { CONNECTOR_CALLS_PER_TURN, described, TURNS_KEPT } from './offered.ts'
 
 export const HOST = 'pedidos--empresa-a'
 export const READS = [{ connector: 'sankhya', operations: ['empresas'] }]

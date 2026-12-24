@@ -57,7 +57,6 @@ export {
   VersionFileInput,
 } from './apps.ts'
 export * from './assistant.ts'
-export * from './automation-api.ts'
 export { CAPACITY } from './capacity.ts'
 export {
   AppInvitationView,
@@ -225,6 +224,7 @@ export {
 } from './model-defaults.ts'
 export * from './network.ts'
 export { getCompanyByNickname, setCompanyNickname } from './nickname.ts'
+export * from './notifications.ts'
 export {
   ObservationalMemoryModels,
   ObservationalMemoryRole,
@@ -258,7 +258,6 @@ export { REDIRECT_PATH } from './pages.ts'
 export {
   APP_CONNECTOR_REPLY_BYTES,
   callAppConnector,
-  callToolConnector,
   deleteConnectionNote,
   Grant,
   grantProjectConnection,
@@ -267,7 +266,6 @@ export {
   ProjectAccess,
   ProjectConnections,
   revokeProjectConnection,
-  ToolDataAnswer,
 } from './project-connections.ts'
 export {
   createProject,

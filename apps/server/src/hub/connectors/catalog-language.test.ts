@@ -4,6 +4,7 @@ import { DATABASES, TEXT_LANGUAGES } from '@conexus/connectors'
 import { Catalog, CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
 import { released, SCENARIOS } from '../access/test-consumers.ts'
+import { chooserAt } from '../access/test-principal.ts'
 import { rolesWorld } from '../data/test-company.ts'
 import { CONNECTORS } from './public.ts'
 
@@ -34,14 +35,14 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
   })
 }
 
-test('o Builder recebe cada leitura e escrita em português, como o kit', async (t) => {
+test('a porta do Assistente lista cada leitura e escrita em português, como o kit', async (t) => {
   const w = await rolesWorld(t)
   await released(w)
-  const [granted] = await w.on.hub.connectors.builder.granted({
-    companyId: CompanyId.parse(w.on.companyId),
-    projectId: ProjectId.parse(w.on.projectId),
-    personId: PersonId.parse(w.on.anaId),
-  })
+  const place = { kind: 'PROJECT', projectId: ProjectId.parse(w.on.projectId) } as const
+  const who = { companyId: CompanyId.parse(w.on.companyId), personId: PersonId.parse(w.on.anaId) }
+  const [granted] = await w.on.hub.connectors.assistant.connections(
+    chooserAt({ ...who, place }, []),
+  )
   assert.ok(granted && granted.reads.length > 0 && granted.writes.length > 0)
   for (const { operation, label, summary } of [...granted.reads, ...granted.writes])
     assert.deepEqual([label, summary], declared(granted.connector, operation), operation)

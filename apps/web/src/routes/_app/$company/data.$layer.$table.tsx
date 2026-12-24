@@ -1,5 +1,5 @@
 import { LAKE_LAYERS, LakeTableName } from '@conexus/hub-api'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { NotFound } from '../../../components/states.tsx'
 import { lakeTableQuery } from '../../../hub/copies/api/lake-queries.ts'
@@ -26,16 +26,6 @@ export const Route = createFileRoute('/_app/$company/data/$layer/$table')({
     stringify: (p) => p,
   },
   validateSearch: TableSearch,
-  beforeLoad: ({ params, search }) => {
-    // The Ouro page's SQL and Versões tabs of before #2193 live on the treatment's page now.
-    if (params.layer === 'gold' && (search.tab === 'sql' || search.tab === 'versions')) {
-      throw redirect({
-        to: '/$company/data/treatments/$name',
-        params: { company: params.company, name: params.table },
-        replace: true,
-      })
-    }
-  },
   // Whether the table exists for this person is read fresh (web W12).
   loader: ({ context, params }) =>
     readOrNotFound(
