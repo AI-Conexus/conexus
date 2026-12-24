@@ -14,12 +14,6 @@ const MIGRATION = readFile(
     import.meta.url,
   ),
   'utf8',
-).then((sql) =>
-  // Its check of the notices names columns a later migration dropped, so its two statements stay out.
-  sql
-    .split('--> statement-breakpoint')
-    .filter((statement) => !statement.includes('"notification_treatment"'))
-    .join('--> statement-breakpoint'),
 )
 
 const CHECKS = [

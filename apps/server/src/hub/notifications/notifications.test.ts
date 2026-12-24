@@ -182,6 +182,34 @@ test('avisos de tratamento: a página, o número e a marcação leem os avisos c
   assert.equal((await bellOf(on.hub, bia, on.company)).unread, 3, 'marcar é só das dela')
 })
 
+test('os avisos de automação ainda gravados ficam fora do sino: da lista, das páginas, do número e da marcação', async (t) => {
+  const on = await notifying(t)
+  // Newer than the treatment notice and more than a page of them.
+  await on.hub.test.asOwner(
+    `insert into notifications.notification
+       (id, company_id, person_id, kind, automation_id, automation_name, run_id, created_at)
+     select id, $1, $2, 'AUTOMATION_PAUSED', 'automation', 'Resumo', id::text, now() + interval '1 hour'
+       from (select gen_random_uuid() as id from generate_series(1, 31)) as stored`,
+    [on.companyId, on.ana.id],
+  )
+  await on.hub.notify.treatmentChanged(changed(on, [on.ana.id], ['venda']))
+
+  const bell = await bellOf(on.hub, on.ana, on.company)
+  assert.deepEqual(
+    bell.notifications.map((each) => each.kind),
+    ['TREATMENT_HELD'],
+  )
+  assert.equal(bell.unread, 1)
+  assert.deepEqual(bell.next, { kind: 'END' })
+  const read = `${on.company}/notifications/read`
+  assert.equal((await post(on.hub, on.ana, read, { all: true })).statusCode, 204)
+  const stored = await on.hub.test.asOwner(
+    `select count(*)::int as n from notifications.notification
+      where kind = 'AUTOMATION_PAUSED' and read_at is null`,
+  )
+  assert.deepEqual(stored, [{ n: 31 }])
+})
+
 test('#1630: 31 avisos do mesmo instante passam em páginas, sem repetir e sem pular', async (t) => {
   const on = await notifying(t)
   const names = Array.from({ length: 31 }, (_, index) => `tabela_${index}`)

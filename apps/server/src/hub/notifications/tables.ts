@@ -22,6 +22,9 @@ export function microsOf(column: AnyColumn) {
 
 export const notifications = pgSchema('notifications')
 
+// The database still holds the automations' rows and columns (data D6): every read keeps to these
+// kinds, and no statement names those columns, until a later migration drops them.
+export const TREATMENT_KINDS = sql`kind like 'TREATMENT_%'`
 // A notification is its person's alone: the company's routes reach only their own rows.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
 

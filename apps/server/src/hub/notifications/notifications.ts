@@ -7,7 +7,7 @@ import type { SendMail } from '../../platform/mail.ts'
 import { pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { rowOf } from './notification-row.ts'
-import { microsOf, notification } from './tables.ts'
+import { microsOf, notification, TREATMENT_KINDS } from './tables.ts'
 import { treatmentChanged } from './treatment-notices.ts'
 import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
@@ -40,6 +40,7 @@ function mine(input: Of) {
   return and(
     eq(notification.companyId, input.companyId),
     eq(notification.personId, input.person.id),
+    TREATMENT_KINDS,
   )
 }
 
