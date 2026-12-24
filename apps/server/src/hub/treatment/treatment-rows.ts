@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CompanyId, PersonId, TableRef } from '@conexus/hub-api'
 import { LakeTableName, TreatmentRunId } from '@conexus/hub-api'
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
@@ -15,8 +15,8 @@ import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
-import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
-import { ModelName, modelNameOf, TreatTaskResult } from './treat-task.ts'
+import { treatmentModelRun, treatmentRun } from './tables.ts'
+import { ModelName, RunVersions, TreatTaskResult } from './treat-task.ts'
 import type { TreatmentChange } from './treatment-notice.ts'
 import { noticesOf } from './treatment-notice.ts'
 
@@ -82,7 +82,11 @@ async function runnableOf(
       : selection(models, changed, await lastOf(tx, lake.lakeId))
   const held = awaitingFirstCopy(models, await tablesAwaitingFirstCopy(tx))
   const select = asked.filter((name) => !held.has(name))
-  return { lakeId: lake.lakeId, select, allWaiting: asked.length > 0 && select.length === 0 }
+  const versions: RunVersions = Object.fromEntries(
+    models.flatMap(({ name, versionId }) => (versionId === null ? [] : [[name, versionId]])),
+  )
+  const allWaiting = asked.length > 0 && select.length === 0
+  return { lakeId: lake.lakeId, select, versions, allWaiting }
 }
 
 async function inserted(
@@ -92,6 +96,7 @@ async function inserted(
     lakeId: LakeId
     cause: 'COPY' | 'NOW'
     select: unknown
+    versions: RunVersions
     requestedBy?: PersonId | null
   }>,
 ) {
@@ -127,22 +132,6 @@ function closedOf(end: TreatmentEnd, stoppedBy: string | null): Closed {
   if (stoppedBy !== null || end.kind === 'PERSON') return { state: 'STOPPED', failure: null }
   if (end.kind === 'START_FAILED') return { state: 'FAILED', failure: 'TREAT_START_FAILED' }
   return { state: 'FAILED', failure: 'TREAT_TASK_STOPPED' }
-}
-
-/** Each business model's version the run built: the highest approved, as the spec read it. */
-async function activeVersions(tx: ReadTx) {
-  const rows = await tx
-    .select({ name: treatmentModel.name, id: treatmentVersion.id })
-    .from(treatmentVersion)
-    .innerJoin(treatmentModel, eq(treatmentModel.id, treatmentVersion.modelId))
-    .where(isNotNull(treatmentVersion.approvedAt))
-    .orderBy(desc(treatmentVersion.number))
-  const active = new Map<string, string>()
-  for (const row of rows) {
-    const name = modelNameOf('gold', row.name)
-    if (!active.has(name)) active.set(name, row.id)
-  }
-  return active
 }
 
 /** What a close reads besides the models: who may approve, to be told of what the close changed. */
@@ -184,16 +173,20 @@ async function changesOf(
 
 async function modelRunsWritten(
   tx: CommandTx,
-  a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; result: TreatTaskResult }>,
+  a: Readonly<{
+    companyId: CompanyId
+    run: TreatmentRunId
+    versions: RunVersions
+    result: TreatTaskResult
+  }>,
 ) {
   if (a.result.models.length === 0) return
-  const versions = await activeVersions(tx)
   await tx.insert(treatmentModelRun).values(
     a.result.models.map((model) => ({
       runId: a.run,
       companyId: a.companyId,
       name: model.name,
-      versionId: versions.get(model.name) ?? null,
+      versionId: a.versions[model.name] ?? null,
       status: model.status,
       rows: model.status === 'BUILT' ? model.rows : null,
       bytes: model.status === 'BUILT' ? (model.bytes ?? null) : null,
@@ -238,10 +231,8 @@ export async function openIn(
   if (chosen.allWaiting && ask.cause === 'NOW') return { kind: 'WAITING_COPY' }
   if (chosen.select.length === 0) return { kind: 'NOTHING_TO_TREAT' }
   const requestedBy = ask.cause === 'NOW' ? ask.requestedBy : null
-  const row = {
-    ...{ companyId, lakeId: chosen.lakeId, cause: ask.cause, select: chosen.select },
-    requestedBy,
-  }
+  const { lakeId, select, versions } = chosen
+  const row = { companyId, lakeId, cause: ask.cause, select, versions, requestedBy }
   const run = await inserted(tx, row)
   return run === null ? joined(tx, companyId, ask) : { kind: 'OPENED', run }
 }
@@ -257,7 +248,8 @@ async function nextOf(
   if (changed.length === 0) return null
   const chosen = await runnableOf(deps, tx, companyId, changed)
   if (chosen === null || chosen.select.length === 0) return null
-  return inserted(tx, { companyId, lakeId: chosen.lakeId, cause: 'COPY', select: chosen.select })
+  const { lakeId, select, versions } = chosen
+  return inserted(tx, { companyId, lakeId, cause: 'COPY', select, versions })
 }
 
 /** What the task said it read and the engine's time; nothing from an image that says neither. */
@@ -285,6 +277,7 @@ export async function closedIn(
       stoppedBy: treatmentRun.stoppedBy,
       pending: treatmentRun.pending,
       lakeId: treatmentRun.lakeId,
+      versions: treatmentRun.versions,
     })
     .from(treatmentRun)
     .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
@@ -300,7 +293,10 @@ export async function closedIn(
   if (ended === undefined || ended.at === null) return null
   const lakeId = LakeId.parse(row.lakeId)
   const changes = await changesOf(deps, tx, { ...{ companyId, lakeId, run, end }, at: ended.at })
-  if (end.kind === 'RESULT') await modelRunsWritten(tx, { companyId, run, result: end.result })
+  if (end.kind === 'RESULT') {
+    const versions = RunVersions.parse(row.versions)
+    await modelRunsWritten(tx, { companyId, run, versions, result: end.result })
+  }
   const next = state.state === 'STOPPED' ? null : await nextOf(deps, tx, companyId, row.pending)
   return { state, next, changes }
 }
