@@ -32,6 +32,11 @@ test('o comando faz uma pasta que passa na conformidade e recusa o que não serv
   const conformance = run('--test', join(into, 'agenda-2-teste/agenda-2-teste.test.ts'))
   assert.equal(conformance.status, 0, conformance.stdout)
   assert.match(conformance.stdout, /agenda-2-teste/)
+  // A new connector starts from no real answer: the conformance names each body not yet recorded.
+  assert.match(
+    conformance.stdout,
+    /written from the documentation, to record at gate 2: conta\.json, recusa-app\.json/,
+  )
 
   for (const [args, why] of [
     [['agenda-2-teste', 'Agenda'], /exists already/],

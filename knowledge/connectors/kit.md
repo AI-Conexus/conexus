@@ -154,6 +154,9 @@ summaries and help in both languages. It tests operation classes, writes, record
 ordered probes, every page of each list walked once, wrong keys and credential isolation. No reference proves the credential never leaks. Airbyte's live acceptance tests
 check `spec`, `connection`, `discovery` and `basic_read`
 (airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml); the kit uses a double.
+A body the double answers with before the real service was recorded says `"writtenFrom":
+"documentation"` in its file (testing T29); a double that names its `recordings` folder has those
+files listed as a test to do, never passed in silence.
 
 ### Tables for the copy
 

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { z } from 'zod'
 import { tokenRequest } from './auth.ts'
 import { assertDeclaredByProvider, SENT_AT } from './conformance-declared.ts'
 import type { Fake, OAuthFake } from './conformance-session.ts'
@@ -200,9 +202,28 @@ async function assertNoCredentialLeak(connector: Connector, fake: Fake): Promise
   }
 }
 
+/** The mark of a body a double answers with before the real service was recorded (testing T29). */
+const Recording = z.looseObject({ writtenFrom: z.literal('documentation').optional() })
+
+/** The files of a recordings folder written from the documentation, by name. */
+function documentedIn(folder: URL): string[] {
+  return readdirSync(folder)
+    .filter((file) => file.endsWith('.json'))
+    .filter((file) => {
+      const text = readFileSync(new URL(file, folder), 'utf8')
+      return Recording.parse(JSON.parse(text)).writtenFrom !== undefined
+    })
+    .toSorted()
+}
+
 /** What every connector passes, against its fake, with no network (node:test describe/it). */
 export function runConformance(connector: Connector, fake: Fake): void {
   describe(connector.id, () => {
+    const documented = fake.recordings === undefined ? [] : documentedIn(fake.recordings)
+    // Never a silent pass: what the double has not heard from the real service is listed.
+    if (documented.length > 0)
+      it.todo(`written from the documentation, to record at gate 2: ${documented.join(', ')}`)
+
     it('declares unique ids, a semver version and a skill under 500 lines', () => {
       assertDeclared(connector)
     })

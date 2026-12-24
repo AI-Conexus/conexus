@@ -1,6 +1,7 @@
 {
   "service": "https://api.meu-sistema.invalid",
   "recordedAt": "2026-12-07",
+  "writtenFrom": "documentation",
   "status": 401,
   "body": {
     "error": "invalid_client"

@@ -18,6 +18,7 @@ import { toRequest } from './request.ts'
 export type Serving = Readonly<{
   handle(request: Request): Promise<Response>
   serve(): Promise<Readonly<{ origin: string; close(): Promise<void> }>> // node:http on 127.0.0.1
+  recordings?: URL // the folder of the bodies the double answers with
 }>
 
 /** A provider double for a login by pasted fields. */
