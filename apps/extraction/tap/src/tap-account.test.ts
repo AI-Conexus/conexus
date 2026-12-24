@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { caderno, cadernoFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import type { Double } from './test-tap.ts'
-import { recordsOf, selected, tap } from './test-tap.ts'
+import { activated, recordsOf, selected, tap } from './test-tap.ts'
 
 function cadernoDouble(fake = cadernoFake()): Double {
   return { connector: caderno, fake, secret: { ...fake.credential } }
@@ -92,13 +92,87 @@ test('a lista fora do ar é pedida de novo como a descoberta, e para com COPY_SO
   assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_UNREACHABLE', table: '' })
 })
 
-test('a tabela marcada que sumiu da conta para a rodada com o código do kit, sem lançar, depois das anteriores', async () => {
-  const run = await tap(cadernoDouble(), {
-    streams: [selected('C1_F1', 'precos_atual'), selected('C9_F9', 'apagada')],
-  })
+const BOTH = [selected('C1_F1', 'precos_atual'), selected('C2_F1', 'metas')]
+
+test('a tabela marcada que sumiu da conta não para as outras, e a rodada diz qual sumiu', async () => {
+  const run = await tap(cadernoDouble(), { streams: [selected('C9_F9', 'apagada'), ...BOTH] })
   assert.equal(run.code, 1)
   assert.equal(recordsOf(run, 'precos_atual').length, 2)
+  assert.equal(recordsOf(run, 'metas').length, 1)
   assert.deepEqual(run.result, { code: 'COPY_SOURCE_UNREADABLE', system: null, table: 'apagada' })
+})
+
+/** The double, refusing the requests `matches` picks. */
+function refusing(status: number, matches: (url: URL) => boolean, fake = cadernoFake()) {
+  const asked: string[] = []
+  return {
+    asked,
+    double: cadernoDouble(fake),
+    async fetch(request: Request) {
+      const url = new URL(request.url)
+      asked.push(url.pathname)
+      return matches(url)
+        ? Response.json({ code: 'X', message: 'Recusado.', details: 'Um só.' }, { status })
+        : fake.handle(request)
+    },
+  }
+}
+
+function rowsOfFirstNotebook(url: URL): boolean {
+  return url.pathname === '/linhas' && url.searchParams.get('caderno') === 'C1'
+}
+
+test('as linhas de uma planilha recusada não param as outras', async () => {
+  const { double, fetch } = refusing(404, rowsOfFirstNotebook)
+  const run = await tap(double, { streams: BOTH, fetch })
+  assert.equal(run.code, 1)
+  assert.deepEqual(recordsOf(run, 'precos_atual'), [])
+  assert.equal(recordsOf(run, 'metas').length, 1)
+  assert.equal(activated(run, 'precos_atual').length, 0, 'a refused table is not finished')
+  assert.equal(activated(run, 'metas').length, 1)
+  assert.partialDeepStrictEqual(run.result, {
+    code: 'COPY_SOURCE_REFUSED',
+    table: 'precos_atual',
+  })
+})
+
+test('o login recusado nas linhas para a rodada inteira', async () => {
+  const { double, fetch } = refusing(401, rowsOfFirstNotebook)
+  const run = await tap(double, { streams: BOTH, fetch })
+  assert.equal(run.code, 1)
+  assert.deepEqual(recordsOf(run, 'metas'), [])
+  assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_NEEDS_REAUTH' })
+})
+
+test('com o lugar guardado, a rodada não lista a conta', async () => {
+  const { double, fetch, asked } = refusing(500, () => false)
+  const run = await tap(double, {
+    streams: [selected('C2_F1', 'metas')],
+    configTables: [{ source: 'C2_F1', name: 'metas', whole: false, place: 'C2' }],
+    fetch,
+  })
+  assert.equal(run.code, 0)
+  assert.equal(recordsOf(run, 'metas').length, 1)
+  assert.deepEqual(
+    asked.filter((path) => path.startsWith('/cadernos')),
+    ['/cadernos/C2/folhas'],
+  )
+})
+
+test('um lugar fora do ar é pedido de novo, e as colunas recusadas pelo login param a descoberta', async () => {
+  const away = refusing(503, (url) => url.pathname === '/cadernos/C2/folhas')
+  const run = await tap(away.double, { streams: BOTH, fetch: away.fetch })
+  assert.equal(away.asked.filter((path) => path === '/cadernos/C2/folhas').length, 5)
+  assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_UNREACHABLE', table: '' })
+
+  const refused = refusing(401, (url) => url.pathname === '/colunas')
+  const found = await tap(refused.double, {
+    args: ['--discover', '--config', '<config>'],
+    fetch: refused.fetch,
+  })
+  assert.equal(found.code, 1)
+  assert.deepEqual(found.lines, [])
+  assert.partialDeepStrictEqual(found.result, { code: 'COPY_SOURCE_NEEDS_REAUTH' })
 })
 
 test('uma aba que o conector não declara para a descoberta com o código do kit e o arquivo de resultado', async () => {

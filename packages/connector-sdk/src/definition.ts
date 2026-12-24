@@ -53,7 +53,8 @@ export type Connector = Readonly<{
   id: ConnectorId
   name: string
   version: `${number}.${number}.${number}`
-  origin: `https://${string}` // the one published origin
+  origin: `https://${string}` // the published origin of its API
+  origins?: Readonly<Record<string, `https://${string}`>> // the system's other API origins, one per product (Nango's `base_url` per provider); a request names one in `to`
   auth: Auth
   account: AccountIdentity // required, no default
   category: LocalizedText // "ERP": the catalog and the list group show it
@@ -95,6 +96,7 @@ export function defineConnector<A extends Auth>(
 ): Connector & Readonly<{ auth: A }> {
   Version.parse(connector.version)
   Origin.parse(connector.origin)
+  for (const origin of Object.values(connector.origins ?? {})) Origin.parse(origin)
   PerProject.parse(connector.perProject)
   CredentialClass.parse(connector.auth.credentialClass)
   Numbers.parse(connector.numbers)

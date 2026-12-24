@@ -125,7 +125,12 @@ export async function tap(
     state?: TapState
     startDate?: string | null
     whole?: readonly string[]
-    configTables?: readonly Readonly<{ source: string; name: string; whole: boolean }>[]
+    configTables?: readonly Readonly<{
+      source: string
+      name: string
+      whole: boolean
+      place?: string
+    }>[]
     fetch?: (request: Request) => Promise<Response>
     now?: number
     timeoutMs?: number

@@ -170,6 +170,15 @@ test('an address the scope card did not allow is red', async () => {
 const ASKED = 'ASK table registros: "status" is not sent and the source defaults it to "ON"'
 const NEVER = 'NOT CHECKED registros: it never sends what the source defaults: status ("ON")'
 
+test('every other API origin of the connector must be an allowed address too', async () => {
+  const connector = { ...meuSistema, origins: { planilhas: 'https://planilhas.invalid' as const } }
+  assert.ok(
+    (await lines(connector, factsOf())).includes(
+      'RED connector: https://planilhas.invalid is not an address facts.json allows',
+    ),
+  )
+})
+
 test('a default a table does not send is a question until facts.json answers it', async () => {
   const facts = factsOf(openApi([STATUS]))
   assert.deepEqual(await said(copying(meuSistema), facts), [NEVER, ASKED])

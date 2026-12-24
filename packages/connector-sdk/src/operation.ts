@@ -12,6 +12,7 @@ export type ProviderRequest = Readonly<{
   query: Readonly<Record<string, string>>
   body: unknown // JSON, or undefined
   headers?: Readonly<Record<string, string>> // fixed, public ones (a format switch); never a credential
+  to?: string // one of the connector's `origins`; absent, its `origin`
   // A LINK read's next page: the full URL the provider returned. `toRequest` sends it as it came, to the connector's origin and under this request's route (or the `base` its paging declares) only, and ignores `query`; use `continued`.
   continuation?: string
   // The path prefix a continuation may name, set by `requestOf` from the operation's `ListPaging.LINK.base`; absent, the route of the request itself.

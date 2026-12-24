@@ -6,6 +6,8 @@ import {
   AccountRef,
   connectorOf,
   discoverTables,
+  isAccountTable,
+  isGone,
   lakeNameOf,
   sourceOf,
   tableFailureOf,
@@ -33,6 +35,8 @@ const Config = z.object({
         source: z.string().min(1),
         name: z.string().regex(/^[a-z][a-z0-9_]{0,59}$/),
         whole: z.boolean(),
+        // Kept when a table of the account was marked: the run asks only that place.
+        place: z.string().min(1).optional(),
       }),
     )
     .default([]),
@@ -84,7 +88,7 @@ async function withReach(
     // The account's own tables join the declared ones before a discovery or a run reads either.
     const reach = await tried(
       async () => {
-        const found = await withAccountTables(declared)
+        const found = await withAccountTables(declared, config.tables)
         return 'connector' in found ? { kind: 'FOUND' as const, reach: found } : found
       },
       deps,
@@ -176,26 +180,35 @@ async function sync(
   const listed = await columnsOf(reach, { ...reach.connector, tables: only }, a.deps)
   if (listed.kind === 'FAILED') return stopped(config, failureOf(listed.failure, first))
   const { bookmarks } = a.state
+  const ofAccount = reach.connector.tables?.account !== undefined
+  // A table of the account that is gone does not stop the others: the run says so at its end.
+  let gone: TapFailure | null = null
   for (const { table, ...chose } of tables) {
     const found = listed.found.find(({ declaration }) => declaration === table)
     const columns: readonly TableColumn[] | null = found?.columns ?? null
     // A table the source no longer has stops like one its dictionary lacks: the code, never a throw.
-    if (table === null || columns === null)
-      return stopped(
-        config,
+    if (table === null || columns === null) {
+      const failure: TapFailure =
         found?.failed === undefined
           ? { code: 'COPY_SOURCE_UNREADABLE', system: null, table: chose.stream }
-          : failureOf(found.failed, chose.stream),
-      )
+          : failureOf(found.failed, chose.stream)
+      const alone = table === null || (isAccountTable(table) && found?.failed === undefined)
+      if (!ofAccount || !alone) return stopped(config, failure)
+      gone ??= failure
+      continue
+    }
     const run: RunTable = { ...chose, table, columns }
     const failed = await readTable(reach, run, {
       bookmarks,
       startDate: config.start_date,
       deps: a.deps,
     })
-    if (failed !== null) return stopped(config, failureOf(failed, chose.stream))
+    if (failed === null) continue
+    if (!isAccountTable(table) || !isGone(failed))
+      return stopped(config, failureOf(failed, chose.stream))
+    gone ??= failureOf(failed, chose.stream)
   }
-  return 0
+  return gone === null ? 0 : stopped(config, gone)
 }
 
 export async function runTap(argv: readonly string[], deps: TapDeps): Promise<number> {

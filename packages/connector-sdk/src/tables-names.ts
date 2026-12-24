@@ -15,8 +15,8 @@ export function lakeNameOf(prefix: string, name: string): LakeTableName {
   return LakeTableName.parse(`${prefix}${name}`)
 }
 
-/** A connection's name as a part of a lake name: lower case, no accent, `_` between words. */
-function slugOf(text: string): string {
+/** A name a person typed as a part of a lake or column name: lower case, no accent, `_` between words. */
+export function slugOf(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

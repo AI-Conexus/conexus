@@ -26,6 +26,14 @@ test('a public contract changes only with a higher version', () => {
   assert.equal(changed(before, { ...renamed, version: '0.9.0' }).length, 3)
 })
 
+test('an API origin of the connector, added or moved, is part of the contract', () => {
+  const before = { ...meuSistema, origins: { planilhas: 'https://planilhas.invalid' as const } }
+  const moved = { ...meuSistema, origins: { planilhas: 'https://outra.invalid' as const } }
+  assert.deepEqual(changed(meuSistema, before), ['origin planilhas'])
+  assert.deepEqual(changed(before, moved), ['origin planilhas'])
+  assert.deepEqual(changed(before, before), [])
+})
+
 test('a column, a delete rule or a field type is part of the contract', () => {
   const before = copying(meuSistema)
   const columns = {

@@ -148,9 +148,9 @@ async function checkTable(table: Table, checking: Checking): Promise<Judged[]> {
 }
 
 /** The addresses the connector reaches: its API and, for an OAuth login, the login's. */
-function originsOf({ auth, origin }: Connector): string[] {
+function originsOf({ auth, origin, origins = {} }: Connector): string[] {
   const login = auth.kind === 'oauth2_code' ? [auth.authorize.url, auth.token.origin] : []
-  const urls = [origin, ...login].filter((url) => url !== undefined)
+  const urls = [origin, ...Object.values(origins), ...login].filter((url) => url !== undefined)
   return [...new Set(urls.map((url) => new URL(url).origin))]
 }
 

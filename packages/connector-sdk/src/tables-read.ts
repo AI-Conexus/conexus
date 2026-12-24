@@ -17,6 +17,7 @@ import {
   rowsAfter,
   UNREADABLE,
 } from './tables-call.ts'
+import { isGone } from './tables-account.ts'
 import { namedOf } from './tables-declared.ts'
 import { operationPage } from './tables-operation.ts'
 import { outOfOrder } from './tables-order.ts'
@@ -72,11 +73,17 @@ async function accountColumnsOf(
   )
     return undefined
   const read = await called(reach, account.columns, source.input)
-  if (read.kind !== 'READ') return { declaration, columns: null, failed: read }
+  // A table refused alone is one the source no longer has.
+  if (read.kind !== 'READ')
+    return isGone(read)
+      ? { declaration, columns: null }
+      : { declaration, columns: null, failed: read }
   const kept = read.value.columns.filter(({ name }) => !columns.exclude.includes(name))
   // A key or a mode's column the account lacks would stop the read only at the lake.
   const names = new Set(kept.map(({ name }) => name))
-  if (!namedOf(declaration).every((name) => names.has(name)))
+  // Nor two that differ only in case, which the lake writes as one.
+  const apart = new Set(kept.map(({ name }) => name.toLowerCase())).size === kept.length
+  if (!apart || !namedOf(declaration).every((name) => names.has(name)))
     return { declaration, columns: null, failed: UNREADABLE }
   return { declaration, columns: kept }
 }
