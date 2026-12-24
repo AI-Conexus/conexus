@@ -1,6 +1,6 @@
 ---
 title: The Connector Factory
-description: The two build-time tools of the factory, one that reads a provider's documentation into facts and one that checks a connector against them, and what they refuse.
+description: The tools of the factory, one that reads a provider's documentation into facts, one that checks a connector against them and one that proves it on the real system, and what they refuse.
 packages:
   - "@conexus/connectors"
 code:
@@ -19,6 +19,10 @@ code:
   - packages/connectors/scripts/requests.ts
   - packages/connectors/scripts/samples.ts
   - packages/connectors/scripts/contract.ts
+  - packages/connectors/scripts/live.ts
+  - packages/connectors/scripts/live-session.ts
+  - packages/connectors/scripts/live-run.ts
+  - packages/connectors/scripts/live-judge.ts
 ---
 
 # The Connector Factory
@@ -26,9 +30,9 @@ code:
 ## How it works
 
 The factory is the whole way from a system's name to a connector in use
-([0094](../../docs/decisions/connectors/0094-connectors-factory-is-the-whole-workflow.md)). Two of its
-tools run at build time, from `packages/connectors/scripts/`; no server, Hub or extraction code
-imports them, and neither calls a provider's API.
+([0094](../../docs/decisions/connectors/0094-connectors-factory-is-the-whole-workflow.md)). Its tools
+run from `packages/connectors/scripts/`; no server, Hub or extraction code imports them. Only `live`
+calls a provider's API.
 
 - **Facts** (`facts.ts`): `facts.json`, in a connector's folder, holds the allowed addresses, per
   route a list of facts and the answered questions. A fact says one thing (the route, a parameter,
@@ -84,4 +88,23 @@ Besides the `probe`, the check builds a request for each value or shape an input
 between (`samples.ts`), to see every parameter name an optional filter sends. A field whose value
 changes no request is named.
 
-Not built: `live`, the tool that proves a connector on the real system.
+## The proof on the real system
+
+**Live** (`live.ts`, `pnpm run connector-live`) is gate 2. It runs only when `--at` names the checked
+out commit and nothing is uncommitted, with the keys of a released test account and an `--out` folder,
+both outside the repository.
+
+- `live-session.ts` sends each request through `toRequest`, only to an address `facts.json` allows,
+  signs in, renews and logs out. A login on the system's page comes back to `localhost:8765`.
+- `live-run.ts` calls each read as its probe asks it, then its second page by the kit's paging rule
+  (`placeAfter`, `pageInput`), sends each filter the person gave a value for (or a listed value), and
+  copies each declared table whole. It calls reads only, and keeps counts and codes, never a value.
+- `live-judge.ts` says of each line `EQUAL`, `DIFFERENT` or `NOT PROVED`. A count is compared with
+  what the person sees on the system's screen (`--screen`), never with the API's total, which passes
+  the same filter. A table is counted by key, as the lake keeps it. With `--screen` and no `--at` it
+  judges the saved counts again and calls nothing.
+
+The real bodies stay in `--out`; the labels of tables are written there and never printed. Turning a
+body into a recording of invented values is not built: a person still does it, or the system's own
+recorder in `scripts/`, which this tool does not replace yet. Account tables are not walked until the
+kit's list of them is on `main`.
