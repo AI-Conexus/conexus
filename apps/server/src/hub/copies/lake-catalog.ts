@@ -3,11 +3,15 @@ import type {
   LakeCatalog,
   LakeCatalogTable,
   LakeLayer,
+  LakeTableName,
+  LakeTableSummary,
+  LakeTableView,
   PersonId,
 } from '@conexus/hub-api'
-import { LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
+import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { reachesTable } from '../identity/public.ts'
@@ -23,9 +27,37 @@ export type TreatedCatalog = (
   readsTreatments: boolean,
 ) => Promise<readonly TreatedCatalogTable[]>
 
+/** One `silver` or `gold` table with its columns, size and creation; null when there is none. */
+export type TreatedTableFacts = (
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+  layer: Exclude<LakeLayer, 'bronze'>,
+  name: LakeTableName,
+) => Promise<LakeTableView | null>
+
+function bronzeRow(table: LakeTableSummary): LakeCatalogTable {
+  return {
+    layer: 'bronze',
+    name: table.name,
+    label: table.label,
+    description: table.description,
+    rows: table.rows,
+    freshness: table.lastRun === null ? { kind: 'NONE' } : { kind: 'COPY', run: table.lastRun },
+    connection: table.connection,
+    next: table.next,
+  }
+}
+
+/** A table outside the person's reach and one that does not exist answer the same (S10). */
+function noTable(): Failure {
+  return new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
+}
+
 type Deps = Readonly<{
   identity: Pick<IdentityPorts, 'readAs' | 'mayReadLake'>
   treatedCatalog: TreatedCatalog
+  treatedTable: TreatedTableFacts
   copied: ReturnType<typeof createLakeList>['tables']
 }>
 
@@ -38,18 +70,7 @@ type Deps = Readonly<{
 export function createLakeCatalog(deps: Deps) {
   async function catalog(person: PersonId, companyId: CompanyId): Promise<LakeCatalog> {
     const copied = await deps.copied({ person, companyId })
-    const bronze = copied.map(
-      (table): LakeCatalogTable => ({
-        layer: 'bronze',
-        name: table.name,
-        label: table.label,
-        description: table.description,
-        rows: table.rows,
-        freshness: table.lastRun === null ? { kind: 'NONE' } : { kind: 'COPY', run: table.lastRun },
-        connection: table.connection,
-        next: table.next,
-      }),
-    )
+    const bronze = copied.map(bronzeRow)
     return deps.identity.readAs(
       { personId: person, companyId },
       'readConnections',
@@ -75,9 +96,40 @@ export function createLakeCatalog(deps: Deps) {
     )
   }
 
+  /** A `bronze` table is found among the copies the person reads; the rest by the reach (C26). */
+  async function table(
+    person: PersonId,
+    companyId: CompanyId,
+    layer: LakeLayer,
+    name: LakeTableName,
+  ): Promise<LakeTableView> {
+    if (layer === 'bronze') {
+      const copied = await deps.copied({ person, companyId })
+      const found = copied.find((each) => each.name === name)
+      if (found === undefined) throw noTable()
+      const { columns, bytes, created } = found
+      return { ...bronzeRow(found), columns, bytes, created }
+    }
+    return deps.identity.readAs(
+      { personId: person, companyId },
+      'readConnections',
+      async (tx, proof) => {
+        const reach = await deps.identity.mayReadLake(tx, proof)
+        if (!reachesTable(reach, layer, name)) throw noTable()
+        const readsAll = proof.may('readTreatment')
+        const found = await deps.treatedTable(tx, companyId, readsAll, layer, name)
+        if (found === null) throw noTable()
+        return found
+      },
+    )
+  }
+
   function routes(app: FastifyInstance) {
     serve(app, listLakeCatalog, async ({ person, params }) =>
       answer(await catalog(person.id, params.companyId)),
+    )
+    serve(app, getLakeTable, async ({ person, params }) =>
+      answer(await table(person.id, params.companyId, params.layer, params.table)),
     )
   }
 

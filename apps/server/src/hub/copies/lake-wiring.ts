@@ -11,7 +11,7 @@ import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import { declaringGone } from './gone-tables.ts'
-import type { TreatedCatalog } from './lake-catalog.ts'
+import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { TreatedNames } from './lake-folders.ts'
@@ -45,6 +45,7 @@ export function lakeCopiesOf(deps: {
   treatment: () => TreatmentHooks
   treatedNames: TreatedNames
   treatedCatalog: TreatedCatalog
+  treatedTable: TreatedTableFacts
 }) {
   const { database, log, source } = deps
   function companies() {
@@ -70,6 +71,7 @@ export function lakeCopiesOf(deps: {
     treatable: deps.config.aws.treatable,
     ...{ treatedNames: deps.treatedNames, treatment: deps.treatment },
     treatedCatalog: deps.treatedCatalog,
+    treatedTable: deps.treatedTable,
   })
   /** The clock's start, then the pass over the left parameters, which nothing waits for. */
   async function start() {

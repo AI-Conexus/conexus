@@ -1,24 +1,32 @@
-import type { CompanyId, LakeTableName } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeTableName,
+  LakeTableSummary,
+  LakeTableView,
+  listConnections,
+  TreatedTable,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { z } from 'zod'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
 import { SidePanel } from '../../../components/side-panel.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { isNotFound } from '../../../platform/hub.ts'
 import { folderOf, levelName } from '../../../platform/lake-folders.ts'
 import { TableTab, tabOf } from '../../../platform/table-search.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { Moved } from '../../treatment/components/moved-table.tsx'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { lakeTableQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 import { PanelBody } from './table-page-panel.tsx'
 import {
@@ -35,10 +43,10 @@ import {
   QualityTab,
   RowsTab,
   RunsTab,
-  useColumnCount,
+  useTabLabels,
 } from './table-page-tabs.tsx'
 import type { TableView } from './table-page-view.ts'
-import { bronzeReaders } from './table-page-view.ts'
+import { bronzeReaders, factsView } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
@@ -57,57 +65,37 @@ function TablePath(props: { view: TableView }) {
   )
 }
 
-/** A tab's name with the chip the capture puts on Execuções and Qualidade of a failed table. */
-function Signalled(props: { label: string; failed: boolean }) {
-  const { t } = useTranslation('copies')
-  return (
-    <>
-      {props.label}
-      {/* The trigger's gap draws the space; this one keeps it in the tab's name. */}
-      {props.failed && ' '}
-      {props.failed && <Badge>{t('table.tabs.fell')}</Badge>}
-    </>
-  )
-}
-
-function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
-  const { t } = useTranslation('copies')
-  const columnCount = useColumnCount(companyId, view)
+function tabContents(
+  companyId: CompanyId,
+  view: TableView,
+  onSelect: (selection: GridSelection) => void,
+): Record<TableTab, ReactNode> {
   return {
-    rows: t('table.tabs.rows'),
-    columns: t('table.tabs.columns', { count: columnCount }),
-    lineage: t('table.tabs.lineage'),
-    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
-    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
-    access: t('table.tabs.access'),
-  }
-}
-
-function Page(props: { companyId: CompanyId; view: TableView }) {
-  const { t } = useTranslation('copies')
-  const { companyId, view } = props
-  const tab = tabOf(TableTab, route.useSearch().tab) ?? 'rows'
-  const navigate = route.useNavigate()
-  const [panel, setPanel] = useState(false)
-  const [selection, setSelection] = useState<GridSelection | null>(null)
-  const labels = useTabLabels(companyId, view)
-  const contents: Record<TableTab, ReactNode> = {
-    rows: (
-      <RowsTab
-        companyId={companyId}
-        view={view}
-        onSelect={(next) => {
-          setSelection(next)
-          setPanel(true)
-        }}
-      />
-    ),
+    rows: <RowsTab companyId={companyId} view={view} onSelect={onSelect} />,
     columns: <ColumnsTab companyId={companyId} view={view} />,
     lineage: <LineageTab companyId={companyId} view={view} />,
     runs: <RunsTab companyId={companyId} view={view} />,
     quality: <QualityTab companyId={companyId} view={view} />,
     access: <AccessTab companyId={companyId} view={view} />,
   }
+}
+
+function Page(props: {
+  companyId: CompanyId
+  view: TableView
+  tab: TableTab
+  panel: boolean
+  onPanel: (open: boolean) => void
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId, view, tab, panel, onPanel: setPanel } = props
+  const navigate = route.useNavigate()
+  const [selection, setSelection] = useState<GridSelection | null>(null)
+  const labels = useTabLabels(companyId, view)
+  const contents = tabContents(companyId, view, (next) => {
+    setSelection(next)
+    setPanel(true)
+  })
   return (
     <ObjectPage
       path={<TablePath view={view} />}
@@ -147,99 +135,174 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
   )
 }
 
-function BronzePage(props: { companyId: CompanyId; name: string }) {
-  const { t } = useTranslation('copies')
-  const { companyId, name } = props
-  const may = useMay()
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  const connections = useQuery(connectionsQuery(companyId))
-  // The Hub lists the treated tables only to who reads the treatments: to the rest, who reads a
-  // Bronze table is not known.
-  const treated = useTreatedTables(companyId, may.proposeTreatment)
-  const layer = <ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />
-  if (lake.isPending || connections.isPending) {
-    return (
-      <ObjectColumn filled path={layer}>
-        <Skeleton className="h-24 w-full" />
-      </ObjectColumn>
-    )
-  }
-  if (lake.isError || connections.isError) {
-    const retry = lake.isError ? lake : connections
-    return (
-      <ObjectColumn filled path={layer}>
-        <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
-      </ObjectColumn>
-    )
-  }
-  const table = lake.data.find((one) => one.name === name)
-  if (table === undefined) {
-    return (
-      <ObjectColumn filled path={layer}>
-        <Empty>{t('table.notFound')}</Empty>
-      </ObjectColumn>
-    )
-  }
-  const connection = connections.data.connections.find((one) => one.id === table.connection.id)
-  const system = connectorName(connections.data.connectors, table.connection.connector)
-  const named = lake.data.filter((one) => one.connection.id === table.connection.id)
-  const view = bronzeView(
-    table,
+/** A copy's page from the lists, or null until they hold it. */
+function copiedView(read: {
+  name: LakeTableName
+  tables: readonly LakeTableSummary[] | undefined
+  connections: z.infer<typeof listConnections.success.body> | undefined
+  treated: readonly TreatedTable[] | undefined
+  administers: boolean
+}): TableView | null {
+  const { name, tables, connections, treated, administers } = read
+  const copy = tables?.find((one) => one.name === name)
+  if (copy === undefined || connections === undefined) return null
+  const connection = connections.connections.find((one) => one.id === copy.connection.id)
+  const named = tables?.filter((one) => one.connection.id === copy.connection.id) ?? []
+  return bronzeView(
+    copy,
     named,
-    system,
+    connectorName(connections.connectors, copy.connection.connector),
     connection?.slug ?? null,
-    may.manageCopies ? named.length : null,
-    treated.data === undefined ? null : bronzeReaders(table, treated.data.tables),
+    administers ? named.length : null,
+    treated === undefined ? null : bronzeReaders(copy, treated),
   )
-  return <Page companyId={companyId} view={view} />
 }
 
-function TreatedPage(props: {
-  companyId: CompanyId
+/** A treatment's table from the lists, or null until they hold it. */
+function processedView(read: {
   layer: 'silver' | 'gold'
   name: LakeTableName
-}) {
+  copies: readonly LakeTableSummary[] | undefined
+  treated: readonly TreatedTable[] | undefined
+}): TableView | null {
+  const { layer, name, copies, treated } = read
+  const found = treated?.find((one) => one.layer === layer && one.name === name)
+  if (found === undefined) return null
+  const copy = found.layer === 'silver' ? copies?.find((one) => one.id === found.id) : undefined
+  return treatedView(found, copy, treated ?? [])
+}
+
+/**
+ * What the page reads beyond the table itself, and only when it shows: the copy's own list for a
+ * Bronze table (its system, rounds and missing source) and the treatments' list for a treated one.
+ * Who administers the layer reads it with the page; a Bronze reader, when a tab or the panel asks.
+ */
+function useListed(companyId: CompanyId, table: LakeTableView, open: boolean) {
+  const may = useMay()
+  const { layer, name } = table
+  const failed = factsView(table).failed
+  const administers = layer === 'bronze' ? may.manageCopies : may.proposeTreatment
+  const wanted = layer === 'bronze' ? administers || failed || open : administers
+  const lake = useQuery({ ...lakeTablesListQuery(companyId), enabled: wanted })
+  const connections = useQuery({
+    ...connectionsQuery(companyId),
+    enabled: wanted && layer === 'bronze',
+  })
+  // The Hub lists the treated tables only to who reads the treatments: to the rest, who reads a
+  // Bronze table is not known.
+  const treated = useTreatedTables(companyId, wanted && may.proposeTreatment)
+
+  const needed = layer === 'bronze' ? [lake, connections] : [treated]
+  const broken = wanted ? needed.find((query) => query.isError) : undefined
+  return {
+    view:
+      layer === 'bronze'
+        ? copiedView({
+            name,
+            tables: lake.data,
+            connections: connections.data,
+            treated: treated.data?.tables,
+            administers: may.manageCopies,
+          })
+        : processedView({ layer, name, copies: lake.data, treated: treated.data?.tables }),
+    // Who administers waits for the list, so the header never changes under them.
+    holds: administers && needed.some((query) => query.isLoading),
+    failed: broken === undefined ? null : () => void broken.refetch(),
+  }
+}
+
+function TableBody(props: { companyId: CompanyId; table: LakeTableView }) {
   const { t } = useTranslation('copies')
-  const { companyId, layer, name } = props
-  // The Hub lists the treated tables only to who reads the treatments; to the rest, as to a name it
-  // does not hold, the address is not found (S10).
-  const reads = useMay().proposeTreatment
-  const treated = useTreatedTables(companyId, reads)
-  const copied = useQuery(lakeTablesListQuery(companyId))
-  const table = treated.data?.tables.find((one) => one.layer === layer && one.name === name)
-  if (reads && table !== undefined) {
-    const copy =
-      table.layer === 'silver' ? copied.data?.find((one) => one.id === table.id) : undefined
+  const { companyId, table } = props
+  const tab = tabOf(TableTab, route.useSearch().tab) ?? 'rows'
+  const [panel, setPanel] = useState(false)
+  const listed = useListed(companyId, table, panel || tab !== 'rows')
+  const path = <ObjectPath links={folderLinks({ layer: table.layer, folder: null })} />
+  if (listed.holds || listed.failed !== null) {
     return (
-      <Page companyId={companyId} view={treatedView(table, copy, treated.data?.tables ?? [])} />
+      <ObjectColumn filled path={path}>
+        {listed.failed === null ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <ReadFailure text={t('catalogFailed')} onRetry={listed.failed} />
+        )}
+      </ObjectColumn>
     )
   }
+  return (
+    <Page
+      companyId={companyId}
+      view={listed.view ?? factsView(table)}
+      tab={tab}
+      panel={panel}
+      onPanel={setPanel}
+    />
+  )
+}
+
+/** A table outside the person's reach, or none at all: the same page (S10), and where a moved one went. */
+export function MissingTable() {
+  const { t } = useTranslation('copies')
+  const { companyId } = route.useRouteContext()
+  const { layer, table } = route.useParams()
+  const may = useMay()
   const notFound = <Empty>{t('table.notFound')}</Empty>
-  // A table just moved is not in the list until it is read again.
-  const reading = treated.isPending || treated.isFetching
+  if (layer === 'bronze') {
+    return (
+      <ObjectColumn filled path={<ObjectPath links={folderLinks({ layer, folder: null })} />}>
+        {notFound}
+      </ObjectColumn>
+    )
+  }
   return (
     <ObjectColumn
       filled
       path={
-        <ObjectPath links={folderLinks({ layer, folder: folderOf(name) })} here={levelName(name)} />
+        <ObjectPath
+          links={folderLinks({ layer, folder: folderOf(table) })}
+          here={levelName(table)}
+        />
       }
     >
-      {!reads && notFound}
-      {reads && reading && <Skeleton className="h-24 w-full" />}
-      {reads && treated.isError && !reading && (
-        <ReadFailure text={t('catalogFailed')} onRetry={() => void treated.refetch()} />
+      {may.proposeTreatment ? (
+        <Moved companyId={companyId} layer={layer} table={table} missing={notFound} />
+      ) : (
+        notFound
       )}
-      {reads && treated.isSuccess && !reading && (
-        <Moved companyId={companyId} layer={layer} table={name} missing={notFound} />
-      )}
+    </ObjectColumn>
+  )
+}
+
+/** The Hub did not answer the table. */
+export function TableReadFailure() {
+  const { t } = useTranslation('copies')
+  const router = useRouter()
+  const { layer } = route.useParams()
+  return (
+    <ObjectColumn filled path={<ObjectPath links={folderLinks({ layer, folder: null })} />}>
+      <ReadFailure text={t('catalogFailed')} onRetry={() => void router.invalidate()} />
     </ObjectColumn>
   )
 }
 
 /** One table of any layer, open on its rows, with the same six tabs. */
 export function TablePage() {
+  const { t } = useTranslation('copies')
   const { companyId } = route.useRouteContext()
   const { layer, table } = route.useParams()
-  if (layer === 'bronze') return <BronzePage companyId={companyId} name={table} />
-  return <TreatedPage companyId={companyId} layer={layer} name={table} />
+  const read = useQuery(lakeTableQuery(companyId, layer, table))
+  // A table that left while the page is open, moved or ungranted, is missing as one never there.
+  if (isNotFound(read.error)) return <MissingTable />
+  if (read.data === undefined) {
+    return (
+      <ObjectColumn filled path={<ObjectPath links={folderLinks({ layer, folder: null })} />}>
+        {read.isError ? (
+          <ReadFailure text={t('catalogFailed')} onRetry={() => void read.refetch()} />
+        ) : (
+          <Skeleton className="h-24 w-full" />
+        )}
+      </ObjectColumn>
+    )
+  }
+  return <TableBody key={`${layer}.${table}`} companyId={companyId} table={read.data} />
 }

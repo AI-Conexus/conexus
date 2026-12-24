@@ -16,7 +16,6 @@ import { layerName } from '../../../platform/lake-layers.ts'
 import { useRowMoves, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
-import { useOpensTable } from '../utils/table-access.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import {
   BronzeNote,
@@ -45,7 +44,6 @@ function LayerTable(props: {
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const moves = useRowMoves(companyId, layer === 'gold' ? 'gold' : 'silver')
-  const opens = useOpensTable()
   const movable = layer !== 'bronze' && may.proposeTreatment
   return (
     <>
@@ -57,12 +55,10 @@ function LayerTable(props: {
         columns={columnsOf(layer, movable ? moves.menu : null)}
         rowKey={(row) => row.name}
         rowHref={(row) =>
-          opens(layer)
-            ? router.buildLocation({
-                to: '/$company/data/$layer/$table',
-                params: { company, layer, table: row.name },
-              }).href
-            : undefined
+          router.buildLocation({
+            to: '/$company/data/$layer/$table',
+            params: { company, layer, table: row.name },
+          }).href
         }
         empty={props.empty}
       />

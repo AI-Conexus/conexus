@@ -1,8 +1,14 @@
 import { LAKE_LAYERS, LakeTableName } from '@conexus/hub-api'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { TablePage } from '../../../hub/copies/components/table-page.tsx'
-import { idOrNotFound } from '../../../platform/hub.ts'
+import { NotFound } from '../../../components/states.tsx'
+import { lakeTableQuery } from '../../../hub/copies/api/lake-queries.ts'
+import {
+  MissingTable,
+  TablePage,
+  TableReadFailure,
+} from '../../../hub/copies/components/table-page.tsx'
+import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { TableSearch } from '../../../platform/table-search.ts'
 
@@ -30,5 +36,19 @@ export const Route = createFileRoute('/_app/$company/data/$layer/$table')({
       })
     }
   },
+  // Whether the table exists for this person is read fresh (web W12).
+  loader: ({ context, params }) =>
+    readOrNotFound(
+      context.queryClient.query(lakeTableQuery(context.companyId, params.layer, params.table)),
+    ),
+  // An address that names no layer or no table name is the page that does not exist, as any other.
+  notFoundComponent: MissingPage,
+  errorComponent: TableReadFailure,
   component: TablePage,
 })
+
+function MissingPage() {
+  const { layer, table } = Route.useParams()
+  const named = Layer.safeParse(layer).success && LakeTableName.safeParse(table).success
+  return named ? <MissingTable /> : <NotFound />
+}

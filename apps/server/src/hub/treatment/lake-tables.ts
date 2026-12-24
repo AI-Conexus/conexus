@@ -4,7 +4,7 @@ import { portugueseOf } from '../connectors/public.ts'
 import { businessModelsOf } from './business-models.ts'
 import { lastBuiltOf, lastModelRunsOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
-import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
+import { markedAndTemplatesOf, treatedColumnsOf, treatmentLakeOf } from './models.ts'
 import { modelNameOf } from './treat-task.ts'
 
 /** A table the treatment keeps in the lake, with when a run last built it under this name. */
@@ -52,11 +52,11 @@ export async function treatedTablesIn(
 }
 
 /**
- * Every `silver` mold and `gold` model with what the catalog says of each: its rows, its description
- * and its freshness, and nothing of its treatment. A model with no approved version is no table of
- * the lake yet, and is listed only for who reads the treatments.
+ * Every `silver` mold and `gold` model: what the catalog says of each, and what one table adds. A
+ * model with no approved version is no table of the lake yet, and is there only for who reads the
+ * treatments.
  */
-export async function catalogTablesIn(
+async function tableFactsIn(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
@@ -66,30 +66,34 @@ export async function catalogTablesIn(
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const tables = [
-    ...templates.map(({ silverName: name, treated }) => ({
+    ...templates.map((template) => ({
       layer: 'silver' as const,
-      name,
-      label: treated.label,
-      description: treated.description,
+      name: template.silverName,
+      label: template.treated.label,
+      description: template.treated.description,
+      columns: treatedColumnsOf(template),
+      created: template.created,
     })),
     ...business
       .filter(({ active }) => readsTreatments || active !== null)
-      .map(({ name, description }) => ({
+      .map(({ name, description, created }) => ({
         layer: 'gold' as const,
         name,
         label: null,
         description,
+        columns: [],
+        created,
       })),
   ]
   const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
   const runs = await lastModelRunsOf(tx, lakeId, names)
   const built = await lastBuiltOf(tx, lakeId, names)
-  return tables.map((table) => {
+  return tables.map(({ columns, created, ...table }) => {
     const model = modelNameOf(table.layer, table.name)
     const run = runs.find((each) => each.name === model)
     const last = run === undefined ? null : modelRunViewOf(run)
     const build = built.get(model)
-    return {
+    const row = {
       ...table,
       rows: build?.rows ?? null,
       freshness:
@@ -104,5 +108,31 @@ export async function catalogTablesIn(
       connection: null,
       next: null,
     }
+    return { row, more: { columns, bytes: build?.bytes ?? null, created } }
   })
+}
+
+/** The tables of `tableFactsIn` as the catalog lists them: nothing of a treatment. */
+export async function catalogTablesIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+) {
+  const tables = await tableFactsIn(reads, tx, companyId, readsTreatments)
+  return tables.map(({ row }) => row)
+}
+
+/** One of those tables with its columns, size and creation; null when the layer has none so named. */
+export async function catalogTableIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+  layer: 'silver' | 'gold',
+  name: LakeTableName,
+) {
+  const tables = await tableFactsIn(reads, tx, companyId, readsTreatments)
+  const found = tables.find(({ row }) => row.layer === layer && row.name === name)
+  return found === undefined ? null : { ...found.row, ...found.more }
 }

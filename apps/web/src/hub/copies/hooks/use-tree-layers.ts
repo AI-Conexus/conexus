@@ -4,11 +4,9 @@ import type { TableFreshness } from '../../../platform/freshness.ts'
 import { freshnessOf } from '../../../platform/freshness.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
 import { useLayerFolders } from '../components/layer-folders.tsx'
-import { useOpensTable } from '../utils/table-access.ts'
 import { useLakeCatalog } from './use-lake-catalog.ts'
 
-/** `href` is undefined when the person gets no link to the table. */
-export type TreeTable = { name: LakeTableName; href: string | undefined }
+export type TreeTable = { name: LakeTableName; href: string }
 
 /** What the tree draws of one lake layer: its folders, and the tables the person reads in it. */
 export type TreeLayer = {
@@ -26,7 +24,6 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const catalog = useLakeCatalog(companyId)
-  const opens = useOpensTable()
   const bronze = useLayerFolders(companyId, 'bronze')
   const silver = useLayerFolders(companyId, 'silver')
   const gold = useLayerFolders(companyId, 'gold')
@@ -37,12 +34,10 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
       folders,
       tables: (tables ?? []).map((table) => ({
         name: table.name,
-        href: opens(layer)
-          ? router.buildLocation({
-              to: '/$company/data/$layer/$table',
-              params: { company, layer, table: table.name },
-            }).href
-          : undefined,
+        href: router.buildLocation({
+          to: '/$company/data/$layer/$table',
+          params: { company, layer, table: table.name },
+        }).href,
       })),
       count: tables?.length,
       freshness: (tables ?? []).map(freshnessOf),

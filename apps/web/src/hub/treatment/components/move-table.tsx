@@ -2,7 +2,7 @@ import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, TableReader } fro
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { MoreHorizontalIcon } from 'lucide-react'
+import { FolderInputIcon, MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -146,6 +146,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
           ) : (
             <FolderPicker
               label={t('move.to')}
+              labelHidden
               choices={folderChoices(layerName(layer), folders.data ?? [])}
               value={to}
               onValueChange={(folder) => {
@@ -230,8 +231,14 @@ export function MoveButton(props: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
-        {t('move.button')}
+      <Button
+        disabled={!may.manageDataGrants}
+        onClick={() => setOpen(true)}
+        phoneIcon
+        aria-label={t('move.button')}
+      >
+        <FolderInputIcon className="md:hidden" aria-hidden="true" />
+        <span className="max-md:hidden">{t('move.button')}</span>
       </Button>
       <MoveTable {...props} open={open} onOpenChange={setOpen} />
     </>

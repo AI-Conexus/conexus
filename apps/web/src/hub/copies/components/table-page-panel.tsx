@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { PanelFact, PanelFactButton } from '../../../components/side-panel.tsx'
-import { count } from '../../../platform/dates.ts'
+import { count, createdOn, sizeOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { intervalText, modeText } from '../../connectors/utils/lake-run-sentences.ts'
@@ -22,6 +22,15 @@ function nextText(table: LakeTableSummary): string {
     return i18n.t('copies:retryNext', { when: whenText(retry) })
   }
   return table.next === null ? NO_VALUE : whenText(table.next)
+}
+
+/** "12/11, por Marina"; the day alone when no person was recorded. */
+function createdText(created: TableView['created']): string {
+  if (created === null) return NO_VALUE
+  const day = createdOn(created.at, new Date())
+  return created.by === null
+    ? day
+    : i18n.t('copies:table.createdBy', { day, name: created.by.name })
 }
 
 /** The copy that brings a Bronze table: its system, when it runs and how it reads. */
@@ -101,12 +110,20 @@ export function PanelBody(props: {
               {view.total === null ? NO_VALUE : count(view.total)}
             </span>
           </PanelFact>
+          <PanelFact label={t('table.size')}>
+            <span className="tabular-nums">
+              {view.bytes === null ? NO_VALUE : sizeOf(view.bytes)}
+            </span>
+          </PanelFact>
           <PanelFact label={t('table.updated')}>
             <span className="tabular-nums">
               {view.writtenAt === null ? NO_VALUE : whenText(view.writtenAt)}
             </span>
           </PanelFact>
-          {view.bronze === null && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
+          <PanelFact label={t('table.created')}>
+            <span className="tabular-nums">{createdText(view.created)}</span>
+          </PanelFact>
+          {view.layer !== 'bronze' && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
           {view.generatedBy !== null && (
             <PanelFact label={t('table.generatedByLabel')}>{view.generatedBy}</PanelFact>
           )}
