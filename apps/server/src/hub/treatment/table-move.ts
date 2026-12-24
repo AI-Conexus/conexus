@@ -9,7 +9,6 @@ import type {
 } from '@conexus/hub-api'
 import { LakeTableName, TableRef, TREATMENT_SQL_MAX } from '@conexus/hub-api'
 import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm'
-import { z } from 'zod'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -184,19 +183,12 @@ async function writeReaders(tx: CommandTx, at: OfTable, plan: Plan) {
   }
 }
 
-const Granted = z.object({ granted: z.boolean() })
-
 /**
  * A table's runs are kept by its model name, so they take the new one with it, and the table keeps
  * its rows and history. A run that already recorded the new name keeps that record, and this one
- * stays under the old name. The permission to rename arrives in a change of its own (data D11):
- * until it is there, the history stays under the old name, as before.
+ * stays under the old name.
  */
 async function renameRuns(tx: CommandTx, at: OfTable, name: LakeTableName) {
-  const asked = await tx.execute(
-    sql`select has_column_privilege('treatment.model_run', 'name', 'UPDATE') as granted`,
-  )
-  if (!Granted.parse(asked.rows[0]).granted) return
   const recorded = tx
     .select({ runId: treatmentModelRun.runId })
     .from(treatmentModelRun)

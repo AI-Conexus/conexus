@@ -6,12 +6,9 @@ import { call } from '../identity/test-hub.ts'
 import { moveOn } from './test-table-move.ts'
 import { plantRun } from './test-treatment.ts'
 
-const RENAME = 'update (name) on treatment.model_run'
-
-/** A moved Silver table with one built run and one failed after it, on a Hub with or without the grant. */
-async function moved(t: TestContext, granted: boolean) {
+/** A moved Silver table with one built run and one failed after it. */
+async function moved(t: TestContext) {
   const on = await moveOn(t)
-  await on.rows(granted ? `grant ${RENAME} to hub_company` : `revoke ${RENAME} from hub_company`)
   const [row] = await on.rows('select lake_id from lake.company_lake')
   const lake = String(row?.lake_id)
   await plantRun(on, { lake, state: 'DONE', hours: 2, rows: 7 }, 'silver__sankhya__notas')
@@ -42,7 +39,7 @@ async function moved(t: TestContext, granted: boolean) {
 }
 
 test('mover leva o histórico: a tabela movida mantém as linhas, a última rodada e a hora em que foi escrita', async (t) => {
-  const { before, after, names } = await moved(t, true)
+  const { before, after, names } = await moved(t)
 
   assert.equal(before?.rows, 7)
   assert.equal(typeof before?.writtenAt, 'string')
@@ -53,16 +50,8 @@ test('mover leva o histórico: a tabela movida mantém as linhas, a última roda
   assert.deepEqual(names, ['silver__vendas__notas', 'silver__vendas__notas'])
 })
 
-test('sem a permissão de renomear, mover continua funcionando e o histórico fica no nome antigo', async (t) => {
-  const { after, names } = await moved(t, false)
-
-  assert.deepEqual([after?.rows, after?.writtenAt], [null, null])
-  assert.deepEqual(names, ['silver__sankhya__notas', 'silver__sankhya__notas'])
-})
-
 test('mover para um nome que já tem o registro da mesma rodada não falha: aquele registro fica', async (t) => {
   const on = await moveOn(t)
-  await on.rows(`grant ${RENAME} to hub_company`)
   const [row] = await on.rows('select lake_id from lake.company_lake')
   const lake = String(row?.lake_id)
   await plantRun(on, { lake, state: 'DONE', hours: 2, rows: 7 }, 'silver__sankhya__notas')
