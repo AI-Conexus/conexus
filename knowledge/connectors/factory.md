@@ -99,10 +99,14 @@ both outside the repository.
 - `live-run.ts` calls each read as its probe asks it, then its second page by the kit's paging rule
   (`placeAfter`, `pageInput`), sends each filter the person gave a value for (or a listed value), and
   copies each declared table whole. It calls reads only, and keeps counts and codes, never a value.
-- `live-judge.ts` says of each line `EQUAL`, `DIFFERENT` or `NOT PROVED`. A count is compared with
-  what the person sees on the system's screen (`--screen`), never with the API's total, which passes
-  the same filter. A table is counted by key, as the lake keeps it. With `--screen` and no `--at` it
-  judges the saved counts again and calls nothing.
+- `live-judge.ts` says of each read and table `EQUAL`, `DIFFERENT` or `NOT PROVED`, and `DONE` of a
+  login, renewal or logout. `EQUAL` is only a count of the whole compared with what the person sees on
+  the system's screen (`--screen`), never with the API's total, which passes the same filter. A list
+  with more to come, a filter and an answer that is no list are not proved, and `--screen` on one is
+  refused. A table is counted by key, as the lake keeps it. With `--screen` and no `--at` it judges the
+  saved counts again and calls nothing.
+- A system that does not answer, or refuses by its rate limit, costs that line `NOT PROVED`; the
+  proof does not wait and repeat. The logout ends every session the proof opened, also when it stops.
 
 The real bodies stay in `--out`; the labels of tables are written there and never printed. Turning a
 body into a recording of invented values is not built: a person still does it, or the system's own
