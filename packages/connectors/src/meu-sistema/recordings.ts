@@ -1,5 +1,5 @@
-// Each body the double sends, with every value invented (testing T29): recorded from the real
-// service, or `writtenFrom: 'documentation'` until the real access records it.
+// Each body the double sends, with every value invented (testing T29). Its `writtenFrom` says
+// `documentation` until the real access records it, then `service`.
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 

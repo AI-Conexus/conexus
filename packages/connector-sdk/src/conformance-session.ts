@@ -15,10 +15,16 @@ import type { Account, Operation, OperationId, ProviderAnswer } from './operatio
 import { requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
 
+/**
+ * Where the bodies a double answers with came from (testing T29): the folder that holds them, each
+ * file saying its own origin; or, for a double whose bodies are written in its code, why.
+ */
+export type Recordings = URL | Readonly<{ unrecorded: string }>
+
 export type Serving = Readonly<{
   handle(request: Request): Promise<Response>
   serve(): Promise<Readonly<{ origin: string; close(): Promise<void> }>> // node:http on 127.0.0.1
-  recordings?: URL // the folder of the bodies the double answers with
+  recordings: Recordings
 }>
 
 /** A provider double for a login by pasted fields. */

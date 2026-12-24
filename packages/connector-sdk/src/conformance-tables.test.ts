@@ -123,6 +123,7 @@ function listingFake(plant: Plant = null): CredentialFake {
   return {
     credential: { key: 'invented-key' },
     serve: () => Promise.reject(new Error('the fixture double is never served')),
+    recordings: { unrecorded: 'an invented system' },
     handle: async (request) => {
       const url = new URL(request.url)
       if (url.pathname === '/token') return json({ access_token: 'bearer', expires_in: 3600 })

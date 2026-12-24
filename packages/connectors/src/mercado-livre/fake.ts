@@ -267,6 +267,7 @@ export function mercadoLivreFake({
     redirectUri,
     handle: answer,
     serve: () => serveOnLoopback(answer),
+    recordings: new URL('./recordings/', import.meta.url),
     switches,
     refreshes: () => world.count.renewals,
     expireAccess: () => {

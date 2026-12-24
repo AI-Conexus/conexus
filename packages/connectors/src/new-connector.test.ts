@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -49,5 +57,40 @@ test('o comando faz uma pasta que passa na conformidade e recusa o que não serv
     const refused = run(COMMAND, ...args, '--into', into)
     assert.equal(refused.status, 1, args.join(' '))
     assert.match(refused.stderr, why)
+  }
+})
+
+test('um corpo que não diz de onde veio reprova na conformidade', (t) => {
+  const into = mkdtempSync(join(tmpdir(), 'new-connector-'))
+  t.after(() => rmSync(into, { recursive: true }))
+  symlinkSync(join(ROOT, 'node_modules'), join(into, 'node_modules'))
+  assert.equal(run(COMMAND, 'origem', 'Origem', '--into', into).status, 0)
+  const conta = join(into, 'origem/recordings/conta.json')
+  const fake = join(into, 'origem/fake.ts')
+  function conformanceWith(file: string, text: string): ReturnType<typeof run> {
+    const before = existsSync(file) ? readFileSync(file, 'utf8') : null
+    writeFileSync(file, text)
+    const only = ['--test', '--test-name-pattern', 'where each body']
+    const done = run(...only, join(into, 'origem/origem.test.ts'))
+    if (before === null) rmSync(file)
+    else writeFileSync(file, before)
+    return done
+  }
+  const written = readFileSync(conta, 'utf8')
+  assert.equal(conformanceWith(conta, written).status, 0)
+  const double = readFileSync(fake, 'utf8')
+  const unnamed = double.replace(/^ *recordings: new URL.*$/m, '')
+  assert.notEqual(unnamed, double)
+  for (const [file, text, why] of [
+    [conta, written.replace(/^ *"writtenFrom".*$/m, ''), /conta\.json does not say what/],
+    [conta, written.replace('writtenFrom', 'writenFrom'), /conta\.json does not say what/],
+    [conta, written.replace('"documentation"', '"docs"'), /conta\.json does not say what/],
+    [join(into, 'origem/recordings/nova.json'), '{ "body": {} }', /nova\.json does not say what/],
+    [join(into, 'origem/recordings/nova.txt'), 'x', /nova\.txt is no recording/],
+    [fake, unnamed, /expected object|unrecorded/],
+  ] as const) {
+    const refused = conformanceWith(file, text)
+    assert.equal(refused.status, 1, `${file} passed`)
+    assert.match(refused.stdout, why)
   }
 })

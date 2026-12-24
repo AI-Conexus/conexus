@@ -315,6 +315,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     credential: CREDENTIAL,
     handle,
     serve: () => serveOnLoopback(handle),
+    recordings: { unrecorded: 'the shapes measured on the real gateway, kept in the fake-* files' },
     switches,
     orderSwitches: orders.switches,
     orders: orders.orders,

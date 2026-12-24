@@ -168,6 +168,7 @@ if (args.swap) {
     case: raw.case,
     route: { method: raw.method, path: done.path, query: Object.keys(raw.query).sort() },
     recordedAt: raw.recordedAt,
+    writtenFrom: 'service',
     status: raw.status,
     replaced: done.replaced,
     body: done.body,

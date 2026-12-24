@@ -4,7 +4,7 @@ import { describe, it } from 'node:test'
 import { z } from 'zod'
 import { tokenRequest } from './auth.ts'
 import { assertDeclaredByProvider, SENT_AT } from './conformance-declared.ts'
-import type { Fake, OAuthFake } from './conformance-session.ts'
+import type { Fake, OAuthFake, Recordings } from './conformance-session.ts'
 import {
   answeredEach,
   consent,
@@ -202,27 +202,36 @@ async function assertNoCredentialLeak(connector: Connector, fake: Fake): Promise
   }
 }
 
-/** The mark of a body a double answers with before the real service was recorded (testing T29). */
-const Recording = z.looseObject({ writtenFrom: z.literal('documentation').optional() })
+/** Where a recorded body came from: a file that does not say it could pass for the real service's. */
+const Recording = z.looseObject({ writtenFrom: z.enum(['documentation', 'service']) })
 
-/** The files of a recordings folder written from the documentation, by name. */
-function documentedIn(folder: URL): string[] {
-  return readdirSync(folder)
-    .filter((file) => file.endsWith('.json'))
-    .filter((file) => {
-      const text = readFileSync(new URL(file, folder), 'utf8')
-      return Recording.parse(JSON.parse(text)).writtenFrom !== undefined
-    })
-    .toSorted()
+/** The bodies not yet heard from the real service: the files that say so, or the double's own reason. */
+function unheardOf(recordings: Recordings): string[] {
+  if (!(recordings instanceof URL)) {
+    const { unrecorded } = z.strictObject({ unrecorded: z.string().min(1) }).parse(recordings)
+    return [`written in the double's code: ${unrecorded}`]
+  }
+  const files = readdirSync(recordings).toSorted()
+  assert.notEqual(files.length, 0, `${recordings.pathname} holds no recording`)
+  const documented = files.filter((file) => {
+    assert.ok(file.endsWith('.json'), `${file} is no recording`)
+    const read = Recording.safeParse(JSON.parse(readFileSync(new URL(file, recordings), 'utf8')))
+    assert.ok(read.success, `${file} does not say what it was writtenFrom (testing T29)`)
+    return read.data.writtenFrom === 'documentation'
+  })
+  return documented.length === 0
+    ? []
+    : [`written from the documentation, to record at gate 2: ${documented.join(', ')}`]
 }
 
 /** What every connector passes, against its fake, with no network (node:test describe/it). */
 export function runConformance(connector: Connector, fake: Fake): void {
   describe(connector.id, () => {
-    const documented = fake.recordings === undefined ? [] : documentedIn(fake.recordings)
-    // Never a silent pass: what the double has not heard from the real service is listed.
-    if (documented.length > 0)
-      it.todo(`written from the documentation, to record at gate 2: ${documented.join(', ')}`)
+    it('says where each body of the double came from', (t) => {
+      const unheard = unheardOf(fake.recordings)
+      // Never a silent pass: what the double has not heard from the real service is listed.
+      if (unheard.length > 0) t.todo(unheard.join('; '))
+    })
 
     it('declares unique ids, a semver version and a skill under 500 lines', () => {
       assertDeclared(connector)

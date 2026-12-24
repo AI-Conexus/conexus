@@ -166,6 +166,7 @@ export function gmailFake({
     redirectUri,
     handle: (request) => handle(world, request),
     serve: () => serveOnLoopback((request) => handle(world, request)),
+    recordings: new URL('./recordings/', import.meta.url),
     switches,
     expireAccess: () => world.access.clear(),
     write: (mail) => void mailbox.set(mail.id, mail),
