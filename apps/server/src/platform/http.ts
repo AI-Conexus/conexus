@@ -300,22 +300,30 @@ export function serve<O extends DeclaredOperation>(
   operation: O & Ungated<O>,
   handler: Handler<O>,
 ): void
-export function serve(
-  app: FastifyInstance,
-  operation: Operation,
-  handler: (input: {
-    headers: Headers
-    log: FailureLog
-    traceId: string
-    signal: AbortSignal
-    params: unknown
-    query: unknown
-    body: unknown
-    attemptKey: string | undefined
-    person: Person | undefined
-    sessionToken: string | undefined
-  }) => Answer<unknown> | Promise<Answer<unknown>>,
-): void {
+export function serve(app: FastifyInstance, operation: Operation, handler: RawHandler): void {
+  register(app, operation, handler)
+}
+
+/** A request's parts before a signature gives them the operation's types. */
+export type RawInput = {
+  headers: Headers
+  log: FailureLog
+  traceId: string
+  signal: AbortSignal
+  params: unknown
+  query: unknown
+  body: unknown
+  attemptKey: string | undefined
+  person: Person | undefined
+  sessionToken: string | undefined
+}
+export type RawHandler = (input: RawInput) => Answer<unknown> | Promise<Answer<unknown>>
+
+/**
+ * The route itself. `serve` calls it for an operation with no declared access, and identity's gate
+ * for one that declares it, around its admission.
+ */
+export function register(app: FastifyInstance, operation: Operation, handler: RawHandler): void {
   app.route({
     ...routeOf(operation),
     handler: async (request, reply) => {

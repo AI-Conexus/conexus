@@ -1,10 +1,10 @@
-import type { CompanyId, DeclaredOperation, PersonId } from '@conexus/hub-api'
+import type { CompanyId, DeclaredOperation, Operation } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { Answer, Body, Input } from '../../platform/http.ts'
-import { serve } from '../../platform/http.ts'
+import type { Answer, Body, Input, RawInput } from '../../platform/http.ts'
+import { register } from '../../platform/http.ts'
 import type { MemberAction, MemberReadAction } from './actions.ts'
 import { ACTIONS } from './actions.ts'
 import type { MemberProof } from './admission.ts'
@@ -38,6 +38,8 @@ function isReadAction(action: MemberAction): action is MemberReadAction {
   return !ACTIONS[action].locks
 }
 
+type Served<O extends Operation> = Answer<Body<O>> | Promise<Answer<Body<O>>>
+
 /**
  * Serves a member's operation by the access its contract declares. The handler opens the door when
  * and as often as it needs, so nothing slow runs in a transaction (data D22). An answer given with
@@ -47,35 +49,41 @@ export function serveMember<O extends MemberOperation>(
   app: FastifyInstance,
   doors: Doors,
   operation: O & Sessioned<O>,
-  handler: (input: Input<O> & { door: Door<O['access']> }) => Promise<Answer<Body<O>>>,
+  handler: (input: Input<O> & { door: Door<O['access']> }) => Served<O>,
+): void
+export function serveMember(
+  app: FastifyInstance,
+  doors: Doors,
+  operation: MemberOperation,
+  // `read` is on the door for every action; the signature above shows it only for one that holds no row.
+  handler: (
+    input: RawInput & { door: Door<MemberReadAction> },
+  ) => Answer<unknown> | Promise<Answer<unknown>>,
 ): void {
   const { access } = operation
-  serve(app, operation as DeclaredOperation, async (raw) => {
-    // `serve` parsed the parts with the contract's schemas and required the session.
-    const input = raw as unknown as Input<O> & {
-      person: { id: PersonId }
-      params: { companyId: CompanyId }
-    }
-    const who = { personId: input.person.id, companyId: input.params.companyId }
+  register(app, operation, async (input) => {
+    if (input.person === undefined) throw new Failure('INTERNAL_UNEXPECTED')
+    const { companyId } = operation.input.params.parse(input.params)
+    const who = { personId: input.person.id, companyId }
     let admitted = false
-    const entered =
-      <Tx, T>(work: (tx: Tx, proof: MemberProof) => Promise<T>) =>
-      (tx: Tx, proof: MemberProof) => {
+    function entered<Tx, T>(work: (tx: Tx, proof: MemberProof) => Promise<T>) {
+      return (tx: Tx, proof: MemberProof) => {
         admitted = true
         return work(tx, proof)
       }
-    const door = {
+    }
+    const door: Door<MemberReadAction> = {
       who,
-      write: <T>(work: (tx: CommandTx, proof: MemberProof) => Promise<T>, order?: DoorOrder) =>
-        doors.commandAs(who, access, entered(work), order),
-      read: <T>(work: (tx: ReadTx, proof: MemberProof) => Promise<T>) => {
+      write(work, order) {
+        return doors.commandAs(who, access, entered(work), order)
+      },
+      read(work) {
         if (!isReadAction(access)) throw new Error(`${operation.id} reads by an action that locks`)
         return doors.readAs(who, access, entered(work))
       },
     }
-    // `read` is on the object for every action; the type shows it only for one that holds no row.
-    const reply = await handler({ ...input, door: door as Door<O['access']> })
+    const reply = await handler({ ...input, door })
     if (!admitted) throw new Failure('INTERNAL_UNEXPECTED')
-    return reply as never
+    return reply
   })
 }

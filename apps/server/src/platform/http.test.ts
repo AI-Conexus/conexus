@@ -19,7 +19,6 @@ const PERSON = Person.parse({ id: 'person-1', name: 'Ana Lima', email: 'ana@exam
 const echo = defineOperation({
   id: 'echoNote',
   summary: 'Answers the note it was sent.',
-  access: 'entry',
   method: 'PUT',
   path: '/api/notes/current',
   bodyLimit: 64,
@@ -31,7 +30,6 @@ const echo = defineOperation({
 const forget = defineOperation({
   id: 'deleteNote',
   summary: 'Forgets the note.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/notes/current',
   bodyLimit: 64,
@@ -222,7 +220,6 @@ test('a porta de teste registra o código de falha que a operação não declara
     const read = defineOperation({
       id: 'readNote',
       summary: 'Reads a note from the database.',
-      access: 'public',
       method: 'GET',
       path,
       bodyLimit: 64,

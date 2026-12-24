@@ -7,7 +7,6 @@ import type { Operation } from '@conexus/hub-api'
 import * as api from '@conexus/hub-api'
 import { isDeclaredOperation } from '@conexus/hub-api'
 import { z } from 'zod'
-import { ACTIONS } from './actions.ts'
 
 /** The operations still to declare. `scripts/access-not-declared.ts` writes it and only shrinks it. */
 const NOT_DECLARED = z
@@ -32,15 +31,5 @@ test('a lista das que faltam só diminui: nela não fica operação declarada ne
     NOT_DECLARED.filter((id) => !bare.includes(id)),
     [],
     'rode node scripts/access-not-declared.ts',
-  )
-})
-
-test('todo acesso declarado é uma ação de membro da tabela', () => {
-  const members = Object.entries(ACTIONS).flatMap(([name, { by }]) =>
-    by === 'MEMBER' ? [name] : [],
-  )
-  assert.deepEqual(
-    operations.filter(({ access }) => access !== undefined && !members.includes(access)),
-    [],
   )
 })

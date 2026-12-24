@@ -17,7 +17,9 @@ async function outsiderOf(t: TestContext) {
   const made = await post(hub, ana, url, QUERY)
   assert.equal(made.statusCode, 201, made.body)
   const outsider = await personOn(hub, { name: 'Ze Fora', email: 'ze@example.test' })
-  const stored = () => hub.test.asOwner('select name from saved_queries.saved_query')
+  function stored() {
+    return hub.test.asOwner('select name from saved_queries.saved_query')
+  }
   return { hub, outsider, url, queryId: String(Object(made.json()).id), stored }
 }
 
