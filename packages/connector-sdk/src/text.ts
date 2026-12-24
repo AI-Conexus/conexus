@@ -1,5 +1,5 @@
-import { DeclarationRefused } from './refused.ts'
 import { z } from 'zod'
+import { DeclarationRefused } from './refused.ts'
 
 /** The languages a text a connector declares carries: this list is their one owner, and every one is required. */
 export const TEXT_LANGUAGES = ['pt-BR', 'en'] as const

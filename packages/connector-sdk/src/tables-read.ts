@@ -8,6 +8,7 @@ import type {
   TableReadFailed,
 } from './tables.ts'
 import { sourceOf } from './tables.ts'
+import { isGone } from './tables-account.ts'
 import type { PageAsk, TablePageRead, TableReach } from './tables-call.ts'
 import {
   called,
@@ -17,7 +18,6 @@ import {
   rowsAfter,
   UNREADABLE,
 } from './tables-call.ts'
-import { isGone } from './tables-account.ts'
 import { namedOf } from './tables-declared.ts'
 import { operationPage } from './tables-operation.ts'
 import { outOfOrder } from './tables-order.ts'

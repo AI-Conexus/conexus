@@ -1,5 +1,5 @@
-import { DeclarationRefused } from './refused.ts'
 import { z } from 'zod'
+import { DeclarationRefused } from './refused.ts'
 import { TableName } from './tables-treated.ts'
 
 /**

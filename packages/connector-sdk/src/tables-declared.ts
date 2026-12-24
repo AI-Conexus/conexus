@@ -1,5 +1,5 @@
-import { DeclarationRefused } from './refused.ts'
 import type { Operation } from './operation.ts'
+import { DeclarationRefused } from './refused.ts'
 import type {
   ConnectorTables,
   DeclaredColumn,

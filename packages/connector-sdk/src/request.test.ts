@@ -89,8 +89,6 @@ test('a table read by a link on a second origin walks every page there', async (
 })
 
 test('an origin that is not a bare https origin is refused when the connector is defined', () => {
-  for (const planilhas of ['http://x.test', 'https://x.test/path', 'https://x.test/'] as const)
-    assert.throws(() =>
-      defineConnector({ ...armazem, origins: { planilhas: planilhas as `https://${string}` } }),
-    )
+  for (const planilhas of ['http://x.test', 'https://x.test/path', 'https://x.test/'])
+    assert.throws(() => defineConnector(Object.assign({}, armazem, { origins: { planilhas } })))
 })
