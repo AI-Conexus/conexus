@@ -31,6 +31,7 @@
     "new-connector": "node packages/connectors/scripts/new-connector.ts",
     "connector-source": "node packages/connectors/scripts/source.ts",
     "connector-check": "node packages/connectors/scripts/check.ts",
+    "connector-live": "node packages/connectors/scripts/live.ts",
     "record-connector": "node scripts/record-connector.ts",
     "record-aws": "node scripts/record-aws.ts",
     "openapi": "node scripts/emit-openapi.ts",
