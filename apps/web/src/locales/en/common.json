@@ -11,7 +11,6 @@
   "actions.back": "Back",
   "pager.first": "First page",
   "pager.more": "Show more",
-  "speech.dictate": "Dictate",
   "states.loading": "Loading",
   "states.opening": "Opening Conexus",
   "states.pageFailed": "Couldn't open this page",

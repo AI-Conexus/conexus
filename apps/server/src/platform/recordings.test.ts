@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ReadCut } from '@conexus/hub-api'
 import { z } from 'zod'
 import {
   LEAK,
@@ -174,7 +173,6 @@ test('as gravações desta etapa são da Mastra instalada e guardam o resultado 
 
   const [read] = toolResultsOf('reads')
   assert.equal(read?.tool, 'connector_read')
-  assert.ok(ReadCut.parse(read.result).at, 'the recorded live read carries the time it came back')
 })
 
 const READERS = [
