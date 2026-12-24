@@ -5,7 +5,6 @@ import type {
   LakeTableName,
   TreatedTable,
 } from '@conexus/hub-api'
-import { useQuery } from '@tanstack/react-query'
 import { TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
@@ -19,7 +18,7 @@ import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { isBad, rowText } from '../../treatment/utils/quality-sentences.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
-import { lakeCatalogQuery } from '../api/lake-queries.ts'
+import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { useMay } from '../utils/member.ts'
 
 /** A table of a lake layer as the catalog lists it: the same row for Bronze, Prata and Ouro. */
@@ -151,7 +150,7 @@ export function columnsOf(
 export function useLayerRows(companyId: CompanyId, layer: LakeLayer) {
   const may = useMay()
   const reads = layer !== 'bronze' && may.proposeTreatment
-  const catalog = useQuery(lakeCatalogQuery(companyId))
+  const catalog = useLakeCatalog(companyId)
   const treated = useTreatedTables(companyId, reads)
   if (catalog.isPending || (reads && treated.isPending)) return { status: 'pending' as const }
   if (catalog.isError) return { status: 'error' as const, retry: () => void catalog.refetch() }

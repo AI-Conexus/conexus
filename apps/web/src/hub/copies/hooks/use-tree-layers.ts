@@ -1,13 +1,14 @@
 import type { CompanyId, LakeLayer, LakeTableName } from '@conexus/hub-api'
-import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
 import type { TableFreshness } from '../../../platform/freshness.ts'
 import { freshnessOf } from '../../../platform/freshness.ts'
-import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import type { LayerFolders } from '../components/layer-folders.tsx'
 import { useLayerFolders } from '../components/layer-folders.tsx'
+import { useOpensTable } from '../utils/table-access.ts'
+import { useLakeCatalog } from './use-lake-catalog.ts'
 
-export type TreeTable = { name: LakeTableName; href: string }
+/** `href` is undefined when the person gets no link to the table. */
+export type TreeTable = { name: LakeTableName; href: string | undefined }
 
 /** What the tree draws of one lake layer: its folders, and the tables the person reads in it. */
 export type TreeLayer = {
@@ -24,7 +25,8 @@ export type TreeLayer = {
 export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLayer, TreeLayer] {
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
-  const catalog = useQuery(lakeCatalogQuery(companyId))
+  const catalog = useLakeCatalog(companyId)
+  const opens = useOpensTable()
   const bronze = useLayerFolders(companyId, 'bronze')
   const silver = useLayerFolders(companyId, 'silver')
   const gold = useLayerFolders(companyId, 'gold')
@@ -35,10 +37,12 @@ export function useTreeLayers(companyId: CompanyId): readonly [TreeLayer, TreeLa
       folders,
       tables: (tables ?? []).map((table) => ({
         name: table.name,
-        href: router.buildLocation({
-          to: '/$company/data/$layer/$table',
-          params: { company, layer, table: table.name },
-        }).href,
+        href: opens(layer)
+          ? router.buildLocation({
+              to: '/$company/data/$layer/$table',
+              params: { company, layer, table: table.name },
+            }).href
+          : undefined,
       })),
       count: tables?.length,
       freshness: (tables ?? []).map(freshnessOf),

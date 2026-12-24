@@ -20,6 +20,7 @@ type TreatedCatalogTable = LakeCatalogTable & Readonly<{ layer: Exclude<LakeLaye
 export type TreatedCatalog = (
   tx: ReadTx,
   companyId: CompanyId,
+  readsTreatments: boolean,
 ) => Promise<readonly TreatedCatalogTable[]>
 
 type Deps = Readonly<{
@@ -54,7 +55,7 @@ export function createLakeCatalog(deps: Deps) {
       'readConnections',
       async (tx, proof) => {
         const reach = await deps.identity.mayReadLake(tx, proof)
-        const treated = await deps.treatedCatalog(tx, companyId)
+        const treated = await deps.treatedCatalog(tx, companyId, proof.may('readTreatment'))
         const tables = [
           ...bronze,
           ...treated.filter((table) => reachesTable(reach, table.layer, table.name)),

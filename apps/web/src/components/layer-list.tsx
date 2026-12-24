@@ -37,7 +37,8 @@ export type LayerListProps<Row> = {
   rows: readonly Row[]
   columns: readonly LayerColumn<Row>[]
   rowKey: (row: Row) => string
-  rowHref: (row: Row) => string
+  /** Undefined for a row that leads nowhere: its name shows, and is no link. */
+  rowHref: (row: Row) => string | undefined
   /** The subject's own notice, in place of the rows, when there is no folder either. */
   empty: ReactNode
   /** Drawn before the rows. */
@@ -49,9 +50,10 @@ const CELL = 'h-12 whitespace-normal py-xs'
 
 const RowHref = createContext<string | undefined>(undefined)
 
-/** The name in a row of a `LayerList`, which opens that row's table. */
+/** The name in a row of a `LayerList`, which opens that row's table when it has an address. */
 export function RowLink(props: { className?: string; children: ReactNode }) {
   const href = useContext(RowHref)
+  if (href === undefined) return <span className={props.className}>{props.children}</span>
   return (
     <Link to={href} className={cn('underline-offset-2 hover:underline', props.className)}>
       {props.children}

@@ -91,7 +91,13 @@ function TableLeaf({
         <SidebarMenuSubButton
           className={ICON}
           title={sql}
-          render={<Link to={table.href} activeOptions={{ exact: true }} />}
+          render={
+            table.href === undefined ? (
+              <span />
+            ) : (
+              <Link to={table.href} activeOptions={{ exact: true }} />
+            )
+          }
         >
           {face}
         </SidebarMenuSubButton>

@@ -52,10 +52,16 @@ export async function treatedTablesIn(
 }
 
 /**
- * Every `silver` mold and `gold` model, as `listTreatedTables` lists them, with what the catalog
- * says of each: its rows, its description and its freshness, and nothing of its treatment.
+ * Every `silver` mold and `gold` model with what the catalog says of each: its rows, its description
+ * and its freshness, and nothing of its treatment. A model with no approved version is no table of
+ * the lake yet, and is listed only for who reads the treatments.
  */
-export async function catalogTablesIn(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
+export async function catalogTablesIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+) {
   const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
@@ -66,12 +72,14 @@ export async function catalogTablesIn(reads: TreatmentReads, tx: ReadTx, company
       label: treated.label,
       description: treated.description,
     })),
-    ...business.map(({ name, description }) => ({
-      layer: 'gold' as const,
-      name,
-      label: null,
-      description,
-    })),
+    ...business
+      .filter(({ active }) => readsTreatments || active !== null)
+      .map(({ name, description }) => ({
+        layer: 'gold' as const,
+        name,
+        label: null,
+        description,
+      })),
   ]
   const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
   const runs = await lastModelRunsOf(tx, lakeId, names)

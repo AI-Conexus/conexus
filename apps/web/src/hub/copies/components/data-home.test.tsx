@@ -240,6 +240,23 @@ for (const [name, run, text] of BRONZE_STATES) {
   })
 }
 
+test('o cartão de uma camada atrasada diz quantas tabelas seguem em dia', async () => {
+  open('owner', {
+    tables: [
+      lakeTable(),
+      lakeTable({ id: OTHER_ID, name: 'sankhya__itens' }),
+      lakeTable({
+        id: ID_ONE,
+        name: 'sankhya__parceiros',
+        lastRun: lakeRun({ outcome: 'INTERRUPTED', stoppedBy: null }),
+      }),
+    ],
+  })
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(card('Bronze').getByText('1 parada')).toBeTruthy()
+  expect(card('Bronze').getByText(/^2 em dia/)).toBeTruthy()
+})
+
 test('o estado da camada: uma camada sem rodada diz Ainda sem cópia', async () => {
   open('owner', { tables: [lakeTable({ lastRun: null })] })
   await screen.findByRole('heading', { name: 'Bronze' })

@@ -118,6 +118,8 @@ type OpenOptions = {
   replies: Replies
   scheme?: 'light' | 'dark'
   userAgent?: string | undefined
+  /** Holds the page's `Date` at this instant; its timers still run. */
+  now?: number | undefined
   /** The browser's language; Portuguese unless a test asks for another. */
   locale?: string
   /** A touch screen, for a test that taps (`Locator.tap`). */
@@ -152,6 +154,12 @@ async function routeApp(page: Page) {
       headers: { 'Content-Security-Policy': appContentSecurityPolicy(ORIGIN) },
     })
   })
+}
+
+/** The page before it loads: the Prévia's apps, and the clock a capture's state holds. */
+async function setUp(page: Page, now: number | undefined) {
+  await routeApp(page)
+  if (now !== undefined) await page.clock.setFixedTime(now)
 }
 
 function launchOptions(scrollbars: 'classic' | 'hidden' | undefined): LaunchOptions {
@@ -213,7 +221,7 @@ export function createHarness(
         headers: headersFor(url.pathname),
       })
     })
-    await routeApp(page)
+    await setUp(page, options.now)
     await page.goto(`${ORIGIN}${path}`)
     await page.evaluate(() => document.fonts.ready)
     return Object.assign(page, { seen, problems })

@@ -15,7 +15,7 @@ import {
 import { queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
-const WHILE_RUNNING = 5_000
+export const WHILE_RUNNING = 5_000
 /** The copies' clock opens a round at its time; the screen asks this long after. */
 const AFTER_DUE = 5_000
 /** How long past a copy's time the screen goes on asking, for a round the Hub is late to open. */

@@ -88,3 +88,16 @@ test('o frescor do tratamento: a tabela retida traz a hora da última rodada que
   assert.ok(table.freshness.builtAt !== null)
   assert.ok(Date.parse(table.freshness.builtAt) < Date.parse(table.freshness.at))
 })
+
+test('o Ouro ainda não aprovado: quem lê tratamentos o vê, o membro com a camada inteira não', async (t) => {
+  const on = await catalogOn(t)
+  const { id, version } = await on.proposed('select nunota from silver.sankhya__notas')
+  const member = await on.member('Bia', 'member')
+  await on.mark(member, { gold: { kind: 'LAYER' } })
+
+  assert.ok(on.names((await on.catalog()).tables).includes('gold.venda'))
+  assert.deepEqual((await on.catalog(member)).tables, [])
+
+  await on.approved(id, version)
+  assert.deepEqual(on.names((await on.catalog(member)).tables), ['gold.venda'])
+})

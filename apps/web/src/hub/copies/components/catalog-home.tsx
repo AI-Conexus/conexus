@@ -9,7 +9,7 @@ import { OverviewPage } from '../../../components/object-page.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ChangedToday } from '../../runs/components/changed-today.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
-import { lakeCatalogQuery } from '../api/lake-queries.ts'
+import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
@@ -29,7 +29,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
-  const lake = useQuery(lakeCatalogQuery(companyId))
+  const lake = useLakeCatalog(companyId)
   // The waiting proposals are the treatment's: only who may propose one reads them.
   const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
@@ -59,6 +59,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
         )}
         connections={connections.data?.connections ?? []}
         failuresAs="banners"
+        onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
       />
       {noReadableTables ? (
         <p className="font-medium">{t('noTableOfRole')}</p>

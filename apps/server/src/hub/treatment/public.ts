@@ -39,7 +39,8 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     tables: (tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]> =>
       treatedTablesIn(deps, tx, companyId),
     /** Every `silver` and `gold` table of the lake with its freshness, for the catalog (#2270). */
-    catalog: (tx: ReadTx, companyId: CompanyId) => catalogTablesIn(deps, tx, companyId),
+    catalog: (tx: ReadTx, companyId: CompanyId, readsTreatments: boolean) =>
+      catalogTablesIn(deps, tx, companyId, readsTreatments),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })

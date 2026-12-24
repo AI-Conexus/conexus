@@ -138,6 +138,8 @@ type Held = {
   treated?: TreatedTables
   /** The treated tables a person who reads no treatment was granted; none unless given. */
   granted?: TreatedTables
+  /** Another answer to the read of the treated tables. */
+  treatedAnswer?: () => Response | undefined
   runs?: Record<string, LakeRun[]>
   /** The folders a person made in a layer, beside the ones its tables' names carry. */
   made?: Partial<Record<LakeLayer, string[]>>
@@ -220,10 +222,13 @@ export function openData(
     ),
     ...lakeReads(held, role),
     // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
-    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      mayOf(role).proposeTreatment
-        ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
-        : refusal('NOT_FOUND'),
+    http.get(
+      `*/api/companies/${COMPANY.id}/data/treated`,
+      () =>
+        held.treatedAnswer?.() ??
+        (mayOf(role).proposeTreatment
+          ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
+          : refusal('NOT_FOUND')),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,
