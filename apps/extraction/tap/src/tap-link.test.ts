@@ -1,7 +1,7 @@
 // A table whose next page is the full URL the provider returns (#1671 U4): the pass follows it as it
 // came, only to the connector's origin and the route the read declares, and a pass that cannot finish confirms nothing.
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import type {
   Connector,
   Operation,
@@ -10,7 +10,7 @@ import type {
   TablePageRead,
   TableReadFailed,
 } from '@conexus/connectors'
-import { CONNECTORS, continued, isOk, nextLinkOf } from '@conexus/connectors'
+import { continued, isOk, nextLinkOf } from '@conexus/connectors'
 import { hubspotFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import { cursorLost, repeatsMarker } from './stops.ts'
@@ -77,20 +77,19 @@ function linked(viaHeader: boolean): Connector {
   }
 }
 
-const CATALOG_AT = CONNECTORS.findIndex(({ id }) => id === HUBSPOT.id)
 let viaHeader = false
 
 beforeEach(() => {
   viaHeader = false
 })
-afterEach(() => {
-  Reflect.set(CONNECTORS, CATALOG_AT, HUBSPOT)
-})
 
-/** The catalog answers to `hubspot` with the LINK read, and the provider is a script of pages by URL. */
+/** The tap runs `hubspot` with the LINK read, and the provider is a script of pages by URL. */
 async function walk(pages: Readonly<Record<string, unknown>>, secret: string = SECRET) {
-  Reflect.set(CONNECTORS, CATALOG_AT, linked(viaHeader))
-  const double: Double = { connector: HUBSPOT, fake: hubspotFake(), secret: { access: secret } }
+  const double: Double = {
+    connector: linked(viaHeader),
+    fake: hubspotFake(),
+    secret: { access: secret },
+  }
   const asked: string[] = []
   const run = await tap(double, {
     streams: DEALS,
