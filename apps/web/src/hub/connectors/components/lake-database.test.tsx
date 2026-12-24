@@ -22,3 +22,16 @@ test('as tabelas de um banco: o aviso de sem chave só na tabela sem chave, e o 
   expect(odd?.textContent).toContain('Peça à TI uma view com nome simples.')
   expect(odd?.querySelector('[role="checkbox"]')).toBeNull()
 })
+
+test('uma tabela de banco ainda sem cópia não diz "0 colunas"', async () => {
+  const copied = copiedLake(['TGFCAB'])
+  const lake = {
+    ...copied,
+    tables: copied.tables.map((table) => ({
+      ...table,
+      dictionary: { kind: 'FOUND' as const, columns: 0 },
+    })),
+  }
+  const { section } = await openTables(server, { lake })
+  expect(section.textContent).not.toContain('0 colunas')
+})

@@ -88,6 +88,21 @@ def _arrow_type(prop: Mapping[str, t.Any]) -> pa.DataType:
     return pa.string()
 
 
+def column_type(kind: pa.DataType) -> str:
+    """A lake column's type as the Hub's `TableColumnType` names it."""
+    if pa.types.is_decimal(kind) or pa.types.is_floating(kind):
+        return "numeric"
+    if pa.types.is_integer(kind):
+        return "bigint"
+    if pa.types.is_boolean(kind):
+        return "boolean"
+    if pa.types.is_date(kind):
+        return "date"
+    if pa.types.is_timestamp(kind):
+        return "timestamp"
+    return "binary" if pa.types.is_binary(kind) else "text"
+
+
 def arrow_schema(schema: Mapping[str, t.Any]) -> pa.Schema:
     return pa.schema(
         [
@@ -219,6 +234,7 @@ class LakeSink(BatchSink):
         # The source starts the table here, so its time counts from before the first row.
         self.lake.count(self.stream_name)
         self._arrow = arrow_schema(self.schema)
+        self.lake.described(self.stream_name, self._arrow)
         properties = self.lake.properties_of(self.stream_name)
         with self.lake.writing(self.stream_name):
             self.lake.confirm_run()
@@ -337,6 +353,7 @@ class TargetConexus(Target):
             "changed": {},
             "ended": [],
             "times": {},
+            "columns": {},
         }
 
     def _process_state_message(self, message_dict: dict[str, t.Any]) -> None:
@@ -407,6 +424,16 @@ class TargetConexus(Target):
             "conexus.rotulo": table["label"],
             **{f"conexus.significado.{column.lower()}": m for column, m in meanings.items()},
         }
+
+    def described(self, stream: str, schema: pa.Schema) -> None:
+        """The source's columns: a name starting with `_` is the engine's (T.41)."""
+        columns = [
+            {"name": field.name, "type": column_type(field.type)}
+            for field in schema
+            if not field.name.startswith("_")
+        ]
+        with self._lock:
+            self._report["columns"][stream] = columns
 
     def reads_whole(self, stream: str) -> bool:
         return bool(self.config["tables"][stream].get("whole"))

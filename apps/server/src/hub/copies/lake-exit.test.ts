@@ -135,7 +135,7 @@ test('uma rodada não abre entre a conferência e o apagar da ligação: ela esp
 
   const [answered, opened] = await withOwnerLock(
     on.hub.test,
-    'select id from connectors.connection where id = $1 for share',
+    'select id from connectors.connection where id = $1 for key share',
     [connection],
     async (release) => {
       const leaving = unlink(on, connection)

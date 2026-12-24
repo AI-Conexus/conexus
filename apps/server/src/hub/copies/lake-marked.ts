@@ -50,6 +50,15 @@ function inLakeSpelling({ name, type, description }: z.infer<typeof Marked>['col
   return { name: name.toLowerCase(), type, description }
 }
 
+/** Each copied table's columns as the lake holds them, by its source; none for one with no copy yet. */
+export async function copiedColumns(tx: ReadTx, connectionId: ConnectionId) {
+  const rows = await tx
+    .select({ source: lakeTable.sourceTable, columns: lakeTable.columns })
+    .from(lakeTable)
+    .where(eq(lakeTable.connectionId, connectionId))
+  return new Map(rows.map((row) => [row.source, StoredColumns.parse(row.columns)]))
+}
+
 /** The `silver` table's own name; null gives it the copy's name back. */
 export async function renameSilverTable(
   tx: CommandTx,

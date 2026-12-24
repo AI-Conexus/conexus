@@ -185,7 +185,7 @@ function CopiedList(props: {
 }
 
 /** The title and what the section does; on a source the copy cannot read, why, and what to do with the marks. */
-function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
+function Heading(props: { editable: boolean; lake: Lake['lake']; database: boolean }) {
   const { t } = useTranslation('connectors')
   return (
     <div className="flex flex-col gap-xs">
@@ -198,7 +198,9 @@ function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
           <p className="max-w-message text-text-2">{t('notServedMarked')}</p>
         </>
       ) : (
-        <p className="max-w-message text-text-2">{t('lake.sectionLead')}</p>
+        <p className="max-w-message text-text-2">
+          {t(props.database ? 'lake.sectionLeadDatabase' : 'lake.sectionLead')}
+        </p>
       )}
       {!props.editable && <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>}
     </div>
@@ -302,7 +304,11 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const served = props.lake.lake.kind !== 'NOT_SERVED'
   return (
     <section aria-label={t('lake.tables')} className="flex flex-col gap-lg">
-      <Heading editable={props.editable} lake={props.lake.lake} />
+      <Heading
+        editable={props.editable}
+        lake={props.lake.lake}
+        database={props.entry.database !== null}
+      />
       <CopiedList
         tables={copied}
         {...shared}

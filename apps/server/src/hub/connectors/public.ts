@@ -94,6 +94,7 @@ export function createConnectors(deps: {
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
   drainCopy: Deps['drainCopy']
+  copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']
   /** The lake's marked tables, for who reads them through an app. */

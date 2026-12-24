@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
 import { until } from '../../platform/test-until.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
@@ -66,6 +67,24 @@ test('desligar com a rodada aberta: a tarefa para, a rodada fecha INTERRUPTED, a
 
   const again = await unlink(on, connection)
   assert.equal(again.statusCode, 200, 'the second finds the row gone and answers')
+})
+
+test('uma AWS lenta não derruba a transação de desligar', async (t) => {
+  const on = await lakeCopyOn(t, {
+    tables: (real) => ({
+      ...real,
+      // Four drops with the transaction idle: past the login's 10 s idle limit.
+      drop: async (...args) => {
+        await setTimeout(2_800)
+        return real.drop(...args)
+      },
+    }),
+  })
+  const connection = await markedWithOpenRun(on)
+  const answered = await unlink(on, connection)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.equal(await connectionRows(on, connection), 0)
+  assert.deepEqual(on.aws.tables(), [])
 })
 
 test('desligar sem cópia não chama a AWS', async (t) => {
