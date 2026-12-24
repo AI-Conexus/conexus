@@ -5,7 +5,9 @@ import { Link } from '@tanstack/react-router'
 import { CircleCheckIcon, CircleIcon, GitPullRequestIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ReadFailure } from '../../../components/states.tsx'
 import { clockOf } from '../../../platform/dates.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { dataRunsQuery, today } from '../api/queries.ts'
@@ -121,12 +123,15 @@ export function ChangedToday(props: {
   const { t } = useTranslation('runs')
   const read = useQuery(dataRunsQuery(props.companyId))
   const changes = changesOf(props.company, read.data?.runs ?? [], props.proposals)
-  if (changes.length === 0) return null
+  // Runs not read are not a day with nothing.
+  const unread = read.data === undefined && read.isError
+  if (changes.length === 0 && !unread) return null
   return (
     <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="catalog-changed">
       <h2 id="catalog-changed" className="text-label font-semibold">
         {t('changed.title')}
       </h2>
+      {unread && <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />}
       <ul className="flex min-w-0 flex-col divide-y divide-line rounded-card bg-raised shadow-1">
         {changes.map((change) => (
           <li key={change.key} className="flex min-h-row flex-wrap items-center gap-md px-md py-sm">

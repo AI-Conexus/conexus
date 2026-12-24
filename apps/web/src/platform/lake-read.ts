@@ -1,6 +1,6 @@
 import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
 import { readCompanyData } from '@conexus/hub-api'
-import { queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { hubMutation } from './hub.ts'
 import { i18n } from './i18n.ts'
 
@@ -14,12 +14,14 @@ export const lakeRead = hubMutation(readCompanyData, { deadlineMs: READ_DEADLINE
 
 /**
  * The first rows of one table (`<layer>.<name>`): the table page reads them by this
- * one key, so the same table costs one of the 30 reads a minute. The Hub reads by POST, so the key
- * is written here.
+ * one key, so the same table costs one of the 30 reads a minute. The key carries when the table was
+ * written (`writtenAt`), so a new write is read once; the rows on screen stay until it arrives. The
+ * Hub reads by POST, so the key is written here.
  */
-export function firstRowsQuery(companyId: CompanyId, table: string) {
+export function firstRowsQuery(companyId: CompanyId, table: string, writtenAt: string | null) {
   return queryOptions({
-    queryKey: [readCompanyData.id, { params: { companyId }, table }],
+    queryKey: [readCompanyData.id, { params: { companyId }, table, writtenAt }],
+    placeholderData: keepPreviousData,
     queryFn: () => lakeRead.mutationFn({ params: { companyId }, body: { kind: 'TABLE', table } }),
     staleTime: ROWS_STAY_FOR,
     refetchOnWindowFocus: false,

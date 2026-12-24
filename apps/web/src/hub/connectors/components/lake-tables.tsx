@@ -13,7 +13,7 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import { notServedText } from '../utils/lake-run-sentences.ts'
+import { discoveryFailureText, notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
 import { LinkWindow } from './link-window.tsx'
@@ -31,6 +31,9 @@ function NoCopy(props: {
   const [choosing, setChoosing] = useState(false)
   const may = useMay()
   const notReady = props.lake.lake.kind === 'NOT_READY'
+  // A database with no table has nothing to choose from: it has not been read, or the read failed.
+  const discovery = props.connection.database?.discovery
+  const unread = props.lake.tables.length === 0 ? discovery : undefined
   return (
     <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
       <SectionTitle>{t('lake.tables')}</SectionTitle>
@@ -46,9 +49,20 @@ function NoCopy(props: {
       )}
       {!notReady && (
         <div className="flex flex-col items-start gap-sm">
-          <Button variant="primary" disabled={!may.manageCopies} onClick={() => setChoosing(true)}>
+          <Button
+            variant="primary"
+            disabled={!may.manageCopies || unread !== undefined}
+            onClick={() => setChoosing(true)}
+          >
             {t('lake.chooseWhat')}
           </Button>
+          {unread !== undefined && (
+            <p className="max-w-message text-text-2">
+              {unread.kind === 'FAILED'
+                ? discoveryFailureText(unread.code, props.entry.name)
+                : t(unread.kind === 'RUNNING' ? 'database.reading' : 'database.noTables')}
+            </p>
+          )}
           {!may.manageCopies && (
             <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>
           )}

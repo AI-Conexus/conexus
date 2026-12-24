@@ -45,7 +45,7 @@ import {
   RunsTab,
   useTabLabels,
 } from './table-page-tabs.tsx'
-import type { TableView } from './table-page-view.ts'
+import type { ListedView, TableView } from './table-page-view.ts'
 import { bronzeReaders, factsView } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
@@ -146,7 +146,7 @@ function copiedView(read: {
   connections: z.infer<typeof listConnections.success.body> | undefined
   treated: readonly TreatedTable[] | undefined
   administers: boolean
-}): TableView | null {
+}): ListedView | null {
   const { name, tables, connections, treated, administers } = read
   const copy = tables?.find((one) => one.name === name)
   if (copy === undefined || connections === undefined) return null
@@ -168,7 +168,7 @@ function processedView(read: {
   name: LakeTableName
   copies: readonly LakeTableSummary[] | undefined
   treated: readonly TreatedTable[] | undefined
-}): TableView | null {
+}): ListedView | null {
   const { layer, name, copies, treated } = read
   const found = treated?.find((one) => one.layer === layer && one.name === name)
   if (found === undefined) return null
@@ -240,7 +240,7 @@ function TableBody(props: { companyId: CompanyId; table: LakeTableView }) {
   return (
     <Page
       companyId={companyId}
-      view={listed.view ?? factsView(table)}
+      view={{ ...(listed.view ?? factsView(table)), writtenAt: table.writtenAt }}
       tab={tab}
       panel={panel}
       onPanel={setPanel}

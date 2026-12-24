@@ -26,7 +26,10 @@ async function main() {
 
 async function openDialog() {
   fireEvent.click(await (await main()).findByRole('button', { name: 'Nova pasta' }))
-  return within(await screen.findByRole('dialog', { name: 'Nova pasta' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Nova pasta' }))
+  // The destinations are offered once the folders are read.
+  await dialog.findByRole('radio', { name: /sem pasta/ })
+  return dialog
 }
 
 type Dialog = Awaited<ReturnType<typeof openDialog>>

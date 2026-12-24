@@ -18,6 +18,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
 import { layerFreshness } from '../../../platform/freshness.ts'
 import {
@@ -41,6 +42,8 @@ import { SPACE, TAIL } from './tree-line.ts'
 import { LakeFailure, SearchResults } from './tree-search-results.tsx'
 
 const ICON = '[&_svg]:size-4'
+// A table's icon sits past its folder's, as a level below it, and in line with the folders beside it.
+const LEAF = cn(ICON, '[&>svg]:ml-5')
 
 const SIGN = {
   success: 'bg-success',
@@ -91,14 +94,14 @@ function TableLeaf({
     <SidebarMenuSubItem>
       {pick === undefined ? (
         <SidebarMenuSubButton
-          className={ICON}
+          className={LEAF}
           title={sql}
           render={<Link to={table.href} activeOptions={{ exact: true }} />}
         >
           {face}
         </SidebarMenuSubButton>
       ) : (
-        <SidebarMenuButton className={ICON} title={sql} onClick={() => pick(sql)}>
+        <SidebarMenuButton className={LEAF} title={sql} onClick={() => pick(sql)}>
           {face}
         </SidebarMenuButton>
       )}

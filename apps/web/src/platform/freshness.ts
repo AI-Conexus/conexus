@@ -145,7 +145,9 @@ export function layerFreshness(
 ): LayerFreshness {
   const never =
     layer === 'bronze' ? 'copies:freshness.neverCopy' : 'copies:freshness.neverTreatment'
-  if (tables.length === 0 || tables.every((table) => table.lastRun === null))
+  if (tables.length === 0)
+    return { state: i18n.t('copies:freshness.noTable'), write: null, tone: 'neutral', current: 0 }
+  if (tables.every((table) => table.lastRun === null))
     return { state: i18n.t(never), write: null, tone: 'neutral', current: 0 }
 
   const states = tables.map(stateOf)
@@ -183,7 +185,10 @@ export function layerFreshness(
     const stopping = states.some((state) => state.kind === 'running' && state.stopping)
     return warn(i18n.t(stopping ? 'copies:freshness.stopping' : 'copies:freshness.running'))
   }
-  if (states.some((state) => state.kind === 'never'))
-    return { state: i18n.t(never), write, tone: 'neutral', current }
+  const done = states.filter((state) => state.kind !== 'never').length
+  if (done < states.length) {
+    const part = layer === 'bronze' ? 'copies:freshness.partCopied' : 'copies:freshness.partTreated'
+    return { state: i18n.t(part, { done, total: states.length }), write, tone: 'neutral', current }
+  }
   return { state: i18n.t('copies:freshness.allCurrent'), write, tone: 'success', current }
 }

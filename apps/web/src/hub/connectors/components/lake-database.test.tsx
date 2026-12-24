@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { openTables } from '../test-lake.tsx'
+import { MATRIZ, openTables } from '../test-lake.tsx'
 import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
@@ -21,6 +21,22 @@ test('as tabelas de um banco: o aviso de sem chave só na tabela sem chave, e o 
   const odd = screen.getByText('public.Itens Pedido').closest('li')
   expect(odd?.textContent).toContain('Peça à TI uma view com nome simples.')
   expect(odd?.querySelector('[role="checkbox"]')).toBeNull()
+})
+
+test('um banco cuja leitura falhou não oferece Escolher, e diz por quê', async () => {
+  const database = {
+    reach: 'DIRECT',
+    discovery: { kind: 'FAILED', code: 'COPY_SOURCE_UNREACHABLE' },
+  } as const
+  const { section } = await openTables(server, {
+    connections: [{ ...MATRIZ, database }],
+    lake: copiedLake([], { tables: [] }),
+  })
+  expect(within(section).getByRole('button', { name: 'Escolher o que copiar' })).toHaveProperty(
+    'disabled',
+    true,
+  )
+  expect(section.textContent).toContain('O banco não respondeu no endereço informado.')
 })
 
 test('uma tabela de banco ainda sem cópia não diz "0 colunas"', async () => {

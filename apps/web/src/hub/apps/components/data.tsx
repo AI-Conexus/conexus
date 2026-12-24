@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { OwnMargin } from '../../../components/layouts/hub-layout.tsx'
 import { List, Row } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
@@ -98,28 +99,33 @@ export function DataPage({
   const rowsOnly = phone && open !== undefined
   const { tables, noTables } = listOf(data)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto p-xl">
-      {!rowsOnly && <PageHeader title={t('data.title')} />}
-      {tables.length === 0 && <Empty>{noTables}</Empty>}
-      {tables.length > 0 && (
-        <div className="flex min-h-0 flex-1 flex-col gap-xl md:flex-row">
-          {!rowsOnly && (
-            <nav aria-label={t('data.tables')} className="flex flex-col gap-lg md:w-64 md:shrink-0">
-              <section aria-labelledby={TABLES_HEADING} className="flex flex-col gap-sm">
-                <h2 id={TABLES_HEADING} className="text-eyebrow text-text-2">
-                  {t('data.appTables')}
-                </h2>
-                <List>
-                  {tables.map((table) => (
-                    <TableLink key={table.name} table={table} />
-                  ))}
-                </List>
-              </section>
-            </nav>
-          )}
-          <div className="flex min-w-0 flex-1 flex-col gap-md">{children}</div>
-        </div>
-      )}
-    </div>
+    <OwnMargin>
+      <div className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto p-xl">
+        {!rowsOnly && <PageHeader title={t('data.title')} />}
+        {tables.length === 0 && <Empty>{noTables}</Empty>}
+        {tables.length > 0 && (
+          <div className="flex min-h-0 flex-1 flex-col gap-xl md:flex-row">
+            {!rowsOnly && (
+              <nav
+                aria-label={t('data.tables')}
+                className="flex flex-col gap-lg md:w-64 md:shrink-0"
+              >
+                <section aria-labelledby={TABLES_HEADING} className="flex flex-col gap-sm">
+                  <h2 id={TABLES_HEADING} className="text-eyebrow text-text-2">
+                    {t('data.appTables')}
+                  </h2>
+                  <List>
+                    {tables.map((table) => (
+                      <TableLink key={table.name} table={table} />
+                    ))}
+                  </List>
+                </section>
+              </nav>
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-md">{children}</div>
+          </div>
+        )}
+      </div>
+    </OwnMargin>
   )
 }
