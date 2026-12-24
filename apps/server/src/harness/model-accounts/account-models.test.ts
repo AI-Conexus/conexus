@@ -186,6 +186,8 @@ for (const status of [408, 429]) {
     const { subscription, turn, row, anthropic } = await setup(t, () => TEXT_B)
     const account = await subscription('S', { expiresIn: 1 })
     anthropic.refresh = () => ({ status })
+    // Mastra's router prints its own warning when a model does not open.
+    t.mock.method(console, 'warn', () => undefined)
     await assert.rejects(turn(), /MODEL_ACCOUNT_UNAVAILABLE/)
     assert.equal((await row(account)).state, 'ready')
   })
