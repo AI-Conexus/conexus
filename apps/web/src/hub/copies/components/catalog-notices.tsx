@@ -8,7 +8,6 @@ import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { dataSearchOf } from '../../../platform/data-search.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { useOpensTable } from '../utils/table-access.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
 
@@ -102,7 +101,6 @@ export function FailedNotice(props: {
   const { layer, failed, connections } = props
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
-  const opens = useOpensTable()
   const first = failed[0]
   if (first === undefined) return null
   const connection = connections.find((one) => one.id === first.connectionId)
@@ -121,11 +119,9 @@ export function FailedNotice(props: {
       <Alert tone="danger" className="min-w-0 flex-1">
         {t('layerPage.failed', { count: failed.length })}
       </Alert>
-      {(connection !== undefined || opens(layer)) && (
-        <Link to={href} className={buttonVariants({ variant: 'primary' })}>
-          {connection === undefined ? t('overview.openTable') : t('overview.reconnect')}
-        </Link>
-      )}
+      <Link to={href} className={buttonVariants({ variant: 'primary' })}>
+        {connection === undefined ? t('overview.openTable') : t('overview.reconnect')}
+      </Link>
     </AlertBox>
   )
 }

@@ -1,6 +1,7 @@
 import { DESKTOP, PHONE } from './layout-harness.ts'
 import type { Accepted, Box, Capture, Region } from './parity.ts'
 import { FOLDER_PARITY_STATES } from './parity-states.ts'
+import { TABLE_PARITY_STATES } from './parity-table-states.ts'
 import { CLOSE_LINE, P1, PLANNED_LOOK, R3, SHEET_MARGIN, WIDE_PANEL } from './parity-words.ts'
 import type { State } from './sweep-kit.ts'
 import { STATES } from './sweep-states.ts'
@@ -187,7 +188,7 @@ function withDrawer(state: string): State {
 
 /** A table's page with its side panel open. */
 function withDetails(state: string): State {
-  const under = STATES.find((one) => one.name === state)
+  const under = [...STATES, ...TABLE_PARITY_STATES].find((one) => one.name === state)
   if (under === undefined) throw new Error(`no state "${state}"`)
   return {
     ...under,
@@ -203,7 +204,8 @@ function withDetails(state: string): State {
 /** The states only the captures read: a phone's drawer, a table's side panel, opened over a page. */
 export const PARITY_STATES: readonly State[] = [
   ...FOLDER_PARITY_STATES,
-  withDetails('Dados, uma tabela do Bronze'),
+  ...TABLE_PARITY_STATES,
+  withDetails('Paridade, uma tabela do Bronze'),
   withDrawer('Dados, a raiz do Catálogo'),
   withDrawer('Dados, uma pasta da Prata com tabelas'),
 ]
@@ -232,5 +234,7 @@ export const TOP = { locator: `${SHEET} > header`, box: box(0, 0, 390, 52) }
 export const PHONE_SHEET = { locator: SHEET, box: box(0, 0, 390, 844) }
 
 export const LAYER_LIST = '[data-slot=layer-list]'
-export const GRID = '[role=grid]'
+/** The grid's own room, which scrolls: what the capture draws as the grid, however many rows it holds. */
+export const GRID = '[role=grid] >> xpath=..'
+export const GRID_ROW = '[role=grid] tbody tr'
 export const DIALOG = 'role=dialog'

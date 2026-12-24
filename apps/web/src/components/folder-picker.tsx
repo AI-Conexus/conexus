@@ -35,7 +35,7 @@ function Choice({ choice }: { choice: FolderChoice }) {
   return (
     <div
       className={cn(
-        'flex min-h-11 items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1',
+        'flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1 pointer-coarse:min-h-11',
         INDENT[choice.depth],
       )}
     >
@@ -66,6 +66,8 @@ function Choice({ choice }: { choice: FolderChoice }) {
 /** One folder of a layer, or its top, among the choices given. */
 export function FolderPicker(props: {
   label: string
+  /** The dialog's own description already says what is chosen: the label is read, not drawn. */
+  labelHidden?: true
   choices: readonly FolderChoice[]
   value: LakeFolder | null
   onValueChange: (folder: LakeFolder | null) => void
@@ -78,13 +80,13 @@ export function FolderPicker(props: {
   }, [])
   return (
     <div className="flex flex-col gap-sm">
-      <span id={id} className="text-label font-medium">
+      <span id={id} className={cn('text-label font-medium', props.labelHidden && 'sr-only')}>
         {props.label}
       </span>
       <RadioGroup
         ref={list}
         aria-labelledby={id}
-        className="max-h-64 gap-0 overflow-y-auto rounded-control bg-surface-3 p-xs"
+        className="max-h-64 gap-0 overflow-y-auto rounded-control bg-surface-3 px-xs py-sm"
         value={props.value ?? ''}
         onValueChange={(value) => {
           const chosen = props.choices.find(({ folder }) => (folder ?? '') === value)

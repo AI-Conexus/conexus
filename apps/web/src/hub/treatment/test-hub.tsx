@@ -2,6 +2,7 @@ import type { FailureCode, LakeTableSummary } from '@conexus/hub-api'
 import {
   FAILURES,
   getCompany,
+  LAKE_LAYERS,
   listLakeFolders,
   listTreatedTableRuns,
   PROBLEM_MEDIA_TYPE,
@@ -15,12 +16,13 @@ import {
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
-import { catalogOf } from '../copies/test-catalog.ts'
+import { catalogOf, tableViewOf } from '../copies/test-catalog.ts'
 import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
@@ -231,6 +233,12 @@ function lakeReads(view: View, reads: boolean) {
           view.made?.[layer],
         ),
       )
+    }),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/tables/:table`, ({ params }) => {
+      const layer = z.enum(LAKE_LAYERS).parse(params.layer)
+      const treated = reads ? view.list : null
+      const table = tableViewOf({ tables: view.copied, treated }, layer, String(params.table))
+      return table === null ? refused('NOT_FOUND') : HttpResponse.json(table)
     }),
     http.get(`*/api/companies/${COMPANY.id}/app-tables`, () => HttpResponse.json({ apps: [] })),
     http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>

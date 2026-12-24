@@ -129,7 +129,7 @@ const SILVER_FOLDERS = [
   { path: 'vendas__regiao_com_o_nome_mais_comprido_da_empresa', tables: [] },
 ]
 
-const COPIED = LakeTableSummary.parse({
+export const COPIED = LakeTableSummary.parse({
   id: '11111111-1111-4111-8111-111111111111',
   connection: { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector },
   name: 'sankhya__notas',

@@ -101,7 +101,8 @@ export const CAPTURES: readonly Capture[] = [
     panel: TREE_P1,
     regions: { title: title(448, 125, 87, 15) },
     sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Pasta vazia', 'Mover uma tabela para cá'],
-    waiting: { 'sheet:Mover uma tabela para cá': 'U8' },
+    // Moving a table into an empty folder needs a table picker nobody designed; the dialog is #2046's.
+    waiting: { 'sheet:Mover uma tabela para cá': '#2046' },
   }),
   desktop('r3-pasta-falha-claro-1366x900', 'Paridade, uma pasta caída', 'r3', {
     panel: TREE_R3,

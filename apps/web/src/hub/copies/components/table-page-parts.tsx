@@ -42,6 +42,8 @@ export function bronzeView(
       description: column.description === null ? null : textOf(column.description),
     })),
     total: table.rows,
+    bytes: table.bytes,
+    created: table.created,
     freshness: { kind: 'bronze', lastRun: run },
     failed: run?.outcome === 'ERROR',
     writtenAt: run?.outcome === 'COMPLETE' ? run.endedAt : null,
@@ -105,6 +107,8 @@ export function treatedView(
       description: column.description === null ? null : textOf(column.description),
     })),
     total: table.rows,
+    bytes: table.bytes,
+    created: table.created,
     freshness: { kind: layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt },
     failed,
     // The Hub sends lastBuiltAt only while a run holds the table; a run that built it wrote it then.
@@ -130,14 +134,18 @@ export function treatedView(
 /** Abrir o tratamento: an Ouro table's own treatment, or a Prata table's row in the Tratamentos list. */
 function OpenTreatment({ view }: { view: TableView }) {
   const { t } = useTranslation('copies')
-  const look = buttonVariants({ variant: 'default' })
+  const may = useMay()
+  // On a phone the header is one line of actions: every one but the main one is its icon (#2291).
+  const look = buttonVariants({ variant: 'default', phoneIcon: true })
+  const name = t('table.openTreatment')
   const label = (
     <>
       <SquareFunctionIcon aria-hidden="true" />
-      {t('table.openTreatment')}
+      <span className="max-md:hidden">{name}</span>
     </>
   )
-  if (view.layer === 'bronze') return null
+  // The treatments are read only by who proposes them: to the rest there is nothing to open.
+  if (view.layer === 'bronze' || !may.proposeTreatment) return null
   if (view.layer === 'gold') {
     return (
       <Link
@@ -145,13 +153,20 @@ function OpenTreatment({ view }: { view: TableView }) {
         to="/$company/data/treatments/$name"
         params={{ name: view.name }}
         className={look}
+        aria-label={name}
       >
         {label}
       </Link>
     )
   }
   return (
-    <Link from="/$company" to="/$company/data/treatments" hash={view.name} className={look}>
+    <Link
+      from="/$company"
+      to="/$company/data/treatments"
+      hash={view.name}
+      className={look}
+      aria-label={name}
+    >
       {label}
     </Link>
   )
@@ -192,7 +207,7 @@ export function TableActions(props: {
           onMoved={(name) => void navigate({ params: { table: name }, search: {}, replace: true })}
         />
       )}
-      {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} />}
+      {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} phoneIcon />}
       <Button
         variant="ghost"
         size="icon"
@@ -210,7 +225,11 @@ export function TableActions(props: {
 export function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
+  const may = useMay()
   if (!view.failed) return null
+  // A copy's reason is on the copy's list; a treatment's, on the list only its readers get.
+  if (view.layer === 'bronze' && view.bronze === null) return null
+  if (view.layer !== 'bronze' && view.notice === null && !may.approveTreatment) return null
   if (view.notice !== null) {
     return (
       <TreatedNotice notice={view.notice}>

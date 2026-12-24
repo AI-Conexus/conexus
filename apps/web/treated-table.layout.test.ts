@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { createHarness, DESKTOP, PHONE, reachOf, SMALL_PHONE, touching } from './layout-harness.ts'
+import { readCompanyData } from '@conexus/hub-api'
+import {
+  createHarness,
+  DESKTOP,
+  ok,
+  PHONE,
+  reachOf,
+  SMALL_PHONE,
+  touching,
+} from './layout-harness.ts'
+import { COMPANY } from './src/platform/fixtures.ts'
 import { FOLDER_STATES, LONG_NAME } from './sweep-folder-states.ts'
 import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
@@ -93,6 +103,67 @@ test(`o nome do SQL de 60 letras quebra em ${PHONE.width}px, e o botão de copia
   const reach = await reachOf(copy)
   assert.ok(box.height + reach.up + reach.down >= 44, 'the press reaches 44 px tall')
   assert.ok(box.width + reach.left + reach.right >= 44, 'the press reaches 44 px wide')
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+// A phone shows the rows first (#2291): the actions take one line, so a touch screen, whose rows
+// are 44 px, shows clearly more than the eight it did.
+test(`no celular, a tabela da Prata mostra as linhas primeiro em ${PHONE.width}px`, async () => {
+  const state = TREATMENT_STATES.find((one) => one.name === 'Dados, a tabela tratada')
+  assert.ok(state, 'no sweep state of the treated table')
+  const page = await harness.open(state.path, {
+    viewport: PHONE,
+    replies: {
+      ...state.replies,
+      [`POST /api/companies/${COMPANY.id}/data/read`]: ok(readCompanyData, {
+        kind: 'ROWS',
+        columns: [{ name: 'nunota', type: 'inteiro' }],
+        rows: Array.from({ length: 40 }, (_, at) => [String(at)]),
+        more: true,
+        copiedAt: '2026-11-02T13:02:14.000Z',
+      }),
+    },
+  })
+  await touching(page)
+  await page.getByRole('grid').waitFor()
+  for (const name of [
+    'Abrir o tratamento',
+    'Consultar',
+    'Mover',
+    'Acessos',
+    'Detalhes da tabela',
+  ]) {
+    const action = page.getByRole('link', { name }).or(page.getByRole('button', { name }))
+    await action.first().waitFor()
+  }
+  const drawn = await page.evaluate(() => {
+    const actions = document.querySelector('[data-slot=page-header-actions]')
+    const scroller = document.querySelector('[role=grid]')?.parentElement
+    if (!actions || !scroller) throw new Error('the header actions and the grid')
+    const floor = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight)
+    const rows = [...scroller.querySelectorAll('tbody tr')]
+    // Each control of the line but the main one is the square of an icon, with no word drawn.
+    const spilled = [...actions.querySelectorAll('a, button')].filter((one) => {
+      const box = one.getBoundingClientRect()
+      const icon =
+        Math.abs(box.width - box.height) < 1 && one instanceof HTMLElement && one.innerText === ''
+      return !icon && one.textContent !== 'Consultar'
+    })
+    return {
+      spilled: spilled.map((one) => one.getAttribute('aria-label')),
+      actionLines: new Set(
+        [...actions.children].map((one) => Math.round(one.getBoundingClientRect().top)),
+      ).size,
+      rows: rows.filter((row) => row.getBoundingClientRect().bottom <= floor + 0.5).length,
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
+  })
+  assert.deepEqual(
+    { ...drawn, rows: drawn.rows >= 10 },
+    { spilled: [], actionLines: 1, rows: true, pageOverflow: 0 },
+    `${drawn.rows} rows shown`,
+  )
   assert.deepEqual(page.problems, [])
   await page.close()
 })

@@ -1,5 +1,11 @@
-import type { LakeCatalog, LakeLayer, LakeTableSummary, TreatedTables } from '@conexus/hub-api'
-import { LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
+import type {
+  LakeCatalog,
+  LakeLayer,
+  LakeTableSummary,
+  LakeTableView,
+  TreatedTables,
+} from '@conexus/hub-api'
+import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
 
 /** The folders a layer's table names carry, with the ones a person made. */
 function pathsOf(names: readonly string[], made: readonly string[]): string[] {
@@ -50,4 +56,23 @@ export function catalogOf(
     ).map((path) => ({ layer, path })),
   )
   return listLakeCatalog.success.body.parse({ folders, tables })
+}
+
+/** The one table the Hub answers for these tables; null when the layer holds none so named. */
+export function tableViewOf(
+  held: Readonly<{ tables?: readonly LakeTableSummary[]; treated?: TreatedTables | null }>,
+  layer: LakeLayer,
+  name: string,
+): LakeTableView | null {
+  if (layer === 'bronze') {
+    const copy = held.tables?.find((table) => table.name === name)
+    if (copy === undefined) return null
+    const { columns, bytes, created } = copy
+    return getLakeTable.success.body.parse({ ...bronzeRow(copy), columns, bytes, created })
+  }
+  const table = held.treated?.tables.find((each) => each.layer === layer && each.name === name)
+  if (table === undefined) return null
+  const columns = table.layer === 'silver' ? table.columns : []
+  const { bytes, created } = table
+  return getLakeTable.success.body.parse({ ...treatedRow(table), columns, bytes, created })
 }
