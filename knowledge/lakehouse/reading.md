@@ -126,9 +126,7 @@ Owners and administrators see it in Configurações, **Registro de dados**: 50 r
 by person, agent and result (the screen offers no table for that filter), and an export of up to 5,000 reads of a period. The tab with the
 administration record is the owner's.
 
-Every member also reads their own queries of Consultas (`EXPLORER`, verb `QUERY`), each text once with
-its newest run, one page: the **Recentes** of the panel. They are never a table opened, an agent's or
-an app's read, or another person's. The screen reads them again after each run.
+**Recentes**: one's own queries.
 
 ### Saved queries
 
