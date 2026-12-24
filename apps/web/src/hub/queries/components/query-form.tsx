@@ -97,7 +97,8 @@ export function QueryForm(props: {
               inputRef={field}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-md">
+          {/* A button wider than a phone at 200% zoom wraps its words instead of the page (V18). */}
+          <div className="flex flex-wrap items-center gap-md max-[15rem]:[&_button]:h-auto max-[15rem]:[&_button]:whitespace-normal">
             <Run running={run.isPending} onRun={() => void submit()} />
             <SaveQuery companyId={companyId} sql={sql} />
             {rows > 0 &&

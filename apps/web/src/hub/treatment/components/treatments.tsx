@@ -72,6 +72,11 @@ function Batch(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) {
   )
 }
 
+// On a phone at 200% zoom the two columns left give up padding and let the waiting badge wrap, so
+// the list scrolls down only (design V18).
+const NARROWEST =
+  'max-[15rem]:[&_:is(th,td)]:px-xs max-[15rem]:[&_[data-slot=badge]]:h-auto max-[15rem]:[&_[data-slot=badge]]:whitespace-normal'
+
 /** A list of treatments in its frame; on a phone "Lê de" and "Última" leave for the line under the name, on a desktop they wrap. */
 function ListTable(props: { label: string; children: ReactNode }) {
   const { t } = useTranslation('treatment')
@@ -82,7 +87,7 @@ function ListTable(props: { label: string; children: ReactNode }) {
     { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true, align: 'right' as const },
   ]
   return (
-    <FramedTable aria-label={props.label} columns={columns} showHeader>
+    <FramedTable aria-label={props.label} columns={columns} showHeader className={NARROWEST}>
       <TableBody>{props.children}</TableBody>
     </FramedTable>
   )
@@ -137,7 +142,7 @@ function ListRow(props: {
   )
 }
 
-const NAME = 'block font-mono text-fact underline-offset-2 hover:underline'
+const NAME = 'block font-mono text-fact wrap-anywhere underline-offset-2 hover:underline'
 
 function SilverRow(props: { table: Silver; readsFrom: string }) {
   const { table } = props

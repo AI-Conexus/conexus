@@ -129,10 +129,10 @@ export function ChangedToday(props: {
       </h2>
       <ul className="flex min-w-0 flex-col divide-y divide-line rounded-card bg-raised shadow-1">
         {changes.map((change) => (
-          <li key={change.key} className="flex min-h-row items-center gap-md px-md py-sm">
+          <li key={change.key} className="flex min-h-row flex-wrap items-center gap-md px-md py-sm">
             <span className="shrink-0 text-label text-text-2">{clockOf(change.at)}</span>
             {change.icon}
-            <span className="min-w-0 flex-1 text-label">{change.text}</span>
+            <span className="min-w-0 flex-1 basis-32 text-label wrap-anywhere">{change.text}</span>
             <span className="shrink-0">{change.link}</span>
           </li>
         ))}

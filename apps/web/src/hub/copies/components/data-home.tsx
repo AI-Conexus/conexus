@@ -53,7 +53,7 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
       <RowPlate>
         <GitPullRequestArrowIcon aria-hidden="true" />
       </RowPlate>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 basis-32 flex-col">
         <span className="wrap-anywhere font-mono text-fact leading-5">
           {sqlNameOf('gold', model.name)}
         </span>
@@ -82,7 +82,8 @@ function RowPlate({ children }: { children: ReactNode }) {
   )
 }
 
-const ROW = 'flex items-center gap-md px-md py-sm hover:bg-surface-3'
+// The row wraps before its words are squeezed out, on a phone at 200% zoom (design V18).
+const ROW = 'flex flex-wrap items-center gap-md px-md py-sm hover:bg-surface-3'
 
 function FailureRow(props: {
   company: CompanyNickname
@@ -101,7 +102,7 @@ function FailureRow(props: {
         from="/$company"
         to="/$company/data/$layer/$table"
         params={{ company: props.company, layer: 'bronze', table: table.name }}
-        className="flex min-w-0 flex-1 flex-col"
+        className="flex min-w-0 flex-1 basis-32 flex-col"
       >
         <span className="flex flex-wrap items-baseline gap-x-sm">
           <span className="wrap-anywhere font-mono text-fact leading-5">
@@ -255,7 +256,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
       from="/$company"
       to="/$company/data/sources"
       params={{ company: props.company }}
-      className="flex min-h-row items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
+      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
       <span className="text-label">
         {t('overview.systems', {
