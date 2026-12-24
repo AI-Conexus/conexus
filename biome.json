@@ -186,8 +186,6 @@
     {
       "includes": [
         "apps/server/src/harness/**",
-        "!apps/server/src/harness/model-accounts/google/calls.ts",
-        "!apps/server/src/harness/model-accounts/google/google.ts",
         "!apps/server/src/harness/model-accounts/subscription-store.ts",
         "!**/*.test.ts",
         "!**/test-*.ts"
@@ -237,7 +235,6 @@
         "apps/web/src/hub/model-accounts/test-writes.tsx",
         "apps/web/src/hub/identity/test-hub.tsx",
         "apps/web/src/hub/identity/test-people.tsx",
-        "apps/web/src/hub/identity/test-roles.tsx",
         "apps/web/src/hub/connectors/test-hub.tsx",
         "apps/web/src/hub/connectors/test-lake.tsx",
         "apps/web/src/hub/copies/test-hub.tsx",
@@ -245,7 +242,6 @@
         "apps/web/src/hub/treatment/test-hub-moves.tsx",
         "apps/web/src/hub/treatment/test-form.tsx",
         "apps/web/src/hub/access/test-hub.tsx",
-        "apps/web/src/hub/copies/test-reads.tsx",
         "apps/web/src/hub/data/test-hub.tsx",
         "apps/web/src/hub/queries/test-hub.tsx",
         "apps/web/src/hub/projects/test-hub.tsx",
