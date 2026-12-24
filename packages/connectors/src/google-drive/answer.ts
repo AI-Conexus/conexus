@@ -33,7 +33,7 @@ function isDisabled(body: unknown): boolean {
  * Google's refusals, and one of ours: an API that is off is no refusal of a file, or a copy would
  * take every spreadsheet as gone from the source.
  */
-export function driveFailureOf(answer: ProviderAnswer): Failure | null {
+function driveFailureOf(answer: ProviderAnswer): Failure | null {
   if (answer.status === 403 && isDisabled(answer.body))
     return { kind: 'UNREADABLE', native: nativeOf(answer, googleLocated) }
   return googleFailureOf(answer)

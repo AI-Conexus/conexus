@@ -1,8 +1,13 @@
 // The tables each account has of its own: one a tab of each picked spreadsheet. A place is a
 // spreadsheet; the kit lists the places, asks each one's tabs and reads each tab's header.
 import { createHash } from 'node:crypto'
-import type { AccountTable, ConnectorTables, TableDeclaration } from '@conexus/connector-sdk'
-import { defineOperation, defineTables, SourceTable, TableColumn } from '@conexus/connector-sdk'
+import type {
+  AccountTable,
+  ConnectorTables,
+  TableColumn,
+  TableDeclaration,
+} from '@conexus/connector-sdk'
+import { defineOperation, defineTables, SourceTable } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { read } from './answer.ts'
 import { linhas } from './operations/linhas.ts'
@@ -12,8 +17,8 @@ import {
   Grid,
   gridRequest,
   gridTabs,
-  rangeOf,
   ROW_COLUMN,
+  rangeOf,
   SpreadsheetId,
   Tabs,
   TabTitle,
@@ -60,10 +65,7 @@ const Found = Tabs.transform((tabs) => ({
   tables: gridTabs(tabs).map(({ sheetId, title }) => ({
     id: SourceTable.parse(idOf(tabs.spreadsheetId, sheetId)),
     name: `${tabs.properties.title} · ${title}`,
-    input: { planilha: tabs.spreadsheetId, aba: title } as Record<
-      string,
-      string | number | boolean
-    >,
+    input: { planilha: tabs.spreadsheetId, aba: title },
   })),
 }))
 

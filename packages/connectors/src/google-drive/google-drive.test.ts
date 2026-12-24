@@ -4,8 +4,8 @@ import type { TableReach } from '@conexus/connector-sdk'
 import {
   authorizeUrl,
   discoverTables,
-  requestOf,
   Rows,
+  requestOf,
   sourceOf,
   withAccountTables,
 } from '@conexus/connector-sdk'

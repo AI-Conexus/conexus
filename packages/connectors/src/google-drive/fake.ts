@@ -57,11 +57,16 @@ const BOOKS: ReadonlyMap<string, Book> = new Map<string, Book>([
   ],
 ])
 
+/** Nothing changed: the double answers as the recordings say. */
+function switchedOff(): Switches {
+  return { gone: new Set(), apiOff: false, pageFiles: null }
+}
+
 function worldOf(redirectUri: string) {
   return {
     app: APP,
     redirectUri,
-    switches: { gone: new Set<string>(), apiOff: false, pageFiles: null as number | null },
+    switches: switchedOff(),
     codes: new Map<string, Held<object>>(),
     count: { issued: 0 },
     access: new Set<string>(),
