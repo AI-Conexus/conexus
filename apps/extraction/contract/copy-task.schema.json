@@ -1094,16 +1094,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "text",
-                      "numeric",
-                      "bigint",
-                      "date",
-                      "timestamp",
-                      "boolean",
-                      "json",
-                      "binary"
-                    ]
+                    "enum": ["text", "numeric", "bigint", "date", "timestamp", "boolean", "binary"]
                   }
                 },
                 "required": ["name", "type"],
