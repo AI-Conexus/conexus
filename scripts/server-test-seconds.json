@@ -152,8 +152,6 @@
   "src/hub/lake/lake.test.ts": 13.9,
   "src/hub/lake/settle.test.ts": 0.1,
   "src/hub/lake/tables.test.ts": 0.9,
-  "src/hub/notifications/mail.test.ts": 3,
-  "src/hub/notifications/notifications-database.test.ts": 0.1,
   "src/hub/notifications/notifications.test.ts": 11,
   "src/hub/notifications/tables.test.ts": 0.8,
   "src/hub/ontology/tables.test.ts": 1.9,

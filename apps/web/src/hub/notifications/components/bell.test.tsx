@@ -22,22 +22,6 @@ const server = hubServer()
 const FRAME = `/${COMPANY.nickname}/projects`
 const ROW = listNotifications.success.body.shape.notifications.element
 
-/** An automation's notice, which the panel has no line for. */
-function notification(n: number, fields: Record<string, unknown> = {}): NotificationRow {
-  return ROW.parse({
-    kind: 'AUTOMATION_PAUSED',
-    id: NotificationId.parse(`00000000-0000-4000-8000-${String(n).padStart(12, '0')}`),
-    createdAt: '2026-11-01T10:00:00.000Z',
-    read: false,
-    automation: {
-      id: 'schedule_conexus-automation-00000000-0000-4000-8000-000000000001',
-      name: 'Resumo diário',
-    },
-    projectId: null,
-    ...fields,
-  })
-}
-
 const MODEL_ID = '00000000-0000-4000-8000-0000000000aa'
 const NOTAS = {
   layer: 'silver',
@@ -56,6 +40,11 @@ function treatment(n: number, kind: string, table: object | null, fields: object
     table,
     ...fields,
   })
+}
+
+/** A held table's notice, for the tests that only count and mark. */
+function notification(n: number, fields: object = {}): NotificationRow {
+  return treatment(n, 'TREATMENT_HELD', NOTAS, fields)
 }
 
 type Sent = { body: unknown }
@@ -174,12 +163,11 @@ test('o número de não lidas aparece no sino, à vista, e some quando tudo foi 
   expect(within(quiet).queryByText('2')).toBeNull()
 })
 
-test('sem não lidas o painel não oferece Marcar todas como lidas e não lista aviso', async () => {
+test('sem não lidas o painel não oferece Marcar todas como lidas', async () => {
   await bell([notification(1, { read: true })])
   fireEvent.click(await screen.findByRole('button', { name: 'Avisos' }))
   const panel = await screen.findByRole('dialog')
-  expect(await within(panel).findByText('Nenhuma notificação.')).toBeTruthy()
-  expect(within(panel).queryByRole('link')).toBeNull()
+  expect(await within(panel).findByRole('link')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Marcar todas como lidas' })).toBeNull()
 })
 
@@ -237,12 +225,8 @@ async function openedPanel(rows: NotificationRow[], name: string) {
 
 test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, com o link para a tabela', async () => {
   const { panel } = await openedPanel(
-    [
-      treatment(1, 'TREATMENT_BACK', VENDA),
-      notification(2),
-      treatment(3, 'TREATMENT_HELD', NOTAS, { read: true }),
-    ],
-    'Avisos: 2 não lidas',
+    [treatment(1, 'TREATMENT_BACK', VENDA), treatment(3, 'TREATMENT_HELD', NOTAS, { read: true })],
+    'Avisos: 1 não lida',
   )
   const links = await within(panel).findAllByRole('link')
   expect(links.map((link) => link.textContent?.replace(/\d.*$/, ''))).toEqual([

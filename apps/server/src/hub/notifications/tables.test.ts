@@ -54,8 +54,8 @@ async function seeded(t: Parameters<typeof createTestDatabase>[0]) {
   ]) {
     await test.asOwner(
       `insert into notifications.notification
-         (id, company_id, person_id, kind, automation_id, automation_name, run_id, created_at)
-       values ($1::uuid, $2, $3, 'AUTOMATION_PAUSED', 'automation', 'Resumo', $1::text, now())`,
+         (id, company_id, person_id, kind, model_name, run_id, created_at)
+       values ($1::uuid, $2, $3, 'TREATMENT_HELD', 'silver__venda', $1::text, now())`,
       [randomUUID(), company, person],
     )
   }
@@ -81,8 +81,8 @@ function ownersIn(database: Seeded['database'], scope: typeof ANA_IN_A | typeof 
 
 function rowOf(person: string) {
   return sql`insert into notifications.notification
-      (id, company_id, person_id, kind, automation_id, automation_name, run_id, created_at)
-    values (${randomUUID()}, ${A}, ${person}, 'AUTOMATION_PAUSED', 'automation', 'Resumo', ${randomUUID()}, now())`
+      (id, company_id, person_id, kind, model_name, run_id, created_at)
+    values (${randomUUID()}, ${A}, ${person}, 'TREATMENT_HELD', 'silver__venda', ${randomUUID()}, now())`
 }
 
 test('a política: cada pessoa lê e marca só as suas, na sua empresa; nenhuma sem pessoa; o mais, o login do Hub não faz', async (t) => {
@@ -105,7 +105,7 @@ test('a política: cada pessoa lê e marca só as suas, na sua empresa; nenhuma 
     refused,
   )
   for (const change of [
-    sql`update notifications.notification set kind = 'AUTOMATION_DONE'`,
+    sql`update notifications.notification set kind = 'TREATMENT_BACK'`,
     sql`update notifications.notification set person_id = ${BIA}`,
     sql`delete from notifications.notification`,
   ]) {
@@ -116,53 +116,14 @@ test('a política: cada pessoa lê e marca só as suas, na sua empresa; nenhuma 
   }
 })
 
-test('o que cada tipo carrega: a conversa no pronta, um código conhecido no falhou, nenhum dos dois na pausa; o mais o banco recusa', async (t) => {
+test('o que o aviso carrega: um tipo de tratamento e um modelo bem formado, uma vez por rodada, pessoa e modelo', async (t) => {
   const { asOwner } = await seeded(t)
-  function insert(kind: string, conversation: string | null, code: string | null) {
+  function insert(kind: string, model: string | null, run: string) {
     return asOwner(
       `insert into notifications.notification
-         (id, company_id, person_id, kind, automation_id, automation_name, conversation_id, failure_code, run_id, created_at)
-       values ($1::uuid, $2, $3, $4, 'automation', 'Resumo', $5::uuid, $6, $1::text, now())`,
-      [randomUUID(), A, ANA, kind, conversation, code],
-    )
-  }
-  function checked(name: string) {
-    return (error: unknown) => {
-      assert.ok(error instanceof Error && 'constraint' in error)
-      assert.equal(error.constraint, name)
-      return true
-    }
-  }
-  const conversation = randomUUID()
-  await assert.rejects(insert('AUTOMATION_DONE', null, null), checked('notification_done'))
-  await assert.rejects(
-    insert('AUTOMATION_DONE', conversation, 'MODEL_CALL_FAILED'),
-    checked('notification_done'),
-  )
-  await assert.rejects(insert('AUTOMATION_FAILED', null, null), checked('notification_failed'))
-  await assert.rejects(insert('AUTOMATION_FAILED', null, 'NOPE'), checked('notification_failed'))
-  await assert.rejects(
-    insert('AUTOMATION_PAUSED', conversation, null),
-    checked('notification_paused'),
-  )
-  await assert.rejects(
-    insert('AUTOMATION_PAUSED', null, 'MODEL_CALL_FAILED'),
-    checked('notification_paused'),
-  )
-  await insert('AUTOMATION_DONE', conversation, null)
-  await insert('AUTOMATION_FAILED', null, 'MODEL_CALL_FAILED')
-  await insert('AUTOMATION_FAILED', conversation, 'MACHINE_LOST')
-  await insert('AUTOMATION_PAUSED', null, null)
-})
-
-test('o que o aviso de tratamento carrega: o modelo e nenhuma coluna de automação; o que é da automação não leva modelo; as duas chaves são parciais', async (t) => {
-  const { asOwner } = await seeded(t)
-  function insert(kind: string, model: string | null, automation: string | null, run: string) {
-    return asOwner(
-      `insert into notifications.notification
-         (id, company_id, person_id, kind, model_name, automation_id, automation_name, run_id, created_at)
-       values ($1::uuid, $2, $3, $4, $5, $6, $6, $7, now())`,
-      [randomUUID(), A, ANA, kind, model, automation, run],
+         (id, company_id, person_id, kind, model_name, run_id, created_at)
+       values ($1::uuid, $2, $3, $4, $5, $6, now())`,
+      [randomUUID(), A, ANA, kind, model, run],
     )
   }
   function checked(name: string) {
@@ -173,36 +134,19 @@ test('o que o aviso de tratamento carrega: o modelo e nenhuma coluna de automaç
     }
   }
   const run = randomUUID()
-  await assert.rejects(insert('TREATMENT_HELD', null, null, run), checked('notification_treatment'))
   await assert.rejects(
-    insert('TREATMENT_HELD', 'Venda', null, run),
-    checked('notification_treatment'),
+    insert('AUTOMATION_DONE', 'silver__venda', run),
+    checked('notification_kind'),
   )
+  await assert.rejects(insert('TREATMENT_HELD', null, run), { code: '23502' })
+  await assert.rejects(insert('TREATMENT_HELD', 'Venda', run), checked('notification_treatment'))
+  await insert('TREATMENT_HELD', 'silver__venda', run)
+  await insert('TREATMENT_HELD', 'gold__compra', run)
   await assert.rejects(
-    insert('TREATMENT_BACK', 'silver__venda', 'automation', run),
-    checked('notification_automation'),
-  )
-  await assert.rejects(
-    insert('AUTOMATION_PAUSED', 'silver__venda', 'automation', run),
-    checked('notification_treatment'),
-  )
-  await assert.rejects(
-    insert('AUTOMATION_PAUSED', null, null, run),
-    checked('notification_automation'),
-  )
-  await insert('TREATMENT_HELD', 'silver__venda', null, run)
-  await insert('TREATMENT_HELD', 'gold__compra', null, run)
-  await assert.rejects(
-    insert('TREATMENT_HELD', 'silver__venda', null, run),
+    insert('TREATMENT_HELD', 'silver__venda', run),
     checked('notification_treatment_key'),
   )
-  await insert('TREATMENT_BACK', 'silver__venda', null, randomUUID())
-  const shared = randomUUID()
-  await insert('AUTOMATION_PAUSED', null, 'automation', shared)
-  await assert.rejects(
-    insert('AUTOMATION_PAUSED', null, 'automation', shared),
-    checked('notification_automation_run_key'),
-  )
+  await insert('TREATMENT_BACK', 'silver__venda', randomUUID())
 })
 
 function countOf(test: Seeded, table: string) {

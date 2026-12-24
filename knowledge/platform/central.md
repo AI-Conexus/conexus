@@ -48,9 +48,8 @@ The operator also creates and deletes a client's lake there ([lakehouse](../lake
 
 ### The bell
 
-[`hub/notifications`](../../apps/server/src/hub/notifications/) stores notifications of two kinds
-of event, each row visible to its person only: a treated table that held or came back, and an
-automation's run that ended or paused. The screen reads the list every minute while the window is
+[`hub/notifications`](../../apps/server/src/hub/notifications/) stores the notices of treated
+tables that held or came back, each row visible to its person only. The screen reads the list every minute while the window is
 visible, shows the unread count and marks them as read. The list has 30 a page.
 
 A treatment run that closes tells who may approve treatments (owner and administrators), once per
@@ -65,15 +64,6 @@ hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer
 rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
 when the table no longer exists. The bell uses `textOf` to show the table's label in the screen's
 language. The treatment e-mail uses `portugueseOf` and keeps the label in Portuguese.
-
-An automation's row is one per run; a new one for a scheduled run or a pause also sends an e-mail
-that names the automation, with none of the answer. Its link opens the run's conversation, the
-automation when there is none, or the company's home on a pause.
-
-:::warning
-Nothing on `main` calls `notify.automationRan`, because the server has no automations. The panel
-lists no automation row; old unread ones only count and can be marked read.
-:::
 
 ### The administration record
 

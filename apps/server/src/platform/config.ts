@@ -147,11 +147,8 @@ export type Config = BaseConfig & {
   connectorOrigins?: ReadonlyMap<string, string>
   /** The installation's app at each OAuth connector; none, and no OAuth connector can be linked. */
   connectorApps?: ReadonlyMap<string, ConnectorApp>
-  /**
-   * A shorter clock for the automations, for tests; never in production, where
-   * Mastra's scheduler ticks every 10 s and a run's turn has 15 minutes (step 24.2).
-   */
-  automationClock?: Readonly<{ schedulerTickMs: number; turnMs: number }>
+  /** A test's own tick for Mastra's scheduler; never set in production, where it ticks every 10 s. */
+  schedulerTickMs?: number
   e2bApiKey: E2bApiKey
   machineTemplate: MachineTemplate
   installationId: InstallationId

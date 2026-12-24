@@ -1,20 +1,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import {
-  AutomationId,
-  AutomationRunId,
-  CompanyId,
-  ConversationId,
-  PersonId,
-} from '@conexus/hub-api'
+import { CompanyId, PersonId, TreatmentRunId } from '@conexus/hub-api'
 import { MailApiUrl } from '../../platform/config.ts'
 import { mailServer } from '../../platform/test-mail.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, call, hubWithLog, personOn } from '../identity/test-hub.ts'
 import { plantCompany } from '../identity/test-library.ts'
+import { ModelName } from '../treatment/public.ts'
 
-type Ran = Parameters<Hub['notify']['automationRan']>[0]
+type Changes = Parameters<Hub['notify']['treatmentChanged']>[0]
 type Next = { kind: 'END' } | { kind: 'MORE'; page: string }
 
 /**
@@ -32,26 +27,22 @@ export async function notifying(t: TestContext) {
   return { hub, mail, ana, companyId, company: `/api/companies/${companyId}`, lines: hub.lines }
 }
 
-/**
- * A run that ended, as the workflow tells `Notify`, for a test that does not wait for the
- * schedule: the person's automation `Resumo de vendas` of the Início, fired by the schedule, done.
- */
-export function endedRun(
-  company: { companyId: string; ana: { id: string } },
-  change: Partial<Ran> = {},
-): Ran {
-  const automation = `schedule_conexus-automation-${randomUUID()}`
-  return {
+/** A treatment run's changes for these people, as the close hands them to the notices: held tables. */
+export function changed(
+  company: { companyId: string },
+  recipients: readonly string[],
+  names: readonly string[],
+  at = new Date(),
+): Changes {
+  const run = TreatmentRunId.parse(randomUUID())
+  return names.map((name) => ({
     companyId: CompanyId.parse(company.companyId),
-    personId: PersonId.parse(company.ana.id),
-    automationId: AutomationId.parse(automation),
-    name: 'Resumo de vendas',
-    projectId: null,
-    runId: AutomationRunId.parse(`sched_${automation}_${Date.now()}`),
-    trigger: 'SCHEDULED',
-    outcome: { kind: 'DONE', conversationId: ConversationId.parse(randomUUID()) },
-    ...change,
-  }
+    runId: run,
+    name: ModelName.parse(`silver__${name}`),
+    kind: 'HELD' as const,
+    recipients: recipients.map((each) => PersonId.parse(each)),
+    at,
+  }))
 }
 
 export type Bell = {
@@ -59,12 +50,8 @@ export type Bell = {
     kind: string
     id: string
     read: boolean
-    automation: { id: string; name: string }
-    projectId: string | null
-    conversationId?: string | null
-    code?: string
-    /** A treatment notice's table; null when it left. */
-    table?: { layer: string; name: string; label?: string; id?: string } | null
+    /** Null when the table left. */
+    table: { layer: string; name: string; label?: string } | null
     createdAt: string
   }[]
   unread: number

@@ -57,7 +57,7 @@ export {
   VersionFileInput,
 } from './apps.ts'
 export * from './assistant.ts'
-export * from './automation-api.ts'
+export * from './notifications.ts'
 export { CAPACITY } from './capacity.ts'
 export {
   AppInvitationView,

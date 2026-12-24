@@ -10,7 +10,7 @@ import type { SendMail } from '../../platform/mail.ts'
 import { portugueseOf } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { treatmentMail } from './mail.ts'
-import { notification, TREATMENT_KINDS } from './tables.ts'
+import { notification } from './tables.ts'
 import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 type Deps = {
@@ -66,7 +66,6 @@ async function recorded(deps: Deps, change: TreatmentNews, personId: PersonId) {
           notification.personId,
           notification.modelName,
         ],
-        where: TREATMENT_KINDS,
       })
       .returning({ id: notification.id }),
   )
