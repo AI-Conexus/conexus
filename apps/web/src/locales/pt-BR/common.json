@@ -148,5 +148,6 @@
   "grid.total_one": "{{total}} linha",
   "grid.total_other": "{{total}} linhas",
   "grid.shown": "mostrando {{count}}",
-  "grid.written": "escrita às {{clock}}"
+  "grid.written": "escrita às {{clock}}",
+  "seeNow": "Ver como está agora"
 }

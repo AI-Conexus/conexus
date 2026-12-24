@@ -7,7 +7,7 @@ import {
   LakeTablesOfConnection,
   listProjects,
   RunLakeCopyAnswer,
-  SetLakeCopy,
+  setLakeCopy,
   StopLakeCopyRunAnswer,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -23,7 +23,13 @@ import { companyRead, memberView, refusal, sessionRead } from '../../platform/te
 import { copiedReads } from '../copies/test-hub.tsx'
 import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 import type { LakeView } from './utils/test-lake-fixtures.ts'
-import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/test-lake-fixtures.ts'
+import {
+  applied,
+  asSaved,
+  NO_LAKE,
+  RUNNING_ROUND,
+  stopOpenRound,
+} from './utils/test-lake-fixtures.ts'
 
 const BASE = `*/api/companies/${COMPANY.id}`
 /** Where the Hub sends the person to authorize: the provider's address. */
@@ -144,13 +150,13 @@ function lakeHandlers(
 ): HttpHandler[] {
   return [
     http.get(`${BASE}/connections/:connectionId/lake-tables`, () => {
-      return answers.lake?.() ?? HttpResponse.json(view.lake)
+      return answers.lake?.() ?? HttpResponse.json(asSaved(view.lake))
     }),
     http.put(`${BASE}/connections/:connectionId/lake-copy`, async ({ request }) => {
       const body = await note(request)
       const replaced = answers.copy?.()
       if (replaced) return replaced
-      applied(view, SetLakeCopy.parse(body))
+      applied(view, setLakeCopy.input.body.parse(body))
       return HttpResponse.json(view.lake)
     }),
     http.post(`${BASE}/connections/:connectionId/lake-copy/run`, async ({ request }) => {

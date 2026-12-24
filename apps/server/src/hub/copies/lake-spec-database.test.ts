@@ -19,8 +19,9 @@ async function discovered(t: Parameters<typeof discovering>[0]) {
   async function read() {
     return Object((await call(on.hub, on.ana, 'GET', lake)).json())
   }
-  function mark(sources: readonly string[]) {
-    return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, {
+  async function mark(sources: readonly string[]) {
+    const { saved } = await read()
+    const set = {
       tables: sources.map((source) => ({
         source,
         name: `postgresql__${source.replace('__', '_')}`,
@@ -28,7 +29,8 @@ async function discovered(t: Parameters<typeof discovering>[0]) {
       interval: '24h',
       startDate: null,
       fullRead: 'WEEKLY',
-    })
+    }
+    return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, { from: saved, set })
   }
   async function finish() {
     await on.rows(
@@ -154,10 +156,13 @@ test('marcar mais tabelas do que o spec leva recusa a rodada sem pedir tarefa', 
   )
   await on.ended(await on.started(), { kind: 'COMPLETE', tables: many })
   const marked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, {
-    tables: many.map((each) => ({ source: each.source, name: `postgresql__${each.table}` })),
-    interval: '24h',
-    startDate: null,
-    fullRead: 'WEEKLY',
+    from: { tables: [], interval: null, startDate: null, fullRead: null },
+    set: {
+      tables: many.map((each) => ({ source: each.source, name: `postgresql__${each.table}` })),
+      interval: '24h',
+      startDate: null,
+      fullRead: 'WEEKLY',
+    },
   })
   assert.equal(marked.statusCode, 200, marked.body)
   await on.hub.lakeRuns.idle()

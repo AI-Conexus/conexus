@@ -1,20 +1,10 @@
 import { z } from 'zod'
 import type { FailureCode } from './failures.ts'
+import type { CheckedWrite, WriteKind } from './write.ts'
 
 /** The header of an attempt-keyed write, and its UUID format (code C37). */
 export const ATTEMPT_KEY_HEADER = 'Idempotency-Key'
 export const AttemptKey = z.uuid()
-
-/**
- * What a write says it does about another person's change (code C38, card #2350). `command`:
- * repeating it changes nothing more. `edit`: the body carries what its author saw, and its handler
- * refuses a write over something else with `WRITE_STALE`. `last-writer-wins`: chosen, with the reason.
- * A declaration only: nothing reads it yet, and the handler does the comparison.
- */
-type WriteKind =
-  | { kind: 'command' }
-  | { kind: 'edit' }
-  | { kind: 'last-writer-wins'; reason: string }
 
 export type Operation = {
   id: string
@@ -56,7 +46,9 @@ const DECLARED: unique symbol = Symbol('conexus.operation')
 /** Declared through `defineOperation`: the only kind `serve` takes and the emitter emits. */
 export type DeclaredOperation = Operation & { readonly [DECLARED]: true }
 
-export function defineOperation<const O extends Operation>(operation: O): O & DeclaredOperation {
+export function defineOperation<const O extends Operation>(
+  operation: O & CheckedWrite<O>,
+): O & DeclaredOperation {
   return { ...operation, [DECLARED]: true }
 }
 
@@ -80,7 +72,11 @@ const PLATFORM_FAILURES = [
 
 /** What an operation can answer besides its success: the platform's failures and its own. */
 export function failuresOf(operation: Operation): FailureCode[] {
-  return [...new Set<FailureCode>([...PLATFORM_FAILURES, ...operation.failures])]
+  const { write } = operation
+  const compares =
+    write?.kind === 'edit' || (write?.kind === 'command' && write.onlyAt !== undefined)
+  const stale: readonly FailureCode[] = compares ? ['WRITE_STALE'] : []
+  return [...new Set<FailureCode>([...PLATFORM_FAILURES, ...operation.failures, ...stale])]
 }
 
 /** The body schema of a success status the operation declares; `undefined` when it declares none. */

@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { Answer, Body, Input, RawInput } from '../../platform/http.ts'
+import type { Handled, Input, RawHandler, RawInput } from '../../platform/http.ts'
 import { register } from '../../platform/http.ts'
 import type { MemberAction, MemberReadAction } from './actions.ts'
 import { ACTIONS } from './actions.ts'
@@ -38,8 +38,6 @@ function isReadAction(action: MemberAction): action is MemberReadAction {
   return !ACTIONS[action].locks
 }
 
-type Served<O extends Operation> = Answer<Body<O>> | Promise<Answer<Body<O>>>
-
 /**
  * Serves a member's operation by the access its contract declares. The handler opens the door when
  * and as often as it needs, so nothing slow runs in a transaction (data D22). An answer given with
@@ -49,16 +47,14 @@ export function serveMember<O extends MemberOperation>(
   app: FastifyInstance,
   doors: Doors,
   operation: O & Sessioned<O>,
-  handler: (input: Input<O> & { door: Door<O['access']> }) => Served<O>,
+  handler: (input: Input<O> & { door: Door<O['access']> }) => Handled<O>,
 ): void
 export function serveMember(
   app: FastifyInstance,
   doors: Doors,
   operation: MemberOperation,
   // `read` is on the door for every action; the signature above shows it only for one that holds no row.
-  handler: (
-    input: RawInput & { door: Door<MemberReadAction> },
-  ) => Answer<unknown> | Promise<Answer<unknown>>,
+  handler: (input: RawInput & { door: Door<MemberReadAction> }) => ReturnType<RawHandler>,
 ): void {
   const { access } = operation
   register(app, operation, async (input) => {

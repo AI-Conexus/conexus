@@ -3,7 +3,14 @@ import { existsSync } from 'node:fs'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
 import { join } from 'node:path'
-import type { DeclaredOperation, FailureCode, Operation, Person } from '@conexus/hub-api'
+import type {
+  DeclaredOperation,
+  EditOperation,
+  FailureCode,
+  Operation,
+  Person,
+  StateOf,
+} from '@conexus/hub-api'
 import {
   ATTEMPT_KEY_HEADER,
   AttemptKey,
@@ -25,6 +32,8 @@ import type { SessionReader } from './access.ts'
 import { CLIENT_ADDRESS_HEADER, headersOf, installAccess } from './access.ts'
 import type { AppsDomain, Config } from './config.ts'
 import { databaseFailure } from './database.ts'
+import type { Compared, Edit, OnlyAt } from './edit.ts'
+import { openEdit, openOnlyAt } from './edit.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
@@ -272,6 +281,18 @@ type Parsed<O extends Operation, K extends 'params' | 'query' | 'body'> = NonNul
 >[K] extends infer S extends z.ZodType
   ? { [P in K]: z.output<S> }
   : unknown
+type ActsOnlyAt = { write: { kind: 'command'; onlyAt: string } }
+/** An edit's `from` and `set` reach the handler as `edit`, which alone writes from them. */
+type BodyOf<O extends Operation> = O extends EditOperation
+  ? NonNullable<O['input']>['body'] extends infer S extends z.ZodType
+    ? { body: Omit<z.output<S>, 'from' | 'set'> }
+    : unknown
+  : Parsed<O, 'body'>
+type PieceOf<O extends Operation> = O extends EditOperation
+  ? { edit: Edit<StateOf<O>> }
+  : O extends ActsOnlyAt
+    ? { seen: OnlyAt<unknown> }
+    : unknown
 export type Input<O extends Operation> = {
   headers: Headers
   log: FailureLog
@@ -280,7 +301,8 @@ export type Input<O extends Operation> = {
   signal: AbortSignal
 } & Parsed<O, 'params'> &
   Parsed<O, 'query'> &
-  Parsed<O, 'body'> &
+  BodyOf<O> &
+  PieceOf<O> &
   (O['attemptKey'] extends true ? { attemptKey: string } : unknown) &
   (O['session'] extends 'none'
     ? unknown
@@ -289,7 +311,11 @@ export type Input<O extends Operation> = {
       : O['session'] extends 'optional'
         ? { person: Person | undefined }
         : { person: Person; sessionToken: string })
-type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
+/** What a handler gives back: an edit or a command over a seen version answers only through the common piece. */
+export type Handled<O extends Operation> = O extends EditOperation | ActsOnlyAt
+  ? Promise<Compared<Answer<Body<O>>>>
+  : Answer<Body<O>> | Promise<Answer<Body<O>>>
+type Handler<O extends Operation> = (input: Input<O>) => Handled<O>
 
 /** `never` for an operation that declares its access, which only the identity's gate serves. */
 type Ungated<O> = O extends { access: string } ? never : unknown
@@ -316,8 +342,22 @@ export type RawInput = {
   attemptKey: string | undefined
   person: Person | undefined
   sessionToken: string | undefined
+  edit: Edit<Record<string, unknown>> | undefined
+  seen: OnlyAt<unknown> | undefined
 }
-export type RawHandler = (input: RawInput) => Answer<unknown> | Promise<Answer<unknown>>
+type RawAnswer = Answer<unknown> | Compared<Answer<unknown>>
+export type RawHandler = (input: RawInput) => RawAnswer | Promise<RawAnswer>
+
+/** Which piece the contract sends a write through, and the body its handler sees. */
+function pieceOf({ write }: Operation, body: unknown) {
+  if (write?.kind === 'edit' && write.state !== undefined) {
+    const { from, set, ...address } = body as Record<'from' | 'set', Record<string, unknown>>
+    return { body: address, edit: openEdit(write.state, { from, set }), seen: undefined }
+  }
+  const at = write?.kind === 'command' ? write.onlyAt : undefined
+  const seen = at === undefined ? undefined : openOnlyAt(Object(body)[at])
+  return { body, edit: undefined, seen }
+}
 
 /**
  * The route itself. `serve` calls it for an operation with no declared access, and identity's gate
@@ -327,6 +367,7 @@ export function register(app: FastifyInstance, operation: Operation, handler: Ra
   app.route({
     ...routeOf(operation),
     handler: async (request, reply) => {
+      const piece = pieceOf(operation, request.body)
       const input = {
         headers: headersOf(request),
         log: request.log,
@@ -334,13 +375,17 @@ export function register(app: FastifyInstance, operation: Operation, handler: Ra
         signal: untilClientLeaves(reply),
         params: request.params,
         query: request.query,
-        body: request.body,
+        ...piece,
         attemptKey: operation.attemptKey
           ? AttemptKey.parse(request.headers[ATTEMPT_KEY_HEADER.toLowerCase()])
           : undefined,
         ...(request.signedIn ?? { person: undefined, sessionToken: undefined }),
       }
-      const { body, setCookie, afterReply, status } = await handler(input)
+      const handled = await handler(input)
+      const compares = piece.edit !== undefined || piece.seen !== undefined
+      const { body, setCookie, afterReply, status } = compares
+        ? (handled as Compared<Answer<unknown>>).answer
+        : (handled as Answer<unknown>)
       if (setCookie.length > 0) reply.header('set-cookie', setCookie)
       whenReplyEnds(reply, () => {
         afterReply?.().catch((error: unknown) => logFailure(request.log, failureOf(error)))

@@ -7,6 +7,7 @@ import { LakeRun, LakeTableName } from './lake-runs.ts'
 import { LakeMode, LakeTableDictionary, LakeTableMissing } from './lake-source-table.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
+import { edit, setOf } from './write.ts'
 
 export type { LakeRetriedCode } from './lake-runs.ts'
 export {
@@ -76,6 +77,33 @@ export const LakeCopyRun = z.object({
 })
 export type LakeCopyRun = z.infer<typeof LakeCopyRun>
 
+/** The most tables one connection's copy marks in one write; a stored copy above it is still read. */
+export const LAKE_COPY_TABLES_MAX = 60
+
+/** The longest text of a table's source or name the wire carries; the Hub refuses a longer one as a bad name (422) or an undeclared table (422). */
+const TABLE_TEXT_MAX = 120
+
+// Both are plain text here: a name off the pattern is 422 `COPY_NAME_INVALID` and a source the kit
+// does not declare is 422 `COPY_TABLE_NOT_DECLARED`, which only the Hub's checks answer (criterion 38).
+const CopiedTable = z.object({
+  source: z.string().max(TABLE_TEXT_MAX),
+  name: z.string().max(TABLE_TEXT_MAX),
+})
+
+/**
+ * What a person decides about a connection's copy, part by part (code C38): the marked tables, how
+ * often, from which date and whether a whole read comes each week. Every part is null or empty when
+ * nobody chose it: `startDate` null is the whole history, and a date after today is 422
+ * `COPY_START_DATE_INVALID`.
+ */
+export const LakeCopyState = z.object({
+  tables: setOf(CopiedTable, (table) => table.source),
+  interval: LakeInterval.nullable(),
+  startDate: z.iso.date().nullable(),
+  fullRead: LakeFullRead.nullable(),
+})
+export type LakeCopyState = z.infer<typeof LakeCopyState>
+
 export const LakeTablesOfConnection = z.object({
   lake: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('READY') }),
@@ -90,6 +118,8 @@ export const LakeTablesOfConnection = z.object({
   fullRead: LakeFullRead.nullable(),
   /** When the clock next reads every table; null under `OFF` or `MANUAL`. */
   nextFull: z.iso.datetime().nullable(),
+  /** The copy as a save of it is compared against: the tables the viewer reads, by the server's own reading. */
+  saved: LakeCopyState,
   /** A database's tables whose name the copy cannot take, listed with no box; absent otherwise. */
   uncopyable: z.array(z.string()).optional(),
   tables: z.array(
@@ -123,27 +153,6 @@ export const LakeTablesOfConnection = z.object({
   lastRun: LakeRun.nullable(),
 })
 export type LakeTablesOfConnection = z.infer<typeof LakeTablesOfConnection>
-
-/** The most tables one connection's copy marks. */
-export const LAKE_COPY_TABLES_MAX = 60
-
-/** The longest text of a table's source or name the wire carries; the Hub refuses a longer one as a bad name (422) or an undeclared table (422). */
-const TABLE_TEXT_MAX = 120
-
-export const SetLakeCopy = z.object({
-  // Both are plain text here: a name off the pattern is 422 `COPY_NAME_INVALID` and a source the kit
-  // does not declare is 422 `COPY_TABLE_NOT_DECLARED`, which only the Hub's checks answer (criterion 38).
-  tables: z
-    .array(
-      z.object({ source: z.string().max(TABLE_TEXT_MAX), name: z.string().max(TABLE_TEXT_MAX) }),
-    )
-    .max(LAKE_COPY_TABLES_MAX),
-  interval: LakeInterval,
-  /** Null: the whole history. After today: 422 `COPY_START_DATE_INVALID`. Saving never starts a run (T.45). */
-  startDate: z.iso.date().nullable(),
-  fullRead: LakeFullRead.default(LAKE_FULL_READ_DEFAULT),
-})
-export type SetLakeCopy = z.infer<typeof SetLakeCopy>
 
 /**
  * `whole: true` is Ler tudo de novo: every marked table is read whole. `mayEmpty`
@@ -221,11 +230,11 @@ export const getLakeTablesOfConnection = defineOperation({
 export const setLakeCopy = defineOperation({
   id: 'setLakeCopy',
   summary:
-    'Sets which tables of a connection the lake copies, under which names, how often and from which date; saving never starts a run.',
+    'Changes which tables of a connection the lake copies, under which names, how often and from which date, from what the author saw; saving never starts a run.',
   method: 'PUT',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy',
-  bodyLimit: 16 * 1024,
-  input: { params: OfConnection, body: SetLakeCopy },
+  bodyLimit: 64 * 1024,
+  ...edit(LakeCopyState, { params: OfConnection }),
   success: { status: 200, body: LakeTablesOfConnection },
   failures: [
     ...READ,

@@ -1,4 +1,4 @@
-import type { SetLakeCopy } from '@conexus/hub-api'
+import type { LakeCopyState } from '@conexus/hub-api'
 import { LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
 import type { Table } from './lake-pick.ts'
 
@@ -9,6 +9,7 @@ export const NO_LAKE = LakeTablesOfConnection.parse({
   startDate: null,
   fullRead: null,
   nextFull: null,
+  saved: { tables: [], interval: null, startDate: null, fullRead: null },
   tables: [],
   lastRun: null,
 })
@@ -95,9 +96,21 @@ const COMPLETE_ROUND = LakeRun.parse({
   machine: null,
 })
 
+/** `view` as the Hub answers it: `saved` is what its own fields say was set. */
+export function asSaved(view: Record<string, unknown>): LakeTablesOfConnection {
+  const { interval, startDate, fullRead, tables } = LakeTablesOfConnection.omit({
+    saved: true,
+  }).parse(view)
+  const marked = tables.flatMap(({ source, copy }) =>
+    copy.kind === 'MARKED' ? [{ source, name: copy.name }] : [],
+  )
+  const saved = { interval, startDate, fullRead, tables: marked }
+  return LakeTablesOfConnection.parse({ ...view, saved })
+}
+
 /** A lake ready to take a copy, with the four tables unmarked. */
 export function readyLake(fields: Partial<LakeTablesOfConnection> = {}): LakeTablesOfConnection {
-  return LakeTablesOfConnection.parse({
+  return asSaved({
     lake: { kind: 'READY' },
     interval: null,
     startDate: null,
@@ -149,21 +162,23 @@ export function stopOpenRound(view: LakeView): boolean {
   return true
 }
 
-/** What a PUT does to the lake the Hub holds: the marks, the interval, the date and the whole read; a table added opens a round. */
-export function applied(view: LakeView, body: SetLakeCopy): void {
-  const names = new Map(body.tables.map((one) => [one.source, one.name]))
+/** What a PUT does to the lake the Hub holds: the parts it names; a table added opens a round. */
+export function applied(view: LakeView, { set }: { set: Partial<LakeCopyState> }): void {
+  const names = set.tables && new Map(set.tables.map((one) => [one.source, one.name]))
   const added = view.lake.tables.some(
-    (one) => one.copy.kind === 'UNMARKED' && names.has(one.source),
+    (one) => one.copy.kind === 'UNMARKED' && names?.has(one.source),
   )
-  const round = added ? RUNNING_ROUND : view.lake.lastRun
-  view.lake = LakeTablesOfConnection.parse({
+  const interval = set.interval ?? view.lake.interval ?? '24h'
+  const fullRead = set.fullRead ?? view.lake.fullRead ?? 'WEEKLY'
+  view.lake = asSaved({
     ...view.lake,
-    interval: body.interval,
-    startDate: body.startDate,
-    fullRead: body.fullRead,
-    nextFull: body.fullRead === 'WEEKLY' && body.interval !== 'MANUAL' ? NEXT_FULL : null,
-    lastRun: round,
+    interval,
+    startDate: set.startDate === undefined ? view.lake.startDate : set.startDate,
+    fullRead,
+    nextFull: fullRead === 'WEEKLY' && interval !== 'MANUAL' ? NEXT_FULL : null,
+    lastRun: added ? RUNNING_ROUND : view.lake.lastRun,
     tables: view.lake.tables.map((one) => {
+      if (names === undefined) return one
       const name = names.get(one.source)
       if (name === undefined) {
         return {

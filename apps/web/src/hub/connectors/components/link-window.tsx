@@ -75,6 +75,8 @@ function Stage(props: Props & { flow: Flow }) {
           interval={flow.interval}
           saving={flow.saving}
           error={flow.error}
+          refused={flow.refused}
+          onSee={props.onClose}
           onInterval={flow.setInterval}
           onLink={() => void flow.finish(stage.lake)}
           onBack={() => flow.setStage({ step: 'CHOOSE', lake: stage.lake })}

@@ -1,9 +1,23 @@
-import type { CompanyId, ConnectionId, ConnectorId, PersonId, SetLakeCopy } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorId,
+  LakeCopyState,
+  LakeFullRead,
+  LakeInterval,
+  PersonId,
+} from '@conexus/hub-api'
+import {
+  LAKE_COPY_TABLES_MAX,
+  LAKE_FULL_READ_DEFAULT,
+  LAKE_INTERVAL_DEFAULT,
+} from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { AwsAnswer, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'
+import type { Compared, Edit, EditTx, Open, Sent } from '../../platform/edit.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { LakeArea } from '../../platform/lake-areas.ts'
@@ -13,7 +27,7 @@ import type { StartClock } from '../runs/public.ts'
 import type { LakeClock } from './lake-clock.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import type { Added, Created } from './lake-copy-rows.ts'
-import { copyLock } from './lake-copy-rows.ts'
+import { copyCanonicalOf, copyLock, copyStateOf, removalListsOf } from './lake-copy-rows.ts'
 import type { Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
@@ -106,25 +120,38 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
 }
 
 /** The connection a copy is written for: its connector, name and the tables the kit declares for it. */
-type Declared = Readonly<{ connector: ConnectorId; name: string; tables: readonly CopyTable[] }>
+type Declared = Readonly<{
+  connector: ConnectorId
+  name: string
+  tables: readonly CopyTable[]
+  /** A database's only. */
+  uncopyable?: readonly string[]
+}>
+/** What a save writes of the copy, with every part chosen. */
+type Wanted = Readonly<{
+  tables: readonly Readonly<{ source: string; name: string }>[]
+  interval: LakeInterval
+  startDate: string | null
+  fullRead: LakeFullRead
+}>
 function tableOf(
   rule: Pick<CopySource, 'nameIsValid'>,
   found: Declared,
   declared: ReadonlyMap<string, CopyTable>,
   marked: ReadonlyMap<string, Row>,
   sources: Set<string>,
-  { source, name }: SetLakeCopy['tables'][number],
+  { source, name }: Wanted['tables'][number],
 ): Added | undefined {
+  // A table already marked stays one, even when the kit no longer declares it.
+  const own = marked.get(source)
   const declaration = declared.get(source)
-  if (declaration === undefined) throw new Failure('COPY_TABLE_NOT_DECLARED')
+  if (own === undefined && declaration === undefined) throw new Failure('COPY_TABLE_NOT_DECLARED')
   if (sources.has(source))
     throw new Failure('REQUEST_MALFORMED', { details: { reason: 'DUPLICATE' } })
   sources.add(source)
   if (!rule.nameIsValid(found.connector, name)) throw new Failure('COPY_NAME_INVALID')
-  const own = marked.get(source)
-  if (own === undefined) return { declaration, source, name }
-  if (own.name !== name) throw new Failure('COPY_NAME_FIXED')
-  return undefined
+  if (own !== undefined && own.name !== name) throw new Failure('COPY_NAME_FIXED')
+  return own === undefined && declaration !== undefined ? { declaration, source, name } : undefined
 }
 
 function claim(names: Set<string>, name: string): void {
@@ -133,8 +160,7 @@ function claim(names: Set<string>, name: string): void {
 }
 
 /**
- * A removal list goes with its table: marked with it, and out of the lake with it. Taking out only
- * the list is refused, for what the source removes would then stay in the lake.
+ * A removal list goes with its table: marked with it, and out of the lake with it.
  */
 function paired(
   rule: Pick<CopySource, 'suggestedName'>,
@@ -145,10 +171,6 @@ function paired(
   const marked = new Set(state.tables.map((row) => row.source))
   const leaving = new Set([...marked].filter((source) => !asked.sources.has(source)))
   const lists = found.tables.filter((table) => table.removesFrom !== null)
-  for (const { source, removesFrom } of lists) {
-    if (removesFrom !== null && leaving.has(source) && asked.sources.has(removesFrom))
-      throw new Failure('REQUEST_MALFORMED', { details: { reason: 'LIST_OF_MARKED_TABLE' } })
-  }
   const orphaned = new Set(
     lists.filter((list) => leaving.has(list.removesFrom ?? '')).map((list) => list.source),
   )
@@ -167,7 +189,7 @@ function planOf(
   rule: Pick<CopySource, 'nameIsValid' | 'suggestedName'>,
   state: State,
   found: Declared,
-  body: SetLakeCopy,
+  body: Wanted,
   today: string,
 ): Plan {
   if (body.startDate !== null && body.startDate > today)
@@ -187,6 +209,37 @@ function planOf(
   const plan = paired(rule, state, found, { add, sources })
   const { interval, startDate, fullRead } = body
   return { ...plan, interval, startDate, fullRead }
+}
+
+/**
+ * A marked list taken out or renamed while its table stays is refused, for what the source removes
+ * would then stay in the lake. Read from what was sent: the compared form leaves the list out.
+ */
+function refuseListAlone(
+  lists: ReadonlyMap<string, string>,
+  { from, set }: Sent<LakeCopyState>,
+): void {
+  const seen = new Map(from.tables?.map(({ source, name }) => [source, name]))
+  const wanted = new Map(set.tables?.map(({ source, name }) => [source, name]))
+  for (const [source, name] of seen) {
+    const table = lists.get(source)
+    if (table === undefined || !seen.has(table) || !wanted.has(table)) continue
+    const now = wanted.get(source)
+    if (now === undefined)
+      throw new Failure('REQUEST_MALFORMED', { details: { reason: 'LIST_OF_MARKED_TABLE' } })
+    if (now !== name) throw new Failure('COPY_NAME_FIXED')
+  }
+}
+
+/** The marked tables a save keeps: the wanted ones and each marked list whose table stays. */
+function withMarkedLists(
+  lists: ReadonlyMap<string, string>,
+  marked: readonly Row[],
+  wanted: LakeCopyState['tables'],
+): Wanted['tables'] {
+  const kept = new Set(wanted.map(({ source }) => source))
+  const held = marked.filter(({ source }) => !kept.has(source) && kept.has(lists.get(source) ?? ''))
+  return [...wanted, ...held.map(({ source, name }) => ({ source, name }))]
 }
 
 export function awsDown(
@@ -252,7 +305,7 @@ async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
 }
 
 async function written(
-  tx: CommandTx,
+  tx: EditTx,
   at: Marker,
   plan: Plan,
   state: State,
@@ -291,49 +344,82 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 }
 
 /**
- * Writes a connection's copy in one transaction that holds the person's role (security S8): the
- * request checked, the dictionary read for what it marks (before anything is dropped, so a
- * refusal leaves AWS and the copy as they were), the unmarked tables dropped in AWS, then the copy, its rows and, on a new
- * interval, its next time (none under MANUAL), and, on a new interval or whole read, its next whole
- * read; after it, the clock told and, if a table was born,
- * one round that reads only it whole. Changing only the date or the interval starts nothing. The
- * last table unmarked takes the copy and its next time, once no parameter of its rounds is left in
- * AWS: they are deleted before that transaction.
+ * Writes a connection's copy through the common piece of an edit, in one transaction that holds the
+ * person's role (security S8): under the copy's lock, the saved copy compared with what the author
+ * saw, the request checked, the dictionary read for what it marks (before anything is dropped, so a
+ * refusal leaves AWS and the copy as they were), the unmarked tables dropped in AWS, then the copy,
+ * its rows and, on a new interval, its next time (none under MANUAL), and, on a new interval or whole
+ * read, its next whole read; after it, the clock told and, if a table was born, one round that reads
+ * only it whole. Changing only the date or the interval starts nothing. A save of what already stands
+ * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
+ * rounds is left in AWS: they are deleted before that transaction.
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
   return Object.freeze({
-    async set(at: Marker, body: SetLakeCopy, found: Declared): Promise<void> {
+    async set(at: Marker, edit: Edit<LakeCopyState>, found: Declared): Promise<Compared<boolean>> {
       const who = { personId: at.person, companyId: at.companyId }
-      if (body.tables.length === 0)
+      const lists = removalListsOf(found.tables)
+      const open: Open = (work) => deps.identity.commandAs(who, 'manageCopies', work)
+      let standing: State | undefined
+      const looked = {
+        lock: (tx: CommandTx) => transactionLock(tx, copyLock(at.connectionId)),
+        read: async (tx: CommandTx) => {
+          standing = await stateOf(tx, at)
+          return copyStateOf(standing.copy, standing.tables, found.uncopyable !== undefined)
+        },
+        canonical: copyCanonicalOf(lists),
+      }
+      // Unmarking everything drains before its transaction, and never from a stale screen.
+      if (edit.sent.set.tables?.length === 0 && !(await edit.check(open, looked)).already)
         await drainForExit(deps, {
-          door: (work) => deps.identity.commandAs(who, 'manageCopies', work),
+          door: open,
           companyId: at.companyId,
           connection: at.connectionId,
           skip: deps.runs.starting,
         })
-      const plan = await refusedIfTaken(() =>
-        deps.identity.commandAs(who, 'manageCopies', async (tx) => {
-          await transactionLock(tx, copyLock(at.connectionId))
-          const state = await stateOf(tx, at)
-          const plan = planOf(deps.source, state, found, body, todayOf(now()))
-          if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
-          const columns = await dictionaryOf(deps, at, plan)
-          await dropUnmarked(deps, at, state, plan)
-          await written(tx, at, plan, state, {
-            columns,
-            connector: found.connector,
-            created: { at: now(), by: at.person },
-          })
-          return plan
+      let born = false
+      const done = await refusedIfTaken(() =>
+        edit.commit(open, {
+          ...looked,
+          valid: (_next, changed) => {
+            if ((changed.tables?.length ?? 0) > LAKE_COPY_TABLES_MAX)
+              throw new Failure('REQUEST_MALFORMED', { details: { reason: 'TOO_MANY_TABLES' } })
+          },
+          write: async (tx, next) => {
+            if (standing === undefined) throw new Failure('INTERNAL_UNEXPECTED')
+            const wanted: Wanted = {
+              tables: withMarkedLists(lists, standing.tables, next.tables),
+              interval: next.interval ?? LAKE_INTERVAL_DEFAULT,
+              startDate: next.startDate,
+              fullRead: next.fullRead ?? LAKE_FULL_READ_DEFAULT,
+            }
+            const plan = planOf(deps.source, standing, found, wanted, todayOf(now()))
+            refuseListAlone(lists, edit.sent)
+            if (plan.add.length > 0) await ensureReady(deps, at, standing.lake)
+            const columns = await dictionaryOf(deps, at, plan)
+            await dropUnmarked(deps, at, standing, plan)
+            await written(tx, at, plan, standing, {
+              columns,
+              connector: found.connector,
+              created: { at: now(), by: at.person },
+            })
+            born = plan.add.length > 0
+            return true
+          },
+          already: async () => {
+            refuseListAlone(lists, edit.sent)
+            return false
+          },
         }),
       )
-      void deps.clock.wake()
-      if (plan.add.length > 0)
+      if (done.answer) void deps.clock.wake()
+      if (born)
         await deps.runs.iniciarRodada(
           ...([companyScope(at.companyId), at.connectionId, 'NOW', undefined] as const),
           ...([undefined, at.person] as const),
         )
+      return done
     },
   })
 }

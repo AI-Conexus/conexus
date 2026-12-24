@@ -1,6 +1,6 @@
 import type { CallVariables, Output, RequestParts } from '@conexus/client'
 import { createHubClient, failureOfProblem, HubFailure } from '@conexus/client'
-import type { FailureCode, Operation } from '@conexus/hub-api'
+import type { EditOperation, FailureCode, Operation } from '@conexus/hub-api'
 import { Problem } from '@conexus/hub-api'
 import type { MutationKey, QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
@@ -9,6 +9,7 @@ import type { Sentence } from './auth-failures.ts'
 import { authTextOf, TOO_MANY } from './auth-failures.ts'
 import { failureAction, failurePhrase } from './failure-sentence.ts'
 import { i18n } from './i18n.ts'
+import type { EditVariables } from './use-edit.ts'
 
 export { HubFailure }
 
@@ -87,9 +88,12 @@ export function hubQuery(operation: Operation, ...args: [parts?: object]) {
   }
 }
 
+/** An edit's body is made only from what a person changed; any other write takes the contract's. */
+type Variables<O extends Operation> = O extends EditOperation ? EditVariables<O> : CallVariables<O>
+
 type WriteOptions<O extends Operation> = {
   mutationKey: MutationKey
-  mutationFn: (variables: CallVariables<O>) => Promise<Output<O>>
+  mutationFn: (variables: Variables<O>) => Promise<Output<O>>
 }
 
 /** A write's deadline is the Hub's default unless its operation names a longer answer. */
@@ -100,7 +104,7 @@ export function hubMutation<O extends Operation>(
   return {
     mutationKey: [operation.id],
     mutationFn: (variables) =>
-      hub().call(operation, variables, { deadlineMs: options?.deadlineMs }),
+      hub().call(operation, variables as CallVariables<O>, { deadlineMs: options?.deadlineMs }),
   }
 }
 
