@@ -21,7 +21,7 @@ export { memoryModelsFor } from './observational-memory-settings.ts'
 export { codexModel } from './openai/models.ts'
 export { isChoosable } from './providers.ts'
 export type { QueueDeps } from './queue.ts'
-export { conversationModel, providerOf } from './queue.ts'
+export { providerOf } from './queue.ts'
 export { AnthropicPage, GooglePage, listRequest, OpenAiList } from './served.ts'
 export { effortFor, effortsOf } from './thinking.ts'
 

@@ -23,7 +23,7 @@ import type { Lookup4 } from './database-address.ts'
 import { lookup4 } from './database-address.ts'
 import { createExecutor } from './executor.ts'
 import type { OfGrant } from './grants.ts'
-import { grant, mayGrant } from './grants.ts'
+import { grant } from './grants.ts'
 import { createLimits } from './limits.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
@@ -147,7 +147,6 @@ export function createConnectors(deps: {
     assistant,
     /** What the Assistant's hand-off releases to the Projeto it made (step 24.3.2), as the grant route does. */
     grants: {
-      may: (viewer: Parameters<typeof mayGrant>[1]) => mayGrant(routeDeps, viewer),
       grant: (input: OfGrant) => grant(routeDeps, input),
     },
     /** The lake copy's reach of a connection: its opened fields for a round, and the dictionary's columns. */

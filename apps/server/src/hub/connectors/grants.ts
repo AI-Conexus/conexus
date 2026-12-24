@@ -199,13 +199,6 @@ export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
   })
 }
 
-/** Whether the person may release connections to a Projeto (`manageConnections`), asked before any grant (step 24.3.2). */
-export function mayGrant(deps: Deps, viewer: Viewer): Promise<boolean> {
-  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (_tx, member) =>
-    member.may('manageConnections'),
-  )
-}
-
 /** Takes the grant; taking one already gone answers the same. A call already admitted finishes, the next is NOT_GRANTED. */
 export async function revoke(deps: Deps, input: OfGrant): Promise<boolean> {
   return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {

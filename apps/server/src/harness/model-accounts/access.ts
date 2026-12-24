@@ -44,31 +44,3 @@ export const ENDS = {
   // The ten calls ran out (`MAX_PROCESSOR_RETRIES`) with an account left: the next turn takes it.
   usable: 'MODEL_CALL_FAILED',
 } as const satisfies Record<Access['kind'], TurnFailureCode>
-
-/** The notice of a turn that ends with no account to call and no reason seen in it. */
-export function accessText(access: Access, provider: string): string {
-  const accounts = `As contas ${provider} que você pode usar`
-  switch (access.kind) {
-    case 'limited':
-      return `${accounts} estão no limite até ${until(access.until)}.`
-    case 'no-credit':
-      return `${accounts} estão sem crédito.`
-    case 'refused':
-      return `${accounts} foram recusadas. Ligue de novo.`
-    case 'usable':
-    case 'none':
-      return `${accounts} estão indisponíveis. Escolha outro modelo ou fale com quem administra a empresa.`
-    default:
-      return access satisfies never
-  }
-}
-
-const TIME = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-export function until(date: Date): string {
-  return TIME.format(date).replace(':', 'h')
-}
