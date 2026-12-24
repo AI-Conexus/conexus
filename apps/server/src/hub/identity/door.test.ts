@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { companyWithMember } from '../projects/test-company-with-member.ts'
+import { forgetfulHub } from './test-gate.ts'
 import { call, personOn, post, problem, refusal } from './test-hub.ts'
 
 const NOT_FOUND = refusal('NOT_FOUND', 404, 'Não encontramos o que você procurou.')
@@ -54,4 +55,16 @@ test('createProject: o membro, cujo papel não cria, recebe o mesmo não encontr
   assert.deepEqual(hub.neon.calls, [])
   assert.deepEqual(await hub.test.asOwner('select name from projects.project'), [])
   assert.deepEqual(await hub.test.asOwner('select state from projects.company_database'), [])
+})
+
+test('a porta: resposta dada sem admissão é 500, sem o corpo que o handler devolveu', async () => {
+  const { app, reached } = await forgetfulHub()
+  const url = `/api/companies/${'a'.repeat(32)}/data/saved-queries`
+  const reply = await app.inject({ method: 'GET', url })
+  assert.deepEqual(reached, ['person-1'])
+  assert.equal(reply.statusCode, 500, reply.body)
+  assert.deepEqual(
+    problem(reply),
+    refusal('INTERNAL_UNEXPECTED', 500, 'Algo deu errado dentro do Conexus.'),
+  )
 })
