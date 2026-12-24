@@ -127,6 +127,9 @@ serve(app, listNotifications, async (input) => {
 An operation with no `session` field needs a signed-in person; `session: 'optional'`, `'none'`
 and `edge: true` are the declared exceptions.
 
+A member's operation may also declare `access`, and then `serveMember` registers it
+([declared access](../platform/hub-api.md#declared-access)).
+
 ## A company's data is read in a scope
 
 A member's request goes through identity's doors, in
@@ -185,7 +188,7 @@ expose a `public.ts`; `ontology` holds only its tables and their versions so far
 ## How to change it
 
 A new subject follows [add a subject](../../docs/how-to/add-a-subject.md) and enters `subjectsOf`
-and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` call.
+and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` or `serveMember` call.
 
 To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
 AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
