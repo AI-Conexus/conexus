@@ -80,6 +80,7 @@
   "listMyApps",
   "listNetworkDomains",
   "listNotifications",
+  "listOwnQueries",
   "listProjectConnections",
   "listProjectPeople",
   "listProjects",
