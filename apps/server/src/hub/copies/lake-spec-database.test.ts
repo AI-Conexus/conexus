@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SourceTableId } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName, SourceTableId } from '@conexus/hub-api'
 import { call, post } from '../identity/test-hub.ts'
 import { discovering } from './test-lake-database.ts'
 import { sentOf, specOf } from './test-lake-run.ts'
@@ -73,6 +73,46 @@ test('rodar um banco manda a fonte, o alcance, o login e as tabelas; nada mais d
     spec.tables.map((table) => [table.source, table.name]),
     [['public__vendas', 'postgresql__public_vendas']],
   )
+})
+
+test('a aba de um banco conta as colunas que a cópia escreveu, e a rodada seguinte as guarda', async (t) => {
+  const on = await discovered(t)
+  assert.equal((await on.mark(['public__vendas'])).statusCode, 200)
+  await on.hub.lakeRuns.idle()
+  const counted = async () =>
+    (await on.read()).tables.map((table: { dictionary: object }) => table.dictionary)
+  assert.deepEqual(await counted(), [
+    { kind: 'FOUND', columns: 0 },
+    { kind: 'FOUND', columns: 0 },
+  ])
+  const run = LakeRunId.parse(Object((await on.rounds()).at(-1)).id)
+  await on.hub.lakeRuns.closeLakeRun(
+    { kind: 'COMPANY', companyId: on.companyId, personId: null },
+    {
+      run,
+      end: { kind: 'COMPLETE' },
+      tables: [
+        {
+          name: LakeTableName.parse('postgresql__public_vendas'),
+          ...{ read: 1, written: 1, rounded: 0, rows: 1, whole: true, applied: true },
+          columns: [
+            { name: 'id', type: 'bigint' },
+            { name: 'valor', type: 'numeric' },
+          ],
+        },
+      ],
+      cause: 'RESULT',
+    },
+  )
+  const expected = [
+    { kind: 'FOUND', columns: 0 },
+    { kind: 'FOUND', columns: 2 },
+  ]
+  assert.deepEqual(await counted(), expected)
+  const again = await post(on.hub, on.ana, `${on.base}/${on.id}/lake-copy/run`, {})
+  assert.equal(again.statusCode, 202, again.body)
+  await on.hub.lakeRuns.idle()
+  assert.deepEqual(await counted(), expected)
 })
 
 test('uma tabela marcada que sumiu do banco aparece como faltando e não vai na rodada', async (t) => {

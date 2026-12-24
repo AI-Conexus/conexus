@@ -743,6 +743,9 @@ def test_a_rodada_passa_pela_ponte(
     spec = database_spec(task, source, bridge.reach(), bridge.credential(source), CLIENTES)
     assert task.run(spec) == 0
     assert result_of(task)["outcome"] == {"kind": "COMPLETE"}
+    [copied] = result_of(task)["tables"]
+    assert {"name": "id", "type": "bigint"} in copied["columns"]
+    assert not [each for each in copied["columns"] if each["name"].startswith("_")]
     [asked] = bridge.asked
     assert asked["headers"]["CF-Access-Client-Id"] == LOGIN["id"]
     assert asked["headers"]["CF-Access-Client-Secret"] == LOGIN["secret"]

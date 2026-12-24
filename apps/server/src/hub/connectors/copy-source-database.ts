@@ -61,12 +61,18 @@ export async function databaseConnection(deps: Deps, at: Where) {
   }
 }
 
-/** A database's columns are the task's to read: here only which tables the discovery lists. */
+/**
+ * A database's columns are the task's to read: the tables the discovery lists, each with the columns
+ * the lake last wrote, none before its first copy.
+ */
 export async function databaseColumns(deps: Deps, at: Where): Promise<CopyColumns | null> {
-  const database = await deps.database.read(scopeOf(at), (tx) => discoveredIn(deps, tx, at))
+  const database = await deps.database.read(scopeOf(at), async (tx) => {
+    const found = await discoveredIn(deps, tx, at)
+    return found && { ...found, held: await deps.copiedColumns(tx, at.connectionId) }
+  })
   if (database === null) return null
   const listed = database.found.filter((each) => each.copyable)
-  const columns = new Map(listed.map((each) => [each.source, []]))
+  const columns = new Map(listed.map((each) => [each.source, database.held.get(each.source) ?? []]))
   return { kind: 'READ', columns, missing: new Set(), complete: true }
 }
 

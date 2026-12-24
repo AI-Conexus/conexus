@@ -158,6 +158,11 @@ class TableSize(t.TypedDict, total=False):
     bytes: int | None
 
 
+class Column(t.TypedDict):
+    name: str
+    type: str
+
+
 class TableCounts(TableTimes, TableSize):
     name: str
     read: int
@@ -167,6 +172,7 @@ class TableCounts(TableTimes, TableSize):
     whole: bool
     applied: bool
     totals: t.NotRequired[Totals | None]
+    columns: t.NotRequired[list[Column]]
 
 
 class Allocated(t.TypedDict):

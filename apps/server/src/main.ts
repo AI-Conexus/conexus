@@ -20,7 +20,7 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import { discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
+import { copiedColumnsOf, discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -206,6 +206,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     drainCopy: (at, door) => lakeCopies.drain(at, door),
+    copiedColumns: copiedColumnsOf,
     ...{ markedTablesOf, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   const lake = { ...deps, identity, source: connectors.copies, apps }

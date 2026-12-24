@@ -165,7 +165,10 @@ export function CopiedRow(props: {
           <span className="font-medium">{textOf(table.label)}</span>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
+            {table.dictionary.kind === 'FOUND' &&
+              // A database table has no columns to count before its first copy.
+              table.dictionary.columns > 0 &&
+              ` · ${columnsText(table.dictionary.columns)}`}
           </span>
           <Status
             table={table}

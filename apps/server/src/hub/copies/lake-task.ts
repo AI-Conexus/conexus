@@ -13,6 +13,7 @@ import {
   SourceTableId,
   SystemMessage,
 } from '@conexus/hub-api'
+import { TableColumnType } from '@conexus/connectors'
 import { z } from 'zod'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
@@ -182,6 +183,8 @@ export const CopyTaskResult = z.object({
       applied: z.boolean().optional(),
       /** Absent from an image that does not count. */
       totals: LakeTableTotals.nullable().optional(),
+      /** Only a database's table: its columns as the lake holds them; the kit's come from the dictionary. */
+      columns: z.array(z.object({ name: z.string(), type: TableColumnType })).optional(),
       ...TableTimes,
     }),
   ),

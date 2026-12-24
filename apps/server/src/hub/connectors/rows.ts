@@ -11,6 +11,7 @@ import type {
 import { CONNECTION_STATES, ConnectionId, ConnectionSlug, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { CopyColumn } from './copy-columns.ts'
 import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
@@ -92,6 +93,11 @@ export type Deps = {
     at: { companyId: CompanyId; connectionId: ConnectionId },
     door: <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>,
   ) => Promise<void>
+  /** The columns each of a connection's copied tables has in the lake; handed in by `main.ts`. */
+  copiedColumns: (
+    tx: ReadTx,
+    connectionId: ConnectionId,
+  ) => Promise<ReadonlyMap<string, readonly CopyColumn[]>>
   /** The one writer of the Registro (`hub/data`), handed in by `main.ts`. */
   recordRead: (line: LiveReadLine) => Promise<'RECORDED' | 'UNRECORDED'>
 }

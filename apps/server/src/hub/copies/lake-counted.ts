@@ -1,4 +1,5 @@
 import type { ConnectionId, LakeRunId, LakeTableName, LakeTableTotals } from '@conexus/hub-api'
+import type { TableColumnType } from '@conexus/connectors'
 import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, CompanyScope } from '../../platform/database.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
@@ -15,6 +16,8 @@ export type RunTableCounts = Readonly<{
   whole: boolean
   applied?: boolean | undefined
   totals?: LakeTableTotals | null | undefined
+  /** A database table's columns; absent for the kit's and from an older image. */
+  columns?: readonly Readonly<{ name: string; type: TableColumnType }>[] | undefined
   startedAt?: string | null | undefined
   endedAt?: string | null | undefined
 }>
@@ -47,6 +50,9 @@ export async function counted(
       .set({
         rows: sql`coalesce(${counts.rows}::bigint, ${lakeTable.rows})`,
         ...(counts.bytes === undefined ? {} : { bytes: counts.bytes }),
+        ...(counts.applied === true && counts.columns !== undefined
+          ? { columns: counts.columns.map((column) => ({ ...column, description: null })) }
+          : {}),
         lastRunId,
         // The whole read a returned table owes is done once the lake applied it.
         ...(counts.applied === true
