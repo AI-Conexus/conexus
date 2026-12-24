@@ -13,7 +13,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
-import { businessModelsOf } from './business-models.ts'
+import { businessModelsOf, readersOf } from './business-models.ts'
 import {
   lastBuiltOf,
   lastModelRunsOf,
@@ -198,11 +198,10 @@ async function standingOf(
     name: LakeTableName,
     tests: Readonly<{ of: readonly TreatTest[]; origin: 'MOLD' | 'VERSION' }>,
   ) => {
-    const readBy = business
-      .filter((model) =>
-        model.active?.inputs.some((input) => input.layer === layer && input.table === name),
-      )
-      .map((model) => ({ layer: 'gold' as const, table: model.name }))
+    const readBy = readersOf(business, { layer, table: name }).map((model) => ({
+      layer: 'gold' as const,
+      table: model.name,
+    }))
     const model = modelNameOf(layer, name)
     const run = runs.find((each) => each.name === model)
     const lastRun = run === undefined ? null : modelRunViewOf(run)

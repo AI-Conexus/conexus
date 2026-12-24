@@ -1,4 +1,4 @@
-import type { TreatmentModelId } from '@conexus/hub-api'
+import type { TableRef, TreatmentModelId, TreatTest } from '@conexus/hub-api'
 import { TreatmentModel, VersionView } from '@conexus/hub-api'
 import { asc, desc, getTableColumns } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
@@ -53,6 +53,30 @@ export async function businessModelsOf(tx: ReadTx) {
       proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
     }
   })
+}
+
+export function same(a: TableRef, b: TableRef) {
+  return a.layer === b.layer && a.table === b.table
+}
+
+export function readsIt(
+  version: Readonly<{ inputs: readonly TableRef[]; tests: readonly TreatTest[] }>,
+  ref: TableRef,
+) {
+  return (
+    version.inputs.some((input) => same(input, ref)) ||
+    version.tests.some((test) => test.kind === 'RELATIONSHIP' && same(test.to, ref))
+  )
+}
+
+/** The models whose live versions, the active one and an open proposal, read the table. */
+export function readersOf<Model extends Readonly<Record<'active' | 'proposal', VersionView | null>>>(
+  models: readonly Model[],
+  ref: TableRef,
+) {
+  return models.filter((model) =>
+    [model.active, model.proposal].some((version) => version !== null && readsIt(version, ref)),
+  )
 }
 
 export async function businessModelOf(tx: ReadTx, modelId: TreatmentModelId) {

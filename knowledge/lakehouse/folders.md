@@ -29,7 +29,9 @@ when a tab or the details panel needs them.
 
 A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{table}/move`
 ([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists
-first the Gold treatments that read it. A move renames the table:
+first the Gold treatments that read it, the same ones the table's `readBy` names: the version in
+use or a waiting one, as an input or as a `RELATIONSHIP` test
+([`business-models.ts`](../../apps/server/src/hub/treatment/business-models.ts)). A move renames the table:
 
 - in the lake, with `S3 Tables` `RenameTable`;
 - where it is written: the model's name for `gold`, `copies.lake_table.silver_name` for `silver`,

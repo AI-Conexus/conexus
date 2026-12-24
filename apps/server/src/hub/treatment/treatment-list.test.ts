@@ -8,6 +8,7 @@ import { EARLIER_TEMPLATE } from '../copies/test-lake-copy.ts'
 import { ANA_OWNER, BRUNO, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, plantCompany, removeMemberOf } from '../identity/test-library.ts'
 import { treatModelsOf } from './public.ts'
+import { moveOn } from './test-table-move.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, plantRun, tableOf, tableRuns, treatmentOn } from './test-treatment.ts'
 
@@ -146,13 +147,27 @@ test('lista: uma tabela por cópia com molde, com a descrição da coluna copiad
     { name: 'nomeparc', type: TEXT, description: both(description) },
   )
   const { id, version } = await on.proposed(OF_NOTAS)
-  assert.deepEqual(tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy, [])
+  const venda = [{ layer: 'gold', table: 'venda' }]
+  assert.deepEqual(tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy, venda)
   await on.approved(id, version)
   const read = await on.listed()
-  assert.deepEqual(tableOf(read, 'silver', 'sankhya__notas').readBy, [
-    { layer: 'gold', table: 'venda' },
-  ])
+  assert.deepEqual(tableOf(read, 'silver', 'sankhya__notas').readBy, venda)
   assert.deepEqual(tableOf(read, 'silver', 'sankhya__parceiros').readBy, [])
+})
+
+test('lista: quem só testa a relação com a tabela também a lê, com a versão em uso ou à espera', async (t) => {
+  const on = await moveOn(t)
+  const relation = { id: 'ligada', level: 'WARN', kind: 'RELATIONSHIP', column: 'codparc' }
+  const venda = await on.proposed('select codparc from silver.sankhya__parceiros', 'venda', [
+    { ...relation, to: { layer: 'silver', table: 'sankhya__notas', column: 'codparc' } },
+  ])
+  const readers = async () => tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy
+  const expected = [{ layer: 'gold', table: 'venda' }]
+  assert.deepEqual(await readers(), expected)
+  await on.approved(venda.id, venda.version)
+  assert.deepEqual(await readers(), expected)
+  const mover = await on.readers('silver', 'sankhya__notas')
+  assert.deepEqual([mover.statusCode, mover.json()], [200, [{ id: venda.id, name: 'venda' }]])
 })
 
 test('lista: a tabela diz o rótulo do kit, e a descrição e cada coluna o tipo nos dois idiomas: o da cópia se o molde mantém, o do cast se converte', async (t) => {
