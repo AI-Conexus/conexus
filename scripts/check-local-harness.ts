@@ -79,7 +79,7 @@ const PACKAGES: Record<string, Record<string, string>> = {
     typecheck: 'tsc -p tsconfig.json',
     test: 'LEASE=3000 node ../../scripts/test-run.ts --test-concurrency=1 $(node shards.ts)',
   },
-  'apps/edge': { typecheck: 'wrangler types --check && tsc -p tsconfig.json' },
+  'apps/edge': { typecheck: 'wrangler types && tsc -p tsconfig.json' },
 }
 
 const DECLARED: Record<string, Record<string, Record<string, string>>> = {
@@ -109,7 +109,7 @@ export function repository(changed: string[], rewritten: Record<string, string> 
     scripts: {
       ...ROOT_SCRIPTS,
       typecheck:
-        'tsc -p scripts/tsconfig.json && pnpm -r --if-present --workspace-concurrency=1 run typecheck',
+        'tsc -p scripts/tsconfig.json && pnpm -r --if-present --workspace-concurrency=1 run typecheck && tsc -p tests/e2e/tsconfig.json',
       'test:scripts': 'node scripts/test-run.ts --test-timeout=1000 scripts/*.test.ts',
       pree2e: tool('pree2e'),
       e2e: 'node scripts/test-run.ts --test-concurrency=1 tests/e2e/*.test.ts',
@@ -127,6 +127,8 @@ export function repository(changed: string[], rewritten: Record<string, string> 
     ),
     'tool.cjs': TOOL,
     'scripts/package.json': '{ "type": "module" }',
+    'scripts/tsconfig.json': '{}',
+    'tests/e2e/tsconfig.json': '{ "include": ["../../apps/edge/worker-configuration.d.ts"] }',
     'scripts/test-run.ts': `import { appendFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 const root = join(import.meta.dirname, '..')

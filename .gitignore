@@ -12,6 +12,8 @@ secrets/
 /apps/server/src/hub/notifications/notification-render.mjs
 /apps/server/src/hub/treatment/trino-parser.mjs
 .wrangler/
+# `wrangler types` writes it; the typecheck of the folder generates it first.
+worker-configuration.d.ts
 .stryker-tmp/
 .stryker-report/
 .lab/

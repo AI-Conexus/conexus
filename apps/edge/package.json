@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "typecheck": "wrangler types --check && tsc -p tsconfig.json",
+    "typecheck": "wrangler types && tsc -p tsconfig.json",
     "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\" \"example/**/*.test.ts\""
   },
   "dependencies": {

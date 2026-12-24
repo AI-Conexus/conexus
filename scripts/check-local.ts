@@ -46,6 +46,8 @@ const Manifest = z.looseObject({
   devDependencies: z.record(z.string(), z.string()).default({}),
 })
 
+const Tsconfig = z.looseObject({ include: z.array(z.string()).default([]) })
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -117,6 +119,17 @@ function typecheckStep(dir: string, cwd: string, segment: string): Step {
   }
 }
 
+// A project outside a Worker's folder that includes the Worker's generated types needs them written first.
+function generatedTypesSteps(dir: string): Step[] {
+  const { include } = Tsconfig.parse(
+    JSON.parse(readFileSync(join(root, dir, 'tsconfig.json'), 'utf8')),
+  )
+  return include
+    .filter((path) => path.startsWith('../') && path.endsWith('/worker-configuration.d.ts'))
+    .map((path) => join(dir, path, '..'))
+    .map((worker) => typecheckStep(worker, worker, 'wrangler types'))
+}
+
 function typecheckSteps(changed: string[]): Step[] {
   function touched(dir: string): boolean {
     return changed.some((file) => file.startsWith(`${dir}/`))
@@ -140,7 +153,7 @@ function typecheckSteps(changed: string[]): Step[] {
     }
     const dir = segment.match(/^tsc -p (\S+)\/tsconfig\.json$/)?.[1]
     if (dir === undefined) return refuse(`no project in \`${segment}\` of the root typecheck`)
-    return touched(dir) ? [typecheckStep(dir, '.', segment)] : []
+    return touched(dir) ? [...generatedTypesSteps(dir), typecheckStep(dir, '.', segment)] : []
   })
 }
 
