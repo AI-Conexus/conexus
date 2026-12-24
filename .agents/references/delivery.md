@@ -58,20 +58,20 @@ own each stage's procedure.
 
 ## 3. Build and review
 
-- **L9.** A block, the work delivered together, **must** be one pull request; a second only when
-  independent of the first, never stacked. One commit per unit; a unit never spans two. Beside CI,
-  one Opus reviewer who built none of it reads each pull request at its exact head by
+- **L9.** A card (block) **must** be one pull request, or several only when each is independent of
+  the others, all from `main`, never stacked. One commit per unit; a unit never spans two. Beside
+  CI, one Opus reviewer who built none of it reads each pull request at its exact head by
   [`conexus-review`](../skills/conexus-review/SKILL.md), and
   [re-reviews](../skills/conexus-review/references/rereview.md) a changed head. Before a screen
-  block's last pull request merges, its review
-  [compares the block with the prototype](../skills/conexus-review/references/screen.md) and clicks
-  each new control. A browser agent proves each pull request of a full-risk card on the local Hub
-  ([testing T25](../../docs/guides/testing.md)). After a full-risk card's last pull request, one
-  reviewer reads only the reference table ([code C75](../../docs/guides/code.md)) and the seams
-  between pull requests. QA and review findings form one fix round: fronts sharing no file, one
-  commit each, one pull request into `main`; a Bloqueia needing a contract the card lacks follows
-  L7, then is one more front, re-reviewed. Documents-only changes outside a card's units follow L20:
-  check-docs and one reader once. [review]
+  card's last pull request merges, that review [compares it with the
+  prototype](../skills/conexus-review/references/screen.md) and clicks each new control. A browser
+  agent proves each pull request of a full-risk card on the local Hub ([testing
+  T25](../../docs/guides/testing.md)). After a full-risk card's last pull request, one reviewer
+  reads only the reference table ([code C75](../../docs/guides/code.md)) and the seams between its
+  units. QA and review findings form one fix round: fronts sharing no file, one commit each, one
+  pull request into `main`; a Bloqueia needing a contract the card lacks follows L7, then is one
+  more front. Documents-only changes outside a card's units follow L20: check-docs and one reader
+  once. [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the diff. Each verdict asking for changes is a round; the third
   returns the card to the founder, whatever the cause (L27's light method: one re-review). An

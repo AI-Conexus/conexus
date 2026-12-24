@@ -22,14 +22,13 @@ choice of test tools.
   the files of isolation, refusal, secrets and access, and the tests listed by name, among them
   those whose name, or its suite's, says another company, another Project, isolation or leak. A new
   such file or name fails its check until it is listed. A file or a suite that failed whole gets no
-  second run either ([#1660](https://github.com/AI-Conexus/conexus/issues/1660),
-  [PR #2111](https://github.com/AI-Conexus/conexus/pull/2111)). [CI, review]
+  second run either. [CI, review]
 
 ## 2. What a test asserts
 
 - **T5.** A test **must** enter through the server's public door and **must not** import the inside
-  of the server, except the helpers a test shares, which are the files named `test-*.ts` (the test database,
-  `platform/test-neon.ts` and `hub/identity/test-hub.ts` among them).
+  of the server, except shared helpers, the files named `test-*.ts` (such as `platform/test-neon.ts`
+  and `hub/identity/test-hub.ts`).
   [lint]
 - **T6.** Tests **should** exercise observable consumer behavior beside its owner, comparing a
   result that distinguishes the failure rather than only existence. For a route, assert literal
@@ -37,17 +36,18 @@ choice of test tools.
   with expected output refreshed by their generator, not hand-edited. Browser checks of the built
   app live at its root; end-to-end scripts in `tests/e2e` exercise a real Hub. Failure:
   `assert.ok(result)` passes for `{ ok: false }`, or a text match approves an unusable artifact.
-  [review]
+  Auxiliary existence assertions are not forbidden. [review]
 - **T7.** A test **should** observe behavior, using roles and visible text on screens rather than
   implementation classes or production-source spelling. Failure: searching for `timeout` passes
   even when the command ignores it. A lint tool may plant source because source is its real input.
   [review]
 - **T9.** A type rule **must** have a file that fails to compile.
   [TypeScript]
-- **T31.** Every tree and clickable row **must** be clicked by pointer in a `*.layout.test.ts`,
-  the selected row and 390 px included: `elementFromPoint` at each control's centre is inside it,
-  and a toggle toggles without navigating. `locator.click()` without `force` tests this. Failure:
-  `fireEvent.click` passed while a tree arrow sat under its row link. [review]
+- **T31.** A unit, or low-risk card, adding or changing a tree or clickable row **must** click it by
+  pointer in a `*.layout.test.ts`, selected row and 390 px included: `elementFromPoint` at each
+  control's centre is inside it, and a toggle does not navigate. Use `locator.click()` without
+  `force`. Older screens wait for a sweep card. Failure: `fireEvent.click` passed on a covered
+  arrow. [review]
 
 ## 3. Refusals
 
@@ -137,13 +137,13 @@ choice of test tools.
   only shrinks; review]
 - **T21.** Test files **must** obey the same size limits as code. [Biome]
 - **T23.** Screen changes and their transitions **should** be looked at in a real browser, including
-  narrow widths, both themes and a keyboard pass through focus stops. Captures are taken at 1366 and
-  390 px; 320 px is the automated overflow check's. Look at captures and observe submit, redirect
-  and refresh transitions; record a trace when a still image misses the state. Stable measurements
-  become tests in the existing browser check. Failure: text and console inspection approve a login
-  column only 8 px wide. The full matrix of captures belongs to T25's QA report; a builder looks at
-  the states its unit changes, the review as [delivery L9](../../.agents/references/delivery.md)
-  says. An expected refusal shown by the screen is not an uncaught error. [review]
+  narrow widths, both themes and a keyboard pass through focus stops. Captures are at 1366 and 390
+  px; 320 px is the automated overflow check's. Look at captures and observe submit, redirect and
+  refresh transitions; record a trace when a still image misses the state. Stable measurements
+  become tests in the browser check. Failure: text and console inspection approve a login column
+  only 8 px wide. The full matrix of captures belongs to T25's QA report; a builder looks at its
+  unit's changed states, the review as [delivery L9](../../.agents/references/delivery.md) says. An
+  expected refusal shown by the screen is not an uncaught error. [review]
 - **T25.** A full-risk step that changes a screen **must** have a QA report at its candidate commit
   by an agent that did not build the step, following
   [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). The browser checks own horizontal

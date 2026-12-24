@@ -23,17 +23,23 @@ which of its commands, hooks and configuration Conexus allows.
   ([scope screens](../../conexus-scope/references/screens.md) 5): one without his word is a finding.
 - Use `critique` and `audit` as one more lens.
 
-## The screen block's last pull request
+## The screen card's last pull request
 
-A screen block's last pull request is the one that merges after all the others, so its head holds
-them; the brief says when it is this one ([delivery L9](../../../references/delivery.md)), on full
-and low risk alike. Before its verdict, run that head on the local Hub, as
-[QA](../../conexus-qa/SKILL.md) steps 2 and 3 do, never the test Hub after the merge:
+On full and low risk alike, a screen card's only pull request is its last. Of several, firstmate
+names the last in the review brief ([delivery L9](../../../references/delivery.md)). Before that
+review, the others have merged, and the last one's builder has merged `main` into its branch and
+pushed: the head then holds the whole card.
 
-- For every screen of the block, capture each state of the approved prototype captures (the card's
+Before the verdict, run that head on the local Hub, as [QA](../../conexus-qa/SKILL.md) steps 2 and 3
+do, from a runner in the task folder (`tests/e2e/live-hub.ts` is a test helper, not a command), never
+the test Hub after the merge:
+
+- For every screen of the card, capture each state of the approved prototype captures (the card's
   parity sheet, or those the issue or brief names) at the same width and theme, and open each pair
-  side by side. The builder's pairs do not stand in.
+  side by side. A state no prototype capture draws is compared with the base's and listed as such.
+  The builder's pairs do not stand in.
 - Click each new control with the pointer, never by dispatching the event, and see what it does
   ([testing T31](../../../../docs/guides/testing.md)).
 
-The verdict lists each pair and each click under "Screens". Without that list it approves no head.
+The verdict lists each pair, by the captures' paths in the task folder, and each click under
+"Screens". Without that list it approves no head.
