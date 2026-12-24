@@ -22,7 +22,7 @@ at launch.
 2. **Recoverable by one person.** Every part can be published, rolled back and restored by the
    founder, without a terminal.
 3. **Cheap at rest.** Idle, Conexus leaves its databases asleep [0009], the Hub's woken only at
-   automation fires and by the copies' clock (data D27).
+   scheduled fires and by the copies' clock (data D27).
 4. **Native first.** A platform or library feature comes before Conexus code. Each exception names
    the line where the library does less.
 5. **Readable.** One language, one tree, and walls checked by a machine, so a person or an agent
@@ -57,7 +57,7 @@ flowchart LR
 | Neon | Every row outside the lake: the Hub's, the Builder's, Mastra's and each company's |
 | AWS | Each company's copied rows [0070] |
 | Cloudflare | Each request to the Hub and to an app; the apps' code |
-| E-mail service | Invitation and automation e-mails [0017] |
+| E-mail service | Invitation and notice e-mails [0017] |
 | Company system | Read-only queries through a connector [0056] |
 | R2 bucket | Each app's Git bundle [0051] |
 
@@ -175,8 +175,8 @@ Prévia em endereço próprio (`apps.app_session.environment`, `apps.handoff.env
 the G0b (the `copies` schema with its nine tables, `notifications.copy_follower`
 and `copy_notice`), or the releases without the company's own roles (`auth.organization_role`),
 the record of writes (`connectors.connector_write`) or the request to publish (`requests.request`,
-`notifications.request_notice`) or the automations' notices (`notifications.notification`'s automation
-columns): each drops what older images use. The
+`notifications.request_notice`): each drops what older images use. Once a treatment notice exists,
+no earlier image runs the bell unless the `TREATMENT_*` rows are deleted before the roll-back. The
 edge goes back first. Past v0.24.53, rerun `20261108033751_e245_active_by`'s `UPDATE`.
 
 **Restore.** Neon restores a branch to a moment: 6 hours on the free plan, 7 days on the
@@ -217,8 +217,8 @@ by session policy to marked layers, folders, tables; no reconcile [0089].
 each person; the credential is sealed with the installation key and opened only inside the
 program, for one attempt, by Mastra's processors.
 
-**Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: automations and
-the daily trace prune. The Sync's copies have the Hub's own clock in `hub/copies`, with each next
+**Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: the daily trace
+prune. The Sync's copies have the Hub's own clock in `hub/copies`, with each next
 time in its row. A single owner follows [data D25](guides/data.md), as in a
 copy's run and a model account's refresh. Basis: implemented so; Redis serves
 a scale that does not exist. Lake copies end by a queue, with no lease [0076]. Sessions,
