@@ -129,11 +129,13 @@ test('Celular: a visão fica no endereço e volta com Computador', async () => {
   await screen.findByTitle('Prévia')
   fireEvent.click(screen.getByRole('button', { name: 'Celular' }))
   await waitFor(() => expect(conexus.router.state.location.search).toMatchObject({ view: 'phone' }))
+  // The Projeto's guard reads its name on each visit, so the page follows the address a beat later.
+  // Until it does, Computador is still the chosen item, and tapping it changes nothing.
+  await waitFor(() => expect(iframe().className).toContain('w-phone'))
   fireEvent.click(screen.getByRole('button', { name: 'Computador' }))
   await waitFor(() =>
     expect(conexus.router.state.location.search).toMatchObject({ view: 'computer' }),
   )
-  // The Projeto's guard reads its name on each visit, so the page follows the address a beat later.
   await waitFor(() => expect(iframe().className).not.toContain('w-phone'))
 })
 
@@ -161,6 +163,8 @@ test('Celular: tocar no item já escolhido não troca a visão', async () => {
   await screen.findByTitle('Prévia')
   fireEvent.click(screen.getByRole('button', { name: 'Celular' }))
   await waitFor(() => expect(conexus.router.state.location.search).toMatchObject({ view: 'phone' }))
+  // Celular is the chosen item only once the page follows the address.
+  await waitFor(() => expect(iframe().className).toContain('w-phone'))
   fireEvent.click(screen.getByRole('button', { name: 'Celular' }))
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(conexus.router.state.location.search).toMatchObject({ view: 'phone' })
