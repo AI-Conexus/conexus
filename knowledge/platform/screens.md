@@ -79,7 +79,9 @@ that shows a folder imports. The folder open in Dados is a value of the address,
 [`platform/data-search.ts`](../../apps/web/src/platform/data-search.ts). A table's page builds its path
 through the folders with `components/folder-links.tsx`, shows its whole SQL name with copy with
 `components/sql-name.tsx`, and links Settings › Acessos at a layer, a folder or a table with
-`components/access-link.tsx`, whose address names the layer by the lake's word (`silver`). `components/side-panel.tsx` docks the panel beside a page, or draws it as a
+`components/access-link.tsx`, whose address names the layer by the lake's word (`silver`). On a phone a table's header keeps its actions in one
+line: the main one with its words, the others as their icon (the button's `phoneIcon`), so the rows
+come first. `components/side-panel.tsx` docks the panel beside a page, or draws it as a
 sheet below 1024 px; Escape closes either one, and the docked one gives focus back to where it was
 outside the panel.
 

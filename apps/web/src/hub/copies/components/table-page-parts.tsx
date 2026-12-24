@@ -135,11 +135,13 @@ export function treatedView(
 function OpenTreatment({ view }: { view: TableView }) {
   const { t } = useTranslation('copies')
   const may = useMay()
-  const look = buttonVariants({ variant: 'default' })
+  // On a phone the header is one line of actions: every one but the main one is its icon (#2291).
+  const look = buttonVariants({ variant: 'default', phoneIcon: true })
+  const name = t('table.openTreatment')
   const label = (
     <>
       <SquareFunctionIcon aria-hidden="true" />
-      {t('table.openTreatment')}
+      <span className="max-md:hidden">{name}</span>
     </>
   )
   // The treatments are read only by who proposes them: to the rest there is nothing to open.
@@ -151,13 +153,20 @@ function OpenTreatment({ view }: { view: TableView }) {
         to="/$company/data/treatments/$name"
         params={{ name: view.name }}
         className={look}
+        aria-label={name}
       >
         {label}
       </Link>
     )
   }
   return (
-    <Link from="/$company" to="/$company/data/treatments" hash={view.name} className={look}>
+    <Link
+      from="/$company"
+      to="/$company/data/treatments"
+      hash={view.name}
+      className={look}
+      aria-label={name}
+    >
       {label}
     </Link>
   )
@@ -198,7 +207,7 @@ export function TableActions(props: {
           onMoved={(name) => void navigate({ params: { table: name }, search: {}, replace: true })}
         />
       )}
-      {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} />}
+      {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} phoneIcon />}
       <Button
         variant="ghost"
         size="icon"

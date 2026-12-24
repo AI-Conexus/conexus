@@ -139,7 +139,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl md:px-2xl">
+      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-lg max-md:pt-lg md:px-2xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
