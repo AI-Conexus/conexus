@@ -30,6 +30,9 @@ READABLE = (
 )
 
 
+_READING = "conexus_table"
+
+
 class NothingReadable(Exception):
     pass
 
@@ -134,7 +137,12 @@ class Stream(SQLStream):
         self.writer = t.cast("Writer", tap.message_writer)
 
     def get_records(self, context: Context | None) -> t.Iterable[dict[str, t.Any]]:
-        yield from super().get_records(context)
+        try:
+            yield from super().get_records(context)
+        except Exception as error:
+            # What `main` says of the failure: the table that was being read.
+            setattr(error, _READING, self.name)
+            raise
         # Reached only after the last row: a read that stops in the middle sends none.
         self.writer.release(self.name)
 
@@ -179,8 +187,8 @@ def code_of(error: Exception) -> str | None:
 
 
 def main() -> None:
-    """What goes out of a failure is its code, in `result_path`: libpq's text and a traceback carry
-    the address and the user."""
+    """What goes out of a failure is its code and its table, in `result_path`: libpq's text and a
+    traceback carry the address and the user."""
     try:
         TapConexusBanco.cli()
     except Exception as error:  # noqa: BLE001
@@ -190,7 +198,8 @@ def main() -> None:
             sys.exit(1)
         argv = sys.argv
         config = json.loads(Path(argv[argv.index("--config") + 1]).read_text())
-        Path(config["result_path"]).write_text(json.dumps({"code": code, "table": None}))
+        failure = {"code": code, "table": getattr(error, _READING, None)}
+        Path(config["result_path"]).write_text(json.dumps(failure))
         sys.exit(1)
 
 

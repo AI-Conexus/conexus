@@ -789,6 +789,7 @@ def test_a_queda_da_ponte_nao_remove_nada(
     again = database_spec(task, source, bridge.reach(), bridge.credential(source), CLIENTES)
     assert task.run(again) == 0
     assert failure_of(task) == "COPY_SOURCE_CONNECTION_DROPPED"
+    assert result_of(task)["outcome"]["table"] == "lago_clientes"
     assert not [s for s in task.athena.statements[before:] if s.startswith('DELETE FROM "bronze"')]
     assert len(current(task, "lago_clientes", "id")) == 25_000
     assert not _alive(bridge.children()[-1]["pid"])
