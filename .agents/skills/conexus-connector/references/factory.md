@@ -3,7 +3,7 @@
 The factory is the whole path below, not one command (decision 0094).
 The guide says what each step does and which example to copy. Four tools hold it: `source` (the
 facts), `new-connector` (the folder), `check` (the code against the facts) and `live` (the proof on
-the real system, not built). The agent writes the code and owns every file. A person approves three
+the real system). The agent writes the code and owns every file. A person approves three
 things: the scope, the real access and the entry.
 
 ## The 14 steps
@@ -21,7 +21,7 @@ things: the scope, the real access and the entry.
 | 9 | Skill | agent | add, build step 7 | `skill/`; conformance and catalogue |
 | 10 | **Gate 1** | `connector-check`, also in CI | [checklist](checklist.md) | No red and no open question |
 | 11 | Review and entry | independent reviewer, **the founder approves** | checklist | A pull request in `main`, with no real use |
-| 12 | **Gate 2** | by hand until `live` exists; **the founder releases a test account** | [add](add.md#the-two-gates) | Each read equal, different or not proved; the real recordings, in their own pull request |
+| 12 | **Gate 2** | `connector-live`; **the founder releases a test account** | [add](add.md#the-two-gates) | Each read equal, different or not proved; the real recordings, in their own pull request |
 | 13 | In use | Hub | [changes](changes.md) | A company's first real call |
 | 14 | The API changes | `connector-source --check`, then the agent | [changes](changes.md) | The affected reads; `connector-check` again |
 

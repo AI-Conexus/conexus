@@ -32,12 +32,11 @@ recording after it.
    and the tests (step 8); the pull request, reviewed. It ends when `runConformance` is green against
    the double and the review approves.
 2. **With authorized access.** The credential and environment the founder releases, a test account
-   or a sandbox. Until `live` exists, by hand, at the reviewed commit: call every read through its
-   second page, with every filter; copy every table; renew and disconnect. Compare each count with
-   the system's screen, never the API's total, which passes the same filter. Record each marked body
-   from the real answer, values invented, in its own pull request: the raw body stays out, and a
-   person reads the diff. Report each read equal, different or not proved (an empty account, no
-   second page). No write, no address off the card, no value printed; a real write asks its own
+   or a sandbox. `pnpm run connector-live <id> --at <reviewed commit> --keys <file> --out <folder>` logs
+   in, takes each read to its second page, uses filters, copies tables, renews, disconnects. Give it each count from the system's screen (`--screen`), never the API's total,
+   which passes the same filter. Then record each marked body from the real answer, values invented,
+   in its own pull request, raw body out; a person reads the diff. Report each read
+   equal, different or not proved (an empty account, no second page). No write, no address off the card, no value printed; a real write asks its own
    approval.
 
 ## Steps

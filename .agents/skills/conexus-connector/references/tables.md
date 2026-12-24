@@ -7,10 +7,10 @@ declare, answer [the four questions](lake.md#before-a-table-goes-to-the-lake) an
 from [sync strategies](sync-strategies.md). What a copy pass then does is
 [What a pass keeps](../../../../knowledge/lakehouse/passes.md).
 
-Two guards refuse a wrong declaration when the connector is imported, with no double:
+Two guards refuse a wrong declaration at import, with no double:
 `defineTables` (names, sources, removal lists, reason texts) and
 `connector-sdk/src/tables-declared.ts#assertTablesDeclared`, which `defineConnector` calls (every
-other rule below). The smallest example is `google-agenda/copy-tables.ts#tables`.
+other rule below). Example: `google-agenda/copy-tables.ts#tables`.
 
 ## A table, `TableDeclaration`
 
@@ -25,11 +25,11 @@ other rule below). The smallest example is `google-agenda/copy-tables.ts#tables`
 | `childOf` | The child read: after its own pass by change, the rows of each parent that changed since the same point, by `column`; `parents.operation` reads the changed parent keys, each once, and `parents.count` proves the end of a short page | Only on a `CHANGED` table of a `TABLE` source, and `column` is the first key column; `assertTablesDeclared` | `sankhya/copy-children.ts#ORDER_OF_A_LINKED_NOTE`, tested in `sankhya/copy-children.test.ts` |
 | `history` | `true` keeps every version in `raw`; `false` deletes a round's `raw` rows once applied (`conexus_extraction/update.py`) | Always | `false` everywhere; no connector uses `true` yet |
 | `meanings` | Metadata on a column, written to the table's properties: `NFE_XML` | Optional | `sankhya/copy-tables-fiscal.ts#FISCAL_TABLES` |
-| `columns` | `DISCOVERED` from the dictionary, less `exclude`; or `DECLARED`, each with `name`, `type`, `description`, `path` (the field in an `OPERATION` row) and, for a numeric column, an optional `decimal` (`precision`, `scale`: [0083](../../../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)); the `type` is one of `text`, `numeric`, `bigint`, `date`, `timestamp`, `boolean`, `json`, `binary` | Always. `DISCOVERED` needs `discover`, and `exclude` may not hold a key or mode column. `DECLARED`: not empty, no repeat, no name starting with `_`, the key and mode column among them, a `WINDOW` column a `date` or `timestamp`. An `OPERATION` table declares its columns | `DISCOVERED` in Sankhya; `DECLARED` in `google-agenda/copy-tables.ts#tables` |
+| `columns` | `DISCOVERED` from the dictionary, less `exclude`; or `DECLARED`, each with `name`, `type`, `description`, `path` (the field in an `OPERATION` row) and, for a numeric column, an optional `decimal` (`precision`, `scale`: [0083](../../../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)); the `type` is one of `text`, `numeric`, `bigint`, `date`, `timestamp`, `boolean`, `json`, `binary` | Always. `DISCOVERED` needs `discover`, and `exclude` may not hold a key or mode column. `DECLARED`: not empty, no repeat, no name starting with `_`, the key and mode column among them, a `WINDOW` column a `date` or `timestamp`. An `OPERATION` table declares its columns (not an `account` one) | `DISCOVERED` in Sankhya; `DECLARED` in `google-agenda/copy-tables.ts#tables` |
 | `treated` | The cleaned `silver` table: `description`, `columns` (`column`, `as`, `cast`) and `tests`; the kit writes its one `SELECT` from `bronze` (`connector-sdk/src/tables-treated.ts#treatedSelect`) and the key's tests (`tables-treated.ts#moldTests`) | Optional; the conformance refuses a column its source lacks, a repeated `as`, a key column it does not read, and a relation to a table with no `treated` | `notas` in `sankhya/copy-tables.ts#sankhyaTables` |
 | `deletes` | How a deleted row leaves the lake, one of four kinds: `WHOLE_READ`; `REREAD`; `LISTED` (`list`, the kit name of the table that keeps the deleted keys, and `key`, its columns holding this table's key in order); `MARKED` (`column`, the mark, kept as data) | Always. The import refuses none, a kind its mode cannot keep (`FULL`: `WHOLE_READ`; `WINDOW`: `REREAD`; `CHANGED`: `WHOLE_READ`, `LISTED` or `MARKED`), a `DECLARED` mark that is no column, and a list not declared, declared before its table, of a non-`TABLE` source, with a key of another length, or shared by two tables; the conformance refuses a column of another type | `sankhya/copy-tables-removals.ts#REMOVAL_TABLES`; `MARKED` in `google-agenda/copy-tables.ts#tables` |
 
-Two tables of one source share only key columns, and a discovered one is read once
+Two tables of one source share only keys; a discovered one is read once
 (`assertTablesDeclared`).
 
 ### The modes
@@ -45,6 +45,7 @@ Two tables of one source share only key columns, and a discovered one is read on
 | Field | What it does | Required, and who refuses | Example |
 | --- | --- | --- | --- |
 | `declared` | The tables, in read order | Always | every connector with tables |
+| `account` | [Account tables](../../../../knowledge/connectors/spreadsheets.md) | Optional | `google-drive/account.ts#tables` |
 | `served` | `probes` asked in order, each answer `SERVED`, `NOT_SERVED` with a reason, or nothing proved; `reasons` gives each reason's text in both languages | Optional; absent, every source is served. `defineTables` refuses a reason text with an empty language | `sankhya/definition.ts#sankhya` |
 | `discover` | `operation` reads the dictionary of the asked source tables; `tables` is how many it answers whole in one call | Required by a `DISCOVERED` table; `tables` of 1 or more | `sankhya/copy-tables.ts#sankhyaTables` |
 | `months` | The months a table's `column` holds, to cut a whole read | Required by a `WINDOW` table | Sankhya, `contarMeses` |
