@@ -129,6 +129,7 @@ before(() => {
     'neon-names.grit',
     'library-shapes.grit',
     'test-waits.grit',
+    'test-css-classes.grit',
   ]) {
     cpSync(join(ROOT, 'scripts', grit), join(dir, 'scripts', grit))
   }

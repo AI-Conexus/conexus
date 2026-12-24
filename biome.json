@@ -313,6 +313,34 @@
         "!scripts/test-reporter.test.ts"
       ],
       "plugins": ["./scripts/test-waits.grit"]
+    },
+    {
+      "includes": [
+        "apps/web/**/*.test.ts",
+        "apps/web/**/*.test.tsx",
+        "!apps/web/src/components/ui/alert.test.tsx",
+        "!apps/web/src/components/ui/dialog.test.tsx",
+        "!apps/web/src/components/ui/table.test.tsx",
+        "!apps/web/src/hub/apps/components/preview/preview.test.tsx",
+        "!apps/web/src/hub/connectors/components/lake-copy-runs.test.tsx",
+        "!apps/web/src/hub/copies/components/table-page-panel.test.tsx",
+        "!apps/web/src/hub/copies/components/table-page-quality-marks.test.tsx",
+        "!apps/web/src/hub/copies/components/table-page.test.tsx",
+        "!apps/web/src/hub/identity/components/invitations.test.tsx",
+        "!apps/web/src/hub/model-accounts/components/account-menu.test.tsx",
+        "!apps/web/src/hub/model-accounts/components/mine.test.tsx",
+        "!apps/web/src/hub/model-accounts/components/model-accounts.test.tsx",
+        "!apps/web/src/hub/model-accounts/components/welcome-step.test.tsx",
+        "!apps/web/src/hub/operations/components/clients-panel.test.tsx",
+        "!apps/web/src/hub/operations/components/lake.test.tsx",
+        "!apps/web/src/hub/treatment/components/approve.test.tsx",
+        "!apps/web/src/hub/treatment/components/new-treatment.test.tsx",
+        "!apps/web/src/hub/treatment/components/treated-screen.test.tsx",
+        "!apps/web/src/routes/_app/$company/settings/settings.test.tsx",
+        "!apps/web/tokens.layout.test.ts",
+        "!apps/web/zoom.layout.test.ts"
+      ],
+      "plugins": ["./scripts/test-css-classes.grit"]
     }
   ],
   "css": {
