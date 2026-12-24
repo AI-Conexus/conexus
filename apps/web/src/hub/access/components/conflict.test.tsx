@@ -6,8 +6,7 @@ import { accessHub, choose, GIL, MATRIZ, NO_LAKE, openAccess } from '../test-hub
 // Another administrator changes an access while this screen is open (code C38).
 
 const server = hubServer()
-const CHANGED =
-  'Isto mudou enquanto você olhava. Confira o que está na tela agora e faça a mudança de novo.'
+const CHANGED = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
 
 /** Gil's grants, which the test changes under the screen as the other administrator would. */
 async function openGil() {
@@ -35,7 +34,7 @@ function saveData() {
   fireEvent.click(data.getByRole('button', { name: 'Salvar o acesso aos dados' }))
 }
 
-test('a camada que outro tirou não volta: a tela lê de novo e diz que mudou', async () => {
+test('a camada que outro tirou não volta: a tela diz que mudou e o botão mostra o atual', async () => {
   const { gil } = await openGil()
   gil.lake.bronze = { kind: 'NONE' }
   await choose('Acesso à camada Bronze', 'Escolher tabelas')
@@ -43,8 +42,11 @@ test('a camada que outro tirou não volta: a tela lê de novo e diz que mudou', 
   saveData()
 
   expect((await screen.findByRole('alert')).textContent).toBe(CHANGED)
+  // What the person chose stays until they ask for what stands.
+  await shows('Acesso à camada Bronze', 'Escolher tabelas')
+  fireEvent.click(screen.getByRole('button', { name: 'Ver como está agora' }))
   await shows('Acesso à camada Bronze', 'Nada')
-  expect(screen.getByRole('alert').textContent).toBe(CHANGED)
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('outra camada muda sem pisar na que outro tirou', async () => {
@@ -55,7 +57,7 @@ test('outra camada muda sem pisar na que outro tirou', async () => {
 
   expect(await screen.findByText('Acesso salvo.')).toBeTruthy()
   expect(Object(sent[0]?.[1]).lake).toEqual({
-    gold: { from: { kind: 'NONE' }, access: { kind: 'LAYER' } },
+    gold: { from: { kind: 'NONE' }, set: { kind: 'LAYER' } },
   })
   await shows('Acesso à camada Bronze', 'Nada')
 })
@@ -67,6 +69,8 @@ test('no sistema, o acesso que outro tirou não volta', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Salvar o acesso a Matriz' }))
 
   expect((await screen.findByRole('alert')).textContent).toBe(CHANGED)
+  await shows('Acesso a Matriz', 'Lê e escreve')
+  fireEvent.click(screen.getByRole('button', { name: 'Ver como está agora' }))
   await shows('Acesso a Matriz', 'Nada')
-  expect(screen.getByRole('alert').textContent).toBe(CHANGED)
+  expect(screen.queryByRole('alert')).toBeNull()
 })

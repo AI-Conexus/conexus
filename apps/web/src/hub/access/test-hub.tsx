@@ -55,9 +55,9 @@ const FOLDERS = {
 }
 
 // As the Hub does: a write over something its author did not see is refused (code C38).
-function stale(standing: unknown, change: { from: unknown; access: unknown }) {
+function stale(standing: unknown, change: { from: unknown; set: unknown }) {
   const stands = JSON.stringify(standing)
-  return stands !== JSON.stringify(change.access) && stands !== JSON.stringify(change.from)
+  return stands !== JSON.stringify(change.set) && stands !== JSON.stringify(change.from)
 }
 
 /** The target's grants with the lake's changed layers, or a refusal. */
@@ -65,7 +65,7 @@ function lakeWritten(kept: { lake: object }, changes: object) {
   const lake: Record<string, unknown> = { ...kept.lake }
   for (const [layer, change] of Object.entries(changes)) {
     if (stale(lake[layer], Object(change))) return undefined
-    lake[layer] = Object(change).access
+    lake[layer] = Object(change).set
   }
   return { ...kept, lake }
 }
@@ -73,12 +73,12 @@ function lakeWritten(kept: { lake: object }, changes: object) {
 /** The target's grants with one connection changed, or a refusal. */
 function connectionWritten(
   kept: { connections: { connectionId: string; access: unknown }[] },
-  body: { connectionId: string; from: unknown; access: unknown },
+  body: { connectionId: string; from: unknown; set: unknown },
 ) {
   const others = kept.connections.filter((one) => one.connectionId !== body.connectionId)
   const standing = kept.connections.find((one) => one.connectionId === body.connectionId)
   if (stale(standing?.access ?? { kind: 'NONE' }, body)) return undefined
-  const changed = { connectionId: body.connectionId, access: body.access }
+  const changed = { connectionId: body.connectionId, access: body.set }
   return { ...kept, connections: [...others, changed] }
 }
 

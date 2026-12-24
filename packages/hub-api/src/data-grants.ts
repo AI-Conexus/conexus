@@ -67,7 +67,7 @@ export type LakeAccess = z.infer<typeof LakeAccess>
 
 /** A write of one unit of access: what its author saw, and what they chose (code C38). */
 function changeOf<Access extends z.ZodType>(access: Access) {
-  return z.object({ from: access, access }).strict()
+  return z.object({ from: access, set: access }).strict()
 }
 
 /** The layers a write of the lake changes. A layer left out stays as it stands. */

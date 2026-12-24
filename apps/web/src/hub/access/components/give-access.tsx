@@ -5,17 +5,16 @@ import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
 import { changesOf, withMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
+import { WriteRefusal } from './refused.tsx'
 import { receivers, teamName } from './who-reads.tsx'
 
 /** Why a target already reads the place, beside its box. */
@@ -97,7 +96,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+        {send.isError && <WriteRefusal error={send.error} onSee={props.onDone} />}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button

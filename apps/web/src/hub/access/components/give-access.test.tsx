@@ -61,10 +61,10 @@ test('Dar acesso a vendas', async () => {
       'lake',
       {
         to: { kind: 'COMPANY' },
-        lake: { silver: { from: NO_LAKE.silver, access: VENDAS_FOLDER } },
+        lake: { silver: { from: NO_LAKE.silver, set: VENDAS_FOLDER } },
       },
     ],
-    ['lake', { to: BRUNO_TO, lake: { silver: { from: NO_LAKE.silver, access: VENDAS_FOLDER } } }],
+    ['lake', { to: BRUNO_TO, lake: { silver: { from: NO_LAKE.silver, set: VENDAS_FOLDER } } }],
   ])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(rowTexts()).toContain('Bruno ReisLêMarcado aquiTirar'))

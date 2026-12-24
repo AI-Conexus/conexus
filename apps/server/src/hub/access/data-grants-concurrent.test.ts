@@ -44,7 +44,7 @@ async function twoAdministrators(t: TestContext) {
           to: grantee,
           connectionId,
           from: seen.connection,
-          access,
+          set: access,
         }),
       saveLake: (chosen: Partial<LakeAccess>) =>
         call(on.hub, person, 'PATCH', `${base}/lake`, {
@@ -53,7 +53,7 @@ async function twoAdministrators(t: TestContext) {
             LAKE_LAYERS.flatMap((layer) =>
               chosen[layer] === undefined
                 ? []
-                : [[layer, { from: seen.lake[layer], access: chosen[layer] }]],
+                : [[layer, { from: seen.lake[layer], set: chosen[layer] }]],
             ),
           ),
         }),
@@ -169,7 +169,7 @@ test('sem dizer o que viu, a gravação é recusada', async (t) => {
   const connection = await call(on.hub, on.ana, 'PUT', `${base}/connection`, {
     to: on.grantee,
     connectionId: on.connectionId,
-    access: { kind: 'READ' },
+    set: { kind: 'READ' },
   })
   const lake = await call(on.hub, on.ana, 'PATCH', `${base}/lake`, {
     to: on.grantee,

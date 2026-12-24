@@ -46,9 +46,9 @@ type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
  */
 function mustWrite<Access>(
   standing: Access,
-  change: Readonly<{ from: Access; access: Access }>,
+  change: Readonly<{ from: Access; set: Access }>,
 ): boolean {
-  if (JSON.stringify(standing) === JSON.stringify(change.access)) return false
+  if (JSON.stringify(standing) === JSON.stringify(change.set)) return false
   if (JSON.stringify(standing) !== JSON.stringify(change.from)) throw new Failure('WRITE_STALE')
   return true
 }
@@ -145,7 +145,7 @@ async function setConnection(
     to: GrantTo
     connectionId: ConnectionId
     from: ConnectionAccess
-    access: ConnectionAccess
+    set: ConnectionAccess
   }>,
 ): Promise<void> {
   await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
@@ -154,10 +154,7 @@ async function setConnection(
       connectionId: body.connectionId,
     })
     if (offered === undefined) throw new Failure('DATA_GRANT_RESOURCE_GONE')
-    if (
-      body.access.kind === 'TOOLS' &&
-      body.access.operations.some((each) => !offered.includes(each))
-    )
+    if (body.set.kind === 'TOOLS' && body.set.operations.some((each) => !offered.includes(each)))
       throw new Failure('REQUEST_MALFORMED', { details: { reason: 'TOOL_NOT_IN_KIT' } })
     const granted = { companyId: who.companyId, to: body.to, by: who.personId, at: new Date() }
     const { rows, where } = await standingRows(
@@ -173,8 +170,8 @@ async function setConnection(
       return connectionAccessOf(connectionRows(granted, body.connectionId, access))
     }
     const previous = connectionAccessOf(rows)
-    const access = inRead(body.access)
-    if (!mustWrite(previous, { from: inRead(body.from), access })) return
+    const access = inRead(body.set)
+    if (!mustWrite(previous, { from: inRead(body.from), set: access })) return
     await replaceRows(tx, where, connectionRows(granted, body.connectionId, access))
     await recordGrant(tx, granted, {
       kind: 'CONNECTION',
@@ -203,9 +200,9 @@ async function setLake(
     const changed = LAKE_LAYERS.flatMap((layer) => {
       const change = body.lake[layer]
       if (change === undefined) return []
-      const access = inReadOrder(granted, layer, change.access)
+      const access = inReadOrder(granted, layer, change.set)
       const from = inReadOrder(granted, layer, change.from)
-      return mustWrite(previous[layer], { from, access }) ? [{ layer, access }] : []
+      return mustWrite(previous[layer], { from, set: access }) ? [{ layer, access }] : []
     })
     if (changed.length === 0) return
     await replaceRows(

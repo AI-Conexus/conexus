@@ -13,11 +13,9 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
 import { foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { sendLakeAccess } from '../api/queries.ts'
@@ -27,6 +25,7 @@ import { changesOf } from '../utils/marks.ts'
 import type { Place } from '../utils/reach.ts'
 import { holds, originOf, samePlace } from '../utils/reach.ts'
 import { Box, toggled } from './choices.tsx'
+import { useOpened, WriteRefusal } from './refused.tsx'
 
 type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
@@ -267,13 +266,15 @@ function useSaveLake() {
 /** The lake's three layers for one target: the changed ones are sent as one change. */
 export function LakeChoice(props: LakeChoiceProps) {
   const send = useSaveLake()
-  // What the Hub lists starts the form again, after a save or a refusal; what the write said stays.
-  return <LakeForm key={JSON.stringify(props.start)} {...props} send={send} />
+  const { opened, see } = useOpened(props.start, send)
+  return <LakeForm key={JSON.stringify(opened)} {...props} start={opened} send={send} see={see} />
 }
 
-function LakeForm(props: LakeChoiceProps & { send: ReturnType<typeof useSaveLake> }) {
+function LakeForm(
+  props: LakeChoiceProps & { send: ReturnType<typeof useSaveLake>; see: () => void },
+) {
   const { t } = useTranslation('access')
-  const { companyId, data, target, start, send } = props
+  const { companyId, data, target, start, send, see } = props
   const { lake } = data
   const [bronze, setBronze] = useState(stateOf(start.bronze))
   const [silver, setSilver] = useState(stateOf(start.silver))
@@ -326,7 +327,7 @@ function LakeForm(props: LakeChoiceProps & { send: ReturnType<typeof useSaveLake
       >
         {send.isPending ? t('saving') : t('save')}
       </Button>
-      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+      {send.isError && <WriteRefusal error={send.error} onSee={see} />}
     </section>
   )
 }

@@ -55,5 +55,6 @@
   "give.already.company": "já lê pela empresa toda",
   "give.note": "Um nível só: lê. Ninguém escreve no lake pela tela. Tirar vale na próxima leitura.",
   "removeNamed": "Tirar o acesso de {{name}} a {{place}}",
-  "columns.origin": "De onde vem"
+  "columns.origin": "De onde vem",
+  "seeNow": "Ver como está agora"
 }

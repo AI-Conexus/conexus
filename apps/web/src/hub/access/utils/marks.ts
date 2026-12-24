@@ -145,8 +145,8 @@ function differs(from: unknown, access: unknown): boolean {
 export function changesOf(from: LakeAccess, access: LakeAccess): LakeChange {
   const { bronze, silver, gold } = access
   return {
-    ...(differs(from.bronze, bronze) && { bronze: { from: from.bronze, access: bronze } }),
-    ...(differs(from.silver, silver) && { silver: { from: from.silver, access: silver } }),
-    ...(differs(from.gold, gold) && { gold: { from: from.gold, access: gold } }),
+    ...(differs(from.bronze, bronze) && { bronze: { from: from.bronze, set: bronze } }),
+    ...(differs(from.silver, silver) && { silver: { from: from.silver, set: silver } }),
+    ...(differs(from.gold, gold) && { gold: { from: from.gold, set: gold } }),
   }
 }

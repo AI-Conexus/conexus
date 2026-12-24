@@ -91,7 +91,7 @@ the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), test
 and one editor of a target's lake from a place ([`marks.ts`](../../apps/web/src/hub/access/utils/marks.ts));
 a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name.
 
-A write carries `from`, what its author saw, and `access`, what they chose (code C38): per
+A write carries `from`, what its author saw, and `set`, what they chose (code C38): per
 connection, or per changed lake layer. What changed since `from` refuses the whole write with 412
 `WRITE_STALE`; a layer left out stays.
 

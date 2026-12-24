@@ -4,15 +4,14 @@ import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
 import { sendConnectionAccess } from '../api/queries.ts'
 import type { System, Target } from '../hooks/use-access-data.ts'
+import { useOpened, WriteRefusal } from './refused.tsx'
 
 function connectionChoices(t: TFunction<'access'>) {
   return [
@@ -80,13 +79,15 @@ function useSaveConnection() {
 /** One system for one target: the choice is sent as one change from what was shown. */
 export function SystemChoice(props: SystemChoiceProps) {
   const send = useSaveConnection()
-  // What the Hub lists starts the form again, after a save or a refusal; what the write said stays.
-  return <SystemForm key={JSON.stringify(props.start)} {...props} send={send} />
+  const { opened, see } = useOpened(props.start, send)
+  return <SystemForm key={JSON.stringify(opened)} {...props} start={opened} send={send} see={see} />
 }
 
-function SystemForm(props: SystemChoiceProps & { send: ReturnType<typeof useSaveConnection> }) {
+function SystemForm(
+  props: SystemChoiceProps & { send: ReturnType<typeof useSaveConnection>; see: () => void },
+) {
   const { t } = useTranslation('access')
-  const { companyId, target, system, start, send } = props
+  const { companyId, target, system, start, send, see } = props
   const [kind, setKind] = useState(start.kind)
   const [chosen, setChosen] = useState<readonly OperationId[]>(
     start.kind === 'TOOLS' ? start.operations : [],
@@ -146,13 +147,13 @@ function SystemForm(props: SystemChoiceProps & { send: ReturnType<typeof useSave
           onClick={() =>
             send.mutate({
               params: { companyId },
-              body: { to: target.to, connectionId: system.id, from: start, access },
+              body: { to: target.to, connectionId: system.id, from: start, set: access },
             })
           }
         >
           {send.isPending ? t('saving') : t('save')}
         </Button>
-        {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+        {send.isError && <WriteRefusal error={send.error} onSee={see} />}
       </section>
       <Separator />
     </div>

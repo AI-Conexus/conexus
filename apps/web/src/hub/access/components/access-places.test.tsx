@@ -187,7 +187,7 @@ test('Tirar só no marcado aqui', async () => {
       lake: {
         silver: {
           from: { kind: 'FOLDERS', folders: ['vendas'], tables: [] },
-          access: { kind: 'NONE' },
+          set: { kind: 'NONE' },
         },
       },
     },

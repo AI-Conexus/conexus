@@ -204,8 +204,8 @@ export const FAILURES = {
     category: 'USER',
     settles: true,
     status: 412,
-    phrase: 'Isto mudou enquanto você olhava.',
-    action: 'Confira o que está na tela agora e faça a mudança de novo.',
+    phrase: 'Isto mudou depois que você abriu.',
+    action: 'Sua alteração não foi salva.',
     actionKind: 'NONE',
   },
   MEMBER_NOT_FOUND: {
