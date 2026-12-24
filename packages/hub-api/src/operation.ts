@@ -10,7 +10,7 @@ export const AttemptKey = z.uuid()
  * repeating it changes nothing more. `edit`: the body carries what its author saw, and a write over
  * something else is refused `WRITE_STALE`. `last-writer-wins`: chosen, with the reason.
  */
-export type WriteKind =
+type WriteKind =
   | { kind: 'command' }
   | { kind: 'edit' }
   | { kind: 'last-writer-wins'; reason: string }
