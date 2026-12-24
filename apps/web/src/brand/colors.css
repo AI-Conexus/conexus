@@ -7,7 +7,7 @@
    static, so `var(--color-*)` finds every name, as the page's theme has it. */
 @theme inline {
   --color-*: initial;
-  /* The frame round the sheet: the canvas in the light theme, graphite in the dark (design V19). */
+  /* The frame beside the sheet: the canvas in the light theme, graphite in the dark (design V19). */
   --color-frame: light-dark(#f1f1f1, #101010);
   --color-canvas: light-dark(#f1f1f1, #141414);
   --color-surface: light-dark(#fcfcfc, #191919);

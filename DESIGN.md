@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Conexus Hub, Noite e ipê
-description: A frame on the canvas in light and graphite in dark, with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
+description: A frame on the canvas in light and graphite in dark, with one sheet flush against it behind a hairline. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
 colors:
   frame: "#f1f1f1"
   canvas: "#F1F1F1"
@@ -414,9 +414,9 @@ surface: a company owner or administrator comes to ask about the company's data,
 conversation and see what is built and what broke. The screen is a lit sheet of work set in a quiet
 frame, and the one warm colour on it is the ipê.
 
-Two regions (V19). The frame (the sidebar and the margin around the sheet) is the canvas in the light
-theme and graphite in the dark one; the sheet sits inset in it with a 16px corner, near white in the light theme and one step
-above the frame in the dark one. Graphite has no hue, so ipê is the only colour of the screen;
+Two regions (V19). The frame (the sidebar) is the canvas in the light theme and graphite in the dark one;
+the sheet meets it flush, with one hairline between them, square corners and no gap (the founder's choice
+"B", 2026-12-24), near white in the light theme and one step above the frame in the dark one. Graphite has no hue, so ipê is the only colour of the screen;
 green, orange and red are held for state, and violet for the memory budget. Ipê is a lit fill with
 dark ink on it, and only on what is on: the primary button, a switch and a checkbox that are on,
 progress and send (V5). An edge is a shadow, not a hairline: what is white draws no border, and in
@@ -438,7 +438,7 @@ inside the frame takes its dark value in both themes.
 
 | Role | Token | Use |
 | --- | --- | --- |
-| Frame | `frame` | the sidebar and the margin around the sheet: the canvas in the light theme, graphite in the dark; the current place's fill is `surface-4` in the light theme and the frame with 14% of white in the dark |
+| Frame | `frame` | the sidebar: the canvas in the light theme, graphite in the dark; the current place's fill is `surface-4` in the light theme and the frame with 14% of white in the dark |
 | Desk | `canvas` | the ground outside the sheet where no frame is: the public screens, the phone top bar, the overlays' backdrop |
 | Sheet | `surface` | the work sheet |
 | Tile | `surface-3` | recessed areas, hover of rows and tiles, the person's bubble, table header |
@@ -496,9 +496,10 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 **Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
 (`list`, 280px) are together the `sidebar` (352px): fixed, on the frame, with a `line` between the
 two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
-list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame on every side, as the
-round of 10/12 draws it, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
-whole screen, with no margin and no corner.
+list has no panel. The rest is the sheet, flush: it meets the rail or the panel and the window's
+top, right and bottom edges, with a 1px `line` as the one thing between (V19; the founder's choice "B",
+2026-12-24). With no panel, or a collapsed one, the rail's own line is transparent, so only one shows and
+the rail's icons do not move. Below 768px the sheet takes the whole screen, with no line.
 
 - **Rail.** At its top the Conexus mark, a 44px link to Início. With a panel, on a fine pointer, the
   collapse button ("Recolher o painel", Ctrl B) is hidden, at the end of the panel's top line: it
@@ -545,7 +546,7 @@ whole screen, with no margin and no corner.
 | a box below 320px | the composer row wraps: the left group takes its own line |
 | a box below 416px | the composer row drops words, never controls; measured on the box, so the Builder's narrow box too (V60) |
 | below 640px | `display` becomes `display-narrow` |
-| below 768px (390 reference) | the rail and the panel move together into the left drawer, 352px (the screen's width when narrower) with its top-right corner `object`, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
+| below 768px (390 reference) | the rail and the panel move together into the left drawer, 352px (the screen's width when narrower) with its top-right corner `object`, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet has no line beside it; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
 | 768px and up | rail and panel fixed; from 768 to 1023px the panel opens collapsed; popovers; Projetos and Ligações side by side |
 | 1600px and up | the axis widens to `axis-wide` |
 
@@ -557,7 +558,7 @@ edge. Overlays (sheet, dialog, drawer backdrop) dim with the desk at 80%, not bl
 
 | Shadow | For |
 | --- | --- |
-| `ring` | the edge alone: the inset sheet, the avatar, the switch's off track, the checkbox's off box |
+| `ring` | the edge alone: the avatar, the switch's off track, the checkbox's off box |
 | `1` | a white piece at rest: button, field, card, badge, table frame |
 | `2` | the same piece under the mouse |
 | `float` | what floats over the sheet: menu, popover, select, combobox, dialog, drawer, side panel |
@@ -647,7 +648,7 @@ the switch changes colour, the window appears.
 ## Shapes
 
 Rounded, a small set (V22): `control`, 10px (buttons, inputs, rows, rail tiles, tooltips), `object`,
-14px (popovers, menus, dialogs, bubbles), `card`, 16px (cards, the inset sheet's corner, a bottom
+14px (popovers, menus, dialogs, bubbles), `card`, 16px (cards, a bottom
 drawer's top corners), `composer`, 22px, `pill` (chips, switches, soft buttons, send, badges),
 `phone` (the Prévia's drawn phone only). The checkbox is a 20px box with a 7px corner, since
 `control` would make it a circle. Regions (rail, list, header bar) take none.
