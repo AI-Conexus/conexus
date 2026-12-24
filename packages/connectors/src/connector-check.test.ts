@@ -21,7 +21,9 @@ test('with no facts a connector is not checked, never green', async () => {
 
 test('a route the source does not have is red', async () => {
   const connector = reading({ request: () => get('/outros') })
-  assert.deepEqual(await said(connector, factsOf()), ['RED registros: GET /outros is not in facts.json'])
+  assert.deepEqual(await said(connector, factsOf()), [
+    'RED registros: GET /outros is not in facts.json',
+  ])
 })
 
 test('a part of the route left unfilled is red', async () => {
@@ -130,7 +132,6 @@ test('a source read too long ago is not checked', async () => {
   ])
 })
 
-
 test('a parameter only the agent states, on a route the tool read, is never green', async () => {
   const connector = reading({ request: () => get('/registros', { limit: 5, dono: 'eu' }) })
   const route = 'GET /registros'
@@ -233,9 +234,7 @@ test('what the check does not look at is named, never green', async () => {
   const all = await checkConnector(meuSistema, factsOf(), TODAY)
   assert.deepEqual(
     all.map(({ level, where, what }) => `${level} ${where}: ${what}`),
-    [
-      'NOT CHECKED registros: the answer is not compared: rows "items", total "total", errors 429',
-    ],
+    ['NOT CHECKED registros: the answer is not compared: rows "items", total "total", errors 429'],
   )
 })
 

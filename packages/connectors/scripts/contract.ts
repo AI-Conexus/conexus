@@ -98,12 +98,14 @@ function shaped(operation: Read): boolean {
 
 function operationsOf(connector: Connector): [string, Read][] {
   return [
-    ...[...connector.operations, ...(connector.writes ?? [])].map(
-      (operation): [string, Read] => [`${operation.class} ${operation.id}`, operation],
-    ),
-    ...Object.entries(connector.readDoor ?? {}).map(
-      ([id, operation]): [string, Read] => [`door ${id}`, operation],
-    ),
+    ...[...connector.operations, ...(connector.writes ?? [])].map((operation): [string, Read] => [
+      `${operation.class} ${operation.id}`,
+      operation,
+    ]),
+    ...Object.entries(connector.readDoor ?? {}).map(([id, operation]): [string, Read] => [
+      `door ${id}`,
+      operation,
+    ]),
   ]
 }
 
@@ -118,16 +120,14 @@ function loginOf({ auth }: Connector): unknown {
 
 /** Each id a user of the connector can name, with its whole declaration: a change is a new contract. */
 export function contractOf(connector: Connector): Map<string, string> {
-  const operations = operationsOf(connector).map(
-    ([name, operation]): [string, string] => [
-      name,
-      shapeText([
-        inputSchema(operation),
-        operation.list?.paging.kind ?? null,
-        outputSchema(operation),
-      ]),
-    ],
-  )
+  const operations = operationsOf(connector).map(([name, operation]): [string, string] => [
+    name,
+    shapeText([
+      inputSchema(operation),
+      operation.list?.paging.kind ?? null,
+      outputSchema(operation),
+    ]),
+  ])
   const tables = (connector.tables?.declared ?? []).map((table): [string, string] => [
     `table ${table.name}`,
     shapeText(table),

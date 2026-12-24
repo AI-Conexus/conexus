@@ -80,7 +80,9 @@ test('reading again keeps what the agent stated, the answers and the other addre
     [{ route: ROUTE, says: { about: 'rows', field: 'items' }, excerpt: 'The limit.' }],
     { ...AT, document: { api: openApi() } },
   )
-  const answers = [{ table: 't', parameter: 'p', answer: 'pinned' as const, why: 'w' }]
+  const answers = [
+    { table: 't', parameter: 'p', default: 'A', answer: 'pinned' as const, why: 'w' },
+  ]
   const again = withToolFacts(
     { ...both, answers },
     { ...AT, api: openApi([STATUS]), routes: [ROUTE] },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Connector } from '@conexus/connector-sdk'
-import { defineOperation, get, OperationId } from '@conexus/connector-sdk'
+import { defineOperation, OperationId } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { main } from '../scripts/check.ts'
 import { treeAt, unversionedChanges } from '../scripts/contract.ts'
@@ -82,8 +82,11 @@ test("an output's shape, the read door, the login and a delete rule are part of 
   assert.deepEqual(unversionedChanges({ ...meuSistema, readDoor: { porta: door } }, meuSistema), [
     'door porta',
   ])
-  const shared = { ...meuSistema, auth: { ...meuSistema.auth, credentialClass: 'SHAREABLE' } }
-  assert.deepEqual(unversionedChanges(meuSistema, { ...shared, auth: shared.auth }), ['login'])
+  const shared = {
+    ...meuSistema,
+    auth: { ...meuSistema.auth, credentialClass: 'SHAREABLE' as const },
+  }
+  assert.deepEqual(unversionedChanges(meuSistema, shared), ['login'])
   const marked = { ...TABLE, deletes: { kind: 'MARKED' as const, column: 'id' } }
   assert.deepEqual(unversionedChanges(copying(meuSistema), copying(meuSistema, marked)), [
     'table registros',

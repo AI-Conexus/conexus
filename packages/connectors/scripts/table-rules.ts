@@ -16,10 +16,7 @@ type Table = NonNullable<Connector['tables']>['declared'][number]
 
 type Sending = { table: Table; request: ProviderRequest; parameters: Known[]; carried: Sent[] }
 
-function hiddenDefaults(
-  { table, request, parameters, carried }: Sending,
-  facts: Facts,
-): Said[] {
+function hiddenDefaults({ table, request, parameters, carried }: Sending, facts: Facts): Said[] {
   const sent = sentBy(request)
   return parameters
     .filter((known) => known.default !== undefined && !(known.markedByTool && known.pages))

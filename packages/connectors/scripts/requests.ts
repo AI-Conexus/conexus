@@ -15,10 +15,7 @@ import { sentBy } from './parameters.ts'
 export type Read = Sdk.Operation<unknown, unknown>
 type Table = NonNullable<Sdk.Connector['tables']>['declared'][number]
 
-export type Kit = Pick<
-  typeof Sdk,
-  'listInputNames' | 'readTablePage' | 'requestOf' | 'sessionOf'
->
+export type Kit = Pick<typeof Sdk, 'listInputNames' | 'readTablePage' | 'requestOf' | 'sessionOf'>
 export const KIT: Kit = { listInputNames, readTablePage, requestOf, sessionOf }
 
 const ACCOUNT = { ref: AccountRef.parse('conta-inventada'), label: 'x' }

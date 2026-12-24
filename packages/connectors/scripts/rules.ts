@@ -47,9 +47,7 @@ function place({ operation, facts, today, kit }: Placing): { read: Placed } | { 
 }
 
 function everyFieldBuilds({ unbuilt }: Placed): Said[] {
-  return unbuilt
-    ? [unchecked('optional parameters: the request with every field is refused')]
-    : []
+  return unbuilt ? [unchecked('optional parameters: the request with every field is refused')] : []
 }
 
 function somethingToProbe({ probe }: Placed): Said[] {
