@@ -72,6 +72,20 @@ test('um erro de SQL que não é queda vira erro inesperado', async (t) => {
   )
 })
 
+test('um login sem o papel do escopo é defeito nosso, não banco fora', async (t) => {
+  const { ownerUrl } = await createTestDatabase(t)
+  // The owner's login creates the scope roles and may not SET ROLE to them.
+  const database = openDatabase({ url: ownerUrl, log: silent })
+  t.after(() => database.close())
+  await assert.rejects(
+    database.read(
+      { kind: 'OPERATOR', personId: PersonId.parse('someone'), companyId: null },
+      (tx) => tx.execute(sql`select 1`),
+    ),
+    failsWith('INTERNAL_UNEXPECTED', '42501'),
+  )
+})
+
 test('o banco inalcançável vira DATABASE_UNAVAILABLE', async () => {
   const database = openDatabase({ url: await unreachableDatabaseUrl(), log: silent })
   await assert.rejects(
