@@ -194,6 +194,20 @@ test('um Testar começado antes de desligar, que termina depois, não muda o est
   assert.equal(await stateOf(on, connection), 'REMOVING')
 })
 
+test('sem o lago da empresa, a rodada guardada não prende Desligar', async (t) => {
+  const { on } = await removingOn(t)
+  const connection = await copied(on, 3)
+  // What a first save leaves when the company's lake is erased while it is being written.
+  await on.rows(`update copies.lake_run set parameter_left = true where connection_id = $1`, [
+    connection,
+  ])
+  await on.rows(`delete from lake.company_lake where company_id = $1`, [on.companyId])
+
+  const answered = await unlink(on, connection)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.equal(await stateOf(on, connection), 'GONE')
+})
+
 test('dois Desligar ao mesmo tempo terminam sem erro', async (t) => {
   const { on, drops } = await removingOn(t)
   const connection = await copied(on, 20)

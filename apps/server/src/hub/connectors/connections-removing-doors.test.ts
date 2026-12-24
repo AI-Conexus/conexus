@@ -117,6 +117,24 @@ test('num banco "Desligando", a descoberta que termina não grava e Reler recusa
   assert.deepEqual(await on.rows(STATE, [on.id]), [{ state: 'REMOVING' }])
 })
 
+test('Conectar de novo um banco "Desligando" recusa, e o estado fica', async (t) => {
+  const on = await discovering(t)
+  await on.rows(REMOVING, [on.id])
+
+  const again = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/credential`, {
+    credential: {
+      host: '10.0.0.5',
+      port: '5432',
+      database: 'vendas',
+      user: 'leitor',
+      password: on.password,
+    },
+  })
+
+  assert.deepEqual([again.statusCode, codeOf(again)], [409, 'CONNECTION_REMOVING'])
+  assert.deepEqual(await on.rows(STATE, [on.id]), [{ state: 'REMOVING' }])
+})
+
 test('Mover uma Silver de uma ligação "Desligando" recusa, sem renomear no lago', async (t) => {
   const on = await moveOn(t)
   await on.folder('silver', 'vendas')
