@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -104,12 +105,7 @@ export function setup(
   }
   const env = { ...environment(tunnel, runner, work, bin), CALLS: log, SETUP_ROOT: work, ...extra }
   const run = spawnSync('/bin/bash', [script], { encoding: 'utf8', timeout: 120_000, env })
-  const calls = (() => {
-    try {
-      return readFileSync(log, 'utf8').split('\n').filter(Boolean)
-    } catch {
-      return []
-    }
-  })()
+  // The script may have called no stub, so the log may not exist.
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []
   return { run, calls, env, config: join(work, 'config') }
 }
