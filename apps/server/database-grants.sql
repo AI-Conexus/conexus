@@ -523,6 +523,8 @@ GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;
 GRANT UPDATE(name) ON TABLE treatment.model TO hub_company;
 GRANT UPDATE(description) ON TABLE treatment.model TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.model_run TO hub_company;
+-- M2 finishing block, A5 (D11, founder 2026-12-24, "2. Sim"): a move renames the moved table's runs.
+GRANT UPDATE(name) ON TABLE treatment.model_run TO hub_company;
 -- Readable addresses (#2136, D11, founder's word asked on the card): a company's routes record the name a move left and read it back; the Central deletes a company's rows.
 GRANT SELECT,INSERT ON TABLE treatment.moved_table TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.moved_table TO hub_operator;
