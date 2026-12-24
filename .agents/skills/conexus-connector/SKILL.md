@@ -69,10 +69,9 @@ order of the work, each with its step in [add](references/add.md):
 9. [checklist](references/checklist.md): what a review applies.
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
 11. [changes](references/changes.md): what a running copy sees when a connector in use changes.
-12. [factory](references/factory.md): reads written from pinned sources.
+12. [factory](references/factory.md): the path in 14 steps.
 
-A build reads 1 to 3 and 8, and 4 to 7 when the card declares tables, 11 when the connector is
-in use, 12 for reads from pinned sources. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
+A new connector starts at 12. A build reads 1 to 3, 8, 12, 4 to 7 for tables, 11 when in use. A review reads 9 and the parts it names. A study or card reads 1 and 10 first.
 
 ## Rules that decide most cases
 

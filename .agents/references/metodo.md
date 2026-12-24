@@ -678,3 +678,9 @@ On 2026-12-24 five pull requests of the Dados screens merged, each with an indep
 Documents only: delivery L9 says (a) and (c); the block is the card; the review's screen reference, its verdict template and the review brief say how the last pull request is compared, on a local Hub from a head that holds the whole card; testing T31 says (b) for what a unit or a low-risk card adds or changes, and T23 follows; the build and scope skills and the card templates no longer plan a pull request per group.
 
 Asked the same day whether the click rule of (b) applies to what a unit adds or changes, with the screens already built in one sweep card (option A), or to all of them at once, the founder answered: "A". The sweep is issue #2351.
+
+## Method change: the factory is the whole workflow (card #2298)
+
+On 2026-12-19 the founder asked of the connectors: "automatizar o que der, mas ter muito bem documentado, bem direcionado como criar conectores". An evaluation of the Connector Factory found it wrote 15%, 0% and under 1% of three real connectors and proposed the factory as the whole workflow. On 2026-12-24, to the definition, he answered "1. Aprovo", and to whether each connector's scope lists the columns with personal data for him to decide, "2. A" (L20).
+
+Documents only, under `.agents/skills/conexus-connector/`: `references/factory.md` is rewritten as the 14 steps from a system's name to a connector in use, with the scope card (personal-data columns and allowed addresses), `facts.json`, what `connector-check` says and how to answer it, and the version rules; `add.md`, `checklist.md`, `changes.md`, `gaps.md` and `SKILL.md` follow it. Decision 0094 records the definition. The commands live in the code pull request, which merges first.

@@ -12,8 +12,21 @@ that fails is a finding with its file and line; the review skill labels it.
 - No Nango or other connector platform package or call
   ([0069](../../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md)).
 
+## The facts and the scope
+
+- The connector's folder holds `facts.json`, and `connector-check` in CI shows no red and no open
+  question. Read each "not checked" line; for facts stated by the agent, open the excerpt.
+- Each `answers` entry has a reason that holds. `hides-no-row` needs the provider's words, and a doubt
+  is `gate-2`.
+- `origins` are the scope card's addresses, and the columns with personal data are the ones the
+  founder kept there.
+- A defect this review finds that `connector-check` could have found is a finding against the check
+  too.
+
 ## The contract
 
+- A changed public contract (an id, an input schema, a paging kind, a table declaration) raised the
+  version.
 - No operation id renamed and no change to `{ linhas, temMais }`: the five places in
   [live](../../../../knowledge/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
 - New ids are Portuguese and named as the system's users say them.

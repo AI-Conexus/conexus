@@ -3,10 +3,15 @@
 The steps below build a connector in the pattern. Start from the template (step 1). For what it
 lacks, copy the example [sources](sources.md) names for each need. A connector outside the step in
 construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
-A change to a connector in use first reads [changes](changes.md).
+A change to a connector in use first reads [changes](changes.md). The whole path, from the scope
+card to the connector in use, is [the factory](factory.md); these are its build steps.
 
 ## Before code
 
+- The approved scope card: reads, tables, the columns with personal data the founder keeps, and the
+  allowed addresses ([factory](factory.md#the-scope-card-step-1)).
+- `facts.json`, written by `connector-source` ([factory](factory.md#facts-step-2)), and the fit
+  table with no open "stop".
 - The source type, in [sources](sources.md). A way marked "not built" is a stop.
 - The system's API documentation, one page per route you will read or write. Each operation cites
   its page, and a test can check the route against it, as `mercado-livre/docs.test.ts` does (online
@@ -41,8 +46,7 @@ founder on 2026-12-16). No recording, no operation, in both.
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
    you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
-   Without one, go on: the conformance is the check. For reads the documentation pins, the
-   [Factory](factory.md) stages this folder and the operation files.
+   Without one, go on: the conformance is the check.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -72,7 +76,8 @@ founder on 2026-12-16). No recording, no operation, in both.
    and add the system's cases beside theirs. This is a large job: an OAuth system needs its own
    recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
-   holds stops the work (T26).
+   holds stops the work (T26). Before gate 2, the shape comes from the facts and the provider's
+   pages, marked as documentation.
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
    `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
    ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
@@ -94,8 +99,9 @@ founder on 2026-12-16). No recording, no operation, in both.
    where an id comes from, and how a number arrives. Never name a tool, never list the operations by
    id, and never promise a tool or screen that does not exist. `readSkill` needs `references/`, and
    the conformance keeps the whole skill under 500 lines. The kit adds the generated part.
-8. **Write the double and the tests.** `<id>/fake.ts` serves the recorded bodies on loopback as a
-   `CredentialFake` or an `OAuthFake`, with invented keys. `<id>/<id>.test.ts` calls
+8. **Write the double and the tests**, before the login and the reads: the conformance needs the
+   double. `<id>/fake.ts` serves the recorded bodies on loopback as a `CredentialFake` or an
+   `OAuthFake`, with invented keys; every list has two pages, and a test asks for the second. `<id>/<id>.test.ts` calls
    `runConformance(<connector>, <fake>())` and tests each operation through the kit's public
    functions, including each refusal.
 9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`, the one
@@ -123,7 +129,8 @@ founder on 2026-12-16). No recording, no operation, in both.
 ## Check it
 
 Format with `pnpm exec biome format --write packages/connectors/src`: a new name can make a line too
-long. The pull request says which gate it closes, and for a connector in use, its row of
+long. `pnpm run connector-check <id> --base origin/main` has no red and no open question
+([factory](factory.md#what-connector-check-says-steps-7-to-10)). The pull request says which gate it closes, and for a connector in use, its row of
 [changes](changes.md) and what a running copy sees. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
 When the skill's frontmatter changed, update the request snapshots. Then open the pull request
 ([delivery](../../../references/delivery.md)).

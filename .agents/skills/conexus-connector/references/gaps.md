@@ -21,10 +21,8 @@ names; Airbyte paths are under airbyte-integrations/connectors/.
 | K7 | SOAP and XML on the wire | NF-e | JSON or form; a non-JSON 2xx becomes `null` | SPED `Tools.php`; PyNFe; Airbyte `XmlDecoder` on answers only (source-workflowmax/manifest.yaml:23) | embrulhado, NF-e only | the NF-e card |
 | K8 | A text answer | an exported Docs file in Drive; the NF-e XML | A non-JSON 2xx becomes `null` (`wire.ts`) | Airbyte's Drive download | embrulhado | the first Drive or NF-e card |
 
-The connector factory is a build step, not a kit piece: an agent writes the kit folder from the
-system's documentation, the conformance checks it, a test read runs against the recorded double,
-and a person reviews the PR ([0069](../../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md),
-not proved). The founder chose to prove it on TOTVS. It depends on the conformance staying the gate.
+The connector factory is a way of working, not a kit piece: an agent writes the kit folder from the
+system's documentation, and tools check it ([factory](factory.md)). Its `live` tool is not built.
 
 ## Other gaps the audit found
 
