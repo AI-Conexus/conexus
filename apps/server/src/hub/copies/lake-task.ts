@@ -1,10 +1,10 @@
 import { writeFileSync } from 'node:fs'
 import {
-  LAKE_COLUMN_TYPES,
   ChangedColumn,
   CompanyId,
   ConnectionId,
   ConnectorId,
+  LAKE_COLUMN_TYPES,
   LakeRunFailureCode,
   LakeRunId,
   LakeRunMachine,

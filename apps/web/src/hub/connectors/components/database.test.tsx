@@ -145,7 +145,11 @@ test('num banco a seção diz que cada rodada lê todas, e uma que falhou no tes
     code: 'COPY_SOURCE_BRIDGE_OFFLINE',
   })
   const failed = { ...connection, testedAt: '2026-12-23T12:00:00.000Z' }
-  const view = viewOf({ connections: [failed], connectors: [POSTGRES], lake: copiedLake(['TGFCAB']) })
+  const view = viewOf({
+    connections: [failed],
+    connectors: [POSTGRES],
+    lake: copiedLake(['TGFCAB']),
+  })
   server.use(...connectionsHub(view).handlers)
   mount(pageOf(failed))
   expect(await screen.findByText(/Cada rodada lê inteiras todas as tabelas marcadas/)).toBeTruthy()

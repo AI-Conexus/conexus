@@ -229,7 +229,9 @@ test('uma exclusão recusada pela Cloudflare mantém a ligação e o registro', 
 test('um desligar que falha no meio não deixa "Funcionando", e repetir termina', async (t) => {
   const { cloudflare, ana, linked, unlink, rows } = await databasesOn(t)
   const id = await linked()
-  await rows(`update connectors.connection set state = 'ACTIVE', tested_at = now(), tested_by = 'x'`)
+  await rows(
+    `update connectors.connection set state = 'ACTIVE', tested_at = now(), tested_by = 'x'`,
+  )
   cloudflare.refuse('DELETE', 'access/apps')
   const failed = await unlink(ana, id)
   assert.equal(codeOf(failed), 'BRIDGE_UNAVAILABLE', failed.body)

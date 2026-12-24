@@ -1,4 +1,10 @@
-import type { ConnectionId, LakeColumnKind, LakeRunId, LakeTableName, LakeTableTotals } from '@conexus/hub-api'
+import type {
+  ConnectionId,
+  LakeColumnKind,
+  LakeRunId,
+  LakeTableName,
+  LakeTableTotals,
+} from '@conexus/hub-api'
 import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, CompanyScope } from '../../platform/database.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
