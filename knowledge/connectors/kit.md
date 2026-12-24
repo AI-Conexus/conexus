@@ -154,6 +154,7 @@ summaries and help in both languages. It tests operation classes, writes, record
 ordered probes, every page of each list walked once, wrong keys and credential isolation. No reference proves the credential never leaks. Airbyte's live acceptance tests
 check `spec`, `connection`, `discovery` and `basic_read`
 (airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml); the kit uses a double.
+Each recording says its `writtenFrom` (T29).
 
 ### Tables for the copy
 
@@ -162,8 +163,8 @@ Each connector declares the tables a copy reads; `tables.ts` and the `tables-*` 
 ### Small pieces
 
 `logo.ts` (the provider's square symbol, no script or outside link), `loopback.ts` (the double on
-127.0.0.1 for the real executor), `page.ts` (a public documentation page, with a 30 s and 2 MB
-ceiling) and `oauth-double.ts`. Ours: S40 and the executor's real `fetch` need them.
+127.0.0.1 for the real executor), `page.ts` (a public documentation page, 30 s and 2 MB
+ceiling) and `oauth-double.ts`. Ours: S40 and real `fetch` need them.
 
 ## Where it lives
 

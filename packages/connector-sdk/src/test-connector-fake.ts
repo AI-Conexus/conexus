@@ -103,6 +103,7 @@ export function armazemFake() {
     credential: CREDENTIAL,
     handle,
     serve: () => serveOnLoopback(handle),
+    recordings: { unrecorded: 'an invented system' },
     switches,
     pages: ledger.pages,
     logins: () => logins,

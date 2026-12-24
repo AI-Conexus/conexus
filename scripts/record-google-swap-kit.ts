@@ -9,6 +9,7 @@ export type Recording = Readonly<{
   case: string
   route: Readonly<{ method: string; path: string; query: readonly string[] }>
   recordedAt: string
+  writtenFrom: 'service'
   status: number
   replaced: readonly string[]
   body: unknown
@@ -38,6 +39,7 @@ export function recordingOf(
     case: raw.case,
     route: { method: raw.method, path: raw.path, query: Object.keys(raw.query).sort() },
     recordedAt: raw.recordedAt,
+    writtenFrom: 'service',
     status: raw.status,
     replaced: [...replaced].sort(),
     body,

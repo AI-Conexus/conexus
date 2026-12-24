@@ -1,0 +1,220 @@
+// The rules any request is under: a read's own, and the one a copy sends for a table. Each compares
+// the request with the facts of its route, and names the fact when there is none to compare with.
+import type { Fact } from './facts.ts'
+import type { Known, Sent } from './parameters.ts'
+import { distinct, same } from './parameters.ts'
+import type { Rule, Verdict } from './verdict.ts'
+import { all, each, missingFor, noFact, ok, red } from './verdict.ts'
+
+/** A source not read again for longer than this no longer speaks for the provider. */
+const FRESH_DAYS = 35
+
+/** Requests that go to one route, beside what the facts say of that route. */
+export type Requests = {
+  facts: readonly Fact[]
+  parameters: readonly Known[]
+  /** The tool read the route from an OpenAPI file, which lists every parameter it has. */
+  complete: boolean
+  /** What each request with real values sends: the probe, or a copy's first page. */
+  real: readonly { sent: Sent[]; hasBody: boolean }[]
+  /** Every parameter any request sends, those of invented inputs too. */
+  named: readonly Sent[]
+  /** Values an input the read takes would send, from the lists of its own schema. */
+  choices: readonly Sent[]
+  /** The parameters that carry the read's paging. */
+  carried: readonly Sent[]
+  today: string
+}
+
+function quoted(names: readonly string[]): string {
+  return names.map((name) => `"${name}"`).join(', ')
+}
+
+function knownFor(parameters: readonly Known[], sent: Sent): Known | undefined {
+  return parameters.find((one) => same(one, sent))
+}
+
+function readFromTheFile({ facts, complete }: Requests): Verdict {
+  const [first] = facts
+  return complete && first !== undefined
+    ? ok(`read from ${first.address}`)
+    : noFact('an OpenAPI file of this route: facts by the agent only; open each excerpt')
+}
+
+function readLately({ facts, today }: Requests): Verdict {
+  const dates = facts.map(({ date }) => date).toSorted()
+  const [oldest = ''] = dates
+  const latest = dates.at(-1) ?? ''
+  const days = (Date.parse(today) - Date.parse(oldest)) / 86_400_000
+  if (latest > today) return noFact(`a reading of the source: ${latest} is after today`)
+  return days <= FRESH_DAYS
+    ? ok(`source read on ${oldest}`)
+    : noFact(
+        `source read on ${oldest}, over ${FRESH_DAYS} days ago: read it again with connector-source`,
+      )
+}
+
+function nameListed(sent: Sent, { parameters, complete }: Requests): Verdict {
+  const { name } = sent
+  const known = knownFor(parameters, sent)
+  if (name === '') return noFact('the body is no object of named fields: it is not compared')
+  if (known === undefined)
+    // The prefix a route is recorded under, or a header, is not always in the file's list.
+    return complete && sent.in !== 'path' && sent.in !== 'header'
+      ? red(`sends "${name}", which the source does not list`)
+      : noFact(`the source says nothing about "${name}"`)
+  return complete && !known.listed
+    ? noFact(`"${name}" is stated by the agent only: "${known.excerpt}"`)
+    : ok(`the source lists "${name}"`)
+}
+
+function namesListed(requests: Requests): Verdict {
+  return each(
+    distinct(requests.named),
+    (sent) => nameListed(sent, requests),
+    ok('it sends no parameter'),
+  )
+}
+
+function requiredSent(known: Known, { real, named }: Requests): Verdict {
+  const { name } = known
+  function sentIn(sent: readonly Sent[]): boolean {
+    return sent.some((one) => same(known, one))
+  }
+  // A part of the path is filled in the route itself.
+  if (known.in === 'path') return ok(`"${name}" is a part of the route`)
+  if (real.length > 0 && real.every(({ sent }) => sentIn(sent)))
+    return ok(`it sends the required "${name}"`)
+  // The executor may add a header (`Authorization`), so its absence here proves nothing.
+  if (known.in === 'header' || known.in === 'cookie')
+    return noFact(`the required ${known.in} "${name}" is not compared`)
+  if (real.length === 0 && sentIn(named))
+    return noFact(`no request with real values shows the required "${name}"`)
+  return red(`does not send the required "${name}"`)
+}
+
+function allRequiredSent(requests: Requests): Verdict {
+  const { facts, parameters, complete, real } = requests
+  const asksBody = facts.some(({ says }) => says.about === 'route' && says.bodyRequired)
+  const noBody = real.some(({ hasBody }) => !hasBody)
+  return all([
+    complete ? ok('every required parameter is listed') : noFact('what else the source requires'),
+    asksBody && noBody ? red('does not send the required body') : ok('no body is missing'),
+    ...parameters.filter(({ required }) => required).map((known) => requiredSent(known, requests)),
+  ])
+}
+
+/** The plain values a parameter carries: a list's, whether sent as one or as text with commas. */
+function piecesOf(value: unknown, known: Known): unknown[] {
+  if (Array.isArray(value)) return value.flatMap((one) => piecesOf(one, known))
+  return known.list && typeof value === 'string' ? value.split(',') : [value]
+}
+
+function numberOf(piece: unknown): number {
+  return typeof piece === 'number' || (typeof piece === 'string' && piece !== '')
+    ? Number(piece)
+    : Number.NaN
+}
+
+/** How a value breaks what the source limits it to; null when it breaks nothing the source states. */
+function broken(piece: unknown, { min, max, above, below, values }: Known): string | null {
+  const number = numberOf(piece)
+  const limited = [min, max, above, below].some((limit) => limit !== undefined)
+  if (values !== undefined && !values.map(String).includes(String(piece)))
+    return `not one of ${values.join(', ')}`
+  if (limited && Number.isNaN(number)) return 'which is no number, and the source limits it'
+  if (max !== undefined && number > max) return `over the source's maximum ${max}`
+  if (below !== undefined && number >= below) return `not below the source's limit ${below}`
+  if (min !== undefined && number < min) return `under the source's minimum ${min}`
+  if (above !== undefined && number <= above) return `not above the source's limit ${above}`
+  return null
+}
+
+const MAXIMUM = 'maximum'
+const VALUES = 'accepted values'
+
+/** An object is named with its fields: a default inside it may hide rows too. */
+export function insideRead({ name, inside }: Known, how: 'is' | 'is not sent and is'): Verdict[] {
+  return inside.length === 0
+    ? []
+    : [noFact(`"${name}" ${how} not read inside: ${inside.join(', ')}`)]
+}
+
+/** What one sent value is against the source; the limit the source does not state is `lacking`. */
+function valueTaken({ name, value }: Sent, known: Known): { verdict: Verdict; lacking: string[] } {
+  const pieces = piecesOf(value, known)
+  const plain = pieces.filter((piece) => piece !== null && typeof piece !== 'object')
+  const wrong = plain.map((piece) => broken(piece, known)).find((why) => why !== null)
+  const numeric = plain.length > 0 && plain.every((piece) => !Number.isNaN(numberOf(piece)))
+  const topped = numeric && (known.max !== undefined || known.below !== undefined)
+  const stated = known.values !== undefined || topped
+  return {
+    lacking: stated && plain.length === pieces.length ? [] : [numeric ? MAXIMUM : VALUES],
+    verdict: all([
+      wrong ? red(`sends "${name}" ${value}, ${wrong}`) : ok(`"${name}" ${JSON.stringify(value)}`),
+      ...insideRead(known, 'is'),
+      ...known.limitedByAgent.map((quote) =>
+        noFact(`the limit of "${name}" is the agent's word: "${quote}"`),
+      ),
+      ...missingFor(known.unread, (limits) => `the source also limits "${name}" by ${limits}`),
+    ]),
+  }
+}
+
+/** Every sent value against the source, with each limit it does not state said once. */
+export function valuesTaken(
+  sent: readonly Sent[],
+  parameters: readonly Known[],
+  none: Verdict,
+): Verdict {
+  const taken = sent.map((one) => {
+    const known = knownFor(parameters, one)
+    // A fixed text may fill a route's part by mistake, so the part's value is shown.
+    const shown = one.in === 'path' ? `${one.name} = ${one.value}` : one.name
+    const said = known ? valueTaken(one, known) : { verdict: null, lacking: [VALUES] }
+    return { shown, ...said }
+  })
+  function without(limit: string): string[] {
+    return taken.filter(({ lacking }) => lacking.includes(limit)).map(({ shown }) => shown)
+  }
+  return each(
+    [
+      ...taken.flatMap(({ verdict }) => (verdict === null ? [] : [verdict])),
+      ...[MAXIMUM, VALUES].flatMap((limit) =>
+        missingFor(without(limit), (names) => `the source states no ${limit} for ${names}`),
+      ),
+    ],
+    (verdict) => verdict,
+    none,
+  )
+}
+
+function realValuesTaken({ real, named, choices, parameters }: Requests): Verdict {
+  const sent = real.flatMap((one) => one.sent)
+  const unseen = distinct(named).filter((one) => !sent.some((other) => same(one, other)))
+  const refused = choices.flatMap((one) => {
+    const known = knownFor(parameters, one)
+    const wrong = known && piecesOf(one.value, known).map((piece) => broken(piece, known))
+    const [why] = (wrong ?? []).filter((found) => found !== null)
+    return why === undefined ? [] : [red(`its input takes "${one.name}" ${one.value}, ${why}`)]
+  })
+  return all([
+    valuesTaken(sent, parameters, ok('no request with real values sends a parameter')),
+    ...refused,
+    ...(unseen.length === 0
+      ? []
+      : [
+          noFact(
+            `the values of ${quoted(unseen.map(({ name }) => name))}: only an input fills them`,
+          ),
+        ]),
+  ])
+}
+
+export const REQUEST_RULES = {
+  readFromTheFile,
+  readLately,
+  namesListed,
+  allRequiredSent,
+  realValuesTaken,
+} satisfies Record<string, Rule<Requests>>

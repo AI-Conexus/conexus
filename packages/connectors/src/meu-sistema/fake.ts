@@ -88,5 +88,6 @@ export function meuSistemaFake({ redirectUri = REDIRECT_URI } = {}): OAuthFake {
     redirectUri,
     handle: (request) => handle(world, request),
     serve: () => serveOnLoopback((request) => handle(world, request)),
+    recordings: new URL('./recordings/', import.meta.url),
   }
 }

@@ -14,6 +14,8 @@ or {
       `JSON.parse($_)`,
       `$_.json()`
     },
+    // Zod's schema of a JSON value reads nothing.
+    $call <: not `z.json()`,
     $call <: not within or {
       `$_.parse($call)`,
       `$_.safeParse($call)`,

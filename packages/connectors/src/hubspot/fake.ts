@@ -231,6 +231,7 @@ export function hubspotFake({
     redirectUri,
     handle: (request) => handle(world, request),
     serve: () => serveOnLoopback((request) => handle(world, request)),
+    recordings: { unrecorded: 'no session with the real HubSpot was recorded' },
     switches,
     refreshes: () => world.count.renewals,
     expireAccess: () => {

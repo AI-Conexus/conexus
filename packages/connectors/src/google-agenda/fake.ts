@@ -157,6 +157,7 @@ export function googleAgendaFake({
     redirectUri,
     handle: (request) => handle(world, request),
     serve: () => serveOnLoopback((request) => handle(world, request)),
+    recordings: new URL('./recordings/', import.meta.url),
     switches,
     expireAccess: () => world.access.clear(),
     write: (event, changedAt) => void calendar.set(event.id, { event, changedAt }),

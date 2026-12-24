@@ -14,6 +14,7 @@
       "!apps/web/src/hub/model-accounts/components/marks",
       "!packages/connectors/src/*/logo.svg",
       "!packages/connectors/src/*/recordings",
+      "!packages/connectors/src/*/facts.json",
       "!packages/app-authoring/starter",
       "!packages/app-authoring/skills",
       "!infra/aws/lake.template.json"
@@ -173,6 +174,7 @@
         "scripts/**",
         "apps/server/**",
         "apps/extraction/**",
+        "packages/connectors/scripts/**",
         "tests/apps/*/assets/**"
       ],
       "linter": {
