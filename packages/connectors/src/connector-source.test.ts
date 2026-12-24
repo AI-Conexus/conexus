@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { parseDocument } from '../scripts/document.ts'
+import { download, parseDocument } from '../scripts/document.ts'
 import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS, parseFacts, Refused, routeFor, sha256 } from '../scripts/facts.ts'
 import { extract } from '../scripts/openapi.ts'
@@ -219,4 +219,64 @@ test('an excerpt is found through the entities a page writes it with', () => {
     { ...AT, document: { text: '<p>the company&#x27;s&nbsp;rows</p>' } },
   )
   assert.equal(facts.routes[ROUTE]?.length, 1)
+})
+
+function statusOf(parameter: object, extra: object = {}) {
+  const api = { openapi: '3.1.0', ...operationWith({ parameters: [parameter] }, extra) }
+  return extract(api, 'GET /x')
+    .map(({ says }) => (says.about === 'parameter' ? says.default : undefined))
+    .filter((value) => value !== undefined)
+}
+
+test('a default is read wherever the schema writes it', () => {
+  const on = { type: 'string', default: 'ON' }
+  const schemas = { schemas: { Status: { type: 'string' } } }
+  for (const schema of [
+    { allOf: [on] },
+    { anyOf: [on, { type: 'null' }] },
+    { oneOf: [{ type: 'integer' }, on] },
+    { $ref: '#/components/schemas/Status', default: 'ON' },
+  ])
+    assert.deepEqual(statusOf({ name: 'status', in: 'query', schema }, schemas), ['ON'])
+  assert.deepEqual(
+    statusOf({ name: 'status', in: 'query', content: { 'application/json': { schema: on } } }),
+    ['ON'],
+  )
+})
+
+test('a Swagger 2.0 file is not read as OpenAPI', () => {
+  const swagger = JSON.stringify({ swagger: '2.0', paths: {} })
+  assert.deepEqual(parseDocument(swagger), { text: swagger })
+})
+
+test('an excerpt that does not name the parameter is refused', () => {
+  const says = { about: 'parameter' as const, name: 'dono', in: 'query' as const, required: false }
+  assert.throws(
+    () =>
+      withAgentFacts(NO_FACTS, [{ route: ROUTE, says, excerpt: 'e' }], {
+        ...AT,
+        document: { text: 'e' },
+      }),
+    Refused,
+  )
+})
+
+test('a fact of the tool edited by hand is named by --check', () => {
+  const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi([STATUS]), routes: [ROUTE] })
+  const edited = facts.routes[ROUTE]?.map((fact) =>
+    fact.says.about === 'parameter' && fact.says.name === 'status'
+      ? { ...fact, says: { ...fact.says, default: undefined } }
+      : fact,
+  )
+  assert.ok(edited)
+  const hand = { ...facts, routes: { [ROUTE]: edited } }
+  assert.deepEqual(changedSince(hand, ADDRESS, { api: openApi([STATUS]) }), [
+    { route: ROUTE, what: 'parameter query status: changed' },
+  ])
+})
+
+test('a file over the cap is refused', async (t) => {
+  const huge = new Uint8Array(21 * 1024 * 1024)
+  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(huge)))
+  await assert.rejects(download(ADDRESS), /over 20 MiB/)
 })
