@@ -1,12 +1,13 @@
 ---
 name: conexus-scope
-description: "Writes the cartão of a Conexus card in the card's own GitHub body: the founder's page, the acceptance criteria, the study's reference table, and one sub-issue per unit with its six-part contract. Checks parts 2 and 3 of the study in code first. Use after the study, or straight from a card with a clear problem and solution, and before any build."
+description: "Writes the cartão of a Conexus card in the card's own GitHub body: the founder's page, the acceptance criteria, the study's reference table, and one sub-issue per unit with its six-part contract. Checks parts 2 and 3 of the study in code first. Use after the study, or straight from a card with a clear problem and solution, and before any full-risk build."
 ---
 
 # Scope
 
 The cartão lives in the GitHub card's body; each unit is a sub-issue. There is no cartão pull
-request. The agent that writes it never builds it.
+request. The agent that writes it never builds it. Only a full-risk card has one
+([delivery L30](../../references/delivery.md)).
 
 ## What it receives
 

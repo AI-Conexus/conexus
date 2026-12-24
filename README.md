@@ -12,7 +12,7 @@ ficam fora daqui, no repositório privado das provas.
 
 - **[O quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1)**: o que fazer, a
   ordem e o estado de cada passo, com um cartão por passo. O cartão diz o que você vai conseguir
-  fazer no fim dele e guarda a sua aprovação. Em português.
+  fazer no fim dele; o de risco alto guarda também a sua aprovação. Em português.
 - **[O roteiro](docs/roadmap.md)**: só a direção, e as suas palavras. Em português.
 - **[O mapa dos documentos](knowledge/llms.txt)**: cada documento em uma linha, com uma frase sobre
   ele. É gerado, em inglês.

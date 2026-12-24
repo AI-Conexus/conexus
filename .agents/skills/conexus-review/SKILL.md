@@ -7,14 +7,16 @@ description: "Reviews a Conexus pull request at its exact commit, as the one Opu
 
 ## When to use
 
-A pull request of two or three units, at its exact head commit; the whole card once more, never an
+A pull request at its exact head commit; a full-risk card's whole once more, never an
 approved diff again ([delivery L9](../../references/delivery.md)).
 
 ## What it receives
 
-The pull request, its head commit, the card and its sub-issues, nothing from the builders'
-conversation, in the review shape of [the brief](../../references/brief.md). Take its first step
-before step 1.
+The pull request, its head commit, the card (full risk: and its sub-issues), nothing from the
+builders' conversation, in the review shape of [the brief](../../references/brief.md). Take its first step
+before step 1. A low-risk card ([delivery L30](../../references/delivery.md)) has only its short
+issue, which stands for the sub-issues, founder page and criteria below; a changed file outside
+L30's low list stops the review.
 
 ## Steps
 

@@ -1,11 +1,13 @@
 ---
 name: conexus-build
-description: Builds one unit of an approved Conexus step card as one commit of the step's pull request, or fixes a defect. Use when instructions name a step card and a unit, or a defect to fix.
+description: Builds one unit of an approved Conexus step card as one commit of the step's pull request, builds a low-risk card from its short issue, or fixes a defect. Use when instructions name a step card and a unit, a low-risk card, or a defect to fix.
 ---
 
 # Build
 
 The session that wrote the cartão never builds it. A worker takes two or three same-radius units.
+A low-risk card ([delivery L30](../../references/delivery.md)) has no units or cartão: read its
+short issue where this skill says unit sub-issue.
 
 ## The goal
 

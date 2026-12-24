@@ -7,8 +7,8 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 ## Where to look
 
 - **What to do:** the [project board](https://github.com/orgs/AI-Conexus/projects/1). One card
-  is one GitHub issue; its milestone says where it sits in the order. The card holds the objective,
-  the screen test, the units (sub-issues), the approval and the evidence. [docs/roadmap.md](docs/roadmap.md)
+  is one GitHub issue; its milestone says where it sits in the order. What the card holds follows
+  its risk level (delivery L30). [docs/roadmap.md](docs/roadmap.md)
   is only the direction.
 - **How:** the skills in [.agents/skills/](.agents/skills/). Each skill's description says when to
   load it; load it before any work of that stage.
