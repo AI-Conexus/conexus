@@ -86,11 +86,12 @@ test('uma ligação que desfaz no commit não deixa a ponte criada', async (t) =
 
 test('uma Cloudflare lenta não derruba a transação de ligar nem a de desligar', async (t) => {
   const { cloudflare, ana, link, unlink } = await databasesOn(t)
-  // Six calls in series past the login's 10 s idle limit, and eleven to take it down.
+  // Six calls in series past the login's 10 s idle limit, and eleven to take it down, past the
+  // pool's 15 s reply deadline.
   cloudflare.slow(2_000)
   const made = await link(ana)
   assert.equal(made.statusCode, 201, made.body)
-  cloudflare.slow(1_100)
+  cloudflare.slow(1_600)
   const deleted = await unlink(ana, Object(made.json()).connection.id)
   assert.equal(deleted.statusCode, 200, deleted.body)
   assert.deepEqual(cloudflare.held(), [])
@@ -223,4 +224,19 @@ test('uma exclusão recusada pela Cloudflare mantém a ligação e o registro', 
   assert.equal((await rows('select * from connectors.database_reach')).length, 1)
   assert.equal((await unlink(ana, id)).statusCode, 200)
   assert.deepEqual(cloudflare.held(), [])
+})
+
+test('um desligar que falha no meio não deixa "Funcionando", e repetir termina', async (t) => {
+  const { cloudflare, ana, linked, unlink, rows } = await databasesOn(t)
+  const id = await linked()
+  await rows(`update connectors.connection set state = 'ACTIVE', tested_at = now(), tested_by = 'x'`)
+  cloudflare.refuse('DELETE', 'access/apps')
+  const failed = await unlink(ana, id)
+  assert.equal(codeOf(failed), 'BRIDGE_UNAVAILABLE', failed.body)
+  assert.deepEqual(await rows('select state, tested_at from connectors.connection'), [
+    { state: 'NEW', tested_at: null },
+  ])
+  assert.equal((await unlink(ana, id)).statusCode, 200)
+  assert.deepEqual(cloudflare.held(), [])
+  assert.deepEqual(await rows('select id from connectors.connection'), [])
 })

@@ -11,7 +11,7 @@ import type {
 import { ConnectionId, ConnectionName } from '@conexus/hub-api'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { transactionLock, violatedConstraint } from '../../platform/database.ts'
+import { allowIdle, transactionLock, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
@@ -35,6 +35,9 @@ import { newSlug } from './slugs.ts'
 import { connection } from './tables.ts'
 
 const NAME_KEY = 'connection_name_key'
+// The longest Desligar's transaction waits on AWS and Cloudflare under its locks: a task's stop
+// (60 s), the tables' drop and the bridge's removal (45 s).
+const UNLINK_IDLE_MS = 3 * 60_000
 
 /** Every member reads the catalog and the company's connections; nothing of a credential (S41). */
 export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
@@ -225,18 +228,26 @@ async function sealedText(
 
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
- * The parameters the lake copy left in AWS go first, a short admitted transaction each; then one
+ * What goes outside the database does not come back with a rollback, so the connection stops being
+ * usable first, committed: a removal that fails leaves it untested, and Desligar repeats. The parameters the lake copy left in AWS go first, a short admitted transaction each; then one
  * transaction holds the person's role through the rest (security S8): the lake copy leaves
  * (criterion 47; AWS out is a 503), then the provider is asked to take the authorization back, and
  * its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
   const who = { personId: input.person.id, companyId: input.companyId }
+  await deps.identity.commandAs(who, 'manageConnections', (tx) =>
+    tx
+      .update(connection)
+      .set({ state: 'NEW', testedAt: null, testedBy: null })
+      .where(ofCompany(input, input.connectionId)),
+  )
   await deps.drainCopy(input, (work) => deps.identity.commandAs(who, 'manageConnections', work))
   const { removed, revocation } = await deps.identity.commandAs(
     who,
     'manageConnections',
     async (tx) => {
+      await allowIdle(tx, UNLINK_IDLE_MS)
       await deps.leaveCopy(input, tx)
       const revocation = await revoked(deps, input)
       await removeBridge(deps, tx, input)

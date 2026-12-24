@@ -198,11 +198,16 @@ export async function transactionLock(tx: CommandTx, key: string): Promise<void>
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`)
 }
 
+// How a transaction moves its own connection's reply deadline; set for as long as it runs.
+const outsideWaits = new WeakMap<CommandTx, (ms: number) => void>()
+
 /**
  * Lets this transaction, and no other, sit idle for `ms` while an outside call runs under its locks
- * (data D22): the Hub's login ends any other after 10 s. The caller bounds the call below `ms`.
+ * (data D22): the Hub's login ends any other after 10 s, and the pool destroys the socket of a
+ * checkout past its reply deadline, so both move. The caller bounds the call below `ms`.
  */
 export async function allowIdle(tx: CommandTx, ms: number): Promise<void> {
+  outsideWaits.get(tx)?.(ms)
   await tx.execute(
     sql`select set_config('idle_in_transaction_session_timeout', ${`${ms}ms`}, true)`,
   )
@@ -245,10 +250,11 @@ export function openDatabase(deps: {
   // Every checkout, a transaction's or one library query's, gets the deadline: past it the socket
   // is destroyed, so a stalled reply fails as a dropped connection does and the pool drops the client.
   const deadlines = new Map<pg.PoolClient, NodeJS.Timeout>()
-  pool.on('acquire', (client) => {
-    const stalled = setTimeout(() => client.connection.stream.destroy(), readDeadlineMs)
-    deadlines.set(client, stalled.unref())
-  })
+  function arm(client: pg.PoolClient, ms: number): void {
+    clearTimeout(deadlines.get(client))
+    deadlines.set(client, setTimeout(() => client.connection.stream.destroy(), ms).unref())
+  }
+  pool.on('acquire', (client) => arm(client, readDeadlineMs))
   pool.on('release', (_error, client) => {
     clearTimeout(deadlines.get(client))
     deadlines.delete(client)
@@ -280,6 +286,8 @@ export function openDatabase(deps: {
     try {
       return await drizzle({ client }).transaction(async (tx) => {
         if (scope !== undefined) await enter(tx, scope)
+        // The reply deadline starts again when the wait the transaction declared is over.
+        outsideWaits.set(tx, (ms) => arm(client, ms + readDeadlineMs))
         return work(tx)
       }, config)
     } catch (error) {
