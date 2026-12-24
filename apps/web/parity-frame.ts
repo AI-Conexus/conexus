@@ -2,7 +2,7 @@ import { DESKTOP, PHONE } from './layout-harness.ts'
 import type { Accepted, Box, Capture, Region } from './parity.ts'
 import { FOLDER_PARITY_STATES } from './parity-states.ts'
 import { TABLE_PARITY_STATES } from './parity-table-states.ts'
-import { CLOSE_LINE, P1, PLANNED_LOOK, R3, SHEET_MARGIN, WIDE_PANEL } from './parity-words.ts'
+import { CLOSE_LINE, P1, PLANNED_LOOK, R3, WIDE_PANEL } from './parity-words.ts'
 import type { State } from './sweep-kit.ts'
 import { STATES } from './sweep-states.ts'
 
@@ -108,7 +108,12 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: 
     regions: {
       rail: { locator: RAIL, box: box(0, 0, 72, 900) },
       panel: { locator: PANEL, box: box(72, 0, width, 900) },
-      sheet: { locator: SHEET, box: sheet[round] },
+      // Flush against the panel and the window (founder's "B", 2026-12-24).
+      sheet: {
+        locator: SHEET,
+        box: box(72 + width, 0, DESKTOP.width - 72 - width, DESKTOP.height),
+        inset: sheet[round],
+      },
       ...(places
         ? {
             // r3's head sits in its 240 px panel at 226 px; the 280 px panel (WIDE_PANEL) gives the
@@ -159,7 +164,6 @@ export function desktop(
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
-      ...(round === 'r3' ? [SHEET_MARGIN] : []),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
       ...(isPlaces(page.panel) ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),

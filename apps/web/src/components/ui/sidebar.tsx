@@ -108,7 +108,7 @@ function RailColumn({ rail, steps = false }: { rail: RailContent; steps?: boolea
       data-slot="sidebar-rail-column"
       className={cn(
         steps && 'drawer-steps',
-        'flex w-sidebar-icon shrink-0 flex-col items-center gap-xs border-r border-line p-sm',
+        'flex w-sidebar-icon shrink-0 flex-col items-center gap-xs border-r border-line p-sm md:only:border-transparent md:group-data-[collapsible=icon]:border-transparent',
       )}
     >
       {rail.top}
@@ -189,13 +189,13 @@ export function Sidebar({
   )
 }
 
-/** The sheet: from 768px it is inset in the frame (design V19). */
+/** The sheet: it meets the rail and the window's edges, one hairline between (design V19). */
 export function SidebarInset({ className, ...props }: ComponentProps<'main'>) {
   return (
     <main
       data-slot="sidebar-inset"
       className={cn(
-        'relative flex w-full min-w-0 flex-1 flex-col bg-surface md:m-sm md:overflow-clip md:rounded-card md:shadow-ring',
+        'relative flex w-full min-w-0 flex-1 flex-col bg-surface md:border-l md:border-line',
         className,
       )}
       {...props}
