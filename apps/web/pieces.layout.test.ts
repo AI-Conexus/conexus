@@ -271,8 +271,8 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
   const page = await harness.open(home.path, { viewport: DESKTOP, replies: home.replies })
   await home.settle(page)
   await page.getByRole('button', { name: /^Conta de / }).click()
-  await atRest(page)
   await touching(page)
+  await atRest(page)
   const rows = await page
     .locator('[data-slot=sidebar-menu-item] > a')
     .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height))
