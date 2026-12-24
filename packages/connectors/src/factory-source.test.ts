@@ -1,119 +1,182 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
-import { sha256 } from '../scripts/factory/canonical.ts'
-import { checkApproval } from '../scripts/factory/plan.ts'
-import type { Pins } from '../scripts/factory/source.ts'
-import { snapshot } from '../scripts/factory/source.ts'
+import test from 'node:test'
+import type { Fact, Facts } from '../scripts/facts.ts'
+import { NO_FACTS, parseFacts, Refused, routeFor, sha256 } from '../scripts/facts.ts'
 import {
-  approve,
-  composeIn,
-  HEAD,
-  lab,
-  NARRATIVE,
-  openapi,
-  pinsOf,
-  planOf,
-  stagingOf,
-} from './factory-fixture.ts'
+  changedSince,
+  extract,
+  main,
+  parseDocument,
+  withAgentFacts,
+  withToolFacts,
+} from '../scripts/source.ts'
+import { ADDRESS, openApi, STATUS } from './factory-fixture.ts'
 
-function digestOf(inventory: ReturnType<typeof snapshot>, id: string) {
-  return inventory.operations.find((operation) => operation.id === id)?.digest
-}
+const AT = { address: ADDRESS, date: '2026-12-24' }
+const ROUTE = 'GET /registros'
 
-test('U1: a pinned source is checked, and an operation is digested by its own evidence only', (t) => {
-  const a = lab(t)
-  const b = lab(t, 'Another description.')
-  const first = snapshot(pinsOf(a), a.sources)
-  assert.deepEqual(first, snapshot(pinsOf(a), a.sources))
-  assert.equal(first.operations.find(({ id }) => id === 'pastas')?.ref, 'L3-L4')
-  const second = snapshot(pinsOf(b), b.sources)
-  assert.notEqual(digestOf(first, 'eventos'), digestOf(second, 'eventos'))
-  assert.equal(digestOf(first, 'horarios'), digestOf(second, 'horarios'))
-  assert.equal(digestOf(first, 'pastas'), digestOf(second, 'pastas'))
+const saidBy = (facts: Facts, route = ROUTE) => facts.routes[route]?.map((fact) => fact.says)
 
-  const pinned = pinsOf(a)
-  writeFileSync(join(a.sources, 'folders.md'), `${NARRATIVE}changed\n`)
-  assert.throws(() => snapshot(pinned, a.sources), /source pin changed: folders/)
-})
-
-test('U1: a range outside the page, a missing operation and a reference out of the file are refused', (t) => {
-  const here = lab(t)
-  const lines = pinsOf(here)
-  lines.operations[0] = {
-    id: 'pastas',
-    source: 'folders',
-    evidence: { lines: [[3, 99]] },
-    status: 'ready',
+test('an OpenAPI file gives the route, its parameters, rows, total and errors', () => {
+  const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi([STATUS]), routes: [ROUTE] })
+  assert.deepEqual(saidBy(facts), [
+    { about: 'route' },
+    { about: 'parameter', name: 'limit', in: 'query', required: false, max: 100 },
+    { about: 'parameter', name: 'cursor', in: 'query', required: false },
+    {
+      about: 'parameter',
+      name: 'status',
+      in: 'query',
+      required: false,
+      default: 'ON',
+      values: ['ON', 'OFF'],
+    },
+    { about: 'rows', field: 'items' },
+    { about: 'total', field: 'total' },
+    { about: 'error', status: '429' },
+  ])
+  for (const fact of facts.routes[ROUTE] ?? []) {
+    assert.equal(fact.by, 'tool')
+    assert.equal(fact.address, ADDRESS)
+    assert.equal(fact.date, '2026-12-24')
+    assert.equal(fact.sha256, sha256(fact.excerpt))
   }
-  assert.throws(() => snapshot(lines, here.sources), /lines 3-99 are not in the source/)
-  const missing = pinsOf(here)
-  missing.operations[1] = {
-    id: 'eventos',
-    source: 'museum',
-    evidence: { method: 'get', path: '/nope' },
-    status: 'ready',
-  }
-  assert.throws(() => snapshot(missing, here.sources), /points at nothing/)
-  const outside = lab(t)
-  const text = openapi().replace('#/components/schemas/Hours', 'other.yaml#/Hours')
-  writeFileSync(join(outside.sources, 'museum.yaml'), text)
-  assert.throws(() => snapshot(pinsOf(outside), outside.sources), /leaves the file/)
 })
 
-test('U2: a plan is digested by its content, and an approval names it, its base and its evidence', (t) => {
-  const here = lab(t)
-  const { plan } = planOf(here)
-  assert.equal(plan.digest, planOf(here).plan.digest)
-  assert.deepEqual(
-    plan.operations.map(({ id, state }) => [id, state]),
-    [
-      ['pastas', 'ready'],
-      ['eventos', 'ready'],
-      ['horarios', 'ready'],
-    ],
-  )
-  checkApproval(plan, approve(plan), HEAD)
-  assert.throws(() => checkApproval(plan, approve(plan, 'c'.repeat(40)), HEAD), /base moved/)
-  assert.throws(() => checkApproval({ ...plan, intent: 'LAKE' }, approve(plan), HEAD), /edited/)
-  const other = { ...approve(plan), plan: 'd'.repeat(64) }
-  assert.throws(() => checkApproval(plan, other, HEAD), /approval is for plan/)
-
-  const moved = lab(t, 'Another description.')
-  const next = planOf(moved, plan).plan
-  assert.notEqual(next.digest, plan.digest)
-  assert.deepEqual(next.changes?.affected, ['eventos'])
-  assert.deepEqual(next.changes?.unchanged, ['pastas', 'horarios'])
-  assert.deepEqual([next.changes?.added, next.changes?.removed], [[], []])
-  assert.throws(() => checkApproval(next, approve(plan), HEAD), /approval is for plan/)
+test('a route the file does not have is refused', () => {
+  assert.throws(() => extract(openApi(), 'POST /registros'), Refused)
 })
 
-test('U2: compose refuses a plan whose sources or evidence moved', (t) => {
-  const here = lab(t)
-  const { plan, pins } = planOf(here)
-  writeFileSync(join(here.sources, 'museum.yaml'), openapi('Another description.'))
-  assert.throws(() => composeIn(here, 'one', { plan, pins }), /source pin changed: museum/)
+test('a prefix the calls carry is recorded with the route, and a part takes one segment', () => {
+  const facts = withToolFacts(NO_FACTS, {
+    ...AT,
+    api: openApi(),
+    routes: [ROUTE],
+    under: '/ex/{site}',
+  })
+  assert.equal(routeFor(facts, 'GET', '/ex/um/registros'), 'GET /ex/{site}/registros')
+  assert.equal(routeFor(facts, 'GET', '/ex/um/dois/registros'), undefined)
+  assert.equal(routeFor(facts, 'POST', '/ex/um/registros'), undefined)
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: openApi() }), [])
+})
 
-  const repinned: Pins = structuredClone(pins)
-  repinned.sources = pins.sources.map((source) =>
-    source.id === 'museum'
-      ? { ...source, sha256: sha256(readFileSync(join(here.sources, 'museum.yaml'))) }
-      : source,
+test('reading again keeps what the agent stated, the answers and the other addresses', () => {
+  const first = withToolFacts(NO_FACTS, { ...AT, api: openApi(), routes: [ROUTE] })
+  const stated = withAgentFacts(
+    first,
+    [{ route: ROUTE, says: { about: 'total', field: 'x' }, excerpt: 'x counts' }],
+    {
+      address: 'https://docs.meu-sistema.invalid/page',
+      date: AT.date,
+      document: { text: 'x counts' },
+    },
   )
+  // Stated from a description of the same file the tool reads.
+  const both = withAgentFacts(
+    stated,
+    [{ route: ROUTE, says: { about: 'rows', field: 'items' }, excerpt: 'The limit.' }],
+    { ...AT, document: { api: openApi() } },
+  )
+  const answers = [{ table: 't', parameter: 'p', answer: 'pinned' as const, why: 'w' }]
+  const again = withToolFacts(
+    { ...both, answers },
+    { ...AT, api: openApi([STATUS]), routes: [ROUTE] },
+  )
+  assert.deepEqual(again.answers, answers)
+  const by = (facts: Fact[] | undefined, who: string) => facts?.filter((f) => f.by === who).length
+  assert.equal(by(again.routes[ROUTE], 'agent'), 2)
+  assert.equal(by(again.routes[ROUTE], 'tool'), 7)
+})
+
+test('an excerpt the text does not hold is refused', () => {
   assert.throws(
-    () => composeIn(here, 'two', { plan, pins: repinned }),
-    /source pin changed: museum/,
+    () =>
+      withAgentFacts(NO_FACTS, [{ route: ROUTE, says: { about: 'route' }, excerpt: 'no such' }], {
+        ...AT,
+        document: { text: 'GET /registros' },
+      }),
+    /does not hold the excerpt/,
   )
+})
 
-  const other = lab(t)
-  const planned = planOf(other)
-  planned.pins.operations[0] = {
-    id: 'pastas',
-    source: 'folders',
-    evidence: { lines: [[4, 4]] },
-    status: 'ready',
-  }
-  assert.throws(() => composeIn(other, 'three', planned), /evidence of pastas changed/)
-  assert.equal(existsSync(stagingOf(here, 'one')), false)
+test('a page is compared by the cited excerpt, not the whole page', () => {
+  const facts = withAgentFacts(
+    NO_FACTS,
+    [{ route: ROUTE, says: { about: 'route' }, excerpt: 'pages of 50 rows' }],
+    { ...AT, document: { text: '<h1>Build 1</h1><p>pages of <code>50</code> rows</p>' } },
+  )
+  assert.deepEqual(
+    changedSince(facts, ADDRESS, { text: '<h1>Build 2</h1><p>pages of 50 rows</p>' }),
+    [],
+  )
+  assert.deepEqual(changedSince(facts, ADDRESS, { text: 'pages of 100 rows' }), [
+    { route: ROUTE, what: 'route: the excerpt is gone' },
+  ])
+})
+
+test('a changed, new or gone fact is named, and a reworded description is not', () => {
+  const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi(), routes: [ROUTE] })
+  const reworded = openApi()
+  const [limit] = reworded.paths['/registros'].get.parameters
+  Object.assign(limit as object, { description: 'Another text.' })
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: reworded }), [])
+
+  const changed = openApi([STATUS])
+  Object.assign(changed.paths['/registros'].get.parameters[0] as object, {
+    schema: { type: 'integer', maximum: 50 },
+  })
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: changed }), [
+    { route: ROUTE, what: 'parameter query limit: changed' },
+    { route: ROUTE, what: 'parameter query status: new' },
+  ])
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: { paths: {} } }), [
+    { route: ROUTE, what: 'the route is gone' },
+  ])
+})
+
+test('a hand-edited excerpt or a machine path does not read', () => {
+  const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi(), routes: [ROUTE] })
+  const [first, ...rest] = facts.routes[ROUTE] ?? []
+  assert.ok(first)
+  for (const forged of [
+    { ...first, excerpt: 'edited' },
+    { ...first, address: 'file:///tmp/openapi.json' },
+  ])
+    assert.throws(
+      () => parseFacts(JSON.stringify({ ...facts, routes: { [ROUTE]: [forged, ...rest] } }), 'f'),
+      Refused,
+    )
+})
+
+test('a text that is not an OpenAPI file stays a text', () => {
+  assert.deepEqual(parseDocument('# A page\n\nGET /registros'), {
+    text: '# A page\n\nGET /registros',
+  })
+})
+
+test('--check names what changed and writes nothing', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'source-'))
+  const copy = join(dir, 'openapi.json')
+  const facts = join(dir, 'facts.json')
+  const said: string[] = []
+  t.mock.method(console, 'log', (line: string) => said.push(line))
+  writeFileSync(copy, JSON.stringify(openApi()))
+  await main(['sistema', ADDRESS, '--file', copy, '--facts', facts, '--route', ROUTE])
+  const written = readFileSync(facts, 'utf8')
+  assert.equal(parseFacts(written, facts).routes[ROUTE]?.length, 6)
+
+  const check = ['sistema', '--check', ADDRESS, '--file', copy, '--facts', facts]
+  process.exitCode = 0
+  await main(check)
+  assert.equal(process.exitCode, 0)
+
+  writeFileSync(copy, JSON.stringify(openApi([STATUS])))
+  await main(check)
+  assert.equal(process.exitCode, 1)
+  process.exitCode = 0
+  assert.ok(said.some((line) => line.startsWith('CHANGED GET /registros: parameter query status')))
+  assert.equal(readFileSync(facts, 'utf8'), written)
 })

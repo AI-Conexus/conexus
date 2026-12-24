@@ -105,6 +105,9 @@ jobs:
       - run: pnpm run boundaries
       - name: Migrations carry no unmarked DROP or RENAME, no changed history or conflicting branches, no session state
         run: pnpm run migrations --base "$BASE"
+      # Each connector against its facts.json, and no public contract changed under the same version.
+      - name: The connectors hold against their sources and their contract
+        run: pnpm run connector-check --base "$BASE"
       - name: List the new dependencies
         run: pnpm run new-dependencies --base "$BASE"
       # The workflows are code a pull request from inside the organization can change, so they are
