@@ -52,11 +52,13 @@ L30's low list stops the review.
    everything. Drive the browser in doubt; read QA's report if posted.
    Hand-mutate the key lines ([T27](../../../docs/guides/testing.md)); one no test kills is a
    finding (L12). Never run Stryker locally.
-7. Fill the checklist's sweep table. A screen: [screen](references/screen.md) and
+7. Fill the checklist's sweep table, then read the diff against
+   [the rubric](../../references/rubric.md), answering each test no tool asks. A screen: [screen](references/screen.md) and
    [design V62](../../../docs/guides/design.md).
 8. **The vision.** Per section the diff touches: alinha, deve ser recusada (L12) or não toca. Only
    its lines count.
-9. Label each finding by [delivery L12](../../references/delivery.md), each with its
+9. Label each finding by [delivery L12](../../references/delivery.md), a code quality one citing its
+   rubric item and test letter or its rule, each with its
    [fix line](references/compare.md#the-fix-line). Before approving, argue the strongest case for request changes, naming the consumer or
    configuration most likely to break; if it survives the evidence, request changes, else write in
    one line why it fails. Write one verdict.
