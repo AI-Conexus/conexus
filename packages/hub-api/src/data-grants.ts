@@ -83,6 +83,28 @@ export const AppReading = z.object({
 export type AppReading = z.infer<typeof AppReading>
 
 const InCompany = z.object({ companyId: CompanyId })
+
+function sameParts(body: object): boolean {
+  const { from, set }: { from: object; set: object } = Object(body)
+  const parts = Object.keys(set)
+  return (
+    parts.length > 0 &&
+    parts.length === Object.keys(from).length &&
+    parts.every((part) => part in from)
+  )
+}
+
+/**
+ * The body of a write made from what its author saw (code C38): `from` and `set` name the same parts
+ * of `state`, and only the parts this write changes. `address` says what is written.
+ */
+function editBody<State extends z.ZodRawShape, Address extends z.ZodRawShape>(
+  state: z.ZodObject<State>,
+  address: Address,
+) {
+  const parts = state.partial().strict()
+  return z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
+}
 const GRANT_FAILURES = [
   'NOT_FOUND',
   'SESSION_REQUIRED',
@@ -90,18 +112,23 @@ const GRANT_FAILURES = [
   'DATABASE_UNAVAILABLE',
   'DATA_GRANT_TARGET_GONE',
   'DATA_GRANT_RESOURCE_GONE',
+  'WRITE_STALE',
 ] as const
 
 export const setConnectionAccess = defineOperation({
   id: 'setConnectionAccess',
   summary:
-    'Replaces what a person, a group or the whole company uses of one connection, for an owner or an administrator.',
+    'Changes what a person, a group or the whole company uses of one connection, from what the author saw, for an owner or an administrator.',
   method: 'PUT',
   path: '/api/companies/{companyId}/data-grants/connection',
-  bodyLimit: 16 * 1024,
+  bodyLimit: 32 * 1024,
+  write: { kind: 'edit' },
   input: {
     params: InCompany,
-    body: z.object({ to: GrantTo, connectionId: ConnectionId, access: ConnectionAccess }).strict(),
+    body: editBody(z.object({ access: ConnectionAccess }), {
+      to: GrantTo,
+      connectionId: ConnectionId,
+    }),
   },
   success: { status: 204 },
   failures: GRANT_FAILURES,
@@ -110,11 +137,12 @@ export const setConnectionAccess = defineOperation({
 export const setLakeAccess = defineOperation({
   id: 'setLakeAccess',
   summary:
-    'Replaces what a person, a group or the whole company reads of the lake, for an owner or an administrator.',
-  method: 'PUT',
+    'Changes what a person, a group or the whole company reads of the lake, layer by layer from what the author saw, for an owner or an administrator.',
+  method: 'PATCH',
   path: '/api/companies/{companyId}/data-grants/lake',
-  bodyLimit: 64 * 1024,
-  input: { params: InCompany, body: z.object({ to: GrantTo, lake: LakeAccess }).strict() },
+  bodyLimit: 128 * 1024,
+  write: { kind: 'edit' },
+  input: { params: InCompany, body: editBody(LakeAccess, { to: GrantTo }) },
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })

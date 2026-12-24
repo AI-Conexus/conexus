@@ -55,5 +55,6 @@
   "give.already.company": "already reads through the whole company",
   "give.note": "One level only: reads. Nobody writes to the lake from the screen. Removing takes effect on the next read.",
   "removeNamed": "Remove {{name}}'s access to {{place}}",
-  "columns.origin": "Where it comes from"
+  "columns.origin": "Where it comes from",
+  "seeNow": "See how it is now"
 }

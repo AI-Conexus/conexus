@@ -197,6 +197,14 @@ export const FAILURES = {
     action: 'Recarregue a página.',
     actionKind: 'NONE',
   },
+  WRITE_STALE: {
+    category: 'USER',
+    settles: true,
+    status: 412,
+    phrase: 'Isto mudou depois que você abriu.',
+    action: 'Sua alteração não foi salva.',
+    actionKind: 'NONE',
+  },
   MEMBER_NOT_FOUND: {
     category: 'USER',
     settles: true,

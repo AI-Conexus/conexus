@@ -4,6 +4,8 @@ import {
   listDataGrants,
   listLakeFolders,
   listTeams,
+  setConnectionAccess,
+  setLakeAccess,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -11,13 +13,13 @@ import { HttpResponse, http } from 'msw'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
-import { companyRead, memberView, sessionRead } from '../../platform/test-hub.tsx'
+import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
 import { KIT_SANKHYA } from '../../platform/test-kit.ts'
 import { connection, lakeTable } from '../copies/test-hub.tsx'
 import { listOf, notas, venda } from '../treatment/test-hub.tsx'
 
 // The Hub's answers for Configurações, Acessos: the targets, the systems, the lake by layer and
-// folder, and the grants, which a lake write replaces and the next read returns.
+// folder, and the grants, which a write changes and the next read returns.
 
 const BASE = `*/api/companies/${COMPANY.id}`
 export const COMPRAS = 'c'.repeat(32)
@@ -54,6 +56,54 @@ const FOLDERS = {
   gold: [],
 }
 
+// As the Hub does: a write over something its author did not see is refused (code C38).
+function stale(standing: unknown, change: { from: unknown; set: unknown }) {
+  const stands = JSON.stringify(standing)
+  return stands !== JSON.stringify(change.set) && stands !== JSON.stringify(change.from)
+}
+
+/** The target's grants with the lake's changed layers, or a refusal. */
+function lakeWritten(kept: { lake: object }, body: { from: object; set: object }) {
+  const lake: Record<string, unknown> = { ...kept.lake }
+  for (const [layer, set] of Object.entries(body.set)) {
+    if (stale(lake[layer], { from: Object(body.from)[layer], set })) return undefined
+    lake[layer] = set
+  }
+  return { ...kept, lake }
+}
+
+/** The target's grants with one connection changed, or a refusal. */
+function connectionWritten(
+  kept: { connections: { connectionId: string; access: unknown }[] },
+  body: { connectionId: string; from: object; set: object },
+) {
+  const others = kept.connections.filter((one) => one.connectionId !== body.connectionId)
+  const standing = kept.connections.find((one) => one.connectionId === body.connectionId)
+  const change = { from: Object(body.from).access, set: Object(body.set).access }
+  if (stale(standing?.access ?? { kind: 'NONE' }, change)) return undefined
+  const changed = { connectionId: body.connectionId, access: change.set }
+  return { ...kept, connections: [...others, changed] }
+}
+
+/** Answers each write and keeps it, so the next read of the grants returns it. */
+function writesOn(stored: Grants, sent: [string, unknown][], answers: (() => Response)[]) {
+  return async function write({ params, request }: { params: object; request: Request }) {
+    const what = String(Object(params).what)
+    const body = Object(await request.json())
+    sent.push([what, body])
+    const operation = what === 'lake' ? setLakeAccess : setConnectionAccess
+    if (!operation.input.body.safeParse(body).success) return refusal('REQUEST_MALFORMED')
+    const answer = (what === 'lake' ? answers.shift() : undefined)?.()
+    if (answer !== undefined && !answer.ok) return answer
+    const at = stored.findIndex((one) => JSON.stringify(Object(one).to) === JSON.stringify(body.to))
+    const kept = at === -1 ? { to: body.to, connections: [], lake: NO_LAKE } : Object(stored[at])
+    const next = what === 'lake' ? lakeWritten(kept, body) : connectionWritten(kept, body)
+    if (next === undefined) return refusal('WRITE_STALE')
+    stored.splice(at === -1 ? stored.length : at, at === -1 ? 0 : 1, next)
+    return new HttpResponse(null, { status: 204 })
+  }
+}
+
 export function accessHub(
   server: ReturnType<typeof hubServer>,
   role: string,
@@ -64,7 +114,7 @@ export function accessHub(
   const sent: [string, unknown][] = []
   // Each lake write is kept, as the Hub would, and read back by the next listDataGrants.
   const stored = typeof grants === 'function' ? [] : [...grants]
-  const writes = [...(world.writes ?? [])]
+  const write = writesOn(stored, sent, [...(world.writes ?? [])])
   server.use(
     sessionRead(() => ANA),
     ...companyRead({
@@ -106,23 +156,8 @@ export function accessHub(
         ? grants()
         : HttpResponse.json(listDataGrants.success.body.parse({ targets: stored, apps })),
     ),
-    http.put(`${BASE}/data-grants/:what`, async ({ params, request }) => {
-      const body = Object(await request.json())
-      sent.push([String(params.what), body])
-      const answer = (params.what === 'lake' ? writes.shift() : undefined)?.()
-      if (answer !== undefined && !answer.ok) return answer
-      if (params.what === 'lake') {
-        const at = stored.findIndex(
-          (one) => JSON.stringify(Object(one).to) === JSON.stringify(body.to),
-        )
-        const kept = at === -1 ? { to: body.to, connections: [] } : Object(stored[at])
-        stored.splice(at === -1 ? stored.length : at, at === -1 ? 0 : 1, {
-          ...kept,
-          lake: body.lake,
-        })
-      }
-      return new HttpResponse(null, { status: 204 })
-    }),
+    http.put(`${BASE}/data-grants/:what`, write),
+    http.patch(`${BASE}/data-grants/:what`, write),
   )
   return sent
 }

@@ -57,14 +57,15 @@ test('Dar acesso a vendas', async () => {
   fireEvent.click(give)
   await waitFor(() => expect(sent).toHaveLength(2))
   expect(sent).toEqual([
-    ['lake', { to: { kind: 'COMPANY' }, lake: { ...NO_LAKE, silver: VENDAS_FOLDER } }],
     [
       'lake',
       {
-        to: BRUNO_TO,
-        lake: { ...NO_LAKE, silver: VENDAS_FOLDER, gold: { kind: 'MODELS', models: [MODEL_ID] } },
+        to: { kind: 'COMPANY' },
+        from: { silver: NO_LAKE.silver },
+        set: { silver: VENDAS_FOLDER },
       },
     ],
+    ['lake', { to: BRUNO_TO, from: { silver: NO_LAKE.silver }, set: { silver: VENDAS_FOLDER } }],
   ])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(rowTexts()).toContain('Bruno ReisLêMarcado aquiTirar'))

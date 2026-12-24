@@ -182,7 +182,11 @@ test('Tirar só no marcado aqui', async () => {
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toEqual([
     'lake',
-    { to: gil, lake: { ...NO_LAKE, gold: { kind: 'MODELS', models: [MODEL_ID] } } },
+    {
+      to: gil,
+      from: { silver: { kind: 'FOLDERS', folders: ['vendas'], tables: [] } },
+      set: { silver: { kind: 'NONE' } },
+    },
   ])
   await waitFor(() => expect(rowTexts()).toContain('Gil SouzaLêPela empresa toda, em Prata'))
 })

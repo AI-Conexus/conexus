@@ -2,6 +2,7 @@
   "files": [
     "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
     "apps/server/src/hub/access/conformance.test.ts",
+    "apps/server/src/hub/access/data-grants-concurrent.test.ts",
     "apps/server/src/hub/access/data-grants.test.ts",
     "apps/server/src/hub/access/granted-reach.test.ts",
     "apps/server/src/hub/access/isolation-access.test.ts",
@@ -47,6 +48,7 @@
     "apps/web/src/hub/access/components/access-places.test.tsx",
     "apps/web/src/hub/access/components/access.test.tsx",
     "apps/web/src/hub/access/components/choices.test.tsx",
+    "apps/web/src/hub/access/components/conflict.test.tsx",
     "apps/web/src/hub/access/components/give-access.test.tsx",
     "apps/web/src/hub/access/utils/marks.test.ts",
     "apps/web/src/hub/access/utils/reach.test.ts",

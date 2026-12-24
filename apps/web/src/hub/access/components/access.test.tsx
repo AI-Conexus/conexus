@@ -55,18 +55,17 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
       {
         to,
         connectionId: MATRIZ.id,
-        access: { kind: 'TOOLS', operations: ['pedidos', 'lancarPedido'] },
+        from: { access: { kind: 'NONE' } },
+        set: { access: { kind: 'TOOLS', operations: ['pedidos', 'lancarPedido'] } },
       },
     ],
     [
       'lake',
       {
         to,
-        lake: {
-          ...NO_LAKE,
-          bronze: { kind: 'TABLES', tables: [NOTAS.id] },
-          gold: { kind: 'LAYER' },
-        },
+        // Prata was not touched, so it is not sent.
+        from: { bronze: NO_LAKE.bronze, gold: NO_LAKE.gold },
+        set: { bronze: { kind: 'TABLES', tables: [NOTAS.id] }, gold: { kind: 'LAYER' } },
       },
     ],
   ])
@@ -93,7 +92,9 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
   expect(matriz.queryByText('Esta ferramenta não existe mais.')).toBeNull()
   fireEvent.click(matriz.getByRole('button', { name: 'Salvar o acesso a Matriz' }))
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.[1]).toMatchObject({ access: { kind: 'TOOLS', operations: ['pedidos'] } })
+  expect(sent[0]?.[1]).toMatchObject({
+    set: { access: { kind: 'TOOLS', operations: ['pedidos'] } },
+  })
   const dados = within(screen.getByRole('region', { name: 'Dados' }))
   expect(dados.getByRole('checkbox', { name: 'venda' }).getAttribute('aria-checked')).toBe('true')
 })

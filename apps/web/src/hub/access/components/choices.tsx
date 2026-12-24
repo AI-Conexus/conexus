@@ -4,15 +4,15 @@ import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
 import { sendConnectionAccess } from '../api/queries.ts'
 import type { System, Target } from '../hooks/use-access-data.ts'
+import { useOpened } from '../hooks/use-opened.ts'
+import { WriteRefusal } from './refused.tsx'
 
 function connectionChoices(t: TFunction<'access'>) {
   return [
@@ -60,25 +60,39 @@ export function Box(props: {
   )
 }
 
-/** One system for one target: what it sends replaces what stood, as one change. */
-export function SystemChoice(props: {
+type SystemChoiceProps = Readonly<{
   companyId: CompanyId
   target: Target
   system: System
   start: ConnectionAccess
-}) {
+}>
+
+function useSaveConnection() {
   const { t } = useTranslation('access')
-  const { companyId, target, system, start } = props
+  const notice = useNotice()
+  // On the write itself: the choice starts again once the Hub's list comes back.
+  return useMutation({
+    ...sendConnectionAccess,
+    onSuccess: () => notice({ title: t('saved') }),
+  })
+}
+
+/** One system for one target: the choice is sent as one change from what was shown. */
+export function SystemChoice(props: SystemChoiceProps) {
+  const send = useSaveConnection()
+  const { opened, see } = useOpened(props.start, send)
+  return <SystemForm key={JSON.stringify(opened)} {...props} start={opened} send={send} see={see} />
+}
+
+function SystemForm(
+  props: SystemChoiceProps & { send: ReturnType<typeof useSaveConnection>; see: () => void },
+) {
+  const { t } = useTranslation('access')
+  const { companyId, target, system, start, send, see } = props
   const [kind, setKind] = useState(start.kind)
   const [chosen, setChosen] = useState<readonly OperationId[]>(
     start.kind === 'TOOLS' ? start.operations : [],
   )
-  const notice = useNotice()
-  // On the write itself: the choice starts again once the Hub's list comes back.
-  const send = useMutation({
-    ...sendConnectionAccess,
-    onSuccess: () => notice({ title: t('saved') }),
-  })
   const kit = new Set(system.subjects.flatMap((subject) => subject.tools.map((tool) => tool.id)))
   const gone = chosen.filter((operation) => !kit.has(operation))
   const access: ConnectionAccess = kind === 'TOOLS' ? { kind, operations: [...chosen] } : { kind }
@@ -134,13 +148,18 @@ export function SystemChoice(props: {
           onClick={() =>
             send.mutate({
               params: { companyId },
-              body: { to: target.to, connectionId: system.id, access },
+              body: {
+                to: target.to,
+                connectionId: system.id,
+                from: { access: start },
+                set: { access },
+              },
             })
           }
         >
           {send.isPending ? t('saving') : t('save')}
         </Button>
-        {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+        {send.isError && <WriteRefusal error={send.error} onSee={see} />}
       </section>
       <Separator />
     </div>

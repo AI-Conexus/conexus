@@ -20,12 +20,15 @@ function idsOf(to: GrantTo): Record<string, string> {
   }
 }
 
-/** A change refused because its target or what it grants left meanwhile leaves one line with the code. */
+/** A change refused because what it was made from changed or left meanwhile leaves one line with the code. */
 async function logged(log: FailureLog, fields: Record<string, string>, work: () => Promise<void>) {
   try {
     await work()
   } catch (error) {
-    if (error instanceof Failure && error.code.startsWith('DATA_GRANT_'))
+    if (
+      error instanceof Failure &&
+      (error.code.startsWith('DATA_GRANT_') || error.code === 'WRITE_STALE')
+    )
       log.info({ ...fields, code: error.code }, 'DATA_GRANT_REFUSED')
     throw error
   }
