@@ -83,6 +83,7 @@
   "lake.onlyCopyManager": "Only whoever manages the copies changes what is copied.",
   "lake.rowsStay": "The rows stay in the company’s lake.",
   "lake.sectionLead": "The rows stay in the company’s lake. Check another table and save: it starts whole, in a run of its own. The names of the existing ones no longer change.",
+  "lake.sectionLeadDatabase": "The rows stay in the company’s lake. Every run reads every checked table whole. The names of the existing ones no longer change.",
   "since.wholeHistoryRow": "· whole history",
   "lake.chooseLead": "Choose the {{system}} tables, when to copy and from which date. The rows stay in the company’s lake.",
   "save": "Save",

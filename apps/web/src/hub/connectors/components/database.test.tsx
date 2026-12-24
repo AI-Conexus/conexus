@@ -7,7 +7,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
-import { readyLake } from '../utils/test-lake-fixtures.ts'
+import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const BASE = `*/api/companies/${COMPANY.id}/connections`
@@ -124,7 +124,9 @@ test('quando a descoberta termina, o assistente lista as tabelas sem recarregar'
     const choose = () => screen.getByRole('button', { name: 'Escolher o que copiar' })
     await waitFor(() => expect(choose()).toBeTruthy())
     view.lake = readyLake()
-    view.connections = [{ ...connection, database: { reach: 'CLOUDFLARE', discovery: { kind: 'IDLE' } } }]
+    view.connections = [
+      { ...connection, database: { reach: 'CLOUDFLARE', discovery: { kind: 'IDLE' } } },
+    ]
     await vi.advanceTimersByTimeAsync(5_100)
     await waitFor(() => expect(screen.queryByText(/Lendo as tabelas do banco/)).toBeNull())
     fireEvent.click(choose())
@@ -133,4 +135,17 @@ test('quando a descoberta termina, o assistente lista as tabelas sem recarregar'
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('num banco a seção diz que cada rodada lê todas, e uma que falhou no teste não diz "ainda não testada"', async () => {
+  const connection = databaseOf('CLOUDFLARE', {
+    kind: 'FAILED',
+    code: 'COPY_SOURCE_BRIDGE_OFFLINE',
+  })
+  const failed = { ...connection, testedAt: '2026-12-23T12:00:00.000Z' }
+  const view = viewOf({ connections: [failed], connectors: [POSTGRES], lake: copiedLake(['TGFCAB']) })
+  server.use(...connectionsHub(view).handlers)
+  mount(pageOf(failed))
+  expect(await screen.findByText(/Cada rodada lê inteiras todas as tabelas marcadas/)).toBeTruthy()
+  expect(screen.queryByText(/ainda não testada/)).toBeNull()
 })
