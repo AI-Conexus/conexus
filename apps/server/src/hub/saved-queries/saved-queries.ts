@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, NewSavedQuery, PersonId, SavedQueryId } from '@conexus/hub-api'
+import type { NewSavedQuery, PersonId, SavedQueryId } from '@conexus/hub-api'
 import { SavedQuery } from '@conexus/hub-api'
 import { desc, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { Door, IdentityPorts, MemberReadAction } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { savedQuery } from './tables.ts'
 
@@ -12,8 +12,6 @@ export type Deps = {
   database: Database
   identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'mayReadLake'>
 }
-
-type Asker = { personId: PersonId; companyId: CompanyId }
 
 const columns = {
   id: savedQuery.id,
@@ -52,8 +50,8 @@ function viewOf(row: Row, asker: PersonId): SavedQuery {
  */
 export function createSavedQueries(deps: Deps) {
   return Object.freeze({
-    list(who: Asker) {
-      return deps.identity.readAs(who, 'readSavedQueries', async (tx, proof) => {
+    list(door: Door<MemberReadAction>) {
+      return door.read(async (tx, proof) => {
         // The shared ones go to who reads at least one lake table (founder, 2026-12-16, "2: B"); the
         // grants are another subject's, so the row policy keeps the company and this keeps the reader.
         const reach = await deps.identity.mayReadLake(tx, proof)
@@ -61,13 +59,14 @@ export function createSavedQueries(deps: Deps) {
         const rows = await tx
           .select(columns)
           .from(savedQuery)
-          .where(readsLake ? undefined : eq(savedQuery.personId, who.personId))
+          .where(readsLake ? undefined : eq(savedQuery.personId, proof.personId))
           .orderBy(desc(savedQuery.createdAt), desc(savedQuery.id))
-        return rows.map((row) => viewOf(row, who.personId))
+        return rows.map((row) => viewOf(row, proof.personId))
       })
     },
-    save(who: Asker, query: NewSavedQuery) {
-      return deps.identity.commandAs(who, 'keepSavedQueries', async (tx) => {
+    save(door: Door, query: NewSavedQuery) {
+      const { who } = door
+      return door.write(async (tx) => {
         const row = { id: randomUUID(), createdAt: new Date(), ...query }
         const [owner] = await tx
           .insert(savedQuery)
@@ -79,8 +78,8 @@ export function createSavedQueries(deps: Deps) {
         )
       })
     },
-    remove(who: Asker, id: SavedQueryId) {
-      return deps.identity.commandAs(who, 'keepSavedQueries', async (tx) => {
+    remove(door: Door, id: SavedQueryId) {
+      return door.write(async (tx) => {
         const removed = await tx
           .delete(savedQuery)
           .where(eq(savedQuery.id, id))

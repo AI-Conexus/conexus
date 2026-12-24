@@ -7,6 +7,6 @@ import { createSavedQueries } from './saved-queries.ts'
 export function savedQueriesOf(deps: Deps) {
   const saved = createSavedQueries(deps)
   return Object.freeze({
-    routes: (app: FastifyInstance) => registerSavedQueryRoutes(app, saved),
+    routes: (app: FastifyInstance) => registerSavedQueryRoutes(app, saved, deps.identity),
   })
 }
