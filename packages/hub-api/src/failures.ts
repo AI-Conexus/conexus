@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { AGENT_FAILURES, ProblemAgents, ProblemField, ProblemReason } from './agent-failures.ts'
 import { APP_DATA_FAILURES, APP_FAILURES, APP_VERSION_FAILURES } from './app-failures.ts'
-import { ASSISTANT_FAILURES } from './assistant-failures.ts'
 import { CAPACITY } from './capacity.ts'
 import { CLIENT_FAILURES } from './client-failures.ts'
 import { CONNECTOR_FAILURES } from './connector-failures.ts'
@@ -238,7 +237,6 @@ export const FAILURES = {
   ...CONNECTOR_FAILURES,
   ...LAKE_COPY_FAILURES,
   ...TREATMENT_FAILURES,
-  ...ASSISTANT_FAILURES,
   ...AGENT_FAILURES,
 } as const satisfies Record<string, FailureRow>
 

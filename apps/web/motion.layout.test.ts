@@ -66,7 +66,6 @@ test('o mouse muda só a cor, no tempo da escala', async () => {
     ],
     ['the button', piece(page, 'button.tsx').locator('button[data-preview=hover]'), '0.16s'],
     ['the table row', piece(page, 'table.tsx').locator('[data-slot=table-row]'), '0.16s'],
-    ['the attachment', piece(page, 'attachment.tsx').locator('[data-slot=attachment]'), '0.16s'],
   ] as const
   for (const [name, locator, time] of pieces) {
     // The button's `scale` answers the press, not the mouse: "o toque cede e volta" reads it.

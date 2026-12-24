@@ -56,7 +56,6 @@ export {
   recordAppRead,
   VersionFileInput,
 } from './apps.ts'
-export * from './assistant.ts'
 export { CAPACITY } from './capacity.ts'
 export {
   AppInvitationView,
@@ -89,20 +88,10 @@ export {
 export * from './company-data.ts'
 export * from './company-data-route.ts'
 export {
-  CONEXUS_PARTS,
-  ConexusPart,
-  FailureData,
-  MachineData,
-  MachinePhase,
   MigrationCause,
   MigrationSubject,
-  NoticeData,
   PreviewData,
   PreviewFailure,
-  THOUGHT_PART,
-  ThoughtData,
-  VersionCheck,
-  VersionData,
 } from './conexus-parts.ts'
 export { getConnectionBySlug } from './connection-by-slug.ts'
 export * from './connection-links.ts'
@@ -179,7 +168,6 @@ export { LakeTableMissing } from './lake-source-table.ts'
 export { ClientLake, createClientLake, deleteClientLake, getClientLake } from './lakes.ts'
 export * from './library-ids.ts'
 export * from './localized-text.ts'
-export * from './machine.ts'
 export { MEMBER_PROFILE_MAX, setMemberProfile } from './member-profile.ts'
 export { Member } from './members.ts'
 export * from './model-account-sign-ins.ts'
@@ -283,8 +271,6 @@ export {
   shareProject,
   unshareProject,
 } from './projects.ts'
-export * from './questions.ts'
-export { READER_ZONE, READER_ZONE_HEADER, ReadCut, ReaderZone } from './read-cut.ts'
 export * from './roles.ts'
 export { RunId } from './runs.ts'
 export * from './saved-queries.ts'

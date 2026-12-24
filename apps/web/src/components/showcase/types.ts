@@ -7,7 +7,6 @@ export type ShowcaseGroup =
   | 'Dados'
   | 'Retorno'
   | 'Sobreposições'
-  | 'Conversa'
 
 type PreviewState =
   | 'default'
