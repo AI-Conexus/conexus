@@ -8,7 +8,7 @@ import type {
   VersionView,
 } from '@conexus/hub-api'
 import { LakeTableName, TableRef, TREATMENT_SQL_MAX } from '@conexus/hub-api'
-import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -18,7 +18,14 @@ import { companyScope, lakeFolderExists, lakeOf, renameSilverTable } from '../co
 import { businessModelsOf, readersOf, readsIt, same } from './business-models.ts'
 import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { readModelSql, renamedReads } from './sql.ts'
-import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentVersion } from './tables.ts'
+import {
+  treatmentModel,
+  treatmentModelRun,
+  treatmentMovedTable,
+  treatmentRun,
+  treatmentVersion,
+} from './tables.ts'
+import { modelNameOf } from './treat-task.ts'
 import type { Asked, VersionDeps } from './versions.ts'
 import { hashOf, lockCompanyProposals, whoOf } from './versions.ts'
 
@@ -184,8 +191,31 @@ async function writeReaders(tx: CommandTx, at: OfTable, plan: Plan) {
   }
 }
 
+/**
+ * A table's runs are kept by its model name, so they take the new one with it, and the table keeps
+ * its rows and history. A run that already recorded the new name keeps that record, and this one
+ * stays under the old name.
+ */
+async function renameRuns(tx: CommandTx, at: OfTable, name: LakeTableName) {
+  const recorded = tx
+    .select({ runId: treatmentModelRun.runId })
+    .from(treatmentModelRun)
+    .where(eq(treatmentModelRun.name, modelNameOf(at.layer, name)))
+  await tx
+    .update(treatmentModelRun)
+    .set({ name: modelNameOf(at.layer, name) })
+    .where(
+      and(
+        eq(treatmentModelRun.companyId, at.companyId),
+        eq(treatmentModelRun.name, modelNameOf(at.layer, at.table)),
+        notInArray(treatmentModelRun.runId, recorded),
+      ),
+    )
+}
+
 async function write(tx: CommandTx, at: OfTable, plan: Plan) {
   await writeReaders(tx, at, plan)
+  await renameRuns(tx, at, plan.name)
   // The old name stays as a forward to the table, which the address that names it follows.
   await tx.insert(treatmentMovedTable).values({
     id: randomUUID(),

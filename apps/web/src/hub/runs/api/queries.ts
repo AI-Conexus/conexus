@@ -1,11 +1,8 @@
 import type { CompanyId, DataRun, DataRuns } from '@conexus/hub-api'
 import { countedAs, DAY_ZONE, getDataRunLog, listDataRuns } from '@conexus/hub-api'
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
 import { hubQuery } from '../../../platform/hub.ts'
-
-const WHILE_RUNNING = 5_000
-/** A day with nothing open is read again this often, for the runs the clock starts. */
-const WHILE_QUIET = 60_000
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: DAY_ZONE })
 
@@ -39,8 +36,9 @@ export function runLogQuery(companyId: CompanyId, run: DataRun) {
   })
 }
 
-/** How many of today's runs failed, for the places that say it; 0 while unread or not asked. */
-export function useFailedRuns(companyId: CompanyId, asked: boolean): number {
+/** How many of today's runs failed, for the places that say it; null when the read did not come. */
+export function useFailedRuns(companyId: CompanyId, asked: boolean): number | null {
   const read = useQuery({ ...dataRunsQuery(companyId), enabled: asked })
+  if (asked && read.data === undefined && read.isError) return null
   return read.data?.runs.filter((run) => countedAs(run) === 'failed').length ?? 0
 }

@@ -12,27 +12,14 @@ export function isGone(error: unknown) {
   return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
 }
 
-/** A discovery round ends outside this browser, so what it wrote is read again when it stops running. */
-function useTablesAfterDiscovery(
-  { companyId, connectionId }: { companyId: CompanyId; connectionId: ConnectionId },
-  reading: boolean,
-) {
-  const client = useQueryClient()
-  useEffect(() => {
-    if (!reading) return
-    const { queryKey } = lakeTablesQuery(companyId, connectionId)
-    return () => void client.invalidateQueries({ queryKey })
-  }, [client, companyId, connectionId, reading])
-}
-
 /**
- * The connection as this page knows it and its Testar: a kit connector answers at once; a database
- * starts a discovery round, which takes a minute or two and ends outside this browser.
+ * The connection followed through what ends outside this browser. A discovery round: the connection
+ * is read again while one runs, and the tables it wrote when it stops. A disconnection: read again
+ * until the connection is gone, which `left` then says.
  */
-export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId }) {
-  const { t } = useTranslation('connectors')
+export function useFollowedConnection(companyId: CompanyId, connectionId: ConnectionId) {
   const read = useSuspenseQuery({
-    ...connectionQuery(at.companyId, at.connectionId),
+    ...connectionQuery(companyId, connectionId),
     refetchInterval: (query) => {
       const found = query.state.data?.connection
       if (isGone(query.state.error)) return false
@@ -42,6 +29,24 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
     },
   })
   const detail = read.data
+  const reading = detail.connection.database?.discovery.kind === 'RUNNING'
+  const client = useQueryClient()
+  useEffect(() => {
+    if (!reading) return
+    const { queryKey } = lakeTablesQuery(companyId, connectionId)
+    return () => void client.invalidateQueries({ queryKey })
+  }, [client, companyId, connectionId, reading])
+  const removing = detail.connection.state === 'REMOVING'
+  return { ...detail, left: removing && isGone(read.error) ? read.error : null }
+}
+
+/**
+ * The connection as this page knows it and its Testar: a kit connector answers at once; a database
+ * starts a discovery round, which takes a minute or two and ends outside this browser.
+ */
+export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId }) {
+  const { t } = useTranslation('connectors')
+  const detail = useFollowedConnection(at.companyId, at.connectionId)
   const test = useMutation(sendTest)
   const discover = useMutation(sendDiscover)
   const [relinking, setRelinking] = useState(false)
@@ -49,7 +54,6 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
   const removing = detail.connection.state === 'REMOVING'
   const connection = removing ? detail.connection : (test.data?.connection ?? detail.connection)
   const { database } = connection
-  useTablesAfterDiscovery(at, database?.discovery.kind === 'RUNNING')
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
   const gone = isGone(test.error) || isGone(discover.error)
   const actions =
@@ -61,8 +65,7 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
           label: t(connection.state === 'ACTIVE' ? 'database.reread' : 'database.test'),
           onReconnect: () => setRelinking(true),
         }
-  // The disconnection this page was following ended.
-  const left = removing && isGone(read.error) ? read.error : null
+  const { left } = detail
   return {
     ...{ detail, connection, database, test, discover, gone, left },
     ...{ actions, relinking, setRelinking },

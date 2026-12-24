@@ -76,6 +76,7 @@ function bronze(name: string, description: string, outcome: 'COMPLETE' | 'ERROR'
     description,
     rows: 18_402,
     freshness: { kind: 'COPY', run: run(outcome) },
+    writtenAt: outcome === 'COMPLETE' ? WRITTEN_AT : null,
     connection: { id: SYSTEMS[system].id, name: SYSTEMS[system].name, connector: system },
     next: null,
   }
@@ -89,6 +90,7 @@ function silver(name: string, description: string) {
     description,
     rows: 1_190,
     freshness: { kind: 'BUILD', state: 'BUILT', at: WRITTEN_AT, builtAt: WRITTEN_AT },
+    writtenAt: WRITTEN_AT,
     connection: null,
     next: null,
   }

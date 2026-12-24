@@ -37,7 +37,7 @@ export type TableView = {
   created: LakeTableView['created']
   freshness: TableFreshness
   failed: boolean
-  /** When a run last wrote the table; null when none did. */
+  /** When the table's data was last written, as its own read says; null when nothing wrote it. */
   writtenAt: string | null
   /** The tables built from this one; null when the person does not read the treatments, so it is not known. */
   readBy: readonly TableRef[] | null
@@ -81,15 +81,8 @@ function said(text: LocalizedText | string | null): string | null {
   return textOf(text)
 }
 
-/** When a run last wrote the table, from the freshness alone. */
-function writtenAtOf({ freshness }: LakeTableView): string | null {
-  if (freshness.kind === 'COPY') {
-    return freshness.run.outcome === 'COMPLETE' ? freshness.run.endedAt : null
-  }
-  if (freshness.kind === 'NONE') return null
-  if (freshness.state === 'BUILT') return freshness.at
-  return freshness.state === 'HELD' ? freshness.builtAt : null
-}
+/** What the lists add to a table: everything but when it was written, which only its own read says. */
+export type ListedView = Omit<TableView, 'writtenAt'>
 
 /** The page's view of a table from its own read alone: nothing of the lists that hold its copy or its treatment. */
 export function factsView(table: LakeTableView): TableView {
@@ -112,7 +105,7 @@ export function factsView(table: LakeTableView): TableView {
     failed:
       (freshness.kind === 'COPY' && freshness.run.outcome === 'ERROR') ||
       (freshness.kind === 'BUILD' && freshness.state === 'FAILED'),
-    writtenAt: writtenAtOf(table),
+    writtenAt: table.writtenAt,
     readBy: null,
     from: [],
     generatedBy: null,

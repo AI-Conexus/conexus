@@ -64,4 +64,8 @@ The lake and the Hub's database share no transaction: the lake is renamed first.
 | A treatment writes a column as `silver.pedidos.id` | nothing changed | `LAKE_TABLE_MOVE_UNREWRITABLE`, naming the treatment |
 | A treatment run is open | nothing changed | `LAKE_TABLE_MOVE_TREATING` |
 
-A moved table's last run shows again after the next treatment, since runs are kept by model name.
+Runs are kept by model name, so the move renames the table's runs in the same transaction, and the
+table keeps its rows, its history and when it was written. A run that already holds the new name
+keeps that record, and the moved table's record of that run stays under the old name. Without the
+`UPDATE(name)` grant on `treatment.model_run`, the runs keep the old name and the table's history
+shows again after the next treatment.

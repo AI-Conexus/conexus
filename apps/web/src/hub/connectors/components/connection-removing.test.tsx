@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { EDGE_CUT_MS } from '../api/queries.ts'
 import type { View } from '../test-hub.tsx'
-import { connectionsHub, mount, openIntegrations, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, openIntegrations, pageOf, sourceOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
@@ -51,6 +51,18 @@ test('a lista relê sozinha até a ligação "Desligando" sumir', async () => {
   await vi.advanceTimersByTimeAsync(5_000)
 
   await waitFor(() => expect(screen.queryByText('Desligando')).toBeNull())
+})
+
+test('a página da fonte em Dados diz "Desligando" e relê até a ligação sumir', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const view = viewOf({ connections: [LEAVING] })
+  openIntegrations(server, view, undefined, sourceOf(LEAVING))
+  expect(await screen.findByText('Desligando')).toBeTruthy()
+
+  view.connections = []
+  await vi.advanceTimersByTimeAsync(5_000)
+
+  expect(await screen.findByText('Essa integração foi desligada.')).toBeTruthy()
 })
 
 /** The browser's own deadlines, caught, so the test ends the one the edge would cut. */

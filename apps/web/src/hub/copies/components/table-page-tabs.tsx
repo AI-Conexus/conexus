@@ -37,7 +37,7 @@ import type { TableView } from './table-page-view.ts'
  */
 function rowsQuery(companyId: CompanyId, view: TableView, enabled = true) {
   return {
-    ...firstRowsQuery(companyId, view.sqlName),
+    ...firstRowsQuery(companyId, view.sqlName, view.writtenAt),
     enabled: enabled && view.freshness.lastRun !== null,
   }
 }
@@ -73,7 +73,7 @@ export function RowsTab(props: {
     return <NoGrid view={view} rows={rows} />
   }
   const answer = rows.data
-  // A run that failed wrote nothing; the lake's own copy time still says when the table last was.
+  // The lake's copy time comes from the same record; it covers a table read older than its rows.
   const writtenAt = view.writtenAt ?? answer.copiedAt
   const columns = answer.columns.map((column) => {
     const known = view.columns.find((one) => one.name === column.name)
@@ -103,30 +103,45 @@ export function RowsTab(props: {
   )
 }
 
+type Columns =
+  | { kind: 'KNOWN'; columns: TableView['columns'] }
+  | { kind: 'READING' }
+  | { kind: 'UNREAD'; text: string; retry: () => void }
+
+/** The table's columns: a Prata or copied table lists them; an Ouro one's come with its rows. */
+function useColumns(companyId: CompanyId, view: TableView): Columns {
+  const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
+  function retry() {
+    void rows.refetch()
+  }
+  if (view.columns.length > 0) return { kind: 'KNOWN', columns: view.columns }
+  if (rows.data?.kind === 'ROWS') {
+    const columns = rows.data.columns.map(({ name, type }) => ({ name, type, description: null }))
+    return { kind: 'KNOWN', columns }
+  }
+  if (rows.isError) return { kind: 'UNREAD', text: sentenceOf(rows.error), retry }
+  if (rows.data !== undefined && rows.data.kind !== 'NOT_IN_CATALOG') {
+    return { kind: 'UNREAD', text: answerSentence(rows.data, 'TABLE'), retry }
+  }
+  // A table no run has written is not read at all, so it has no columns to wait for.
+  return rows.isLoading ? { kind: 'READING' } : { kind: 'KNOWN', columns: [] }
+}
+
 export function ColumnsTab(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
-  // A Prata table lists its columns; an Ouro one's come with its rows.
-  const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
-  const columns =
-    view.columns.length > 0
-      ? view.columns
-      : rows.data?.kind === 'ROWS'
-        ? rows.data.columns.map((column) => ({
-            name: column.name,
-            type: column.type,
-            description: null,
-          }))
-        : []
+  const read = useColumns(companyId, view)
+  if (read.kind === 'READING') return <Skeleton className="h-24 w-full" />
+  if (read.kind === 'UNREAD') return <ReadFailure text={read.text} onRetry={read.retry} />
   const missing = missingOf(view)
-  if (columns.length === 0) return <Empty>{missing ?? t('table.emptyColumns')}</Empty>
+  if (read.columns.length === 0) return <Empty>{missing ?? t('table.emptyColumns')}</Empty>
   return (
     <div className="flex flex-col gap-md">
       {missing !== null && <p className="max-w-message text-text-2">{missing}</p>}
       <ColumnsTable
         label={t('columns.label')}
         heads={[t('columns.column'), t('columns.type'), t('columns.description')]}
-        columns={columns}
+        columns={read.columns}
         padded
       />
     </div>
@@ -254,13 +269,6 @@ export function AccessTab(props: { companyId: CompanyId; view: TableView }) {
   )
 }
 
-/** How many columns the tab names: an Ouro table lists none, so its rows carry them. */
-function useColumnCount(companyId: CompanyId, view: TableView): number {
-  const rows = useQuery(rowsQuery(companyId, view, view.columns.length === 0))
-  if (view.columns.length > 0) return view.columns.length
-  return rows.data?.kind === 'ROWS' ? rows.data.columns.length : 0
-}
-
 /** Keeps the column count apart from its tab's name; the trigger's gap draws the room. */
 const APART = ' '
 
@@ -279,14 +287,14 @@ function Signalled(props: { label: string; failed: boolean }) {
 
 export function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
   const { t } = useTranslation('copies')
-  const columnCount = useColumnCount(companyId, view)
+  const columns = useColumns(companyId, view)
   return {
     rows: t('table.tabs.rows'),
     columns: (
       <>
         {t('table.tabs.columns')}
-        {APART}
-        <Badge tone="count">{count(columnCount)}</Badge>
+        {columns.kind === 'KNOWN' && APART}
+        {columns.kind === 'KNOWN' && <Badge tone="count">{count(columns.columns.length)}</Badge>}
       </>
     ),
     lineage: t('table.tabs.lineage'),

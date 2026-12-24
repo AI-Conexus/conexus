@@ -45,7 +45,8 @@ function SidebarMenuAction({
 export function SidebarMenuArrow(props: { label: string; open: boolean }) {
   return (
     <CollapsibleTrigger
-      render={<SidebarMenuAction className="right-auto left-0" />}
+      // Above the link after it, which is positioned too and would take the arrow's pointer.
+      render={<SidebarMenuAction className="right-auto left-0 z-10" />}
       aria-label={props.label}
     >
       <ChevronRightIcon

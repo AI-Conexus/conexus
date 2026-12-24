@@ -131,9 +131,11 @@ test('a consulta: a hora da cópia é a mais antiga das tabelas que o leitor de 
          'ended_at', r.ended_at - interval '1 day'))).*
        from copies.lake_run r returning id, to_char(ended_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as ended_at`,
   )
-  await on.rows(`update copies.lake_table set last_run_id = $1 where name = 'sankhya__parceiros'`, [
-    earlier?.id,
-  ])
+  await on.rows(
+    `update copies.lake_table_run set run_id = $1
+      where table_id = (select id from copies.lake_table where name = 'sankhya__parceiros')`,
+    [earlier?.id],
+  )
   const named = 'select * from bronze.sankhya__notas n join sankhya__parceiros p on true'
   const both = await on.ask(on.ana, { kind: 'QUERY', sql: named })
   const none = await on.ask(on.ana, { kind: 'QUERY', sql: 'select 1' })

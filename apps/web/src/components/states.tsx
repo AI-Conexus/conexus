@@ -4,10 +4,11 @@ import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../brand/mark.tsx'
+import { cn } from '../platform/cn.ts'
 import { failureAction, failurePhrase } from '../platform/failure-sentence.ts'
 import { sentenceOf } from '../platform/hub.ts'
 import { useInitialAction } from '../platform/initial.ts'
-import { useInFrame } from './layouts/hub-layout.tsx'
+import { useInFrame, useMissingMargin } from './layouts/hub-layout.tsx'
 import { PageHeader } from './page-header.tsx'
 import { Alert } from './ui/alert.tsx'
 import { Button, buttonVariants } from './ui/button.tsx'
@@ -32,9 +33,14 @@ function Centred({ children }: { children: ReactNode }) {
  */
 export function Loading() {
   const { t } = useTranslation('common')
+  const margin = useMissingMargin()
   if (useInFrame()) {
     return (
-      <div role="status" aria-label={t('states.loading')} className="flex flex-col gap-lg">
+      <div
+        role="status"
+        aria-label={t('states.loading')}
+        className={cn('flex flex-col gap-lg', margin)}
+      >
         <Skeleton className="h-7 w-48" />
         <Skeleton className="w-full max-w-message" />
         <Skeleton className="w-2/3 max-w-message" />
@@ -87,8 +93,11 @@ export function ReadFailure({ text, onRetry }: { text: string; onRetry: () => vo
 /** A route's `errorComponent` for a page whose read failed: the sentence and a way to read again. */
 export function RouteReadFailure({ error, reset }: { error: unknown; reset: () => void }) {
   const router = useRouter()
+  const margin = useMissingMargin()
   return (
-    <ReadFailure text={sentenceOf(error)} onRetry={() => void router.invalidate().then(reset)} />
+    <div className={margin}>
+      <ReadFailure text={sentenceOf(error)} onRetry={() => void router.invalidate().then(reset)} />
+    </div>
   )
 }
 

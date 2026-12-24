@@ -5,7 +5,7 @@
   "new": "New",
   "openPanel": "Tables and saved",
   "query.label": "Query",
-  "query.placeholder": "select … from tratado.vendas",
+  "query.placeholder": "select … from silver.table",
   "query.run": "Run · {{count}} rows",
   "query.running": "Running…",
   "query.keys": "Ctrl Enter",

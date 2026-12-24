@@ -38,7 +38,8 @@ First the value goes to a temp file in the same folder, where the Hub's own read
 value that is not that JSON ends the publish red, names `HUB_CONNECTOR_APPS` and never quotes it; the
 last good file and the running Hub stay. A valid value is renamed into place, so the Hub never reads
 half of it. The Hub reads the file at boot, so a publish that finds the same image and template still
-writes the secret and, when the file changed, recreates the Hub. Run `restart.yml` for the same
+writes the secret and, when the file changed, or was written after the running Hub started (an
+earlier publish that failed), recreates the Hub. Run `restart.yml` for the same
 effect without a publish. A failed write ends the deploy red before the Hub changes.
 
 When the environment has no such secret, or an empty one, the file stays as the server holds it and

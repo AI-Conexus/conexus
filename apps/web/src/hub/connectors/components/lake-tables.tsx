@@ -31,6 +31,9 @@ function NoCopy(props: {
   const [choosing, setChoosing] = useState(false)
   const may = useMay()
   const notReady = props.lake.lake.kind === 'NOT_READY'
+  // A database with no table has nothing to choose from: it has not been read, or the read failed.
+  const discovery = props.connection.database?.discovery
+  const unread = props.lake.tables.length === 0 ? discovery : undefined
   return (
     <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
       <SectionTitle>{t('lake.tables')}</SectionTitle>
@@ -46,9 +49,17 @@ function NoCopy(props: {
       )}
       {!notReady && (
         <div className="flex flex-col items-start gap-sm">
-          <Button variant="primary" disabled={!may.manageCopies} onClick={() => setChoosing(true)}>
+          <Button
+            variant="primary"
+            disabled={!may.manageCopies || unread !== undefined}
+            onClick={() => setChoosing(true)}
+          >
             {t('lake.chooseWhat')}
           </Button>
+          {/* A round running or failed is said at the top of the page (`DiscoveryState`). */}
+          {unread?.kind === 'IDLE' && (
+            <p className="max-w-message text-text-2">{t('database.noTables')}</p>
+          )}
           {!may.manageCopies && (
             <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>
           )}

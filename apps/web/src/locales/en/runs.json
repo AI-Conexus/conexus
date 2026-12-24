@@ -69,6 +69,8 @@
   "detail.wrote": "What it wrote",
   "detail.lines_one": "{{count}} row",
   "detail.lines_other": "{{count}} rows",
+  "unread": "not read",
+  "unreadLabel": "Today's runs could not be read",
   "fell_one": "{{count}} failed",
   "fell_other": "{{count}} failed",
   "home.today_one": "{{count}} run today",

@@ -15,24 +15,24 @@ import {
   listLakeTables,
 } from '@conexus/hub-api'
 import { queryOptions } from '@tanstack/react-query'
+import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
-export const WHILE_RUNNING = 5_000
 /** The copies' clock opens a round at its time; the screen asks this long after. */
 const AFTER_DUE = 5_000
 /** How long past a copy's time the screen goes on asking, for a round the Hub is late to open. */
 const LATE_FOR = 120_000
 
 /**
- * When Dados reads its list again: every 5 s while a round runs, else just after the earliest
- * copy's next time, so an open page sees the clock's round begin. With nothing scheduled it asks
- * nothing, and a hidden tab asks nothing either (TanStack's `refetchIntervalInBackground`), so a
- * page left open adds no reads between rounds (data D27).
+ * When Dados reads again: every 5 s while a round runs, just after the earliest copy's next time,
+ * and every 60 s with neither, so an open page sees what starts meanwhile: the clock's round, a
+ * treatment, another person's ask. A hidden tab asks nothing (TanStack's
+ * `refetchIntervalInBackground`), so a page nobody looks at adds no reads (data D27).
  */
 function nextReadIn(
   tables: readonly Readonly<{ running: boolean; next: string | null }>[],
   now: number,
-): number | false {
+): number {
   if (tables.some((table) => table.running)) return WHILE_RUNNING
   const waits = tables.flatMap(({ next }) => {
     if (next === null) return []
@@ -40,7 +40,7 @@ function nextReadIn(
     if (now < due + AFTER_DUE) return [due + AFTER_DUE - now]
     return now < due + LATE_FOR ? [WHILE_RUNNING] : []
   })
-  return waits.length === 0 ? false : Math.min(...waits)
+  return Math.min(WHILE_QUIET, ...waits)
 }
 
 /** The company's lake tables of the connections the person reads, followed as `nextReadIn` says (web W12): Dados and the tree read it. */

@@ -338,6 +338,7 @@
   "database.test": "Test",
   "database.reread": "Read the tables again",
   "database.reading": "Reading the database's tables. It takes a minute or two.",
+  "database.noTables": "No table has been read from this database yet.",
   "database.state.failed": "Did not work",
   "database.state.testing": "Testing",
   "database.reconnect": "Reconnect",
