@@ -12,14 +12,27 @@ import {
   PROBLEM_MEDIA_TYPE,
   ProjectSummary,
 } from '@conexus/hub-api'
+import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 import type { LibraryRow } from './fixtures.ts'
 import { ANA, COMPANY, FUTURE, PAST, problemOf } from './fixtures.ts'
+import { i18n } from './i18n.ts'
 import { noRuns } from './test-data-runs.ts'
 import { readsByName } from './test-hub-names.tsx'
 import { mayOf } from './test-may.ts'
+
+/**
+ * The page's `main`. The router's wait screen has a `main` of its own (web W34), which a slow first
+ * load shows, so a test takes the page's once that screen is gone.
+ */
+export async function pageMain() {
+  return await waitFor(() => {
+    expect(screen.queryByText(i18n.t('common:states.opening'))).toBeNull()
+    return screen.getByRole('main')
+  })
+}
 
 export const NO_COMPANIES = listCompanies.success.body.parse({
   companies: [],

@@ -9,6 +9,7 @@ import {
   centralHub,
   DELETING_CLIENT,
   hubServer,
+  pageMain,
   refusal,
 } from '../../../platform/test-hub.tsx'
 
@@ -173,16 +174,12 @@ test('503 exclusão em andamento: a página do cliente e a lista da Central leem
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)
-  fireEvent.click(
-    await within(await screen.findByRole('main')).findByRole('link', { name: /Empresa Teste/ }),
-  )
+  fireEvent.click(await within(await pageMain()).findByRole('link', { name: /Empresa Teste/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   confirm()
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()
   await conexus.router.navigate({ to: '/operations/clients' })
-  expect(
-    await within(await screen.findByRole('main')).findByText('Exclusão em andamento'),
-  ).toBeTruthy()
+  expect(await within(await pageMain()).findByText('Exclusão em andamento')).toBeTruthy()
 })
 
 test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apagado.' (web W12)", async () => {
@@ -203,9 +200,7 @@ test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apag
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)
-  fireEvent.click(
-    await within(await screen.findByRole('main')).findByRole('link', { name: /Empresa Teste/ }),
-  )
+  fireEvent.click(await within(await pageMain()).findByRole('link', { name: /Empresa Teste/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   confirm()
   await screen.findByText('Cliente apagado.')

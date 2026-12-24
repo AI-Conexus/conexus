@@ -41,7 +41,7 @@ export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
   source: CopySource
-  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'starting'>
+  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'leavingRound' | 'starting'>
   tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress' | 'log'>
   /** Told of a saved copy, so it reads the copies' next times again. */
   clock: Pick<LakeClock, 'wake'>

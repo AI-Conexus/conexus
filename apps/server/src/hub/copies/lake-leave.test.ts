@@ -151,6 +151,40 @@ async function openRuns(on: LakeCopyOn, connection: string) {
   return open?.n
 }
 
+test('desligar: o aviso da parada que a fila lê durante a espera fica para o desligamento, e a rodada fecha INTERRUPTED', async (t) => {
+  const clock = testClock()
+  const on = await lakeCopyOn(t, {
+    stopWait: {
+      now: clock.now,
+      sleep: async (ms) => {
+        await readStop()
+        await clock.sleep(ms)
+      },
+    },
+  })
+  const connection = await markedWithOpenRun(on)
+  on.aws.lagStops(100)
+  // While the leave waits, ECS stops the task and the queue reads its event.
+  async function readStop() {
+    const [task] = on.aws.tasks()
+    if (task === undefined || task.stopped) return
+    on.aws.endTask(task.arn)
+    await until(
+      () =>
+        on.hub.lines.some(
+          ({ message }) => message === 'COPY_QUEUE_RUN_LEAVING' || message === 'COPY_RUN_ENDED',
+        ),
+      'the queue read the stop',
+    )
+  }
+
+  const answered = await unlink(on, connection)
+  assert.equal(answered.statusCode, 200, answered.body)
+
+  const ended = on.hub.lines.find(({ message }) => message === 'COPY_RUN_ENDED')
+  assert.deepEqual([ended?.fields.outcome, ended?.fields.cause], ['INTERRUPTED', 'LEAVE'])
+})
+
 test('desligar espera a tarefa parar: o parâmetro sai antes do StopTask, e nenhuma tabela sai antes do STOPPED', async (t) => {
   const clock = testClock()
   const on = await lakeCopyOn(t, { stopWait: clock })

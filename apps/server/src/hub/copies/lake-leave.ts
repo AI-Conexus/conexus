@@ -53,9 +53,20 @@ async function stopRun(
   open: Open,
 ) {
   const run = LakeRunId.parse(open.id)
+  await deps.runs.leavingRound(run, () => endRound(deps, at, scope, where, run, open.taskArn))
+}
+
+async function endRound(
+  deps: LakeCopyDeps,
+  at: Of,
+  scope: CompanyScope,
+  where: Where | null,
+  run: LakeRunId,
+  taskArn: string | null,
+) {
   if (where !== null) {
     await silenceWriter(deps, at, where, run)
-    const task = await requestTaskStop(deps, at, where, run, open.taskArn)
+    const task = await requestTaskStop(deps, at, where, run, taskArn)
     if (task !== null && !(await stoppedIn(deps, at, where, task))) {
       deps.log.error(
         { companyId: at.companyId, connectionId: at.connectionId, runId: run },

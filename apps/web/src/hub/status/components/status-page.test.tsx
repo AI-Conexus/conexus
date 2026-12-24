@@ -11,6 +11,7 @@ import {
   homeHub,
   hubServer,
   NO_COMPANIES,
+  pageMain,
   refusal,
 } from '../../../platform/test-hub.tsx'
 import { StatusPage } from './status-page.tsx'
@@ -91,7 +92,7 @@ test('o operador abre /operations/status na moldura da Central (critério 8)', a
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/status'] }))
   render(<Conexus conexus={conexus} />)
   expect(
-    await within(await screen.findByRole('main')).findByRole('heading', { name: 'Estado do Hub' }),
+    await within(await pageMain()).findByRole('heading', { name: 'Estado do Hub' }),
   ).toBeTruthy()
   expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
   expect(screen.getByRole('navigation', { name: 'Navegação' })).toBeTruthy()

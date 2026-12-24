@@ -8,6 +8,7 @@ import {
   awaitingClient,
   centralHub,
   hubServer,
+  pageMain,
   refusal,
   undecided,
 } from '../../../platform/test-hub.tsx'
@@ -258,7 +259,7 @@ test('sair do formulário pelo app depois de uma resposta que não decide: o pr�
   await fill()
   await screen.findByRole('alert')
   await router.navigate({ to: '/operations/clients' })
-  await within(await screen.findByRole('main')).findByRole('heading', { name: 'Clientes' })
+  await within(await pageMain()).findByRole('heading', { name: 'Clientes' })
   expect(
     screen.queryByText('O último cadastro ficou sem resposta. O cliente está nesta lista?'),
   ).toBeNull()

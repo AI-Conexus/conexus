@@ -1,7 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer, pageMain } from '../../../platform/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // The founder's amendment on #1943: the sentence names the table the round stopped on by its label.
@@ -31,7 +31,7 @@ const CLICK = `clique Ler de novo em ${LABEL}.`
 
 test('a página da outra tabela nomeia pelo rótulo na aba Execuções', async () => {
   openData(server, { ...HELD, runs: { [NOTES.id]: [STOPPED] } }, `${LIST}/bronze/${NOTES.name}`)
-  const main = within(await screen.findByRole('main'))
+  const main = within(await pageMain())
   await main.findByRole('tab', { name: 'Linhas' })
   fireEvent.click(main.getByRole('tab', { name: /Execuções/ }))
   await main.findByRole('table', { name: i18n.t('copies:runs.label') })

@@ -2,6 +2,9 @@ import { randomInt } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 
+/** `fetch` refuses some ports as "bad port" (Fetch Standard, port blocking); 10080 is the highest. */
+const FIRST_PORT_FETCH_TAKES_ALL = 10_081
+
 /** The lowest port the kernel hands out by itself; IANA's where Linux does not say. */
 function ephemeralLow(): number {
   try {
@@ -22,12 +25,13 @@ function bindable(port: number): Promise<boolean> {
 /**
  * A port free for a Hub the test spawns, below the kernel's ephemeral range: a port of that range,
  * freed here, could be taken before the Hub binds it by one of the Hub's own outbound connections,
- * and the Hub would end without LISTENING.
+ * and the Hub would end without LISTENING. And above every port `fetch` refuses, since a test
+ * calls the Hub with it.
  */
 export async function freePort(): Promise<number> {
   const low = ephemeralLow()
   for (let tries = 0; tries < 100; tries += 1) {
-    const port = 1_024 + randomInt(low - 1_024)
+    const port = FIRST_PORT_FETCH_TAKES_ALL + randomInt(low - FIRST_PORT_FETCH_TAKES_ALL)
     if (await bindable(port)) return port
   }
   throw new Error(`no free port below ${low}`)

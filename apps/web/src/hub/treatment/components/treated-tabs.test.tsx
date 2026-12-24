@@ -1,7 +1,7 @@
 // The tab of a treated table or a treatment lives in the address.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer, pageMain } from '../../../platform/test-hub.tsx'
 import { LIST, listOf, MODEL_ID, modelOf, notas, openTreatment, venda } from '../test-hub.tsx'
 
 const server = hubServer()
@@ -55,6 +55,6 @@ test('a tabela guarda a aba no endereço, e voltar do link de Lida por reabre a 
   fireEvent.click(await page.findByRole('link', { name: 'Ouro › venda' }))
   await waitFor(() => expect(history.location.pathname).toContain('/data/gold/'))
   history.back()
-  const back = await within(await screen.findByRole('main')).findByRole('tab', { name: 'Linhagem' })
+  const back = await within(await pageMain()).findByRole('tab', { name: 'Linhagem' })
   expect(back.getAttribute('aria-selected')).toBe('true')
 })

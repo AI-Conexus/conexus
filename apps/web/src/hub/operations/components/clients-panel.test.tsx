@@ -13,6 +13,7 @@ import {
   companyRead,
   DELETING_CLIENT,
   hubServer,
+  pageMain,
   refusal,
 } from '../../../platform/test-hub.tsx'
 
@@ -28,7 +29,7 @@ function open(path: string) {
 
 /** The page beside the sidebar, where a page's own texts are read. */
 async function sheet() {
-  return within(await screen.findByRole('main'))
+  return within(await pageMain())
 }
 
 /** The Central's sidebar: the rail, and the panel beside it when the place has one. */

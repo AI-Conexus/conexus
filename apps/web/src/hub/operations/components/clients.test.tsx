@@ -12,6 +12,7 @@ import {
   homeHub,
   hubServer,
   NO_COMPANIES,
+  pageMain,
   refusal,
 } from '../../../platform/test-hub.tsx'
 
@@ -27,7 +28,7 @@ const DETAIL = `/operations/clients/${'b'.repeat(32)}`
 
 /** The page beside the sidebar, where a page's own texts are read. */
 async function sheet() {
-  return within(await screen.findByRole('main'))
+  return within(await pageMain())
 }
 
 test('lista vazia: "Nenhum cliente cadastrado." e "Cadastrar cliente", que abre o cadastro', async () => {

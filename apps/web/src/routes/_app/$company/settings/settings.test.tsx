@@ -7,7 +7,13 @@ import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../../../main.tsx'
 import { ANA, COMPANY } from '../../../../platform/fixtures.ts'
-import { companyRead, hubServer, refusal, sessionRead } from '../../../../platform/test-hub.tsx'
+import {
+  companyRead,
+  hubServer,
+  pageMain,
+  refusal,
+  sessionRead,
+} from '../../../../platform/test-hub.tsx'
 import { mayOf } from '../../../../platform/test-may.ts'
 import { Route as SettingsRoute } from './route.tsx'
 
@@ -180,7 +186,7 @@ test('no celular, Configurações abre no índice como lista, e uma seção abre
   )
   try {
     const router = open(`/${COMPANY.nickname}/settings`)
-    const main = within(await screen.findByRole('main'))
+    const main = within(await pageMain())
     expect(await main.findByRole('heading', { name: 'Configurações', level: 1 })).toBeTruthy()
     expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}/settings`)
     fireEvent.click(main.getByRole('link', { name: 'Minha conta' }))
@@ -198,7 +204,7 @@ test('numa tela larga, Configurações abre Minha conta', async () => {
 
 test('um endereço de Configurações que não existe: só o não encontrado na área, sem o índice repetido nem outro título', async () => {
   open(`/${COMPANY.nickname}/settings/nao-existe`)
-  const main = within(await screen.findByRole('main'))
+  const main = within(await pageMain())
   expect(
     await main.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
@@ -265,7 +271,7 @@ test('a falha de uma seção não leva o título', async () => {
     createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/people`] }),
   )
   render(<Conexus conexus={conexus} />)
-  const main = within(await screen.findByRole('main'))
+  const main = within(await pageMain())
   expect(
     await main.findByRole('heading', { name: 'Não foi possível abrir esta página' }),
   ).toBeTruthy()
@@ -274,7 +280,7 @@ test('a falha de uma seção não leva o título', async () => {
 
 test('Aparência saiu: fora da barra, e o endereço antigo abre o não encontrado', async () => {
   open(`/${COMPANY.nickname}/settings/appearance`)
-  const main = within(await screen.findByRole('main'))
+  const main = within(await pageMain())
   expect(
     await main.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
@@ -290,7 +296,7 @@ test('o membro vê só as seções que o Hub lhe permite, e um endereço direto 
     createMemoryHistory({ initialEntries: [`/${COMPANY.nickname}/settings/people`] }),
   )
   render(<Conexus conexus={conexus} />)
-  const main = within(await screen.findByRole('main'))
+  const main = within(await pageMain())
   expect(await main.findByRole('heading', { name: 'Pessoas e convites', level: 1 })).toBeTruthy()
   const shown = sections(await index())
   expect(shown).toContain('Minha conta')
