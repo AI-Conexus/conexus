@@ -28,6 +28,13 @@ Owners next door: [architecture](../architecture.md) for execution zones, hosts 
   the resource, including who can revoke another person's sessions. The operator acts on a client's
   company as a fact of the person, the installation role, never as a member of it. Failure: an
   administrator role in one company is used to alter another. [review]
+- **S49.** Information about what other people did (who read, who ran, who changed) **should** be
+  answered only to the company's owner and administrators; information about the data itself
+  **should** be answered to whoever has access to that data. A new screen follows this rule without
+  asking the founder, and only an exception is a founder question. Founder, 2026-12-24: "Sim
+  confirma". Passes: the Registro de leituras, where anyone else gets the not-found of S10
+  (`listDataReads`, `apps/server/src/hub/data/reads.ts`). Failure: a source's page shows "Quem leu"
+  (card #2334) to everyone who has access to the source's data. [review]
 - **S7.** Every read and write **must** go through admission, and a write **must** require the proof
   value it returns. [TypeScript]
 - **S8.** Authority consumption **should** recheck the exact resource and current state and

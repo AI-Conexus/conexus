@@ -688,3 +688,9 @@ Asked the same day whether a double may be written from the documentation before
 Documents only: testing T29 takes that one exception. Under `.agents/skills/conexus-connector/`, `references/factory.md` is rewritten as the 14 steps from a system's name to a connector in use, with the scope card (personal-data columns and allowed addresses), `facts.json`, what `connector-check` says and how to answer it, and the version rules; `add.md`, `checklist.md`, `changes.md`, `gaps.md` and `SKILL.md` follow it. Decision 0094 records the definition. The commands live in the code pull request, which merges first.
 
 The second independent review of 2026-12-24 left four closings in the guide, answered in the same pull request: `add.md` and `checklist.md` say the T29 exception everywhere, the review runs `connector-source --check`, the prose of an OpenAPI file is read by the agent, and each answer to a question is defined.
+
+## Method change: who sees what other people did (security S49)
+
+On 2026-12-24, asked who sees the block "Quem leu" on a source page, the founder objected to deciding case by case: "toda a gente vai ter que ficar escolhendo tipo ah só o dono ou administrador como que a gente tá administrando isso". The rule proposed to him: "informação sobre o que outras pessoas fizeram (quem leu, quem rodou, quem mudou) é de dono e administrador; informação sobre o dado em si é de quem tem acesso ao dado. Novas telas seguem a regra sem passar por ele, e só uma exceção vira pergunta." He answered: "Sim confirma" (L20).
+
+Documents only: `docs/guides/security.md` gains S49 beside S6.
