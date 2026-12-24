@@ -18,12 +18,12 @@ import { searchOf } from '../utils/search.ts'
 
 const LINK = 'inline-flex items-center gap-xs underline-offset-2 hover:underline'
 
-/** Who may receive a mark, in the order "Quem lê" lists them: the whole company, each group, each person. */
+/** Who may receive a mark, in the order "Quem lê" lists them: the whole company, each group, each person who does not already read by the role. */
 export function receivers(data: AccessData): readonly Target[] {
   return [
     ...data.targets.filter((target) => target.to.kind === 'COMPANY'),
     ...data.targets.filter((target) => target.to.kind === 'TEAM'),
-    ...data.targets.filter((target) => target.to.kind === 'PERSON'),
+    ...data.targets.filter((target) => target.to.kind === 'PERSON' && target.byRole !== true),
   ]
 }
 
@@ -96,7 +96,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
         <TableBody>
           {rows.map(({ key, label, origin, target }) => (
             <TableRow key={key}>
-              <TableCell className="wrap-anywhere whitespace-normal">
+              <TableCell className="wrap-break-word whitespace-normal">
                 <span className="font-medium">{label}</span>
               </TableCell>
               <TableCell>{origin.kind === 'NONE' ? t('readsNot') : t('reads')}</TableCell>

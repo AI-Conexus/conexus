@@ -12,6 +12,7 @@ import type {
   LakeTableName,
   LakeTableSummary,
   ListedFolder,
+  Member,
   OperationId,
   PersonId,
   TeamView,
@@ -34,7 +35,13 @@ import {
 } from '../api/queries.ts'
 import type { LakeNames, Place } from '../utils/reach.ts'
 
-export type Target = Readonly<{ key: string; to: GrantTo; label: string }>
+export type Target = Readonly<{
+  key: string
+  to: GrantTo
+  label: string
+  /** An owner or an administrator, who reads the whole lake by the role and takes no mark. */
+  byRole?: true
+}>
 type Tool = Readonly<{ id: OperationId; label: string }>
 type Subject = Readonly<{ id: string; label: string; tools: readonly Tool[] }>
 export type System = Readonly<{ id: ConnectionId; name: string; subjects: readonly Subject[] }>
@@ -77,7 +84,7 @@ export function tablesIn<Id>(
 
 function targetsOf(
   teams: readonly TeamView[],
-  members: readonly { personId: PersonId; name: string }[],
+  members: readonly { personId: PersonId; name: string; role: Member['role'] }[],
 ): Target[] {
   return [
     ...teams.map((team) => ({
@@ -90,6 +97,7 @@ function targetsOf(
       key: `PERSON:${member.personId}`,
       to: { kind: 'PERSON' as const, personId: member.personId },
       label: member.name,
+      ...((member.role === 'owner' || member.role === 'admin') && { byRole: true as const }),
     })),
   ]
 }
