@@ -21,7 +21,7 @@ export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './wor
 /** The messages of a step the trace keeps whole. */
 const MESSAGES_KEPT = 500
 
-/** Ticks an automation whose workflow is missing survives before Mastra deletes it. */
+/** Ticks a schedule whose workflow is missing survives before Mastra deletes it. */
 const MISSES_BEFORE_DELETE = 5
 
 /** Mastra's scheduler, its publish failures (after its own retries) in the central log under a code of ours. */

@@ -30,9 +30,6 @@ export const ConnectorId = z
   .brand('ConnectorId')
 export type ConnectorId = z.infer<typeof ConnectorId>
 
-/** The most connections one conversation, automation or agent reads at once. */
-export const CONNECTIONS_MAX = 50
-
 /** An OAuth authorization between its start and its return; it travels only in the provider's `state`. */
 export const ConnectionSignInId = z.uuid().brand('ConnectionSignInId')
 export type ConnectionSignInId = z.infer<typeof ConnectionSignInId>

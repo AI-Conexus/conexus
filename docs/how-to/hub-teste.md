@@ -70,7 +70,7 @@ value is copied from production.
 | `hub_seal_keys` | New: [seal-keys](seal-keys.md) |
 | `hub_app_login_key` | New: `openssl rand -hex 32` |
 | `hub_cloudflare_apps_token` | Only `Workers Namespace Editor`, scope "Specified Namespaces": `conexus-apps-test-hub` |
-| `hub_tools_access_client_id`, `hub_tools_access_client_secret` | A service token of the Access application on `tools-test-hub.conexusapp.tech` |
+| `hub_tools_access_client_id`, `hub_tools_access_client_secret` | Unread, kept one release for older images: any non-empty value |
 | `hub_git_copy_key` | A new private R2 bucket's key |
 | `hub_e2b_api_key` | The E2B account |
 | `hub_mail_token` | A new [Email Sending token](hub-mail.md) |

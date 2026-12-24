@@ -1,11 +1,5 @@
 import type { CompanyData, CompanyId, PersonId } from '@conexus/hub-api'
-import {
-  describeCompanyData,
-  exportDataReads,
-  listDataReads,
-  listOwnQueries,
-  readCompanyData,
-} from '@conexus/hub-api'
+import { exportDataReads, listDataReads, listOwnQueries, readCompanyData } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
@@ -33,7 +27,7 @@ function atTheScreen(companyId: CompanyId, personId: PersonId): Principal {
   })
 }
 
-/** The Registro de dados, each route admitting the person by `readDataReads` before it reads (S10), and the Explorer's two. */
+/** The Registro de dados, each route admitting the person by `readDataReads` before it reads (S10), and the Explorer's read. */
 export function registerDataReadRoutes(
   app: FastifyInstance,
   deps: ReadsDeps,
@@ -51,10 +45,7 @@ export function registerDataReadRoutes(
     return answer(await exportReads(deps, { ...params, personId: person.id, filters, from, to }))
   })
   // The lake as the person asks it: the contract's own door, so the catalog, the record and the
-  // engine's marks decide, never these routes (S10). The catalog starts no query, so no limit holds it.
-  serve(app, describeCompanyData, async ({ person, params, signal }) =>
-    answer(await data(atTheScreen(params.companyId, person.id)).describe({ signal })),
-  )
+  // engine's marks decide, never this route (S10).
   app.register(async (scope) => {
     scope.addHook(
       'onRequest',

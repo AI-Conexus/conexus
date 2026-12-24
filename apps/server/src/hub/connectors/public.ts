@@ -18,7 +18,6 @@ import { isOAuth } from './apps.ts'
 import type { MarkedTablesOf } from './apps-reading.ts'
 import { appsReadingOf } from './apps-reading.ts'
 import { createAssistantConnectors } from './assistant-port.ts'
-import { createBuilderConnectors } from './builder-port.ts'
 import { createCopySource } from './copy-source.ts'
 import type { Lookup4 } from './database-address.ts'
 import { lookup4 } from './database-address.ts'
@@ -28,14 +27,9 @@ import { grant, mayGrant } from './grants.ts'
 import { createLimits } from './limits.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
-import {
-  registerAppCallRoutes,
-  registerConnectionRoutes,
-  registerToolCallRoutes,
-} from './routes.ts'
+import { registerAppCallRoutes, registerConnectionRoutes } from './routes.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
-import { createToolDoor } from './tool-door.ts'
 
 export type { Connector } from '@conexus/connectors'
 export {
@@ -45,7 +39,6 @@ export {
   portugueseOf,
   treatedColumnType,
 } from '@conexus/connectors'
-export { CONNECTOR_CALLS_PER_TURN } from './builder-port.ts'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
 export type { CopyColumn } from './copy-columns.ts'
 export type {
@@ -59,9 +52,9 @@ export { databaseTableOf } from './copy-table.ts'
 export { bridgesOutside } from './database-reach.ts'
 export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
+export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
-export type { LiveToolCall } from './tool-door.ts'
 export type { WriteRequest } from './write.ts'
 
 /**
@@ -144,23 +137,14 @@ export function createConnectors(deps: {
     now,
   }
   const appCalls = createAppCalls(routeDeps, deps.door)
-  // One door for the agents and the saved tools they call, so a turn's 50 reads count both.
   const assistant = createAssistantConnectors(routeDeps)
-  const toolDoor = createToolDoor(assistant, deps.log)
   return Object.freeze({
     routes: (app: FastifyInstance) => registerConnectionRoutes(app, routeDeps),
-    edgeRoutes: (edge: FastifyInstance) => {
-      registerAppCallRoutes(edge, appCalls)
-      registerToolCallRoutes(edge, toolDoor)
-    },
+    edgeRoutes: (edge: FastifyInstance) => registerAppCallRoutes(edge, appCalls),
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
-    /** What the Builder's tools and instructions read; the Builder wires it in U5. */
-    builder: createBuilderConnectors(routeDeps),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */
     assistant,
-    /** The saved tools' live calls (step 24.4): the agent opens one before it calls the edge. */
-    tools: { open: toolDoor.open },
     /** What the Assistant's hand-off releases to the Projeto it made (step 24.3.2), as the grant route does. */
     grants: {
       may: (viewer: Parameters<typeof mayGrant>[1]) => mayGrant(routeDeps, viewer),

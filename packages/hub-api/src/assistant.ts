@@ -15,18 +15,8 @@ export const ASSISTANT_TOOL = {
   showFile: MACHINE_TOOL.showFile,
   proposeApp: 'propose_app',
   proposeAppChange: 'propose_app_change',
-  proposeAutomation: 'propose_automation',
   proposeCompanyMemory: 'propose_company_memory',
 } as const
-
-/** An automation's id: Mastra's schedule id of the row (`schedule_<slug>`), its uuid derived from the creation's attempt (step 24.2). */
-export const AutomationId = z
-  .string()
-  .regex(
-    /^schedule_conexus-automation-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-  )
-  .brand('AutomationId')
-export type AutomationId = z.infer<typeof AutomationId>
 
 /** A connection the conversation's place offers, and whether the conversation chose it. */
 export const SessionConnection = z.object({

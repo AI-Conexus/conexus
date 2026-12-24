@@ -16,7 +16,7 @@ export {
   versionFiles,
 } from './manifest.ts'
 export { appContentSecurityPolicy, mediaTypeOf } from './page.ts'
-export { type AppProps, Caller, CallerAccess, type ToolProps } from './props.ts'
+export { type AppProps, Caller, CallerAccess } from './props.ts'
 export {
   type Context,
   type Handler,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
-import { APP_SESSION_HEADER, CompanyId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { answering } from '../apps/test-answering.ts'
 import { opened } from '../apps/test-conference.ts'
@@ -10,7 +10,6 @@ import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
 import { call } from '../identity/test-hub.ts'
 import { appCalls, READS, readOf, sankhyaDoor } from './test-app-calls.ts'
-import { testOf } from './test-connections.ts'
 
 test('a porta da borda: com sessão e a ligação liberada o app lê e recebe OK com as linhas', async (t) => {
   const on = await appCalls(t)
@@ -82,7 +81,7 @@ test('só leitura: uma operação que não é read nunca é lida pela porta', ()
   assert.equal(readOf(sankhya, 'empresas')?.id, 'empresas')
 })
 
-test('só leitura nas duas portas: uma operação de escrita no kit nunca é lida, pelo app nem pelo Builder', async (t) => {
+test('só leitura: uma operação de escrita no kit nunca é lida pelo app', async (t) => {
   const on = await appCalls(t)
   await on.connect('Matriz')
   const sankhya = connectorOf('sankhya')
@@ -92,37 +91,6 @@ test('só leitura nas duas portas: uma operação de escrita no kit nunca é lid
   Reflect.set(sankhya.operations, index, { ...original, class: 'write' })
   t.after(() => Reflect.set(sankhya.operations, index, original))
   assert.deepEqual((await on.read()).json(), { kind: 'NOT_GRANTED' })
-  const ids = {
-    ...{ companyId: CompanyId.parse(on.companyId), projectId: ProjectId.parse(on.projectId) },
-    personId: PersonId.parse(on.ana.id),
-  }
-  const [granted] = await on.hub.connectors.builder.granted(ids)
-  assert.ok(granted)
-  const built = await on.hub.connectors.builder.read(ids, {
-    connectionId: granted.connectionId,
-    personId: PersonId.parse(on.ana.id),
-    runId: RunId.parse(randomUUID()),
-    operation: 'empresas',
-    input: { page: 0 },
-  })
-  assert.equal(built.kind, 'NOT_GRANTED')
-})
-
-test('o Builder segue a regra das outras portas: a ligação liberada que deixou de funcionar sai do que ele lê, e volta quando funciona', async (t) => {
-  const on = await appCalls(t)
-  const id = await on.connect('Matriz')
-  const ids = {
-    ...{ companyId: CompanyId.parse(on.companyId), projectId: ProjectId.parse(on.projectId) },
-    personId: PersonId.parse(on.ana.id),
-  }
-  assert.equal((await on.hub.connectors.builder.granted(ids)).length, 1)
-  await on.hub.test.asOwner("update connectors.connection set state = 'NEEDS_REAUTH'")
-  assert.deepEqual(await on.hub.connectors.builder.granted(ids), [])
-  assert.equal(
-    Object((await testOf(on.hub, on.ana, on.routes.connections, id)).json()).result,
-    'WORKING',
-  )
-  assert.equal((await on.hub.connectors.builder.granted(ids)).length, 1)
 })
 
 test('o app recebe só status, código e mensagem da recusa do sistema, nunca o corpo (C51)', async (t) => {

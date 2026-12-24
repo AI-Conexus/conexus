@@ -1,61 +1,40 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, PersonId, TreatmentRunId } from '@conexus/hub-api'
 import { call, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
-import { ModelName } from '../treatment/public.ts'
-import { bellOf, endedRun, notifying } from './test-notifications.ts'
+import { bellOf, changed, notifying } from './test-notifications.ts'
 
 const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
-
-test('o aviso: a falha antes do turno avisa sem conversa; a pausa não leva conversa nem código; o passo repetido não duplica', async (t) => {
-  const on = await notifying(t)
-  const before = endedRun(on, {
-    outcome: { kind: 'FAILED', code: 'MODEL_NO_ACCOUNT', conversationId: null },
-  })
-  const paused = endedRun(on, { outcome: { kind: 'SKIPPED', reason: 'OWNER_CANNOT_ASK' } })
-  for (const ran of [before, paused, before, paused, before]) await on.hub.notify.automationRan(ran)
-  const { notifications } = await bellOf(on.hub, on.ana, on.company)
-  assert.deepEqual(
-    notifications.map((each) => [each.kind, each.code ?? null, each.conversationId ?? null]),
-    [
-      ['AUTOMATION_PAUSED', null, null],
-      ['AUTOMATION_FAILED', 'MODEL_NO_ACCOUNT', null],
-    ],
-  )
-  assert.equal(on.mail.sent.length, 2, 'uma por execução, e o e-mail só da gravação nova')
-})
 
 test('o sino: só as da pessoa, da mais nova para a mais velha, 30 por página, com as não lidas; marcar lê só as dela', async (t) => {
   const on = await notifying(t)
   const bia = await memberOn(on.hub, on.companyId, BIA, 'member')
   const other = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
-  const mine = Array.from({ length: 31 }, () => endedRun(on, { trigger: 'MANUAL' }))
-  for (const ran of mine) await on.hub.notify.automationRan(ran)
-  await on.hub.notify.automationRan(
-    endedRun({ companyId: other, ana: on.ana }, { trigger: 'MANUAL' }),
-  )
-  await on.hub.notify.automationRan(
-    endedRun({ companyId: on.companyId, ana: bia }, { trigger: 'MANUAL' }),
-  )
+  // Each at its own second, the later the newer.
+  for (let second = 0; second < 31; second += 1) {
+    const at = new Date(Date.UTC(2026, 10, 1, 9, 0, second))
+    await on.hub.notify.treatmentChanged(changed(on, [on.ana.id], ['venda'], at))
+  }
+  await on.hub.notify.treatmentChanged(changed({ companyId: other }, [on.ana.id], ['venda']))
+  await on.hub.notify.treatmentChanged(changed(on, [bia.id], ['venda']))
 
   const first = await bellOf(on.hub, on.ana, on.company)
   assert.equal(first.notifications.length, 30)
   assert.equal(first.unread, 31)
+  const newestFirst = Array.from({ length: 31 }, (_, index) =>
+    new Date(Date.UTC(2026, 10, 1, 9, 0, 30 - index)).toISOString(),
+  )
   assert.deepEqual(
-    first.notifications.map((each) => each.automation.id),
-    mine
-      .toReversed()
-      .slice(0, 30)
-      .map((ran) => ran.automationId),
+    first.notifications.map((each) => each.createdAt),
+    newestFirst.slice(0, 30),
   )
   assert.equal(first.next.kind, 'MORE')
   const page = first.next.kind === 'MORE' ? first.next.page : ''
   const second = await bellOf(on.hub, on.ana, on.company, page)
   assert.deepEqual(
-    second.notifications.map((each) => each.automation.id),
-    [mine[0]?.automationId],
+    second.notifications.map((each) => each.createdAt),
+    newestFirst.slice(30),
   )
   assert.deepEqual(second.next, { kind: 'END' })
   const tampered = await call(
@@ -71,10 +50,9 @@ test('o sino: marcar lê só as da pessoa, as nomeadas ou todas; repetir não mu
   const on = await notifying(t)
   const bia = await memberOn(on.hub, on.companyId, BIA, 'member')
   const other = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
-  for (const ran of [endedRun(on), endedRun(on), endedRun(on)])
-    await on.hub.notify.automationRan(ran)
-  await on.hub.notify.automationRan(endedRun({ companyId: other, ana: on.ana }))
-  await on.hub.notify.automationRan(endedRun({ companyId: on.companyId, ana: bia }))
+  await on.hub.notify.treatmentChanged(changed(on, [on.ana.id], ['venda', 'compra', 'nota']))
+  await on.hub.notify.treatmentChanged(changed({ companyId: other }, [on.ana.id], ['venda']))
+  await on.hub.notify.treatmentChanged(changed(on, [bia.id], ['venda']))
   const read = `${on.company}/notifications/read`
 
   const biasOwn = (await bellOf(on.hub, bia, on.company)).notifications.map((each) => each.id)
@@ -132,9 +110,8 @@ test('a remoção: as notificações saem com a pessoa e com a empresa', async (
   const on = await notifying(t)
   const bia = await memberOn(on.hub, on.companyId, BIA, 'member')
   const other = await plantCompany(on.hub.test, on.ana.id, 'Outra Empresa')
-  await on.hub.notify.automationRan(endedRun(on))
-  await on.hub.notify.automationRan(endedRun({ companyId: on.companyId, ana: bia }))
-  await on.hub.notify.automationRan(endedRun({ companyId: other, ana: on.ana }))
+  await on.hub.notify.treatmentChanged(changed(on, [on.ana.id, bia.id], ['venda']))
+  await on.hub.notify.treatmentChanged(changed({ companyId: other }, [on.ana.id], ['venda']))
   function count() {
     return on.hub.test.asOwner('select count(*)::int as n from notifications.notification')
   }
@@ -152,9 +129,8 @@ test('a remoção: as notificações saem com a pessoa e com a empresa', async (
 test('o sino ordena pelo microssegundo: duas linhas do mesmo milissegundo ficam na ordem do banco', async (t) => {
   const on = await notifying(t)
   const insert = `insert into notifications.notification
-      (id, company_id, person_id, kind, automation_id, automation_name, conversation_id, run_id, created_at)
-    values ($1::uuid, $2, $3, 'AUTOMATION_DONE', 'schedule_conexus-automation-' || $1::text, 'Resumo', $1::uuid,
-      $1::text, $4::timestamptz)`
+      (id, company_id, person_id, kind, model_name, run_id, created_at)
+    values ($1::uuid, $2, $3, 'TREATMENT_HELD', 'silver__venda', $1::text, $4::timestamptz)`
   const older = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
   const newer = '00000000-0000-4000-8000-000000000000'
   for (const [id, at] of [
@@ -170,38 +146,10 @@ test('o sino ordena pelo microssegundo: duas linhas do mesmo milissegundo ficam 
   )
 })
 
-type Changes = Parameters<
-  Awaited<ReturnType<typeof notifying>>['hub']['notify']['treatmentChanged']
->[0]
-
-/** A treatment run's changes for these people, as the close hands them to the notices. */
-function changed(
-  on: Awaited<ReturnType<typeof notifying>>,
-  recipients: readonly string[],
-  names: readonly string[],
-  at: Date,
-  run = randomUUID(),
-): Changes {
-  return names.map((name) => ({
-    companyId: CompanyId.parse(on.companyId),
-    runId: TreatmentRunId.parse(run),
-    name: ModelName.parse(`silver__${name}`),
-    kind: 'HELD' as const,
-    recipients: recipients.map((each) => PersonId.parse(each)),
-    at,
-  }))
-}
-
-test('avisos de tratamento: a página, o número e a marcação leem os avisos com a continuação de hoje; os de automação já gravados seguem lidos; o insert repetido não grava nada', async (t) => {
+test('avisos de tratamento: a página, o número e a marcação leem os avisos com a continuação de hoje; o insert repetido não grava nada', async (t) => {
   const on = await notifying(t)
   const bia = await memberOn(on.hub, on.companyId, BIA, 'admin')
-  await on.hub.notify.automationRan(endedRun(on, { trigger: 'MANUAL' }))
-  // The treatment notices carry this instant and the bell lists the newest first, while the automation
-  // notice above is stamped by the database's clock, in microseconds: an instant read here, cut to
-  // the millisecond, can fall before it.
-  const at = new Date(Date.now() + 1_000)
-  const names = ['venda', 'compra']
-  const first = changed(on, [on.ana.id, bia.id], names, at)
+  const first = changed(on, [on.ana.id, bia.id], ['venda', 'compra', 'nota'])
   await on.hub.notify.treatmentChanged(first)
   await on.hub.notify.treatmentChanged(first)
 
@@ -211,13 +159,13 @@ test('avisos de tratamento: a página, o número e a marcação leem os avisos c
     [
       ['TREATMENT_HELD', null, false],
       ['TREATMENT_HELD', null, false],
-      ['AUTOMATION_DONE', null, false],
+      ['TREATMENT_HELD', null, false],
     ],
-    'the table of a notice is null once it left; the stored automation notice still reads',
+    'the table of a notice is null once it left',
   )
   assert.equal(bell.unread, 3)
-  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 2, 'each one has their own')
-  assert.equal(on.mail.sent.length, 4, 'a repeated insert writes and mails nothing')
+  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 3, 'each one has their own')
+  assert.equal(on.mail.sent.length, 6, 'a repeated insert writes and mails nothing')
 
   const [newest] = bell.notifications
   assert.equal(
@@ -231,7 +179,35 @@ test('avisos de tratamento: a página, o número e a marcação leem os avisos c
     204,
   )
   assert.equal((await bellOf(on.hub, on.ana, on.company)).unread, 0)
-  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 2, 'marcar é só das dela')
+  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 3, 'marcar é só das dela')
+})
+
+test('os avisos de automação ainda gravados ficam fora do sino: da lista, das páginas, do número e da marcação', async (t) => {
+  const on = await notifying(t)
+  // Newer than the treatment notice and more than a page of them.
+  await on.hub.test.asOwner(
+    `insert into notifications.notification
+       (id, company_id, person_id, kind, automation_id, automation_name, run_id, created_at)
+     select id, $1, $2, 'AUTOMATION_PAUSED', 'automation', 'Resumo', id::text, now() + interval '1 hour'
+       from (select gen_random_uuid() as id from generate_series(1, 31)) as stored`,
+    [on.companyId, on.ana.id],
+  )
+  await on.hub.notify.treatmentChanged(changed(on, [on.ana.id], ['venda']))
+
+  const bell = await bellOf(on.hub, on.ana, on.company)
+  assert.deepEqual(
+    bell.notifications.map((each) => each.kind),
+    ['TREATMENT_HELD'],
+  )
+  assert.equal(bell.unread, 1)
+  assert.deepEqual(bell.next, { kind: 'END' })
+  const read = `${on.company}/notifications/read`
+  assert.equal((await post(on.hub, on.ana, read, { all: true })).statusCode, 204)
+  const stored = await on.hub.test.asOwner(
+    `select count(*)::int as n from notifications.notification
+      where kind = 'AUTOMATION_PAUSED' and read_at is null`,
+  )
+  assert.deepEqual(stored, [{ n: 31 }])
 })
 
 test('#1630: 31 avisos do mesmo instante passam em páginas, sem repetir e sem pular', async (t) => {
