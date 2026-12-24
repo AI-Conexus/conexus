@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../../connectors/test-hub.tsx'
@@ -11,6 +11,7 @@ import { catalogOf } from '../test-catalog.ts'
 import { lakeRun, lakeTable } from '../test-hub.tsx'
 
 const server = hubServer()
+afterEach(() => vi.useRealTimers())
 
 const FELL = lakeRun({
   outcome: 'ERROR',
@@ -33,6 +34,7 @@ function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable
     ...connectionsHub(view).handlers,
   )
   mount(path)
+  return view
 }
 
 async function row() {
@@ -108,4 +110,28 @@ test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () 
   mount(SOURCES)
   expect(await screen.findByText('Não deu para ler as fontes.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
+})
+
+test('Fontes chama a camada de destino de Bronze', async () => {
+  open(SOURCES, {})
+  expect(await screen.findByText(/^Cada sistema ligado copia para o Bronze\./)).toBeTruthy()
+})
+
+// A round ends outside this browser, so the page reads the connection again while it runs.
+test('a página da fonte acompanha a leitura do banco e diz o motivo quando ela falha', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  function reading(discovery: NonNullable<typeof MATRIZ.database>['discovery']) {
+    return { ...MATRIZ, database: { reach: 'DIRECT' as const, discovery } }
+  }
+  const view = open(sourceOf(MATRIZ), {
+    connections: [reading({ kind: 'RUNNING' })],
+    lake: copiedLake([], { tables: [] }),
+  })
+  const why = 'O banco não respondeu no endereço informado.'
+  expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Escolher o que copiar' })).toBeTruthy()
+  expect(screen.queryByText(why)).toBeNull()
+  view.connections = [reading({ kind: 'FAILED', code: 'COPY_SOURCE_UNREACHABLE' })]
+  await vi.advanceTimersByTimeAsync(5_500)
+  expect(await screen.findByText(why)).toBeTruthy()
 })

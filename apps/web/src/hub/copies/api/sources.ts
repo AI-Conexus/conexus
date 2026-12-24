@@ -1,6 +1,7 @@
 import type { CompanyId, Connection, ConnectorEntry, LakeCatalog, LakeRun } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { copyingEntry } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { lakeCatalogQuery } from './lake-queries.ts'
 
@@ -31,8 +32,8 @@ export function useSources(companyId: CompanyId, asked = true) {
   const listed = useQuery({ ...connectionsQuery(companyId), enabled: asked })
   const copied = useQuery({ ...lakeCatalogQuery(companyId), enabled: asked })
   const sources: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
-    const entry = listed.data?.connectors.find((one) => one.id === connection.connector)
-    if (entry === undefined || entry.lakeUnavailable !== null) return []
+    const entry = copyingEntry(connection, listed.data?.connectors ?? [])
+    if (entry === undefined) return []
     const tables = copied.data?.tables.filter((table) => table.connection?.id === connection.id)
     // Who reads none of its tables does not see the source; who manages copies sees every one.
     if (!may.manageCopies && (tables === undefined || tables.length === 0)) return []

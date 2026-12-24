@@ -5,7 +5,7 @@
   "new": "Nova",
   "openPanel": "Tabelas e salvas",
   "query.label": "Consulta",
-  "query.placeholder": "select … from tratado.vendas",
+  "query.placeholder": "select … from silver.tabela",
   "query.run": "Rodar · {{count}} linhas",
   "query.running": "Rodando…",
   "query.keys": "Ctrl Enter",

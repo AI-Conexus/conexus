@@ -32,6 +32,11 @@ export const LakeCatalogTable = z.object({
   description: z.union([LocalizedText, z.string()]),
   rows: z.int().min(0).nullable(),
   freshness: LakeFreshness,
+  /**
+   * When the table's data was last written, whatever its last round or run did: the end of the
+   * newest round that applied it (Bronze) or of the run that last built it; null when none did.
+   */
+  writtenAt: z.iso.datetime().nullable(),
   /** Bronze only: the connection it is copied from, and its next round. */
   connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }).nullable(),
   next: z.iso.datetime().nullable(),

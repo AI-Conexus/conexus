@@ -19,7 +19,8 @@ function pathsOf(names: readonly string[], made: readonly string[]): string[] {
 function bronzeRow(table: LakeTableSummary) {
   const { name, label, description, rows, connection, next, lastRun } = table
   const freshness = lastRun === null ? { kind: 'NONE' } : { kind: 'COPY', run: lastRun }
-  return { layer: 'bronze', name, label, description, rows, freshness, connection, next }
+  const writtenAt = lastRun?.outcome === 'COMPLETE' ? lastRun.endedAt : null
+  return { layer: 'bronze', name, label, description, rows, freshness, writtenAt, connection, next }
 }
 
 function treatedRow(table: TreatedTables['tables'][number]) {
@@ -33,8 +34,10 @@ function treatedRow(table: TreatedTables['tables'][number]) {
           at: lastRun.at,
           builtAt: lastRun.status === 'BUILT' ? lastRun.at : lastBuiltAt,
         }
+  const writtenAt = freshness.kind === 'BUILD' ? freshness.builtAt : null
   const label = table.layer === 'silver' ? table.label : null
-  return { layer, name, label, description, rows, freshness, connection: null, next: null }
+  const row = { layer, name, label, description, rows, freshness, writtenAt }
+  return { ...row, connection: null, next: null }
 }
 
 /** The lake's catalog the Hub answers for these tables, as a test of the screens holds them. */

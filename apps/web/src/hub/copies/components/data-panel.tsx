@@ -52,12 +52,16 @@ export function DataPanel(props: {
           value: waiting,
           label: i18n.t('treatment:page.waitingCount', { count: waiting }),
         },
-        runsFailed: {
-          value: fell,
-          tone: 'danger',
-          text: i18n.t('runs:fell', { count: fell }),
-          label: i18n.t('runs:fell', { count: fell }),
-        },
+        runsFailed:
+          fell === null
+            ? // Not read is not none: the place says so instead of showing nothing.
+              { value: 1, text: i18n.t('runs:unread'), label: i18n.t('runs:unreadLabel') }
+            : {
+                value: fell,
+                tone: 'danger',
+                text: i18n.t('runs:fell', { count: fell }),
+                label: i18n.t('runs:fell', { count: fell }),
+              },
         sourcesDown: {
           value: down,
           tone: 'danger',
