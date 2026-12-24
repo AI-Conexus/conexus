@@ -173,6 +173,7 @@
         "scripts/**",
         "apps/server/**",
         "apps/extraction/**",
+        "packages/connectors/scripts/**",
         "tests/apps/*/assets/**"
       ],
       "linter": {

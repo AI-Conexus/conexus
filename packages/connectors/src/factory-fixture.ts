@@ -2,13 +2,9 @@
 export const ADDRESS = 'https://docs.meu-sistema.invalid/openapi.json'
 export const ORIGINS = ['https://api.meu-sistema.invalid', 'https://login.meu-sistema.invalid']
 
-const query = (name: string, schema: object, required = false) => ({
-  name,
-  in: 'query',
-  required,
-  description: `The ${name}.`,
-  schema,
-})
+function query(name: string, schema: object, required = false) {
+  return { name, in: 'query', required, description: `The ${name}.`, schema }
+}
 
 export function openApi(parameters: object[] = []) {
   return {

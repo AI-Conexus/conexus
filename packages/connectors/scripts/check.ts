@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { Connector, Operation, OperationId, ProviderRequest } from '@conexus/connector-sdk'
+import { AccountRef } from '@conexus/connector-sdk'
 import type { Tree } from './contract.ts'
 import { treeAt, unversionedChanges } from './contract.ts'
 import type { Fact, Facts, Says } from './facts.ts'
@@ -20,9 +21,7 @@ const PAGES =
 /** A source not read again for longer than this no longer speaks for the provider. */
 const FRESH_DAYS = 35
 
-const ACCOUNT = { ref: 'conta-inventada', label: 'x' } as Parameters<
-  Operation<unknown, unknown>['request']
->[1]
+const ACCOUNT = { ref: AccountRef.parse('conta-inventada'), label: 'x' }
 /** Every earlier read answered one row, so a probe can name a record. */
 const ANSWERED = new (class extends Map<OperationId, unknown> {
   override get() {
@@ -43,12 +42,18 @@ function built(operation: Operation<unknown, unknown>, input: unknown): Provider
 export function requestsOf(operation: Operation<unknown, unknown>): ProviderRequest[] {
   const smallest = operation.probe(ANSWERED)
   const requests = smallest === null ? [] : [built(operation, smallest)]
+  const full = attempt(operation, EVERY_FIELD)
+  return full === null ? requests : [...requests, full]
+}
+
+/** Null when the request works a field out (a list, a number) and refuses this input. */
+function attempt(operation: Operation<unknown, unknown>, input: unknown): ProviderRequest | null {
   try {
-    requests.push(built(operation, EVERY_FIELD))
-  } catch {
-    // A request that works a field out (a list, a number) refuses this input: the probe's stands.
+    return built(operation, input)
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) return null
+    throw error
   }
-  return requests
 }
 
 function sent(request: ProviderRequest): [string, 'query' | 'body', unknown][] {
@@ -109,8 +114,9 @@ function originsOf(connector: Connector): string[] {
 
 function checkRead(operation: Operation<unknown, unknown>, facts: Facts, today: string): Finding[] {
   const findings: Finding[] = []
-  const say = (level: Finding['level'], what: string) =>
+  function say(level: Finding['level'], what: string): void {
     findings.push({ level, where: operation.id, what })
+  }
   const requests = requestsOf(operation)
   const [first] = requests
   if (first === undefined) {
@@ -291,8 +297,8 @@ export async function main(args: string[]): Promise<number> {
     console.log(`connector-check, ${chosen.length} connectors: ${totals(found)}`)
     return count(found, 'RED') + count(found, 'ASK') > 0 ? 1 : 0
   } finally {
-    head.close()
-    base?.close()
+    head.close?.()
+    base?.close?.()
   }
 }
 

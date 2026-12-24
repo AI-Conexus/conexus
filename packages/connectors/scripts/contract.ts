@@ -11,7 +11,8 @@ import { Refused } from './facts.ts'
 
 const ROOT = join(import.meta.dirname, '../../..')
 
-export type Tree = { connectors: readonly Connector[]; folder: string; close: () => void }
+/** `close` removes what was unpacked; a working tree has none. */
+export type Tree = { connectors: readonly Connector[]; folder: string; close?: () => void }
 
 async function connectorsIn(root: string): Promise<readonly Connector[]> {
   const module = await import(join(root, 'packages/connectors/src/index.ts'))
@@ -27,11 +28,12 @@ export async function treeAt(ref?: string, root = ROOT): Promise<Tree> {
     return {
       connectors: await connectorsIn(root),
       folder: join(root, 'packages/connectors/src'),
-      close: () => {},
     }
   const unpacked = mkdtempSync(join(tmpdir(), 'connector-check-'))
-  const close = () => rmSync(unpacked, { recursive: true, force: true })
-  const run = (command: string, args: string[]) => {
+  function close(): void {
+    rmSync(unpacked, { recursive: true, force: true })
+  }
+  function run(command: string, args: string[]): void {
     const done = spawnSync(command, args, { encoding: 'utf8' })
     if (done.status !== 0) {
       close()

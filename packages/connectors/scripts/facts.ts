@@ -18,9 +18,9 @@ const Says = z.discriminatedUnion('about', [
     name: z.string().min(1),
     in: z.enum(['query', 'path', 'header', 'body']),
     required: z.boolean(),
-    default: z.json().optional(),
+    default: z.unknown().optional(),
     max: z.number().optional(),
-    values: z.array(z.json()).optional(),
+    values: z.array(z.unknown()).optional(),
   }),
   z.strictObject({ about: z.literal('rows'), field: z.string() }),
   z.strictObject({ about: z.literal('total'), field: z.string() }),
@@ -75,10 +75,9 @@ export function readFacts(file: string): Facts | undefined {
 
 /** The route of the facts that `method path` falls under; a `{part}` of the route takes one segment. */
 export function routeFor(facts: Facts, method: string, path: string): string | undefined {
-  const parts = (route: string) => route.split('{').length
   return Object.keys(facts.routes)
     .filter((route) => route.startsWith(`${method} `))
-    .sort((one, other) => parts(one) - parts(other))
+    .sort((one, other) => one.split('{').length - other.split('{').length)
     .find((route) => {
       const template = route.slice(method.length + 1)
       const literal = template

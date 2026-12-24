@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import type { Fact, Facts } from '../scripts/facts.ts'
+import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS, parseFacts, Refused, routeFor, sha256 } from '../scripts/facts.ts'
 import {
   changedSince,
@@ -18,7 +18,9 @@ import { ADDRESS, openApi, STATUS } from './factory-fixture.ts'
 const AT = { address: ADDRESS, date: '2026-12-24' }
 const ROUTE = 'GET /registros'
 
-const saidBy = (facts: Facts, route = ROUTE) => facts.routes[route]?.map((fact) => fact.says)
+function saidBy(facts: Facts, route = ROUTE) {
+  return facts.routes[route]?.map((fact) => fact.says)
+}
 
 test('an OpenAPI file gives the route, its parameters, rows, total and errors', () => {
   const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi([STATUS]), routes: [ROUTE] })
@@ -86,9 +88,9 @@ test('reading again keeps what the agent stated, the answers and the other addre
     { ...AT, api: openApi([STATUS]), routes: [ROUTE] },
   )
   assert.deepEqual(again.answers, answers)
-  const by = (facts: Fact[] | undefined, who: string) => facts?.filter((f) => f.by === who).length
-  assert.equal(by(again.routes[ROUTE], 'agent'), 2)
-  assert.equal(by(again.routes[ROUTE], 'tool'), 7)
+  const by = again.routes[ROUTE]?.map((fact) => fact.by) ?? []
+  assert.equal(by.filter((who) => who === 'agent').length, 2)
+  assert.equal(by.filter((who) => who === 'tool').length, 7)
 })
 
 test('an excerpt the text does not hold is refused', () => {
@@ -121,13 +123,14 @@ test('a changed, new or gone fact is named, and a reworded description is not', 
   const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi(), routes: [ROUTE] })
   const reworded = openApi()
   const [limit] = reworded.paths['/registros'].get.parameters
-  Object.assign(limit as object, { description: 'Another text.' })
+  assert.ok(limit)
+  Object.assign(limit, { description: 'Another text.' })
   assert.deepEqual(changedSince(facts, ADDRESS, { api: reworded }), [])
 
   const changed = openApi([STATUS])
-  Object.assign(changed.paths['/registros'].get.parameters[0] as object, {
-    schema: { type: 'integer', maximum: 50 },
-  })
+  const [smaller] = changed.paths['/registros'].get.parameters
+  assert.ok(smaller)
+  Object.assign(smaller, { schema: { type: 'integer', maximum: 50 } })
   assert.deepEqual(changedSince(facts, ADDRESS, { api: changed }), [
     { route: ROUTE, what: 'parameter query limit: changed' },
     { route: ROUTE, what: 'parameter query status: new' },

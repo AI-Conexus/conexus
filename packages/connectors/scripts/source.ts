@@ -2,33 +2,26 @@
 // data: it is parsed and stored, never run or obeyed, and the provider's file is never written here.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
 import { z } from 'zod'
 import { requestsOf } from './check.ts'
 import type { Fact, Facts, Says } from './facts.ts'
 import {
-  Facts as Schema,
   NO_FACTS,
   Refused,
   RouteName,
   readFacts,
   routeFor,
+  Facts as Schema,
   sha256,
 } from './facts.ts'
-
-type Node = Record<string, unknown>
+import type { Node, Stated } from './openapi.ts'
+import { documentRoute, extract, isNode, serverPrefix } from './openapi.ts'
 
 /** An OpenAPI file, or any other text (a page of a portal, a Markdown file). */
 export type Document = { api: Node } | { text: string }
-
-const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const
-
-const isNode = (value: unknown): value is Node =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
-const nodeOf = (value: unknown): Node => (isNode(value) ? value : {})
-const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 export function parseDocument(bytes: string): Document {
   let value: unknown
@@ -38,149 +31,6 @@ export function parseDocument(bytes: string): Document {
     return { text: bytes }
   }
   return isNode(value) && isNode(value.paths) ? { api: value } : { text: bytes }
-}
-
-/** A `$ref` inside the file, followed to its node. A reference that leaves the file is not followed. */
-function deref(api: Node, value: unknown): Node {
-  let node = nodeOf(value)
-  for (let hop = 0; hop < 20 && typeof node.$ref === 'string'; hop++) {
-    if (!node.$ref.startsWith('#/'))
-      throw new Refused(`$ref ${node.$ref} leaves the file; give the bundled file`)
-    node = node.$ref
-      .slice(2)
-      .split('/')
-      .reduce<Node>((at, key) => nodeOf(at[key.replaceAll('~1', '/').replaceAll('~0', '~')]), api)
-  }
-  return node
-}
-
-/** The keys of a schema a fact is read from: prose and examples left out, so a reword changes nothing. */
-function shapeOf(api: Node, value: unknown): Node {
-  const schema = deref(api, value)
-  const shape: Node = {}
-  for (const key of ['type', 'format', 'default', 'enum', 'maximum', 'maxItems'])
-    if (schema[key] !== undefined) shape[key] = schema[key]
-  if (schema.items !== undefined) shape.items = shapeOf(api, schema.items)
-  return shape
-}
-
-type Stated = { says: Says; excerpt: string }
-
-function parameterFact(
-  api: Node,
-  name: string,
-  place: 'query' | 'path' | 'header' | 'body',
-  required: boolean,
-  schema: unknown,
-): Stated {
-  const shape = shapeOf(api, schema)
-  const items = nodeOf(shape.items)
-  const byDefault = shape.default ?? items.default
-  const values = shape.enum ?? items.enum
-  const says: Says = {
-    about: 'parameter',
-    name,
-    in: place,
-    required,
-    // An empty text is no default: it filters nothing.
-    ...(byDefault === undefined || byDefault === '' ? {} : { default: z.json().parse(byDefault) }),
-    ...(typeof shape.maximum === 'number' ? { max: shape.maximum } : {}),
-    ...(Array.isArray(values) ? { values: z.array(z.json()).parse(values) } : {}),
-  }
-  return { says, excerpt: JSON.stringify({ name, in: place, required, schema: shape }) }
-}
-
-/** The object schema's properties, with those of its `allOf` parts. */
-function propertiesOf(api: Node, value: unknown): [string, Node][] {
-  const schema = deref(api, value)
-  return [
-    ...listOf(schema.allOf).flatMap((part) => propertiesOf(api, part)),
-    ...Object.entries(nodeOf(schema.properties)).map(([name, property]): [string, Node] => [
-      name,
-      deref(api, property),
-    ]),
-  ]
-}
-
-function responseFacts(api: Node, responses: Node): Stated[] {
-  const found: Stated[] = []
-  for (const [status, value] of Object.entries(responses)) {
-    const response = deref(api, value)
-    if (Number(status) >= 400) {
-      const description = String(response.description ?? '').slice(0, 200)
-      found.push({
-        says: { about: 'error', status },
-        excerpt: JSON.stringify({ status, description }),
-      })
-      continue
-    }
-    if (!status.startsWith('2')) continue
-    let schema = deref(api, nodeOf(nodeOf(response.content)['application/json']).schema)
-    // A list of one page is how some files write an envelope; a list of rows is its own rows.
-    if (schema.type === 'array') {
-      found.push({ says: { about: 'rows', field: '' }, excerpt: '{"type":"array"}' })
-      schema = deref(api, schema.items)
-    }
-    const properties = propertiesOf(api, schema)
-    const nested = properties.flatMap(([name, property]) =>
-      propertiesOf(api, property).map(([inner, node]): [string, Node] => [
-        `${name}.${inner}`,
-        node,
-      ]),
-    )
-    const envelope = JSON.stringify(
-      Object.fromEntries(properties.map(([name, property]) => [name, property.type ?? 'object'])),
-    )
-    for (const [field, property] of [...properties, ...nested]) {
-      if (property.type === 'array' && !field.includes('.'))
-        found.push({ says: { about: 'rows', field }, excerpt: envelope })
-      if (['integer', 'number'].includes(String(property.type)) && /total/i.test(field))
-        found.push({
-          says: { about: 'total', field },
-          excerpt: JSON.stringify({ [field]: property.type }),
-        })
-    }
-  }
-  return found
-}
-
-/** What an OpenAPI file says about `METHOD /path`, or a refusal when it does not have the operation. */
-export function extract(api: Node, route: string): Stated[] {
-  const [verb = '', path = ''] = RouteName.parse(route).split(' ')
-  const item = deref(api, nodeOf(api.paths)[path])
-  const method = verb.toLowerCase()
-  const operation = item[method]
-  if (!isNode(operation)) throw new Refused(`${route} is not in the source`)
-  const stated: Stated[] = [
-    {
-      says: { about: 'route' },
-      excerpt: JSON.stringify({ route, operationId: operation.operationId ?? null }),
-    },
-  ]
-  const parameters = new Map<string, Node>()
-  for (const value of [...listOf(item.parameters), ...listOf(operation.parameters)]) {
-    const parameter = deref(api, value)
-    parameters.set(`${parameter.in}:${parameter.name}`, parameter)
-  }
-  for (const parameter of parameters.values()) {
-    const place = z.enum(['query', 'path', 'header']).safeParse(parameter.in).data
-    if (place === undefined) continue
-    stated.push(
-      parameterFact(
-        api,
-        String(parameter.name),
-        place,
-        parameter.required === true,
-        parameter.schema,
-      ),
-    )
-  }
-  const body = deref(api, operation.requestBody)
-  const schema = deref(api, nodeOf(nodeOf(body.content)['application/json']).schema)
-  const required = listOf(schema.required)
-  for (const [name, property] of propertiesOf(api, schema))
-    stated.push(parameterFact(api, name, 'body', required.includes(name), property))
-  return [...stated, ...responseFacts(api, nodeOf(operation.responses))]
 }
 
 /** A fact is the same one in two readings when it is about the same thing. */
@@ -201,23 +51,6 @@ function stamped(stated: Stated[], by: Fact['by'], { address, date }: Origin): F
     excerpt,
     sha256: sha256(excerpt),
   }))
-}
-
-/** The path the file of the API gives for a recorded route, which may carry a prefix before it. */
-function documentRoute(api: Node, route: string): string | undefined {
-  const [verb = '', path = ''] = route.split(' ')
-  return Object.keys(nodeOf(api.paths))
-    .filter((known) => path.endsWith(known) && nodeOf(api.paths)[known] !== undefined)
-    .filter((known) => isNode(deref(api, nodeOf(api.paths)[known])[verb.toLowerCase()]))
-    .sort((one, other) => other.length - one.length)
-    .map((known) => `${verb} ${known}`)[0]
-}
-
-/** The part of the path every server of the file puts before its routes. */
-function serverPrefix(api: Node): string {
-  const url = nodeOf(listOf(api.servers)[0]).url
-  if (typeof url !== 'string' || !URL.canParse(url)) return ''
-  return new URL(url).pathname.replace(/\/$/, '')
 }
 
 type Extraction = Origin & { api: Node; routes: string[]; under?: string }
@@ -296,7 +129,9 @@ export function changedSince(
   const changed: { route: string; what: string }[] = []
   for (const [route, all] of Object.entries(facts.routes)) {
     const recorded = all.filter((fact) => fact.address === address)
-    const say = (what: string) => changed.push({ route, what })
+    function say(what: string): void {
+      changed.push({ route, what })
+    }
     for (const fact of recorded.filter(({ by }) => by === 'agent'))
       if (!holds(document, fact.excerpt)) say(`${keyOf(fact.says)}: the excerpt is gone`)
     const read = recorded.filter(({ by }) => by === 'tool')
@@ -358,21 +193,74 @@ const USAGE = `usage: pnpm run connector-source <id> <address> [--file <download
       Reads each address again, names what changed and exits 1; it writes nothing.
 Writes packages/connectors/src/<id>/facts.json. --facts <file> names another file.`
 
-export async function main(args: string[]): Promise<void> {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      file: { type: 'string' },
-      facts: { type: 'string' },
-      route: { type: 'string', multiple: true },
-      under: { type: 'string' },
-      state: { type: 'string' },
-      allow: { type: 'string', multiple: true },
-      check: { type: 'boolean' },
-      help: { type: 'boolean' },
-    },
+type Bytes = (address: string) => Promise<string>
+
+/** Reads each address again and names what changed; true when something did, or could not be read. */
+async function recheck(
+  id: string,
+  facts: Facts,
+  addresses: string[],
+  bytesOf: Bytes,
+): Promise<boolean> {
+  let failed = false
+  for (const address of addresses) {
+    let document: Document
+    try {
+      document = parseDocument(await bytesOf(address))
+    } catch (error) {
+      console.log(`NOT CHECKED ${address}: ${error instanceof Error ? error.message : error}`)
+      failed = true
+      continue
+    }
+    const changed = changedSince(facts, address, document)
+    for (const { route, what } of changed) console.log(`CHANGED ${route}: ${what} (${address})`)
+    const affected = await readsOn(id, facts, new Set(changed.map(({ route }) => route)))
+    if (affected.length > 0) console.log(`affected reads: ${affected.join(', ')}`)
+    if (changed.length === 0) console.log(`unchanged ${address}`)
+    else failed = true
+  }
+  return failed
+}
+
+const OPTIONS = {
+  file: { type: 'string' },
+  facts: { type: 'string' },
+  route: { type: 'string', multiple: true },
+  under: { type: 'string' },
+  state: { type: 'string' },
+  allow: { type: 'string', multiple: true },
+  check: { type: 'boolean' },
+  help: { type: 'boolean' },
+} as const
+
+type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values']
+
+/** The facts with what this run read from the document: an OpenAPI file, or an agent's statements. */
+function read(before: Facts, document: Document, address: string, values: Values): Facts {
+  const date = today()
+  if (values.state !== undefined) {
+    const stated = z.array(Statement).parse(JSON.parse(readFileSync(values.state, 'utf8')))
+    return withAgentFacts(before, stated, { address, date, document })
+  }
+  if (!('api' in document))
+    throw new Refused(`${address} is not an OpenAPI file; state its facts with --state`)
+  if (values.route === undefined) throw new Refused(`--route is required\n${USAGE}`)
+  const under = values.under === undefined ? {} : { under: values.under }
+  return withToolFacts(before, {
+    api: document.api,
+    address,
+    date,
+    routes: values.route,
+    ...under,
   })
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+export async function main(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: OPTIONS })
   const [id, address] = positionals
   if (values.help || id === undefined) {
     console.log(USAGE)
@@ -380,61 +268,25 @@ export async function main(args: string[]): Promise<void> {
   }
   const file = values.facts ?? join(SRC, id, 'facts.json')
   const facts = readFacts(file)
-  const bytesOf = (at: string) =>
-    values.file === undefined ? download(at) : Promise.resolve(readFileSync(values.file, 'utf8'))
-  const today = new Date().toISOString().slice(0, 10)
+  const copy = values.file
+  function bytesOf(at: string): Promise<string> {
+    return copy === undefined ? download(at) : Promise.resolve(readFileSync(copy, 'utf8'))
+  }
 
   if (values.check) {
     if (facts === undefined) throw new Refused(`${file} does not exist`)
-    if (values.file !== undefined && address === undefined)
+    if (copy !== undefined && address === undefined)
       throw new Refused(`--file needs the address it is a copy of\n${USAGE}`)
     const recorded = Object.values(facts.routes).flatMap((all) => all.map((fact) => fact.address))
     const addresses = address === undefined ? [...new Set(recorded)] : [address]
-    let failed = false
-    for (const at of addresses) {
-      let document: Document
-      try {
-        document = parseDocument(await bytesOf(at))
-      } catch (error) {
-        console.log(`NOT CHECKED ${at}: ${error instanceof Error ? error.message : error}`)
-        failed = true
-        continue
-      }
-      const changed = changedSince(facts, at, document)
-      for (const { route, what } of changed) console.log(`CHANGED ${route}: ${what} (${at})`)
-      const affected = await readsOn(id, facts, new Set(changed.map(({ route }) => route)))
-      if (affected.length > 0) console.log(`affected reads: ${affected.join(', ')}`)
-      if (changed.length === 0) console.log(`unchanged ${at}`)
-      else failed = true
-    }
-    if (failed) process.exitCode = 1
+    if (await recheck(id, facts, addresses, bytesOf)) process.exitCode = 1
     return
   }
 
   if (address === undefined) throw new Refused(`an address is required\n${USAGE}`)
-  const document = parseDocument(await bytesOf(address))
-  const before = facts ?? NO_FACTS
-  let next: Facts
-  if (values.state !== undefined)
-    next = withAgentFacts(
-      before,
-      z.array(Statement).parse(JSON.parse(readFileSync(values.state, 'utf8'))),
-      { address, date: today, document },
-    )
-  else {
-    if (!('api' in document))
-      throw new Refused(`${address} is not an OpenAPI file; state its facts with --state`)
-    if (values.route === undefined) throw new Refused(`--route is required\n${USAGE}`)
-    next = withToolFacts(before, {
-      api: document.api,
-      address,
-      date: today,
-      routes: values.route,
-      ...(values.under === undefined ? {} : { under: values.under }),
-    })
-  }
+  const next = read(facts ?? NO_FACTS, parseDocument(await bytesOf(address)), address, values)
   const origins = [...new Set([...next.origins, ...(values.allow ?? [])])]
-  if (!existsSync(join(file, '..'))) throw new Refused(`${join(file, '..')} does not exist`)
+  if (!existsSync(dirname(file))) throw new Refused(`${dirname(file)} does not exist`)
   writeFileSync(file, formatted(JSON.stringify(Schema.parse({ ...next, origins }), null, 2)))
   console.log(`${file}: ${Object.keys(next.routes).length} routes`)
 }

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Connector } from '@conexus/connector-sdk'
-import { get } from '@conexus/connector-sdk'
+import { defineTables, get } from '@conexus/connector-sdk'
+import { z } from 'zod'
 import { checkConnector, main } from '../scripts/check.ts'
 import { treeAt, unversionedChanges } from '../scripts/contract.ts'
 import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS } from '../scripts/facts.ts'
 import { withAgentFacts, withToolFacts } from '../scripts/source.ts'
-import { ADDRESS, openApi, ORIGINS, REQUIRED, STATUS } from './factory-fixture.ts'
+import { ADDRESS, ORIGINS, openApi, REQUIRED, STATUS } from './factory-fixture.ts'
 import { meuSistema } from './meu-sistema/definition.ts'
 
 const TODAY = '2026-12-24'
@@ -21,27 +22,41 @@ function factsOf(api = openApi(), routes = ['GET /registros']): Facts {
 
 const [registros] = meuSistema.operations
 assert.ok(registros)
+type TableDeclarationInput = Parameters<typeof defineTables>[0]['declared'][number]
 
-type Change = Partial<Record<string, unknown>>
-const reading = (change: Change): Connector => {
-  const operation = { ...registros, ...change }
-  return { ...meuSistema, operations: [operation as typeof registros] }
+type Read = (typeof meuSistema.operations)[number]
+
+function reading(change: Partial<Read>): Connector {
+  return { ...meuSistema, operations: [{ ...registros, ...change }] }
 }
 
-const TABLE = {
+const TABLE: TableDeclarationInput = {
   name: 'registros',
+  label: { 'pt-BR': 'Registros', en: 'Records' },
+  description: { 'pt-BR': 'Cada registro.', en: 'Each record.' },
+  group: 'registros',
   source: { kind: 'OPERATION', operation: 'registros', input: {} },
   key: ['id'],
   mode: { kind: 'FULL' },
-  columns: { kind: 'DECLARED', columns: [{ name: 'id', type: 'text' }] },
+  deletes: { kind: 'WHOLE_READ' },
+  history: false,
+  columns: {
+    kind: 'DECLARED',
+    columns: [
+      { name: 'id', type: 'text', path: 'id', description: { 'pt-BR': 'O id', en: 'The id' } },
+    ],
+  },
 }
-const copying = (connector: Connector, table: object = TABLE) =>
-  ({ ...connector, tables: { declared: [table] } }) as Connector
 
-const said = (connector: Connector, facts: Facts | undefined, today = TODAY) =>
-  checkConnector(connector, facts, today).map(
+function copying(connector: Connector, table: TableDeclarationInput = TABLE): Connector {
+  return { ...connector, tables: defineTables({ declared: [table] }) }
+}
+
+function said(connector: Connector, facts: Facts | undefined, today = TODAY): string[] {
+  return checkConnector(connector, facts, today).map(
     ({ level, where, what }) => `${level} ${where}: ${what}`,
   )
+}
 
 test('a connector that matches its source has nothing to say', () => {
   assert.deepEqual(said(meuSistema, factsOf()), [])
@@ -64,9 +79,10 @@ test('a part of the route left unfilled is red', () => {
 })
 
 test('a parameter the source does not list is red, sent by the probe or only by a filter', () => {
+  const Filter = z.looseObject({ dono: z.string().optional() })
+  // The probe names no owner: only the input with every field sends it.
   const connector = reading({
-    request: (input: { limit?: number; dono?: string }) =>
-      get('/registros', { limit: input.limit, dono: input.dono }),
+    request: (input) => get('/registros', { limit: 5, dono: Filter.parse(input).dono }),
   })
   assert.deepEqual(said(connector, factsOf()), [
     'RED registros: sends "dono", which the source does not list',
@@ -88,7 +104,10 @@ test('a list the source pages, read with no paging, is red', () => {
 
 test('a page larger than the source allows is red', () => {
   const connector = reading({
-    list: { paging: { kind: 'CURSOR', limit: 'limit', max: 500 }, changed: null },
+    list: {
+      paging: { kind: 'CURSOR', cursor: 'cursor', limit: 'limit', max: 500, start: {}, ttlMs: 1 },
+      changed: null,
+    },
   })
   assert.deepEqual(said(connector, factsOf()), [
     'RED registros: sends "limit" 500, over the source\'s maximum 100',
@@ -158,9 +177,14 @@ test('a public contract changes only with a higher version', () => {
   assert.equal(unversionedChanges(before, { ...renamed, version: '0.9.0' }).length, 3)
 })
 
-test('a commit is read with its own SDK and compared, without checking it out', async () => {
+test('a commit is read with its own SDK and compared, without checking it out', async (t) => {
+  const printed: string[] = []
+  t.mock.method(console, 'log', (line: string) => printed.push(line))
   const tree = await treeAt('HEAD')
   assert.ok(tree.connectors.some(({ id }) => id === 'sankhya'))
-  tree.close()
+  tree.close?.()
   assert.equal(await main(['sankhya', '--at', 'HEAD', '--base', 'HEAD']), 0)
+  assert.deepEqual(printed.slice(-1), [
+    'connector-check, 1 connectors: red 0, to answer 0, not checked 1',
+  ])
 })
