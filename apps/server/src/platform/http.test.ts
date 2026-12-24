@@ -3,8 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { defineOperation, getHealth, Person, runLakeCopy } from '@conexus/hub-api'
+import { defineOperation, getHealth, listSavedQueries, Person, runLakeCopy } from '@conexus/hub-api'
 import { z } from 'zod'
+import { serveMember } from '../hub/identity/public.ts'
 import { answer, answerAs, CONNECTION_TIMEOUT_MS, createServer, serve } from './http.ts'
 import {
   TEST_ORIGIN,
@@ -278,4 +279,39 @@ test('answerAs só responde um status que a operação declara', () => {
   assert.equal(answerAs(runLakeCopy, 200, { already: true }).status, 200)
   assert.throws(() => answerAs(runLakeCopy, 201, { already: true }), /does not declare a 201/)
   assert.throws(() => answerAs(getHealth, 202, {}), /does not declare a 202/)
+})
+
+test('a porta: resposta dada sem admissão é 500, sem o corpo que o handler devolveu', async () => {
+  function neverAsked(): never {
+    throw new Error('the handler never opens the door')
+  }
+  let reached = false
+  const app = await createServer(testConfig(await unreachableDatabaseUrl()), {
+    webRoot: tmpdir(),
+    readSession: async () => ({
+      kind: 'SIGNED_IN',
+      person: PERSON,
+      sessionToken: 'token',
+      setCookie: [],
+    }),
+    routes: (api) =>
+      serveMember(
+        api,
+        { commandAs: neverAsked, readAs: neverAsked },
+        listSavedQueries,
+        async () => {
+          reached = true
+          return answer({ queries: [] })
+        },
+      ),
+  })
+  await app.ready()
+  const response = await app.inject({
+    method: 'GET',
+    url: `/api/companies/${'a'.repeat(32)}/data/saved-queries`,
+  })
+  assert.equal(reached, true)
+  assert.equal(response.statusCode, 500, response.body)
+  assert.equal(Object(response.json()).code, 'INTERNAL_UNEXPECTED')
+  assert.equal(Object(response.json()).queries, undefined)
 })
