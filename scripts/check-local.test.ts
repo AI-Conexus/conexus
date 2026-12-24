@@ -19,6 +19,15 @@ test('uma mudança só de documentos não roda typecheck', () => {
   assert.deepEqual(run.calls, LIGHT)
 })
 
+test('o typecheck que inclui os tipos gerados de um Worker os gera antes', () => {
+  const run = check(repository(['tests/e2e/a.ts']))
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(
+    run.calls.filter((call) => /^(tsc|wrangler) /.test(call)),
+    ['wrangler apps/edge types', 'tsc . -p tests/e2e/tsconfig.json'],
+  )
+})
+
 const DEPENDENTS: [field: string, changed: string, typechecked: string[]][] = [
   [
     'dependencies',
@@ -26,7 +35,7 @@ const DEPENDENTS: [field: string, changed: string, typechecked: string[]][] = [
     [
       'tsc apps/edge -p tsconfig.json',
       'tsc apps/server -p tsconfig.json',
-      'wrangler apps/edge types --check',
+      'wrangler apps/edge types',
     ],
   ],
   [
