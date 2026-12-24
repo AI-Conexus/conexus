@@ -16,7 +16,6 @@ const ALLOWED = {
   projects: ['apps', 'connectors', 'identity'],
   // runs -> connectors and treatment: a run's plate, failure sentence and Religar (card #2183).
   runs: ['connectors', 'treatment'],
-  treatment: ['connectors'],
 }
 
 const SUBJECTS = '^apps/web/src/hub'

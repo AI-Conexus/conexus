@@ -10,7 +10,7 @@ test('P0: o Biome recusa setTimeout e setInterval em harness/, aceita nos donos,
   const run = biomeLint({
     'apps/server/src/harness/a/other.ts': clock,
     'apps/server/src/harness/b/wait.ts': clock,
-    'apps/server/src/harness/model-accounts/google/calls.ts': clock,
+    'apps/server/src/harness/model-accounts/subscription-store.ts': clock,
     'apps/server/src/harness/a/other.test.ts': clock,
     'apps/server/src/hub/a/timer.ts': clock,
   })
