@@ -109,6 +109,7 @@ type Held = Readonly<{
   deps: LakeQueueDeps
   closing: LakeQueueDeps & { watch: RunWatch }
   open: Map<string, Open>
+  leaving: ReadonlySet<string>
 }>
 
 /**
@@ -125,6 +126,13 @@ async function handle(held: Held, message: { handle: string; entry: Stop | null 
     return
   }
   const run = entry.runId
+  // The leave's StopTask is what stopped it: closing here would call the task lost. The message
+  // stays for the queue's redelivery, which finds the round closed or, past a leave that gave up,
+  // closes it.
+  if (held.leaving.has(run)) {
+    deps.log.info({ runId: run }, 'COPY_QUEUE_RUN_LEAVING')
+    return
+  }
   const round = open.get(run) ?? (await roundOf(deps, run))
   if (round === undefined) {
     deps.log.info({ runId: run }, 'COPY_QUEUE_RUN_UNKNOWN')
@@ -186,7 +194,18 @@ export function createLakeQueue(deps: LakeQueueDeps) {
       open.delete(run)
     },
   }
-  const held: Held = { deps, closing: { ...deps, watch }, open }
+  const leaving = new Set<string>()
+  const held: Held = { deps, closing: { ...deps, watch }, open, leaving }
+
+  /** Runs a leave's end of a round, whose task's stop the queue then leaves to it. */
+  async function leavingRound<T>(run: string, end: () => Promise<T>): Promise<T> {
+    leaving.add(run)
+    try {
+      return await end()
+    } finally {
+      leaving.delete(run)
+    }
+  }
 
   async function read(): Promise<void> {
     const { signal } = stopping
@@ -210,6 +229,7 @@ export function createLakeQueue(deps: LakeQueueDeps) {
 
   return Object.freeze({
     watch,
+    leavingRound,
     /** Reads the open rounds once, then the queue while one is open. */
     async start(): Promise<void> {
       for (const [run, round] of await openRuns(deps)) open.set(run, round)

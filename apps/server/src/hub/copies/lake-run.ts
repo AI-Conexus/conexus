@@ -314,7 +314,7 @@ export function createLakeRuns(input: LakeRunDeps) {
   const iniciarDescoberta = discoveryStarter(deps, discoveryLine(deps, line, starting, pending))
 
   return Object.freeze({
-    ...{ iniciarRodada, iniciarDescoberta },
+    ...{ iniciarRodada, iniciarDescoberta, leavingRound: consumer.leavingRound },
     /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
     closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
       closeLakeRun(deps, at, close),

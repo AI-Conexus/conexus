@@ -101,7 +101,9 @@ new events.Rule(stack, 'CopyStopped', {
    [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments;
    [log](../../apps/server/src/hub/copies/run-log.ts).
 
-There is no lease; only the queue and sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
+There is no lease; the queue and the sweep end a round whose task stopped by itself, and a stop or a leave
+ends the one it stops. While a leave stops a round's task, the queue leaves that task's event for
+redelivery ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 
 The Singer catalog and copy rows keep Portuguese metadata. Screens get bilingual table labels,
 descriptions and treated type words. The Hub looks up declared column descriptions by name;
