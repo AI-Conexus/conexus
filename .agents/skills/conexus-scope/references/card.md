@@ -34,7 +34,7 @@ mudança ao fundador>
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 
-<os grupos de [delivery L9](../../../references/delivery.md)>
+<os grupos, sem pilha ([delivery L9](../../../references/delivery.md))>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
@@ -76,7 +76,7 @@ com a unidade e o arquivo novo de cada linha>
 
 ### G<g> O ponto de conferência
 
-<after the group's last unit, before the pull request: what the build skill's last steps run for
+<after the group's last unit, before its push: what the build skill's last steps run for
 this group (server, route, migration, screen, commands), without repeating the skill>
 ```
 

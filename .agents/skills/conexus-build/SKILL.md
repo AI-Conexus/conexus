@@ -70,7 +70,9 @@ its changed states (T23).
 
 ## The pull request
 
-Its text follows [pull request](references/pull-request.md).
+One for the block; a second only when it needs nothing from the first, branched from `main`, never
+on another's branch ([delivery L9](../../references/delivery.md)). Its text follows
+[pull request](references/pull-request.md).
 
 ## The report
 

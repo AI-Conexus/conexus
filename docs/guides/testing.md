@@ -15,8 +15,7 @@ choice of test tools.
 - **T4.** A skipped test **must** state why, starting with `opt-in:`; a suite that ran zero tests
   **must** fail; and a test **must not** pass silently when the service it needs is missing. A
   flake on a leak, refusal or isolation assertion **must** be investigated as a defect, never
-  skipped or rerun until green. Why: issues #388 and #423 logged the same leak of the provider's
-  text as flakes. On CI only, a failed test of any other class gets one second run
+  skipped or rerun until green. On CI only, a failed test of any other class gets one second run
   (`scripts/test-run.ts`, Node's `--test-rerun-failures`); a test that passes it is flaky, never
   green unmarked: the job summary shows it and a `flaky` issue takes each occurrence. The second
   run is never given to a test on `scripts/rerun-never.json`, the one list of the classes above:
@@ -38,13 +37,17 @@ choice of test tools.
   with expected output refreshed by their generator, not hand-edited. Browser checks of the built
   app live at its root; end-to-end scripts in `tests/e2e` exercise a real Hub. Failure:
   `assert.ok(result)` passes for `{ ok: false }`, or a text match approves an unusable artifact.
-  Auxiliary existence assertions are not forbidden. [review]
+  [review]
 - **T7.** A test **should** observe behavior, using roles and visible text on screens rather than
   implementation classes or production-source spelling. Failure: searching for `timeout` passes
   even when the command ignores it. A lint tool may plant source because source is its real input.
   [review]
 - **T9.** A type rule **must** have a file that fails to compile.
   [TypeScript]
+- **T31.** Every tree and clickable row **must** be clicked by pointer in a `*.layout.test.ts`,
+  the selected row and 390 px included: `elementFromPoint` at each control's centre is inside it,
+  and a toggle toggles without navigating. `locator.click()` without `force` tests this. Failure:
+  `fireEvent.click` passed while a tree arrow sat under its row link. [review]
 
 ## 3. Refusals
 
@@ -125,7 +128,7 @@ choice of test tools.
 - **T20.** Tests **should** wait for an observable event, bind port 0 and isolate and clean up
   resources even after assertion failure. The approved acceptance-race observation through
   `pg_locks` remains (founder, 2026-10-16: "2. a"). Failure: without `finally`, a test leaves a
-  role without its password. A blind ban on timers would not prove reliable waiting. A test **must not**
+  role without its password. A test **must not**
   wait on a production clock or deadline that the code lets it inject (a schedule's next run, a
   lease, a pool's idle time, a read deadline); a fixed wait of one second or more says why in a
   comment. Founder, 2026-11-04: "D A". Failure: a test waits the production 15 s that a 1 s value proves as well. [GritQL
@@ -139,24 +142,23 @@ choice of test tools.
   and refresh transitions; record a trace when a still image misses the state. Stable measurements
   become tests in the existing browser check. Failure: text and console inspection approve a login
   column only 8 px wide. The full matrix of captures belongs to T25's QA report; a builder looks at
-  the states its unit changes, and a reviewer drives the browser where it doubts one. An expected
-  refusal shown by the screen is not an uncaught error. [review]
-- **T25.** A full-risk step that changes a screen **must** have a QA report at its candidate commit by an
-  agent that did not build the step, following
-  [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). Horizontal overflow and a phone field
-  under 16px are the browser checks' (`layout.test.ts`, `fields.layout.test.ts`), not captures to
-  read; a new screen state joins their sweep. A full-risk fix pull request that changes a screen gets
-  a short QA pass on the changed states. [review]
+  the states its unit changes, the review as [delivery L9](../../.agents/references/delivery.md)
+  says. An expected refusal shown by the screen is not an uncaught error. [review]
+- **T25.** A full-risk step that changes a screen **must** have a QA report at its candidate commit
+  by an agent that did not build the step, following
+  [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). The browser checks own horizontal
+  overflow and phone fields under 16px (`layout.test.ts`, `fields.layout.test.ts`); a new screen
+  state joins their sweep. A full-risk fix pull request that changes a screen gets a short QA pass
+  on the changed states. [review]
 - **T27.** The lines a change adds **must** be proved by hand mutations of their key lines: change
   one line, run the test that owns it, see it fail, restore it. The build or the review lists each
   mutation (line, change, owning test, result) in the pull request or the report, and a mutation
-  that survives gets a test that kills it, or a line naming it equivalent. Stryker is an optional
-  manual tool: `pnpm run quality --mutate` mutates the lines changed against the base; no
-  build, review or step closing requires it, and the CI quality job runs only complexity and
-  duplication. There is no score threshold: a score pushes
-  tests to assert classes of output against T7. Failure: a guard tested with one file passes when
-  the code checks "all files" instead of "any file". Founder, 2026-11-13: "Aprovo recomendação".
-  [review]
+  that survives gets a test that kills it, or a line naming it equivalent. Stryker
+  (`pnpm run quality --mutate`, on the changed lines) is optional: no build, review or closing
+  requires it, and CI's quality job runs only complexity and duplication. No score threshold: a
+  score pushes tests to assert classes of output against T7. Failure: a guard tested with one file
+  passes when the code checks "all files" instead of "any file". Founder, 2026-11-13: "Aprovo
+  recomendação". [review]
 
 ## 6. From change to proof
 

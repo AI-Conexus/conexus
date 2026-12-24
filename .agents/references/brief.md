@@ -45,7 +45,7 @@ Infinitary has no such fields. This goes beyond it.
 | `Type` | Skill | The goal names | Reading adds | Usual constraints | `Report first line` |
 | --- | --- | --- | --- | --- | --- |
 | `build` | [`conexus-build`](../skills/conexus-build/SKILL.md) | 2 or 3 units of the same radius (or a low-risk card), the base, the branch | the sub-issues, the `AGENTS.md` files of the radius, the native doc and the skills that each unit names | `tests-required` | `done: <pull request URL> at <head>` |
-| `review` | [`conexus-review`](../skills/conexus-review/SKILL.md) | the pull request and its head commit | the card and its sub-issues, the skills the units name, and nothing from the builders' conversation | `read-only` | `verdict: <Aprova \| Pede mudanças> at <head>` |
+| `review` | [`conexus-review`](../skills/conexus-review/SKILL.md) | the pull request, its head commit and, when so, that it is a screen block's last | the card and its sub-issues, the skills the units name, and nothing from the builders' conversation | `read-only` | `verdict: <Aprova \| Pede mudanças> at <head>` |
 | `qa` (QA proof) | [`conexus-qa`](../skills/conexus-qa/SKILL.md) | the pull request head, or the card on `teste.conexus.fun` | the card, its use script, the task folder | `read-only` | `QA of <head or version>: <n> PASS, <n> FAIL` |
 | `spec`, `study` | [`conexus-scope`](../skills/conexus-scope/SKILL.md), [`conexus-study`](../skills/conexus-study/SKILL.md) | the card | the card's knowledge page, the reference checkouts at their commits | study `read-only`; spec `free` (the card body and its sub-issues only) | `study: <path>` or `spec: <card URL>` |
 

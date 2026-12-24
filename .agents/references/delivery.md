@@ -58,20 +58,20 @@ own each stage's procedure.
 
 ## 3. Build and review
 
-- **L9.** The build **should** group units into the fewest pull requests L2 allows, usually two
-  or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built
-  none of it reads each pull request at its exact head by
+- **L9.** A block, the work delivered together, **must** be one pull request; a second only when
+  independent of the first, never stacked. One commit per unit; a unit never spans two. Beside CI,
+  one Opus reviewer who built none of it reads each pull request at its exact head by
   [`conexus-review`](../skills/conexus-review/SKILL.md), and
-  [re-reviews](../skills/conexus-review/references/rereview.md) a changed head. A browser agent
-  proves each pull request of a full-risk card on the local Hub
-  ([testing T25](../../docs/guides/testing.md)). Each pull request's
-  [text](../skills/conexus-build/references/pull-request.md) has one shape. After a full-risk
-  card's last pull request, one reviewer reads only the reference table
-  ([code C75](../../docs/guides/code.md)) and the seams between pull requests. QA and review
-  findings form one fix round: fronts sharing no file, one commit each, one pull request into
-  `main`; a Bloqueia needing a contract the card lacks follows L7, then is one more front,
-  re-reviewed. Documents-only changes outside a card's units follow L20: check-docs and one
-  reader once. [review]
+  [re-reviews](../skills/conexus-review/references/rereview.md) a changed head. Before a screen
+  block's last pull request merges, its review
+  [compares the block with the prototype](../skills/conexus-review/references/screen.md) and clicks
+  each new control. A browser agent proves each pull request of a full-risk card on the local Hub
+  ([testing T25](../../docs/guides/testing.md)). After a full-risk card's last pull request, one
+  reviewer reads only the reference table ([code C75](../../docs/guides/code.md)) and the seams
+  between pull requests. QA and review findings form one fix round: fronts sharing no file, one
+  commit each, one pull request into `main`; a Bloqueia needing a contract the card lacks follows
+  L7, then is one more front, re-reviewed. Documents-only changes outside a card's units follow L20:
+  check-docs and one reader once. [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the diff. Each verdict asking for changes is a round; the third
   returns the card to the founder, whatever the cause (L27's light method: one re-review). An
@@ -115,7 +115,7 @@ own each stage's procedure.
 - **L17.** After a full-risk card's last merge, an agent that built none of it **must** prove it
   on `teste.conexus.fun` with the card's
   [use script](../skills/conexus-qa/SKILL.md#the-use-script), report on the card and put the
-  result, version and address in the approval record (L6). Ask a person only what an agent cannot do or judge. Only a passed proof closes the card and unblocks a dependent step.
+  result, version and address in the approval record (L6). Only a passed proof closes the card and unblocks a dependent step.
   Publishing, on his order only, is the merge of a pull request that changes only
   releases/note.md, whose first line names the version; Publish then creates the tag and the
   Release with the note on the merge commit and puts it live, in one run. It **may** leave at once:
@@ -132,7 +132,7 @@ own each stage's procedure.
   each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the
   founder's word; operational: firstmate's notes; card-only: a card comment) and move each remendo
   row of the reference table into [boundaries](../../docs/reference/boundaries.md) with its package
-  version. A full-risk card closes on L17's proof. Weekly,
+  version. Weekly,
   an agent that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends firstmate its
   findings. [review]
 - **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only

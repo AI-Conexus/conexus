@@ -58,6 +58,10 @@ same or differs (why the card records it, or the finding)>
 <the changed path on base and head, and its failure; then each other command or action, with what it
 showed>
 
+## Screens
+<only on a screen block's last pull request ([screen](screen.md)): each pair, the prototype's capture
+and the build's, by file, and what differs; each new control clicked and what it did>
+
 ## Sweep table e Visão
 <the checklist's table; one line per vision section>
 

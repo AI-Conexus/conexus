@@ -28,11 +28,11 @@ its first step before step 1.
    [delivery L2](../../references/delivery.md), split.
 4. Write the acceptance criteria, each observable from outside, refusals included, each refusal
    naming the route that reaches it. Fill the failure table for every write the step adds.
-5. Split into units that each end green on their own, grouped by
-   [delivery L9](../../references/delivery.md) so that one worker takes two or three with the
-   same radius. A contract lands with its first implementer, and a migration that changes the catalog
-   snapshot lands with the unit that owns `database-grants.sql`. Shape a contract that crosses a
-   module with pstack `architect`.
+5. Split into units that each end green on their own, grouped so that one worker takes two or three
+   with the same radius, in the pull requests [delivery L9](../../references/delivery.md) allows. A
+   contract lands with its first implementer, and a migration that changes the catalog snapshot
+   lands with the unit that owns `database-grants.sql`. Shape a contract that crosses a module with
+   pstack `architect`.
 6. Write each unit as a sub-issue with the six parts of [card](references/card.md), self-contained:
    its builder reads only that issue, the `AGENTS.md` of the packages in its radius and the
    native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, its rows as [code C75](../../../docs/guides/code.md) says, each with its unit or "fica de
