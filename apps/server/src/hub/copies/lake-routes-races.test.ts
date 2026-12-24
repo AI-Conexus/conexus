@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { until } from '../../platform/test-until.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
@@ -68,6 +69,8 @@ test('parar a cópia com o papel tirado ao mesmo tempo: a retirada espera a para
   )
   assert.deepEqual([stopped.statusCode, taken.statusCode], [202, 200], stopped.body)
 
+  // The stopped task's event reaches the queue after the stop answers, and its close calls AWS.
+  await until(() => on.aws.calls().includes('DeleteMessage'), 'the queue closed the stopped round')
   const calls = on.aws.calls().length
   const refused = await stopOf(on, connection, bia)
   assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
