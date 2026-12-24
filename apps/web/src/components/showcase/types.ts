@@ -1,12 +1,6 @@
 import type { ReactElement } from 'react'
 
-export type ShowcaseGroup =
-  | 'Ações'
-  | 'Campos'
-  | 'Navegação'
-  | 'Dados'
-  | 'Retorno'
-  | 'Sobreposições'
+export type ShowcaseGroup = 'Ações' | 'Campos' | 'Navegação' | 'Dados' | 'Retorno' | 'Sobreposições'
 
 type PreviewState =
   | 'default'
