@@ -22,21 +22,21 @@ own each stage's procedure.
 
 ## 2. Risk level and the card
 
-- **L30.** Firstmate **must** class every card at intake, on the first line of its body,
-  `Risk: low` or `Risk: full`, by the files it will change. **Low** only when each one is in:
-  - `apps/web/`, except `src/hub/{identity,access,model-accounts,network}/`,
-    `src/routes/_public/`, `src/platform/{auth-client,auth-failures,hub,storage}.ts`,
-    `package.json` and any new file under `src/routes/`;
+- **L30.** Firstmate **must** class every card at intake, on its body's first line,
+  `Risk: low` or `Risk: full`, by the files it will change. **Low** only when each is in:
+  - `apps/web/`, except `AGENTS.md`, `index.html`, `vite.config.ts`, `package.json`, `src/routes/`,
+    `src/platform/{auth-client,auth-failures,hub,storage}.ts`,
+    `src/hub/{access,apps,connectors,identity,model-accounts,network,operations,projects,queries,treatment}/`,
+    `src/hub/copies/utils/table-access.ts` and `src/hub/data/components/export-reads.tsx`;
   - `docs/` outside `docs/guides/`, `knowledge/`, `DESIGN.md`, `PRODUCT.md` or `README.md`.
 
-  Any other file, or one not yet known, makes it **full** (identity, permission, client data,
-  migrations, money, external publish). A build or review that meets such a file
-  **must** stop until the card is full.
+  The list alone decides: any other or unknown file, or no `Risk:` line, makes it **full**. A
+  build or review meeting such a file **must** stop until the card is full.
 
-  Full risk keeps every step. Low risk takes a short issue (the founder's words,
-  the screen test as its acceptance, and the files), one L9 review, `ci`, `processo` and the
-  Argo's merge on the founder's word (L14), which closes it: no study, cartão, unit, approval,
-  QA or L17 proof. [review]
+  Full keeps every step. Low risk takes a short issue (the founder's words, the screen test as
+  acceptance, and the files), one L9 review approving its head, `ci`, `processo` and the Argo's
+  merge on the founder's word (L14); the Argo closes it: no study, cartão, unit, approval, QA or
+  L17 proof. [review]
 
 - **L5.** A card **must** be a GitHub issue on the Projects board, carried by no pull request. A
   full-risk card's body holds the cartão; each unit is a sub-issue. Tracks, the board's Trilha
@@ -88,8 +88,8 @@ own each stage's procedure.
   written trigger, development tool) goes to a next-card or method issue. A trigger the step's use
   script or first live turn reaches is not future: it is Bloqueia unless the step proves it does
   not happen. With neither broken rule nor shown defect, it starts with `Nit:`, as Fechamento. On
-  the border, a loss in the use script or operation is Bloqueia; a loss only after a later code
-  change is Fechamento unless two owners can diverge. [review]
+  the border, a loss in the use script, screen test or operation is Bloqueia; a loss only after a
+  later code change is Fechamento unless two owners can diverge. [review]
 - **L29.** A pushed commit **must** pass `pnpm run check:local`, which reruns alone a step the
   memory guard kills; killed twice, it **may** go to CI, named in the pull request. CI runs the
   full typecheck and suites (L15). [review]
@@ -103,8 +103,8 @@ own each stage's procedure.
   only. [the Argo]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci`
   and `processo` are green and the branch is up to date with `main`. Only the Argo **may** merge a
-  card's pull request, any other only on a person's word, and only after both checks are green on
-  that exact commit. After the opening commit nobody **may** push to `main` directly.
+  card's pull request, any other only on a person's word, and only after both checks reported
+  green on that exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, the Argo, review]
 - **L15.** CI **must** have one check, `ci`, that fails when a code job fails, is skipped or is
   cancelled, and a second, `processo`, always present, that holds L20's gate. A CONFLICTING pull
@@ -119,8 +119,8 @@ own each stage's procedure.
   Publishing, on his order only, is the merge of a pull request that changes only
   releases/note.md, whose first line names the version; Publish then creates the tag and the
   Release with the note on the merge commit and puts it live, in one run. It **may** leave at once:
-  the ruleset merges only a head up to date with `main` (L14), so the merged head's green run
-  tested the tree on `main`; CI runs on no push to `main`. Its names: `v0.N.0` for step N,
+  the ruleset merges only a head up to date with `main` (L14), so the merged head's green run, its suites
+  run, tested the tree on `main`; CI runs on no push to `main`. Its names: `v0.N.0` for step N,
   `v0.N.P` for its fix, `v1.0.0` with the first company [0035]. A proof **must not** spend a name
   of this scheme; the card names the releases its proof creates. [CI for the names and the note
   alone, review]

@@ -145,8 +145,8 @@ choice of test tools.
   agent that did not build the step, following
   [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). Horizontal overflow and a phone field
   under 16px are the browser checks' (`layout.test.ts`, `fields.layout.test.ts`), not captures to
-  read; a new screen state joins their sweep. A fix pull request that changes a screen gets a short
-  QA pass on the changed states. [review]
+  read; a new screen state joins their sweep. A full-risk fix pull request that changes a screen gets
+  a short QA pass on the changed states. [review]
 - **T27.** The lines a change adds **must** be proved by hand mutations of their key lines: change
   one line, run the test that owns it, see it fail, restore it. The build or the review lists each
   mutation (line, change, owning test, result) in the pull request or the report, and a mutation
