@@ -30,15 +30,11 @@ function knownFor(parameters: readonly Known[], sent: Sent): Known | undefined {
   return parameters.find((one) => same(one, sent))
 }
 
+const BY_AGENT = 'an OpenAPI file of this route: facts by the agent only; open each excerpt'
+
 function readFromTheFile({ facts, complete }: Requests): Verdict {
   const [first] = facts
-  if (!complete || first === undefined)
-    return noFact('an OpenAPI file of this route: facts by the agent only; open each excerpt')
-  const also = facts.flatMap(({ says }) => (says.about === 'route' ? (says.also ?? []) : []))
-  return all([
-    ok(`read from ${first.address}`),
-    ...said(also, 'the source also says of this route'),
-  ])
+  return complete && first !== undefined ? ok(`read from ${first.address}`) : noFact(BY_AGENT)
 }
 
 function readLately({ facts, today }: Requests): Verdict {
@@ -52,6 +48,28 @@ function readLately({ facts, today }: Requests): Verdict {
     : noFact(
         `source read on ${oldest}, over ${FRESH_DAYS} days ago: read it again with connector-source`,
       )
+}
+
+/** What the source says that no rule compares. */
+function said(also: readonly string[], of: string): Verdict[] {
+  return also.length === 0 ? [] : [noFact(`${of}: ${[...new Set(also)].join('; ')}`)]
+}
+
+/**
+ * What the source says beside its schemas, of the route and of every parameter any request names: it
+ * is a fact of the parameter, whatever value is sent and whether the probe sends it.
+ */
+function saidBeside({ facts, parameters, named, complete }: Requests): Verdict {
+  const route = facts.flatMap(({ says }) => (says.about === 'route' ? (says.also ?? []) : []))
+  const beside = [
+    ...said(route, 'the source also says of this route'),
+    ...distinct(named).flatMap((sent) =>
+      said(knownFor(parameters, sent)?.also ?? [], `the source also says of "${sent.name}"`),
+    ),
+    // Only the tool reads what stands beside a schema.
+    ...(complete ? [] : [noFact(BY_AGENT)]),
+  ]
+  return each(beside, (verdict) => verdict, ok('the source says nothing beside its schemas'))
 }
 
 function nameListed(sent: Sent, { parameters, complete }: Requests): Verdict {
@@ -133,11 +151,6 @@ function broken(piece: unknown, { min, max, above, below, values }: Known): stri
 const MAXIMUM = 'maximum'
 const VALUES = 'accepted values'
 
-/** What the source says that no rule compares. */
-function said(also: readonly string[], of: string): Verdict[] {
-  return also.length === 0 ? [] : [noFact(`${of}: ${[...new Set(also)].join('; ')}`)]
-}
-
 /** A default only the prose holds: one line of its own, so a list of names never hides it. */
 export function inProse({ name, proseDefault }: Known): Verdict[] {
   return proseDefault
@@ -165,7 +178,6 @@ function valueTaken({ name, value }: Sent, known: Known): { verdict: Verdict; la
     verdict: all([
       wrong ? red(`sends "${name}" ${value}, ${wrong}`) : ok(`"${name}" ${JSON.stringify(value)}`),
       ...insideRead(known, 'is'),
-      ...said(known.also, `the source also says of "${name}"`),
       ...known.limitedByAgent.map((quote) =>
         noFact(`the limit of "${name}" is the agent's word: "${quote}"`),
       ),
@@ -256,6 +268,7 @@ function realValuesTaken(requests: Requests): Verdict {
 export const REQUEST_RULES = {
   readFromTheFile,
   readLately,
+  saidBeside,
   namesListed,
   allRequiredSent,
   realValuesTaken,

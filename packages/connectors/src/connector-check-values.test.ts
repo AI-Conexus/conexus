@@ -12,7 +12,7 @@ import {
   tableSending,
   UNPAGED,
 } from './check-fixture.ts'
-import { apiOf, openApi, query, STATUS } from './openapi-fixture.ts'
+import { ADDRESS, apiOf, CURSOR, LIMIT, openApi, query, STATUS } from './openapi-fixture.ts'
 
 const Status = z.object({
   limit: z.number().optional(),
@@ -141,4 +141,38 @@ test('what to act on leads the report, and what places share is one line', async
     `NOT CHECKED registros, outros: it never sends what the source defaults: status ("ON")`,
     `NOT CHECKED the answer is read by the connector's code: registros (${answer}); outros (${answer})`,
   ])
+})
+
+test('what the source says beside a schema is reported for a filter only an input fills', async () => {
+  const Filtered = Status.pick({ limit: true, cursor: true }).extend({
+    status: z.array(z.enum(['ON', 'OFF'])).optional(),
+  })
+  // The probe sends no filter.
+  const connector = reading({
+    input: Filtered,
+    request: (input) => {
+      const { status, ...rest } = Filtered.parse(input)
+      return get('/registros', { ...rest, status: status?.join(',') })
+    },
+  })
+  const list = { type: 'array', items: { type: 'string', enum: ['ON', 'OFF'] } }
+  const status = { ...query('status', list), deprecated: true }
+  const operation = {
+    security: [{ OAuth2: ['read:work'] }],
+    requestBody: { content: { 'application/json': { schema: {} } }, links: {} },
+  }
+  const found = await lines(
+    connector,
+    factsOf(apiOf([LIMIT, CURSOR, status], undefined, operation)),
+  )
+  const repeated = 'a list is the name repeated (a=1&a=2), and the kit sends one value per name'
+  assert.deepEqual(
+    found.filter((line) => line.includes('the source also says')),
+    [
+      'NOT CHECKED registros: the source also says of this route: the login scopes read:work; links',
+      `NOT CHECKED registros: the source also says of "status": deprecated; ${repeated}`,
+    ],
+  )
+  // What is not compared never hides where the facts were read from.
+  assert.ok(found.some((line) => line.startsWith(`OK registros: read from ${ADDRESS}`)))
 })
