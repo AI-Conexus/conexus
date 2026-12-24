@@ -679,6 +679,16 @@ Documents only: delivery L9 says (a) and (c); the block is the card; the review'
 
 Asked the same day whether the click rule of (b) applies to what a unit adds or changes, with the screens already built in one sweep card (option A), or to all of them at once, the founder answered: "A". The sweep is issue #2351.
 
+## Method change: the factory is the whole workflow (card #2298)
+
+On 2026-12-19 the founder asked of the connectors: "automatizar o que der, mas ter muito bem documentado, bem direcionado como criar conectores". An evaluation of the Connector Factory found it wrote 15%, 0% and under 1% of three real connectors and proposed the factory as the whole workflow. On 2026-12-24, to the definition, he answered "1. Aprovo", and to whether each connector's scope lists the columns with personal data for him to decide, "2. A" (L20).
+
+Asked the same day whether a double may be written from the documentation before gate 2, marked in a field the conformance reads (option A), or whether testing T29 stays as it was (B), he answered "A" (L20).
+
+Documents only: testing T29 takes that one exception. Under `.agents/skills/conexus-connector/`, `references/factory.md` is rewritten as the 14 steps from a system's name to a connector in use, with the scope card (personal-data columns and allowed addresses), `facts.json`, what `connector-check` says and how to answer it, and the version rules; `add.md`, `checklist.md`, `changes.md`, `gaps.md` and `SKILL.md` follow it. Decision 0094 records the definition. The commands live in the code pull request, which merges first.
+
+The second independent review of 2026-12-24 left four closings in the guide, answered in the same pull request: `add.md` and `checklist.md` say the T29 exception everywhere, the review runs `connector-source --check`, the prose of an OpenAPI file is read by the agent, and each answer to a question is defined.
+
 ## Method change: the code rubric is the standing review criterion
 
 The founder asked that analysis, review and criticism of code be objective: "Objetivo é o clean code, architecture, system design mas para análise, revisão e critico tem que estar alinhado o que isso significa sem ficar subjetivo, além do thermo". A repository audit answered with a rubric of twelve items, each with a test two readers answer the same way, and a plan with twelve decisions. On 2026-12-24 he approved them: "Aprovo recomendacao das 12" (L20). Decision 10 adopts the rubric as the standing review criterion with two choices: (a) where an export only a test uses conflicts with testing T5, a test-door file per subject; (b) the 300-line limit stays, and a cut passes only when the new file has a subject name. Asked "Abro agora o bloco da rubrica e das verificações automáticas?", he answered: "3. Sim".

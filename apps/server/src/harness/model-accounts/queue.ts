@@ -1,5 +1,5 @@
 import type { CompanyId, ModelAccountId, ModelId, PersonId } from '@conexus/hub-api'
-import { PROVIDER_REGISTRY, parseModelString } from '@mastra/core/llm'
+import { parseModelString } from '@mastra/core/llm'
 import { and, asc, eq } from 'drizzle-orm'
 import type { IdentityPorts } from '../../hub/identity/public.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
@@ -11,7 +11,6 @@ import type { Access } from './access.ts'
 import { accessOf } from './access.ts'
 import { AccountRow, columns, contextOf, inOrder } from './accounts.ts'
 import type { AccountFailure } from './errors.ts'
-import { isChoosable } from './providers.ts'
 import { readServedOf } from './served.ts'
 import { modelAccount } from './tables.ts'
 
@@ -27,11 +26,6 @@ export function providerOf(modelId: ModelId): string {
   const { provider } = parseModelString(modelId)
   if (provider === null) throw new Failure('MODEL_UNKNOWN')
   return provider
-}
-
-/** The provider's name as the registry has it, such as "Anthropic", for the notices. */
-export function providerName(provider: string): string {
-  return Object.entries(PROVIDER_REGISTRY).find(([id]) => id === provider)?.[1].name ?? provider
 }
 
 export type Asker = { companyId: CompanyId; personId: PersonId }
@@ -63,22 +57,6 @@ async function accessIn(tx: ReadTx, asker: Asker, model: ModelId): Promise<Acces
  */
 export async function hasAccount(tx: ReadTx, who: Asker, model: ModelId): Promise<boolean> {
   return (await accessIn(tx, who, model)).kind !== 'none'
-}
-
-/**
- * The model a conversation changes to: one the picker does not offer is `MODEL_UNKNOWN`, and one
- * the person has no account for is `MODEL_NO_ACCOUNT` (`hasAccount`). No credential is opened.
- */
-export async function conversationModel(
-  deps: QueueDeps,
-  asker: Asker,
-  asked: ModelId,
-): Promise<ModelId> {
-  return deps.identity.readAs(asker, 'useConversations', async (tx) => {
-    if (!isChoosable(asked)) throw new Failure('MODEL_UNKNOWN')
-    if (!(await hasAccount(tx, asker, asked))) throw new Failure('MODEL_NO_ACCOUNT')
-    return asked
-  })
 }
 
 /**

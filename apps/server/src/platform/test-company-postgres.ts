@@ -9,7 +9,6 @@ import { readTestDatabase } from './config.ts'
 import type { AppLoginKey } from './config-apps.ts'
 import { DatabaseUrl } from './database.ts'
 import { loadMigrationRule } from './migration-rule.ts'
-import { forgetPublishedRead } from './test-app-logins.ts'
 import { withRoleLock } from './test-database.ts'
 import type { Lifetime } from './test-database-admin.ts'
 import { afterTheRest, asAdmin } from './test-database-admin.ts'
@@ -292,27 +291,6 @@ export async function appLoginTimeoutsOf(owner: DatabaseUrl, projectId: ProjectI
       return roles.rows.find((row) => row.rolname === login)?.timeouts
     }
     return { run: timeoutsOf(runLogin), migrate: timeoutsOf(migrateLogin) }
-  } finally {
-    await client.end()
-  }
-}
-
-/** Takes the read login out of a Projeto's app, as an app made before the login existed has none. */
-export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) {
-  const { schema, readLogin } = appLogin(projectId)
-  const [s, read] = [schema, readLogin].map((name) => `"${name.replaceAll('"', '""')}"`)
-  await asMigrateLogin(owner, projectId, async (client) => {
-    await client.query(`REVOKE ALL ON ALL TABLES IN SCHEMA ${s} FROM ${read}`)
-    await client.query(`REVOKE USAGE ON SCHEMA ${s} FROM ${read}`)
-    await client.query(
-      `ALTER DEFAULT PRIVILEGES IN SCHEMA ${s} REVOKE SELECT ON TABLES FROM ${read}`,
-    )
-  })
-  await forgetPublishedRead(owner, projectId)
-  const client = new pg.Client({ connectionString: owner.reveal() })
-  await client.connect()
-  try {
-    await client.query(`DROP ROLE ${read}`)
   } finally {
     await client.end()
   }
