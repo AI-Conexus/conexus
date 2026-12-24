@@ -2,7 +2,7 @@ import type { Answered, Native, NeedsReauth, Operation } from '@conexus/connecto
 import { CONCURRENT_CALL } from '@conexus/connectors'
 import type { CompanyId, ConversationId, ProjectId } from '@conexus/hub-api'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { memberScope } from '../../platform/database.ts'
 import type { Consumer } from '../access/public.ts'
@@ -10,6 +10,7 @@ import type { Speaker } from '../identity/public.ts'
 import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
+import { NOT_REMOVING } from './removing.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { whoOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -89,7 +90,7 @@ function needsReauth(deps: Deps, a: ReadRequest) {
         and(
           eq(connection.id, a.opened.id),
           eq(connection.companyId, a.ids.companyId),
-          ne(connection.state, 'REMOVING'),
+          NOT_REMOVING,
           sql`${connection.linkedAt} = ${a.opened.linkedAt}::timestamptz`,
         ),
       ),

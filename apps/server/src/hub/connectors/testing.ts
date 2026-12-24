@@ -1,6 +1,6 @@
 import { AccountRef } from '@conexus/connectors'
 import type { CompanyId, ConnectionId, Person, TestResult } from '@conexus/hub-api'
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -8,7 +8,7 @@ import { open } from '../../platform/seal.ts'
 import type { Checked } from './check.ts'
 import { checked } from './check.ts'
 import type { OpenedConnection } from './executor.ts'
-import { refuseRemoving } from './removing.ts'
+import { NOT_REMOVING, refuseRemoving } from './removing.ts'
 import type { Deps, OfConnection } from './rows.ts'
 import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -84,7 +84,7 @@ function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, che
         : await tx
             .update(connection)
             .set(writtenBy(written, input.person))
-            .where(and(same, ne(connection.state, 'REMOVING')))
+            .where(and(same, NOT_REMOVING))
             .returning(columns)
     if (row === undefined) {
       await refuseRemoving(tx, input)

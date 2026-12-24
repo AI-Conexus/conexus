@@ -1,10 +1,13 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { connection } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
+
+/** For a write that may land after Desligar began: it touches no connection being disconnected. */
+export const NOT_REMOVING = ne(connection.state, 'REMOVING')
 
 /**
  * Whether Desligar began on the connection (`REMOVING`, #2336). The row is held against that write

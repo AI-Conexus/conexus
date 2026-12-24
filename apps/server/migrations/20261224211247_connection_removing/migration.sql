@@ -1,1 +1,2 @@
+-- contract: the connection's state check is dropped and added again, wider by REMOVING; every value the released image writes still passes (data D6).
 ALTER TABLE "connectors"."connection" DROP CONSTRAINT "connection_state", ADD CONSTRAINT "connection_state" CHECK ("state" IN ('NEW', 'ACTIVE', 'NEEDS_REAUTH', 'REMOVING'));

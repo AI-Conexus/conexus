@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import type { LakeTables } from '../../platform/aws.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
@@ -21,6 +20,9 @@ import { testOf } from './test-connections.ts'
 
 const MANY = 300
 const AREAS = ['raw', 'bronze', 'silver'] as const
+
+type Options = NonNullable<Parameters<typeof lakeCopyOn>[1]>
+type LakeTables = Parameters<NonNullable<Options['tables']>>[0]
 
 /** The AWS tables port with a switch: the drop of the table that would be the `at`th one gets no answer. */
 function failingDrop() {
