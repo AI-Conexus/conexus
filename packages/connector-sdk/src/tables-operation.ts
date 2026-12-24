@@ -150,7 +150,11 @@ export async function operationPage(
   if (read.kind !== 'READ') return { ...read, rows: limit }
   const answered = RowsSchema.safeParse(read.value)
   if (!answered.success) return UNREADABLE
-  const columns = ask.table.columns.kind === 'DECLARED' ? ask.table.columns.columns : ([] as const)
+  // A discovered column is a table found in the account: its operation answers each row under the column's name.
+  const columns =
+    ask.table.columns.kind === 'DECLARED'
+      ? ask.table.columns.columns
+      : ask.columns.map(({ name, type }) => ({ name, type, path: name }))
   const rows: Record<string, string | null>[] = []
   for (const row of answered.data.linhas) {
     const cells: [string, string | null][] = []
