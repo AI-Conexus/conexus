@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS } from '../scripts/facts.ts'
 import { checkConnector } from '../scripts/rules.ts'
-import { withAgentFacts } from '../scripts/source.ts'
+import { withAgentFacts, withToolFacts } from '../scripts/source.ts'
 import type { Table } from './check-fixture.ts'
 import { copying, factsOf, reading, said, TABLE, TODAY } from './check-fixture.ts'
 import { meuSistema } from './meu-sistema/definition.ts'
@@ -181,21 +181,25 @@ test("the read's own paging marks a parameter, whatever the source calls it", as
 
 test("an agent's correction of a paging mark stands, and is shown", async () => {
   const route = 'GET /registros'
-  const says = {
-    about: 'parameter' as const,
-    name: 'limit',
-    in: 'query' as const,
-    required: false,
-    pages: false,
-  }
-  const excerpt = 'limit narrows the rows'
-  const from = { address: ADDRESS, date: TODAY, document: { text: excerpt } }
-  const facts = withAgentFacts(factsOf(), [{ route, says, excerpt }], from)
-  assert.ok(
-    (await said(meuSistema, facts)).includes(
-      'NOT CHECKED registros: whether "limit" pages is the agent\'s word: "limit narrows the rows"',
-    ),
-  )
+  const stated = ['limit', 'cursor'].map((name) => ({
+    route,
+    says: { about: 'parameter' as const, name, in: 'query' as const, required: false, pages: false },
+    excerpt: `${name} narrows the rows`,
+  }))
+  const text = stated.map(({ excerpt }) => excerpt).join('. ')
+  const from = { address: ADDRESS, date: TODAY, document: { text } }
+  // Read again by the tool, the correction is still there.
+  const facts = withToolFacts(withAgentFacts(factsOf(), stated, from), {
+    api: openApi(),
+    address: ADDRESS,
+    date: TODAY,
+    routes: [route],
+  })
+  const unpaged = reading({ list: { paging: { kind: 'NONE' }, changed: null } })
+  assert.deepEqual(await said(unpaged, facts), [
+    `NOT CHECKED registros: whether "limit" pages is the agent's word: "limit narrows the rows"`,
+    `NOT CHECKED registros: whether "cursor" pages is the agent's word: "cursor narrows the rows"`,
+  ])
 })
 
 test("a table's input goes through the read's own schema, as a copy sends it", async () => {
