@@ -75,7 +75,9 @@ export function lakeTableQuery(companyId: CompanyId, layer: LakeLayer, table: La
     ...hubQuery(getLakeTable, { params: { companyId, layer, table } }),
     refetchInterval: (query) => {
       const read = query.state.data
-      return nextReadIn(read === undefined ? [] : [ofCatalog(read)], Date.now())
+      if (read === undefined) return false
+      // A treatment has no next time to wait for: its open run is what tells a reader to ask again.
+      return read.treating ? WHILE_RUNNING : nextReadIn([ofCatalog(read)], Date.now())
     },
   })
 }

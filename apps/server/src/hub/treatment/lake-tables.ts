@@ -2,7 +2,7 @@ import type { CompanyId, LakeTableName, LocalizedText } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
 import { businessModelsOf } from './business-models.ts'
-import { lastBuiltOf, lastModelRunsOf, modelRunViewOf } from './model-runs.ts'
+import { lastBuiltOf, lastModelRunsOf, lastRunOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf, treatedColumnsOf, treatmentLakeOf } from './models.ts'
 import { modelNameOf } from './treat-task.ts'
@@ -134,5 +134,9 @@ export async function catalogTableIn(
 ) {
   const tables = await tableFactsIn(reads, tx, companyId, readsTreatments)
   const found = tables.find(({ row }) => row.layer === layer && row.name === name)
-  return found === undefined ? null : { ...found.row, ...found.more }
+  if (found === undefined) return null
+  const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
+  const last = await lastRunOf(tx, lakeId)
+  const treating = last?.state === 'STARTING' || last?.state === 'RUNNING'
+  return { ...found.row, ...found.more, treating }
 }

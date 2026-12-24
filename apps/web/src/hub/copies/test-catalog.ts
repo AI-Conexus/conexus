@@ -68,11 +68,13 @@ export function tableViewOf(
     const copy = held.tables?.find((table) => table.name === name)
     if (copy === undefined) return null
     const { columns, bytes, created } = copy
-    return getLakeTable.success.body.parse({ ...bronzeRow(copy), columns, bytes, created })
+    const facts = { columns, bytes, created, treating: false }
+    return getLakeTable.success.body.parse({ ...bronzeRow(copy), ...facts })
   }
   const table = held.treated?.tables.find((each) => each.layer === layer && each.name === name)
   if (table === undefined) return null
   const columns = table.layer === 'silver' ? table.columns : []
   const { bytes, created } = table
-  return getLakeTable.success.body.parse({ ...treatedRow(table), columns, bytes, created })
+  const facts = { columns, bytes, created, treating: false }
+  return getLakeTable.success.body.parse({ ...treatedRow(table), ...facts })
 }

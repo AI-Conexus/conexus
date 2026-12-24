@@ -68,14 +68,15 @@ function TablePath(props: { view: TableView }) {
 function tabContents(
   companyId: CompanyId,
   view: TableView,
+  unread: (() => void) | null,
   onSelect: (selection: GridSelection) => void,
 ): Record<TableTab, ReactNode> {
   return {
     rows: <RowsTab companyId={companyId} view={view} onSelect={onSelect} />,
     columns: <ColumnsTab companyId={companyId} view={view} />,
     lineage: <LineageTab companyId={companyId} view={view} />,
-    runs: <RunsTab companyId={companyId} view={view} />,
-    quality: <QualityTab companyId={companyId} view={view} />,
+    runs: <RunsTab companyId={companyId} view={view} unread={unread} />,
+    quality: <QualityTab companyId={companyId} view={view} unread={unread} />,
     access: <AccessTab companyId={companyId} view={view} />,
   }
 }
@@ -86,13 +87,15 @@ function Page(props: {
   tab: TableTab
   panel: boolean
   onPanel: (open: boolean) => void
+  /** Reads again what only a tab or the panel asked for and did not come. */
+  unread: (() => void) | null
 }) {
   const { t } = useTranslation('copies')
-  const { companyId, view, tab, panel, onPanel: setPanel } = props
+  const { companyId, view, tab, panel, onPanel: setPanel, unread } = props
   const navigate = route.useNavigate()
   const [selection, setSelection] = useState<GridSelection | null>(null)
   const labels = useTabLabels(companyId, view)
-  const contents = tabContents(companyId, view, (next) => {
+  const contents = tabContents(companyId, view, unread, (next) => {
     setSelection(next)
     setPanel(true)
   })
@@ -125,6 +128,7 @@ function Page(props: {
           <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
             <PanelBody
               view={view}
+              unread={unread}
               selection={selection}
               onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
             />
@@ -193,7 +197,9 @@ function useListed(companyId: CompanyId, table: LakeTableView, open: boolean) {
   const treated = useTreatedTables(companyId, wanted && may.proposeTreatment)
 
   const needed = layer === 'bronze' ? [lake, connections] : [treated]
-  const broken = wanted ? needed.find((query) => query.isError) : undefined
+  const broken = wanted ? needed.filter((query) => query.isError) : []
+  const retry =
+    broken.length === 0 ? null : () => broken.forEach((query) => void query.refetch())
   return {
     view:
       layer === 'bronze'
@@ -207,7 +213,10 @@ function useListed(companyId: CompanyId, table: LakeTableView, open: boolean) {
         : processedView({ layer, name, copies: lake.data, treated: treated.data?.tables }),
     // Who administers waits for the list, so the header never changes under them.
     holds: administers && needed.some((query) => query.isLoading),
-    failed: broken === undefined ? null : () => void broken.refetch(),
+    // The header of who administers is drawn from the list, so its failure takes the page. For
+    // anyone else only a tab or the panel asked for it, and only those say it did not come.
+    failed: administers ? retry : null,
+    unread: administers ? null : retry,
   }
 }
 
@@ -236,6 +245,7 @@ function TableBody(props: { companyId: CompanyId; table: LakeTableView }) {
       tab={tab}
       panel={panel}
       onPanel={setPanel}
+      unread={listed.unread}
     />
   )
 }

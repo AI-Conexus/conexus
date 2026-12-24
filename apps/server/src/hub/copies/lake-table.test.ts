@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { LakeTableView } from '@conexus/hub-api'
@@ -113,4 +114,20 @@ test('o Ouro ainda não aprovado: a página dele só abre para quem lê tratamen
 
   await on.approved(id, version)
   await on.opened(member, 'gold', 'venda')
+})
+
+test('uma tabela da Prata diz que um tratamento roda só enquanto a rodada está aberta', async (t) => {
+  const on = await tableOn(t)
+  await on.proposed('select nunota from silver.sankhya__notas')
+  const [row] = await on.rows('select lake_id from lake.company_lake')
+  const lake = String(row?.lake_id)
+  await plantRun(on, { lake, state: 'DONE', hours: 1, rows: 7 }, 'silver__sankhya__notas')
+  assert.equal((await on.opened(on.ana, 'silver', 'sankhya__notas')).treating, false)
+  await on.rows(
+    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, started_at)
+     values ($1, $2, $3, 'NOW', 'RUNNING', '[]', 1, now())`,
+    [randomUUID(), on.companyId, lake],
+  )
+  assert.equal((await on.opened(on.ana, 'silver', 'sankhya__notas')).treating, true)
+  assert.equal((await on.opened(on.ana, 'bronze', 'sankhya__notas')).treating, false)
 })
