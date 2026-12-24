@@ -26,31 +26,6 @@ export async function forgetPublishedPlace(owner: DatabaseUrl, projectId: Projec
   }
 }
 
-/** Takes the published data's grants out of a read login, which `DROP ROLE` would refuse. */
-export async function forgetPublishedRead(owner: DatabaseUrl, projectId: ProjectId) {
-  const { readLogin } = appLogin(projectId)
-  const data = dataSchema(projectId)
-  const client = new pg.Client({ connectionString: owner.reveal() })
-  await client.connect()
-  try {
-    const publisher = await client.query(
-      `select a.rolname from pg_default_acl d join pg_roles a on a.oid = d.defaclrole
-        where d.defaclnamespace = to_regnamespace($1)`,
-      [`"${data}"`],
-    )
-    await client.query('BEGIN')
-    await client.query(`SET LOCAL ROLE "${publisher.rows[0].rolname}"`)
-    await client.query(
-      `ALTER DEFAULT PRIVILEGES IN SCHEMA "${data}" REVOKE SELECT ON TABLES FROM "${readLogin}"`,
-    )
-    await client.query(`REVOKE SELECT ON ALL TABLES IN SCHEMA "${data}" FROM "${readLogin}"`)
-    await client.query('COMMIT')
-    await client.query(`REVOKE USAGE ON SCHEMA "${data}" FROM "${readLogin}"`)
-  } finally {
-    await client.end()
-  }
-}
-
 /** One statement as one of the company database's logins, with the password derived from the key. */
 export async function queryAsLogin(
   owner: DatabaseUrl,
