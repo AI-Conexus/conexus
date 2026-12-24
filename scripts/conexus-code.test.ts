@@ -78,6 +78,10 @@ const BAD: Record<string, [string, string]> = {
     `${SERVER}/s.ts`,
     "export function f(k: 'a' | 'b') {\n  switch (k) {\n    case 'a':\n      return 1\n  }\n  return 0\n}\n",
   ],
+  noExcessiveCognitiveComplexity: [
+    `${SERVER}/cc.ts`,
+    'export function f(a: number[]) {\n  for (const x of a) {\n    for (const y of a) {\n      for (const z of a) {\n        for (const w of a) {\n          if (x > y) {\n            if (z > w) return 1\n          }\n        }\n      }\n    }\n  }\n  return 0\n}\n',
+  ],
   noFloatingPromises: [
     `${SERVER}/p.ts`,
     'async function g() {\n  return 1\n}\nexport function f() {\n  g()\n}\n',
