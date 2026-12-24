@@ -259,6 +259,7 @@ test('o celular desenhado da Prévia mede 390', async () => {
   assert.ok(state, 'the sweep lacks the Prévia no Celular')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
   await state.settle(page)
+  await page.getByRole('button', { name: 'Celular', exact: true, pressed: true }).waitFor()
   const frame = await page.locator('iframe').first().boundingBox()
   assert.equal(frame?.width, 390, 'the drawn phone is not 390 wide')
   await page.close()
