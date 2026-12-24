@@ -92,7 +92,9 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
   expect(matriz.queryByText('Esta ferramenta não existe mais.')).toBeNull()
   fireEvent.click(matriz.getByRole('button', { name: 'Salvar o acesso a Matriz' }))
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]?.[1]).toMatchObject({ set: { access: { kind: 'TOOLS', operations: ['pedidos'] } } })
+  expect(sent[0]?.[1]).toMatchObject({
+    set: { access: { kind: 'TOOLS', operations: ['pedidos'] } },
+  })
   const dados = within(screen.getByRole('region', { name: 'Dados' }))
   expect(dados.getByRole('checkbox', { name: 'venda' }).getAttribute('aria-checked')).toBe('true')
 })

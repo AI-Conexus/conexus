@@ -84,7 +84,8 @@ export type AppReading = z.infer<typeof AppReading>
 
 const InCompany = z.object({ companyId: CompanyId })
 
-function sameParts({ from, set }: { from: object; set: object }): boolean {
+function sameParts(body: object): boolean {
+  const { from, set }: { from: object; set: object } = Object(body)
   const parts = Object.keys(set)
   return (
     parts.length > 0 &&

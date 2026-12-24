@@ -142,10 +142,7 @@ test('duas gravações soltas juntas na mesma camada: uma vale, a outra recebe 4
   const chosen = [folders('vendas'), folders('compras')] as const
 
   const answered = await on.released(() =>
-    Promise.all([
-      ofAna.saveLake({ bronze: chosen[0] }),
-      ofBruno.saveLake({ bronze: chosen[1] }),
-    ]),
+    Promise.all([ofAna.saveLake({ bronze: chosen[0] }), ofBruno.saveLake({ bronze: chosen[1] })]),
   )
 
   assert.deepEqual(answered.map((each) => each.statusCode).toSorted(), [204, 412])

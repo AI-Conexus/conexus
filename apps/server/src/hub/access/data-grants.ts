@@ -143,11 +143,7 @@ function listOf(
   })
 }
 
-async function setConnection(
-  deps: DataGrantDeps,
-  who: Who,
-  body: ConnectionWrite,
-): Promise<void> {
+async function setConnection(deps: DataGrantDeps, who: Who, body: ConnectionWrite): Promise<void> {
   await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
     const offered = await deps.sources.operationsOf(tx, {
       companyId: who.companyId,
