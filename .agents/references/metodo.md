@@ -658,3 +658,9 @@ Documents only: `.agents/skills/conexus-connector/references/factory.md` step 2 
 On 2026-12-19, after the connector app keys for Gmail had to be added to the test Hub server by SSH and a hand edit, and after being told the alternative is a GitHub environment secret that the publish writes, the founder said: "Vamos ja mover pro github para virar um padrao" (L20).
 
 Documents only: `.agents/skills/conexus-connector/references/add.md` step 10 says the keys come from the environment secret `HUB_CONNECTOR_APPS`, which each publish writes to the server file. The code and the how-to are in [PR #2311](https://github.com/AI-Conexus/conexus/pull/2311).
+
+## Method change: two risk levels
+
+On 2026-12-23 the platform study asked whether the method gets risk levels, option A being: text, visual and small fixes go with a short issue, one review and CI; identity, permission, data and migrations stay as today. The founder approved A. His complaint behind it: "a metodologia nossa de desenvolvimento não pode continuar assim, senão vai ficar muito caro no Conexus" and "Conexus ta demorando implementação" (L20).
+
+Documents only: delivery L30 classes each card at intake by the files it will change and says which steps each level takes; L5, L9, L17, L19 and L27, testing T25, `AGENTS.md`, the brief and the scope, study, build, review and QA skills follow it. Full risk keeps every step. Low risk drops the study, the cartão and its approval, the QA passes and the closing proof; a small fix in server code stays full. Who may merge does not change. L27 no longer restates the pattern card's steps. Other rules of the delivery file were shortened to stay under its word ceiling, with no change of meaning.

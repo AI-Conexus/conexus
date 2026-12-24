@@ -14,7 +14,8 @@ approved diff again ([delivery L9](../../references/delivery.md)).
 
 The pull request, its head commit, the card and its sub-issues, nothing from the builders'
 conversation, in the review shape of [the brief](../../references/brief.md). Take its first step
-before step 1.
+before step 1. A low-risk card ([delivery L30](../../references/delivery.md)) has only its short
+issue; a changed file outside L30's low list stops the review.
 
 ## Steps
 

@@ -1,135 +1,152 @@
 # Delivery rules
 
-How a roadmap step moves from its card to its proof. These rules adapt
-[Google's engineering practices](https://google.github.io/eng-practices/) (CC BY 3.0) and
-[DORA's small-batch capability](https://dora.dev/capabilities/), with the RFC 2119 words of
-[the delivery guide](../../docs/guides/delivery.md).
-[AGENTS.md](../../AGENTS.md) and its skills own each stage's procedure.
+A roadmap step's path from card to proof, after
+[Google's engineering practices](https://google.github.io/eng-practices/) (CC BY 3.0),
+[DORA's small batches](https://dora.dev/capabilities/), with RFC 2119 words per
+[the delivery guide](../../docs/guides/delivery.md). [AGENTS.md](../../AGENTS.md) and its skills
+own each stage's procedure.
 
 ## 1. Tracks and steps
 
 - **L1.** Product work **must** go to the track owning its folders, **Dados**, **Agentes e
-  Apps** or **Redesenho** (only the Hub's shell and pieces). The platform is maintenance, not a track: a defect there follows L4 in the
-  track that found it. Once the contract file lands, Agentes e Apps reaches company data
-  only through it, changed through an issue labelled `contrato`. A unit touching another track's file waits for
-  its units on it. Study, scope and a draft method change can run beside a step in construction without product code. A step that depends on another waits for it; the dependency is written in its card and shown by
-  the track position on the board. A small change that
+  Apps** or **Redesenho** (only the Hub's shell and pieces). The platform is maintenance, not a
+  track: its defects follow L4 in the finding track. Once the contract file lands, Agentes e Apps
+  reaches company data only through it, changed through an issue labelled `contrato`. A unit
+  touching another track's file waits for its units on it. Study, scope and draft method changes, with no product code, can run beside construction. A dependent step waits; its card writes the dependency, the board's track position
+  shows it. A change
   [AGENTS.md](../../AGENTS.md) exempts from a card is not a step. [review]
-- **L2.** A step **should** be usable within a few days, with about 4,000 changed code lines excluding
-  tests/generated files; split before build past that budget.
-  [review]
-- **L4.** A production defect **should** become an explicit fix at the queue's front rather than
-  hide in the next scope. [review]
+- **L2.** A step **should** be usable within a few days, with about 4,000 changed code lines,
+  tests and generated files excluded; split before build past that. [review]
+- **L4.** A production defect **should** become an explicit fix at the queue's front, not hide in
+  the next scope. [review]
 
-## 2. The card
+## 2. Risk level and the card
 
-- **L5.** A card **must** be a GitHub issue on the Projects board: its body holds the cartão, each
-  unit is a sub-issue, and no pull request carries it. Tracks are the board's Trilha field and run in parallel; a milestone is when each
-  track's part of it is ready. [review]
-- **L6.** The founder **must** approve the cartão in Portuguese, screen texts included, with his words and the date,
-  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit
-  afterwards is an amendment he approves again. The same record holds amendments, his mid-step
-  decisions (no new approval) and the proof's line (L17). The Argo's manager decides a reversible
-  technical call on every track, except L28, with its evidence and how to undo it, and picks the
-  wording when an approved text passes a ceiling by a few words, saying so in its report; the
-  founder keeps product, spend, security, table permissions, merge words and his own decisions. The
-  manager **must** write his other decisions on a track the same day, with words and date, as a
-  comment on the card of the request. [review]
-- **L7.** A unit **should** follow its card's folders and contract owners, declaring direct
-  consequences of an approved contract/guard in the build report rather than stopping for a missing
-  path. A change to visible behavior or scope returns to the card and founder.  
-  [review]
+- **L30.** Firstmate **must** class every card at intake, on the first line of its body,
+  `Risk: low` or `Risk: full`, by the files it will change. **Low** only when each one is in:
+  - `apps/web/`, except `src/hub/{identity,access,model-accounts,network}/`,
+    `src/routes/_public/`, `src/platform/{auth-client,auth-failures,hub,storage}.ts`,
+    `package.json` and any new file under `src/routes/`;
+  - `docs/` outside `docs/guides/`, `knowledge/`, `DESIGN.md`, `PRODUCT.md` or `README.md`.
+
+  Any other file, or one not yet known, makes it **full** (identity, permission, client data,
+  migrations, money, external publish). A build or review that meets such a file
+  **must** stop until the card is full.
+
+  Full risk keeps every step. Low risk takes a short issue (the founder's words,
+  the screen test as its acceptance, and the files), one L9 review, `ci`, `processo` and the
+  Argo's merge on the founder's word (L14), which closes it: no study, cartão, unit, approval,
+  QA or L17 proof. [review]
+
+- **L5.** A card **must** be a GitHub issue on the Projects board, carried by no pull request. A
+  full-risk card's body holds the cartão; each unit is a sub-issue. Tracks, the board's Trilha
+  field, run in parallel; a milestone is when each track's part is ready. [review]
+- **L6.** The founder **must** approve the cartão, screen texts included, in Portuguese. The Argo
+  records his words and date in a sealed card comment, which also holds amendments, his mid-step
+  decisions (no new approval) and the proof's line (L17); a later edit of the cartão or a unit is
+  an amendment he approves again. The Argo's manager decides reversible technical calls on every
+  track, except L28, with evidence and undo, and words an approved text that passes a ceiling by a
+  few words, saying so in its report; the founder keeps product, spend, security, table
+  permissions, merge words and his own decisions. The manager **must** write his other decisions on a track, dated and in his words, on the
+  request's card that day. [review]
+- **L7.** A unit **should** follow its card's folders and contract owners, declaring in the build
+  report direct consequences of an approved contract or guard instead of stopping for a missing
+  path. A change to visible behavior or scope returns to the card and founder. [review]
 - **L28.** A piece departing from the references **must** go to the founder as a decision,
   researched in them first; what they leave open names the platform test that would close it.
   [review]
 
 ## 3. Build and review
 
-- **L9.** The build **should** group units into the fewest pull
-  requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
-  request at its exact head by [`conexus-review`](../skills/conexus-review/SKILL.md); a
-  changed head is [re-reviewed](../skills/conexus-review/references/rereview.md). A browser agent proves each pull request
-  of a card's units on the local Hub ([testing T25](../../docs/guides/testing.md)). Every pull request's
-  [text](../skills/conexus-build/references/pull-request.md) has one shape. When the last pull request is in, one reviewer reads only the
-  reference table ([code C75](../../docs/guides/code.md)) and the seams between pull requests. QA and review findings
-  form one fix round: fronts that share no file, one commit each, one pull request into `main`; a
-  Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
-  re-review. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
-  [review]
+- **L9.** The build **should** group units into the fewest pull requests L2 allows, usually two
+  or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built
+  none of it reads each pull request at its exact head by
+  [`conexus-review`](../skills/conexus-review/SKILL.md), and
+  [re-reviews](../skills/conexus-review/references/rereview.md) a changed head. A browser agent
+  proves each pull request of a full-risk card on the local Hub
+  ([testing T25](../../docs/guides/testing.md)). Each pull request's
+  [text](../skills/conexus-build/references/pull-request.md) has one shape. After a full-risk
+  card's last pull request, one reviewer reads only the reference table
+  ([code C75](../../docs/guides/code.md)) and the seams between pull requests. QA and review
+  findings form one fix round: fronts sharing no file, one commit each, one pull request into
+  `main`; a Bloqueia needing a contract the card lacks follows L7, then is one more front,
+  re-reviewed. Documents-only changes outside a card's units follow L20: check-docs and one
+  reader once. [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
-  and sweep its class through the whole diff. A round is each verdict asking for changes, the first included; the third
-  returns the card to the founder, whatever the cause (L27's light method: one re-review).
-  An approval with open Fechamentos closes the review, no new round: they go on the closing list
-  (L12), settled in the step's last pull request (L19); the last pull request's own Fechamentos become one `next-card` issue. [review]
+  and sweep its class through the diff. Each verdict asking for changes is a round; the third
+  returns the card to the founder, whatever the cause (L27's light method: one re-review). An
+  approval with open Fechamentos closes the review: they go on the closing list (L12), settled in
+  the step's last pull request (L19); that pull request's own Fechamentos become one `next-card`
+  issue. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
-  merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without that,
-  the finding is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the
-  card's scale; a break of the card's contract; a hand-made piece on an undocumented API; a
-  remendo without its run (code C75); a "must" test that cannot fail; two owners of one rule; a
-  change `VISION.md` refuses, by its quoted line; red CI. Fechamento (wording, name, citation,
-  guide amendment) goes on the closing list. **Issue futura** (outside scope, future scale with a
-  written trigger, development tool) goes to a next-card or method issue. A trigger
-  the step's use script or its first live turn reaches is not future: that finding is Bloqueia
-  unless the step proves it does not happen. With neither broken rule nor shown defect, start with
-  `Nit:`, as Fechamento. On the border, a loss in the use script or operation is Bloqueia; a loss only after a later code change is Fechamento unless two owners
-  can diverge. [review]
-- **L29.** A pushed commit **must** pass `pnpm run check:local`, which reruns alone a step the memory
-  guard kills; killed twice, it **may** go to CI, named in the pull request. The full typecheck
-  and suites are CI's (L15). [review]
+  merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without
+  that, it is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the
+  card's scale; a broken card contract; a hand-made piece on an undocumented API; a remendo
+  without its run (code C75); a "must" test that cannot fail; two owners of one rule; a change
+  `VISION.md` refuses, by its quoted line; red CI. Fechamento (wording, name, citation, guide
+  amendment) goes on the closing list. **Issue futura** (outside scope, future scale with a
+  written trigger, development tool) goes to a next-card or method issue. A trigger the step's use
+  script or first live turn reaches is not future: it is Bloqueia unless the step proves it does
+  not happen. With neither broken rule nor shown defect, it starts with `Nit:`, as Fechamento. On
+  the border, a loss in the use script or operation is Bloqueia; a loss only after a later code
+  change is Fechamento unless two owners can diverge. [review]
+- **L29.** A pushed commit **must** pass `pnpm run check:local`, which reruns alone a step the
+  memory guard kills; killed twice, it **may** go to CI, named in the pull request. CI runs the
+  full typecheck and suites (L15). [review]
 
 ## 4. Merge and proof
 
-- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. In a
-  founder-approved card, the Argo merges it with a current seal, a review approving its head, green
-  CI on a head up to date with `main`, and the browser agent's proof, or his word on one that lacked
+- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. The
+  Argo merges a founder-approved card's with a current seal, a review approving its head, green CI
+  on a head up to date with `main`, and the browser agent's proof, or his word on one that lacked
   environment; his approval covers the card's units. A proof's decision record carries documents
   only. [the Argo]
-- **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci` and
-  `processo` are green and the branch is up to date with `main`. Only the Argo **may** merge a card's
-  pull request into `main`, any other only on a person's word, and only after both checks reported
-  green on that exact commit. After the opening commit nobody **may** push to `main` directly.
+- **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci`
+  and `processo` are green and the branch is up to date with `main`. Only the Argo **may** merge a
+  card's pull request, any other only on a person's word, and only after both checks are green on
+  that exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, the Argo, review]
-- **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gate of L20.
-  A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
-  No paid or larger runner. [CI, review]
-- **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
+- **L15.** CI **must** have one check, `ci`, that fails when a code job fails, is skipped or is
+  cancelled, and a second, `processo`, always present, that holds L20's gate. A CONFLICTING pull
+  request starts no `pull_request` run, so it **must not** wait on CI. No paid or larger runner.
+  [CI, review]
+- **L16.** CI **must** list every new dependency in the pull request; the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the card's last merge, an agent that built none of the card **must** prove it on
-  `teste.conexus.fun` with the card's [use script](../skills/conexus-qa/SKILL.md#the-use-script),
-  its report on the card; its result, the version and the address go in the approval record (L6). A
-  person is asked only for what an agent cannot do or judge. A failed proof leaves the card open for
-  a fix; only a passed one closes it and lets a dependent step start.
-  Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
-  names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
-  in one run. It **may** leave at once: the ruleset merges only a head up to date with `main` (L14), so
-  the green run of the merged head, its suites run, tested the tree on `main`; CI runs on no push to `main`.
-  Its names: `v0.N.0` for step N, `v0.N.P` for a fix of
-  it, `v1.0.0` with the first company [0035]. A proof **must not** spend a name of this scheme; the card names the
-  releases its proof creates. [CI for the names and the note alone, review]
+- **L17.** After a full-risk card's last merge, an agent that built none of it **must** prove it
+  on `teste.conexus.fun` with the card's
+  [use script](../skills/conexus-qa/SKILL.md#the-use-script), report on the card and put the
+  result, version and address in the approval record (L6). Ask a person only what an agent cannot do or judge. Only a passed proof closes the card and unblocks a dependent step.
+  Publishing, on his order only, is the merge of a pull request that changes only
+  releases/note.md, whose first line names the version; Publish then creates the tag and the
+  Release with the note on the merge commit and puts it live, in one run. It **may** leave at once:
+  the ruleset merges only a head up to date with `main` (L14), so the merged head's green run
+  tested the tree on `main`; CI runs on no push to `main`. Its names: `v0.N.0` for step N,
+  `v0.N.P` for its fix, `v1.0.0` with the first company [0035]. A proof **must not** spend a name
+  of this scheme; the card names the releases its proof creates. [CI for the names and the note
+  alone, review]
 
 ## 5. Closing a step
 
-- **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests, settle the Fechamento list,
-  and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
-  move each remendo row of the reference table into [boundaries](../../docs/reference/boundaries.md) with
-  its package version; the card closes on L17's proof. Each week, an agent
-  that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends
-  firstmate its findings. [review]
+- **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests,
+  settle the Fechamentos and reviews' follow-ups, remove taken items from next-card issues, route
+  each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the
+  founder's word; operational: firstmate's notes; card-only: a card comment) and move each remendo
+  row of the reference table into [boundaries](../../docs/reference/boundaries.md) with its package
+  version. A full-risk card closes on L17's proof. Weekly,
+  an agent that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends firstmate its
+  findings. [review]
 - **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only
-  pull request of method changes, one that touches no product file (L1), with the founder's word,
-  its date and text, in `.agents/references/metodo.md`; it may land any day, a step in flight included.
-  A new check **must** land in a pull request of its own before the step that needs
-  it, as native configuration first (Biome, TypeScript, knip, dependency-cruiser), a script only
-  when none serves. A finding that asks for a change waits in the method queue, an issue with the
-  method label. [processo for skills and guides, review for checks]
+  method pull request, touching no product file (L1), with the founder's word, date and text in
+  `.agents/references/metodo.md`; it may land any day. A new check **must** land in its own pull
+  request before the step needing it, as native configuration first (Biome, TypeScript, knip,
+  dependency-cruiser), a script only when none serves. A finding asking for a change waits in the
+  method queue, an issue with the method label. [processo for skills and guides, review for checks]
 
 
-## 7. The light method
+## 7. Light method
 
-- **L27.** After its first milestone, the Dados track **must** use the light method of
-  [the pattern card](../skills/conexus-scope/references/pattern-card.md): a card from
-  that template (2,000 words at most), one Opus unit review, one re-review at most, one step review
-  with QA for screens. Dados owns
+- **L27.** After its first milestone, a full-risk Dados card **must** use the light method of
+  [the pattern card](../skills/conexus-scope/references/pattern-card.md). Dados owns
   `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
   (`packages/hub-api`, migrations, `knowledge/llms.txt`, guides) **must** be read by the Agentes e Apps track.
   [review]

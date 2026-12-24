@@ -5,7 +5,8 @@ description: "Studies a Conexus card before its cartão, in six parts and in ord
 
 # Study
 
-The study decides what the cartão builds. Not every card has one: firstmate classifies it and says
+The study decides what the cartão builds. Not every card has one, and a low-risk card never does
+([delivery L30](../../references/delivery.md)): firstmate classifies it and says
 why, and the founder may change that.
 
 ## The goal

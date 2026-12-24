@@ -1,13 +1,13 @@
 ---
 name: conexus-qa
-description: "Tests a Conexus card as a person would, as an agent that built none of it: each pull request with a screen on the local Hub, and the whole card on teste.conexus.fun after its last merge; only a passed proof closes the card. Runs the use script in a real browser and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step or card to test."
+description: "Tests a full-risk Conexus card as a person would, as an agent that built none of it: each pull request with a screen on the local Hub, and the whole card on teste.conexus.fun after its last merge; only a passed proof closes the card. Runs the use script in a real browser and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step or card to test."
 ---
 
 # QA
 
 ## When to use
 
-Each pull request of a card's units ([delivery
+Each pull request of a full-risk card ([delivery
 L9](../../references/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at
 each re-review; and the whole card after its last merge ([delivery L17](../../references/delivery.md)).
 
