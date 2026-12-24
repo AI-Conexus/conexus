@@ -3,7 +3,7 @@
 import type { Known, Sent } from './parameters.ts'
 import { same, sentBy } from './parameters.ts'
 import type { Requests } from './request-rules.ts'
-import { insideRead, REQUEST_RULES, valuesTaken } from './request-rules.ts'
+import { inProse, insideRead, REQUEST_RULES, valuesTaken } from './request-rules.ts'
 import type { Largest, Read } from './requests.ts'
 import type { Rule, Verdict } from './verdict.ts'
 import { all, missingFor, noFact, ok, red } from './verdict.ts'
@@ -99,7 +99,7 @@ function defaultsSendable({ parameters, named, carried, complete }: ReadRequests
     ...(hidden.length === 0
       ? []
       : [noFact(`it never sends what the source defaults: ${listed.join(', ')}`)]),
-    ...unsent.flatMap((known) => insideRead(known, 'is not sent and is')),
+    ...unsent.flatMap((known) => [...insideRead(known, 'is not sent and is'), ...inProse(known)]),
   ])
 }
 
@@ -115,8 +115,8 @@ function answerCompared({ facts }: ReadRequests): Verdict {
   const lists = rows.map((field) =>
     field === null ? 'none, it holds no list' : field === '' ? 'the list itself' : `"${field}"`,
   )
-  const parts = [part('rows', lists), part('total', totals), part('errors', errors)]
-  return noFact(`the answer is read by the connector's code: ${parts.join(', ')}`)
+  const detail = [part('rows', lists), part('total', totals), part('errors', errors)].join(', ')
+  return noFact({ head: "the answer is read by the connector's code", detail })
 }
 
 export const READ_RULES = {

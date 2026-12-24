@@ -42,9 +42,15 @@ export function distinct<T extends Place>(all: readonly T[]): T[] {
 type Stated = Parameter & Pick<Fact, 'by' | 'excerpt'>
 
 /** One parameter as all its facts read: the tool's word, and the agent's beside it. */
-export type Known = Omit<Parameter, 'about' | 'pages' | 'inside' | 'unread'> & {
+export type Known = Omit<
+  Parameter,
+  'about' | 'pages' | 'inside' | 'unread' | 'also' | 'proseDefault'
+> & {
   inside: string[]
   unread: string[]
+  also: string[]
+  /** No fact states a default, and the source's prose speaks of one. */
+  proseDefault: boolean
   /** It asks which page or how large. The agent's word stands over the tool's guess by name. */
   pages: boolean
   /** The tool listed it: without that it is the agent's word alone. */
@@ -71,13 +77,16 @@ function merged(group: Stated[], { name, in: place }: Place): Known {
     if (stated.length === 0) return undefined
     return key === 'min' || key === 'above' ? Math.max(...stated) : Math.min(...stated)
   }
+  const byDefault = all.find((one) => one.default !== undefined)?.default
   const marked = tool.some(({ pages }) => pages === true)
   const word = agent.find(({ pages }) => pages !== undefined)
   return {
     name,
     in: place,
     required: all.some(({ required }) => required),
-    default: all.find((one) => one.default !== undefined)?.default,
+    default: byDefault,
+    proseDefault: byDefault === undefined && all.some((one) => one.proseDefault),
+    also: [...new Set(all.flatMap(({ also = [] }) => also))],
     min: limit('min'),
     max: limit('max'),
     above: limit('above'),

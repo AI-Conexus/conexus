@@ -60,6 +60,10 @@ const NEEDS: Record<RuleName, { right: Case | null; without: Case }> = {
     right: { connector: fixed, facts: FIXED },
     without: { connector: fixed, facts: FIXED, today: '2027-12-24' },
   },
+  saidBeside: {
+    right: { connector: fixed, facts: FIXED },
+    without: { connector: fixed, facts: AGENT_ONLY },
+  },
   namesListed: {
     right: { connector: fixed, facts: FIXED },
     without: { connector: fixed, facts: AGENT_ONLY },

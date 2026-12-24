@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { Refused, RouteName, Says } from './facts.ts'
 import type { Api, Placed, Shape } from './schema.ts'
-import { itemOf, kindOf, propertiesOf, read, shapeOf } from './schema.ts'
+import { itemOf, kindOf, propertiesOf, read, shapeOf, speaksOfDefault } from './schema.ts'
 
 const Content = z.record(z.string(), z.looseObject({ schema: z.unknown().optional() }))
 
@@ -12,6 +12,10 @@ const Parameter = z.looseObject({
   required: z.boolean().optional(),
   schema: z.unknown().optional(),
   content: Content.optional(),
+  description: z.string().optional(),
+  deprecated: z.boolean().optional(),
+  style: z.string().optional(),
+  explode: z.boolean().optional(),
 })
 
 /** A request body or a response: what it carries, by media type. */
@@ -22,6 +26,8 @@ const Operation = z.looseObject({
   parameters: z.array(z.unknown()).optional(),
   requestBody: z.unknown().optional(),
   responses: z.record(z.string(), z.unknown()).optional(),
+  deprecated: z.boolean().optional(),
+  security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
 })
 
 const PathItem = z.looseObject({ parameters: z.array(z.unknown()).optional() })
@@ -44,26 +50,75 @@ function at(node: unknown): Placed {
   return { node, seen: new Set() }
 }
 
+/** Keys that say nothing about what a request sends. Any other one is named, never dropped. */
+const PARAMETER_NOTES = new Set(['example', 'examples'])
+const BODY_NOTES = new Set(['description'])
+const OPERATION_NOTES = new Set(['summary', 'description', 'tags', 'externalDocs'])
+
+function unknownKeys(node: object, shape: object, notes: ReadonlySet<string>): string[] {
+  return Object.keys(node).filter(
+    (key) => !(key in shape || notes.has(key) || key.startsWith('x-')),
+  )
+}
+
+/** How the source writes a list in the query, when it is not the one text with commas the kit sends. */
+function listForm(parameter: z.infer<typeof Parameter>, list: boolean): string[] {
+  const { in: place, style = place === 'query' || place === 'cookie' ? 'form' : 'simple' } =
+    parameter
+  if (style !== 'form' && style !== 'simple') return [`written in style ${style}`]
+  if (place !== 'query' || !list || !(parameter.explode ?? style === 'form')) return []
+  return ['a list is the name repeated (a=1&a=2), and the kit sends one value per name']
+}
+
+function parameterAlso(parameter: z.infer<typeof Parameter>, list: boolean): string[] {
+  return [
+    ...(parameter.deprecated ? ['deprecated'] : []),
+    ...listForm(parameter, list),
+    ...unknownKeys(parameter, Parameter.shape, PARAMETER_NOTES),
+  ]
+}
+
+/** What the operation says beside its parameters, its body and its answers. */
+function routeAlso(api: Api, operation: z.infer<typeof Operation>): string[] {
+  const asked = operation.security ?? api.security ?? []
+  const scopes = [...new Set(asked.flatMap((one) => Object.values(one).flat()))]
+  return [
+    ...(operation.deprecated ? ['deprecated'] : []),
+    ...(scopes.length === 0 ? [] : [`the login scopes ${scopes.join(', ')}`]),
+    ...unknownKeys(operation, Operation.shape, OPERATION_NOTES),
+  ]
+}
+
 type Named = {
   name: string
   in: 'query' | 'path' | 'header' | 'cookie' | 'body'
   required: boolean
+  also?: string[]
+  prose?: boolean
 }
 
-function parameterStated({ name, in: place, required }: Named, shape: Shape): Stated {
+function parameterStated(named: Named, shape: Shape): Stated {
+  const { name, in: place, required, also = [] } = named
   const { items } = shape
   const pages = (place === 'query' || place === 'body') && PAGING_NAMES.test(name)
   // The limits of a list are those of each item.
   const { min, max, above, below, values } = items ?? shape
   const inside = [...shape.inside, ...(items?.inside ?? [])]
   const unread = [...shape.unread, ...(items?.unread ?? [])]
+  const byDefault = shape.default ?? items?.default
+  const inProse = named.prose || shape.prose || items?.prose
+  const beside = {
+    proseDefault: byDefault === undefined && inProse ? (true as const) : undefined,
+    also: also.length === 0 ? undefined : also,
+  }
   const said = {
     about: 'parameter' as const,
     name,
     in: place,
     required,
     pages: pages || undefined,
-    default: shape.default ?? items?.default,
+    default: byDefault,
+    ...beside,
     ...{ min, max, above, below, values },
     list: items === undefined ? undefined : (true as const),
     inside: inside.length === 0 ? undefined : inside,
@@ -71,7 +126,7 @@ function parameterStated({ name, in: place, required }: Named, shape: Shape): St
   }
   // What the file does not say is left out, so a fact reads the same from the file and from disk.
   const says = Says.parse(JSON.parse(JSON.stringify(said)))
-  return stated(says, { name, in: place, required, schema: shape })
+  return stated(says, { name, in: place, required, schema: shape, ...beside })
 }
 
 /** The parameters of the path and of the operation; the operation's replaces the path's. */
@@ -81,9 +136,13 @@ function parameterFacts(api: Api, nodes: unknown[], where: string): Stated[] {
       .map((node) => read(Parameter, api, node, where))
       .map((parameter) => [`${parameter.in}:${parameter.name}`, parameter]),
   )
-  return [...byKey.values()].map(({ name, in: place, required = false, schema, content }) => {
+  return [...byKey.values()].map((parameter) => {
+    const { name, in: place, required = false, schema, content, description } = parameter
     const written = schema ?? Object.values(content ?? {})[0]?.schema ?? {}
-    return parameterStated({ name, in: place, required }, shapeOf(api, at(written), where))
+    const shape = shapeOf(api, at(written), where)
+    const also = parameterAlso(parameter, shape.items !== undefined)
+    const prose = speaksOfDefault(description)
+    return parameterStated({ name, in: place, required, also, prose }, shape)
   })
 }
 
@@ -94,15 +153,22 @@ function jsonSchemaOf(content: z.infer<typeof Content> = {}): unknown {
   return chosen === undefined ? undefined : content[chosen]?.schema
 }
 
-type Asked = { required: boolean; facts: Stated[] }
+type Asked = { required: boolean; facts: Stated[]; also: string[] }
 
 function bodyFacts(api: Api, requestBody: unknown, where: string): Asked {
-  if (requestBody === undefined) return { required: false, facts: [] }
-  const { required = false, content } = read(Body, api, requestBody, where)
+  if (requestBody === undefined) return { required: false, facts: [], also: [] }
+  const body = read(Body, api, requestBody, where)
+  const { required = false, content } = body
+  const types = Object.keys(content ?? {})
+  const unsendable = types.length > 0 && !types.some((type) => type.includes('json'))
+  const also = [
+    ...(unsendable ? [`a body only as ${types.join(', ')}, and the kit sends JSON`] : []),
+    ...unknownKeys(body, Body.shape, BODY_NOTES),
+  ]
   const facts = propertiesOf(api, at(jsonSchemaOf(content) ?? {}), where).map((property) =>
     parameterStated({ ...property, in: 'body' }, shapeOf(api, property, where)),
   )
-  return { required, facts }
+  return { required, facts, also }
 }
 
 type Field = { field: string; kind: string }
@@ -167,10 +233,13 @@ export function extract(api: Api, route: string): Stated[] {
   const operation = read(Operation, api, found.node, route)
   const body = bodyFacts(api, operation.requestBody, route)
   const operationId = operation.operationId ?? null
+  const also = [...routeAlso(api, operation), ...body.also]
+  const said = {
+    ...(body.required ? { bodyRequired: true as const } : {}),
+    ...(also.length === 0 ? {} : { also }),
+  }
   return [
-    body.required
-      ? stated({ about: 'route', bodyRequired: true }, { route, operationId, bodyRequired: true })
-      : stated({ about: 'route' }, { route, operationId }),
+    stated({ about: 'route', ...said }, { route, operationId, ...said }),
     ...parameterFacts(api, [...found.shared, ...(operation.parameters ?? [])], route),
     ...body.facts,
     ...Object.entries(operation.responses ?? {}).flatMap(([status, node]) =>

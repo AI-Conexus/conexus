@@ -172,7 +172,7 @@ const NEVER = 'NOT CHECKED registros: it never sends what the source defaults: s
 
 test('a default a table does not send is a question until facts.json answers it', async () => {
   const facts = factsOf(openApi([STATUS]))
-  assert.deepEqual(await said(copying(meuSistema), facts), [NEVER, ASKED])
+  assert.deepEqual(await said(copying(meuSistema), facts), [ASKED, NEVER])
   function answered(answer: 'hides-no-row' | 'gate-2', byDefault = 'ON'): Facts {
     const one = { table: 'registros', parameter: 'status', default: byDefault, answer }
     return { ...facts, answers: [{ ...one, why: 'the page says so' }] }
