@@ -18,9 +18,10 @@ import {
   sha256,
   today,
 } from './facts.ts'
-import type { Api, Stated } from './openapi.ts'
+import type { Stated } from './openapi.ts'
 import { documentRoute, extract, serverPrefix } from './openapi.ts'
-import { KIT, requestsOf } from './requests.ts'
+import { KIT, probeOf, samplesOf } from './requests.ts'
+import type { Api } from './schema.ts'
 
 /** A fact is the same one in two readings when it is about the same thing. */
 function keyOf(says: Says): string {
@@ -240,9 +241,11 @@ async function readsOn(id: string, facts: Facts, routes: Set<string>): Promise<s
   if (connector === undefined) return []
   return connector.operations
     .filter((operation) => {
-      const [request] = requestsOf(KIT, operation).built
-      const route = request && routeFor(facts, request)
-      return route !== undefined && routes.has(route)
+      const requests = samplesOf(KIT, operation).built.map(({ request }) => request)
+      return [probeOf(KIT, operation), ...requests].some((request) => {
+        const found = request && routeFor(facts, request)
+        return found && routes.has(found.route)
+      })
     })
     .map(({ id }) => id)
 }

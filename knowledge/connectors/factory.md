@@ -8,12 +8,16 @@ code:
   - packages/connectors/scripts/source.ts
   - packages/connectors/scripts/document.ts
   - packages/connectors/scripts/openapi.ts
+  - packages/connectors/scripts/schema.ts
   - packages/connectors/scripts/check.ts
+  - packages/connectors/scripts/verdict.ts
   - packages/connectors/scripts/rules.ts
+  - packages/connectors/scripts/request-rules.ts
+  - packages/connectors/scripts/read-rules.ts
   - packages/connectors/scripts/table-rules.ts
   - packages/connectors/scripts/parameters.ts
-  - packages/connectors/scripts/finding.ts
   - packages/connectors/scripts/requests.ts
+  - packages/connectors/scripts/samples.ts
   - packages/connectors/scripts/contract.ts
 ---
 
@@ -30,44 +34,54 @@ imports them, and neither calls a provider's API.
   route a list of facts and the answered questions. A fact says one thing (the route, a parameter,
   where the rows or the total come, an error status) with the address, date, excerpt, SHA-256 of the
   excerpt and whether the tool or an agent stated it. A file does not read when an excerpt and its
-  SHA-256 disagree, when a parameter's excerpt does not name it, or when an address is not a web
-  address. An answer records the default it answered for.
+  SHA-256 disagree, when an address is not a web address, or when an agent's excerpt for a parameter
+  does not hold its name and each default, limit and value the fact states. An answer records the
+  default it answered for.
 - **Source** (`source.ts`, `pnpm run connector-source`): reads an OpenAPI 3 file, from its address or
   a downloaded copy of at most 20 MiB, into the facts of the routes named. For any other text an
   agent states the facts and the tool refuses an excerpt the text does not hold. `--check` reads each
   address again, names the facts that changed (the excerpt, and for the tool's facts what they say)
-  and the reads they touch, and writes nothing. The file is read through a schema of the parts used
-  (`openapi.ts`): a default counts wherever the schema writes it (`$ref`, `allOf`, `anyOf`,
-  `oneOf`), and a `$ref` that leaves the file or points at nothing, or a part of the wrong shape, is
-  refused. A parameter whose name pages a list is marked `pages`; an agent's fact corrects that mark,
-  and survives a new reading. The provider's file is never written to the repository.
-- **Check** (`check.ts`, `pnpm run connector-check`): compares each read's request and each
+  and the reads they touch, and writes nothing. `schema.ts` reads a value's schema: a default or a
+  limit counts wherever the schema writes it (`$ref`, `allOf`, `anyOf`, `oneOf`), and a `$ref` that
+  leaves the file or points at nothing, or a part of the wrong shape, is refused. What it does not
+  read it names: the fields inside an object, each with its default, and every other keyword that
+  limits the value. A parameter whose name pages a list is marked `pages`; an agent's fact corrects
+  that mark, and survives a new reading. The provider's file is never written to the repository.
+- **Check** (`check.ts`, `pnpm run connector-check`): compares each read's requests and each
   `OPERATION` table with the facts, building both by the kit's own path (`requests.ts`): the read's
-  schema parses the input, and a table's request is the one its copy sends first. `rules.ts` holds
-  the read rules, each one a function over a read as the facts describe it; `table-rules.ts` the
-  tables'.
-  - Red: a route the source does not have, or a parameter a route the tool read does not list; a
-    part of the route unfilled; a required query or body parameter the probe does not send; a paged
-    list read with no paging; a page over the source's limit, or one the read's own input refuses; a
-    table input the read refuses; an address not allowed.
-  - To answer: a source default a table's read does not send, until `facts.json` answers it
-    (`pinned`, `hides-no-row`, `gate-2`). A new default asks again.
-  - Not checked: a connector with no `facts.json`; what the source says of an answer (rows, total,
-    errors), which the connector's own code reads; a parameter or a paging mark that is the agent's
-    word; a required header; a read with nothing to probe with, or whose request with every field is
-    refused; facts by an agent only; facts read over 35 days ago; a `TABLE` source, the reads that
-    tell whether a source is served, writes and the read door.
+  schema parses the input, and a table's request is the one its copy sends first.
+  - **Every rule answers** (`verdict.ts`): a rule returns `OK` with what it compared, `PROBLEM`, or
+    `NO_FACT` with the fact that is missing. One that returns nothing does not compile. The report is
+    derived from the verdicts, and says green only when every one is `OK`. `request-rules.ts` holds
+    the rules a read's request and a table's share; `read-rules.ts` and `table-rules.ts` add theirs.
+  - **Red:** a route the source does not have, or a parameter a route the tool read does not list; a
+    part of the route unfilled; a required parameter or body the probe or the table does not send; a
+    value over the source's limit or outside its list; a paged list read with no paging; a page its
+    own input refuses; a table input the read refuses; an address not allowed.
+  - **To answer:** a source default a table's read does not send, until `facts.json` answers it
+    (`hides-no-row`, or `gate-2`, which leaves it not checked). A new default asks again. Only what
+    the read's own paging sends is excused.
+  - **Not checked:** a limit, a default or a list of values the source does not state; a list with no
+    recognised paging parameter, whatever its name; an object's fields and a limit the tool does not
+    read; the answer (rows, total, errors), which the connector's own code reads; the agent's word
+    alone; a required header or cookie; a value only an input fills; facts read over 35 days ago; the
+    second and later requests of a copy; a `TABLE` source, writes, the read door and the login.
 
-  It exits 1 on a red or an unanswered question, and never counts "not checked" as passed.
+  It exits 1 on a red or an unanswered question, and never counts "not checked" as passed. Because
+  no rule compares an answer, a connector with reads is never green today: gate 1 passes on no red
+  and no open question, and the review reads the rest.
 - **Public contract** (`contract.ts`): with `--base`, the check reads the connectors and the SDK of
-  that commit and is red when the version did not go up and something a user of the connector names
-  changed: an operation's or a door read's input, paging kind or output shape, the login's kind,
-  credential class, fields or scopes, or a table's declaration. A reworded label or description is
-  not a change. An output built by a transform has no shape to compare, and the check counts those as
-  not checked. CI runs it against the pull request's base. `--at` reads another commit the same way,
-  without checking it out.
+  that commit and is red when the version did not go up and something a user of the connector meets
+  changed: its origin, account kind, numbers, connections per Projeto or login; an operation's or a
+  door read's input, fixed fields, paging kind, change filter or output shape; a table's declaration.
+  Each field of a connector is placed in or out of the contract by type, so a new one does not
+  compile until it is placed. A reworded label or description is not a change. An output built by a
+  transform has no shape to compare, and the check counts those as not checked, as it does a
+  connector gone since the base. CI runs it against the pull request's base. `--at` reads another
+  commit the same way, without checking it out.
 
-A parameter only an optional filter sends is compared too: besides the `probe`, the check builds a
-request from an input that fills every field, without parsing it, to see the names it sends.
+Besides the `probe`, the check builds a request for each value or shape an input field chooses
+between (`samples.ts`), to see every parameter name an optional filter sends. A field whose value
+changes no request is named.
 
 Not built: `live`, the tool that proves a connector on the real system.

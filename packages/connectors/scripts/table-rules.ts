@@ -1,82 +1,63 @@
-// A table's read as a copy sends it, against the source's defaults: one it does not send may leave
-// rows out of the lake.
+// The rules of a table beside those of its request: a source default it does not send may leave rows
+// out of the lake.
 import { isDeepStrictEqual } from 'node:util'
-import type { Connector, ProviderRequest } from '@conexus/connector-sdk'
-import { z } from 'zod'
 import type { Facts } from './facts.ts'
-import { routeOf } from './facts.ts'
-import type { Finding, Said } from './finding.ts'
-import { at, red, unchecked } from './finding.ts'
-import type { Known, Sent } from './parameters.ts'
-import { parametersOf, same, sentBy } from './parameters.ts'
-import type { Kit, Read } from './requests.ts'
-import { pagingSent, tableRequest } from './requests.ts'
+import type { Known } from './parameters.ts'
+import { same } from './parameters.ts'
+import type { Requests } from './request-rules.ts'
+import { insideRead, REQUEST_RULES } from './request-rules.ts'
+import type { Table } from './requests.ts'
+import type { Rule, Verdict } from './verdict.ts'
+import { all, ask, missingFor, noFact, ok } from './verdict.ts'
 
-type Table = NonNullable<Connector['tables']>['declared'][number]
+export type TableRequests = Requests & { table: Table; answers: Facts['answers'] }
 
-type Sending = { table: Table; request: ProviderRequest; parameters: Known[]; carried: Sent[] }
-
-function hiddenDefaults({ table, request, parameters, carried }: Sending, facts: Facts): Said[] {
-  const sent = sentBy(request)
-  return parameters
-    .filter((known) => known.default !== undefined && !(known.markedByTool && known.pages))
-    .filter((known) => ![...sent, ...carried].some((one) => same(known, one)))
-    .map(({ name, default: value }) => {
-      const found = facts.answers.find((one) => one.table === table.name && one.parameter === name)
-      // An answer holds for the default it was given for: a new one is a new question.
-      return found && isDeepStrictEqual(found.default, value)
-        ? { level: 'ANSWERED', what: `"${name}": ${found.answer}, ${found.why}` }
-        : {
-            level: 'ASK',
-            what: `"${name}" is not sent and the source defaults it to ${JSON.stringify(value)}`,
-          }
-    })
-}
-
-type Checking = { connector: Connector; facts: Facts; kit: Kit }
-
-async function compared(
-  { table, operation }: { table: Table; operation: Read },
-  { connector, facts, kit }: Checking,
-): Promise<Said[]> {
-  const request = await tableRequest(kit, connector, table)
-  const found = routeOf(facts, request)
-  if ('said' in found) return [unchecked(`its request is not compared: ${found.said.what}`)]
-  const parameters = parametersOf(facts.routes[found.route] ?? [])
-  const carried = pagingSent(kit, operation)
-  return hiddenDefaults({ table, request, parameters, carried }, facts)
-}
-
-async function checkTable(table: Table, checking: Checking): Promise<Said[]> {
-  const { source } = table
-  if (source.kind !== 'OPERATION') return [unchecked('read by the query door, no facts')]
-  const operation = checking.connector.operations.find(({ id }) => id === source.operation)
-  if (operation === undefined) return [unchecked(`no read ${source.operation}`)]
-  try {
-    return await compared({ table, operation }, checking)
-  } catch (error) {
-    if (!(error instanceof Error)) throw error
-    return [
-      error instanceof z.ZodError
-        ? red(`the read refuses the table's input: ${z.prettifyError(error)}`)
-        : red(`cannot build its request: ${error.message}`),
-    ]
-  }
-}
-
-export async function checkTables(
-  connector: Connector,
-  facts: Facts,
-  kit: Kit,
-): Promise<Finding[]> {
-  const checking = { connector, facts, kit }
-  const found = await Promise.all(
-    (connector.tables?.declared ?? []).map(async (table) =>
-      at(`table ${table.name}`, await checkTable(table, checking)),
-    ),
+function defaultAnswered({ name, default: value }: Known, { table, answers }: TableRequests) {
+  const says = `"${name}" is not sent and the source defaults it to ${JSON.stringify(value)}`
+  // An answer holds for the default it was given for: a new one is a new question.
+  const found = answers.find(
+    (one) =>
+      one.table === table.name && one.parameter === name && isDeepStrictEqual(one.default, value),
   )
-  const probes = connector.tables?.served
-    ? at('tables', [unchecked('the reads that tell whether a source is served are not compared')])
-    : []
-  return [...found.flat(), ...probes]
+  if (found === undefined) return ask(says)
+  return found.answer === 'gate-2'
+    ? noFact(`${says}: to measure at gate 2, ${found.why}`)
+    : ok(`${says}: it hides no row, ${found.why}`)
 }
+
+function defaultsAnswered(requests: TableRequests): Verdict {
+  const { parameters, real, carried, complete } = requests
+  const sent = [...real.flatMap((one) => one.sent), ...carried]
+  const unsent = parameters.filter(
+    (known) => known.in !== 'path' && !sent.some((one) => same(known, one)),
+  )
+  const defaulted = unsent.filter((known) => known.default !== undefined)
+  const unsaid = unsent.filter((known) => known.default === undefined && !known.required)
+  return all([
+    complete
+      ? ok('the source lists every parameter')
+      : noFact('the defaults of parameters the facts do not list'),
+    // An empty text is a default that filters nothing.
+    ...defaulted
+      .filter((known) => known.default !== '')
+      .map((known) => defaultAnswered(known, requests)),
+    ...missingFor(
+      unsaid.map(({ name }) => name),
+      (names) => `the source states no default for what it does not send: ${names}`,
+    ),
+    ...unsent.flatMap((known) => insideRead(known, 'is not sent and is')),
+  ])
+}
+
+/** Only the first request of a whole copy is built. */
+function changesCompared({ table }: TableRequests): Verdict {
+  return table.mode.kind === 'FULL'
+    ? ok('it is read whole every time')
+    : noFact(`the request of a ${table.mode.kind} round: only a whole copy's first page is built`)
+}
+
+export const TABLE_RULES = {
+  ...REQUEST_RULES,
+  defaultsAnswered,
+  changesCompared,
+} satisfies Record<string, Rule<TableRequests>>

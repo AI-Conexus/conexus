@@ -1,5 +1,6 @@
 // The requests a connector sends, built by the kit's own path from its definition: no provider is
 // called. The kit is that of the tree being checked.
+import { isDeepStrictEqual } from 'node:util'
 import type * as Sdk from '@conexus/connector-sdk'
 import {
   AccountRef,
@@ -11,59 +12,15 @@ import {
 import { z } from 'zod'
 import type { Sent } from './parameters.ts'
 import { sentBy } from './parameters.ts'
+import { inputSamples } from './samples.ts'
 
 export type Read = Sdk.Operation<unknown, unknown>
-type Table = NonNullable<Sdk.Connector['tables']>['declared'][number]
+export type Table = NonNullable<Sdk.Connector['tables']>['declared'][number]
 
 export type Kit = Pick<typeof Sdk, 'listInputNames' | 'readTablePage' | 'requestOf' | 'sessionOf'>
 export const KIT: Kit = { listInputNames, readTablePage, requestOf, sessionOf }
 
 const ACCOUNT = { ref: AccountRef.parse('conta-inventada'), label: 'x' }
-const INSTANT = '2026-01-01T00:00:00Z'
-
-export function inputSchema(operation: Read): z.core.JSONSchema.JSONSchema {
-  return z.toJSONSchema(operation.input, { io: 'input', unrepresentable: 'any' })
-}
-
-type Json = z.core.JSONSchema.JSONSchema
-
-function textSample({ format }: Json): string {
-  if (format === 'date') return INSTANT.slice(0, 10)
-  return format === undefined ? 'abc' : INSTANT
-}
-
-function numberSample({ minimum = 1 }: Json): number {
-  return minimum
-}
-
-function listSample({ items }: Json): unknown[] {
-  return [sampleOf((Array.isArray(items) ? items[0] : items) ?? true)]
-}
-
-function objectSample({ properties = {} }: Json): unknown {
-  return Object.fromEntries(
-    Object.entries(properties).map(([name, value]) => [name, sampleOf(value)]),
-  )
-}
-
-const SAMPLES: Readonly<Record<string, (schema: Json) => unknown>> = {
-  string: textSample,
-  integer: numberSample,
-  number: numberSample,
-  boolean: () => true,
-  array: listSample,
-  object: objectSample,
-}
-
-/** A value of the kind a JSON schema asks, so a request shows the parameter that carries it. */
-function sampleOf(schema: Json | boolean): unknown {
-  if (typeof schema === 'boolean') return INSTANT
-  const chosen = schema.const ?? schema.enum?.[0]
-  if (chosen !== undefined) return chosen
-  if (schema.anyOf?.[0] !== undefined) return sampleOf(schema.anyOf[0])
-  const sample = SAMPLES[String(schema.type)]
-  return sample === undefined ? INSTANT : sample(schema)
-}
 
 /** The request of an input as the Hub sends it: the read's own schema parses it first. */
 function requestFor(kit: Kit, operation: Read, input: unknown): Sdk.ProviderRequest {
@@ -89,35 +46,74 @@ function probeInput(operation: Read): object | null {
   return input !== null && typeof input === 'object' ? input : null
 }
 
-type Requests = {
-  /** The smallest request the read sends; null when it has nothing to probe with. */
-  probe: Sdk.ProviderRequest | null
-  /** The probe and the request with every input field filled; the first names the read's route. */
-  built: Sdk.ProviderRequest[]
-  /** The request with every field was refused, so the optional parameters are not all seen. */
-  unbuilt: boolean
+type Sampled =
+  /** `taken`: the read's schema takes this input, so a caller can send it. */
+  { kind: 'BUILT'; request: Sdk.ProviderRequest; taken: boolean } | { kind: 'REFUSED'; why: string }
+
+/** The request of an invented input, unparsed when the schema refuses it: then only its names count. */
+function sampled(kit: Kit, operation: Read, input: unknown): Sampled {
+  const request = accepted(() => requestFor(kit, operation, input))
+  if (request !== null) return { kind: 'BUILT', request, taken: true }
+  try {
+    return { kind: 'BUILT', request: operation.request(input, ACCOUNT, new Date(0)), taken: false }
+  } catch (error) {
+    // An input the schema refuses proves nothing of the read; its fields count as not seen.
+    return { kind: 'REFUSED', why: String(error) }
+  }
 }
 
-export function requestsOf(kit: Kit, operation: Read): Requests {
-  const input = probeInput(operation)
-  const probe = input === null ? null : requestFor(kit, operation, input)
-  // Unparsed on purpose: only the names it sends are read, and no sample passes every schema.
-  const full = accepted(() =>
-    operation.request(sampleOf(inputSchema(operation)), ACCOUNT, new Date(0)),
-  )
-  const built = [probe, full].filter((request) => request !== null)
-  return { probe, built, unbuilt: full === null }
+function without(input: object, field: string): object {
+  return Object.fromEntries(Object.entries(input).filter(([name]) => name !== field))
 }
 
-/** The largest page the read declares: its size, and the request, null when its own input refuses it. */
-export type Largest = { max: number; request: Sdk.ProviderRequest | null }
+type Built = Extract<Sampled, { kind: 'BUILT' }>
+type Samples = {
+  built: Built[]
+  /** The input fields that change nothing in any request built: what they send is not seen. */
+  unseen: string[]
+}
 
-export function largestPage(kit: Kit, operation: Read): Largest | null {
-  const paging = operation.list?.paging
+/** The requests of inputs with every field filled, one for each value or shape a field chooses. */
+export function samplesOf(kit: Kit, operation: Read): Samples {
+  const inputs = inputSamples(operation).map((input): object => Object(input))
+  const made = inputs.map((input) => ({ input, sample: sampled(kit, operation, input) }))
+  function changes(field: string): boolean {
+    return made.some(({ input, sample }) => {
+      if (!(field in input) || sample.kind === 'REFUSED') return false
+      const less = sampled(kit, operation, without(input, field))
+      return less.kind === 'REFUSED' || !isDeepStrictEqual(sample.request, less.request)
+    })
+  }
+  const fields = [...new Set(inputs.flatMap((input) => Object.keys(input)))]
+  return {
+    built: made.flatMap(({ sample }) => (sample.kind === 'BUILT' ? [sample] : [])),
+    unseen: fields.filter((field) => !changes(field)),
+  }
+}
+
+/** The smallest request the read sends; null when it has nothing to probe with. */
+export function probeOf(kit: Kit, operation: Read): Sdk.ProviderRequest | null {
   const input = probeInput(operation)
-  if (paging === undefined || !('limit' in paging) || input === null) return null
+  return input === null ? null : requestFor(kit, operation, input)
+}
+
+/** The largest page the read declares. */
+export type Largest =
+  | { kind: 'NONE' }
+  | { kind: 'REFUSED'; max: number }
+  | { kind: 'SENT'; max: number; request: Sdk.ProviderRequest }
+  /** It pages, and no request with its largest page can be built. */
+  | { kind: 'UNKNOWN' }
+
+export function largestPage(kit: Kit, operation: Read): Largest {
+  const paging = operation.list?.paging ?? { kind: 'NONE' }
+  const input = probeInput(operation)
+  if (paging.kind === 'NONE') return { kind: 'NONE' }
+  // A tree's own kit may page in a way this one does not have.
+  if (!('limit' in paging) || input === null) return { kind: 'UNKNOWN' }
   const { limit, max } = paging
-  return { max, request: accepted(() => requestFor(kit, operation, { ...input, [limit]: max })) }
+  const request = accepted(() => requestFor(kit, operation, { ...input, [limit]: max }))
+  return request === null ? { kind: 'REFUSED', max } : { kind: 'SENT', max, request }
 }
 
 /** The parameters that carry the read's paging, whatever the source calls them: those that change when a paging input does. */

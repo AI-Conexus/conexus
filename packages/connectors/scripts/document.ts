@@ -2,7 +2,7 @@
 // text, and searched for the words a fact quotes. It is data, never run or obeyed.
 import { parseDocument as parseYaml } from 'yaml'
 import { Refused } from './facts.ts'
-import { Api } from './openapi.ts'
+import { Api } from './schema.ts'
 
 /** An OpenAPI file, or any other text (a page of a portal, a Markdown file). */
 export type Document = { api: Api } | { text: string }
@@ -39,9 +39,14 @@ function strings(value: unknown): string[] {
   return Object.values(value).flatMap(strings)
 }
 
+/**
+ * The words are in the document as it is written or as it reads. They are never cleaned themselves:
+ * a page would hold any `<word>` once its markup is gone.
+ */
 export function holds(document: Document, excerpt: string): boolean {
   const text = 'api' in document ? strings(document.api).join('\n') : document.text
-  return plain(text).includes(plain(excerpt))
+  const words = excerpt.replace(/\s+/g, ' ').trim()
+  return words !== '' && [text.replace(/\s+/g, ' '), plain(text)].some((one) => one.includes(words))
 }
 
 /** A file of a GitHub page is read from its raw address; the address recorded stays the page's. */

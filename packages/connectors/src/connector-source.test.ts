@@ -55,7 +55,7 @@ test('a prefix the calls carry is recorded with the route, and a part takes one 
     under: '/ex/{site}',
   })
   function routed(method: 'GET' | 'POST', path: `/${string}`) {
-    return routeFor(facts, { method, path })
+    return routeFor(facts, { method, path })?.route
   }
   assert.equal(routed('GET', '/ex/um/registros'), 'GET /ex/{site}/registros')
   assert.equal(routed('GET', '/ex/um/dois/registros'), undefined)
@@ -81,7 +81,7 @@ test('reading again keeps what the agent stated, the answers and the other addre
     { ...AT, document: { api: openApi() } },
   )
   const answers = [
-    { table: 't', parameter: 'p', default: 'A', answer: 'pinned' as const, why: 'w' },
+    { table: 't', parameter: 'p', default: 'A', answer: 'gate-2' as const, why: 'w' },
   ]
   const again = withToolFacts(
     { ...both, answers },
@@ -205,7 +205,7 @@ test('a schema that holds itself is read once', () => {
   )
   assert.deepEqual(
     extract(api, 'GET /x').map(({ says }) => says.about),
-    ['route', 'total'],
+    ['route', 'rows', 'total'],
   )
 })
 
@@ -254,14 +254,42 @@ test('a Swagger 2.0 file is not read as OpenAPI', () => {
   assert.deepEqual(parseDocument(swagger), { text: swagger })
 })
 
-test('an excerpt that does not name the parameter is refused', () => {
-  const says = { about: 'parameter' as const, name: 'dono', in: 'query' as const, required: false }
-  assert.equal(Statement.safeParse({ route: ROUTE, says, excerpt: 'e' }).success, false)
-  const written = withAgentFacts(NO_FACTS, [{ route: ROUTE, says, excerpt: 'e' }], {
+test('an excerpt holds the name and every value it states, or a change in the page is not seen', () => {
+  const dono = { about: 'parameter' as const, name: 'dono', in: 'query' as const, required: false }
+  function read(more: object, excerpt: string): boolean {
+    return Statement.safeParse({ route: ROUTE, says: { ...dono, ...more }, excerpt }).success
+  }
+  assert.equal(read({}, 'e'), false)
+  assert.equal(read({}, 'donos'), false)
+  assert.equal(read({}, 'abandono'), false)
+  assert.equal(read({}, 'dono filters'), true)
+  for (const [more, excerpt] of [
+    [{ default: false }, 'dono is a flag, "default": "false"'],
+    [{ max: 1000 }, 'dono takes 1 to 1,000'],
+    [{ min: 1 }, 'dono takes 1 to 9'],
+    [{ values: ['A', 'B'] }, 'dono is A or B'],
+    [{ default: ['A', 'B'] }, 'dono starts as A, B'],
+  ] as const) {
+    assert.equal(read(more, excerpt), true, excerpt)
+    assert.equal(read(more, 'dono filters'), false, excerpt)
+  }
+  const written = withAgentFacts(NO_FACTS, [{ route: ROUTE, says: dono, excerpt: 'e' }], {
     ...AT,
     document: { text: 'e' },
   })
   assert.throws(() => parseFacts(JSON.stringify(written), 'f'), Refused)
+})
+
+test('words in angle brackets are found only where the page has them', () => {
+  function stated(text: string) {
+    const says = { about: 'route' as const }
+    return withAgentFacts(NO_FACTS, [{ route: ROUTE, says, excerpt: '<dono>' }], {
+      ...AT,
+      document: { text },
+    })
+  }
+  assert.throws(() => stated('<p>GET /registros</p>'), /does not hold the excerpt/)
+  assert.equal(stated('GET /registros/<dono>').routes[ROUTE]?.length, 1)
 })
 
 test('a fact of the tool edited by hand is named by --check', () => {

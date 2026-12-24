@@ -4,8 +4,6 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import type { ProviderRequest } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { Said } from './finding.ts'
-import { red } from './finding.ts'
 
 /** A refusal the tool explains to the person who ran it; the command prints it and exits 1. */
 export class Refused extends Error {}
@@ -14,30 +12,77 @@ export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex')
 }
 
+/** What a source limits a value to. A limit it does not state is absent, never a limit that passes. */
+const LIMITS = {
+  min: z.number().optional(),
+  max: z.number().optional(),
+  // Exclusive ones: the value itself is not allowed.
+  above: z.number().optional(),
+  below: z.number().optional(),
+  values: z.array(z.json()).optional(),
+  // It takes a list, and the limits are of each item.
+  list: z.literal(true).optional(),
+  // The fields of an object, each with its default: the check names them, it reads none inside.
+  inside: z.array(z.string()).optional(),
+  // The other limits the source writes, by name: the check compares none of them.
+  unread: z.array(z.string()).optional(),
+}
+
 export const Says = z.discriminatedUnion('about', [
-  z.strictObject({ about: z.literal('route') }),
+  z.strictObject({ about: z.literal('route'), bodyRequired: z.literal(true).optional() }),
   z.strictObject({
     about: z.literal('parameter'),
     name: z.string().min(1),
-    in: z.enum(['query', 'path', 'header', 'body']),
+    in: z.enum(['query', 'path', 'header', 'cookie', 'body']),
     required: z.boolean(),
     // This parameter pages the list: it asks which page, or how large.
     pages: z.boolean().optional(),
     default: z.json().optional(),
-    max: z.number().optional(),
-    values: z.array(z.json()).optional(),
+    ...LIMITS,
   }),
-  z.strictObject({ about: z.literal('rows'), field: z.string() }),
+  // Where the answer keeps a list; null when the source shows an answer with no list in it.
+  z.strictObject({ about: z.literal('rows'), field: z.string().nullable() }),
   z.strictObject({ about: z.literal('total'), field: z.string() }),
   z.strictObject({ about: z.literal('error'), status: z.string() }),
 ])
 export type Says = z.infer<typeof Says>
 
-/** Words quoted for a parameter must name it, or any words of the page would declare one. */
-function namesIt({ says, excerpt }: { says: Says; excerpt: string }): boolean {
-  return says.about !== 'parameter' || excerpt.includes(says.name)
+/** Every plain value inside a JSON value. */
+function plainOf(value: z.core.util.JSONType | undefined): string[] {
+  if (value === undefined) return []
+  if (value === null || typeof value !== 'object') return [String(value)]
+  return Object.values(value).flatMap(plainOf)
 }
-const UNNAMED = 'the excerpt does not name the parameter'
+
+/** The text holds the word by itself: `10` is not in `100`. */
+function holdsWord(text: string, word: string): boolean {
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![\\p{L}\\p{N}_])${literal}(?![\\p{L}\\p{N}_])`, 'u').test(text)
+}
+
+/**
+ * The words quoted for a parameter hold its name and each value the fact states, or a page that
+ * changed one of them would still read as unchanged.
+ */
+function unquoted({ says, excerpt }: { says: Says; excerpt: string }): string[] {
+  if (says.about !== 'parameter') return []
+  const { name, default: byDefault, min, max, above, below, values } = says
+  const stated = [byDefault, min, max, above, below, values].flatMap(plainOf)
+  // A page may write a thousand as `1,000` or `1.000`, a fact as 1000.
+  const plain = excerpt.replace(/(?<=\d)[.,](?=\d{3}(?!\d))/g, '')
+  return [name, ...stated].filter(
+    (word) => word !== '' && !holdsWord(excerpt, word) && !holdsWord(plain, word),
+  )
+}
+
+function assertQuoted(stated: { says: Says; excerpt: string }, context: z.core.ParsePayload) {
+  for (const word of unquoted(stated))
+    context.issues.push({
+      code: 'custom',
+      message: `the excerpt does not hold "${word}"`,
+      input: stated.excerpt,
+    })
+}
 
 const Fact = z
   .strictObject({
@@ -51,15 +96,18 @@ const Fact = z
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
   })
   .refine((fact) => sha256(fact.excerpt) === fact.sha256, 'the SHA-256 is not of the excerpt')
-  .refine(namesIt, UNNAMED)
+  // The tool's excerpt is the part of the file itself, compared whole by `--check`.
+  .check((payload) => {
+    if (payload.value.by === 'agent') assertQuoted(payload.value, payload)
+  })
 export type Fact = z.infer<typeof Fact>
 
 export const RouteName = z.string().regex(/^(GET|POST|PUT|PATCH|DELETE) \/\S*$/)
 
 /** What an agent states from a text: the route, what it says and the words that say it. */
 export const Statement = z
-  .strictObject({ route: RouteName, says: Says, excerpt: z.string().min(1).max(500) })
-  .refine(namesIt, UNNAMED)
+  .strictObject({ route: RouteName, says: Says, excerpt: z.string().min(1).max(1000) })
+  .check((payload) => assertQuoted(payload.value, payload))
 export type Statement = z.infer<typeof Statement>
 
 export const Facts = z.strictObject({
@@ -74,7 +122,7 @@ export const Facts = z.strictObject({
       parameter: z.string().min(1),
       // The default that was answered for: another one is a new question.
       default: z.json(),
-      answer: z.enum(['pinned', 'hides-no-row', 'gate-2']),
+      answer: z.enum(['hides-no-row', 'gate-2']),
       why: z.string().min(1),
     }),
   ),
@@ -97,32 +145,32 @@ export function readFacts(file: string): Facts | undefined {
   return existsSync(file) ? parseFacts(readFileSync(file, 'utf8'), file) : undefined
 }
 
+export type Routed = {
+  route: string
+  /** What the request puts in each `{part}` of the route. */
+  parts: { name: string; value: string }[]
+}
+
+function matched(route: string, method: string, path: string): Routed | null {
+  const [verb = '', template = ''] = route.split(' ')
+  if (verb !== method) return null
+  const names = [...template.matchAll(/\{([^}]*)\}/g)].map(([, name = '']) => name)
+  const literal = template
+    .split(/\{[^}]*\}/)
+    .map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const found = new RegExp(`^${literal.join('([^/]+)')}$`).exec(path)
+  if (found === null) return null
+  return { route, parts: names.map((name, at) => ({ name, value: found[at + 1] ?? '' })) }
+}
+
 /** The route of the facts a request falls under; a `{part}` of the route takes one segment. */
 export function routeFor(
   facts: Facts,
   { method, path }: Pick<ProviderRequest, 'method' | 'path'>,
-): string | undefined {
+): Routed | undefined {
   const sent = decodeURIComponent(path)
   return Object.keys(facts.routes)
-    .filter((route) => route.startsWith(`${method} `))
-    .sort((one, other) => one.split('{').length - other.split('{').length)
-    .find((route) => {
-      const template = route.slice(method.length + 1)
-      const literal = template
-        .split(/\{[^}]*\}/)
-        .map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      return new RegExp(`^${literal.join('[^/]+')}$`).test(sent)
-    })
-}
-
-export type Route = { route: string } | { said: Said }
-
-/** The route of the facts a request falls under, or why it falls under none. */
-export function routeOf(facts: Facts, request: ProviderRequest): Route {
-  const path = decodeURIComponent(request.path)
-  if (/[{}]/.test(path)) return { said: red(`a route with a part left unfilled: ${path}`) }
-  const route = routeFor(facts, request)
-  return route === undefined
-    ? { said: red(`${request.method} ${path} is not in facts.json`) }
-    : { route }
+    .toSorted((one, other) => one.split('{').length - other.split('{').length)
+    .map((route) => matched(route, method, sent))
+    .find((found) => found !== null)
 }
