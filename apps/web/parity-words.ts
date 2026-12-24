@@ -134,3 +134,25 @@ export const PANEL_TABS: Accepted = {
   link: WORDS.consultas,
   keys: ['tabs'],
 }
+
+/** The founder's answers of 2026-12-23 on the table pages of card #2265: "1. a 2 A". */
+export const TABLE_TABS_STAY: Accepted = {
+  what: 'A página da tabela fica com as seis abas, sem os cartões de números nem "Quem lê" da captura',
+  words: '1. a 2 A',
+  link: WORDS.frame,
+  keys: [
+    'sheet:Frescor',
+    'sheet:Vem de',
+    'sheet:Quem usa',
+    'sheet:Quem lê',
+    'sheet:Quem',
+    'sheet:Lê?',
+    'sheet:De onde vem',
+  ],
+}
+export const MOVE_STAYS: Accepted = {
+  what: 'O diálogo de mover fica como o do Hub, com o botão "Mover", e não o da captura "Reescreve"',
+  words: '1. a 2 A',
+  link: WORDS.frame,
+  keys: ['dialog'],
+}

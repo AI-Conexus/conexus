@@ -16,7 +16,15 @@ import {
   TREE_R3,
   title,
 } from './parity-frame.ts'
-import { NO_WEEK, P1, P1_ROOT, P1_TITLE_INSET, R3 } from './parity-words.ts'
+import {
+  MOVE_STAYS,
+  NO_WEEK,
+  P1,
+  P1_ROOT,
+  P1_TITLE_INSET,
+  R3,
+  TABLE_TABS_STAY,
+} from './parity-words.ts'
 
 // The table pages, the move dialog, Tratamentos and the phone's captures of the parity sheet.
 
@@ -27,17 +35,6 @@ function grid(measured: ReturnType<typeof box>, first: ReturnType<typeof box>) {
     row: inSheet(GRID_ROW, first),
   } as const
 }
-
-/** The metas capture's body is the 10/12 round's stat cards and "Quem lê", not the table page's tabs (#2192). */
-const METAS_BODY = [
-  'sheet:Frescor',
-  'sheet:Vem de',
-  'sheet:Quem usa',
-  'sheet:Quem lê',
-  'sheet:Quem',
-  'sheet:Lê?',
-  'sheet:De onde vem',
-] as const
 
 export const TABLE_CAPTURES: readonly Capture[] = [
   desktop(
@@ -61,7 +58,8 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Lê?',
         'De onde vem',
       ],
-      waiting: Object.fromEntries(METAS_BODY.map((key) => [key, '#2192'] as const)),
+      accepted: [TABLE_TABS_STAY],
+      waiting: {},
     },
   ),
   desktop('r3-tabela-tratada-claro-1366x900', 'Dados, a tabela tratada', 'r3', {
@@ -145,7 +143,8 @@ export const TABLE_CAPTURES: readonly Capture[] = [
   ),
   // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
   // also drew. The Hub's words for the treatments that read the table are not the "Reescreve" ones,
-  // and its move rules and words are card #2046's: only the move nobody reads can match today.
+  // and its move rules and words are card #2046's. The founder keeps the Hub's dialog over the
+  // "Reescreve" capture; the other two still wait.
   ...(
     [
       [
@@ -153,34 +152,38 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Paridade, mover sem tratamento que leia',
         box(298, 235, 770, 430),
         {},
+        P1,
       ],
       [
         'p1-mover-avisa-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(298, 211, 770, 479),
         { dialog: '#2046' },
+        P1,
       ],
       [
         'p1-mover-reescreve-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(298, 221, 770, 458),
-        { dialog: '#2046' },
+        {},
+        [...P1, MOVE_STAYS],
       ],
       [
         'p1-mover-recusa-claro-1366x900',
         'Dados, Mover recusado',
         box(298, 293, 770, 314),
         { dialog: '#2046' },
+        P1,
       ],
     ] as const
   ).map(
-    ([name, state, measured, waiting]): Capture => ({
+    ([name, state, measured, waiting, accepted]): Capture => ({
       name,
       viewport: DESKTOP,
       state,
       regions: { dialog: { locator: DIALOG, box: measured } },
       labels: { dialog: ['Mover tabela', 'Cancelar', 'Mover'] },
-      accepted: P1,
+      accepted,
       waiting,
     }),
   ),
