@@ -198,8 +198,7 @@ function useListed(companyId: CompanyId, table: LakeTableView, open: boolean) {
 
   const needed = layer === 'bronze' ? [lake, connections] : [treated]
   const broken = wanted ? needed.filter((query) => query.isError) : []
-  const retry =
-    broken.length === 0 ? null : () => broken.forEach((query) => void query.refetch())
+  const retry = broken.length === 0 ? null : () => broken.forEach((query) => void query.refetch())
   return {
     view:
       layer === 'bronze'

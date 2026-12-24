@@ -73,12 +73,27 @@ test('toda diferença aceita tem as palavras do fundador e o link delas', () => 
 })
 
 test('nenhuma espera deste cartão', () => {
-  const units = CAPTURES.flatMap((capture) =>
-    Object.entries(capture.waiting)
-      .filter(([, owner]) => owner.startsWith('U'))
-      .map(([key, owner]) => `${capture.name}: ${key} waits for ${owner}`),
+  function waitingFor(belongs: (owner: string) => boolean) {
+    return CAPTURES.flatMap((capture) =>
+      Object.entries(capture.waiting)
+        .filter(([, owner]) => belongs(owner))
+        .map(([key, owner]) => `${capture.name}: ${key} waits for ${owner}`),
+    ).toSorted()
+  }
+  assert.deepEqual(
+    waitingFor((owner) => owner.startsWith('U')),
+    [],
   )
-  assert.deepEqual(units, [])
+  // The table's move waits outlived their units: card #2338 owns them, and each is named here, so
+  // one more, one fewer or one handed to the closed card #2046 turns this red.
+  assert.deepEqual(
+    waitingFor((owner) => owner === '#2338' || owner === '#2046'),
+    [
+      'p1-mover-avisa-claro-1366x900: dialog waits for #2338',
+      'p1-mover-recusa-claro-1366x900: dialog waits for #2338',
+      'p1-pasta-vazia-claro-1366x900: sheet:Mover uma tabela para cá waits for #2338',
+    ],
+  )
 })
 
 function named(name: string): Capture {

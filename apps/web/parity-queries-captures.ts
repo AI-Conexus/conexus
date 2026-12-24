@@ -13,8 +13,8 @@ const PANEL_WORDS = [
   'Consultas',
   'Tabelas',
   'Salvas',
-  'Recentes',
   'Rafael, ontem',
+  'Recentes',
 ]
 const SAVED_NAMES =
   /^(Vendas de hoje por loja|Hoje por forma de pagamento|O que está acabando|Vendas por vendedor no mês.*)$/

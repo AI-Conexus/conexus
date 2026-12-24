@@ -99,7 +99,9 @@ test('a página aberta por um membro relê a tabela da Prata enquanto um tratame
   expect(await page.findByText(/^3 linhas · mostrando 1/)).toBeTruthy()
   // The run ends; only a read the page asks by itself finds that out.
   treating = false
-  expect(await page.findByText(/^9 linhas · mostrando 1/, undefined, { timeout: 9_000 })).toBeTruthy()
+  expect(
+    await page.findByText(/^9 linhas · mostrando 1/, undefined, { timeout: 9_000 }),
+  ).toBeTruthy()
 }, 30_000)
 
 test('um membro que abre uma tabela da Prata com falha não vê a faixa de quem lê o motivo', async () => {
@@ -115,5 +117,9 @@ test('um membro vê Mover desligado na página de uma tabela da Prata, e quem po
   const page = await main()
   await page.findByRole('grid')
   expect(page.getByRole('button', { name: 'Mover' })).toHaveProperty('disabled', true)
-  expect(page.getByText('Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.')).toBeTruthy()
+  expect(
+    page.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
+  ).toBeTruthy()
 })
