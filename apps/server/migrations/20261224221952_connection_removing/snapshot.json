@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "824046d0-2dea-42fe-b223-b083cc3b37b4",
-  "prevIds": ["53f1f423-c98b-4014-b02e-81844b97c3e4"],
+  "id": "8dc83ad1-fa52-4f06-82f0-e881648ce585",
+  "prevIds": ["71461a61-afeb-404c-b009-74a923ae8329"],
   "ddl": [
     {
       "name": "builder",
@@ -8169,6 +8169,19 @@
       "generated": null,
       "identity": null,
       "name": "pending",
+      "entityType": "columns",
+      "schema": "treatment",
+      "table": "run"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "name": "versions",
       "entityType": "columns",
       "schema": "treatment",
       "table": "run"
