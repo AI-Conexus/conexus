@@ -139,7 +139,10 @@ test('o trilho sozinho desenha um só fio, e os seus ícones não andam: sem pai
     viewport: DESKTOP,
     replies: owner(),
   })
-  await page.getByRole('navigation', { name: 'Navegação' }).getByText('O app', { exact: true }).waitFor()
+  await page
+    .getByRole('navigation', { name: 'Navegação' })
+    .getByText('O app', { exact: true })
+    .waitFor()
   await atRest(page)
   const open = await frameOf(page, 'navigation')
   await page.keyboard.press('Control+b')

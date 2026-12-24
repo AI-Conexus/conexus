@@ -42,6 +42,7 @@ function capture(
             detail: {
               ...inSheet('role=complementary[name="Detalhe da execução"]', box(911, 257, 447, 683)),
               docked: true as const,
+              stretched: true as const,
             },
           }),
     },

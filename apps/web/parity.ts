@@ -84,6 +84,8 @@ const TOLERANCE = 4
  * bottom edges reach this much further, to the window's.
  */
 const INSET = 8
+/** The flush sheet's hairline at its left, which its content starts after. */
+const LINE = 1
 
 /** Where every round draws the sheet's right edge at 1366px, and the widest side padding under it. */
 const SHEET_RIGHT = 1358
@@ -213,13 +215,16 @@ export async function differencesOf(page: Page, capture: Capture): Promise<reado
   }
   const anchor = capture.anchor === undefined ? undefined : capture.regions[capture.anchor]
   const anchored = capture.anchor === undefined ? undefined : boxes.get(capture.anchor)
-  const sheet = capture.regions['sheet']
+  const sheet = capture.regions.sheet
   // With no anchor the two origins are the sheets' tops, which differ by the frame's margin.
   const out = sheet?.inset === undefined ? 0 : INSET
   const origin = {
     png: anchor === undefined ? out : middle(anchor.box),
     page: anchored === undefined ? 0 : middle(anchored),
-    sheet: (boxes.get('sheet')?.x ?? 0) - ((sheet?.inset ?? sheet?.box)?.x ?? 0),
+    sheet:
+      (boxes.get('sheet')?.x ?? 0) -
+      ((sheet?.inset ?? sheet?.box)?.x ?? 0) +
+      (sheet?.inset === undefined ? 0 : LINE),
     out,
   }
   const differing: string[] = []
