@@ -77,7 +77,7 @@ A disconnection outlasts one request when a copy holds many tables, so it is a s
 connection, `REMOVING`, which no other write replaces.
 [`unlink`](../../apps/server/src/hub/connectors/connections.ts) sets it first, then
 [drops each copied table and deletes its row](../../apps/server/src/hub/copies/lake-leave.ts) in a
-commit of its own, and deletes the connection's row last. A disconnection that stops midway leaves
+commit of its own that holds the asker's role, and deletes the connection's row last. A disconnection that stops midway leaves
 the connection `REMOVING`, and Desligar again does only what is left. The Hub goes on after the
 browser gives up, and the screens reread the connection until it is gone.
 

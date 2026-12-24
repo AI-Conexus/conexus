@@ -232,10 +232,10 @@ async function sealedText(
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
  * What goes outside the database does not come back with a rollback, so the connection is first
  * `REMOVING`, committed: nothing starts on it from then on, and a removal that fails leaves it so,
- * for Desligar to repeat (#2336). The lake copy empties next, each AWS delete followed by a short
- * admitted commit, so a repeat does only what is left; then one transaction holds the person's role
- * through the rest (security S8): the copy's last word (criterion 47; AWS out is a 503), then the
- * provider is asked to take the authorization back, and its refusal never stops the removal.
+ * for Desligar to repeat (#2336). The lake copy empties next, each table dropped inside an admitted
+ * commit of its own, so a repeat does only what is left; then one transaction holds the person's
+ * role through the rest (security S8): the copy's last word (criterion 47; AWS out is a 503), then
+ * the provider is asked to take the authorization back, and its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
   const who = { personId: input.person.id, companyId: input.companyId }
