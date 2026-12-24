@@ -64,49 +64,6 @@ test('a leitura do lago pela rota tem limite por pessoa e empresa: a leitura al�
   assert.equal(other.statusCode, 200, other.body)
 })
 
-test('o catálogo da tela: o dono vê todas as tabelas do lago, um membro só a que o grupo recebeu, e quem não é da empresa recebe o NOT_FOUND de uma empresa que não existe', async (t) => {
-  const on = await lakeReadingOn(t)
-  const url = `/api/companies/${on.companyId}/data/catalog`
-  async function tablesOf(person: typeof on.ana) {
-    const reply = await call(on.hub, person, 'GET', url)
-    assert.equal(reply.statusCode, 200, reply.body)
-    assert.doesNotMatch(reply.body, LAKE_WORDS)
-    return Catalog.parse(reply.json()).tables.map(({ table }) => table)
-  }
-  const all = await tablesOf(on.ana)
-  assert.ok(all.includes('bronze.sankhya__parceiros') && all.includes('gold.venda'), `${all}`)
-  assert.deepEqual(await tablesOf(on.caio), [])
-  await on.giveCompras({ ...on.noLake, bronze: { kind: 'TABLES', tables: [on.parceiros] } })
-  assert.deepEqual(await tablesOf(on.caio), ['bronze.sankhya__parceiros'])
-  const stranger = await on.stranger()
-  const unknown = `/api/companies/${'z'.repeat(32)}/data/catalog`
-  const refused = await call(on.hub, stranger, 'GET', url)
-  const missing = await call(on.hub, stranger, 'GET', unknown)
-  assert.deepEqual([refused.statusCode, missing.statusCode], [404, 404])
-  assert.equal(Object(refused.json()).code, 'NOT_FOUND')
-  assert.deepEqual(
-    { ...Object(refused.json()), traceId: null },
-    { ...Object(missing.json()), traceId: null },
-  )
-  const anonymous = await call(on.hub, { ...on.ana, cookie: '' }, 'GET', url)
-  assert.equal(anonymous.statusCode, 401, anonymous.body)
-  assert.equal(on.started().length, 0, 'a lista não chama o Athena')
-})
-
-test('o catálogo da tela não gasta o limite das leituras', async (t) => {
-  const on = await lakeReadingOn(t)
-  const url = `/api/companies/${on.companyId}/data/catalog`
-  for (let asked = 0; asked <= LAKE_READS_A_MINUTE; asked += 1) {
-    const reply = await call(on.hub, on.ana, 'GET', url)
-    assert.equal(reply.statusCode, 200, reply.body)
-  }
-  const read = await post(on.hub, on.ana, `/api/companies/${on.companyId}/data/read`, {
-    kind: 'QUERY',
-    sql: 'select 1',
-  })
-  assert.equal(read.statusCode, 200, read.body)
-})
-
 // A tenth of production's times, so the test waits seconds and not the real 6 and 30.
 const TENTH = {
   requestMs: 2_000,

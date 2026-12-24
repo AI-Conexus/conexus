@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId } from '@conexus/hub-api'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
 import { call } from '../identity/test-hub.ts'
 import { changeRoleOf } from '../identity/test-library.ts'
@@ -45,8 +45,7 @@ async function carlaOn(t: Parameters<typeof appCalls>[0], role: 'admin' | 'devel
   function called() {
     return on.hub.lines.filter((line) => line.message === 'CONNECTOR_CALLED').length
   }
-  const ids = { companyId, projectId, personId: PersonId.parse(on.carla.id) }
-  return { ...on, matriz, scope, versionOf, ask, called, ids, demoted }
+  return { ...on, matriz, scope, versionOf, ask, called, demoted }
 }
 
 test('o papel na leitura: o Assistente de um Desenvolvedor não recebe leitura alguma, e a pedida é recusada com o nome do papel, sem pedido ao dublê', async (t) => {
@@ -81,42 +80,27 @@ test('o papel muda no meio da conversa: quem deixa de administrar tem a chamada 
   assert.equal(on.called(), before)
 })
 
-test('o papel na leitura: no Builder de um Membro, a lista não traz leitura, e a leitura e a consulta livre dão NOT_IN_ROLE sem pedido ao dublê', async (t) => {
+test('o papel na leitura: a consulta livre de um Membro dá NOT_IN_ROLE sem pedido ao dublê', async (t) => {
   const on = await carlaOn(t, 'member')
-  const granted = await on.hub.connectors.builder.granted(on.ids)
-  assert.deepEqual(
-    granted.flatMap((connection) => connection.reads),
-    [],
-  )
-  function read(operation: string, input: unknown) {
-    return on.hub.connectors.builder.read(on.ids, {
-      connectionId: on.matriz,
-      personId: on.ids.personId,
-      runId: RunId.parse(randomUUID()),
-      operation,
-      input,
-    })
-  }
   const before = on.called()
-  assert.equal((await read('consultar', { sql: QUERY })).kind, 'NOT_IN_ROLE')
-  assert.equal((await read('empresas', { page: 0 })).kind, 'NOT_IN_ROLE')
+  assert.equal((await on.ask('consultar', { sql: QUERY })).kind, 'NOT_IN_ROLE')
+  assert.equal((await on.ask('empresas')).kind, 'NOT_IN_ROLE')
   assert.equal(on.called(), before)
 })
 
 test('a prova do caderno pelo papel: um Desenvolvedor grava e lê o caderno com NOT_IN_ROLE, e o dublê não recebe a consulta', async (t) => {
   const on = await carlaOn(t, 'developer')
   const before = on.called()
-  const saved = await on.hub.connectors.builder.saveNote(on.ids, {
+  const saved = await on.hub.connectors.assistant.saveNote(on.scope(), {
     connectionId: on.matriz,
-    personId: on.ids.personId,
-    runId: RunId.parse(randomUUID()),
+    turn: TurnKey.parse(randomUUID()),
     concept: 'Empresa',
     mapping: 'TSIEMP guarda as empresas',
     provingQuery: QUERY,
   })
   assert.equal(saved.kind, 'NOT_IN_ROLE')
   assert.equal(on.called(), before)
-  const notes = await on.hub.connectors.builder.notes(on.ids, on.matriz)
+  const notes = await on.hub.connectors.assistant.notes(on.scope(), on.matriz)
   assert.equal(Object(notes).kind, 'NOT_IN_ROLE')
 })
 

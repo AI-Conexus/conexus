@@ -1,4 +1,4 @@
-import { AutomationFailureCode, MODEL_NAME_PATTERN } from '@conexus/hub-api'
+import { MODEL_NAME_PATTERN } from '@conexus/hub-api'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {
@@ -22,24 +22,16 @@ export function microsOf(column: AnyColumn) {
 
 export const notifications = pgSchema('notifications')
 
-function listOf(codes: readonly string[]) {
-  return sql.raw(codes.map((code) => `'${code}'`).join(', '))
-}
-
-const FAILURE_CODES = listOf(AutomationFailureCode.options)
-// The two families of a notification, which the partial indexes and the checks tell apart by kind.
-export const AUTOMATION_KINDS = sql`kind like 'AUTOMATION_%'`
+// The database still holds the automations' rows and columns (data D6): every read keeps to these
+// kinds, and no statement names those columns, until a later migration drops them.
 export const TREATMENT_KINDS = sql`kind like 'TREATMENT_%'`
 // A notification is its person's alone: the company's routes reach only their own rows.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
 
 /**
- * What the Hub tells a person: an automation's run ended (step 24.2, U2), or a treated table held or
- * came back (#1673, U7). An automation's run tells once, by `(company_id, run_id)`; a treatment run
- * tells each person once per model, so a repeated step tells nothing twice. The row leaves with its person or
- * its company by the foreign keys' cascade (data D17), so no release deletes it. `project_id` and
- * `automation_id` are only the place and the automation named, for the address (no foreign key:
- * the automation is Mastra's row, and a deleted Projeto or automation leaves its notification).
+ * What the Hub tells a person: a treated table held or came back (#1673, U7). A treatment run tells
+ * each person once per model, so a repeated step tells nothing twice. The row leaves with its person
+ * or its company by the foreign keys' cascade (data D17), so no release deletes it.
  */
 export const notification = notifications.table(
   'notification',
@@ -48,12 +40,7 @@ export const notification = notifications.table(
     companyId: text('company_id').notNull(),
     personId: text('person_id').notNull(),
     kind: text('kind').notNull(),
-    automationId: text('automation_id'),
-    automationName: text('automation_name'),
-    modelName: text('model_name'),
-    projectId: text('project_id'),
-    conversationId: uuid('conversation_id'),
-    failureCode: text('failure_code'),
+    modelName: text('model_name').notNull(),
     runId: text('run_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),
@@ -69,39 +56,17 @@ export const notification = notifications.table(
       columns: [table.companyId, table.personId],
       foreignColumns: [member.organizationId, member.userId],
     }).onDelete('cascade'),
-    check(
-      'notification_kind',
-      sql`${table.kind} in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK')`,
-    ),
-    // The automation's two columns belong to its kinds, the model's to the treatment's.
-    check(
-      'notification_automation',
-      sql`(${AUTOMATION_KINDS}) = (${table.automationId} is not null and ${table.automationName} is not null) and (${TREATMENT_KINDS}) = (${table.automationId} is null and ${table.automationName} is null)`,
-    ),
+    check('notification_kind', sql`${table.kind} in ('TREATMENT_HELD', 'TREATMENT_BACK')`),
     check(
       'notification_treatment',
-      sql`(${TREATMENT_KINDS}) = (${table.modelName} is not null and ${table.modelName} ~ ${sql.raw(`'${MODEL_NAME_PATTERN.source}'`)})
-        and (${AUTOMATION_KINDS} or (${table.projectId} is null and ${table.conversationId} is null and ${table.failureCode} is null))`,
+      sql`${table.modelName} ~ ${sql.raw(`'${MODEL_NAME_PATTERN.source}'`)}`,
     ),
-    // What each kind carries, as `NotificationRow` reads it: one bad row would fail the whole bell.
-    check(
-      'notification_done',
-      sql`${table.kind} <> 'AUTOMATION_DONE' or (${table.conversationId} is not null and ${table.failureCode} is null)`,
+    uniqueIndex('notification_treatment_key').on(
+      table.companyId,
+      table.runId,
+      table.personId,
+      table.modelName,
     ),
-    check(
-      'notification_failed',
-      sql`${table.kind} <> 'AUTOMATION_FAILED' or (${table.failureCode} is not null and ${table.failureCode} in (${FAILURE_CODES}))`,
-    ),
-    check(
-      'notification_paused',
-      sql`${table.kind} <> 'AUTOMATION_PAUSED' or (${table.conversationId} is null and ${table.failureCode} is null)`,
-    ),
-    uniqueIndex('notification_automation_run_key')
-      .on(table.companyId, table.runId)
-      .where(AUTOMATION_KINDS),
-    uniqueIndex('notification_treatment_key')
-      .on(table.companyId, table.runId, table.personId, table.modelName)
-      .where(TREATMENT_KINDS),
     index('notification_person_created').on(
       table.companyId,
       table.personId,

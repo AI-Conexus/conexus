@@ -8,14 +8,14 @@ import type { Principal } from '../access/public.ts'
 import { chosenIn } from '../access/public.ts'
 import type { Speaker } from '../identity/public.ts'
 import { personOf, withinVersion } from '../identity/public.ts'
-import type { GrantedConnection, ShapedRead, Spent } from './builder-port.ts'
-import { createSpending, described, offeredIn, offeredWithTables } from './builder-port.ts'
 import { shaped } from './cut.ts'
 import { readOf } from './grants.ts'
 import type { KitRead } from './kit-reads.ts'
 import { kitReadsOf } from './kit-reads.ts'
 import type { NoteSaved } from './notes.ts'
 import { Notes, provedAndSaved } from './notes.ts'
+import type { GrantedConnection, ShapedRead, Spent } from './offered.ts'
+import { createSpending, described, offeredIn, offeredWithTables } from './offered.ts'
 import { fixedFieldsOf } from './operation-facts.ts'
 import type { NotInRole } from './read.ts'
 import { readThrough } from './read.ts'
@@ -38,7 +38,7 @@ type AssistantConnection = {
   chosen: boolean
 }
 
-/** The Builder's answer (builder-port.ts); an OK one also carries the connector's answer before the cut. */
+/** A shaped read's answer (offered.ts); an OK one also carries the connector's answer before the cut. */
 type AssistantRead =
   | (Extract<ShapedRead, { kind: 'OK' }> & { whole: unknown; empty?: true })
   | Exclude<ShapedRead, { kind: 'OK' }>

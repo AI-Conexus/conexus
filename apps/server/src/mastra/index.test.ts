@@ -38,7 +38,7 @@ test('a subida registra a retenção: uma agenda do fluxo de poda', async (t) =>
 test('o agendador: a agenda de um fluxo que ninguém registra sobrevive a quatro tiques seguidos e é apagada no quinto', async (t) => {
   const hub = await hubWithLog(t, (config) => ({
     ...config,
-    automationClock: { schedulerTickMs: 3_600_000, turnMs: 60_000 },
+    schedulerTickMs: 3_600_000,
   }))
   const { scheduler } = hub.mastra
   const store = await hub.mastra.getStorage()?.getStore('schedules')

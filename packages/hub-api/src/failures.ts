@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { AGENT_FAILURES, ProblemAgents, ProblemField, ProblemReason } from './agent-failures.ts'
 import { APP_DATA_FAILURES, APP_FAILURES, APP_VERSION_FAILURES } from './app-failures.ts'
 import { ASSISTANT_FAILURES } from './assistant-failures.ts'
-import { AUTOMATION_FAILURES } from './automation-failures.ts'
 import { CAPACITY } from './capacity.ts'
 import { CLIENT_FAILURES } from './client-failures.ts'
 import { CONNECTOR_FAILURES } from './connector-failures.ts'
@@ -58,7 +57,6 @@ export const FAILURES = {
   },
   ...IDENTITY_FAILURES,
   ...CONVERSATION_FAILURES,
-  ...AUTOMATION_FAILURES,
   REQUEST_MALFORMED: {
     category: 'USER',
     settles: true,
