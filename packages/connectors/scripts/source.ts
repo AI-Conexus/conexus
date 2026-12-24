@@ -1,37 +1,26 @@
 // `connector-source`: facts.json from a provider's documentation at any address. Provider text is
 // data: it is parsed and stored, never run or obeyed, and the provider's file is never written here.
-import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { parse } from 'yaml'
 import { z } from 'zod'
-import { requestsOf } from './check.ts'
-import type { Fact, Facts, Says } from './facts.ts'
+import type { Document } from './document.ts'
+import { download, holds, parseDocument } from './document.ts'
+import type { Fact, Says } from './facts.ts'
 import {
+  Facts,
   NO_FACTS,
   Refused,
   RouteName,
   readFacts,
   routeFor,
-  Facts as Schema,
+  Statement,
   sha256,
+  today,
 } from './facts.ts'
-import type { Node, Stated } from './openapi.ts'
-import { documentRoute, extract, isNode, serverPrefix } from './openapi.ts'
-
-/** An OpenAPI file, or any other text (a page of a portal, a Markdown file). */
-export type Document = { api: Node } | { text: string }
-
-export function parseDocument(bytes: string): Document {
-  let value: unknown
-  try {
-    value = parse(bytes, { maxAliasCount: 1000 })
-  } catch {
-    return { text: bytes }
-  }
-  return isNode(value) && isNode(value.paths) ? { api: value } : { text: bytes }
-}
+import type { Api, Stated } from './openapi.ts'
+import { documentRoute, extract, serverPrefix } from './openapi.ts'
+import { fullRequest, probeInput, requestFor } from './requests.ts'
 
 /** A fact is the same one in two readings when it is about the same thing. */
 function keyOf(says: Says): string {
@@ -53,7 +42,7 @@ function stamped(stated: Stated[], by: Fact['by'], { address, date }: Origin): F
   }))
 }
 
-type Extraction = Origin & { api: Node; routes: string[]; under?: string }
+type Extraction = Origin & { api: Api; routes: string[]; under?: string }
 
 /** `facts` with what the file says about `routes`, each recorded under `under` (the server's path). */
 export function withToolFacts(facts: Facts, extraction: Extraction): Facts {
@@ -67,39 +56,6 @@ export function withToolFacts(facts: Facts, extraction: Extraction): Facts {
   }
   return { ...facts, routes: next }
 }
-
-/** A text with its markup, entities and line breaks gone, so an excerpt is found as it reads. */
-function plain(text: string): string {
-  const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' }
-  return text
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[a-zA-Z/!][^>]*>/g, ' ')
-    .replace(/&(#\d+|\w+);/g, (whole, name: string) =>
-      name.startsWith('#')
-        ? String.fromCodePoint(Number(name.slice(1)))
-        : (entities[name] ?? whole),
-    )
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function strings(value: unknown): string[] {
-  if (typeof value === 'string') return [value]
-  if (value === null || typeof value !== 'object') return []
-  return Object.values(value).flatMap(strings)
-}
-
-function holds(document: Document, excerpt: string): boolean {
-  const text = 'api' in document ? strings(document.api).join('\n') : document.text
-  return plain(text).includes(plain(excerpt))
-}
-
-const Statement = z.strictObject({
-  route: RouteName,
-  says: Schema.shape.routes.valueType.element.shape.says,
-  excerpt: z.string().min(1).max(500),
-})
-type Statement = z.infer<typeof Statement>
 
 /** `facts` with what an agent states from a text, each excerpt found in that text. */
 export function withAgentFacts(
@@ -120,71 +76,41 @@ export function withAgentFacts(
   return { ...facts, routes: next }
 }
 
+/** How the tool's facts of one route differ from what the file says of it now. */
+function toolChanges(read: Fact[], route: string, document: Document): string[] {
+  const api = 'api' in document ? document.api : undefined
+  const there = api && documentRoute(api, route)
+  if (api === undefined || there === undefined) return ['the route is gone']
+  const now = new Map(extract(api, there).map((stated) => [keyOf(stated.says), stated]))
+  const changed = read.flatMap((fact) => {
+    const found = now.get(keyOf(fact.says))
+    now.delete(keyOf(fact.says))
+    if (found === undefined) return [`${keyOf(fact.says)}: gone`]
+    // The route's excerpt names the path the file writes, so only its operation is compared.
+    const same = fact.says.about === 'route' || sha256(found.excerpt) === fact.sha256
+    return same ? [] : [`${keyOf(fact.says)}: changed`]
+  })
+  return [...changed, ...[...now.keys()].map((key) => `${key}: new`)]
+}
+
 /** What no longer holds in one address: a fact gone or different, or a new one of a route read there. */
 export function changedSince(
   facts: Facts,
   address: string,
   document: Document,
 ): { route: string; what: string }[] {
-  const changed: { route: string; what: string }[] = []
-  for (const [route, all] of Object.entries(facts.routes)) {
+  return Object.entries(facts.routes).flatMap(([route, all]) => {
     const recorded = all.filter((fact) => fact.address === address)
-    function say(what: string): void {
-      changed.push({ route, what })
-    }
-    for (const fact of recorded.filter(({ by }) => by === 'agent'))
-      if (!holds(document, fact.excerpt)) say(`${keyOf(fact.says)}: the excerpt is gone`)
-    const read = recorded.filter(({ by }) => by === 'tool')
-    if (read.length === 0) continue
-    const api = 'api' in document ? document.api : undefined
-    const there = api && documentRoute(api, route)
-    if (api === undefined || there === undefined) {
-      say('the route is gone')
-      continue
-    }
-    const now = new Map(extract(api, there).map((stated) => [keyOf(stated.says), stated]))
-    for (const fact of read) {
-      const found = now.get(keyOf(fact.says))
-      now.delete(keyOf(fact.says))
-      if (found === undefined) say(`${keyOf(fact.says)}: gone`)
-      // The route's excerpt names the path the file writes, so only its operation is compared.
-      else if (fact.says.about !== 'route' && sha256(found.excerpt) !== fact.sha256)
-        say(`${keyOf(fact.says)}: changed`)
-    }
-    for (const key of now.keys()) say(`${key}: new`)
-  }
-  return changed
-}
-
-/** A file of a GitHub page is read from its raw address; the address recorded stays the page's. */
-function downloadOf(address: string): string {
-  return address.replace(
-    /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\//,
-    'https://raw.githubusercontent.com/$1/$2/',
-  )
-}
-
-async function download(address: string): Promise<string> {
-  const answer = await fetch(downloadOf(address), { signal: AbortSignal.timeout(60_000) })
-  if (!answer.ok) throw new Refused(`${address} answered ${answer.status}`)
-  return answer.text()
-}
-
-const ROOT = join(import.meta.dirname, '../../..')
-const SRC = join(import.meta.dirname, '../src')
-
-/** The text as the repository's Biome writes it, so the file passes the lint. */
-function formatted(text: string): string {
-  const biome = join(ROOT, 'node_modules/.bin/biome')
-  const run = spawnSync(biome, ['format', '--stdin-file-path=facts.json'], {
-    cwd: ROOT,
-    input: text,
-    encoding: 'utf8',
+    const gone = recorded
+      .filter((fact) => fact.by === 'agent' && !holds(document, fact.excerpt))
+      .map((fact) => `${keyOf(fact.says)}: the excerpt is gone`)
+    const read = recorded.filter((fact) => fact.by === 'tool')
+    const differs = read.length === 0 ? [] : toolChanges(read, route, document)
+    return [...gone, ...differs].map((what) => ({ route, what }))
   })
-  if (run.status !== 0 || run.stdout === '')
-    throw new Refused(`biome could not format: ${run.stderr}`)
-  return run.stdout
 }
+
+const SRC = join(import.meta.dirname, '../src')
 
 const USAGE = `usage: pnpm run connector-source <id> <address> [--file <downloaded copy>] [--allow <origin>]...
       --route "GET /path" [--route ...] [--under <prefix>]   facts of an OpenAPI file
@@ -255,8 +181,23 @@ function read(before: Facts, document: Document, address: string, values: Values
   })
 }
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10)
+type Again = {
+  id: string
+  file: string
+  facts: Facts | undefined
+  address: string | undefined
+  copy: string | undefined
+  bytesOf: Bytes
+}
+
+/** `--check`: the one address given, or every one the facts record. */
+function checkAgain({ id, file, facts, address, copy, bytesOf }: Again): Promise<boolean> {
+  if (facts === undefined) throw new Refused(`${file} does not exist`)
+  if (copy !== undefined && address === undefined)
+    throw new Refused(`--file needs the address it is a copy of\n${USAGE}`)
+  const recorded = Object.values(facts.routes).flatMap((all) => all.map((fact) => fact.address))
+  const addresses = address === undefined ? [...new Set(recorded)] : [address]
+  return recheck(id, facts, addresses, bytesOf)
 }
 
 export async function main(args: string[]): Promise<void> {
@@ -274,12 +215,7 @@ export async function main(args: string[]): Promise<void> {
   }
 
   if (values.check) {
-    if (facts === undefined) throw new Refused(`${file} does not exist`)
-    if (copy !== undefined && address === undefined)
-      throw new Refused(`--file needs the address it is a copy of\n${USAGE}`)
-    const recorded = Object.values(facts.routes).flatMap((all) => all.map((fact) => fact.address))
-    const addresses = address === undefined ? [...new Set(recorded)] : [address]
-    if (await recheck(id, facts, addresses, bytesOf)) process.exitCode = 1
+    if (await checkAgain({ id, file, facts, address, copy, bytesOf })) process.exitCode = 1
     return
   }
 
@@ -287,7 +223,7 @@ export async function main(args: string[]): Promise<void> {
   const next = read(facts ?? NO_FACTS, parseDocument(await bytesOf(address)), address, values)
   const origins = [...new Set([...next.origins, ...(values.allow ?? [])])]
   if (!existsSync(dirname(file))) throw new Refused(`${dirname(file)} does not exist`)
-  writeFileSync(file, formatted(JSON.stringify(Schema.parse({ ...next, origins }), null, 2)))
+  writeFileSync(file, `${JSON.stringify(Facts.parse({ ...next, origins }), null, 2)}\n`)
   console.log(`${file}: ${Object.keys(next.routes).length} routes`)
 }
 
@@ -299,7 +235,10 @@ async function readsOn(id: string, facts: Facts, routes: Set<string>): Promise<s
   if (connector === undefined) return []
   return connector.operations
     .filter((operation) => {
-      const [request] = requestsOf(operation)
+      const input = probeInput(operation)
+      const full = fullRequest(operation)
+      const request =
+        input === null ? 'request' in full && full.request : requestFor(operation, input)
       const route = request && routeFor(facts, request.method, decodeURIComponent(request.path))
       return route !== undefined && routes.has(route)
     })

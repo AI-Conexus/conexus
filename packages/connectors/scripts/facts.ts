@@ -11,16 +11,18 @@ export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex')
 }
 
-const Says = z.discriminatedUnion('about', [
+export const Says = z.discriminatedUnion('about', [
   z.strictObject({ about: z.literal('route') }),
   z.strictObject({
     about: z.literal('parameter'),
     name: z.string().min(1),
     in: z.enum(['query', 'path', 'header', 'body']),
     required: z.boolean(),
-    default: z.unknown().optional(),
+    // This parameter pages the list: it asks which page, or how large.
+    pages: z.boolean().optional(),
+    default: z.json().optional(),
     max: z.number().optional(),
-    values: z.array(z.unknown()).optional(),
+    values: z.array(z.json()).optional(),
   }),
   z.strictObject({ about: z.literal('rows'), field: z.string() }),
   z.strictObject({ about: z.literal('total'), field: z.string() }),
@@ -44,6 +46,14 @@ export type Fact = z.infer<typeof Fact>
 
 export const RouteName = z.string().regex(/^(GET|POST|PUT|PATCH|DELETE) \/\S*$/)
 
+/** What an agent states from a text: the route, what it says and the words that say it. */
+export const Statement = z.strictObject({
+  route: RouteName,
+  says: Says,
+  excerpt: z.string().min(1).max(500),
+})
+export type Statement = z.infer<typeof Statement>
+
 export const Facts = z.strictObject({
   version: z.literal(1),
   // The addresses the scope card allows, for the API and for the login.
@@ -60,6 +70,10 @@ export const Facts = z.strictObject({
   ),
 })
 export type Facts = z.infer<typeof Facts>
+
+export function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
 
 export const NO_FACTS: Facts = { version: 1, origins: [], routes: {}, answers: [] }
 

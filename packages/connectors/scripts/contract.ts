@@ -8,6 +8,10 @@ import { dirname, join } from 'node:path'
 import type { Connector } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { Refused } from './facts.ts'
+import { inputSchema } from './requests.ts'
+
+/** A text a person reads, one per language. */
+const Text = z.strictObject({ 'pt-BR': z.string(), en: z.string() })
 
 const ROOT = join(import.meta.dirname, '../../..')
 
@@ -60,34 +64,34 @@ export async function treeAt(ref?: string, root = ROOT): Promise<Tree> {
   }
 }
 
-function fieldsOf(input: z.ZodType): string[] {
-  const schema = z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' })
-  return Object.keys(schema.properties ?? {}).sort()
+/** A reword changes nothing a user of the connector names: a person's text, or a schema's note. */
+function isProse(key: string, value: unknown): boolean {
+  if (Text.safeParse(value).success) return true
+  return (key === 'description' || key === 'title') && typeof value === 'string'
 }
 
-/** Each id a user of the connector can name, with what it is: a change to one is a new contract. */
+/** `value` with its texts left out and its keys sorted, so only a change of shape differs. */
+function shapeText(value: unknown): string {
+  return JSON.stringify(value, (key, node) => {
+    if (isProse(key, node)) return undefined
+    if (node === null || typeof node !== 'object' || Array.isArray(node)) return node
+    return Object.fromEntries(Object.entries(node).toSorted())
+  })
+}
+
+/** Each id a user of the connector can name, with its whole declaration: a change is a new contract. */
 export function contractOf(connector: Connector): Map<string, string> {
-  const contract = new Map<string, string>()
-  for (const operation of [...connector.operations, ...(connector.writes ?? [])])
-    contract.set(
+  const operations = [...connector.operations, ...(connector.writes ?? [])].map(
+    (operation): [string, string] => [
       `${operation.class} ${operation.id}`,
-      JSON.stringify([fieldsOf(operation.input), operation.list?.paging.kind ?? null]),
-    )
-  for (const table of connector.tables?.declared ?? []) {
-    const { columns } = table
-    contract.set(
-      `table ${table.name}`,
-      JSON.stringify([
-        table.source.kind === 'OPERATION' ? table.source.operation : table.source.table,
-        table.key,
-        table.mode,
-        columns.kind === 'DECLARED'
-          ? columns.columns.map(({ name, type }) => `${name}:${type}`)
-          : columns,
-      ]),
-    )
-  }
-  return contract
+      shapeText([inputSchema(operation), operation.list?.paging.kind ?? null]),
+    ],
+  )
+  const tables = (connector.tables?.declared ?? []).map((table): [string, string] => [
+    `table ${table.name}`,
+    shapeText(table),
+  ])
+  return new Map([...operations, ...tables])
 }
 
 function higher(version: string, than: string): boolean {

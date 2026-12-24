@@ -1,178 +1,265 @@
-// What an OpenAPI file says about one operation, each statement with the node it was read from.
+// What an OpenAPI file says about one operation, each statement with the node it was read from. The
+// file is read through a schema of the parts used: a `$ref` that points at nothing, or a part of the
+// wrong shape, is refused, never read as absent.
 import { z } from 'zod'
 import type { Says } from './facts.ts'
 import { Refused, RouteName } from './facts.ts'
 
-export type Node = Record<string, unknown>
+const Node = z.record(z.string(), z.unknown())
 
-export function isNode(value: unknown): value is Node {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
+export const Api = z.looseObject({
+  paths: Node,
+  servers: z.array(z.looseObject({ url: z.string() })).optional(),
+})
+export type Api = z.infer<typeof Api>
 
-function nodeOf(value: unknown): Node {
-  return isNode(value) ? value : {}
-}
+const Reference = z.looseObject({ $ref: z.string() })
 
-function listOf(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
+const Schema = z.looseObject({
+  type: z.union([z.string(), z.array(z.string())]).optional(),
+  format: z.string().optional(),
+  default: z.json().optional(),
+  enum: z.array(z.json()).optional(),
+  maximum: z.number().optional(),
+  maxItems: z.number().optional(),
+  items: z.unknown().optional(),
+  properties: Node.optional(),
+  required: z.union([z.array(z.string()), z.boolean()]).optional(),
+  allOf: z.array(z.unknown()).optional(),
+})
 
-/** A `$ref` inside the file, followed to its node. A reference that leaves the file is not followed. */
-function deref(api: Node, value: unknown): Node {
-  let node = nodeOf(value)
-  for (let hop = 0; hop < 20 && typeof node.$ref === 'string'; hop++) {
-    if (!node.$ref.startsWith('#/'))
-      throw new Refused(`$ref ${node.$ref} leaves the file; give the bundled file`)
-    node = node.$ref
-      .slice(2)
-      .split('/')
-      .reduce<Node>((at, key) => nodeOf(at[key.replaceAll('~1', '/').replaceAll('~0', '~')]), api)
-  }
-  return node
-}
+const Parameter = z.looseObject({
+  name: z.string(),
+  in: z.enum(['query', 'path', 'header', 'cookie']),
+  required: z.boolean().optional(),
+  schema: z.unknown().optional(),
+})
 
-/** The keys of a schema a fact is read from: prose and examples left out, so a reword changes nothing. */
-function shapeOf(api: Node, value: unknown): Node {
-  const schema = deref(api, value)
-  const shape: Node = {}
-  for (const key of ['type', 'format', 'default', 'enum', 'maximum', 'maxItems'])
-    if (schema[key] !== undefined) shape[key] = schema[key]
-  if (schema.items !== undefined) shape.items = shapeOf(api, schema.items)
-  return shape
-}
+/** A request body or a response: what it carries, by media type. */
+const Body = z.looseObject({
+  content: z.record(z.string(), z.looseObject({ schema: z.unknown().optional() })).optional(),
+})
+
+const Operation = z.looseObject({
+  operationId: z.string().optional(),
+  parameters: z.array(z.unknown()).optional(),
+  requestBody: z.unknown().optional(),
+  responses: Node.optional(),
+})
+
+const PathItem = z.looseObject({ parameters: z.array(z.unknown()).optional() })
+
+/** The parameters that page a list, by the names providers give them. */
+const PAGING_NAMES =
+  /^(page|pagina|offset|start|startat|cursor|pagetoken|nextpagetoken|after|limit|size|per_page|page_?size|maxresults|tamanho_pagina)$/i
 
 export type Stated = { says: Says; excerpt: string }
 
-function parameterFact(
-  api: Node,
-  name: string,
-  place: 'query' | 'path' | 'header' | 'body',
-  required: boolean,
-  schema: unknown,
-): Stated {
-  const shape = shapeOf(api, schema)
-  const items = nodeOf(shape.items)
-  const byDefault = shape.default ?? items.default
-  const values = shape.enum ?? items.enum
+/** The references followed on the way to a node: a schema may hold itself. */
+type Seen = ReadonlySet<string>
+type Found = { node: unknown; seen: Seen }
+
+function pointed(api: Api, ref: string): unknown {
+  if (!ref.startsWith('#/')) throw new Refused(`$ref ${ref} leaves the file; give the bundled file`)
+  return ref
+    .slice(2)
+    .split('/')
+    .reduce<unknown>((node, part) => {
+      const key = part.replaceAll('~1', '/').replaceAll('~0', '~')
+      const next: unknown = Reflect.get(Object(node), key)
+      if (next === undefined) throw new Refused(`$ref ${ref} points at nothing`)
+      return next
+    }, api)
+}
+
+/** The node a chain of `$ref` ends at; null when the chain comes back to one already followed. */
+function follow(api: Api, start: unknown, seen: Seen = new Set()): Found | null {
+  let node = start
+  const followed = new Set(seen)
+  for (let ref = Reference.safeParse(node); ref.success; ref = Reference.safeParse(node)) {
+    if (followed.has(ref.data.$ref)) return null
+    followed.add(ref.data.$ref)
+    node = pointed(api, ref.data.$ref)
+  }
+  return { node, seen: followed }
+}
+
+function shaped<T>(schema: z.ZodType<T>, node: unknown, where: string): T {
+  const parsed = schema.safeParse(node)
+  if (!parsed.success) throw new Refused(`${where}: ${z.prettifyError(parsed.error)}`)
+  return parsed.data
+}
+
+/** A node that is not part of a recursion, through its references. */
+function read<T>(schema: z.ZodType<T>, api: Api, node: unknown, where: string): T {
+  const found = follow(api, node)
+  if (found === null) throw new Refused(`${where}: a $ref that only points at itself`)
+  return shaped(schema, found.node, where)
+}
+
+/** The keys of a schema a fact is read from: prose and examples left out, so a reword changes nothing. */
+type Shape = Pick<
+  z.infer<typeof Schema>,
+  'type' | 'format' | 'default' | 'enum' | 'maximum' | 'maxItems'
+> & { items?: Shape | undefined }
+
+function shapeOf(api: Api, node: unknown, where: string, seen?: Seen): Shape {
+  const found = follow(api, node, seen)
+  if (found === null) return {}
+  const schema = shaped(Schema, found.node, where)
+  const { type, format, enum: values, maximum, maxItems } = schema
+  const items =
+    schema.items === undefined ? undefined : shapeOf(api, schema.items, where, found.seen)
+  return { type, format, default: schema.default, enum: values, maximum, maxItems, items }
+}
+
+type Property = { name: string; node: unknown; seen: Seen; required: boolean }
+
+/** The properties of an object schema, those of its `allOf` parts included. */
+function propertiesOf(api: Api, node: unknown, where: string, seen?: Seen): Property[] {
+  const found = follow(api, node, seen)
+  if (found === null) return []
+  const schema = shaped(Schema, found.node, where)
+  const required = Array.isArray(schema.required) ? schema.required : []
+  return [
+    ...(schema.allOf ?? []).flatMap((part) => propertiesOf(api, part, where, found.seen)),
+    ...Object.entries(schema.properties ?? {}).map(([name, property]) => ({
+      name,
+      node: property,
+      seen: found.seen,
+      required: required.includes(name),
+    })),
+  ]
+}
+
+function stated(says: Says, excerpt: object): Stated {
+  return { says, excerpt: JSON.stringify(excerpt) }
+}
+
+type Placed = { name: string; in: 'query' | 'path' | 'header' | 'body'; required: boolean }
+
+function parameterStated({ name, in: place, required }: Placed, shape: Shape): Stated {
+  const byDefault = shape.default ?? shape.items?.default
+  const values = shape.enum ?? shape.items?.enum
+  const pages = (place === 'query' || place === 'body') && PAGING_NAMES.test(name)
   const says: Says = {
     about: 'parameter',
     name,
     in: place,
     required,
+    ...(pages ? { pages } : {}),
     // An empty text is no default: it filters nothing.
     ...(byDefault === undefined || byDefault === '' ? {} : { default: byDefault }),
-    ...(typeof shape.maximum === 'number' ? { max: shape.maximum } : {}),
-    ...(Array.isArray(values) ? { values } : {}),
+    ...(shape.maximum === undefined ? {} : { max: shape.maximum }),
+    ...(values === undefined ? {} : { values }),
   }
-  return { says, excerpt: JSON.stringify({ name, in: place, required, schema: shape }) }
+  return stated(says, { name, in: place, required, schema: shape })
 }
 
-/** The object schema's properties, with those of its `allOf` parts. */
-function propertiesOf(api: Node, value: unknown): [string, Node][] {
-  const schema = deref(api, value)
-  return [
-    ...listOf(schema.allOf).flatMap((part) => propertiesOf(api, part)),
-    ...Object.entries(nodeOf(schema.properties)).map(([name, property]): [string, Node] => [
-      name,
-      deref(api, property),
-    ]),
-  ]
+/** The parameters of the path and of the operation; the operation's replaces the path's. */
+function parameterFacts(api: Api, nodes: unknown[], where: string): Stated[] {
+  const byKey = new Map(
+    nodes
+      .map((node) => read(Parameter, api, node, where))
+      .map((parameter) => [`${parameter.in}:${parameter.name}`, parameter]),
+  )
+  return [...byKey.values()].flatMap(({ name, in: place, required = false, schema = {} }) =>
+    place === 'cookie'
+      ? []
+      : [parameterStated({ name, in: place, required }, shapeOf(api, schema, where))],
+  )
 }
 
-function responseFacts(api: Node, responses: Node): Stated[] {
-  const found: Stated[] = []
-  for (const [status, value] of Object.entries(responses)) {
-    const response = deref(api, value)
-    if (Number(status) >= 400) {
-      const description = String(response.description ?? '').slice(0, 200)
-      found.push({
-        says: { about: 'error', status },
-        excerpt: JSON.stringify({ status, description }),
-      })
-      continue
-    }
-    if (!status.startsWith('2')) continue
-    let schema = deref(api, nodeOf(nodeOf(response.content)['application/json']).schema)
-    // A list of one page is how some files write an envelope; a list of rows is its own rows.
-    if (schema.type === 'array') {
-      found.push({ says: { about: 'rows', field: '' }, excerpt: '{"type":"array"}' })
-      schema = deref(api, schema.items)
-    }
-    const properties = propertiesOf(api, schema)
-    const nested = properties.flatMap(([name, property]) =>
-      propertiesOf(api, property).map(([inner, node]): [string, Node] => [
-        `${name}.${inner}`,
-        node,
-      ]),
-    )
-    const envelope = JSON.stringify(
-      Object.fromEntries(properties.map(([name, property]) => [name, property.type ?? 'object'])),
-    )
-    for (const [field, property] of [...properties, ...nested]) {
-      if (property.type === 'array' && !field.includes('.'))
-        found.push({ says: { about: 'rows', field }, excerpt: envelope })
-      if (['integer', 'number'].includes(String(property.type)) && /total/i.test(field))
-        found.push({
-          says: { about: 'total', field },
-          excerpt: JSON.stringify({ [field]: property.type }),
-        })
-    }
-  }
-  return found
+function jsonSchemaOf(api: Api, node: unknown, where: string): unknown {
+  return read(Body, api, node, where).content?.['application/json']?.schema
 }
 
-/** What an OpenAPI file says about `METHOD /path`, or a refusal when it does not have the operation. */
-export function extract(api: Node, route: string): Stated[] {
-  const [verb = '', path = ''] = RouteName.parse(route).split(' ')
-  const item = deref(api, nodeOf(api.paths)[path])
-  const method = verb.toLowerCase()
-  const operation = item[method]
-  if (!isNode(operation)) throw new Refused(`${route} is not in the source`)
-  const stated: Stated[] = [
-    {
-      says: { about: 'route' },
-      excerpt: JSON.stringify({ route, operationId: operation.operationId ?? null }),
-    },
-  ]
-  const parameters = new Map<string, Node>()
-  for (const value of [...listOf(item.parameters), ...listOf(operation.parameters)]) {
-    const parameter = deref(api, value)
-    parameters.set(`${parameter.in}:${parameter.name}`, parameter)
-  }
-  for (const parameter of parameters.values()) {
-    const place = z.enum(['query', 'path', 'header']).safeParse(parameter.in).data
-    if (place === undefined) continue
-    stated.push(
-      parameterFact(
-        api,
-        String(parameter.name),
-        place,
-        parameter.required === true,
-        parameter.schema,
-      ),
-    )
-  }
-  const body = deref(api, operation.requestBody)
-  const schema = deref(api, nodeOf(nodeOf(body.content)['application/json']).schema)
-  const required = listOf(schema.required)
-  for (const [name, property] of propertiesOf(api, schema))
-    stated.push(parameterFact(api, name, 'body', required.includes(name), property))
-  return [...stated, ...responseFacts(api, nodeOf(operation.responses))]
+function bodyFacts(api: Api, requestBody: unknown, where: string): Stated[] {
+  if (requestBody === undefined) return []
+  const schema = jsonSchemaOf(api, requestBody, where)
+  if (schema === undefined) return []
+  return propertiesOf(api, schema, where).map(({ name, node, seen, required }) =>
+    parameterStated({ name, in: 'body', required }, shapeOf(api, node, where, seen)),
+  )
 }
 
-/** The path the file of the API gives for a recorded route, which may carry a prefix before it. */
-export function documentRoute(api: Node, route: string): string | undefined {
+type Field = { field: string; type: Shape['type'] }
+
+/** The fields of a page's envelope, one level of nesting included. */
+function fieldsOf(api: Api, schema: unknown, where: string): Field[] {
+  const properties = propertiesOf(api, schema, where)
+  const nested = properties.flatMap(({ name, node, seen }) =>
+    propertiesOf(api, node, where, seen).map((inner) => ({
+      ...inner,
+      name: `${name}.${inner.name}`,
+    })),
+  )
+  return [...properties, ...nested].map(({ name, node, seen }) => ({
+    field: name,
+    type: shapeOf(api, node, where, seen).type ?? 'object',
+  }))
+}
+
+/** Where a successful answer keeps its rows and its total. */
+function answerFacts(api: Api, schema: unknown, where: string): Stated[] {
+  const { type, items } = read(Schema, api, schema, where)
+  // A bare list is its own rows; some files write an envelope as a list of one page.
+  const bare = type === 'array' ? [stated({ about: 'rows', field: '' }, { type })] : []
+  const fields = fieldsOf(api, type === 'array' ? (items ?? {}) : schema, where)
+  const top = fields.filter(({ field }) => !field.includes('.'))
+  const envelope = Object.fromEntries(top.map(({ field, type }) => [field, type]).toSorted())
+  const rows = top
+    .filter(({ type }) => type === 'array')
+    .map(({ field }) => stated({ about: 'rows', field }, envelope))
+  const totals = fields
+    .filter(({ field, type }) => /total/i.test(field) && ['integer', 'number'].includes(`${type}`))
+    .map(({ field, type }) => stated({ about: 'total', field }, { [field]: type }))
+  return [...bare, ...rows, ...totals]
+}
+
+function responseFacts(api: Api, status: string, response: unknown, where: string): Stated[] {
+  // An error keeps its status alone: its description is prose, and a reword is no change.
+  if (Number(status) >= 400) return [stated({ about: 'error', status }, { status })]
+  if (!status.startsWith('2')) return []
+  const schema = jsonSchemaOf(api, response, where)
+  return schema === undefined ? [] : answerFacts(api, schema, where)
+}
+
+/** The operation of `METHOD /path` and the parameters its path shares, or null. */
+function operationAt(api: Api, route: string): { node: unknown; shared: unknown[] } | null {
   const [verb = '', path = ''] = route.split(' ')
-  return Object.keys(nodeOf(api.paths))
-    .filter((known) => path.endsWith(known) && nodeOf(api.paths)[known] !== undefined)
-    .filter((known) => isNode(deref(api, nodeOf(api.paths)[known])[verb.toLowerCase()]))
-    .sort((one, other) => other.length - one.length)
+  if (api.paths[path] === undefined) return null
+  const item = read(PathItem, api, api.paths[path], route)
+  const node = item[verb.toLowerCase()]
+  return node === undefined ? null : { node, shared: item.parameters ?? [] }
+}
+
+/** What the file says about `METHOD /path`, or a refusal when it does not have the operation. */
+export function extract(api: Api, route: string): Stated[] {
+  const found = operationAt(api, RouteName.parse(route))
+  if (found === null) throw new Refused(`${route} is not in the source`)
+  const operation = read(Operation, api, found.node, route)
+  return [
+    stated({ about: 'route' }, { route, operationId: operation.operationId ?? null }),
+    ...parameterFacts(api, [...found.shared, ...(operation.parameters ?? [])], route),
+    ...bodyFacts(api, operation.requestBody, route),
+    ...Object.entries(operation.responses ?? {}).flatMap(([status, response]) =>
+      responseFacts(api, status, response, route),
+    ),
+  ]
+}
+
+/** The route as the file writes it for a recorded one, which may carry a prefix before the path. */
+export function documentRoute(api: Api, route: string): string | undefined {
+  const [verb = '', path = ''] = route.split(' ')
+  return Object.keys(api.paths)
+    .filter((known) => path.endsWith(known) && operationAt(api, `${verb} ${known}`) !== null)
+    .toSorted((one, other) => other.length - one.length)
     .map((known) => `${verb} ${known}`)[0]
 }
 
 /** The part of the path every server of the file puts before its routes. */
-export function serverPrefix(api: Node): string {
-  const url = nodeOf(listOf(api.servers)[0]).url
-  if (typeof url !== 'string' || !URL.canParse(url)) return ''
-  return new URL(url).pathname.replace(/\/$/, '')
+export function serverPrefix(api: Api): string {
+  const url = api.servers?.[0]?.url
+  return url === undefined || !URL.canParse(url) ? '' : new URL(url).pathname.replace(/\/$/, '')
 }

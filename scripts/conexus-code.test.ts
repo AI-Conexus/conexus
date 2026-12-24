@@ -81,6 +81,8 @@ const GOOD: Record<string, string> = {
     '  const c = S.parse(await r.json().catch(() => ({})))',
     '  return [a, b, c]',
     '}',
+    // z.json() is Zod's schema of a JSON value, not a reply's .json().
+    'export const Json = z.json()',
     '',
   ].join('\n'),
   [`${SERVER}/ok2.ts`]: [

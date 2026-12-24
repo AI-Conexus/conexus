@@ -3,13 +3,14 @@ import test from 'node:test'
 import type { Connector } from '@conexus/connector-sdk'
 import { defineTables, get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { checkConnector, main } from '../scripts/check.ts'
+import { main } from '../scripts/check.ts'
 import { treeAt, unversionedChanges } from '../scripts/contract.ts'
 import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS } from '../scripts/facts.ts'
+import { checkConnector } from '../scripts/rules.ts'
 import { withAgentFacts, withToolFacts } from '../scripts/source.ts'
-import { ADDRESS, ORIGINS, openApi, REQUIRED, STATUS } from './factory-fixture.ts'
 import { meuSistema } from './meu-sistema/definition.ts'
+import { ADDRESS, ORIGINS, openApi, REQUIRED, STATUS } from './openapi-fixture.ts'
 
 const TODAY = '2026-12-24'
 
@@ -79,9 +80,10 @@ test('a part of the route left unfilled is red', () => {
 })
 
 test('a parameter the source does not list is red, sent by the probe or only by a filter', () => {
-  const Filter = z.looseObject({ dono: z.string().optional() })
+  const Filter = z.object({ dono: z.string().optional() })
   // The probe names no owner: only the input with every field sends it.
   const connector = reading({
+    input: Filter,
     request: (input) => get('/registros', { limit: 5, dono: Filter.parse(input).dono }),
   })
   assert.deepEqual(said(connector, factsOf()), [
@@ -175,6 +177,35 @@ test('a public contract changes only with a higher version', () => {
   ])
   assert.deepEqual(unversionedChanges(before, { ...renamed, version: '1.1.0' }), [])
   assert.equal(unversionedChanges(before, { ...renamed, version: '0.9.0' }).length, 3)
+})
+
+test('a column, a delete rule or a field type is part of the contract', () => {
+  const before = copying(meuSistema)
+  const columns = {
+    kind: 'DECLARED' as const,
+    columns: [
+      {
+        name: 'id',
+        type: 'text' as const,
+        path: 'outro',
+        description: { 'pt-BR': 'O', en: 'The' },
+      },
+    ],
+  }
+  assert.deepEqual(unversionedChanges(before, copying(meuSistema, { ...TABLE, columns })), [
+    'table registros',
+  ])
+  const marked = { ...TABLE, mode: { kind: 'FULL' as const }, history: true }
+  assert.deepEqual(unversionedChanges(before, copying(meuSistema, marked)), ['table registros'])
+  function taking(limit: z.ZodType): Connector {
+    return reading({ input: z.object({ limit }) })
+  }
+  assert.deepEqual(unversionedChanges(taking(z.number()), taking(z.string())), ['read registros'])
+})
+
+test('a reworded label or description is not a new contract', () => {
+  const reworded = { ...TABLE, label: { 'pt-BR': 'Outros', en: 'Others' } }
+  assert.deepEqual(unversionedChanges(copying(meuSistema), copying(meuSistema, reworded)), [])
 })
 
 test('a commit is read with its own SDK and compared, without checking it out', async (t) => {

@@ -3,17 +3,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { parseDocument } from '../scripts/document.ts'
 import type { Facts } from '../scripts/facts.ts'
 import { NO_FACTS, parseFacts, Refused, routeFor, sha256 } from '../scripts/facts.ts'
-import {
-  changedSince,
-  extract,
-  main,
-  parseDocument,
-  withAgentFacts,
-  withToolFacts,
-} from '../scripts/source.ts'
-import { ADDRESS, openApi, STATUS } from './factory-fixture.ts'
+import { extract } from '../scripts/openapi.ts'
+import { changedSince, main, withAgentFacts, withToolFacts } from '../scripts/source.ts'
+import { ADDRESS, openApi, STATUS } from './openapi-fixture.ts'
 
 const AT = { address: ADDRESS, date: '2026-12-24' }
 const ROUTE = 'GET /registros'
@@ -26,8 +21,8 @@ test('an OpenAPI file gives the route, its parameters, rows, total and errors', 
   const facts = withToolFacts(NO_FACTS, { ...AT, api: openApi([STATUS]), routes: [ROUTE] })
   assert.deepEqual(saidBy(facts), [
     { about: 'route' },
-    { about: 'parameter', name: 'limit', in: 'query', required: false, max: 100 },
-    { about: 'parameter', name: 'cursor', in: 'query', required: false },
+    { about: 'parameter', name: 'limit', in: 'query', required: false, pages: true, max: 100 },
+    { about: 'parameter', name: 'cursor', in: 'query', required: false, pages: true },
     {
       about: 'parameter',
       name: 'status',
@@ -182,4 +177,46 @@ test('--check names what changed and writes nothing', async (t) => {
   process.exitCode = 0
   assert.ok(said.some((line) => line.startsWith('CHANGED GET /registros: parameter query status')))
   assert.equal(readFileSync(facts, 'utf8'), written)
+})
+
+function operationWith(get: object, components: object = {}) {
+  return { paths: { '/x': { get } }, components }
+}
+
+test('a reference that points at nothing is refused, never read as absent', () => {
+  for (const parameters of [
+    [{ $ref: '#/components/parameters/Status' }],
+    [{ name: 'status', in: 'query', schema: { $ref: '#/components/schemas/Status' } }],
+  ])
+    assert.throws(() => extract(operationWith({ parameters }), 'GET /x'), /points at nothing/)
+})
+
+test('a schema that holds itself is read once', () => {
+  const schema = { $ref: '#/components/schemas/Node' }
+  const Node = { allOf: [schema], properties: { total: { type: 'integer' } } }
+  const api = operationWith(
+    { responses: { '200': { content: { 'application/json': { schema } } } } },
+    { schemas: { Node } },
+  )
+  assert.deepEqual(
+    extract(api, 'GET /x').map(({ says }) => says.about),
+    ['route', 'total'],
+  )
+})
+
+test('a reworded error description changes nothing', () => {
+  function api(description: string) {
+    return operationWith({ responses: { '429': { description } } })
+  }
+  const facts = withToolFacts(NO_FACTS, { ...AT, api: api('Too many'), routes: ['GET /x'] })
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: api('Too many requests') }), [])
+})
+
+test('an excerpt is found through the entities a page writes it with', () => {
+  const facts = withAgentFacts(
+    NO_FACTS,
+    [{ route: ROUTE, says: { about: 'route' }, excerpt: "the company's rows" }],
+    { ...AT, document: { text: '<p>the company&#x27;s&nbsp;rows</p>' } },
+  )
+  assert.equal(facts.routes[ROUTE]?.length, 1)
 })
