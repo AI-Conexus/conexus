@@ -123,7 +123,10 @@ require_secret() {
 # ending. The container's status says what happened: 0 written, 3 the file already held it, 4 not a
 # valid value. A check's own message can quote the value, so only the status leaves the container.
 # The Hub reads the file at boot, so a caller that gets secret_changed=1 has to recreate the Hub.
+# A file that already holds the value but is newer than hub_started (5) is one an earlier publish
+# wrote and failed before recreating: the running Hub never read it.
 secret_changed=0
+hub_started=""
 write_secret() {
   local image="$1" name="$2" value="$3" check="$4" status=0 script
   secret_changed=0
@@ -132,15 +135,23 @@ trap "rm -f $tmp" EXIT
 umask 077
 cat > $tmp || exit 1
 CHECK > /dev/null 2>&1 || exit 4
-if cmp -s $tmp $dir/NAME; then exit 3; fi
+if cmp -s $tmp $dir/NAME; then
+  if [ -n "STARTED" ]; then touch -d "STARTED" $tmp && [ $dir/NAME -nt $tmp ] && exit 5; fi
+  exit 3
+fi
 chown 1000:1000 $tmp && chmod 0400 $tmp && mv -f $tmp $dir/NAME'
   script="${script//NAME/$name}"
+  script="${script//STARTED/$hub_started}"
   script="${script/CHECK/"$check"}"
   printf '%s' "$value" | bounded 90 docker run --rm --interactive --network none --user 0 \
     --mount "type=bind,source=$CONEXUS_ETC/secrets,target=/run/secrets-dir" \
     --entrypoint sh "$image" -c "$script" || status=$?
   case "$status" in
     0) secret_changed=1 ;;
+    5)
+      secret_changed=1
+      echo "deploy: $name was written after the running Hub started" >&2
+      ;;
     3) echo "deploy: $name already holds the environment's value" >&2 ;;
     4) return 4 ;;
     *)
@@ -292,6 +303,8 @@ fi
 image="$mode"
 if [ "$previous" = "$image" ] && [ "$previous_template" = "$template" ]; then
   # Nothing new to run, but a secret or a variable may be: the Hub reads them at boot.
+  phase "reading when the running Hub started"
+  hub_started="$(bounded 90 docker inspect --format '{{.State.StartedAt}}' "$id")"
   write_secrets "$previous"
   if [ "$connector_apps_changed$bridges_token_changed" != 00 ] || bridge_variables_differ "$id"; then
     restart_running
