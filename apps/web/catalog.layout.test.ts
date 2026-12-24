@@ -6,6 +6,7 @@ import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { withCatalog } from './sweep-catalog-replies.ts'
+import { DATA_STATES } from './sweep-data-states.ts'
 import { FOLDER_STATES } from './sweep-folder-states.ts'
 
 // The Catálogo's tree in a real browser: at 390 px it opens over the page from "Ver a árvore do
@@ -199,5 +200,20 @@ test('a espera de uma tabela do Bronze não encosta nas bordas da folha', async 
   assert.ok(inside.x - sheet.x >= 16, `${inside.x - sheet.x} px from the sheet's left edge`)
   assert.ok(inside.y - sheet.y >= 16, `${inside.y - sheet.y} px from the sheet's top`)
   held.resolve()
+  await page.close()
+})
+
+test('numa página de Projeto, a falha das linhas fica onde a tabela ficaria, sem margem dobrada', async () => {
+  const state = DATA_STATES.find((one) => one.name === 'Dados, o banco do app que não respondeu')
+  assert.ok(state, 'no sweep state for the rows that failed')
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+  await state.settle(page)
+  await atRest(page)
+  const list = await page.getByRole('navigation', { name: 'Tabelas' }).boundingBox()
+  const failure = await page.getByRole('main').getByRole('alert').boundingBox()
+  assert.ok(list && failure)
+  // The page's own margin is around both: beside the list only the gap between the two columns.
+  assert.equal(failure.y, list.y, 'the failure starts below the list of tables')
+  assert.equal(failure.x - (list.x + list.width), 24)
   await page.close()
 })
