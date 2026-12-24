@@ -12,7 +12,9 @@ these steps win.
    ([delivery L6](../../../references/delivery.md)) in the same pull request.
    Check the cause against the references too: how Mastra Factory, a same-situation analog and the
    docs of what they use handle it.
-3. Write the test that fails because of the defect, through the public door, and see it fail.
+3. Make a test fail because of the defect, through the public door, and see it fail: extend the
+   test that owns the behaviour, or write one only if none fits
+   ([testing T32](../../../../docs/guides/testing.md)).
 4. Fix the cause, not the symptom: no guard that silences a crash, no retry over a race.
 5. See the test pass, then search for the same cause elsewhere and list each place. A state fix
    reruns A→B→A; a layout fix reruns the card's failure states.

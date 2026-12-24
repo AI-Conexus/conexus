@@ -32,7 +32,7 @@ Every finding ends in one (founder, 2026-11-30):
 - **Every Bloqueia and every Fechamento**: the reviewer writes in the finding the cause (the first
   wrong decision behind it, the gate that let it through, and every other place with the same pattern), the reference that
   decides the fix (installed code at `file:line`, native docs, Mastra's AI for a Mastra piece), and
-  the direction of the fix with its test and the mutation that test kills. A finding whose cause or
+  the direction of the fix with its test (the one that owns the behaviour, testing T32) and the mutation that test kills. A finding whose cause or
   reference is not yet found says what was searched and stays a finding. A cause in a skill, guide
   or brief goes to the method queue (L20). No separate analysis session exists.
 - **An Issue futura**: its trigger and the issue it goes to (L12).
