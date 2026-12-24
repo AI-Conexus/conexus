@@ -78,6 +78,27 @@ test('o mesmo par com o segredo igual ao arquivo não recria nada', () => {
   assert.match(run.stdout, /already running/)
 })
 
+test('a publicação seguinte recria o Hub que não chegou a ler o segredo gravado antes de uma falha', () => {
+  const same = {
+    running: 'hub@sha256:same',
+    runningTemplate: 'conexus-builder:1111111',
+    connectorApps: APPS,
+  }
+  const failed = deploy('hub@sha256:same', {
+    ...same,
+    existingConnectorApps: OLD,
+    migrateStatus: 1,
+  })
+  assert.equal(failed.run.status, 1, failed.run.stderr)
+  assert.equal(failed.count(' up '), 0)
+
+  const next = deploy('hub@sha256:same', { ...same, secretsFrom: failed.secrets })
+
+  assert.equal(next.run.status, 0, next.run.stderr)
+  assert.equal(next.count('--force-recreate'), 1)
+  assert.match(next.run.stdout, /restarted: hub@sha256:same/)
+})
+
 test('um segredo inválido deixa o último arquivo bom como está, nomeia o segredo e não sobe o Hub', () => {
   for (const bad of ['not json', '{"a":1}', '{"gmail":{"clientId":"x"}}', '[]']) {
     const { run, count, secrets } = deploy('hub@sha256:new', {
