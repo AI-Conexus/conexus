@@ -223,7 +223,9 @@ export function createHarness(
     })
     await setUp(page, options.now)
     await page.goto(`${ORIGIN}${path}`)
-    await page.evaluate(() => document.fonts.ready)
+    // `fonts.ready` alone resolves before the app has drawn any text: the screen would then be
+    // measured in the fallback face, which is wider (#2285, #2170).
+    await page.evaluate(() => Promise.all(Array.from(document.fonts, (face) => face.load())))
     return Object.assign(page, { seen, problems })
   }
 
