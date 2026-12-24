@@ -5,6 +5,7 @@ packages:
   - "@conexus/server"
 code:
   - apps/server/src/hub/copies/lake-folders.ts
+  - apps/server/src/hub/copies/lake-catalog.ts
   - apps/server/src/hub/treatment/table-move.ts
   - apps/server/src/hub/treatment/moved-table.ts
 ---
@@ -16,6 +17,11 @@ A folder is the start of a table's name: `vendas__pedidos` is the table `pedidos
 plus the empty ones a person made, which have a row in `copies.lake_folder`
 ([`lake-folders.ts`](../../apps/server/src/hub/copies/lake-folders.ts)). `GET
 .../lake-layers/{layer}/folders` lists those the viewer's marks reach; `POST` there makes one.
+
+The screens of Dados read the three layers in one call, `GET .../lake-catalog`
+([`lake-catalog.ts`](../../apps/server/src/hub/copies/lake-catalog.ts)): the tables and folders the
+viewer reads, each table with its rows and freshness, and nothing of its treatment. A Gold model with
+no approved version is listed only to who reads the treatments.
 
 A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{table}/move`
 ([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists

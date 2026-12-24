@@ -169,6 +169,7 @@ export {
   PersonId,
   SESSION_COOKIE,
 } from './identity.ts'
+export * from './lake-catalog.ts'
 export * from './lake-columns.ts'
 export * from './lake-copies.ts'
 export * from './lake-folders.ts'

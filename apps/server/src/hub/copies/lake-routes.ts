@@ -11,6 +11,8 @@ import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
+import type { TreatedCatalog } from './lake-catalog.ts'
+import { createLakeCatalog } from './lake-catalog.ts'
 import { companyScope } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { createLakeCopy } from './lake-copy.ts'
@@ -58,13 +60,16 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
  * the same not-found as a refusal (S10).
  */
 export function createLakeCopies(
-  deps: LakeCopyDeps & Pick<DayRunsDeps, 'treatment'> & Readonly<{ treatedNames: TreatedNames }>,
+  deps: LakeCopyDeps &
+    Pick<DayRunsDeps, 'treatment'> &
+    Readonly<{ treatedNames: TreatedNames; treatedCatalog: TreatedCatalog }>,
 ) {
   const copy = createLakeCopy(deps)
   const away = createLakeLeave(deps)
   const dados = createLakeList(deps)
   const stopRound = createLakeStop(deps)
   const folders = createLakeFolders(deps)
+  const catalog = createLakeCatalog({ ...deps, copied: dados.tables })
 
   /** The write of a person's run or stop, inside the admission that holds their role (S8). */
   function writerOf(at: Asked): Writer {
@@ -100,6 +105,7 @@ export function createLakeCopies(
   function routes(app: FastifyInstance) {
     dados.routes(app)
     folders.routes(app)
+    catalog.routes(app)
     serve(app, getLakeTablesOfConnection, async ({ person, params }) =>
       answer(await listOf(deps, { person: person.id, ...params })),
     )

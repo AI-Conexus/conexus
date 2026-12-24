@@ -7,7 +7,7 @@ import { desktop, PLACES, title } from './parity-frame.ts'
 export const SOURCES_CAPTURES: readonly Capture[] = [
   desktop('r3-fontes-falha-claro-1366x900', 'Dados, as fontes com uma que caiu', 'r3-narrow', {
     panel: PLACES.flatMap((place) => (place === 'Fontes' ? [place, '1 caiu'] : [place])),
-    regions: { title: title(372, 81, 50, 15) },
+    regions: { title: title(332, 81, 50, 15) },
     sheet: [
       'Fontes',
       'Ligar outro sistema',

@@ -10,7 +10,7 @@ import { i18n } from '../../../../platform/i18n.ts'
 // Outside the Construir's workbench (a route that is not nested), Sobre has the whole page; the
 // part is in the address (web W18).
 export const Route = createFileRoute('/_app/$company/projects/$project_/about')({
-  staticData: { place: i18n.t('projects:about.title') },
+  staticData: { place: i18n.t('projects:about.title'), sheet: 'fill' },
   ...projectEntry,
   validateSearch: z.object({ part: AboutPart.optional().catch(undefined) }),
   loader: ({ context }) =>

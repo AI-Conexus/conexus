@@ -7,6 +7,7 @@ import type { View } from '../../connectors/test-hub.tsx'
 import { connectionsHub, mount, sourceOf, viewOf } from '../../connectors/test-hub.tsx'
 import { MATRIZ } from '../../connectors/test-lake.tsx'
 import { copiedLake } from '../../connectors/utils/test-lake-fixtures.ts'
+import { catalogOf } from '../test-catalog.ts'
 import { lakeRun, lakeTable } from '../test-hub.tsx'
 
 const server = hubServer()
@@ -26,6 +27,9 @@ function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable
   const tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : []
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json(tables)),
+    http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
+      HttpResponse.json(catalogOf({ tables })),
+    ),
     ...connectionsHub(view).handlers,
   )
   mount(path)
@@ -96,7 +100,7 @@ test('o membro que lê uma tabela da ligação abre a fonte', async () => {
 test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () => {
   const view = viewOf({ connections: [MATRIZ] })
   server.use(
-    http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () =>
+    http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
       HttpResponse.json({}, { status: 500 }),
     ),
     ...connectionsHub(view).handlers,

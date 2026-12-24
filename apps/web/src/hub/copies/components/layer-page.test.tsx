@@ -36,8 +36,9 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
   ).toBeTruthy()
   const body = main.getByRole('heading', { level: 1, name: 'Bronze' }).closest('.max-w-page')
   if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
-  expect(body.textContent).toContain('O dado como chegou de cada sistema, uma linha por registro.')
-  expect(body.textContent).toContain('No SQL: bronze')
+  expect(body.textContent).toContain(
+    'Como chega de cada sistema. Uma pasta por fonte; a cópia escreve aqui.',
+  )
   expect(within(body).queryAllByRole('button')).toEqual([])
   expect(screen.getByRole('navigation', { name: 'Dados' })).toBeTruthy()
   expect(asked).toEqual([])
@@ -241,10 +242,25 @@ test('Dados: com o lago numa receita anterior, Prata diz para apagar e criar de 
 })
 
 test('Dados: a camada fica no endereço', async () => {
-  openData(server, {}, `${LIST}/catalog?layer=apps`)
+  openData(
+    server,
+    {
+      appTables: () => ({
+        apps: [
+          {
+            project: { id: 'a'.repeat(32), name: 'Arquivo' },
+            tables: { kind: 'COUNTED', count: 2 },
+          },
+        ],
+      }),
+    },
+    `${LIST}/catalog?layer=apps`,
+  )
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
-  expect((await nav.findByRole('link', { name: 'Apps' })).getAttribute('aria-current')).toBe('page')
-  expect(await (await page()).findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
+  expect((await nav.findByRole('link', { name: 'Apps 2' })).getAttribute('aria-current')).toBe(
+    'page',
+  )
+  expect(await (await page()).findByText(/^O que cada app guarda/)).toBeTruthy()
   expect(nav.getByRole('link', { name: /^Ouro/ }).getAttribute('aria-current')).toBeNull()
 })
 
@@ -256,24 +272,16 @@ test('Dados: sem nenhum sistema ligado não manda escolher o que copiar', async 
 })
 
 test.each([
-  [
-    '?layer=bronze',
-    'Bronze',
-    'O dado como chegou de cada sistema, uma linha por registro.',
-    'bronze',
-  ],
-  ['?layer=silver', 'Prata', 'O dado limpo e conferido, tabela por tabela.', 'silver'],
-  ['?layer=gold', 'Ouro', 'Pronto para o negócio: as tabelas dos tratamentos aprovados.', 'gold'],
-])(
-  'Dados%s: cada camada diz o nome, a frase e o nome no SQL',
-  async (search, name, lead, layer) => {
-    openData(server, {}, `${LIST}/catalog${search}`)
-    const main = await page()
-    expect(await main.findByRole('heading', { level: 1, name })).toBeTruthy()
-    expect(main.getByText(lead)).toBeTruthy()
-    expect(main.getByText(layer, { selector: 'code' })).toBeTruthy()
-  },
-)
+  ['bronze', 'Bronze', 'Como chega de cada sistema. Uma pasta por fonte; a cópia escreve aqui.'],
+  ['silver', 'Prata', 'Limpo e junto. Cada tabela é a saída de um tratamento.'],
+  ['gold', 'Ouro', 'Pronto para o negócio: o que agentes e apps mais leem.'],
+])('Dados %s: cada camada diz o nome e a frase, sem o nome no SQL', async (layer, name, lead) => {
+  openData(server, {}, `${LIST}/catalog?layer=${layer}`)
+  const main = await page()
+  expect(await main.findByRole('heading', { level: 1, name })).toBeTruthy()
+  expect(main.getByText(lead)).toBeTruthy()
+  expect(main.queryByText(/No SQL/)).toBeNull()
+})
 
 test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela', async () => {
   openData(server, {}, `${LIST}/catalog?layer=gold`, 'member')
@@ -286,6 +294,6 @@ test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela'
 test('Dados: Apps fica com a própria introdução, sem nome no SQL', async () => {
   openData(server, {}, `${LIST}/catalog?layer=apps`)
   const main = await page()
-  expect(await main.findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
+  expect(await main.findByText(/^O que cada app guarda/)).toBeTruthy()
   expect(main.queryByText(/No SQL/)).toBeNull()
 })

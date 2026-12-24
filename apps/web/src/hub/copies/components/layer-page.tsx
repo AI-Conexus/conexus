@@ -1,13 +1,13 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { useParams, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
 import type { LayerFolder } from '../../../components/layer-list.tsx'
 import { LayerList } from '../../../components/layer-list.tsx'
-import { ObjectPath } from '../../../components/object-page.tsx'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ListPage, ObjectPath } from '../../../components/object-page.tsx'
+import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
@@ -16,13 +16,21 @@ import { layerName } from '../../../platform/lake-layers.ts'
 import { useRowMoves, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
+import { useOpensTable } from '../utils/table-access.ts'
 import { AppsLayer } from './apps-layer.tsx'
-import { EmptyFolder, FailedNotice, FolderNotFound, NoSystem } from './catalog-notices.tsx'
+import {
+  BronzeNote,
+  EmptyFolder,
+  FailedNotice,
+  FolderNotFound,
+  NoSystem,
+} from './catalog-notices.tsx'
 import type { LayerFolders } from './layer-folders.tsx'
-import { useFolderRows, useLayerFolders } from './layer-folders.tsx'
+import { FolderHeadPlate, useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
 import { columnsOf, isFailed, useLayerRows } from './layer-rows.tsx'
 import { NewFolder } from './new-folder.tsx'
+import { TreeButton } from './tree-button.tsx'
 
 function LayerTable(props: {
   companyId: CompanyId
@@ -33,10 +41,12 @@ function LayerTable(props: {
   empty: ReactNode
 }) {
   const { companyId, layer, rows } = props
+  const may = useMay()
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const moves = useRowMoves(companyId, layer === 'gold' ? 'gold' : 'silver')
-  const movable = layer !== 'bronze'
+  const opens = useOpensTable()
+  const movable = layer !== 'bronze' && may.proposeTreatment
   return (
     <>
       {movable && moves.dialog}
@@ -47,10 +57,12 @@ function LayerTable(props: {
         columns={columnsOf(layer, movable ? moves.menu : null)}
         rowKey={(row) => row.name}
         rowHref={(row) =>
-          router.buildLocation({
-            to: '/$company/data/$layer/$table',
-            params: { company, layer, table: row.name },
-          }).href
+          opens(layer)
+            ? router.buildLocation({
+                to: '/$company/data/$layer/$table',
+                params: { company, layer, table: row.name },
+              }).href
+            : undefined
         }
         empty={props.empty}
       />
@@ -64,6 +76,8 @@ function EmptyLayer(props: { layer: LakeLayer; folder: LakeFolder | null; folder
   const { layer, folder, folders } = props
   const may = useMay()
   if (folder !== null) return <EmptyFolder layer={layer} folder={folder} />
+  if (layer !== 'bronze' && !may.proposeTreatment)
+    return <p className="font-medium">{t('noTableOfRole')}</p>
   if (layer === 'gold') return <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
   if (layer !== 'bronze') return <Empty>{i18n.t('treatment:noTreated')}</Empty>
   const sources = folders.status === 'ok' ? folders.sources : undefined
@@ -85,8 +99,9 @@ function LakeContent(props: {
 }) {
   const { t } = useTranslation('copies')
   const { companyId, layer, folder, folders } = props
+  const may = useMay()
   const folderRows = useFolderRows(layer, folders, folder)
-  const read = useLayerRows(companyId, layer, folders)
+  const read = useLayerRows(companyId, layer)
   if (folders.status === 'pending' || read.status === 'pending') {
     return <Skeleton className="h-24 w-full" />
   }
@@ -94,22 +109,54 @@ function LakeContent(props: {
     layer === 'bronze' ? i18n.t('copies:catalogFailed') : i18n.t('treatment:readFailed')
   if (folders.status === 'error') return <ReadFailure text={failedText} onRetry={folders.retry} />
   if (read.status === 'error') return <ReadFailure text={failedText} onRetry={read.retry} />
+  // Who reads no treatment and was granted nothing here reads the role's sentence, at any address.
+  if (
+    layer !== 'bronze' &&
+    !may.proposeTreatment &&
+    folders.listed.length === 0 &&
+    read.rows.length === 0
+  )
+    return <p className="font-medium">{t('noTableOfRole')}</p>
   if (folder !== null && !folders.listed.some(({ path }) => path === folder)) {
     return <FolderNotFound layer={layer} />
   }
   if (read.treated?.lake === 'OUTDATED') {
     return <p className="font-medium">{i18n.t('treatment:outdatedLake')}</p>
   }
-  const here = read.rows.filter((row) => folderOf(row.name) === folder)
-  const inScope = read.rows.filter(
+  return (
+    <LakeList
+      companyId={companyId}
+      layer={layer}
+      folder={folder}
+      folders={folders}
+      folderRows={folderRows}
+      rows={read.rows}
+    />
+  )
+}
+
+/** The notices, the list and the foot of a layer or folder that was read. */
+function LakeList(props: {
+  companyId: CompanyId
+  layer: LakeLayer
+  folder: LakeFolder | null
+  folders: Extract<LayerFolders, { status: 'ok' }>
+  folderRows: ReturnType<typeof useFolderRows>
+  rows: readonly CatalogRow[]
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId, layer, folder, folders, folderRows, rows } = props
+  const here = rows.filter((row) => folderOf(row.name) === folder)
+  const inScope = rows.filter(
     (row) => folder === null || String(row.name) === folder || row.name.startsWith(`${folder}__`),
   )
   const connections = folders.sources?.connections ?? []
   const place = folder === null ? layerName(layer) : folders.faceOf(folder).name
-  const total = folder === null ? read.rows.length : tableCount(folders.listed, folder)
+  const total = folder === null ? rows.length : tableCount(folders.listed, folder)
   return (
-    <div className="flex flex-col gap-lg">
+    <div className="flex flex-col gap-xl">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
+      {layer === 'bronze' && <BronzeNote folder={folder} folders={folders} />}
       <LayerTable
         companyId={companyId}
         layer={layer}
@@ -127,12 +174,12 @@ function LakeContent(props: {
   )
 }
 
-function PathAndTitle(props: {
+function usePathAndTitle(props: {
   layer: LakeLayer
   folder: LakeFolder | null
   folders: LayerFolders
   actions: ReactNode
-}) {
+}): { path: ReactNode; header: PageHeaderProps } {
   const { t } = useTranslation('common')
   const { layer, folder, folders } = props
   function nameOf(step: LakeFolder) {
@@ -140,50 +187,46 @@ function PathAndTitle(props: {
     return layer === 'bronze' ? undefined : step.split('__').at(-1)
   }
   if (folder === null) {
-    return (
-      <PageHeader
-        path={
-          <ObjectPath
-            links={folderLinks({ layer, folder: null }).slice(0, 1)}
-            here={layerName(layer)}
-          />
-        }
-        title={layerName(layer)}
-        description={
+    return {
+      path: (
+        <ObjectPath
+          links={folderLinks({ layer, folder: null }).slice(0, 1)}
+          here={layerName(layer)}
+        />
+      ),
+      header: {
+        title: layerName(layer),
+        description: (
           <>
-            <p className="max-w-message text-text-2">{t(`layers.${layer}.lead`)}</p>
-            <p className="text-text-2">
-              <Trans
-                t={t}
-                i18nKey="layers.inSql"
-                values={{ layer }}
-                components={{ fact: <code className="font-mono text-fact" /> }}
-              />
-            </p>
+            <p className="mt-xs text-text-2">{t(`layers.${layer}.lead`)}</p>
+            <TreeButton className="mt-lg" />
           </>
-        }
-        actions={props.actions}
-      />
-    )
+        ),
+        actions: props.actions,
+      },
+    }
   }
   const name = nameOf(folder)
   const source = nameOf(stepsOf(folder)[0] ?? folder)
-  return (
-    <PageHeader
-      path={
-        <ObjectPath
-          links={folderLinks({
-            layer,
-            folder: folderOf(folder),
-            ...(source !== undefined && { source }),
-          })}
-          here={name}
-        />
-      }
-      title={name ?? <Skeleton className="h-7 w-48" />}
-      actions={props.actions}
-    />
-  )
+  return {
+    path: (
+      <ObjectPath
+        links={folderLinks({
+          layer,
+          folder: folderOf(folder),
+          ...(source !== undefined && { source }),
+        })}
+        here={name}
+      />
+    ),
+    header: {
+      title: name ?? <Skeleton className="h-7 w-48" />,
+      // A folder has no description of its own (the founder's "6. A"): its line stays, empty.
+      description: <p className="mt-xs h-5" aria-hidden="true" />,
+      actions: props.actions,
+      ...(folders.status === 'ok' && { lead: <FolderHeadPlate face={folders.faceOf(folder)} /> }),
+    },
+  }
 }
 
 function LakeLayerPage(props: {
@@ -206,34 +249,31 @@ function LakeLayerPage(props: {
       {here && <AccessLink may={may.manageDataGrants} layer={layer} folder={folder} />}
     </>
   )
+  const page = usePathAndTitle({ layer, folder, folders, actions })
   return (
-    <>
-      <PathAndTitle layer={layer} folder={folder} folders={folders} actions={actions} />
+    <ListPage path={page.path} header={page.header}>
+      {/* Under the header: beside a folder's plate it would pull the plate off the name. */}
+      {folder !== null && <TreeButton />}
       <WhoMoves />
-      {layer !== 'bronze' && !may.proposeTreatment ? (
-        <p className="font-medium">{i18n.t('copies:noTableOfRole')}</p>
-      ) : (
-        <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
-      )}
-    </>
+      <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
+    </ListPage>
   )
 }
 
 function AppsPage({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('copies')
   return (
-    <>
-      <PageHeader
-        path={
-          <ObjectPath
-            links={folderLinks({ layer: 'bronze', folder: null }).slice(0, 1)}
-            here={t('appsLayer')}
-          />
-        }
-        title={t('appsLayer')}
-      />
+    <ListPage
+      path={
+        <ObjectPath
+          links={folderLinks({ layer: 'bronze', folder: null }).slice(0, 1)}
+          here={t('appsLayer')}
+        />
+      }
+      header={{ title: t('appsLayer') }}
+    >
       <AppsLayer companyId={companyId} />
-    </>
+    </ListPage>
   )
 }
 
@@ -244,13 +284,6 @@ export function LayerPage(props: {
   folder: LakeFolder | null
 }) {
   const { companyId, layer, folder } = props
-  return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      {layer === 'apps' ? (
-        <AppsPage companyId={companyId} />
-      ) : (
-        <LakeLayerPage companyId={companyId} layer={layer} folder={folder} />
-      )}
-    </div>
-  )
+  if (layer === 'apps') return <AppsPage companyId={companyId} />
+  return <LakeLayerPage companyId={companyId} layer={layer} folder={folder} />
 }

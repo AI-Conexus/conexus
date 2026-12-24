@@ -9,7 +9,7 @@ import { i18n } from '../../../../platform/i18n.ts'
 
 // A table's rows, a page at a time, the page in the address (web W18); each read is fresh (web W12).
 export const Route = createFileRoute('/_app/$company/projects/$project_/data/$table')({
-  staticData: { place: i18n.t('projects:rail.data') },
+  staticData: { place: i18n.t('projects:rail.data'), sheet: 'fill' },
   params: tableParams,
   validateSearch: listAppRows.input.query.catch({}),
   loaderDeps: ({ search }) => ({ page: search.page }),

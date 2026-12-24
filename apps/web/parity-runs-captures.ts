@@ -33,16 +33,16 @@ function capture(
   return desktop(`r3-execucoes-${name}-claro-1366x900`, state, 'r3-narrow', {
     panel: page.panel ?? PLACES,
     regions: {
-      title: title(372, 81, 93, 15),
+      title: title(332, 81, 93, 15),
       ...(name === 'vazio'
         ? {}
         : {
             // The detail runs to the sheet's bottom, and the prototype's strip shortens it by 48px.
-            filters: inSheet('role=button[name=/^Todas/]', box(372, 212, 87, 32)),
-            detail: inSheet(
-              'role=complementary[name="Detalhe da execução"]',
-              box(911, 257, 447, 683),
-            ),
+            filters: inSheet('role=button[name=/^Todas/]', box(332, 212, 87, 32)),
+            detail: {
+              ...inSheet('role=complementary[name="Detalhe da execução"]', box(911, 257, 447, 683)),
+              docked: true as const,
+            },
           }),
     },
     sheet: page.sheet,

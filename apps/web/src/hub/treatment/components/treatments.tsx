@@ -4,14 +4,14 @@ import { getRouteApi, Link, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ListPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
-import { freshnessText } from '../../../platform/freshness.ts'
+import { lastText } from '../../../platform/freshness.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { copiedTablesQuery, isOpen, useTreatedTables } from '../api/queries.ts'
@@ -79,7 +79,7 @@ function ListTable(props: { label: string; children: ReactNode }) {
     { name: t('page.columnTreatment') },
     { name: t('page.columnReadsFrom'), leavesOnPhone: true },
     { name: t('page.columnVersion'), width: 'lg:w-36' },
-    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true },
+    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true, align: 'right' as const },
   ]
   return (
     <FramedTable aria-label={props.label} columns={columns} showHeader>
@@ -89,7 +89,7 @@ function ListTable(props: { label: string; children: ReactNode }) {
 }
 
 function lastOf(table: TreatedTable): string {
-  return freshnessText({
+  return lastText({
     kind: table.layer,
     lastRun: table.lastRun,
     lastBuiltAt: table.lastBuiltAt,
@@ -128,7 +128,11 @@ function ListRow(props: {
       {!phone && <TableCell className="whitespace-normal wrap-anywhere">{props.reads}</TableCell>}
       <TableCell>{props.version}</TableCell>
       {/* Última says a held or failed run in a whole sentence: it wraps in its column. */}
-      {!phone && <TableCell className="whitespace-normal">{last}</TableCell>}
+      {!phone && (
+        <TableCell className="whitespace-normal text-right">
+          <span className="tabular-nums">{last}</span>
+        </TableCell>
+      )}
     </TableRow>
   )
 }
@@ -266,12 +270,13 @@ export function Treatments({ companyId }: { companyId: CompanyId }) {
   const allowed = may.proposeTreatment
   const treated = useTreatedTables(companyId, allowed)
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader
-        title={t('page.title')}
-        description={<p className="max-w-message text-text-2">{t('page.lead')}</p>}
-        actions={may.proposeTreatment ? <NewTreatment companyId={companyId} /> : undefined}
-      />
+    <ListPage
+      header={{
+        title: t('page.title'),
+        description: <p className="max-w-message text-text-2">{t('page.lead')}</p>,
+        actions: may.proposeTreatment ? <NewTreatment companyId={companyId} /> : undefined,
+      }}
+    >
       {!allowed && <p className="font-medium">{t('noAccess')}</p>}
       {allowed && treated.isPending && <Skeleton className="h-24 w-full" />}
       {allowed && treated.isError && (
@@ -283,6 +288,6 @@ export function Treatments({ companyId }: { companyId: CompanyId }) {
       {allowed && treated.data !== undefined && treated.data.lake !== 'OUTDATED' && (
         <Lists companyId={companyId} data={treated.data} />
       )}
-    </div>
+    </ListPage>
   )
 }

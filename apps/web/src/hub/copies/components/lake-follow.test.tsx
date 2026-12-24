@@ -1,7 +1,10 @@
+import { TreatedTables } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
+import { catalogOf } from '../test-catalog.ts'
+import { LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
 
@@ -107,4 +110,57 @@ test('Rodadas da tabela em dia: a rodada que a lista de Dados vê aparece na aba
   held.runs = { [TABLE.id]: [lakeRun(OPEN)] }
   await vi.advanceTimersByTimeAsync(MINUTE + 11_000)
   expect(await within(table).findByText('Rodando…')).toBeTruthy()
+})
+
+const SILVER_ID = '44444444-4444-4444-8444-444444444444'
+const RUN_OPEN = { state: 'RUNNING', since: '2026-11-02T13:00:00.000Z', stopping: false }
+const RUN_DONE = { state: 'DONE', at: '2026-11-02T13:05:00.000Z' }
+
+function treatedWith(run: object, lastRun: object | null) {
+  return TreatedTables.parse({
+    lake: 'CURRENT',
+    lastRun: run,
+    tables: [treatedTable('silver', SILVER_ID, lastRun)],
+  })
+}
+
+const BUILT_NOW = { status: 'BUILT', rows: 118402, at: '2026-11-02T13:05:00.000Z' }
+
+test('Prata: com o tratamento rodando, o frescor e as linhas são lidos de novo', async () => {
+  const held = { treated: treatedWith(RUN_OPEN, null) }
+  openData(server, held, `${LIST}/catalog?layer=silver&folder=sankhya`)
+  expect(await screen.findByText('Ainda não tratada')).toBeTruthy()
+  held.treated = treatedWith(RUN_OPEN, BUILT_NOW)
+  await tick()
+  expect(await screen.findByText(/^Em dia · há /)).toBeTruthy()
+  expect(screen.getAllByText('118.402')).not.toHaveLength(0)
+})
+
+test('Visão geral: quando o tratamento termina, o cartão da Prata chega ao estado final', async () => {
+  // The catalog answers the final state only once the run's end was read, as a run that closes between two reads.
+  const held = { treated: treatedWith(RUN_OPEN, null), ended: false, sawEnd: false }
+  openData(
+    server,
+    {
+      get treated() {
+        return held.treated
+      },
+      treatedAnswer: () => {
+        if (held.ended) held.sawEnd = true
+        return HttpResponse.json(held.treated)
+      },
+      lakeAnswer: () =>
+        HttpResponse.json(
+          catalogOf({ treated: treatedWith(RUN_DONE, held.sawEnd ? BUILT_NOW : null) }),
+        ),
+    },
+    LIST,
+  )
+  await screen.findByRole('heading', { name: 'Prata' })
+  const card = within(screen.getByRole('link', { name: /^Prata\b/ }))
+  expect(card.getByText('Ainda não tratada')).toBeTruthy()
+  held.treated = treatedWith(RUN_DONE, BUILT_NOW)
+  held.ended = true
+  await tick()
+  expect(await card.findByText('Todas em dia')).toBeTruthy()
 })

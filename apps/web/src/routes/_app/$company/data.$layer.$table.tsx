@@ -11,7 +11,7 @@ const Layer = z.enum(LAKE_LAYERS)
 // One lake table, by its layer and its whole SQL name (#2136): every layer opens on the same
 // page, on its rows (#2192), which fill the sheet edge to edge as the approved capture draws them.
 export const Route = createFileRoute('/_app/$company/data/$layer/$table')({
-  staticData: { place: i18n.t('copies:title'), fills: true },
+  staticData: { place: i18n.t('copies:title'), sheet: 'fill' },
   params: {
     parse: (raw) => ({
       layer: idOrNotFound(Layer, raw.layer),

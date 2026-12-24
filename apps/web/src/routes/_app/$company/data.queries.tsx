@@ -5,7 +5,7 @@ import { NewTreatment } from '../../../hub/treatment/components/new-treatment.ts
 import { i18n } from '../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/queries')({
-  staticData: { place: i18n.t('common:nav.queries'), fills: true },
+  staticData: { place: i18n.t('common:nav.queries'), sheet: 'fill' },
   validateSearch: QueriesSearch,
   component: QueriesRoute,
 })

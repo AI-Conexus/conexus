@@ -5,7 +5,7 @@ import type { LayerFolder } from '../layer-list.tsx'
 import { LayerList, RowLink } from '../layer-list.tsx'
 import { NavLink, NavMain } from '../nav-main.tsx'
 import { NavUser } from '../nav-user.tsx'
-import { ObjectPage, ObjectPath } from '../object-page.tsx'
+import { ListPage, ObjectPage, ObjectPath, OverviewPage } from '../object-page.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { Pager } from '../pager.tsx'
 import { SettingsSection } from '../settings-section.tsx'
@@ -235,6 +235,24 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
     'Navegação',
     'A página de um objeto: o caminho, o cabeçalho e as abas, com a aberta no endereço.',
     () => <ObjectSample />,
+    [
+      [
+        'page.LIST',
+        () => (
+          <ListPage header={{ title: 'Prata', description: 'As tabelas tratadas.' }}>
+            <LayerSample rows={LAYER_ROWS} />
+          </ListPage>
+        ),
+      ],
+      [
+        'page.OVERVIEW',
+        () => (
+          <OverviewPage header={{ title: 'Visão geral' }}>
+            <Empty>Os blocos do lugar.</Empty>
+          </OverviewPage>
+        ),
+      ],
+    ],
   ),
   entry(
     'layer-list.tsx',

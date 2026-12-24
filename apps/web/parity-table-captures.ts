@@ -15,7 +15,7 @@ import {
   TREE_R3,
   title,
 } from './parity-frame.ts'
-import { NO_WEEK, P1, R3 } from './parity-words.ts'
+import { NO_WEEK, P1, P1_ROOT, P1_TITLE_INSET, R3 } from './parity-words.ts'
 
 // The table pages, the move dialog, Tratamentos and the phone's captures of the parity sheet.
 
@@ -42,7 +42,6 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'De onde vem',
       ],
       waiting: {
-        title: 'U7',
         'sheet:Frescor': 'U9',
         'sheet:Vem de': 'U9',
         'sheet:Quem usa': 'U9',
@@ -57,9 +56,9 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     regions: { title: title(372, 135, 163, 14), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
     sheet: ['Catálogo', 'Abrir o tratamento', 'Consultar', ...TABS, 'Ver mais em Consultas'],
+    accepted: [P1_ROOT, P1_TITLE_INSET],
     waiting: {
       grid: 'U9',
-      'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
     },
   }),
@@ -67,9 +66,9 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     regions: { title: title(373, 135, 193, 15), grid: inSheet(GRID, box(352, 251, 1006, 604)) },
     sheet: ['Catálogo', 'Rodar agora', 'Consultar', ...TABS, 'Ver mais em Consultas'],
+    accepted: [P1_ROOT, P1_TITLE_INSET],
     waiting: {
       grid: 'U9',
-      'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
       'sheet:Ver mais em Consultas': 'U9',
     },
@@ -83,7 +82,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       regions: {
         title: title(373, 135, 193, 15),
         grid: inSheet(GRID, box(352, 251, 670, 604)),
-        details: inSheet('role=complementary', box(1022, 241, 336, 651)),
+        details: { ...inSheet('role=complementary', box(1022, 241, 336, 651)), docked: true },
       },
       sheet: [
         'Catálogo',
@@ -96,11 +95,10 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Criada',
         'Fonte',
       ],
-      accepted: [NO_WEEK],
+      accepted: [NO_WEEK, P1_ROOT, P1_TITLE_INSET],
       waiting: {
         grid: 'U9',
         details: 'U9',
-        'sheet:Catálogo': 'U7',
         'sheet:Colunas': 'U9',
         'sheet:Tamanho': 'U9',
         'sheet:Criada': 'U9',
@@ -111,9 +109,9 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     regions: { title: title(372, 134, 184, 16), grid: inSheet(GRID, box(352, 310, 1006, 545)) },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
+    accepted: [P1_ROOT, P1_TITLE_INSET],
     waiting: {
       grid: 'U9',
-      'sheet:Catálogo': 'U7',
       'sheet:Colunas': 'U9',
       'sheet:Religar': 'U9',
       'sheet:Ver mais em Consultas': 'U9',
@@ -123,7 +121,8 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     regions: { title: title(373, 134, 232, 16) },
     sheet: ['Catálogo', ...TABS],
-    waiting: { 'sheet:Catálogo': 'U7', 'sheet:Colunas': 'U9' },
+    accepted: [P1_ROOT, P1_TITLE_INSET],
+    waiting: { 'sheet:Colunas': 'U9' },
   }),
   desktop(
     'r3-tabela-qualidade-claro-1366x900',
@@ -133,8 +132,8 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       panel: TREE_R3,
       regions: { title: title(372, 134, 184, 16) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
+      accepted: [P1_ROOT, P1_TITLE_INSET],
       waiting: {
-        'sheet:Catálogo': 'U7',
         'sheet:Colunas': 'U9',
         'sheet:Religar': 'U9',
       },
@@ -186,7 +185,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Versão',
         'Última',
       ],
-      waiting: { title: 'U7' },
+      waiting: {},
     },
   ),
   drawer('r3-catalogo-gaveta-aberta-claro-390x844', 'Dados, a raiz do Catálogo', TREE_R3, R3, {}),
@@ -210,7 +209,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     labels: { sheet: ['Catálogo', 'Ver a árvore do catálogo'] },
     anchor: 'title',
     accepted: R3,
-    waiting: { tree: 'U8', 'sheet:Ver a árvore do catálogo': 'U8' },
+    waiting: {},
   },
   {
     name: 'r3-tabela-tratada-claro-390x844',
@@ -218,7 +217,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     state: 'Dados, a tabela tratada',
     regions: { top: TOP, sheet: PHONE_SHEET },
     labels: { sheet: ['Catálogo', 'Linhas'] },
-    accepted: R3,
-    waiting: { 'sheet:Catálogo': 'U7' },
+    accepted: [...R3, P1_ROOT],
+    waiting: {},
   },
 ]

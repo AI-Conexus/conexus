@@ -22,6 +22,7 @@ import { COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
+import { catalogOf } from './test-catalog.ts'
 import { CATALOG } from './test-sources.ts'
 
 const MATRIZ = ConnectionId.parse('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -77,7 +78,20 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
   })
 }
 
-export function tableOfEach(connections: readonly LakeTableSummary['connection'][]) {
+/** The lake's tables and its catalog, one table of each connection the company holds now. */
+export function copiedReads(
+  base: string,
+  connections: () => readonly LakeTableSummary['connection'][],
+) {
+  return [
+    http.get(`${base}/lake-tables`, () => HttpResponse.json(tableOfEach(connections()))),
+    http.get(`${base}/lake-catalog`, () =>
+      HttpResponse.json(catalogOf({ tables: tableOfEach(connections()) })),
+    ),
+  ]
+}
+
+function tableOfEach(connections: readonly LakeTableSummary['connection'][]) {
   return connections.map(({ id, name, connector }) =>
     lakeTable({ connection: { id, name, connector } }),
   )
@@ -123,6 +137,10 @@ type Held = {
   connections?: Connection[]
   tables?: LakeTableSummary[]
   treated?: TreatedTables
+  /** The treated tables a person who reads no treatment was granted; none unless given. */
+  granted?: TreatedTables
+  /** Another answer to the read of the treated tables. */
+  treatedAnswer?: () => Response | undefined
   runs?: Record<string, LakeRun[]>
   /** The folders a person made in a layer, beside the ones its tables' names carry. */
   made?: Partial<Record<LakeLayer, string[]>>
@@ -145,6 +163,39 @@ const COMPANY_ROOT = `/${COMPANY.nickname}`
 export const LIST = `${COMPANY_ROOT}/data`
 /** The Bronze folder of the Sankhya, where `lakeTable` sits. */
 export const SANKHYA_FOLDER = `${LIST}/catalog?layer=bronze&folder=sankhya`
+
+/** The lake's tables, its catalog and each layer's folders, as a person of `role` reads them. */
+function lakeReads(held: Held, role: string) {
+  return [
+    http.get(
+      `*/api/companies/${COMPANY.id}/lake-tables`,
+      () => held.lakeAnswer?.() ?? HttpResponse.json(held.tables ?? []),
+    ),
+    // The Hub cuts the catalog by the person's reach: who proposes treatments here reads every table.
+    http.get(
+      `*/api/companies/${COMPANY.id}/lake-catalog`,
+      () =>
+        held.lakeAnswer?.() ??
+        held.foldersAnswer?.() ??
+        HttpResponse.json(
+          catalogOf({
+            ...held,
+            treated: mayOf(role).proposeTreatment ? (held.treated ?? null) : (held.granted ?? null),
+          }),
+        ),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
+      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
+      const names =
+        layer === 'bronze'
+          ? (held.tables ?? []).map((table) => table.name)
+          : (held.treated ?? NOTHING_TREATED).tables
+              .filter((table) => table.layer === layer)
+              .map((table) => table.name)
+      return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
+    }),
+  ]
+}
 
 /** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */
 export function openData(
@@ -170,25 +221,15 @@ export function openData(
           mayManage: true,
         }),
     ),
-    http.get(
-      `*/api/companies/${COMPANY.id}/lake-tables`,
-      () => held.lakeAnswer?.() ?? HttpResponse.json(held.tables ?? []),
-    ),
-    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
-      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
-      const names =
-        layer === 'bronze'
-          ? (held.tables ?? []).map((table) => table.name)
-          : (held.treated ?? NOTHING_TREATED).tables
-              .filter((table) => table.layer === layer)
-              .map((table) => table.name)
-      return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
-    }),
+    ...lakeReads(held, role),
     // The Hub lists the treated tables only to who reads the treatments (`readTreatment`).
-    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
-      mayOf(role).proposeTreatment
-        ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
-        : refusal('NOT_FOUND'),
+    http.get(
+      `*/api/companies/${COMPANY.id}/data/treated`,
+      () =>
+        held.treatedAnswer?.() ??
+        (mayOf(role).proposeTreatment
+          ? HttpResponse.json(held.treated ?? NOTHING_TREATED)
+          : refusal('NOT_FOUND')),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,

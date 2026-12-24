@@ -46,6 +46,12 @@ const APPS = [
   counted({ id: 'c'.repeat(32), name: 'Vazio' }, 0),
 ]
 
+/** A card's count line, whose number the Visão geral writes large. */
+function countLine(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === text
+}
+
 test('o cartão Apps não aparece nem pergunta sem viewAppData', async () => {
   const appTables = vi.fn(() => ({ apps: APPS }))
   open('member', { tables: [lakeTable()], appTables })
@@ -122,17 +128,14 @@ test('Visão geral mostra o estado e a contagem das três camadas', async () => 
   expect(await main.findByRole('heading', { name: 'Prata' })).toBeTruthy()
   expect(await main.findByRole('heading', { name: 'Ouro' })).toBeTruthy()
   expect(await main.findByRole('link', { name: 'Abrir o Catálogo' })).toBeTruthy()
-  expect(main.getAllByText('1 tabela')).toHaveLength(2)
+  expect(main.getAllByText(countLine('1 tabela'))).toHaveLength(2)
   expect(main.getAllByText('Todas em dia')).toHaveLength(2)
   expect(main.getAllByText(/Escrita às/)).toHaveLength(2)
 })
 
-test('o cartão de cada camada leva o nome e a frase da camada, e o esquema em SQL', async () => {
+test('o cartão de cada camada leva o nome, a contagem e o esquema em SQL', async () => {
   open('owner', { tables: [lakeTable()] })
   await screen.findByRole('heading', { name: 'Bronze' })
-  expect(
-    card('Bronze').getByText('O dado como chegou de cada sistema, uma linha por registro.'),
-  ).toBeTruthy()
   expect(card('Bronze').getByText('bronze')).toBeTruthy()
   expect(card('Ouro').getByText('gold')).toBeTruthy()
 })
@@ -237,6 +240,23 @@ for (const [name, run, text] of BRONZE_STATES) {
   })
 }
 
+test('o cartão de uma camada atrasada diz quantas tabelas seguem em dia', async () => {
+  open('owner', {
+    tables: [
+      lakeTable(),
+      lakeTable({ id: OTHER_ID, name: 'sankhya__itens' }),
+      lakeTable({
+        id: ID_ONE,
+        name: 'sankhya__parceiros',
+        lastRun: lakeRun({ outcome: 'INTERRUPTED', stoppedBy: null }),
+      }),
+    ],
+  })
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(card('Bronze').getByText('1 parada')).toBeTruthy()
+  expect(card('Bronze').getByText(/^2 em dia/)).toBeTruthy()
+})
+
 test('o estado da camada: uma camada sem rodada diz Ainda sem cópia', async () => {
   open('owner', { tables: [lakeTable({ lastRun: null })] })
   await screen.findByRole('heading', { name: 'Bronze' })
@@ -300,4 +320,12 @@ test('a faixa dos sistemas conta os sistemas e os em dia e leva às Fontes', asy
   const strip = await screen.findByRole('link', { name: /sistemas? ·/ })
   expect(strip.textContent).toContain('1 sistema · 1 em dia')
   expect(strip.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources`)
+})
+
+test('o membro conta o que lê', async () => {
+  open('member', { granted: treatedOf(treatedTable('silver', ID_ONE, BUILT)) })
+  const main = await page()
+  await main.findByRole('heading', { name: 'Prata' })
+  expect(card('Prata').getByText(countLine('1 tabela'))).toBeTruthy()
+  expect(card('Ouro').getByText(countLine('0 tabelas'))).toBeTruthy()
 })

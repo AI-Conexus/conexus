@@ -1,6 +1,7 @@
 import { DESKTOP, PHONE } from './layout-harness.ts'
 import type { Accepted, Box, Capture, Region } from './parity.ts'
-import { CLOSE_LINE, P1, PLANNED_LOOK, R3, WIDE_PANEL } from './parity-words.ts'
+import { FOLDER_PARITY_STATES } from './parity-states.ts'
+import { CLOSE_LINE, P1, PLANNED_LOOK, R3, SHEET_MARGIN, WIDE_PANEL } from './parity-words.ts'
 import type { State } from './sweep-kit.ts'
 import { STATES } from './sweep-states.ts'
 
@@ -70,9 +71,13 @@ const DATA = [
   /^Empresa de Nome/,
   /^[Ss]ankhya$/,
   /^(vendas|notas|pedidos|venda)$/,
+  /^(whatsapp|planilhas|estoque|financeiro)$/,
+  /^(itens_pedido|clientes|produtos|mensagens|escala)$/,
   /^regiao_/,
+  /^norte$/,
+  /^metas_de_vendas_/,
 ]
-export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas']
+export const TREE_R3 = ['Catálogo', 'Lugares de Dados', 'Camadas', 'Apps']
 export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade', 'Permissões']
 
 export type Waiting = Capture['waiting']
@@ -84,11 +89,9 @@ function isPlaces(panel: readonly string[]): boolean {
 
 /** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = {}
-/** The tree draws Apps as a bare fourth line, which neither p1 nor r3's tree has; the lake read of U5 carries three layers, and Apps' own layer in the captures is drawn by U8. */
-const APPS_LINE = 'U8'
+/** The founder put the Apps group header in the tree (2026-12-17), which the p1 round's tree does not draw: it is the cartão's difference (#2265). */
+const APPS_LINE = '#2265'
 const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
-/** The p1 pages keep the frame's margin at the sheet's left, the sheet's mode (U7). */
-const P1_SHEET_WAITING: Waiting = { sheet: 'U7' }
 
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
 function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: boolean) {
@@ -155,13 +158,13 @@ export function desktop(
     ...('title' in regions ? { anchor: 'title' } : {}),
     accepted: [
       ...(round === 'p1' ? P1 : R3),
+      ...(round === 'r3' ? [SHEET_MARGIN] : []),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
       ...(isPlaces(page.panel) ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(isPlaces(page.panel) ? PLACES_WAITING : page.own === true ? {} : TREE_WAITING),
-      ...(page.panel === TREE_P1 ? P1_SHEET_WAITING : {}),
+      ...(isPlaces(page.panel) ? PLACES_WAITING : page.panel === TREE_P1 ? TREE_WAITING : {}),
       ...page.waiting,
     },
   }
@@ -199,6 +202,7 @@ function withDetails(state: string): State {
 
 /** The states only the captures read: a phone's drawer, a table's side panel, opened over a page. */
 export const PARITY_STATES: readonly State[] = [
+  ...FOLDER_PARITY_STATES,
   withDetails('Dados, uma tabela do Bronze'),
   withDrawer('Dados, a raiz do Catálogo'),
   withDrawer('Dados, uma pasta da Prata com tabelas'),
@@ -220,13 +224,13 @@ export function drawer(
     closed: ['drawer'],
     data: [...DATA, /^Navegação$/],
     accepted: [...accepted, CLOSE_LINE],
-    waiting: { 'drawer:+Apps': APPS_LINE, ...waiting },
+    waiting: { ...(panel === TREE_P1 ? { 'drawer:+Apps': APPS_LINE } : {}), ...waiting },
   }
 }
 
 export const TOP = { locator: `${SHEET} > header`, box: box(0, 0, 390, 52) }
 export const PHONE_SHEET = { locator: SHEET, box: box(0, 0, 390, 844) }
 
-export const LAYER_LIST = ':is(table, [role=table], [role=grid])'
+export const LAYER_LIST = '[data-slot=layer-list]'
 export const GRID = '[role=grid]'
 export const DIALOG = 'role=dialog'

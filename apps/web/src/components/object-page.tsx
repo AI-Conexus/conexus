@@ -42,11 +42,48 @@ export function ObjectPath(props: { links: readonly ReactElement[]; here?: strin
   )
 }
 
-/** The column of an object's page under its path; alone, it holds what stands in for the object. */
-export function ObjectColumn(props: { path: ReactNode; children: ReactNode }) {
-  return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
+/** The measure of a page, centred in the sheet. */
+const PAGE = 'mx-auto flex w-full max-w-page flex-col gap-xl'
+/** The extra side margin that brings a page of Dados to the 32px of its captures. */
+const PAGE_INSET = 'md:px-sm'
+
+/**
+ * The column of an object's page under its path; alone, it holds what stands in for the object.
+ * `filled` gives it the padding and the scroll of a page whose sheet is edge to edge.
+ */
+export function ObjectColumn(props: { path: ReactNode; children: ReactNode; filled?: true }) {
+  const column = (
+    <div className={PAGE}>
       {props.path}
+      {props.children}
+    </div>
+  )
+  if (!props.filled) return column
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-lg py-xl md:p-xl">{column}</div>
+  )
+}
+
+/** A page that lists things: the path, the header with its actions, the list and what closes it. */
+export function ListPage(props: {
+  path?: ReactNode
+  header: PageHeaderProps
+  children: ReactNode
+}) {
+  return (
+    <div className={cn(PAGE, PAGE_INSET)}>
+      {props.path}
+      <PageHeader {...props.header} />
+      {props.children}
+    </div>
+  )
+}
+
+/** A page that sums up a place: the header and its blocks. */
+export function OverviewPage(props: { header: PageHeaderProps; children: ReactNode }) {
+  return (
+    <div className={cn(PAGE, PAGE_INSET)}>
+      <PageHeader {...props.header} />
       {props.children}
     </div>
   )
@@ -88,28 +125,21 @@ export function ObjectTabs<Tab extends string>(
   )
 }
 
-/** What stands in for an object on a page of the edge-to-edge frame: the frame's padding and scroll. */
-export function FilledColumn(props: { path: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-lg py-xl md:p-xl">
-      <ObjectColumn path={props.path}>{props.children}</ObjectColumn>
-    </div>
-  )
-}
+/** What makes an object's page fill its sheet: the tab drawn to the edges, and what docks beside. */
+type ObjectFill<Tab extends string> = { tab: Tab; side: ReactNode; notice?: ReactNode }
 
 /**
  * The page of one object that fills the sheet edge to edge, as the approved table page does: the
  * path, the header and the tab strip in the page's padding; under them the open tab, as tall as the
- * window leaves, with `side` docked at its right. The `fill` tab draws to the edges (a grid); every
+ * window leaves, with `side` docked at its right. The `fill.tab` draws to the edges (a grid); every
  * other tab keeps the padding. `notice` stands under the strip on every tab, in the padding. On a
  * phone the whole page scrolls.
  */
-export function FilledObjectPage<Tab extends string>(
-  props: ObjectPageProps<Tab> & { fill: Tab; side: ReactNode; notice?: ReactNode },
-) {
+function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: ObjectFill<Tab> }) {
+  const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl md:px-xl">
+      <div className="flex flex-col gap-xl px-lg pt-xl md:px-2xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
@@ -120,7 +150,7 @@ export function FilledObjectPage<Tab extends string>(
         className="mt-md flex min-h-0 flex-1 flex-col"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="overflow-x-auto md:mx-xl">
+        <div className="overflow-x-auto md:mx-2xl">
           <TabsList className="min-w-full border-line border-b">
             {props.tabs.map((one) => (
               <TabsTrigger key={one.id} value={one.id}>
@@ -129,7 +159,7 @@ export function FilledObjectPage<Tab extends string>(
             ))}
           </TabsList>
         </div>
-        {props.notice != null && <div className="px-lg pt-lg md:px-xl">{props.notice}</div>}
+        {fill.notice != null && <div className="px-lg pt-lg md:px-2xl">{fill.notice}</div>}
         <div className="flex min-h-0 flex-1">
           {props.tabs.map((one) => (
             <TabsContent
@@ -137,23 +167,25 @@ export function FilledObjectPage<Tab extends string>(
               value={one.id}
               className={cn(
                 'min-w-0 flex-1 flex-col data-hidden:hidden',
-                one.id === props.fill
-                  ? 'flex min-h-0'
-                  : 'flex overflow-y-auto px-lg py-lg md:px-xl',
+                one.id === fill.tab ? 'flex min-h-0' : 'flex overflow-y-auto px-lg py-lg md:px-2xl',
               )}
             >
               {one.content}
             </TabsContent>
           ))}
-          {props.side}
+          {fill.side}
         </div>
       </Tabs>
     </div>
   )
 }
 
-/** The page of one object: its path, its header and its tabs. */
-export function ObjectPage<Tab extends string>(props: ObjectPageProps<Tab>) {
+/** The page of one object: its path, its header and its tabs; with `fill`, edge to edge. */
+export function ObjectPage<Tab extends string>(
+  props: ObjectPageProps<Tab> & { fill?: ObjectFill<Tab> },
+) {
+  const { fill } = props
+  if (fill !== undefined) return <FilledPage {...props} fill={fill} />
   return (
     <ObjectColumn path={props.path}>
       <PageHeader {...props.header} />

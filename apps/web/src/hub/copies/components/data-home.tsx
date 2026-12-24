@@ -2,30 +2,37 @@ import type {
   CompanyId,
   CompanyNickname,
   Connection,
-  LakeTableSummary,
+  LakeCatalogTable,
   TreatedTable,
 } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import { ChevronRightIcon, GitPullRequestArrowIcon, TriangleAlertIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
+import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
+import { cn } from '../../../platform/cn.ts'
+import { clockOf } from '../../../platform/dates.ts'
+import { freshnessOf, freshnessText, systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { RunsToday } from '../../runs/components/home-lines.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
-import type { LakeRead, TreatedRead } from './data-home-cards.tsx'
-import { AppsCard, BronzeCard, TreatedCard } from './data-home-cards.tsx'
+import type { LakeRead } from './data-home-cards.tsx'
+import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
@@ -41,10 +48,15 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
       from="/$company"
       to="/$company/data/treatments/$name"
       params={{ company, name: model.name }}
-      className="flex min-h-row items-center justify-between gap-md rounded-control px-sm hover:bg-surface-3"
+      className={cn(ROW, 'justify-between')}
     >
-      <span className="flex min-w-0 flex-col">
-        <span className="font-mono text-fact">{sqlNameOf('gold', model.name)}</span>
+      <RowPlate>
+        <GitPullRequestArrowIcon aria-hidden="true" />
+      </RowPlate>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="wrap-anywhere font-mono text-fact leading-5">
+          {sqlNameOf('gold', model.name)}
+        </span>
         <span className="text-label text-text-2">
           {i18n.t('copies:overview.proposal', {
             version: proposalLine(model.proposal.number),
@@ -54,62 +66,173 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
       </span>
       <span className="flex shrink-0 items-center gap-sm text-label text-text-2">
         <Badge tone="warning">{i18n.t('copies:overview.awaitsApproval')}</Badge>
-        {i18n.t('copies:overview.openProposal')}
+        <span className="max-md:sr-only">{i18n.t('copies:overview.openProposal')}</span>
+        <ChevronRightIcon aria-hidden="true" className="size-4" />
       </span>
     </Link>
   )
 }
 
-export function Attention(props: {
+/** The icon plate that opens each row of "Precisa de você". */
+function RowPlate({ children }: { children: ReactNode }) {
+  return (
+    <span className="grid size-6 shrink-0 place-items-center rounded-control bg-surface-3 text-text-2 [&_svg]:size-4">
+      {children}
+    </span>
+  )
+}
+
+const ROW = 'flex items-center gap-md px-md py-sm hover:bg-surface-3'
+
+function FailureRow(props: {
   company: CompanyNickname
-  proposals: readonly GoldModel[]
-  failures: readonly LakeTableSummary[]
+  table: LakeCatalogTable
   connections: readonly Connection[]
 }) {
   const { t } = useTranslation('copies')
-  if (props.proposals.length === 0 && props.failures.length === 0) return null
+  const { table } = props
+  const connection = props.connections.find((one) => one.id === table.connection?.id)
   return (
-    <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-attention">
-      <h2 id="data-attention" className="text-label font-semibold">
-        {t('overview.needsYou')}
-      </h2>
-      <div className="flex min-w-0 flex-col rounded-card bg-raised shadow-1">
-        {props.proposals.map((model) => (
-          <Proposal key={model.id} company={props.company} model={model} />
-        ))}
-        {props.failures.map((table) => {
-          const connection = props.connections.find((one) => one.id === table.connection.id)
-          return (
-            <div
-              key={table.id}
-              className="flex min-h-row items-center justify-between gap-md rounded-control px-sm hover:bg-surface-3"
-            >
+    <div className={ROW}>
+      <RowPlate>
+        <TriangleAlertIcon aria-hidden="true" className="text-danger-text" />
+      </RowPlate>
+      <Link
+        from="/$company"
+        to="/$company/data/$layer/$table"
+        params={{ company: props.company, layer: 'bronze', table: table.name }}
+        className="flex min-w-0 flex-1 flex-col"
+      >
+        <span className="flex flex-wrap items-baseline gap-x-sm">
+          <span className="wrap-anywhere font-mono text-fact leading-5">
+            {sqlNameOf('bronze', table.name)}
+          </span>
+          <span className="text-label text-danger-text">{freshnessText(freshnessOf(table))}</span>
+        </span>
+        <span className="text-label text-text-2">{table.connection?.name}</span>
+      </Link>
+      {connection !== undefined && (
+        <Link
+          from="/$company"
+          to="/$company/integrations/$connection"
+          params={{ company: props.company, connection: connection.slug ?? connection.id }}
+          className={buttonVariants({ variant: 'primary' })}
+        >
+          {t('overview.reconnect')}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** The Catálogo's notice for one system that fell: the sentence, its tables and the way back. */
+function FailureBanner(props: {
+  company: CompanyNickname
+  failures: readonly LakeCatalogTable[]
+  connections: readonly Connection[]
+}) {
+  const { t } = useTranslation('copies')
+  const { failures } = props
+  const system = failures[0]?.connection
+  const connection = props.connections.find((one) => one.id === system?.id)
+  const endedAt = failures
+    .flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
+    .flatMap((run) => (run.outcome === 'ERROR' ? [run.endedAt] : []))
+    .toSorted()
+    .at(-1)
+  return (
+    <AlertBox>
+      <div className="flex min-w-0 flex-1 flex-col gap-sm">
+        <Alert tone="danger">
+          {t('overview.systemFailed', {
+            count: failures.length,
+            system: system?.name,
+            clock: endedAt === undefined ? '' : clockOf(endedAt),
+          })}
+        </Alert>
+        <ul className="flex flex-wrap gap-x-lg gap-y-sm">
+          {failures.map((table) => (
+            <li key={table.name}>
               <Link
                 from="/$company"
                 to="/$company/data/$layer/$table"
                 params={{ company: props.company, layer: 'bronze', table: table.name }}
-                className="flex min-w-0 flex-1 flex-col py-sm"
+                className="wrap-anywhere font-mono text-fact underline-offset-2 hover:underline"
               >
-                <span className="font-mono text-fact">{sqlNameOf('bronze', table.name)}</span>
-                <span className="text-label text-text-2">
-                  {freshnessText({ kind: 'bronze', lastRun: table.lastRun })}
-                </span>
+                {sqlNameOf('bronze', table.name)}
               </Link>
-              {connection !== undefined && (
-                <Link
-                  from="/$company"
-                  to="/$company/integrations/$connection"
-                  params={{ company: props.company, connection: connection.slug ?? connection.id }}
-                  className="shrink-0 text-label text-text-2 underline underline-offset-2"
-                >
-                  {t('overview.reconnect')}
-                </Link>
-              )}
-            </div>
-          )
-        })}
+            </li>
+          ))}
+        </ul>
       </div>
-    </section>
+      {connection !== undefined && (
+        <Link
+          from="/$company"
+          to="/$company/integrations/$connection"
+          params={{ company: props.company, connection: connection.slug ?? connection.id }}
+          className={buttonVariants({ variant: 'primary' })}
+        >
+          {t('overview.reconnect')}
+        </Link>
+      )}
+    </AlertBox>
+  )
+}
+
+/**
+ * What waits for the person: the tables that fell and the proposals waiting for the yes. `rows` is
+ * the Visão geral's list, one row per table; `banners` is the Catálogo's, one notice per system.
+ */
+export function Attention(props: {
+  company: CompanyNickname
+  proposals: readonly GoldModel[]
+  failures: readonly LakeCatalogTable[]
+  connections: readonly Connection[]
+  failuresAs: 'rows' | 'banners'
+  /** Set when the proposals could not be read, so that none shown is not none waiting. */
+  onRetryProposals: (() => void) | undefined
+}) {
+  const { t } = useTranslation('copies')
+  const nothing = props.proposals.length === 0 && props.failures.length === 0
+  if (nothing && props.onRetryProposals === undefined) return null
+  const rows = props.failuresAs === 'rows'
+  const systems = Map.groupBy(props.failures, (table) => table.connection?.id)
+  return (
+    <div className="flex min-w-0 flex-col gap-md">
+      <h2 id="data-attention" className="text-label font-semibold">
+        {t('overview.needsYou')}
+      </h2>
+      <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-attention">
+        {!rows &&
+          [...systems].map(([id, failures]) => (
+            <FailureBanner
+              key={id ?? 'none'}
+              company={props.company}
+              failures={failures}
+              connections={props.connections}
+            />
+          ))}
+        {props.onRetryProposals !== undefined && (
+          <ReadFailure text={t('catalogFailed')} onRetry={props.onRetryProposals} />
+        )}
+        {((rows && props.failures.length > 0) || props.proposals.length > 0) && (
+          <div className="flex min-w-0 flex-col divide-y divide-line rounded-object border border-transparent bg-raised p-xs shadow-1">
+            {rows &&
+              props.failures.map((table) => (
+                <FailureRow
+                  key={table.name}
+                  company={props.company}
+                  table={table}
+                  connections={props.connections}
+                />
+              ))}
+            {props.proposals.map((model) => (
+              <Proposal key={model.id} company={props.company} model={model} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   )
 }
 
@@ -137,7 +260,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
       <span className="text-label">
         {t('overview.systems', {
           count: props.data.data.connections.length,
-          current: systemsCurrent(props.lake.data),
+          current: systemsCurrent(props.lake.data.tables),
         })}
       </span>
       <span className="text-label text-text-2">{t('sources.title')}</span>
@@ -148,7 +271,6 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
 function OverviewLayers(props: {
   company: CompanyNickname
   lake: LakeRead
-  treated: TreatedRead
   noReadableTables: boolean
   noSystem: boolean
   appCompanyId?: CompanyId
@@ -157,7 +279,7 @@ function OverviewLayers(props: {
   if (props.noReadableTables) return <p className="font-medium">{t('noTableOfRole')}</p>
   if (props.noSystem) return <NoSystem />
   return (
-    <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-layers">
+    <div className="flex min-w-0 flex-col gap-md">
       <div className="flex items-center justify-between gap-md">
         <h2 id="data-layers" className="text-label font-semibold">
           {t('overview.layers')}
@@ -171,21 +293,28 @@ function OverviewLayers(props: {
           {t('overview.openCatalog')}
         </Link>
       </div>
-      <div
+      <section
+        aria-labelledby="data-layers"
         className={
           props.appCompanyId === undefined
             ? 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3'
             : 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4'
         }
       >
-        <BronzeCard company={props.company} lake={props.lake} />
-        <TreatedCard company={props.company} layer="silver" treated={props.treated} />
-        <TreatedCard company={props.company} layer="gold" treated={props.treated} />
+        {LAKE_LAYERS.map((layer) => (
+          <LayerCountCard
+            key={layer}
+            variant="overview"
+            company={props.company}
+            layer={layer}
+            lake={props.lake}
+          />
+        ))}
         {props.appCompanyId !== undefined && (
-          <AppsCard company={props.company} companyId={props.appCompanyId} />
+          <AppsCard variant="overview" company={props.company} companyId={props.appCompanyId} />
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }
 
@@ -194,31 +323,27 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
   const { t } = useTranslation('copies')
-  const lake = useQuery(lakeTablesListQuery(companyId))
-  const reads = useTreatedTables(companyId, may.proposeTreatment)
-  const treated: TreatedRead = may.proposeTreatment ? reads : null
+  const lake = useLakeCatalog(companyId)
+  // The waiting proposals are the treatment's: only who may propose one reads them.
+  const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
-  const tables = lake.data ?? []
-  const treatedTables = treated?.data?.tables ?? []
-  const goldTables = treatedTables.filter((table): table is GoldModel => table.layer === 'gold')
-  const treatedRead = treated === null || treated.isSuccess
-  const nothing = lake.isSuccess && treatedRead && tables.length + treatedTables.length === 0
+  const tables = lake.data?.tables ?? []
+  const goldTables = (treated.data?.tables ?? []).filter(
+    (table): table is GoldModel => table.layer === 'gold',
+  )
+  const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader
-        title={t('overview.title')}
-        description={
-          <p className="max-w-message text-text-2">
-            {t('overview.intro', { company: companyName })}
-          </p>
-        }
-      />
+    <OverviewPage
+      header={{
+        title: t('overview.title'),
+        description: <p className="text-text-2">{t('overview.intro', { company: companyName })}</p>,
+      }}
+    >
       <OverviewLayers
         company={company}
         lake={lake}
-        treated={treated}
         noReadableTables={noReadableTables}
         noSystem={noSystem}
         appCompanyId={may.viewAppData ? companyId : undefined}
@@ -226,8 +351,12 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       <Attention
         company={company}
         proposals={goldTables.filter((model) => model.proposal !== null)}
-        failures={tables.filter((table) => table.lastRun?.outcome === 'ERROR')}
+        failures={tables.filter(
+          (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
+        )}
         connections={connections.data?.connections ?? []}
+        failuresAs="rows"
+        onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
       />
       {!noSystem && !noReadableTables && (
         <div className="flex min-w-0 flex-col gap-sm">
@@ -235,6 +364,6 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
           <RunsToday companyId={companyId} company={company} />
         </div>
       )}
-    </div>
+    </OverviewPage>
   )
 }

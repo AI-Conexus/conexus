@@ -4,7 +4,7 @@ import { RunsSearch } from '../../../hub/runs/utils/search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/runs')({
-  staticData: { place: i18n.t('common:nav.runs'), fills: true },
+  staticData: { place: i18n.t('common:nav.runs'), sheet: 'fill' },
   validateSearch: RunsSearch,
   component: RunsRoute,
 })

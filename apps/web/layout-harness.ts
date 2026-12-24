@@ -11,6 +11,7 @@ import type { z } from 'zod'
 import { byName } from './layout-names.ts'
 import { APPS_DOMAIN, fileOf, headersFor } from './layout-served.ts'
 import { problemOf } from './src/platform/fixtures.ts'
+import { withCatalog } from './sweep-catalog-replies.ts'
 
 // The widths come from the browser's layout of the built screens; jsdom computes none.
 const ORIGIN = 'https://hub.test'
@@ -117,6 +118,8 @@ type OpenOptions = {
   replies: Replies
   scheme?: 'light' | 'dark'
   userAgent?: string | undefined
+  /** Holds the page's `Date` at this instant; its timers still run. */
+  now?: number | undefined
   /** The browser's language; Portuguese unless a test asks for another. */
   locale?: string
   /** A touch screen, for a test that taps (`Locator.tap`). */
@@ -151,6 +154,12 @@ async function routeApp(page: Page) {
       headers: { 'Content-Security-Policy': appContentSecurityPolicy(ORIGIN) },
     })
   })
+}
+
+/** The page before it loads: the Prévia's apps, and the clock a capture's state holds. */
+async function setUp(page: Page, now: number | undefined) {
+  await routeApp(page)
+  if (now !== undefined) await page.clock.setFixedTime(now)
 }
 
 function launchOptions(scrollbars: 'classic' | 'hidden' | undefined): LaunchOptions {
@@ -191,10 +200,13 @@ export function createHarness(
           search: url.search,
           body: request.postData(),
         })
+        const replies = url.pathname.endsWith('/lake-catalog')
+          ? withCatalog(options.replies)
+          : options.replies
         const reply: Reply | undefined =
-          options.replies[`${key}${url.search}`] ??
-          options.replies[key] ??
-          (request.method() === 'GET' ? byName(options.replies, url.pathname) : undefined)
+          replies[`${key}${url.search}`] ??
+          replies[key] ??
+          (request.method() === 'GET' ? byName(replies, url.pathname) : undefined)
         if (!reply) {
           unanswered.push(key)
           return route.fulfill({ status: 500, json: failure('INTERNAL_UNEXPECTED').json })
@@ -209,7 +221,7 @@ export function createHarness(
         headers: headersFor(url.pathname),
       })
     })
-    await routeApp(page)
+    await setUp(page, options.now)
     await page.goto(`${ORIGIN}${path}`)
     await page.evaluate(() => document.fonts.ready)
     return Object.assign(page, { seen, problems })

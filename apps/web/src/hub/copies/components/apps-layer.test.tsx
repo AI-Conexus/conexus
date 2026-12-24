@@ -107,12 +107,22 @@ test('Apps: Abrir o Projeto leva à página Dados do Projeto', async () => {
 
 test('Apps: o grupo Apps abre a camada Apps', async () => {
   answering({ [CRM.id]: tablesOf(table('clientes', { kind: 'EXACT', rows: 3 })) })
-  openData(server, {}, `${LIST}/catalog?layer=bronze`, 'owner', [CRM])
+  openData(
+    server,
+    {
+      appTables: () => ({
+        apps: [{ project: { id: CRM.id, name: CRM.name }, tables: { kind: 'COUNTED', count: 1 } }],
+      }),
+    },
+    `${LIST}/catalog?layer=bronze`,
+    'owner',
+    [CRM],
+  )
   // The rail's Apps section has the same name; the layer's group is the one in the Dados panel.
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   const group = await waitFor(() => {
     const found = within(nav)
-      .getAllByRole('link', { name: 'Apps' })
+      .getAllByRole('link', { name: 'Apps 1' })
       .find((link) => link.closest('[data-sidebar="sidebar"]') !== null)
     if (found === undefined) throw new Error('the Dados panel has no Apps group yet')
     return found

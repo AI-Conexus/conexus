@@ -496,8 +496,8 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 **Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
 (`list`, 280px) are together the `sidebar` (352px): fixed, on the frame, with a `line` between the
 two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
-list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at
-its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
+list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame on every side, as the
+round of 10/12 draws it, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
 whole screen, with no margin and no corner.
 
 - **Rail.** At its top the Conexus mark, a 44px link to Início. With a panel, on a fine pointer, the
@@ -718,7 +718,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
   `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
   Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
-  count, and "Nova pasta" at its foot, off with the words of who may. With a table to choose, as under
+  count, then Apps as a layer's line (its square, name and how many tables its apps keep; with no app
+  "0", off, with no arrow; with apps an arrow that lists them), and "Nova pasta" at its foot, off with
+  the words of who may. With a table to choose, as under
   Consultas' Tabelas, the same tree has a button for each table and for each folder, which only opens,
   and no Apps or "Nova pasta".
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
@@ -839,10 +841,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
-  `FilledObjectPage` fills the sheet edge to edge, as a table's rows do (the frame's `fills`): the
+  With `fill`, `ObjectPage` fills the sheet edge to edge, as a table's rows do (the route's
+  `staticData.sheet`): the
   path, header and tab strip keep the page's padding, the tab that fills (the grid) draws to the
   edges and as tall as the window leaves, the others keep the padding, and the side panel docks at
   the right under the strip.
+- **List and overview pages** (`components/object-page.tsx`). `ListPage`: the path, the header with
+  the actions at the end, then the list and what closes it (a layer, a folder, Tratamentos).
+  `OverviewPage`: the header, then its blocks (Visão geral, the Catálogo's root). Both keep 32px at
+  the sides from `md` up. A folder's header takes its plate at the left of its name (`lead`).
 - **Folder path** (`components/folder-links.tsx`). The links of an object page's path in Dados:
   Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
   each opening that folder's list.
@@ -852,14 +859,15 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
   in Dados: a default button that opens Settings › Acessos at that place.
 - **Layer list** (`components/layer-list.tsx`). The tables of a layer, or of one of its folders, in one
-  framed table: the folders first, each a row with its plate, name and how many tables it holds, then
-  the subject's columns; the subject's own notice takes their place when there is neither. The name in
+  framed table: the folders first, each a row in the subject's columns (the plate and name, and how
+  many tables it holds; the other cells empty), then the tables; the subject's own notice takes their place when there is neither. The name in
   each row opens its folder or table. A column that has no room on a phone leaves, and the subject
   says it under the name.
-- **Layer card** (`components/layer-card.tsx`). One layer of the lake on the Overview and on the
-  Catalog's root: a `Card` that is one link to the layer in the Catalog, with the layer's name and
-  how many tables it holds, its state as a `Badge` (the worst table decides), the hour of the last
-  successful write, the layer's sentence and its SQL schema in mono `fact`.
+- **Layer card** (`components/layer-card.tsx`). One layer of the lake: a `Card` that is one link to
+  the layer in the Catalog, as tall as the ones beside it, its state in text of the tone's colour (the
+  worst table decides). `overview` (Visão geral): the name, the count under it, the state, the hour of
+  the last successful write and the SQL schema in mono. `catalog` (the Catálogo's root): the count
+  beside the name, the state and the layer's sentence.
 - **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
   text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.

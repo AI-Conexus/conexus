@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { TreatedTables } from '@conexus/hub-api'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { dayOfRuns, FELL, ran, treated } from '../../runs/test-runs.ts'
 import { venda, version } from '../../treatment/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
 const CATALOG_ROOT = `${LIST}/catalog`
@@ -101,6 +101,9 @@ test('com uma ligação caída, Precisa de você traz a frase da queda e Religar
   const main = await page()
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
   expect(attention.getByText('bronze.sankhya__notas')).toBeTruthy()
+  expect(attention.getByRole('alert').textContent).toMatch(
+    /^Matriz caiu às \d\d:\d\d\. 1 tabela caiu com ele\. Nada se perdeu\.$/,
+  )
   expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/integrations/matriz`,
   )
@@ -118,6 +121,14 @@ test('a árvore do painel é a do Catálogo, com Lugares de Dados no alto', asyn
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   expect(await nav.findByRole('link', { name: 'Lugares de Dados' })).toBeTruthy()
   expect(nav.getByRole('searchbox', { name: 'Buscar nos dados' })).toBeTruthy()
+})
+
+test('o membro conta o que lê', async () => {
+  const silver = treatedTable('silver', '44444444-4444-4444-8444-444444444444', null)
+  const granted = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [silver] })
+  openData(server, { granted }, CATALOG_ROOT, 'member')
+  const main = await page()
+  expect(await main.findByText(/^1 tabela em 3 camadas\./)).toBeTruthy()
 })
 
 test('o que mudou hoje: uma linha por execução e por proposta de hoje, com a hora e o link, no máximo 6', async () => {
@@ -152,4 +163,29 @@ test('o que mudou hoje não aparece num dia sem nada', async () => {
   const main = await page()
   await main.findByRole('heading', { name: 'As camadas agora' })
   expect(main.queryByRole('region', { name: 'O que mudou hoje' })).toBeNull()
+})
+
+test.each([
+  ['Visão geral', LIST],
+  ['Catálogo', CATALOG_ROOT],
+])('%s: a leitura das propostas falhou, e a página o diz com Tentar de novo', async (_, path) => {
+  let fail = true
+  const proposed = venda({ proposal: version({ number: 2, proposedBy: 'Ana' }) })
+  const treatedTables = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [proposed] })
+  openData(
+    server,
+    {
+      tables: [lakeTable()],
+      treated: treatedTables,
+      treatedAnswer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined),
+    },
+    path,
+  )
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(attention.getByRole('alert').textContent).toContain('Não deu para ler o catálogo agora.')
+  fail = false
+  fireEvent.click(attention.getByRole('button', { name: 'Tentar de novo' }))
+  expect(await attention.findByText('gold.venda')).toBeTruthy()
+  expect(main.queryByRole('alert')).toBeNull()
 })

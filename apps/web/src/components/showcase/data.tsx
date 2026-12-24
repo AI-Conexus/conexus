@@ -59,16 +59,22 @@ function SidePanelSample() {
   )
 }
 
-function LayerCardSample(props: { state: string; tone: 'success' | 'danger'; write: string }) {
+function LayerCardSample(props: {
+  variant?: 'overview' | 'catalog'
+  state: string
+  tone: 'success' | 'danger'
+  write: string
+}) {
   return (
     <LayerCard
+      variant={props.variant ?? 'overview'}
       title="Prata"
       icon={<LayersIcon aria-hidden="true" className="size-4 text-text-2" />}
       count="12 tabelas"
       state={props.state}
       tone={props.tone}
       write={props.write}
-      description="O dado limpo e conferido, tabela por tabela."
+      description="Limpo e junto. Cada tabela é a saída de um tratamento."
       schema="silver"
       search={{ layer: 'silver' }}
       company={COMPANY}
@@ -85,6 +91,17 @@ export const DATA: readonly ShowcaseEntry[] = [
       <LayerCardSample state="Todas em dia" tone="success" write="Escrita às 09:10, há 4 min" />
     ),
     [
+      [
+        'variant.CATALOG',
+        () => (
+          <LayerCardSample
+            variant="catalog"
+            state="Todas em dia"
+            tone="success"
+            write="Escrita às 09:10, há 4 min"
+          />
+        ),
+      ],
       [
         'error',
         () => (

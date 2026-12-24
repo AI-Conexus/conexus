@@ -35,13 +35,13 @@ import { useMay } from '../utils/member.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
 import { NewFolder } from './new-folder.tsx'
+import { AppsLine } from './tree-apps.tsx'
 import { Branching, useWhere } from './tree-branching.tsx'
+import { SPACE, TAIL } from './tree-line.ts'
 import { LakeFailure, SearchResults } from './tree-search-results.tsx'
 
-const SPACE = ' '
-
 const ICON = '[&_svg]:size-4'
-const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
+
 const SIGN = {
   success: 'bg-success',
   warning: 'bg-warning',
@@ -93,7 +93,13 @@ function TableLeaf({
         <SidebarMenuSubButton
           className={ICON}
           title={sql}
-          render={<Link to={table.href} activeOptions={{ exact: true }} />}
+          render={
+            table.href === undefined ? (
+              <span />
+            ) : (
+              <Link to={table.href} activeOptions={{ exact: true }} />
+            )
+          }
         >
           {face}
         </SidebarMenuSubButton>
@@ -263,29 +269,6 @@ function LayerLine(props: {
   )
 }
 
-/** The apps' tables, a layer with no folders of its own. */
-function AppsLine() {
-  const { t } = useTranslation('copies')
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        room="arrow"
-        className={ICON}
-        render={
-          <Link
-            from="/$company"
-            to="/$company/data/catalog"
-            search={{ layer: 'apps' }}
-            activeOptions={{ exact: true }}
-          />
-        }
-      >
-        <span className="min-w-0 truncate">{t('appsLayer')}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  )
-}
-
 /** Where "Nova pasta" at the tree's foot makes a folder: the open layer and folder, or Prata's top. */
 function useFolderPlace(): { layer: 'silver' | 'gold'; inside: LakeFolder | null } {
   const search = useRouterState({
@@ -309,6 +292,9 @@ export function CatalogTree({ companyId, pick }: { companyId: CompanyId; pick?: 
   const { t } = useTranslation('copies')
   const may = useMay()
   const trees = useTreeLayers(companyId)
+  const onApps = useRouterState({
+    select: (state) => DataSearch.parse(state.location.search).layer === 'apps',
+  })
   const [query, setQuery] = useState('')
   return (
     <>
@@ -322,7 +308,9 @@ export function CatalogTree({ companyId, pick }: { companyId: CompanyId; pick?: 
             {trees.map((tree) => (
               <LayerLine key={tree.layer} layer={tree.layer} tree={tree} pick={pick} />
             ))}
-            {may.viewAppData && pick === undefined && <AppsLine />}
+            {may.viewAppData && pick === undefined && (
+              <AppsLine companyId={companyId} pathIsApps={onApps} />
+            )}
           </SidebarMenu>
           <LakeFailure companyId={companyId} />
         </SidebarGroup>

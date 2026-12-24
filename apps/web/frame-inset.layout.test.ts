@@ -88,7 +88,7 @@ for (const scheme of ['light', 'dark'] as const) {
         bottom: around.y + around.height - (inset.y + inset.height),
         corner: await sheet.evaluate((element) => getComputedStyle(element).borderRadius),
       },
-      { left: 0, top: 8, right: 8, bottom: 8, corner: '16px' },
+      { left: 8, top: 8, right: 8, bottom: 8, corner: '16px' },
     )
     assert.deepEqual(page.problems, [])
     await page.close()

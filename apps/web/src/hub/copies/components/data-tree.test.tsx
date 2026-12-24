@@ -50,7 +50,7 @@ test('a árvore na ordem do protótipo: Lugares de Dados, a busca, Camadas com B
     'Bronze 1',
     'Prata 1',
     'Ouro 1',
-    'Apps',
+    'Apps 0',
     'Nova pasta',
   ])
   expect(nav.getByRole('group', { name: 'Camadas' })).toBeTruthy()
@@ -102,12 +102,24 @@ test('a árvore: Bronze não mostra 0 quando a leitura do lake falha', async () 
     `${LIST}/catalog`,
   )
   const nav = await tree()
-  expect(await nav.findByRole('link', { name: /^Ouro\b.*1$/ })).toBeTruthy()
+  expect(await nav.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
   expect(nav.queryByRole('link', { name: 'Bronze 0' })).toBeNull()
 })
 
+/** One app that keeps two tables, so Apps is a layer the person can open. */
+function oneApp() {
+  return {
+    apps: [
+      {
+        project: { id: 'a'.repeat(32), name: 'Arquivo' },
+        tables: { kind: 'COUNTED' as const, count: 2 },
+      },
+    ],
+  }
+}
+
 async function currentGroups(path: string) {
-  openData(server, {}, path)
+  openData(server, { appTables: oneApp }, path)
   const nav = await tree()
   async function current(name: string) {
     return (await nav.findByRole('link', { name })).getAttribute('aria-current')
@@ -116,7 +128,7 @@ async function currentGroups(path: string) {
     await current('Bronze 0'),
     await current('Prata 0'),
     await current('Ouro 0'),
-    await current('Apps'),
+    await current('Apps 2'),
   ]
 }
 

@@ -20,7 +20,7 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { tableOfEach } from '../copies/test-hub.tsx'
+import { copiedReads } from '../copies/test-hub.tsx'
 import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 import type { LakeView } from './utils/test-lake-fixtures.ts'
 import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/test-lake-fixtures.ts'
@@ -51,7 +51,7 @@ export type Answers = LakeAnswers &
 
 function reads(view: View): HttpHandler[] {
   return [
-    http.get(`${BASE}/lake-tables`, () => HttpResponse.json(tableOfEach(view.connections))),
+    ...copiedReads(BASE, () => view.connections),
     sessionRead(() => ANA),
     ...companyRead({
       role: view.role ?? (view.mayManage ? 'owner' : 'member'),

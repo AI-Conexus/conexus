@@ -12,7 +12,7 @@ import { i18n } from '../../../../platform/i18n.ts'
 
 // Like Sobre and Quem usa o app, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute('/_app/$company/projects/$project_/integrations')({
-  staticData: { place: i18n.t('projects:rail.integrations') },
+  staticData: { place: i18n.t('projects:rail.integrations'), sheet: 'fill' },
   ...projectEntry,
   // The page's three reads, started together: the Projeto, what it reads, and the company's list.
   loader: ({ context }) => {

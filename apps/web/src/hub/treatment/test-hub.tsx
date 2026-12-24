@@ -20,6 +20,7 @@ import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
+import { catalogOf } from '../copies/test-catalog.ts'
 import { connection, foldersOf, LAKE_TABLE_ID, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
 import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
@@ -217,6 +218,33 @@ function viewOf(fields: Partial<View> = {}): View {
   return { list: listOf(), models: {}, copied: [lakeTable()], ...fields }
 }
 
+/** The layers' folders, the catalog and the apps' tables of what `view` holds. */
+function lakeReads(view: View, reads: boolean) {
+  return [
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
+      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
+      const tables =
+        layer === 'bronze' ? view.copied : view.list.tables.filter((one) => one.layer === layer)
+      return HttpResponse.json(
+        foldersOf(
+          tables.map((one) => one.name),
+          view.made?.[layer],
+        ),
+      )
+    }),
+    http.get(`*/api/companies/${COMPANY.id}/app-tables`, () => HttpResponse.json({ apps: [] })),
+    http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
+      HttpResponse.json(
+        catalogOf({
+          tables: view.copied,
+          treated: reads ? view.list : null,
+          made: view.made,
+        }),
+      ),
+    ),
+  ]
+}
+
 /** Opens `path` as a person of `role`, on a Hub that holds `view`; `sent` lists the writes it received and `history` is the address bar. */
 export function openTreatment(
   server: ReturnType<typeof hubServer>,
@@ -238,17 +266,7 @@ export function openTreatment(
   server.use(
     ...handlers(view, held.answers ?? {}, sent, may.proposeTreatment),
     ...moveHandlers(view, held.answers ?? {}, sent),
-    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
-      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
-      const tables =
-        layer === 'bronze' ? view.copied : view.list.tables.filter((one) => one.layer === layer)
-      return HttpResponse.json(
-        foldersOf(
-          tables.map((one) => one.name),
-          view.made?.[layer],
-        ),
-      )
-    }),
+    ...lakeReads(view, may.proposeTreatment),
     http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
       HttpResponse.json({ connectors: CATALOG, connections: [connection()], mayManage: true }),
     ),

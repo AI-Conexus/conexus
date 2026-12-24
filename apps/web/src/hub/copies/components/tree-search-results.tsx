@@ -14,7 +14,7 @@ import {
 import { dataSearchOf } from '../../../platform/data-search.ts'
 import { sqlNameOf, stepsOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { lakeTablesListQuery } from '../api/lake-queries.ts'
+import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import type { TreeLayer } from '../hooks/use-tree-layers.ts'
 import { FolderPlate } from './layer-folders.tsx'
 
@@ -47,9 +47,13 @@ function NoteFailure({ onRetry }: { onRetry: () => void }) {
 
 /** The lake's read failed: the tree says so under its layers, with Tentar de novo. */
 export function LakeFailure({ companyId }: { companyId: CompanyId }) {
-  const lake = useQuery(lakeTablesListQuery(companyId))
+  const lake = useQuery(lakeCatalogQuery(companyId))
   if (!lake.isError) return null
   return <NoteFailure onRetry={() => void lake.refetch()} />
+}
+
+function tableLink(href: string | undefined) {
+  return href === undefined ? <span /> : <Link to={href} activeOptions={{ exact: true }} />
 }
 
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
@@ -91,8 +95,7 @@ export function SearchResults(props: {
         key: sqlNameOf(layer, table.name),
         icon: <TableIcon aria-hidden />,
         text: sqlNameOf(layer, table.name),
-        link:
-          pick === undefined ? <Link to={table.href} activeOptions={{ exact: true }} /> : undefined,
+        link: pick === undefined ? tableLink(table.href) : undefined,
         choose: pick === undefined ? undefined : () => pick(sqlNameOf(layer, table.name)),
       }))
     return [...named, ...matched]

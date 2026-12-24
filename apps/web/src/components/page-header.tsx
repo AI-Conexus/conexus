@@ -19,6 +19,8 @@ export type PageHeaderProps = {
    * first entry.
    */
   level?: 'page' | 'settings' | 'section' | 'hero' | 'display'
+  /** A plate at the left of the title and what is under it, as a folder's. */
+  lead?: ReactNode
   /** A small chip beside the title, on its line: what the thing is, as "Salva". */
   mark?: ReactNode
   /** A title that may be cut to one line: the whole text, kept for a hover. */
@@ -50,7 +52,17 @@ function headingOf(level: NonNullable<PageHeaderProps['level']>) {
 // The one header of a page: the path, the title with what it is under it, and the actions at the
 // end. On a phone the actions go under the title.
 export function PageHeader(props: PageHeaderProps) {
-  const { title, description, actions, path, level = 'page', fullTitle, className, mark } = props
+  const {
+    title,
+    description,
+    actions,
+    path,
+    level = 'page',
+    fullTitle,
+    className,
+    mark,
+    lead,
+  } = props
   const align = props.align ?? (description ? 'start' : 'center')
   const { Heading, size } = headingOf(level)
   const heading = (
@@ -61,7 +73,7 @@ export function PageHeader(props: PageHeaderProps) {
       {title}
     </Heading>
   )
-  const words = (
+  const text = (
     <>
       {mark === undefined ? (
         heading
@@ -74,6 +86,15 @@ export function PageHeader(props: PageHeaderProps) {
       {description}
     </>
   )
+  const words =
+    lead === undefined ? (
+      text
+    ) : (
+      <div className="flex min-w-0 items-center gap-md">
+        {lead}
+        <div className="flex min-w-0 flex-col gap-xs">{text}</div>
+      </div>
+    )
   return (
     <div data-slot="page-header" className={cn('flex min-w-0 flex-col gap-xs', className)}>
       {path}

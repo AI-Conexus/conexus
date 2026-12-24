@@ -10,6 +10,7 @@ import { ANA, COMPANY } from './src/platform/fixtures.ts'
 import { ACCESS_STATES } from './sweep-access-states.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
+import { STATES } from './sweep-states.ts'
 
 // The company's frame in a real browser: the rail opened by the mark and the panel, the axis of
 // Início, the drawer (card #2045, criteria 1, 2, 4, 6, 17 and 18).
@@ -198,6 +199,30 @@ for (const viewport of [PHONE, ZOOMED_PHONE]) {
 
 const OUTSIDE = { id: 'o'.repeat(32), name: 'Projeto fora da primeira página' }
 const GONE = 'g'.repeat(32)
+
+test('o modo da folha: a tabela e o Projeto a enchem de ponta a ponta, e uma lista de Dados tem a margem (critério 20)', async () => {
+  async function insetOf(name: string): Promise<string> {
+    const state = STATES.find((one) => one.name === name)
+    if (state === undefined) throw new Error(`no state "${name}"`)
+    const page = await open(state.path, DESKTOP, state.replies)
+    await state.settle(page)
+    await atRest(page)
+    const inset = await page
+      .locator('[data-slot=sidebar-inset] > div')
+      .last()
+      .evaluate((element) => getComputedStyle(element).paddingLeft)
+    await page.close()
+    return inset
+  }
+  assert.equal(await insetOf('Dados, uma tabela do Bronze'), '0px')
+  assert.equal(await insetOf('Dados, uma pasta da Prata com tabelas'), '24px')
+  const page = await open(PROJECT, DESKTOP, owner())
+  await page.getByRole('navigation', { name: 'Navegação' }).waitFor()
+  await atRest(page)
+  const project = page.locator('[data-slot=sidebar-inset] > div').last()
+  assert.equal(await project.evaluate((element) => getComputedStyle(element).paddingLeft), '0px')
+  await page.close()
+})
 
 test('a barra do Projeto abre a lista com os recentes primeiro: um fora das páginas com o nome lido à parte, um apagado não aparece', async () => {
   const page = await open(`/${COMPANY.nickname}/projects/${PROJECT_ID}`, DESKTOP, {

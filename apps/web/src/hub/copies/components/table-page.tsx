@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
-import { FilledColumn, FilledObjectPage, ObjectPath } from '../../../components/object-page.tsx'
+import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
 import { SidePanel } from '../../../components/side-panel.tsx'
 import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -70,6 +70,19 @@ function Signalled(props: { label: string; failed: boolean }) {
   )
 }
 
+function useTabLabels(companyId: CompanyId, view: TableView): Record<TableTab, ReactNode> {
+  const { t } = useTranslation('copies')
+  const columnCount = useColumnCount(companyId, view)
+  return {
+    rows: t('table.tabs.rows'),
+    columns: t('table.tabs.columns', { count: columnCount }),
+    lineage: t('table.tabs.lineage'),
+    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
+    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
+    access: t('table.tabs.access'),
+  }
+}
+
 function Page(props: { companyId: CompanyId; view: TableView }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
@@ -77,7 +90,7 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
   const navigate = route.useNavigate()
   const [panel, setPanel] = useState(false)
   const [selection, setSelection] = useState<GridSelection | null>(null)
-  const columnCount = useColumnCount(companyId, view)
+  const labels = useTabLabels(companyId, view)
   const contents: Record<TableTab, ReactNode> = {
     rows: (
       <RowsTab
@@ -95,16 +108,8 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
     quality: <QualityTab companyId={companyId} view={view} />,
     access: <AccessTab companyId={companyId} view={view} />,
   }
-  const labels: Record<TableTab, ReactNode> = {
-    rows: t('table.tabs.rows'),
-    columns: t('table.tabs.columns', { count: columnCount }),
-    lineage: t('table.tabs.lineage'),
-    runs: <Signalled label={t('table.tabs.runs')} failed={view.failed} />,
-    quality: <Signalled label={t('table.tabs.quality')} failed={view.failed} />,
-    access: t('table.tabs.access'),
-  }
   return (
-    <FilledObjectPage
+    <ObjectPage
       path={<TablePath view={view} />}
       header={{
         title: <SqlName name={view.sqlName} />,
@@ -125,17 +130,19 @@ function Page(props: { companyId: CompanyId; view: TableView }) {
       }))}
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
-      fill="rows"
-      notice={view.failed ? <FailureBanner companyId={companyId} view={view} /> : undefined}
-      side={
-        <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
-          <PanelBody
-            view={view}
-            selection={selection}
-            onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
-          />
-        </SidePanel>
-      }
+      fill={{
+        tab: 'rows',
+        notice: view.failed ? <FailureBanner companyId={companyId} view={view} /> : undefined,
+        side: (
+          <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
+            <PanelBody
+              view={view}
+              selection={selection}
+              onRuns={() => void navigate({ search: { tab: 'runs' }, replace: true })}
+            />
+          </SidePanel>
+        ),
+      }}
     />
   )
 }
@@ -152,25 +159,25 @@ function BronzePage(props: { companyId: CompanyId; name: string }) {
   const layer = <ObjectPath links={folderLinks({ layer: 'bronze', folder: null })} />
   if (lake.isPending || connections.isPending) {
     return (
-      <FilledColumn path={layer}>
+      <ObjectColumn filled path={layer}>
         <Skeleton className="h-24 w-full" />
-      </FilledColumn>
+      </ObjectColumn>
     )
   }
   if (lake.isError || connections.isError) {
     const retry = lake.isError ? lake : connections
     return (
-      <FilledColumn path={layer}>
+      <ObjectColumn filled path={layer}>
         <ReadFailure text={t('catalogFailed')} onRetry={() => void retry.refetch()} />
-      </FilledColumn>
+      </ObjectColumn>
     )
   }
   const table = lake.data.find((one) => one.name === name)
   if (table === undefined) {
     return (
-      <FilledColumn path={layer}>
+      <ObjectColumn filled path={layer}>
         <Empty>{t('table.notFound')}</Empty>
-      </FilledColumn>
+      </ObjectColumn>
     )
   }
   const connection = connections.data.connections.find((one) => one.id === table.connection.id)
@@ -211,7 +218,8 @@ function TreatedPage(props: {
   // A table just moved is not in the list until it is read again.
   const reading = treated.isPending || treated.isFetching
   return (
-    <FilledColumn
+    <ObjectColumn
+      filled
       path={
         <ObjectPath links={folderLinks({ layer, folder: folderOf(name) })} here={levelName(name)} />
       }
@@ -224,7 +232,7 @@ function TreatedPage(props: {
       {reads && treated.isSuccess && !reading && (
         <Moved companyId={companyId} layer={layer} table={name} missing={notFound} />
       )}
-    </FilledColumn>
+    </ObjectColumn>
   )
 }
 

@@ -104,7 +104,7 @@ function Filters(props: {
           {t('filters.today')}
         </span>
       </div>
-      <div className="min-w-0 lg:ml-auto lg:w-60">
+      <div className="min-w-0 lg:ml-auto lg:min-w-48 lg:max-w-60 lg:flex-1">
         <SearchField
           label={t('filters.search')}
           value={search.q ?? ''}

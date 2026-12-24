@@ -24,7 +24,9 @@ test('a aba fica no endereço, e um endereço com a aba abre nela', async () => 
   fireEvent.click(page.getByRole('tab', { name: 'Linhagem' }))
   await waitFor(() => expect(history.location.search).toBe('?tab=lineage'))
   expect(history.length).toBe(1)
-  expect(page.getByRole('tab', { name: 'Linhagem' }).getAttribute('aria-selected')).toBe('true')
+  await waitFor(() =>
+    expect(page.getByRole('tab', { name: 'Linhagem' }).getAttribute('aria-selected')).toBe('true'),
+  )
 })
 
 test('um endereço com uma aba que a página não tem abre na primeira', async () => {

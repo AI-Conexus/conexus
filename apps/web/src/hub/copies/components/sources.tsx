@@ -1,4 +1,4 @@
-import type { CompanyId, CompanyNickname, DataRun } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, DataRun, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
@@ -14,6 +14,7 @@ import { textOf } from '../../../platform/i18n.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
 import { dataRunsQuery } from '../../runs/api/queries.ts'
+import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { ListedSource } from '../api/sources.ts'
 import { useSources } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
@@ -37,12 +38,13 @@ function SourceRow(props: {
   company: CompanyNickname
   source: ListedSource
   written: number | undefined
+  interval: LakeTableSummary['interval'] | undefined
 }) {
   const { t } = useTranslation('copies')
   const { source } = props
   const { connection, entry } = source
   const tables = source.tables?.length
-  const interval = source.tables?.[0]?.interval
+  const { interval } = props
   return (
     <TableRow className="relative">
       <TableCell className="whitespace-normal">
@@ -90,6 +92,8 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
   const { company } = companyRoute.useParams()
   const { listed, copied, sources } = useSources(companyId)
   const day = useQuery(dataRunsQuery(companyId))
+  // The catalog carries no interval; this column alone reads it, and follows no run.
+  const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
@@ -137,6 +141,10 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
                 company={company}
                 source={source}
                 written={day.data && writtenToday(day.data.runs, source.connection.id)}
+                interval={
+                  intervals.data?.find((table) => table.connection.id === source.connection.id)
+                    ?.interval
+                }
               />
             ))}
           </TableBody>

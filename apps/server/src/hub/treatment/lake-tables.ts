@@ -2,7 +2,7 @@ import type { CompanyId, LakeTableName, LocalizedText } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
 import { businessModelsOf } from './business-models.ts'
-import { lastBuiltOf } from './model-runs.ts'
+import { lastBuiltOf, lastModelRunsOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { modelNameOf } from './treat-task.ts'
@@ -49,4 +49,60 @@ export async function treatedTablesIn(
     ...table,
     builtAt: built.get(modelNameOf(table.layer, table.name))?.builtAt ?? null,
   }))
+}
+
+/**
+ * Every `silver` mold and `gold` model with what the catalog says of each: its rows, its description
+ * and its freshness, and nothing of its treatment. A model with no approved version is no table of
+ * the lake yet, and is listed only for who reads the treatments.
+ */
+export async function catalogTablesIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+) {
+  const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
+  const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
+  const business = await businessModelsOf(tx)
+  const tables = [
+    ...templates.map(({ silverName: name, treated }) => ({
+      layer: 'silver' as const,
+      name,
+      label: treated.label,
+      description: treated.description,
+    })),
+    ...business
+      .filter(({ active }) => readsTreatments || active !== null)
+      .map(({ name, description }) => ({
+        layer: 'gold' as const,
+        name,
+        label: null,
+        description,
+      })),
+  ]
+  const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
+  const runs = await lastModelRunsOf(tx, lakeId, names)
+  const built = await lastBuiltOf(tx, lakeId, names)
+  return tables.map((table) => {
+    const model = modelNameOf(table.layer, table.name)
+    const run = runs.find((each) => each.name === model)
+    const last = run === undefined ? null : modelRunViewOf(run)
+    const build = built.get(model)
+    return {
+      ...table,
+      rows: build?.rows ?? null,
+      freshness:
+        last === null
+          ? ({ kind: 'NONE' } as const)
+          : {
+              kind: 'BUILD' as const,
+              state: last.status,
+              at: last.at,
+              builtAt: build?.builtAt?.toISOString() ?? null,
+            },
+      connection: null,
+      next: null,
+    }
+  })
 }
