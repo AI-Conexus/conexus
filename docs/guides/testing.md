@@ -87,7 +87,7 @@ choice of test tools.
 - **T29.** A double of a connector **must** answer with bodies recorded from the real service,
   refusals included, values invented (security S40), beside the connector, imported by its double
   and conformance. The vendor's documentation is not a recording; only before the connector's gate 2
-  may a body come from it, marked `writtenFrom` (founder, 2026-12-24: "A"). Until a route's body is
+  may a body come from it, marked `documentation` (founder, 2026-12-24: "A"). Until a route's body is
   recorded, the card names the proof that records it, and the nearest envelope measured on the real
   service stands in. Founder, 2026-11-08: "okay". Failure: the Sankhya double refused orders in the
   documentation's shape, the reader read that shape, and the real gateway's `error.details` was

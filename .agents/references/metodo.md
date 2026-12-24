@@ -686,3 +686,5 @@ On 2026-12-19 the founder asked of the connectors: "automatizar o que der, mas t
 Asked the same day whether a double may be written from the documentation before gate 2, marked in a field the conformance reads (option A), or whether testing T29 stays as it was (B), he answered "A" (L20).
 
 Documents only: testing T29 takes that one exception. Under `.agents/skills/conexus-connector/`, `references/factory.md` is rewritten as the 14 steps from a system's name to a connector in use, with the scope card (personal-data columns and allowed addresses), `facts.json`, what `connector-check` says and how to answer it, and the version rules; `add.md`, `checklist.md`, `changes.md`, `gaps.md` and `SKILL.md` follow it. Decision 0094 records the definition. The commands live in the code pull request, which merges first.
+
+The second independent review of 2026-12-24 left four closings in the guide, answered in the same pull request: `add.md` and `checklist.md` say the T29 exception everywhere, the review runs `connector-source --check`, the prose of an OpenAPI file is read by the agent, and each answer to a question is defined.

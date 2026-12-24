@@ -16,6 +16,8 @@ that fails is a finding with its file and line; the review skill labels it.
 
 - The connector's folder holds `facts.json`, and `connector-check` in CI shows no red and no open
   question. Read each "not checked" line; for facts stated by the agent, open the excerpt.
+- `pnpm run connector-source <id> --check` says `unchanged`: `connector-check` does not see a fact
+  edited by hand.
 - Each `answers` entry has a reason that holds. `hides-no-row` needs the provider's words, and a doubt
   is `gate-2`.
 - `origins` are the scope card's addresses, and the columns with personal data are the ones the
@@ -27,7 +29,7 @@ that fails is a finding with its file and line; the review skill labels it.
 
 - A changed public contract (an id, an input schema, a paging kind, an output, the login, a table
   declaration) raised the version. Read by hand each changed output that is built by code.
-- Past gate 2 no recording says `writtenFrom`.
+- Past gate 2 every recording says `"writtenFrom": "service"`.
 - No operation id renamed and no change to `{ linhas, temMais }`: the five places in
   [live](../../../../knowledge/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
 - New ids are Portuguese and named as the system's users say them.
@@ -48,7 +50,7 @@ that fails is a finding with its file and line; the review skill labels it.
 - `answer` turns every non-2xx into a kit failure with the provider's code and message, and never
   carries a 2xx body on a failure.
 - The `output` reads only fields a recording holds. Find the recording for each shape the tests
-  feed; a typed shape is a finding (T29).
+  feed; a typed shape is a finding (T29). Before gate 2 a body marked `documentation` counts.
 - A list read declares `list`, and the conformance walks every page of the double once.
 - `summary` and `label` are Portuguese and say what the read returns, its page cap and window.
 
@@ -82,7 +84,8 @@ that fails is a finding with its file and line; the review skill labels it.
 
 ## The double and the tests
 
-- Every body the double sends is a recording with invented values; no real name, document number,
+- Every body the double sends is a recording or, before gate 2, a body marked `documentation`, and
+  one written in the double's own code needs its reason. Values are invented; no real name, document number,
   token or company data (S40).
 - `runConformance` runs for the connector, and every recorded refusal is read.
 - A change to a connector in use cites its row of [changes](changes.md), and the pull request says

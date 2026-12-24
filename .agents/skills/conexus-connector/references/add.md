@@ -23,7 +23,8 @@ A change to a connector in use first reads [changes](changes.md). The whole path
 ## The two gates
 
 The work passes two gates in order (CF4 §6 of the Connector Foundation study, approved by the
-founder on 2026-12-16). No recording, no operation, in both.
+founder on 2026-12-16). No body, no operation, in both: a marked one before gate 2, a
+recording after it.
 
 1. **Without real access.** The official documentation, with the link of each page; the source type
    ([sources](sources.md)); the folder from the template (step 1); a body for each answer the
@@ -43,12 +44,12 @@ founder on 2026-12-16). No recording, no operation, in both.
 
 1. **Make the folder** with `pnpm run new-connector <id> "<Name>"`. The id matches
    `^[a-z][a-z0-9-]{1,31}$` (`ConnectorId`). It copies `meu-sistema/`, an invented system that passes
-   the conformance, so the later steps change files that exist. `catalog.test.ts` lists each line
+   the conformance. `catalog.test.ts` lists each line
    that still holds an invented value, marked with a `.invalid` address: replace the value and put the
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
    you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
-   Without one, go on: the conformance is the check.
+   Without one, go on.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -57,8 +58,8 @@ founder on 2026-12-16). No recording, no operation, in both.
 3. **Write the operations** under `<id>/operations/`, one file per subject, with an `index.ts` that
    passes them to `readsOf` in probe order (each read after the ones its `from` names) and exports
    `<id>Operations`, `<id>Reads` and `<id>Subjects`, as `mercado-livre/operations/index.ts` does.
-   Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`. A small local helper, like `defineRoute` in `mercado-livre/operations/route.ts`, keeps
-   each read short. Each operation has:
+   Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`.
+   `defineRoute` in `mercado-livre/operations/route.ts` keeps each read short. Each operation has:
    - an id in Portuguese, permanent once shipped ([live](../../../../knowledge/connectors/live.md));
    - a `summary` and a `label` in `pt-BR` and `en` (from card #2049 on; Portuguese only before),
      read by the agent in Portuguese and by **Testar** in the screen's language;
@@ -75,11 +76,12 @@ founder on 2026-12-16). No recording, no operation, in both.
    values invented ([testing T29](../../../../docs/guides/testing.md),
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
    Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
-   and add the system's cases beside theirs. This is a large job: an OAuth system needs its own
+   and add the system's cases beside theirs. An OAuth system needs its own
    recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26). Before gate 2, a body may be written from the facts and the
-   provider's pages, its file saying `"writtenFrom": "documentation"` (T29).
+   provider's pages (T29). Each file says `"writtenFrom": "documentation"` or `"service"`, or the
+   conformance refuses it; the double's `recordings` names the folder.
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
    `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
    ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
