@@ -67,7 +67,8 @@ test('a table is judged against the screen alone, and an empty one proves nothin
 })
 
 test('a login, a renewal and a logout are done, refused or not offered', () => {
-  function step(stop: Extract<Observed, { part: 'renew' }>['stop']): Observed {
+  type Step = Extract<Observed, { part: 'login' | 'renew' | 'disconnect' }>
+  function step(stop: Step['stop']): Observed {
     return { part: 'renew', name: 'c', stop }
   }
   assert.equal(said(step(null)), 'EQUAL: done')
