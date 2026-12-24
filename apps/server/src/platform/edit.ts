@@ -8,9 +8,18 @@ import type { z } from 'zod'
 import type { CommandTx } from './database.ts'
 import { Failure } from './failure.ts'
 
-declare const COMPARED: unique symbol
-/** What the handler of an edit answers: only this file makes one. */
-export type Compared<R> = { readonly answer: R; readonly [COMPARED]: true }
+/** Not exported: its private field leaves this file as the only maker of a `Compared`. */
+class Answered<R> {
+  readonly #answer: R
+  constructor(answer: R) {
+    this.#answer = answer
+  }
+  get answer(): R {
+    return this.#answer
+  }
+}
+/** What the handler of an edit answers. */
+export type Compared<R> = Answered<R>
 
 declare const EDITING: unique symbol
 /** The transaction an edit writes in: only `commit` hands one out. */
@@ -66,7 +75,17 @@ export type OnlyAt<V> = Readonly<{
 }>
 
 function compared<R>(answer: R): Compared<R> {
-  return { answer } as Compared<R>
+  return new Answered(answer)
+}
+
+/** The answer a handler gave, through the piece or not. */
+export function answerOf<A>(handled: A | Compared<A>): A {
+  return handled instanceof Answered ? handled.answer : handled
+}
+
+function editing(tx: CommandTx): EditTx {
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the brand exists only in types, and this is its one maker
+  return tx as EditTx
 }
 
 /** Answers with more than the write gave, after its transaction. */
@@ -83,16 +102,23 @@ export function asSent<T>(parts: T): T {
 }
 
 /** `valid` of a command with no rule between parts. */
-export function noRule(): void {}
+export function noRule(): void {
+  // Nothing to check.
+}
 
 function weigh<S extends object>(read: S, sent: Sent<S>, canonical: Looked<S>['canonical']) {
   const now = { ...read, ...canonical(read) }
   const from = canonical(sent.from)
   const set = canonical(sent.set)
-  const pending = (Object.keys(set) as (keyof S)[]).filter((part) => !same(set[part], now[part]))
-  if (pending.some((part) => !same(from[part], now[part]))) throw new Failure('WRITE_STALE')
-  const changed = Object.fromEntries(pending.map((part) => [part, set[part]])) as Partial<S>
-  return { now, changed, next: { ...now, ...changed }, already: pending.length === 0 }
+  const changed: Partial<S> = {}
+  let already = true
+  for (const part in set) {
+    if (same(set[part], now[part])) continue
+    if (!same(from[part], now[part])) throw new Failure('WRITE_STALE')
+    changed[part] = set[part]
+    already = false
+  }
+  return { now, changed, next: { ...now, ...changed }, already }
 }
 
 export function openEdit<S extends object>(state: z.ZodType<S>, sent: Sent<S>): Edit<S> {
@@ -111,7 +137,7 @@ export function openEdit<S extends object>(state: z.ZodType<S>, sent: Sent<S>): 
       const { now, changed, next, already } = await looked(tx, on)
       if (already) return compared(await on.already(tx, now))
       on.valid(next, changed)
-      return compared(await on.write(tx as EditTx, next, now, changed))
+      return compared(await on.write(editing(tx), next, now, changed))
     })
   }
   return Object.freeze({ sent, check, commit })
@@ -124,7 +150,7 @@ export function openOnlyAt<V>(seen: V): OnlyAt<V> {
       const done = await on.already(tx)
       if (done !== undefined) return compared(done)
       if (!same(await on.current(tx), seen)) throw new Failure('WRITE_STALE')
-      return compared(await on.write(tx as EditTx))
+      return compared(await on.write(editing(tx)))
     })
   }
   return Object.freeze({ commit })

@@ -7,8 +7,8 @@ import {
   LakeTablesOfConnection,
   listProjects,
   RunLakeCopyAnswer,
-  setLakeCopy,
   StopLakeCopyRunAnswer,
+  setLakeCopy,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -26,7 +26,7 @@ import type { LakeView } from './utils/test-lake-fixtures.ts'
 import {
   applied,
   asSaved,
-  NO_LAKE,
+  lakeOf,
   RUNNING_ROUND,
   stopOpenRound,
 } from './utils/test-lake-fixtures.ts'
@@ -122,20 +122,6 @@ function signInWrites(
       return HttpResponse.json({ connection })
     }),
   ]
-}
-
-/** The lake the Hub holds, which a write of the copy changes in the view it came from. */
-function lakeOf(view: View): LakeView & { lake: NonNullable<View['lake']> } {
-  view.lake ??= NO_LAKE
-  return {
-    get lake() {
-      return view.lake ?? NO_LAKE
-    },
-    set lake(next) {
-      view.lake = next
-    },
-    linkAddress: view.linkAddress,
-  }
 }
 
 type LakeAnswers = Partial<

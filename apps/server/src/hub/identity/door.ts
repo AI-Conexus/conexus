@@ -1,10 +1,11 @@
-import type { CompanyId, DeclaredOperation, Operation } from '@conexus/hub-api'
+import type { CompanyId, DeclaredOperation } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { Handled, Input, RawHandler, RawInput } from '../../platform/http.ts'
+import type { Answer, Body, Input, RawHandler, RawInput } from '../../platform/http.ts'
 import { register } from '../../platform/http.ts'
+import type { Through } from '../../platform/write-piece.ts'
 import type { MemberAction, MemberReadAction } from './actions.ts'
 import { ACTIONS } from './actions.ts'
 import type { MemberProof } from './admission.ts'
@@ -47,7 +48,7 @@ export function serveMember<O extends MemberOperation>(
   app: FastifyInstance,
   doors: Doors,
   operation: O & Sessioned<O>,
-  handler: (input: Input<O> & { door: Door<O['access']> }) => Handled<O>,
+  handler: (input: Input<O> & { door: Door<O['access']> }) => Through<O, Answer<Body<O>>>,
 ): void
 export function serveMember(
   app: FastifyInstance,

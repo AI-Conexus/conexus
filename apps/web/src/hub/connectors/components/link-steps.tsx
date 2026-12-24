@@ -125,9 +125,8 @@ export function WhenStep(props: {
   interval: LakeInterval
   saving: boolean
   error: string | null
-  /** The refusal because someone else set this copy first; `null` otherwise. */
-  refused: unknown
-  onSee: () => void
+  /** `error` is the refusal because someone else set this copy first; `null` otherwise. */
+  refusal: { error: unknown; onSee: () => void }
   onInterval: (interval: LakeInterval) => void
   onLink: () => void
   onBack: () => void
@@ -166,7 +165,7 @@ export function WhenStep(props: {
         </div>
       </DialogBody>
       <DialogFooter>
-        {props.refused !== null && <ChangedNotice error={props.refused} onSee={props.onSee} />}
+        {props.refusal.error !== null && <ChangedNotice {...props.refusal} />}
         {props.error !== null && <Alert tone="danger">{props.error}</Alert>}
         <div className="flex flex-wrap gap-md">
           <Button variant="primary" disabled={props.saving} onClick={props.onLink}>

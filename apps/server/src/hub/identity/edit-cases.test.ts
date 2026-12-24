@@ -1,7 +1,7 @@
 // Defect: an edit ships that nobody proved refuses a write over another person's change.
 import { test } from 'node:test'
-import type { EditNotOnThePiece } from '@conexus/hub-api'
 import type * as api from '@conexus/hub-api'
+import type { EditNotOnThePiece } from '@conexus/hub-api'
 import type { EditCase } from '../../platform/test-edit.ts'
 import { editRaces } from '../../platform/test-edit.ts'
 import { counts, EXCLUIDAS, finished, lakeCopyOn, NOTAS } from '../copies/test-lake-copy.ts'

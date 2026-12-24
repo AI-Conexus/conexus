@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  ConnectionId,
-  LAKE_COPY_TABLES_MAX,
-  LakeTablesOfConnection,
-  SourceTableId,
-} from '@conexus/hub-api'
-import { call } from '../identity/test-hub.ts'
+import { ConnectionId } from '@conexus/hub-api'
 import { codeOf } from '../identity/test-library.ts'
 import {
   counts,
@@ -17,11 +11,9 @@ import {
   NOTAS,
   nextDueOf,
   PARCEIROS,
-  PRODUTOS,
   runsOf,
   wholeOf,
 } from './test-lake-copy.ts'
-import { discovering } from './test-lake-database.ts'
 
 test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo conjunto não muda nada', async (t) => {
   const on = await lakeCopyOn(t)
@@ -265,81 +257,4 @@ test('a AWS fora ao marcar: 503 e nada muda', async (t) => {
   const answered = await on.put(connection, { tables: [NOTAS], ...DAILY })
   assert.deepEqual([answered.statusCode, codeOf(answered)], [503, 'COPY_AWS_UNAVAILABLE'])
   assert.deepEqual(await counts(on), before)
-})
-
-test('um banco só com tabelas descobertas grava a primeira escolha com o intervalo padrão', async (t) => {
-  const on = await discovering(t)
-  await on.ended(await on.started(), {
-    kind: 'COMPLETE',
-    tables: [
-      {
-        schema: 'public',
-        table: 'vendas',
-        source: SourceTableId.parse('public__vendas'),
-        key: ['id'],
-      },
-    ],
-  })
-  const read = await call(on.hub, on.ana, 'GET', `${on.base}/${on.id}/lake-tables`)
-  const { saved } = LakeTablesOfConnection.parse(read.json())
-  assert.deepEqual(saved, { tables: [], interval: null, startDate: null, fullRead: null })
-
-  const marked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, {
-    from: { tables: [] },
-    set: { tables: [{ source: 'public__vendas', name: 'postgresql__public_vendas' }] },
-  })
-  assert.equal(marked.statusCode, 200, marked.body)
-  const view = LakeTablesOfConnection.parse(marked.json())
-  assert.deepEqual([view.interval, view.fullRead], ['24h', 'WEEKLY'])
-})
-
-test('uma tabela marcada que o conector deixou de declarar continua marcada depois de salvar outra coisa', async (t) => {
-  const on = await lakeCopyOn(t)
-  const connection = await on.linked()
-  on.viewOf(await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY }))
-  await finished(on, connection, [
-    'sankhya__notas',
-    'sankhya__notas_excluidas',
-    'sankhya__parceiros',
-  ])
-  // As after a kit that no longer declares the table: the row keeps a source nobody offers.
-  await on.rows(
-    `update copies.lake_table set source_table = 'TGFOLD' where source_table = 'TGFPAR'`,
-  )
-
-  const view = on.viewOf(await on.put(connection, { interval: '1h' }))
-  assert.equal(view.interval, '1h')
-  assert.equal(
-    view.tables.some((table) => table.source === 'TGFOLD'),
-    false,
-  )
-  assert.ok(view.saved.tables.some((table) => table.source === 'TGFOLD'))
-  const sent = { tables: [...view.saved.tables, PRODUTOS] }
-  on.viewOf(await on.put(connection, sent))
-  const rows = await on.rows(
-    `select source_table from copies.lake_table where source_table = 'TGFOLD'`,
-  )
-  assert.equal(rows.length, 1)
-})
-
-test('mais de 60 tabelas no pedido: 400; uma cópia guardada acima do limite continua lida', async (t) => {
-  const on = await lakeCopyOn(t)
-  const connection = await on.linked()
-  on.viewOf(await on.put(connection, { tables: [NOTAS], ...DAILY }))
-  const many = Array.from({ length: LAKE_COPY_TABLES_MAX + 1 }, (_, at) => ({
-    source: `T${at}`,
-    name: `sankhya__t${at}`,
-  }))
-  const before = await counts(on)
-  const refused = await on.put(connection, { tables: many })
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'REQUEST_MALFORMED'])
-  assert.deepEqual(await counts(on), before)
-
-  for (const { source, name } of many)
-    await on.rows(
-      `insert into copies.lake_table (id, company_id, connection_id, source_table, name, label, columns, created_at)
-       values (gen_random_uuid(), $1, $2, $3, $4, $4, '[]', now())`,
-      [on.companyId, connection, source, name],
-    )
-  assert.ok(on.viewOf(await on.get(connection)).saved.tables.length > LAKE_COPY_TABLES_MAX)
 })

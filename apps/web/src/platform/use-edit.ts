@@ -16,11 +16,18 @@ export type Changes<S> = Readonly<{ from: Partial<S>; set: Partial<S> }> &
 export type EditVariables<O extends EditOperation> = CallVariables<O> &
   Readonly<{ body: Changes<StateOf<O>> }>
 
-type Touched<S> = Readonly<{ [K in keyof S]?: Readonly<{ seen: S[K]; value: S[K] }> }>
+/** The parts a person has touched: what they saw at the first change, and what they want. */
+type Draft<S> = Readonly<{ seen: Partial<S>; set: Partial<S> }>
+
+type Now<S> = Readonly<{ operation: EditOperation; now: S }>
+
+function empty<S>(): Draft<S> {
+  return { seen: {}, set: {} }
+}
 
 /** Equal as the contract keeps the part: the order of a `setOf` does not count. */
 function alike(operation: EditOperation, part: PropertyKey, a: unknown, b: unknown): boolean {
-  const schema = operation.write.state.shape[part as string]
+  const schema = operation.write.state.shape[String(part)]
   function kept(value: unknown): unknown {
     const parsed = schema === undefined ? undefined : z.safeParse(schema, value)
     return parsed?.success ? parsed.data : value
@@ -28,28 +35,64 @@ function alike(operation: EditOperation, part: PropertyKey, a: unknown, b: unkno
   return same(kept(a), kept(b))
 }
 
-function changesBetween<O extends EditOperation>(
-  operation: O,
-  opened: Partial<StateOf<O>>,
-  wanted: Partial<StateOf<O>>,
-): Changes<StateOf<O>> | undefined {
-  const parts = (Object.keys(wanted) as (keyof StateOf<O>)[]).filter(
-    (part) => !alike(operation, part, opened[part], wanted[part]),
-  )
-  if (parts.length === 0) return undefined
-  const only = (all: Partial<StateOf<O>>) =>
-    Object.fromEntries(parts.map((part) => [part, all[part]])) as Partial<StateOf<O>>
-  return { from: only(opened), set: only(wanted) } as Changes<StateOf<O>>
+function without<S>(draft: Draft<S>, part: keyof S): Draft<S> {
+  const seen = { ...draft.seen }
+  const set = { ...draft.set }
+  delete seen[part]
+  delete set[part]
+  return { seen, set }
 }
 
-function each<S>(touched: Touched<S>, side: 'seen' | 'value'): Partial<S> {
-  const entries = Object.entries(touched as Record<string, { seen: unknown; value: unknown }>)
-  return Object.fromEntries(entries.map(([part, held]) => [part, held[side]])) as Partial<S>
+function touched<S, K extends keyof S>(on: Now<S>, draft: Draft<S>, part: K, next: S[K]): Draft<S> {
+  const first = part in draft.set ? draft.seen[part] : on.now[part]
+  if (alike(on.operation, part, first, next)) return without(draft, part)
+  const seen: Partial<S> = { ...draft.seen }
+  const set: Partial<S> = { ...draft.set }
+  seen[part] = first
+  set[part] = next
+  return { seen, set }
 }
 
-function without<S>(touched: Touched<S>, part: keyof S): Touched<S> {
-  const { [part]: _, ...others } = touched
-  return others as Touched<S>
+/** After a save: what was changed again while it ran stays, seen as it was just saved. */
+function settled<S>(operation: EditOperation, draft: Draft<S>, saved: Partial<S>): Draft<S> {
+  let kept = draft
+  for (const part in saved) {
+    if (!(part in kept.set)) continue
+    if (alike(operation, part, kept.set[part], saved[part])) kept = without(kept, part)
+    else {
+      const seen: Partial<S> = { ...kept.seen }
+      seen[part] = saved[part]
+      kept = { seen, set: kept.set }
+    }
+  }
+  return kept
+}
+
+/** Only the parts someone else did not change. */
+function reopened<S>(on: Now<S>, draft: Draft<S>): Draft<S> {
+  let kept = draft
+  for (const part in draft.set) {
+    if (!alike(on.operation, part, draft.seen[part], on.now[part])) kept = without(kept, part)
+  }
+  return kept
+}
+
+function changesOf<S>(operation: EditOperation, draft: Draft<S>): Draft<S> | undefined {
+  let changes = draft
+  for (const part in draft.set) {
+    if (alike(operation, part, draft.seen[part], draft.set[part])) changes = without(changes, part)
+  }
+  return Object.keys(changes.set).length === 0 ? undefined : changes
+}
+
+/** The one place a body gets the mark of `Changes`. */
+function variablesOf<O extends EditOperation>(
+  place: PlaceOf<O>,
+  { seen, set }: Draft<StateOf<O>>,
+): EditVariables<O> {
+  const body = { ...Object(place).body, from: seen, set }
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the mark exists only in types, and this is its one maker
+  return { ...Object(place), body } as EditVariables<O>
 }
 
 function isStale(error: unknown): boolean {
@@ -73,104 +116,51 @@ export function useEdit<O extends EditOperation, Saved>(
   now: StateOf<O>,
 ) {
   type S = StateOf<O>
-  const [touched, setTouched] = useState<Touched<S>>({} as Touched<S>)
+  const [draft, setDraft] = useState<Draft<S>>(empty)
   const write = useMutation(options)
-  const value: S = { ...(now as object), ...each(touched, 'value') } as S
-
-  function seen<K extends keyof S>(part: K): S[K] {
-    const held = touched[part]
-    return held === undefined ? now[part] : held.seen
-  }
-
-  function set<K extends keyof S>(part: K, next: S[K]): void {
-    setTouched((current) => {
-      const held = current[part]
-      const first = held === undefined ? now[part] : held.seen
-      return alike(operation, part, first, next)
-        ? without(current, part)
-        : { ...current, [part]: { seen: first, value: next } }
-    })
-  }
-
-  function clear(): void {
-    setTouched({} as Touched<S>)
-    write.reset()
-  }
-
-  /** "Ver como está agora": drops only the parts someone else changed. */
-  function reopen(): void {
-    setTouched((current) => {
-      let kept = current
-      for (const part of Object.keys(current) as (keyof S)[]) {
-        const held = current[part]
-        if (held !== undefined && !alike(operation, part, held.seen, now[part])) {
-          kept = without(kept, part)
-        }
-      }
-      return kept
-    })
-    write.reset()
-  }
+  const on = { operation, now }
 
   /** `true` once the Hub took the parts; `false` with nothing to send or a change of someone else. */
-  async function send(changes: Changes<S> | undefined): Promise<boolean> {
+  async function send(changes: Draft<S> | undefined): Promise<boolean> {
     if (place === undefined || changes === undefined) return false
-    const address = 'body' in place ? (place.body as object) : {}
-    const variables = { ...place, body: { ...address, ...changes } } as unknown as EditVariables<O>
     try {
-      await write.mutateAsync(variables)
+      await write.mutateAsync(variablesOf<O>(place, changes))
     } catch (error) {
       if (isStale(error)) return false
       throw error
     }
+    setDraft((current) => settled(operation, current, changes.set))
     return true
-  }
-
-  async function save(): Promise<boolean> {
-    const changes = changesBetween(operation, each(touched, 'seen'), each(touched, 'value'))
-    if (!(await send(changes)) || changes === undefined) return false
-    // What was changed again while the save ran stays, seen as it was just saved.
-    setTouched((current) => {
-      let kept = current
-      for (const part of Object.keys(changes.set) as (keyof S)[]) {
-        const held = kept[part]
-        const sent = changes.set[part] as S[typeof part]
-        if (held === undefined) continue
-        kept = alike(operation, part, held.value, sent)
-          ? without(kept, part)
-          : { ...kept, [part]: { seen: sent, value: held.value } }
-      }
-      return kept
-    })
-    return true
-  }
-
-  /** For a control that saves on the click: refused or not, it goes back to what stands. */
-  async function pick<K extends keyof S>(part: K, next: S[K]): Promise<boolean> {
-    const changes = changesBetween(
-      operation,
-      { [part]: now[part] } as unknown as Partial<S>,
-      { [part]: next } as unknown as Partial<S>,
-    )
-    if (changes === undefined) return false
-    setTouched((current) => ({ ...current, [part]: { seen: now[part], value: next } }))
-    try {
-      return await send(changes)
-    } finally {
-      setTouched((current) => without(current, part))
-    }
   }
 
   return {
-    value,
-    seen,
-    set,
-    dirty: Object.keys(touched).length > 0,
+    value: { ...now, ...draft.set },
+    seen: <K extends keyof S>(part: K): S[K] =>
+      part in draft.set ? { ...now, ...draft.seen }[part] : now[part],
+    set: <K extends keyof S>(part: K, next: S[K]): void =>
+      setDraft((current) => touched<S, K>(on, current, part, next)),
+    dirty: Object.keys(draft.set).length > 0,
     changed: isStale(write.error),
-    reopen,
-    clear,
-    save,
-    pick,
+    /** "Ver como está agora": drops only the parts someone else changed. */
+    reopen: (): void => {
+      setDraft((current) => reopened(on, current))
+      write.reset()
+    },
+    clear: (): void => {
+      setDraft(empty)
+      write.reset()
+    },
+    save: (): Promise<boolean> => send(changesOf(operation, draft)),
+    /** For a control that saves on the click: refused or not, it goes back to what stands. */
+    pick: async <K extends keyof S>(part: K, next: S[K]): Promise<boolean> => {
+      const picked = touched<S, K>(on, empty(), part, next)
+      setDraft((current) => touched<S, K>(on, current, part, next))
+      try {
+        return await send(changesOf(operation, picked))
+      } finally {
+        setDraft((current) => without(current, part))
+      }
+    },
     write,
   }
 }

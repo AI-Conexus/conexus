@@ -13,7 +13,9 @@ const seen = [
   { source: 'TGFCAB', name: 'sankhya__tgfcab' },
   { source: 'TGFITE', name: 'sankhya__tgfite' },
 ]
-const lake = (sources: readonly string[] = MINE) => copiedLake(sources, { startDate: '2021-11-24' })
+function lake(sources: readonly string[] = MINE) {
+  return copiedLake(sources, { startDate: '2021-11-24' })
+}
 
 /** Opens "Outras tabelas" and marks `table`, not copied yet. */
 async function include(section: HTMLElement, table: string) {

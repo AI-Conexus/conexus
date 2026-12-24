@@ -72,7 +72,9 @@ test('gravar a cópia leva o visto e o querido das partes mudadas; rodar agora l
   const table = { source: 'TGFCAB', name: 'sankhya__notas' }
   const other = { source: 'TGFAAA', name: 'sankhya__a' }
   const body = setLakeCopy.input.body
-  const changes = (tables: unknown) => ({ from: { tables: [] }, set: { tables } })
+  function changes(tables: unknown) {
+    return { from: { tables: [] }, set: { tables } }
+  }
   assert.deepEqual(body.parse(changes([table, other])).set.tables, [other, table])
   assert.equal(body.safeParse(changes([table, table])).success, false, 'a repeat is refused')
   assert.equal(body.safeParse(changes([{ ...table, name: 'n'.repeat(121) }])).success, false)

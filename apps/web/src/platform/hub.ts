@@ -89,7 +89,8 @@ export function hubQuery(operation: Operation, ...args: [parts?: object]) {
 }
 
 /** An edit's body is made only from what a person changed; any other write takes the contract's. */
-type Variables<O extends Operation> = O extends EditOperation ? EditVariables<O> : CallVariables<O>
+type Variables<O extends Operation> = CallVariables<O> &
+  (O extends EditOperation ? EditVariables<O> : unknown)
 
 type WriteOptions<O extends Operation> = {
   mutationKey: MutationKey
@@ -104,7 +105,7 @@ export function hubMutation<O extends Operation>(
   return {
     mutationKey: [operation.id],
     mutationFn: (variables) =>
-      hub().call(operation, variables as CallVariables<O>, { deadlineMs: options?.deadlineMs }),
+      hub().call(operation, variables, { deadlineMs: options?.deadlineMs }),
   }
 }
 

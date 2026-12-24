@@ -1,13 +1,12 @@
 // Defect: an edit sends parts nobody touched, or forgets what its author saw, and so writes over
 // another person's change (card #2350).
 import { HubFailure } from '@conexus/client'
-import { defineOperation, edit, setLakeCopy, setOf } from '@conexus/hub-api'
+import { defineOperation, edit, setOf } from '@conexus/hub-api'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, test, vi } from 'vitest'
 import { z } from 'zod'
-import { hubMutation } from './hub.ts'
 import type { EditVariables } from './use-edit.ts'
 import { useEdit } from './use-edit.ts'
 
@@ -32,7 +31,11 @@ type Variables = EditVariables<typeof setAccess>
 const place = { params: { companyId: 'c' }, body: { to: 'bia' } }
 const opened: Now = { level: 'READ', layers: ['bronze', 'gold'] }
 
-function mount(write: (variables: Variables) => Promise<void> = async () => {}) {
+async function taken() {
+  // The Hub took it.
+}
+
+function mount(write: (variables: Variables) => Promise<void> = taken) {
   const client = new QueryClient()
   const mutationFn = vi.fn(write)
   const options = { mutationKey: ['setLakeAccess'], mutationFn }
@@ -42,11 +45,16 @@ function mount(write: (variables: Variables) => Promise<void> = async () => {}) 
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   })
-  const bodies = () => mutationFn.mock.calls.map(([variables]) => variables.body)
-  return { ...hook, bodies, edit: () => hook.result.current }
+  function bodies() {
+    return mutationFn.mock.calls.map(([variables]) => variables.body)
+  }
+  function current() {
+    return hook.result.current
+  }
+  return { ...hook, bodies, edit: current }
 }
 
-const stale = async () => {
+async function stale(): Promise<void> {
   throw new HubFailure('WRITE_STALE', { outcomeUnknown: false })
 }
 
@@ -104,8 +112,8 @@ test('outra falha sobe para a tela', async () => {
 })
 
 test('o que muda durante o envio fica, com o enviado como visto', async () => {
-  let release = () => {}
-  const on = mount(() => new Promise<void>((done) => (release = done)))
+  const held = Promise.withResolvers<void>()
+  const on = mount(() => held.promise)
   act(() => on.edit().set('level', 'WRITE'))
   let saving: Promise<boolean> = Promise.resolve(false)
   act(() => {
@@ -114,7 +122,7 @@ test('o que muda durante o envio fica, com o enviado como visto', async () => {
   await waitFor(() => expect(on.bodies()).toHaveLength(1))
   act(() => on.edit().set('level', 'ADMIN'))
   await act(async () => {
-    release()
+    held.resolve()
     await saving
   })
   expect(on.edit().value.level).toBe('ADMIN')
@@ -139,12 +147,3 @@ test('clear esquece o escolhido e a recusa', async () => {
   expect(on.edit().dirty).toBe(false)
   await waitFor(() => expect(on.edit().changed).toBe(false))
 })
-
-// Never called: `tsc` fails if an edit can be sent with a body no `useEdit` made.
-export function unmarked(): void {
-  void hubMutation(setLakeCopy).mutationFn({
-    params: { companyId: '' as never, connectionId: '' as never },
-    // @ts-expect-error: the body of an edit carries the mark of what a person changed.
-    body: { from: {}, set: {} },
-  })
-}

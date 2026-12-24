@@ -59,7 +59,7 @@ export function accessOnThePiece(
       canonical: asSent,
       valid: noRule,
       write: (_tx, next, _previous, changed) => connection.replace(next, changed),
-      already: async () => {},
+      already: async () => undefined,
     })
     return then(done, () => answer(undefined))
   })
@@ -70,7 +70,7 @@ export function accessOnThePiece(
       canonical: asSent,
       valid: noRule,
       write: (_tx, next, _previous, changed) => lake.replace(next, changed),
-      already: async () => {},
+      already: async () => undefined,
     })
     return then(done, () => answer(undefined))
   })

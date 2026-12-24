@@ -14,7 +14,7 @@ export function writtenAroundThePiece(
   written: Parameters<typeof writePlan>[1],
 ): void {
   // @ts-expect-error: an edit's handler answers only what the piece compared.
-  serve(app, setLakeCopy, async () => answer(undefined as never))
+  serve(app, setLakeCopy, async () => answer(null))
   // @ts-expect-error: the copy is written only in the transaction the piece hands out.
   void writePlan(tx, written, new Map())
   // @ts-expect-error: and taken only there.

@@ -66,11 +66,12 @@ export function edit<
   Address extends z.ZodRawShape = Record<never, never>,
 >(state: z.ZodObject<Shape>, at: Readonly<{ params: Params; address?: Address }>) {
   const parts = state.partial().strict()
-  const body = z
-    .strictObject({ ...(at.address as Address), from: parts, set: parts })
-    .refine(sameParts)
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: with no address there is nothing to spread, and `Address` is then empty
+  const address = at.address as Address
+  const body = z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
   return {
     write: { kind: 'edit', state } as const,
+    // biome-ignore lint/nursery/noUnsafeTypeAssertion: the brand exists only in types, and `edit` is its one maker
     input: { params: at.params, body: body as typeof body & MadeByEdit },
   }
 }

@@ -192,3 +192,17 @@ export function applied(view: LakeView, { set }: { set: Partial<LakeCopyState> }
     }),
   })
 }
+
+/** The lake the Hub holds, which a write of the copy changes in the view it came from. */
+export function lakeOf(view: { lake?: LakeView['lake']; linkAddress?: string }): LakeView {
+  view.lake ??= NO_LAKE
+  return {
+    get lake() {
+      return view.lake ?? NO_LAKE
+    },
+    set lake(next) {
+      view.lake = next
+    },
+    linkAddress: view.linkAddress,
+  }
+}
