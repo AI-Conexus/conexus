@@ -34,5 +34,4 @@ A system's address is one the company types (TOTVS).
 
 ## State
 
-Accepted. Founder, 2026-12-24, approving card #1876, whose unit U2 adds the second fixed API origin
-(`origins` and `to`, "lista fixa e conferida"): "2. Sim".
+Accepted. Founder, 2026-12-24, asked "Faço o merge da PR 2388, o kit do Google Drive, no head 0589325c, e você aprova a correção do guia de conectores e a decisão 0096, de que um conector pode ter mais de um endereço fixo declarado?": "Sim aprovo".
