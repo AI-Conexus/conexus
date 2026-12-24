@@ -74,6 +74,11 @@ function folderExists(files: readonly string[], document: string, path: string):
   )
 }
 
+/** Whether a file a document names is some file of the repository. */
+function fileExists(suffixes: ReadonlySet<string>, document: string, path: string): boolean {
+  return suffixes.has(path.startsWith('../') ? normalize(join(dirname(document), path)) : path)
+}
+
 /** A leading slash is a route or a path of a machine, and `@` a package: neither is a folder here. */
 function isFolder(path: string): boolean {
   if (EXTENSION.test(path) || /^[/@~]/.test(path) || WEB_ADDRESS.test(path)) return false
@@ -103,7 +108,7 @@ export function pathProblems(
     for (const path of new Set(pathsOf(text))) {
       const found = isFolder(path)
         ? folderExists(files, file, path.replace(/\/$/, ''))
-        : suffixes.has(path.startsWith('../') ? normalize(join(dirname(file), path)) : path)
+        : fileExists(suffixes, file, path)
       if (!found && !NOT_OURS.some(([pattern]) => pattern.test(path)))
         fail('path-missing', file, path)
     }
