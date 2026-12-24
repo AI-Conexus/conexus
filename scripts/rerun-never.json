@@ -49,6 +49,7 @@
     "apps/web/src/hub/access/utils/reach.test.ts",
     "apps/web/src/hub/apps/components/app-refused.test.tsx",
     "apps/web/src/hub/copies/components/data-access.test.tsx",
+    "apps/web/src/hub/copies/components/table-access.test.tsx",
     "apps/web/src/hub/projects/components/access.test.tsx",
     "apps/web/src/hub/projects/components/project-integrations-revoke.test.tsx",
     "scripts/workflows-server.test.ts",
