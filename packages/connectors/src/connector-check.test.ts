@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Connector } from '@conexus/connector-sdk'
-import { defineTables, get } from '@conexus/connector-sdk'
+import { defineTables, get, OperationId } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { main } from '../scripts/check.ts'
 import { treeAt, unversionedChanges } from '../scripts/contract.ts'
@@ -28,7 +28,7 @@ type TableDeclarationInput = Parameters<typeof defineTables>[0]['declared'][numb
 type Read = (typeof meuSistema.operations)[number]
 
 function reading(change: Partial<Read>): Connector {
-  return { ...meuSistema, operations: [{ ...registros, ...change }] }
+  return { ...meuSistema, operations: [Object.assign({}, registros, change)] }
 }
 
 const TABLE: TableDeclarationInput = {
@@ -138,7 +138,7 @@ test('a default a table does not send is a question until facts.json answers it'
 })
 
 test('a table read by the query door is not checked', () => {
-  const table = { ...TABLE, source: { kind: 'TABLE', table: 'T' } }
+  const table: TableDeclarationInput = { ...TABLE, source: { kind: 'TABLE', table: 'T' } }
   assert.deepEqual(said(copying(meuSistema, table), factsOf()), [
     'NOT CHECKED table registros: read by the query door, no facts',
   ])
@@ -168,7 +168,10 @@ test('a source read too long ago is not checked', () => {
 
 test('a public contract changes only with a higher version', () => {
   const before = copying(meuSistema)
-  const renamed = copying(reading({ id: 'outros' }), { ...TABLE, key: ['codigo'] })
+  const renamed = copying(reading({ id: OperationId.parse('outros') }), {
+    ...TABLE,
+    key: ['codigo'],
+  })
   assert.deepEqual(unversionedChanges(before, before), [])
   assert.deepEqual(unversionedChanges(before, renamed), [
     'read registros',

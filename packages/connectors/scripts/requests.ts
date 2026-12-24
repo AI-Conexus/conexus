@@ -64,13 +64,24 @@ export function probeInput(operation: Read): unknown {
   return operation.probe(answered)
 }
 
-type Full = { request: ProviderRequest } | { refused: string }
+type Requests = {
+  /** The smallest request the read sends; null when it has nothing to probe with. */
+  probe: ProviderRequest | null
+  /** The probe and the request with every input field filled; the first names the read's route. */
+  built: ProviderRequest[]
+  /** Why the request with every field could not be built. */
+  unbuilt: string | null
+}
 
-/** The request with every input field filled, or why the read cannot build it. */
-export function fullRequest(operation: Read): Full {
+export function requestsOf(operation: Read): Requests {
+  const input = probeInput(operation)
+  const probe = input === null ? null : requestFor(operation, input)
+  const first = probe === null ? [] : [probe]
   try {
-    return { request: requestFor(operation, sampleOf(inputSchema(operation))) }
+    const full = requestFor(operation, sampleOf(inputSchema(operation)))
+    return { probe, built: [...first, full], unbuilt: null }
   } catch (error) {
-    return { refused: error instanceof Error ? error.message : String(error) }
+    const unbuilt = error instanceof Error ? error.message : String(error)
+    return { probe, built: first, unbuilt }
   }
 }

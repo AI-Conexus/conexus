@@ -4,7 +4,7 @@ import type { Connector, ProviderRequest } from '@conexus/connector-sdk'
 import type { Fact, Facts, Says } from './facts.ts'
 import { routeFor } from './facts.ts'
 import type { Read } from './requests.ts'
-import { fullRequest, probeInput, requestFor } from './requests.ts'
+import { probeInput, requestFor, requestsOf } from './requests.ts'
 
 export type Finding = {
   level: 'RED' | 'ASK' | 'ANSWERED' | 'NOT CHECKED'
@@ -74,18 +74,14 @@ function routeOf(facts: Facts, request: ProviderRequest): Route {
 }
 
 function place(operation: Read, facts: Facts, today: string): { read: Placed } | { said: Said } {
-  const input = probeInput(operation)
-  const probe = input === null ? null : requestFor(operation, input)
-  const full = fullRequest(operation)
-  const requests = [probe, 'request' in full ? full.request : null].filter((one) => one !== null)
-  const unbuilt = 'refused' in full ? full.refused : null
-  const [first] = requests
+  const { probe, built, unbuilt } = requestsOf(operation)
+  const [first] = built
   if (first === undefined) return { said: unchecked(`no input builds its request: ${unbuilt}`) }
   const found = routeOf(facts, first)
   if ('said' in found) return found
   const all = facts.routes[found.route] ?? []
   const read = { operation, route: found.route, facts: all, parameters: parametersOf(all) }
-  return { read: { ...read, probe, sent: requests.flatMap(sentBy), unbuilt, today } }
+  return { read: { ...read, probe, sent: built.flatMap(sentBy), unbuilt, today } }
 }
 
 function everyFieldBuilds({ unbuilt }: Placed): Said[] {

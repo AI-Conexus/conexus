@@ -20,7 +20,7 @@ import {
 } from './facts.ts'
 import type { Api, Stated } from './openapi.ts'
 import { documentRoute, extract, serverPrefix } from './openapi.ts'
-import { fullRequest, probeInput, requestFor } from './requests.ts'
+import { requestsOf } from './requests.ts'
 
 /** A fact is the same one in two readings when it is about the same thing. */
 function keyOf(says: Says): string {
@@ -235,10 +235,7 @@ async function readsOn(id: string, facts: Facts, routes: Set<string>): Promise<s
   if (connector === undefined) return []
   return connector.operations
     .filter((operation) => {
-      const input = probeInput(operation)
-      const full = fullRequest(operation)
-      const request =
-        input === null ? 'request' in full && full.request : requestFor(operation, input)
+      const [request] = requestsOf(operation).built
       const route = request && routeFor(facts, request.method, decodeURIComponent(request.path))
       return route !== undefined && routes.has(route)
     })
