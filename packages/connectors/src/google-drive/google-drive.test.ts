@@ -5,6 +5,7 @@ import {
   authorizeUrl,
   discoverTables,
   requestOf,
+  Rows,
   sourceOf,
   withAccountTables,
 } from '@conexus/connector-sdk'
@@ -129,6 +130,50 @@ test('the Sheets API switched off is told apart by its own shape', () => {
   const off = { error: { code: 403, status: 'PERMISSION_DENIED', details } }
   const answered = abas.answer({ status: 403, body: off })
   assert.equal(answered.kind, 'UNREADABLE')
+})
+
+/** One call of a read against the double, with a key its login gave. */
+async function called(fake: ReturnType<typeof googleDriveFake>, input: object) {
+  const reach = await tableReachOf(googleDrive, fake)
+  const asked = requestOf(linhas, input, { ref: null }, new Date())
+  const answer = linhas.answer(await reach.send(asked, { ref: null }))
+  return answer.kind === 'OK' ? Rows.parse(answer.value) : assert.fail(answer.kind)
+}
+
+test('a tab is read page by page, each cursor giving the rows after the last', async () => {
+  const fake = googleDriveFake()
+  const tab = { planilha: PRECOS, aba: 'Tabela', limit: 2 }
+  const seen: unknown[] = []
+  let cursor: string | undefined
+  do {
+    const page = await called(fake, { ...tab, ...(cursor === undefined ? {} : { cursor }) })
+    seen.push(page.linhas.map(({ linha }) => linha))
+    cursor = page.temMais === true ? page.seguinte : undefined
+  } while (cursor !== undefined)
+  assert.deepEqual(
+    seen,
+    [['2'], ['4', '5']].map((page) => page.map(Number)),
+  )
+})
+
+test('a header that says linha does not take the row column', () => {
+  const header = [{ formattedValue: 'Linha' }]
+  const row = [{ effectiveValue: { stringValue: 'A' } }]
+  const data = [
+    { rowData: [{ values: header }] },
+    { startRow: 1, rowData: [{ values: row }], rowMetadata: [{}] },
+  ]
+  const properties = { gridProperties: { rowCount: 2 } }
+  const body = { sheets: [{ properties, data }] }
+  const answered = linhas.answer({ status: 200, body })
+  assert.deepEqual(answered.kind === 'OK' && answered.value.linhas, [{ linha: 2, linha_a1: 'A' }])
+})
+
+test('the list asks for spreadsheets out of the trash, those of shared drives too', () => {
+  const { query } = requestOf(planilhas, {}, { ref: null }, new Date())
+  assert.equal(query.q, "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false")
+  assert.equal(query.supportsAllDrives, 'true')
+  assert.equal(query.includeItemsFromAllDrives, 'true')
 })
 
 test('a list of spreadsheets of more than one page is read whole', async () => {
