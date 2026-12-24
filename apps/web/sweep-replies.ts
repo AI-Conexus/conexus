@@ -11,6 +11,7 @@ import {
   listCompanies,
   listCompanyAppAccess,
   listCompanyApps,
+  listDataRuns,
   listInvitations,
   listMembers,
   listModelAccounts,
@@ -20,6 +21,7 @@ import {
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'
+import { noRuns } from './src/platform/test-data-runs.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { dataTreeReplies } from './sweep-data-tree-replies.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
@@ -119,6 +121,8 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
       unread: 0,
       next: { kind: 'END' },
     }),
+    // Every page of Dados asks the day's runs, for the panel's "<n> falhou".
+    [`GET /api/companies/${id}/data-runs`]: ok(listDataRuns, noRuns()),
     [`GET /api/companies/${id}`]: ok(getCompany, { company, role, mayInviteAs, may: mayOf(role) }),
     [`GET /api/companies/${id}/members`]: ok(listMembers, {
       members: people.map((one) => ({ ...one, mayChangeTo: [...one.mayChangeTo] })),

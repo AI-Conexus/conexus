@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { CompanyId } from '@conexus/hub-api'
 import {
   BUCKET_PREFIX,
+  COPY_LOGS,
   COPY_QUEUE,
   COPY_TASK_FAMILY,
   COPY_CONTAINER as PLATFORM_CONTAINER,
@@ -20,6 +21,7 @@ import {
   BUCKET_TYPE,
   bucketName,
   COPY_CONTAINER,
+  COPY_LOG_GROUP,
   LakeId,
   RUN_PARAMETER_PREFIX,
   StackId,
@@ -100,7 +102,7 @@ test('aws: os nomes batem com a receita e com o padrão da política do Hub', ()
 })
 
 test('aws copia: os nomes batem com os da plataforma', () => {
-  assert.equal(COPY_CONTAINER, PLATFORM_CONTAINER)
+  assert.deepEqual([COPY_CONTAINER, COPY_LOG_GROUP], [PLATFORM_CONTAINER, COPY_LOGS])
   assert.equal(RUN_PARAMETER_PREFIX, PLATFORM_PARAMETER_PREFIX)
   assert.equal(COPY_TASK_FAMILY, 'conexus-copia')
   assert.equal(COPY_QUEUE, 'conexus-copia-fim')

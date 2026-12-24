@@ -97,8 +97,9 @@ new events.Rule(stack, 'CopyStopped', {
 
 6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, or `INTERRUPTED`) and
    deletes the parameter. See [treatment eligibility](passes.md) and
-   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts), which shows table times;
-   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments.
+   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts), with table times;
+   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments;
+   [log](../../apps/server/src/hub/copies/run-log.ts).
 
 There is no lease; only the queue and sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 

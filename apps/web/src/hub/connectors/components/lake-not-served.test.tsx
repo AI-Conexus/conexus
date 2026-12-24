@@ -42,9 +42,9 @@ function expectNoRounds(section: HTMLElement) {
   for (const name of NO_ROUNDS) expect(within(section).queryByRole('button', { name })).toBeNull()
 }
 
-test('sem cópia: as três abas, o aviso com o motivo, e nada para marcar nem rodar', async () => {
+test('sem cópia: as duas abas, o aviso com o motivo, e nada para marcar nem rodar', async () => {
   const { section } = await openTables(server, { lake: bare })
-  for (const name of ['Visão geral', 'Tabelas', 'Rodadas'])
+  for (const name of ['Tabelas', 'Últimas cópias'])
     expect(screen.getByRole('tab', { name })).toBeTruthy()
   expect(within(section).getByText(NOT_SERVED_PT)).toBeTruthy()
   expect(within(section).queryByRole('checkbox')).toBeNull()

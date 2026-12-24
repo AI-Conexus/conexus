@@ -361,6 +361,11 @@ class Skipped(t.TypedDict):
 ModelEnd = Built | Held | ModelFailed | Skipped
 
 
+class RunMeasure(t.TypedDict):
+    scannedBytes: int
+    engineMs: int
+
+
 class TreatResult(t.TypedDict):
     type: t.Literal["TREAT_RESULT"]
     version: t.Literal[1]
@@ -368,6 +373,7 @@ class TreatResult(t.TypedDict):
     attempt: int
     outcome: Complete | TreatError
     models: list[ModelEnd]
+    measure: t.NotRequired[RunMeasure]
 
 
 class SpecInvalid(Exception):

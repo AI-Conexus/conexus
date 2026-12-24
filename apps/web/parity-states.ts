@@ -10,6 +10,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
+import { dayReplies, OK_RUNS } from './sweep-runs-states.ts'
 import { TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 // The lake in the shape of the captures of card #2273: the folders and tables the prototype draws.
@@ -179,6 +180,7 @@ function named(replies: State['replies']): State['replies'] {
 const PROPOSAL_WAITS = named(withTreatments())
 const NOTHING_WAITS = named({
   ...withTreatments(),
+  ...dayReplies(OK_RUNS, 0),
   [`GET ${COMPANY_API}/data/treated`]: {
     status: 200,
     json: { lake: 'CURRENT', lastRun: null, tables: [] },
@@ -233,6 +235,7 @@ export const FOLDER_PARITY_STATES: readonly State[] = [
     PAGE,
     named({
       ...MANY_FELL,
+      ...dayReplies(OK_RUNS, 0),
       [`GET ${COMPANY_API}/data/treated`]: {
         status: 200,
         json: { lake: 'CURRENT', lastRun: null, tables: [] },

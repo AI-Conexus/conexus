@@ -24,6 +24,7 @@ import { freshnessOf, freshnessText, systemsCurrent } from '../../../platform/fr
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { RunsToday } from '../../runs/components/home-lines.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
 import { lakeCatalogQuery } from '../api/lake-queries.ts'
@@ -246,7 +247,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
   return (
     <Link
       from="/$company"
-      to="/$company/integrations"
+      to="/$company/data/sources"
       params={{ company: props.company }}
       className="flex min-h-row items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
@@ -256,7 +257,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
           current: systemsCurrent(props.lake.data.tables),
         })}
       </span>
-      <span className="text-label text-text-2">{t('overview.integrations')}</span>
+      <span className="text-label text-text-2">{t('sources.title')}</span>
     </Link>
   )
 }
@@ -351,7 +352,10 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         failuresAs="rows"
       />
       {!noSystem && !noReadableTables && (
-        <Systems company={company} data={connections} lake={lake} />
+        <div className="flex min-w-0 flex-col gap-sm">
+          <Systems company={company} data={connections} lake={lake} />
+          <RunsToday companyId={companyId} company={company} />
+        </div>
       )}
     </OverviewPage>
   )

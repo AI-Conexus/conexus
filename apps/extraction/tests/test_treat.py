@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pyarrow as pa
 import pytest
@@ -17,8 +18,13 @@ from pyiceberg.catalog import load_catalog
 
 from conexus_extraction import entry
 from conexus_extraction.contract import Lake, Read, TreatModel, TreatSpec, TreatTest
+from conexus_extraction.treat import _measure
+from conexus_extraction.update import Athena
 from tests.athena_double import AthenaDouble, Refusal
 from tests.conftest import COMPANY, REGION, STATE, Aws
+
+if t.TYPE_CHECKING:
+    from dbt.artifacts.schemas.run import RunResult
 
 BUCKET = "conexus-k3x9a0b1c2d3"
 PEOPLE = (
@@ -198,6 +204,7 @@ def test_two_layers_are_built_beside_in_order_and_take_their_names(treat: Treatm
     assert treat.run(spec) == 0
 
     [result] = treat.aws.sent
+    assert result.pop("measure")["scannedBytes"] > 0
     assert result == {
         "type": "TREAT_RESULT",
         "version": 1,
@@ -1057,6 +1064,24 @@ def test_the_size_of_each_built_table(treat: Treatment) -> None:
             "tests": [],
         },
     ]
+
+
+def test_the_run_says_what_it_read_and_the_engine_time(treat: Treatment) -> None:
+    assert treat.run(treat.spec(model("silver", "parceiros", PEOPLE))) == 0
+
+    [result] = treat.aws.sent
+    assert result["measure"]["scannedBytes"] >= 0
+    assert result["measure"]["engineMs"] > 0
+
+
+def test_the_measure_sums_what_dbt_and_the_task_read() -> None:
+    node = SimpleNamespace(adapter_response={"data_scanned_in_bytes": 10}, execution_time=1.5)
+    test = SimpleNamespace(adapter_response={}, execution_time=0.25)
+    athena = SimpleNamespace(scanned_bytes=5, engine_ms=100)
+
+    measure = _measure(t.cast("list[RunResult]", [node, test]), t.cast("Athena", athena))
+
+    assert measure == {"scannedBytes": 15, "engineMs": 1850}
 
 
 def test_size_unread_keeps_the_model_built(

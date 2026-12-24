@@ -112,6 +112,8 @@ export const TreatTaskResult = z.object({
   attempt: z.int().min(1),
   outcome: taskOutcome({ code: z.enum(['TREAT_SPEC_INVALID', 'TREAT_ENGINE_FAILED']) }),
   models: z.array(ModelEnd),
+  /** What the run's statements read and the time the engine took; absent from an older image. */
+  measure: z.object({ scannedBytes: z.int().min(0), engineMs: z.int().min(0) }).optional(),
 })
 export type TreatTaskResult = z.infer<typeof TreatTaskResult>
 

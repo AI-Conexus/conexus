@@ -82,6 +82,11 @@ export const TABS = ['Linhas', 'Colunas', 'Linhagem', 'Execuções', 'Qualidade'
 
 export type Waiting = Capture['waiting']
 
+/** The panel of the places, which a screen may extend with the counts it says. */
+function isPlaces(panel: readonly string[]): boolean {
+  return panel.includes('Explorar')
+}
+
 /** What each panel still lacks today, by the unit or card that brings it. */
 const PLACES_WAITING: Waiting = {}
 /** The founder put the Apps group header in the tree (2026-12-17), which the p1 round's tree does not draw: it is the cartão's difference (#2265). */
@@ -96,8 +101,8 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: 
     'r3-narrow': box(312, 8, 1046, 884),
   }
   const width = round === 'r3-narrow' ? 240 : 280
-  const tree = panel !== PLACES && !own
-  const places = panel === PLACES
+  const tree = !isPlaces(panel) && !own
+  const places = isPlaces(panel)
   return {
     regions: {
       rail: { locator: RAIL, box: box(0, 0, 72, 900) },
@@ -155,11 +160,11 @@ export function desktop(
       ...(round === 'p1' ? P1 : R3),
       ...(round === 'r3' ? [SHEET_MARGIN] : []),
       ...(round === 'r3-narrow' ? [WIDE_PANEL] : []),
-      ...(page.panel === PLACES ? [PLANNED_LOOK] : []),
+      ...(isPlaces(page.panel) ? [PLANNED_LOOK] : []),
       ...(page.accepted ?? []),
     ],
     waiting: {
-      ...(page.panel === PLACES ? PLACES_WAITING : page.panel === TREE_P1 ? TREE_WAITING : {}),
+      ...(isPlaces(page.panel) ? PLACES_WAITING : page.panel === TREE_P1 ? TREE_WAITING : {}),
       ...page.waiting,
     },
   }

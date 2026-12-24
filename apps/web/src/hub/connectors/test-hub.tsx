@@ -20,11 +20,11 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
+import { copiedReads } from '../copies/test-hub.tsx'
 import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 import type { LakeView } from './utils/test-lake-fixtures.ts'
 import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/test-lake-fixtures.ts'
 
-const LinkBody = z.object({ name: z.string() })
 const BASE = `*/api/companies/${COMPANY.id}`
 /** Where the Hub sends the person to authorize: the provider's address. */
 export const AUTHORIZE_URL = 'https://auth.example.test/authorize?state=x'
@@ -51,6 +51,7 @@ export type Answers = LakeAnswers &
 
 function reads(view: View): HttpHandler[] {
   return [
+    ...copiedReads(BASE, () => view.connections),
     sessionRead(() => ANA),
     ...companyRead({
       role: view.role ?? (view.mayManage ? 'owner' : 'member'),
@@ -171,7 +172,7 @@ function lakeHandlers(
       return HttpResponse.json(answer, { status: stopping ? 202 : 200 })
     }),
     http.post(`${BASE}/connection-links`, async ({ request }) => {
-      const body = LinkBody.parse(await note(request))
+      const body = z.object({ name: z.string() }).parse(await note(request))
       const refused = answers.link?.()
       if (refused) return refused
       if (body.name.trim() === '') return refusal('CONNECTION_NAME_INVALID')
@@ -253,6 +254,10 @@ export function connectionsHub(
 export const PAGE = `/${COMPANY.nickname}/integrations`
 export function pageOf(connection: Connection) {
   return `${PAGE}/${connection.slug}`
+}
+/** The connection's page in Dados > Fontes, with its tables and last copies. */
+export function sourceOf(connection: Connection) {
+  return `/${COMPANY.nickname}/data/sources/${connection.slug}`
 }
 export const SECRETS = {
   'Client ID': 'id-plantado-1',

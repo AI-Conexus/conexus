@@ -1,3 +1,4 @@
+import { PersonId } from '@conexus/hub-api'
 import type { SQL, SQLWrapper } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {
@@ -198,6 +199,11 @@ export const teamMember = auth.table(
 export function personNameColumn(personId: SQLWrapper): SQL<string | null> {
   const named = sql`(select ${user.name} from ${user} where ${user.id} = ${personId})`
   return sql<string | null>`${named}`
+}
+
+/** Who asked, by name, who may have left the company since (founder, 2026-12-13); null when nobody did. */
+export function requesterOf(id: string | null, name: string | null) {
+  return id === null || name === null ? null : { id: PersonId.parse(id), name }
 }
 
 export const invitation = auth.table(

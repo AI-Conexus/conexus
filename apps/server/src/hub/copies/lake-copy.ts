@@ -42,7 +42,7 @@ export type LakeCopyDeps = {
   identity: IdentityPorts
   source: CopySource
   runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'starting'>
-  tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress'>
+  tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress' | 'log'>
   /** Told of a saved copy, so it reads the copies' next times again. */
   clock: Pick<LakeClock, 'wake'>
   stacks: Pick<LakeStacks, 'status'>
@@ -330,7 +330,10 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       )
       void deps.clock.wake()
       if (plan.add.length > 0)
-        await deps.runs.iniciarRodada(companyScope(at.companyId), at.connectionId, 'NOW')
+        await deps.runs.iniciarRodada(
+          ...([companyScope(at.companyId), at.connectionId, 'NOW', undefined] as const),
+          ...([undefined, at.person] as const),
+        )
     },
   })
 }

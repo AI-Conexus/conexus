@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, LakeTableName, RunLakeCopy } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeTableName,
+  PersonId,
+  RunLakeCopy,
+} from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
@@ -271,6 +277,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     cause: 'CLOCK' | 'NOW',
     { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
+    requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
     const copy = await readCopy(deps.database, at, connection)
@@ -287,19 +294,19 @@ export function createLakeRuns(input: LakeRunDeps) {
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const round = await opened(write, row)
+    const asked = { ...row, requestedBy }
+    const round = await opened(write, asked)
     if (round === null) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
     deps.watch.opened(at.companyId, run)
     starting.add(run)
-    const order = round.startedAt.getTime()
     const job: Promise<void> = start(deps, line, {
       at,
       connection,
       run,
-      order,
+      order: round.startedAt.getTime(),
       whole: round.whole,
       mayEmpty,
       wholeTable,

@@ -1,8 +1,12 @@
+import assert from 'node:assert/strict'
 import { TreatedTables } from '@conexus/hub-api'
 import { screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
+import { dayOfRuns, FELL, ran, treated } from '../../runs/test-runs.ts'
+import { venda, version } from '../../treatment/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()
@@ -125,4 +129,38 @@ test('o membro conta o que lê', async () => {
   openData(server, { granted }, CATALOG_ROOT, 'member')
   const main = await page()
   expect(await main.findByText(/^1 tabela em 3 camadas\./)).toBeTruthy()
+})
+
+test('o que mudou hoje: uma linha por execução e por proposta de hoje, com a hora e o link, no máximo 6', async () => {
+  const proposedAt = new Date().toISOString()
+  const runs = [ran(), ran(FELL), treated(), ran(), ran(), ran()]
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs`, () => HttpResponse.json(dayOfRuns(runs))),
+  )
+  const proposed = venda({ proposal: version({ number: 2, proposedBy: 'Ana', proposedAt }) })
+  const treatedTables = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [proposed] })
+  openData(server, { tables: [lakeTable()], treated: treatedTables }, CATALOG_ROOT)
+  const main = await page()
+  const changed = within(await main.findByRole('region', { name: 'O que mudou hoje' }))
+  await changed.findByRole('link', { name: 'Abrir a proposta' })
+  await waitFor(() => expect(changed.getAllByRole('listitem')).toHaveLength(6))
+  const [newest, first] = changed.getAllByRole('listitem')
+  assert.ok(newest && first)
+  // The proposal is the newest; then the day's runs, at 10:00 in the company's clock.
+  expect(newest.textContent).toContain('Ana')
+  expect(within(newest).getByRole('link').getAttribute('href')).toBe(
+    `${LIST}/treatments/venda/proposal`,
+  )
+  expect(first.textContent).toContain('10:00')
+  expect(within(first).getByRole('link', { name: 'Abrir' }).getAttribute('href')).toContain(
+    `${LIST}/runs?run=`,
+  )
+  expect(changed.getByText(/Matriz.*(caiu|falhou)/i)).toBeTruthy()
+})
+
+test('o que mudou hoje não aparece num dia sem nada', async () => {
+  openData(server, { tables: [lakeTable()] }, CATALOG_ROOT)
+  const main = await page()
+  await main.findByRole('heading', { name: 'As camadas agora' })
+  expect(main.queryByRole('region', { name: 'O que mudou hoje' })).toBeNull()
 })

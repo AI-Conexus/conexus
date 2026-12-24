@@ -35,6 +35,9 @@ tests that one, and only then gives it the name.
 | `FAILED` | dbt could not build it, or the candidate could not take the name (`TREAT_SWAP_FAILED`) | Stays as it was |
 | `SKIPPED` | dbt skipped it, or a model it reads in the run did not swap | Stays as it was |
 
+The result also says what the run read and the engine's time, summed from dbt's figures for each
+node and Athena's for the task's own statements; the Hub keeps both on the run.
+
 A test that only warns never holds a table. If the swap happened and the row count after it fails,
 the model ends `FAILED` with the new table already published.
 

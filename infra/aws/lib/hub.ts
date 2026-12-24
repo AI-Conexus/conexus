@@ -4,6 +4,7 @@ import type { CopyPlatform } from './copy.ts'
 import {
   BUCKET_PREFIX,
   COPY_CLUSTER,
+  COPY_LOGS,
   HUB_KEY_USER,
   HUB_ROLE,
   RUN_PARAMETER_PREFIX,
@@ -178,6 +179,11 @@ function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.Pol
         place.arn('ecs', `container-instance/${COPY_CLUSTER}/*`),
       ],
       conditions: inTheCluster,
+    }),
+    new iam.PolicyStatement({
+      sid: 'ReadTheCopyTaskLines',
+      actions: ['logs:GetLogEvents'],
+      resources: [place.arn('logs', `log-group:${COPY_LOGS}:log-stream:*`)],
     }),
     new iam.PolicyStatement({
       sid: 'PassOnlyTheCompanyTaskRoles',

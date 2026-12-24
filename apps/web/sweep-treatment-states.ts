@@ -16,6 +16,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
+import { dayReplies, OK_RUNS } from './sweep-runs-states.ts'
 import { notices, tableReplies } from './sweep-table-replies.ts'
 import { MOLD_TESTS, TESTS } from './sweep-treatment-tests.ts'
 
@@ -186,7 +187,7 @@ export const TREATMENT_STATES: State[] = [
   {
     name: 'Dados, a raiz do Catálogo',
     path: PAGE,
-    replies: withTreatments(),
+    replies: { ...withTreatments(), ...dayReplies(OK_RUNS, 0) },
     settle: (p) => waitFor(p, 'As camadas agora'),
   },
   {

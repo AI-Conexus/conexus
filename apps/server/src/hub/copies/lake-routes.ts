@@ -1,7 +1,6 @@
 import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/hub-api'
 import {
   getLakeTablesOfConnection,
-  listDataRuns,
   listLakeCopyRuns,
   runLakeCopy,
   setLakeCopy,
@@ -19,7 +18,6 @@ import type { LakeCopyDeps } from './lake-copy.ts'
 import { createLakeCopy } from './lake-copy.ts'
 import { lakeCopyRunsOf } from './lake-copy-runs.ts'
 import type { DayRunsDeps } from './lake-day-runs.ts'
-import { lakeDayRunsOf } from './lake-day-runs.ts'
 import type { TreatedNames } from './lake-folders.ts'
 import { createLakeFolders } from './lake-folders.ts'
 import { createLakeLeave } from './lake-leave.ts'
@@ -27,6 +25,7 @@ import { createLakeList } from './lake-list.ts'
 import { readerOf } from './lake-run-view.ts'
 import { createLakeStop } from './lake-stop.ts'
 import { lakeTablesOf } from './lake-view.ts'
+import { serveDataRuns } from './run-log.ts'
 
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
 
@@ -86,7 +85,10 @@ export function createLakeCopies(
   async function run(at: Asked, ask: RunLakeCopy) {
     await admitted(deps, at, 'manageCopies')
     const scope = companyScope(at.companyId)
-    const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', ask, writerOf(at))
+    const writer = writerOf(at)
+    const started = await deps.runs.iniciarRodada(
+      ...([scope, at.connectionId, 'NOW', ask, writer, at.person] as const),
+    )
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
     if (started.kind === 'LAKE_OUTDATED') throw new Failure('COPY_LAKE_NOT_READY')
@@ -111,9 +113,7 @@ export function createLakeCopies(
       const { tables } = await admitted(deps, at, 'readConnections')
       return answer(await lakeCopyRunsOf(deps, at, tables))
     })
-    serve(app, listDataRuns, async ({ person, params, query }) =>
-      answer(await lakeDayRunsOf(deps, { person: person.id, ...params }, query.day)),
-    )
+    serveDataRuns(app, deps)
     serve(app, setLakeCopy, async ({ person, params, body, log }) => {
       const view = await set({ person: person.id, ...params }, body)
       log.info({ by: person.id, ...params, tables: body.tables.length }, 'LAKE_COPY_SET')

@@ -3,7 +3,6 @@ import type {
   CompanyId,
   Connection,
   ConnectionId,
-  ConnectionNote,
   ConnectorEntry,
 } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
@@ -17,14 +16,13 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../../../components/ui/dropdown-menu.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
@@ -38,7 +36,6 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
-import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
@@ -240,63 +237,28 @@ function Reauth(props: {
   )
 }
 
-/**
- * What the page holds under the header: the facts and the notebook; and, for a connection whose
- * kit declares tables to copy, the same under "Visão geral" beside the tabs "Tabelas" and
- * "Rodadas", which appear when the Hub has said so. Other systems keep the page as it is, with no tabs.
- */
-function Details(props: {
-  companyId: CompanyId
-  connection: Connection
-  entry: ConnectorEntry | undefined
-  name: string
-  notes: ConnectionNote[]
-  mayManage: boolean
-}) {
-  const { t } = useTranslation('connectors')
-  const { companyId, connection, entry } = props
-  const lake = useLakeTables(companyId, connection.id)
-  const overview = (
-    <>
-      <Facts name={props.name} connection={connection} />
-      <Notebook
-        companyId={companyId}
-        connectionId={connection.id}
-        notes={props.notes}
-        mayManage={props.mayManage}
-      />
-    </>
-  )
-  const tabbed =
-    entry !== undefined && (lake.isError || (lake.data && lake.data.lake.kind !== 'UNAVAILABLE'))
+/** What the connection copies, where it is chosen, and the way to its source in Dados. */
+function Copy(props: { companyId: CompanyId; connection: Connection; entry: ConnectorEntry }) {
+  const { t } = useTranslation('copies')
+  const { company } = route.useParams()
+  const { connection, entry } = props
+  const lake = useLakeTables(props.companyId, connection.id)
+  if (lake.data?.lake.kind === 'UNAVAILABLE') return null
+  const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
   return (
-    <Tabs defaultValue="overview" className="gap-0">
-      {tabbed && (
-        <TabsList>
-          <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
-          <TabsTrigger value="tables">{t('tabs.tables')}</TabsTrigger>
-          <TabsTrigger value="runs">{t('tabs.runs')}</TabsTrigger>
-        </TabsList>
+    <div className="flex flex-col gap-md">
+      {copies && (
+        <Link
+          from="/$company"
+          to="/$company/data/sources/$connection"
+          params={{ company, connection: connection.slug ?? connection.id }}
+          className={cn(buttonVariants(), 'w-fit')}
+        >
+          {t('sources.seeInData')}
+        </Link>
       )}
-      <TabsContent value="overview" className={cn('flex flex-col gap-xl', tabbed && 'pt-lg')}>
-        {overview}
-      </TabsContent>
-      {tabbed && (
-        <TabsContent value="tables" className="pt-lg">
-          <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
-        </TabsContent>
-      )}
-      {tabbed && (
-        <TabsContent value="runs" className="pt-lg">
-          <LakeCopyRuns
-            companyId={companyId}
-            connectionId={connection.id}
-            system={entry.name}
-            weekly={(lake.data?.nextFull ?? null) !== null}
-          />
-        </TabsContent>
-      )}
-    </Tabs>
+      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
+    </div>
   )
 }
 
@@ -355,11 +317,11 @@ export function ConnectionPage() {
         error={test.error}
         answer={test.data}
       />
-      <Details
+      {entry && <Copy companyId={companyId} connection={connection} entry={entry} />}
+      <Facts name={name} connection={connection} />
+      <Notebook
         companyId={companyId}
-        connection={connection}
-        entry={entry}
-        name={name}
+        connectionId={connection.id}
         notes={detail.notes}
         mayManage={mayManage}
       />

@@ -77,6 +77,25 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
   })
 }
 
+/** The lake's tables and its catalog, one table of each connection the company holds now. */
+export function copiedReads(
+  base: string,
+  connections: () => readonly LakeTableSummary['connection'][],
+) {
+  return [
+    http.get(`${base}/lake-tables`, () => HttpResponse.json(tableOfEach(connections()))),
+    http.get(`${base}/lake-catalog`, () =>
+      HttpResponse.json(catalogOf({ tables: tableOfEach(connections()) })),
+    ),
+  ]
+}
+
+function tableOfEach(connections: readonly LakeTableSummary['connection'][]) {
+  return connections.map(({ id, name, connector }) =>
+    lakeTable({ connection: { id, name, connector } }),
+  )
+}
+
 /** A round that ended complete, in the table's counts; `fields` turn it into any other outcome. */
 export function lakeRun(fields: Record<string, unknown> = {}): LakeRun {
   return LakeRun.parse({

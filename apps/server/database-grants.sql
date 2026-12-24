@@ -529,6 +529,8 @@ GRANT UPDATE(stopped_by) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(attempt) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(task) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(ended_at) ON TABLE treatment.run TO hub_company;
+GRANT UPDATE(data_read_bytes) ON TABLE treatment.run TO hub_company;
+GRANT UPDATE(engine_ms) ON TABLE treatment.run TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_by) ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_at) ON TABLE treatment.version TO hub_company;

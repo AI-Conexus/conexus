@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { getCompany } from '@conexus/hub-api'
 import { atRest } from './at-rest.ts'
-import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
+import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
+import { COMPANY } from './src/platform/fixtures.ts'
+import { mayOf } from './src/platform/test-may.ts'
 import { withCatalog } from './sweep-catalog-replies.ts'
 import { FOLDER_STATES } from './sweep-folder-states.ts'
 
@@ -69,6 +72,32 @@ test('uma leitura: a árvore, a camada e a pasta saem do catálogo, sem as lista
   const asked = page.seen
     .map((one) => one.path)
     .filter((path) => /(lake-tables|\/folders)$/.test(path))
+  assert.deepEqual(asked, [])
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+test('uma leitura: o membro não lê a lista de tratadas (critério 16)', async () => {
+  const state = FOLDER_STATES.find((one) => one.name === 'Dados, uma pasta da Prata com tabelas')
+  assert.ok(state, 'no sweep state for a Silver folder')
+  const replies = withCatalog(state.replies)
+  const page = await harness.open(state.path, {
+    viewport: DESKTOP,
+    replies: {
+      ...replies,
+      [`GET /api/companies/${COMPANY.id}`]: ok(getCompany, {
+        company: COMPANY,
+        role: 'member',
+        mayInviteAs: [],
+        may: mayOf('member'),
+      }),
+    },
+  })
+  await state.settle(page)
+  await atRest(page)
+  const asked = page.seen
+    .map((one) => one.path)
+    .filter((path) => /(data\/treated|lake-tables|\/folders)$/.test(path))
   assert.deepEqual(asked, [])
   assert.deepEqual(page.problems, [])
   await page.close()

@@ -7,6 +7,7 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OverviewPage } from '../../../components/object-page.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { ChangedToday } from '../../runs/components/changed-today.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
@@ -33,6 +34,9 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
   const tables = lake.data?.tables ?? []
+  const gold = (treated.data?.tables ?? []).filter(
+    (table): table is GoldModel => table.layer === 'gold',
+  )
   const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
@@ -49,9 +53,7 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
       <TreeButton />
       <Attention
         company={company}
-        proposals={(treated.data?.tables ?? []).filter(
-          (table): table is GoldModel => table.layer === 'gold' && table.proposal !== null,
-        )}
+        proposals={gold.filter((table) => table.proposal !== null)}
         failures={tables.filter(
           (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
         )}
@@ -89,6 +91,9 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
             )}
           </section>
         </div>
+      )}
+      {!noSystem && !noReadableTables && (
+        <ChangedToday companyId={companyId} company={company} proposals={gold} />
       )}
       {!noSystem && !noReadableTables && lake.isSuccess && (
         <p className="text-label text-text-2">
