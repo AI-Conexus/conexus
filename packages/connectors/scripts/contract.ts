@@ -8,15 +8,21 @@ import { dirname, join } from 'node:path'
 import type { Connector } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { Refused } from './facts.ts'
-import { inputSchema } from './requests.ts'
+import type { Kit, Read } from './requests.ts'
+import { inputSchema, KIT } from './requests.ts'
 
 /** A text a person reads, one per language. */
 const Text = z.strictObject({ 'pt-BR': z.string(), en: z.string() })
 
 const ROOT = join(import.meta.dirname, '../../..')
 
-/** `close` removes what was unpacked; a working tree has none. */
-export type Tree = { connectors: readonly Connector[]; folder: string; close?: () => void }
+/** `kit` is the SDK the tree holds. `close` removes what was unpacked; a working tree has none. */
+export type Tree = {
+  connectors: readonly Connector[]
+  kit: Kit
+  folder: string
+  close?: () => void
+}
 
 async function connectorsIn(root: string): Promise<readonly Connector[]> {
   const module = await import(join(root, 'packages/connectors/src/index.ts'))
@@ -31,6 +37,7 @@ export async function treeAt(ref?: string, root = ROOT): Promise<Tree> {
   if (ref === undefined)
     return {
       connectors: await connectorsIn(root),
+      kit: KIT,
       folder: join(root, 'packages/connectors/src'),
     }
   const unpacked = mkdtempSync(join(tmpdir(), 'connector-check-'))
@@ -59,6 +66,7 @@ export async function treeAt(ref?: string, root = ROOT): Promise<Tree> {
   symlinkSync(dirname(zod), join(unpacked, 'node_modules/zod'))
   return {
     connectors: await connectorsIn(unpacked),
+    kit: await import(join(unpacked, 'packages/connector-sdk/src/index.ts')),
     folder: join(unpacked, 'packages/connectors/src'),
     close,
   }
@@ -79,19 +87,61 @@ function shapeText(value: unknown): string {
   })
 }
 
+function outputSchema(operation: Read): z.core.JSONSchema.JSONSchema {
+  return z.toJSONSchema(operation.output, { io: 'output', unrepresentable: 'any' })
+}
+
+/** An output built by a transform has no shape a schema can write: nothing guards it. */
+function shaped(operation: Read): boolean {
+  return Object.keys(outputSchema(operation)).some((key) => key !== '$schema')
+}
+
+function operationsOf(connector: Connector): [string, Read][] {
+  return [
+    ...[...connector.operations, ...(connector.writes ?? [])].map(
+      (operation): [string, Read] => [`${operation.class} ${operation.id}`, operation],
+    ),
+    ...Object.entries(connector.readDoor ?? {}).map(
+      ([id, operation]): [string, Read] => [`door ${id}`, operation],
+    ),
+  ]
+}
+
+/** What a company's connection was made with: another class, field or scope asks it to connect again. */
+function loginOf({ auth }: Connector): unknown {
+  const own =
+    auth.kind === 'client_credentials'
+      ? z.toJSONSchema(auth.credential)
+      : [auth.authorize.params ?? null, auth.app ?? null]
+  return [auth.kind, auth.credentialClass, own]
+}
+
 /** Each id a user of the connector can name, with its whole declaration: a change is a new contract. */
 export function contractOf(connector: Connector): Map<string, string> {
-  const operations = [...connector.operations, ...(connector.writes ?? [])].map(
-    (operation): [string, string] => [
-      `${operation.class} ${operation.id}`,
-      shapeText([inputSchema(operation), operation.list?.paging.kind ?? null]),
+  const operations = operationsOf(connector).map(
+    ([name, operation]): [string, string] => [
+      name,
+      shapeText([
+        inputSchema(operation),
+        operation.list?.paging.kind ?? null,
+        outputSchema(operation),
+      ]),
     ],
   )
   const tables = (connector.tables?.declared ?? []).map((table): [string, string] => [
     `table ${table.name}`,
     shapeText(table),
   ])
-  return new Map([...operations, ...tables])
+  return new Map([...operations, ...tables, ['login', shapeText(loginOf(connector))]])
+}
+
+/** The answers the contract cannot guard: how many, and the writes among them by name. */
+export function unguarded(connector: Connector): { answers: number; writes: string[] } {
+  const hidden = operationsOf(connector).filter(([, operation]) => !shaped(operation))
+  return {
+    answers: hidden.length,
+    writes: hidden.filter(([, one]) => one.class !== 'read').map(([, one]) => one.id),
+  }
 }
 
 function higher(version: string, than: string): boolean {

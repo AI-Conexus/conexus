@@ -61,7 +61,7 @@ test('a commit is read with its own SDK and compared, without checking it out', 
   tree.close?.()
   assert.equal(await main(['sankhya', '--at', 'HEAD', '--base', 'HEAD']), 0)
   assert.deepEqual(printed.slice(-1), [
-    'connector-check, 1 connectors: red 0, to answer 0, not checked 1',
+    'connector-check, 1 connectors: red 0, to answer 0, not checked 2',
   ])
 })
 

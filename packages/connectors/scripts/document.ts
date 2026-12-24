@@ -1,6 +1,6 @@
 // A provider's documentation as it is read: fetched from its address, taken as an OpenAPI file or as
 // text, and searched for the words a fact quotes. It is data, never run or obeyed.
-import { parse } from 'yaml'
+import { parseDocument as parseYaml } from 'yaml'
 import { Refused } from './facts.ts'
 import { Api } from './openapi.ts'
 
@@ -8,13 +8,9 @@ import { Api } from './openapi.ts'
 export type Document = { api: Api } | { text: string }
 
 export function parseDocument(bytes: string): Document {
-  let value: unknown
-  try {
-    value = parse(bytes, { maxAliasCount: 1000 })
-  } catch {
-    return { text: bytes }
-  }
-  const api = Api.safeParse(value)
+  const read = parseYaml(bytes)
+  if (read.errors.length > 0) return { text: bytes }
+  const api = Api.safeParse(read.toJS({ maxAliasCount: 1000 }))
   return api.success ? { api: api.data } : { text: bytes }
 }
 
@@ -56,8 +52,27 @@ function downloadOf(address: string): string {
   )
 }
 
+const LIMIT_MIB = 20
+
+async function capped(answer: Response, address: string): Promise<string> {
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of answer.body ?? []) {
+    size += chunk.byteLength
+    if (size > LIMIT_MIB * 1024 * 1024) throw new Refused(`${address} is over ${LIMIT_MIB} MiB`)
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
 export async function download(address: string): Promise<string> {
-  const answer = await fetch(downloadOf(address), { signal: AbortSignal.timeout(60_000) })
-  if (!answer.ok) throw new Refused(`${address} answered ${answer.status}`)
-  return answer.text()
+  try {
+    const answer = await fetch(downloadOf(address), { signal: AbortSignal.timeout(60_000) })
+    if (!answer.ok) throw new Refused(`${address} answered ${answer.status}`)
+    return await capped(answer, address)
+  } catch (error) {
+    // `fetch` rejects a dead network with a TypeError and the deadline with a DOMException.
+    if (!(error instanceof TypeError || error instanceof DOMException)) throw error
+    throw new Refused(`${address}: ${error.message}`)
+  }
 }

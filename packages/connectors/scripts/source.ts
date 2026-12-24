@@ -2,7 +2,7 @@
 // data: it is parsed and stored, never run or obeyed, and the provider's file is never written here.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { z } from 'zod'
 import type { Document } from './document.ts'
 import { download, holds, parseDocument } from './document.ts'
@@ -20,7 +20,7 @@ import {
 } from './facts.ts'
 import type { Api, Stated } from './openapi.ts'
 import { documentRoute, extract, serverPrefix } from './openapi.ts'
-import { requestsOf } from './requests.ts'
+import { KIT, requestsOf } from './requests.ts'
 
 /** A fact is the same one in two readings when it is about the same thing. */
 function keyOf(says: Says): string {
@@ -86,8 +86,11 @@ function toolChanges(read: Fact[], route: string, document: Document): string[] 
     const found = now.get(keyOf(fact.says))
     now.delete(keyOf(fact.says))
     if (found === undefined) return [`${keyOf(fact.says)}: gone`]
+    // `says` too: the SHA-256 covers only the excerpt, so a hand could change what a fact says.
     // The route's excerpt names the path the file writes, so only its operation is compared.
-    const same = fact.says.about === 'route' || sha256(found.excerpt) === fact.sha256
+    const same =
+      isDeepStrictEqual(found.says, fact.says) &&
+      (fact.says.about === 'route' || sha256(found.excerpt) === fact.sha256)
     return same ? [] : [`${keyOf(fact.says)}: changed`]
   })
   return [...changed, ...[...now.keys()].map((key) => `${key}: new`)]
@@ -134,7 +137,8 @@ async function recheck(
     try {
       document = parseDocument(await bytesOf(address))
     } catch (error) {
-      console.log(`NOT CHECKED ${address}: ${error instanceof Error ? error.message : error}`)
+      if (!(error instanceof Refused)) throw error
+      console.log(`NOT CHECKED ${address}: ${error.message}`)
       failed = true
       continue
     }
@@ -165,8 +169,9 @@ type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'
 function read(before: Facts, document: Document, address: string, values: Values): Facts {
   const date = today()
   if (values.state !== undefined) {
-    const stated = z.array(Statement).parse(JSON.parse(readFileSync(values.state, 'utf8')))
-    return withAgentFacts(before, stated, { address, date, document })
+    const stated = z.array(Statement).safeParse(JSON.parse(readFileSync(values.state, 'utf8')))
+    if (!stated.success) throw new Refused(`${values.state}: ${z.prettifyError(stated.error)}`)
+    return withAgentFacts(before, stated.data, { address, date, document })
   }
   if (!('api' in document))
     throw new Refused(`${address} is not an OpenAPI file; state its facts with --state`)
@@ -235,8 +240,8 @@ async function readsOn(id: string, facts: Facts, routes: Set<string>): Promise<s
   if (connector === undefined) return []
   return connector.operations
     .filter((operation) => {
-      const [request] = requestsOf(operation).built
-      const route = request && routeFor(facts, request.method, decodeURIComponent(request.path))
+      const [request] = requestsOf(KIT, operation).built
+      const route = request && routeFor(facts, request)
       return route !== undefined && routes.has(route)
     })
     .map(({ id }) => id)

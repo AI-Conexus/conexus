@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { download, parseDocument } from '../scripts/document.ts'
 import type { Facts } from '../scripts/facts.ts'
-import { NO_FACTS, parseFacts, Refused, routeFor, sha256 } from '../scripts/facts.ts'
+import { NO_FACTS, parseFacts, Refused, routeFor, Statement, sha256 } from '../scripts/facts.ts'
 import { extract } from '../scripts/openapi.ts'
 import { changedSince, main, withAgentFacts, withToolFacts } from '../scripts/source.ts'
 import { ADDRESS, openApi, STATUS } from './openapi-fixture.ts'
@@ -54,9 +54,12 @@ test('a prefix the calls carry is recorded with the route, and a part takes one 
     routes: [ROUTE],
     under: '/ex/{site}',
   })
-  assert.equal(routeFor(facts, 'GET', '/ex/um/registros'), 'GET /ex/{site}/registros')
-  assert.equal(routeFor(facts, 'GET', '/ex/um/dois/registros'), undefined)
-  assert.equal(routeFor(facts, 'POST', '/ex/um/registros'), undefined)
+  function routed(method: 'GET' | 'POST', path: `/${string}`) {
+    return routeFor(facts, { method, path })
+  }
+  assert.equal(routed('GET', '/ex/um/registros'), 'GET /ex/{site}/registros')
+  assert.equal(routed('GET', '/ex/um/dois/registros'), undefined)
+  assert.equal(routed('POST', '/ex/um/registros'), undefined)
   assert.deepEqual(changedSince(facts, ADDRESS, { api: openApi() }), [])
 })
 
@@ -130,7 +133,7 @@ test('a changed, new or gone fact is named, and a reworded description is not', 
     { route: ROUTE, what: 'parameter query limit: changed' },
     { route: ROUTE, what: 'parameter query status: new' },
   ])
-  assert.deepEqual(changedSince(facts, ADDRESS, { api: { paths: {} } }), [
+  assert.deepEqual(changedSince(facts, ADDRESS, { api: { openapi: '3.1.0', paths: {} } }), [
     { route: ROUTE, what: 'the route is gone' },
   ])
 })
@@ -180,7 +183,7 @@ test('--check names what changed and writes nothing', async (t) => {
 })
 
 function operationWith(get: object, components: object = {}) {
-  return { paths: { '/x': { get } }, components }
+  return { openapi: '3.1.0', paths: { '/x': { get } }, components }
 }
 
 test('a reference that points at nothing is refused, never read as absent', () => {
@@ -222,7 +225,7 @@ test('an excerpt is found through the entities a page writes it with', () => {
 })
 
 function statusOf(parameter: object, extra: object = {}) {
-  const api = { openapi: '3.1.0', ...operationWith({ parameters: [parameter] }, extra) }
+  const api = operationWith({ parameters: [parameter] }, extra)
   return extract(api, 'GET /x')
     .map(({ says }) => (says.about === 'parameter' ? says.default : undefined))
     .filter((value) => value !== undefined)
@@ -251,14 +254,12 @@ test('a Swagger 2.0 file is not read as OpenAPI', () => {
 
 test('an excerpt that does not name the parameter is refused', () => {
   const says = { about: 'parameter' as const, name: 'dono', in: 'query' as const, required: false }
-  assert.throws(
-    () =>
-      withAgentFacts(NO_FACTS, [{ route: ROUTE, says, excerpt: 'e' }], {
-        ...AT,
-        document: { text: 'e' },
-      }),
-    Refused,
-  )
+  assert.equal(Statement.safeParse({ route: ROUTE, says, excerpt: 'e' }).success, false)
+  const written = withAgentFacts(NO_FACTS, [{ route: ROUTE, says, excerpt: 'e' }], {
+    ...AT,
+    document: { text: 'e' },
+  })
+  assert.throws(() => parseFacts(JSON.stringify(written), 'f'), Refused)
 })
 
 test('a fact of the tool edited by hand is named by --check', () => {

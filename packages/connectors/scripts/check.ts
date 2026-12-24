@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { Connector } from '@conexus/connector-sdk'
 import type { Tree } from './contract.ts'
-import { treeAt, unversionedChanges } from './contract.ts'
+import { treeAt, unguarded, unversionedChanges } from './contract.ts'
 import { Refused, readFacts, today } from './facts.ts'
-import type { Finding } from './rules.ts'
+import type { Finding } from './finding.ts'
 import { checkConnector } from './rules.ts'
 
 const USAGE = `usage: pnpm run connector-check [<id>...] [--base <ref>] [--at <ref>] [--facts <file>]
@@ -31,29 +31,40 @@ function contractFindings(connector: Connector, base: Tree | undefined): Finding
   const before = base.connectors.find(({ id }) => id === connector.id)
   if (before === undefined) return []
   const changed = unversionedChanges(before, connector)
-  if (changed.length === 0) return []
   const what = `changed with the version still ${connector.version}: ${changed.join(', ')}`
-  return [{ level: 'RED', where, what }]
+  return [
+    ...(changed.length === 0 ? [] : [{ level: 'RED' as const, where, what }]),
+    ...shapeless(connector),
+  ]
+}
+
+function shapeless(connector: Connector): Finding[] {
+  const { answers, writes } = unguarded(connector)
+  if (answers === 0) return []
+  const named = writes.length === 0 ? '' : `; writes: ${writes.join(', ')}`
+  const what = `the answers of ${answers} operations are built by code, their shape is not guarded${named}`
+  return [{ level: 'NOT CHECKED', where: 'contract', what }]
 }
 
 type Run = { head: Tree; base: Tree | undefined; ids: string[]; facts: string | undefined }
 
 /** Prints what each connector has to say, then the total; returns the findings. */
-function report({ head, base, ids, facts }: Run): Finding[] {
+async function report({ head, base, ids, facts }: Run): Promise<Finding[]> {
   const unknown = ids.filter((id) => !head.connectors.some((one) => one.id === id))
   if (unknown.length > 0) throw new Refused(`no connector ${unknown.join(', ')}`)
   const chosen = head.connectors.filter(({ id }) => ids.length === 0 || ids.includes(id))
   const date = today()
-  const found = chosen.flatMap((connector) => {
+  const found: Finding[] = []
+  for (const connector of chosen) {
     const known = readFacts(facts ?? join(head.folder, connector.id, 'facts.json'))
     const findings = [
       ...contractFindings(connector, base),
-      ...checkConnector(connector, known, date),
+      ...(await checkConnector(connector, known, date, head.kit)),
     ]
     console.log(`${connector.id} ${connector.version}: ${totals(findings)}`)
     for (const { level, where, what } of findings) console.log(`  ${level} ${where}: ${what}`)
-    return findings
-  })
+    found.push(...findings)
+  }
   console.log(`connector-check, ${chosen.length} connectors: ${totals(found)}`)
   return found
 }
@@ -78,7 +89,7 @@ export async function main(args: string[]): Promise<number> {
   const head = await treeAt(values.at)
   const base = values.base === undefined ? undefined : await treeAt(values.base)
   try {
-    const found = report({ head, base, ids: positionals, facts: values.facts })
+    const found = await report({ head, base, ids: positionals, facts: values.facts })
     return count(found, 'RED') + count(found, 'ASK') > 0 ? 1 : 0
   } finally {
     head.close?.()

@@ -58,6 +58,7 @@ test('a list the source pages, read with no paging, is red', async () => {
 
 test('a page larger than the source allows is red', async () => {
   const connector = reading({
+    input: z.object({ limit: z.number().optional(), cursor: z.string().optional() }),
     list: {
       paging: { kind: 'CURSOR', cursor: 'cursor', limit: 'limit', max: 500, start: {}, ttlMs: 1 },
       changed: null,
@@ -65,6 +66,15 @@ test('a page larger than the source allows is red', async () => {
   })
   assert.deepEqual(await said(connector, factsOf()), [
     'RED registros: sends "limit" 500, over the source\'s maximum 100',
+  ])
+  const narrow = reading({
+    list: {
+      paging: { kind: 'CURSOR', cursor: 'cursor', limit: 'limit', max: 500, start: {}, ttlMs: 1 },
+      changed: null,
+    },
+  })
+  assert.deepEqual(await said(narrow, factsOf()), [
+    'RED registros: declares pages of 500, which its own input refuses',
   ])
 })
 
@@ -82,7 +92,9 @@ test('a default a table does not send is a question until facts.json answers it'
   ])
   const answered: Facts = {
     ...facts,
-    answers: [{ table: 'registros', parameter: 'status', answer: 'gate-2', why: 'count it' }],
+    answers: [
+      { table: 'registros', parameter: 'status', default: 'ON', answer: 'gate-2', why: 'count it' },
+    ],
   }
   assert.deepEqual(await said(copying(meuSistema), answered), [
     'ANSWERED table registros: "status": gate-2, count it',
@@ -114,7 +126,7 @@ test('facts by the agent alone, and what they leave out, stay unchecked', async 
 
 test('a source read too long ago is not checked', async () => {
   assert.deepEqual(await said(meuSistema, factsOf(), '2027-02-01'), [
-    'NOT CHECKED registros: source read on 2026-12-24, over 35 days ago: run --check',
+    'NOT CHECKED registros: source read on 2026-12-24, over 35 days ago: read it again with connector-source',
   ])
 })
 
