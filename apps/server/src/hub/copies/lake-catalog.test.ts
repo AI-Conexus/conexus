@@ -89,6 +89,27 @@ test('o frescor do tratamento: a tabela retida traz a hora da última rodada que
   assert.ok(Date.parse(table.freshness.builtAt) < Date.parse(table.freshness.at))
 })
 
+test('a última escrita do tratamento: a rodada que falha depois não apaga a hora da que construiu', async (t) => {
+  const on = await catalogOn(t)
+  const [row] = await on.rows('select lake_id from lake.company_lake')
+  const lake = String(row?.lake_id)
+  await plantRun(on, { lake, state: 'DONE', hours: 2, rows: 7 }, 'silver__sankhya__notas')
+  const built = (await on.catalog()).tables.find(
+    (t) => t.name === 'sankhya__notas' && t.layer === 'silver',
+  )
+  await plantRun(
+    on,
+    { lake, state: 'DONE', hours: 1, rows: null, status: 'FAILED' },
+    'silver__sankhya__notas',
+  )
+
+  const table = (await on.catalog()).tables.find(
+    (t) => t.name === 'sankhya__notas' && t.layer === 'silver',
+  )
+  assert.ok(built?.writtenAt !== null)
+  assert.equal(table?.writtenAt, built?.writtenAt)
+})
+
 test('o Ouro ainda não aprovado: quem lê tratamentos o vê, o membro com a camada inteira não', async (t) => {
   const on = await catalogOn(t)
   const { id, version } = await on.proposed('select nunota from silver.sankhya__notas')

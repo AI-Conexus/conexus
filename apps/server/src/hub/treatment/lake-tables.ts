@@ -19,8 +19,7 @@ export type TreatedTable = Readonly<{
 
 /**
  * The `silver` table of each copied table that has a mold and has arrived, and the `gold` table of
- * each approved model. A table moved since its last run keeps no build under its new name until the
- * next run (runs are kept by model name), and is still listed: the move renamed it in the lake.
+ * each approved model. A move takes a table's runs to its new name (`table-move.ts`).
  */
 export async function treatedTablesIn(
   reads: TreatmentReads,
@@ -105,6 +104,7 @@ async function tableFactsIn(
               at: last.at,
               builtAt: build?.builtAt?.toISOString() ?? null,
             },
+      writtenAt: build?.builtAt?.toISOString() ?? null,
       connection: null,
       next: null,
     }

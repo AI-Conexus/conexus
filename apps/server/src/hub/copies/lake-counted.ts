@@ -7,6 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, CompanyScope } from '../../platform/database.ts'
+import { lastWritingRounds } from './lake-marked.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 /** One table's counts in a round, as the task's result carries them. */
@@ -41,7 +42,8 @@ function columnsWritten({ applied, columns }: RunTableCounts) {
 
 /**
  * The winning close's counts on each table, and the connection's 100 newest rounds kept. An older
- * one stays while its parameter may be in AWS: the row is what the Hub deletes it by.
+ * one stays while its parameter may be in AWS, since the row is what the Hub deletes it by, or while
+ * it is a table's last write, which is all that says when the table was written.
  */
 export async function counted(
   tx: CommandTx,
@@ -93,6 +95,7 @@ export async function counted(
     .where(eq(lakeRun.connectionId, a.connectionId))
     .orderBy(desc(lakeRun.startedAt))
     .limit(RUNS_KEPT)
+  const writing = lastWritingRounds(tx, eq(lakeRun.connectionId, a.connectionId)).as('writing')
   await tx
     .delete(lakeRun)
     .where(
@@ -101,6 +104,7 @@ export async function counted(
         isNotNull(lakeRun.endedAt),
         eq(lakeRun.parameterLeft, false),
         notInArray(lakeRun.id, kept),
+        notInArray(lakeRun.id, tx.select({ id: writing.runId }).from(writing)),
       ),
     )
 }

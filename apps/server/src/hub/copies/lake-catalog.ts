@@ -17,6 +17,7 @@ import type { IdentityPorts } from '../identity/public.ts'
 import { reachesTable } from '../identity/public.ts'
 import { foldersOf, seenBy } from './lake-folders.ts'
 import type { createLakeList } from './lake-list.ts'
+import { lastWritesOf } from './lake-marked.ts'
 
 /** A `silver` or `gold` table as the catalog lists it; the treatment owns it, given by the Hub's start. */
 type TreatedCatalogTable = LakeCatalogTable & Readonly<{ layer: Exclude<LakeLayer, 'bronze'> }>
@@ -36,7 +37,7 @@ export type TreatedTableFacts = (
   name: LakeTableName,
 ) => Promise<LakeTableView | null>
 
-function bronzeRow(table: LakeTableSummary): LakeCatalogTable {
+function bronzeRow(table: LakeTableSummary, writes: ReadonlyMap<string, Date>): LakeCatalogTable {
   return {
     layer: 'bronze',
     name: table.name,
@@ -44,6 +45,7 @@ function bronzeRow(table: LakeTableSummary): LakeCatalogTable {
     description: table.description,
     rows: table.rows,
     freshness: table.lastRun === null ? { kind: 'NONE' } : { kind: 'COPY', run: table.lastRun },
+    writtenAt: writes.get(table.id)?.toISOString() ?? null,
     connection: table.connection,
     next: table.next,
   }
@@ -70,11 +72,12 @@ type Deps = Readonly<{
 export function createLakeCatalog(deps: Deps) {
   async function catalog(person: PersonId, companyId: CompanyId): Promise<LakeCatalog> {
     const copied = await deps.copied({ person, companyId })
-    const bronze = copied.map(bronzeRow)
     return deps.identity.readAs(
       { personId: person, companyId },
       'readConnections',
       async (tx, proof) => {
+        const writes = await lastWritesOf(tx)
+        const bronze = copied.map((table) => bronzeRow(table, writes))
         const reach = await deps.identity.mayReadLake(tx, proof)
         const treated = await deps.treatedCatalog(tx, companyId, proof.may('readTreatment'))
         const tables = [
@@ -108,7 +111,12 @@ export function createLakeCatalog(deps: Deps) {
       const found = copied.find((each) => each.name === name)
       if (found === undefined) throw noTable()
       const { columns, bytes, created } = found
-      return { ...bronzeRow(found), columns, bytes, created, treating: false }
+      const writes = await deps.identity.readAs(
+        { personId: person, companyId },
+        'readConnections',
+        (tx) => lastWritesOf(tx),
+      )
+      return { ...bronzeRow(found, writes), columns, bytes, created, treating: false }
     }
     return deps.identity.readAs(
       { personId: person, companyId },
