@@ -63,9 +63,12 @@ export async function treatModelsOf(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
-): Promise<(TreatModel & Readonly<{ inputs: readonly TableRef[] }>)[]> {
+  pinned?: readonly string[],
+): Promise<
+  (TreatModel & Readonly<{ inputs: readonly TableRef[]; versionId: string | null }>)[]
+> {
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
-  const business = await businessModelsOf(tx)
+  const business = await businessModelsOf(tx, pinned)
   const defined = [
     ...templates.map((template) => ({
       layer: 'silver' as const,
@@ -73,20 +76,21 @@ export async function treatModelsOf(
       sql: template.treated.select(template.name),
       inputs: [TableRef.parse({ layer: 'bronze', table: template.name })],
       tests: moldTestsOf(templates, template),
+      versionId: null,
     })),
-    ...business.flatMap(({ name, active }) =>
+    ...business.flatMap(({ name, active, activeId }) =>
       active === null
         ? []
         : [
             {
               ...{ layer: 'gold' as const, table: name, sql: active.sql },
-              ...{ inputs: active.inputs, tests: active.tests },
+              ...{ inputs: active.inputs, tests: active.tests, versionId: activeId },
             },
           ],
     ),
   ]
   const built = new Set(defined.map(({ layer, table }) => modelNameOf(layer, table)))
-  return defined.map(({ inputs, ...model }) => ({
+  return defined.map(({ inputs, versionId, ...model }) => ({
     ...TreatModel.parse({
       ...model,
       name: modelNameOf(model.layer, model.table),
@@ -98,6 +102,7 @@ export async function treatModelsOf(
         .filter(({ model: read }) => built.has(read)),
     }),
     inputs,
+    versionId,
   }))
 }
 

@@ -138,6 +138,8 @@ export const treatmentRun = treatment.table(
     state: text('state', { enum: STATES }).notNull(),
     select: jsonb('select').notNull(),
     pending: jsonb('pending').notNull().default([]),
+    /** Each business model's version id, by model name, that the run builds. */
+    versions: jsonb('versions').notNull().default({}),
     failure: text('failure', { enum: TREATMENT_RUN_FAILURES }),
     stoppedBy: text('stopped_by'),
     /** The person who pressed Tratar agora; null on a run a copy opened. */

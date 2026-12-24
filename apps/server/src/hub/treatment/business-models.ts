@@ -30,7 +30,8 @@ function versionViewOf(row: VersionRow): VersionView {
   })
 }
 
-export async function businessModelsOf(tx: ReadTx) {
+/** `active` is the highest approved version, or with `pinned` the version of those a run pinned. */
+export async function businessModelsOf(tx: ReadTx, pinned?: readonly string[]) {
   const models = await tx
     .select(MODEL_COLUMNS)
     .from(treatmentModel)
@@ -40,8 +41,12 @@ export async function businessModelsOf(tx: ReadTx) {
     .from(treatmentVersion)
     .orderBy(desc(treatmentVersion.number))
   return models.map((model) => {
-    const versions = rows.filter((row) => row.modelId === model.id).map(versionViewOf)
+    const own = rows.filter((row) => row.modelId === model.id)
+    const versions = own.map(versionViewOf)
     const [newest] = versions
+    const active = own.find((row) =>
+      pinned === undefined ? row.approvedAt !== null : pinned.includes(row.id),
+    )
     return {
       ...TreatmentModel.pick({ id: true, name: true, description: true }).parse(model),
       created: {
@@ -49,7 +54,8 @@ export async function businessModelsOf(tx: ReadTx) {
         by: model.createdByName === null ? null : { name: model.createdByName },
       },
       versions,
-      active: versions.find((version) => version.approvedAt !== null) ?? null,
+      active: active === undefined ? null : versionViewOf(active),
+      activeId: active?.id ?? null,
       proposal: newest !== undefined && newest.approvedAt === null ? newest : null,
     }
   })
