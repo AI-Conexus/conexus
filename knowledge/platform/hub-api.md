@@ -42,6 +42,22 @@ declaration into the route's `schema`: Fastify validates the parts and checks th
 is sent. A path id that cannot parse answers the same `NOT_FOUND` as one that does not exist. The
 handler receives the parsed parts and the signed-in person, and returns `answer(body)`.
 
+### Declared access
+
+An operation may declare `access`: the name of a member action in identity's
+[`actions.ts`](../../apps/server/src/hub/identity/actions.ts). Such an operation is served by
+`serveMember` ([`door.ts`](../../apps/server/src/hub/identity/door.ts)), not by `serve`, which
+refuses it at typecheck. The handler gets a `door` bound to the person, the company and that action.
+`door.write` and, for an action that holds no row, `door.read` admit and open the transaction, so
+the handler names no action. An answer given without opening the door is an
+`INTERNAL_UNEXPECTED`.
+
+The other operations still check access in their subject.
+[`access-not-declared.json`](../../apps/server/src/hub/identity/access-not-declared.json) lists
+them, and [`access-declared.test.ts`](../../apps/server/src/hub/identity/access-declared.test.ts)
+fails for an operation that is neither declared nor listed. To take a migrated operation off the
+list, run `node scripts/access-not-declared.ts`.
+
 ### Failures
 
 Every code has one row in `FAILURES` ([`failures.ts`](../../packages/hub-api/src/failures.ts) and
@@ -92,7 +108,8 @@ also checks a real Hub's answers against the document for a success and the [pla
 ## How to change it
 
 Declare the operation with `defineOperation`, export it from the package's `index.ts` and register
-it with `serve` in its subject. A new failure code takes a row in the failure tables.
+it in its subject: a member's operation declares `access` and takes `serveMember`, any other takes
+`serve`. A new failure code takes a row in the failure tables.
 
 ## Decisions and rules
 
