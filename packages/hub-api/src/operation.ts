@@ -18,6 +18,11 @@ type WriteKind =
 export type Operation = {
   id: string
   summary: string
+  /**
+   * The action a member's role takes to call it, by its name in the server's table of actions. The
+   * server's gate admits by it, and only the gate serves an operation that declares it.
+   */
+  access?: string
   /** Absent, the session is read first and required; `optional` reads it, `none` does not (S48). */
   session?: 'optional' | 'none'
   /** A write with no session, limited by the Tunnel's client address (security S29). */

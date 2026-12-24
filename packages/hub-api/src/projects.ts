@@ -93,6 +93,7 @@ export const getProjectByName = defineOperation({
 
 export const createProject = defineOperation({
   id: 'createProject',
+  access: 'createProject',
   summary:
     'Creates a Project in a company, preparing the company’s database first when it has none.',
   method: 'POST',

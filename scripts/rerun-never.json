@@ -26,6 +26,8 @@
     "apps/server/src/hub/data/record.test.ts",
     "apps/server/src/hub/data/reads.test.ts",
     "apps/server/src/hub/data/routes.test.ts",
+    "apps/server/src/hub/identity/access-declared.test.ts",
+    "apps/server/src/hub/identity/door.test.ts",
     "apps/server/src/hub/identity/isolation-teams.test.ts",
     "apps/server/src/hub/identity/library-isolation.test.ts",
     "apps/server/src/hub/projects/app-access-backfill.test.ts",

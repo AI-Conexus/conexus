@@ -70,7 +70,10 @@ its changed states (T23).
 
 ## The pull request
 
-Its text follows [pull request](references/pull-request.md).
+One for the card; more only when each needs nothing from any other, each branched from `main`, never
+  on another's branch ([delivery L9](../../references/delivery.md)). Before the review of a screen
+  card's last one, once the others have merged, merge `main` into its branch and push. Its text
+  follows [pull request](references/pull-request.md).
 
 ## The report
 

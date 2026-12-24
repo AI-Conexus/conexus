@@ -47,7 +47,10 @@ import { teamIdsOf } from './teams.ts'
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
 // person's name for a historical record.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
+export type { MemberReadAction } from './actions.ts'
 export { createAuth, invitationExpiry } from './auth.ts'
+export type { Door } from './door.ts'
+export { serveMember } from './door.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
 export type { LakeContainer, LakeReach } from './lake-reach.ts'
