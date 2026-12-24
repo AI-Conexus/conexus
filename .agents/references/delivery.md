@@ -27,7 +27,7 @@ own each stage's procedure.
   - `apps/web/`, except `AGENTS.md`, `index.html`, `vite.config.ts`, `package.json`, `src/routes/`,
     `src/platform/{auth-client,auth-failures,hub,storage}.ts`,
     `src/hub/{access,apps,connectors,identity,model-accounts,network,operations,projects,queries,treatment}/`,
-    `src/hub/copies/utils/table-access.ts` and `src/hub/data/components/export-reads.tsx`;
+    and `src/hub/data/components/export-reads.tsx`;
   - `docs/` outside `docs/guides/`, `knowledge/`, `DESIGN.md`, `PRODUCT.md` or `README.md`.
 
   The list alone decides: any other or unknown file, or no `Risk:` line, makes it **full**. A
