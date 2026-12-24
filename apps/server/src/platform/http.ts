@@ -261,7 +261,7 @@ export function answer<T>(
   return { body, setCookie, afterReply }
 }
 
-type Body<O extends Operation> = O['success'] extends {
+export type Body<O extends Operation> = O['success'] extends {
   status: 200 | 201 | 202
   body: infer S extends z.ZodType
 }
@@ -272,7 +272,7 @@ type Parsed<O extends Operation, K extends 'params' | 'query' | 'body'> = NonNul
 >[K] extends infer S extends z.ZodType
   ? { [P in K]: z.output<S> }
   : unknown
-type Input<O extends Operation> = {
+export type Input<O extends Operation> = {
   headers: Headers
   log: FailureLog
   /** The request's id, the one every log line of it carries as `traceId`. */
@@ -291,28 +291,39 @@ type Input<O extends Operation> = {
         : { person: Person; sessionToken: string })
 type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
 
+/** `never` for an operation that declares its access, which only the identity's gate serves. */
+type Ungated<O> = O extends { access: string } ? never : unknown
+
 /** The parts are parsed with the operation's schemas, and the reply checked before it is sent. */
 export function serve<O extends DeclaredOperation>(
   app: FastifyInstance,
-  operation: O,
+  operation: O & Ungated<O>,
   handler: Handler<O>,
 ): void
-export function serve(
-  app: FastifyInstance,
-  operation: Operation,
-  handler: (input: {
-    headers: Headers
-    log: FailureLog
-    traceId: string
-    signal: AbortSignal
-    params: unknown
-    query: unknown
-    body: unknown
-    attemptKey: string | undefined
-    person: Person | undefined
-    sessionToken: string | undefined
-  }) => Answer<unknown> | Promise<Answer<unknown>>,
-): void {
+export function serve(app: FastifyInstance, operation: Operation, handler: RawHandler): void {
+  register(app, operation, handler)
+}
+
+/** A request's parts before a signature gives them the operation's types. */
+export type RawInput = {
+  headers: Headers
+  log: FailureLog
+  traceId: string
+  signal: AbortSignal
+  params: unknown
+  query: unknown
+  body: unknown
+  attemptKey: string | undefined
+  person: Person | undefined
+  sessionToken: string | undefined
+}
+export type RawHandler = (input: RawInput) => Answer<unknown> | Promise<Answer<unknown>>
+
+/**
+ * The route itself. `serve` calls it for an operation with no declared access, and identity's gate
+ * for one that declares it, around its admission.
+ */
+export function register(app: FastifyInstance, operation: Operation, handler: RawHandler): void {
   app.route({
     ...routeOf(operation),
     handler: async (request, reply) => {

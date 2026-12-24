@@ -22,7 +22,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { NeonProjects } from '../../platform/neon.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import type { IdentityPorts, MemberProof } from '../identity/public.ts'
+import type { Door, IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
 import { liveProjectOf, projectAccess } from './hosts.ts'
 import { finishMarkedProject, ofProject } from './marked.ts'
@@ -105,7 +105,9 @@ async function replayOf(
   return ProjectRow.parse(row)
 }
 
-type Creation = { person: Person; companyId: CompanyId; name: ProjectName; attemptKey: string }
+type CreationRequest = { door: Door; name: ProjectName; attemptKey: string }
+/** The request, and the person and company its door is bound to. */
+type Creation = CreationRequest & Door['who']
 type Created = { project: Project; created: boolean; databaseCreated: boolean }
 
 /**
@@ -130,19 +132,15 @@ async function enterCreation(deps: Deps, tx: CommandTx, input: Creation, admitte
  * transaction, calls Neon with none open, and records the database with the Project in a second
  * (data D22): a claim that ends without the Project lets the next attempt find the database by its key.
  */
-function creating<T>(
-  deps: Deps,
-  input: Creation,
-  work: (tx: CommandTx, admitted: MemberProof) => Promise<T>,
-) {
-  const who = { personId: input.person.id, companyId: input.companyId }
-  return deps.identity.commandAs(who, 'createProject', work, { lockCompany: true })
+function creating<T>(input: Creation, work: (tx: CommandTx, admitted: MemberProof) => Promise<T>) {
+  return input.door.write(work, { lockCompany: true })
 }
 
-async function create(deps: Deps, input: Creation): Promise<Created> {
+async function create(deps: Deps, request: CreationRequest): Promise<Created> {
   const { database } = deps
-  const scope = memberScope({ personId: input.person.id, companyId: input.companyId })
-  const started = await creating(deps, input, async (tx, admitted) => {
+  const input = { ...request, ...request.door.who }
+  const scope = memberScope(request.door.who)
+  const started = await creating(input, async (tx, admitted) => {
     const entered = await enterCreation(deps, tx, input, admitted)
     const { rights } = entered
     if (entered.kind === 'REPLAY') {
@@ -152,7 +150,7 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     if ((await claimDatabase(tx, input.companyId)) === 'CLAIMED') {
       return { kind: 'CLAIMED', rights, nickname: entered.nickname } as const
     }
-    const row = await insertProject(tx, { ...input, hostLabel: entered.hostLabel }, input.person.id)
+    const row = await insertProject(tx, { ...input, hostLabel: entered.hostLabel }, input.personId)
     return { kind: 'DONE', created: true, row, rights } as const
   })
   if (started.kind === 'DONE') {
@@ -168,7 +166,7 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     throw new Failure('COMPANY_DATABASE_UNAVAILABLE')
   }
   try {
-    return await creating(deps, input, async (tx, admitted) => {
+    return await creating(input, async (tx, admitted) => {
       const entered = await enterCreation(deps, tx, input, admitted)
       const { rights } = entered
       if (entered.kind === 'REPLAY') {
@@ -185,7 +183,7 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
       const row = await insertProject(
         tx,
         { ...input, hostLabel: entered.hostLabel },
-        input.person.id,
+        input.personId,
       )
       return {
         project: viewOf(deps, { row, rights }),
@@ -338,7 +336,7 @@ export function createProjectStore(deps: Deps) {
     list: (input: Parameters<typeof list>[1]) => list(deps, input),
     get: (input: OfProject) => get(deps, input),
     getByName: (input: Parameters<typeof getByName>[1]) => getByName(deps, input),
-    create: (input: Creation) => create(deps, input),
+    create: (input: CreationRequest) => create(deps, input),
     remove: (input: OfProject & { name: ProjectName }) => remove(deps, input),
   })
 }

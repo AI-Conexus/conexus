@@ -34,7 +34,7 @@ mudança ao fundador>
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 
-<os grupos de [delivery L9](../../../references/delivery.md)>
+<um grupo por trabalhador ([delivery L9](../../../references/delivery.md))>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
@@ -76,7 +76,7 @@ com a unidade e o arquivo novo de cada linha>
 
 ### G<g> O ponto de conferência
 
-<after the group's last unit, before the pull request: what the build skill's last steps run for
+<after the group's last unit, before its push: what the build skill's last steps run for
 this group (server, route, migration, screen, commands), without repeating the skill>
 ```
 
@@ -178,4 +178,4 @@ The reader answers each with the card's line.
    line a unit cites, say what the card claims? Has every row its unit or a reason to stay out, and
    every built row its trace?
 8. Has every foreign key its "ao apagar"?
-9. Does the unit table plan more pull requests than [delivery L9](../../../references/delivery.md) allows?
+9. Stacked or interdependent pull requests ([delivery L9](../../../references/delivery.md))?
