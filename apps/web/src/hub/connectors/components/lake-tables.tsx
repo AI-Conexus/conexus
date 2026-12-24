@@ -56,12 +56,9 @@ function NoCopy(props: {
           >
             {t('lake.chooseWhat')}
           </Button>
-          {unread !== undefined && (
-            <p className="max-w-message text-text-2">
-              {unread.kind === 'FAILED'
-                ? discoveryFailureText(unread.code, props.entry.name)
-                : t(unread.kind === 'RUNNING' ? 'database.reading' : 'database.noTables')}
-            </p>
+          {/* A round running or failed is said at the top of the page (`DiscoveryState`). */}
+          {unread?.kind === 'IDLE' && (
+            <p className="max-w-message text-text-2">{t('database.noTables')}</p>
           )}
           {!may.manageCopies && (
             <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>

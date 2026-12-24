@@ -12,6 +12,7 @@ import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../../connectors/api/lake-queries.ts'
 import { connectionQuery, connectionsQuery } from '../../connectors/api/queries.ts'
+import { DiscoveryState } from '../../connectors/components/database-panel.tsx'
 import { LakeCopyRuns } from '../../connectors/components/lake-copy-runs.tsx'
 import { LakeTables } from '../../connectors/components/lake-tables.tsx'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
@@ -105,6 +106,9 @@ export function SourcePage(props: { companyId: CompanyId; connectionId: Connecti
           <TabsTrigger value="runs">{t('sources.tabs.runs')}</TabsTrigger>
         </TabsList>
         <TabsContent value="tables" className="pt-lg">
+          {connection.database !== null && (
+            <DiscoveryState connection={connection} system={entry.name} error={null} />
+          )}
           <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
         </TabsContent>
         <TabsContent value="runs" className="pt-lg">

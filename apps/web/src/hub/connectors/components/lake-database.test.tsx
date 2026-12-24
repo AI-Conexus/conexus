@@ -36,7 +36,7 @@ test('um banco cuja leitura falhou não oferece Escolher, e diz por quê', async
     'disabled',
     true,
   )
-  expect(section.textContent).toContain('O banco não respondeu no endereço informado.')
+  expect(screen.getAllByText('O banco não respondeu no endereço informado.')).toHaveLength(1)
 })
 
 test('uma tabela de banco ainda sem cópia não diz "0 colunas"', async () => {
