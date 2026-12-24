@@ -183,7 +183,13 @@ test("an agent's correction of a paging mark stands, and is shown", async () => 
   const route = 'GET /registros'
   const stated = ['limit', 'cursor'].map((name) => ({
     route,
-    says: { about: 'parameter' as const, name, in: 'query' as const, required: false, pages: false },
+    says: {
+      about: 'parameter' as const,
+      name,
+      in: 'query' as const,
+      required: false,
+      pages: false,
+    },
     excerpt: `${name} narrows the rows`,
   }))
   const text = stated.map(({ excerpt }) => excerpt).join('. ')
