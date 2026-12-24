@@ -134,7 +134,9 @@ async function returned(page: URL, state: string, port: number): Promise<string>
 function report(observed: readonly Observed[], screen: Record<string, number>): boolean {
   const lines = judge(observed, screen)
   for (const { verdict, name, why } of lines) console.log(`  ${verdict} ${name}: ${why}`)
-  const count = (verdict: string) => lines.filter((line) => line.verdict === verdict).length
+  function count(verdict: string): number {
+    return lines.filter((line) => line.verdict === verdict).length
+  }
   console.log(
     `connector-live: equal ${count('EQUAL')}, different ${count('DIFFERENT')}, not proved ${count('NOT PROVED')}`,
   )
@@ -178,9 +180,13 @@ export async function main(
   if (values.at === undefined) {
     if (values.screen === undefined) throw new Refused('--at <reviewed commit> is needed to run')
     const held = z
-      .object({ connector: z.literal(id), observed: z.array(z.unknown()) })
+      .object({
+        connector: z.literal(id),
+        // This tool wrote the file.
+        observed: z.array(z.custom<Observed>((one) => typeof one === 'object' && one !== null)),
+      })
       .parse(JSON.parse(readFileSync(saved, 'utf8')))
-    return report(held.observed as readonly Observed[], screen) ? 0 : 1
+    return report(held.observed, screen) ? 0 : 1
   }
   const commit = (a.reviewed ?? assertReviewed)(values.at)
   const facts = readFacts(values.facts ?? join(ROOT, 'packages/connectors/src', id, 'facts.json'))
@@ -223,7 +229,9 @@ if (import.meta.main)
   process.exitCode = await main(process.argv.slice(2)).catch((error: unknown) => {
     // Only the kit's own refusals are quoted: any other message may hold a value of the answer.
     console.error(
-      error instanceof Refused ? error.message : `connector-live stopped: ${(error as Error).name}`,
+      error instanceof Refused
+        ? error.message
+        : `connector-live stopped: ${error instanceof Error ? error.name : typeof error}`,
     )
     return 1
   })

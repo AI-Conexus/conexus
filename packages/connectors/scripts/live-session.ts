@@ -18,10 +18,7 @@ import {
   tokenRequest,
   toRequest,
 } from '@conexus/connectors'
-import type { z } from 'zod'
 import { Refused } from './facts.ts'
-
-type Json = z.core.JSONSchema.JSONSchema
 
 export type Stop = Readonly<{ code: string; status: number | null }>
 
@@ -72,7 +69,7 @@ export async function send(
   const headers = responseHeaders(response.headers, (value) => value)
   return {
     status: response.status,
-    body: text === '' ? undefined : (parseJson(text, connector.numbers) as Json),
+    body: text === '' ? undefined : parseJson(text, connector.numbers),
     ...(headers === undefined ? {} : { headers }),
   }
 }

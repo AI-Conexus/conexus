@@ -98,7 +98,7 @@ function operationInputOf(
   return page
 }
 
-export type Next = Readonly<{ kind: 'NEXT'; place: TablePosition | null }> | TableReadFailed
+type Next = Readonly<{ kind: 'NEXT'; place: TablePosition | null }> | TableReadFailed
 
 /** Where the walk goes after a page by the paging's own rule. An empty offset page ends only a list with no row: the page before it, or the page itself, said more follow. */
 export function placeAfter(

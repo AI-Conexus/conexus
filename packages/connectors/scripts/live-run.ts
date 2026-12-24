@@ -15,10 +15,11 @@ import {
   pageInput,
   placeAfter,
   portugueseOf,
+  Rows,
   readTablePage,
   sessionOf,
 } from '@conexus/connectors'
-import type { z } from 'zod'
+import { z } from 'zod'
 import type { LiveDeps, Reading, Stop } from './live-session.ts'
 import { call, DEADLINE_MS, disconnect, renew, send, signIn, stopOf } from './live-session.ts'
 import { inputSchema, listedValues } from './samples.ts'
@@ -50,11 +51,7 @@ export type Observed =
 
 const MOST_PAGES = 1000
 
-/** The rows of a list's page; null when the answer is no list. */
-function rowsOf(value: unknown): readonly unknown[] | null {
-  if (typeof value !== 'object' || value === null || !('linhas' in value)) return null
-  return Array.isArray(value.linhas) ? value.linhas : null
-}
+const Input = z.record(z.string(), z.unknown())
 
 type ReadSeen = Extract<Observed, { part: 'read' }>
 
@@ -68,18 +65,19 @@ async function readPages(
   const first = await call(reading, operation, input, `${operation.id}-1`)
   if (first.kind !== 'OK')
     return { seen: { ...seen, stop: stopOf(first), list: null }, value: undefined }
-  const rows = rowsOf(first.value)
-  if (rows === null) return { seen: { ...seen, stop: null, list: null }, value: first.value }
+  const answered = Rows.safeParse(first.value)
+  if (!answered.success) return { seen: { ...seen, stop: null, list: null }, value: first.value }
+  const rows = answered.data.linhas
   const paging = operation.list?.paging
   const one = { first: rows.length, second: null, repeated: false }
   // A read with no paging answers its rows once, and says whether more follow.
   if (paging === undefined || paging.kind === 'NONE') {
-    const list = { ...one, paged: false, ended: Object(first.value).temMais !== true }
+    const list = { ...one, paged: false, ended: answered.data.temMais !== true }
     return { seen: { ...seen, stop: null, list }, value: first.value }
   }
-  const asked = Object(input) as Record<string, unknown>
+  const asked = Input.parse(input)
   const size = Number(asked[paging.limit] ?? paging.max)
-  const next = placeAfter(operation, null, first.value as Parameters<typeof placeAfter>[2], size)
+  const next = placeAfter(operation, null, answered.data, size)
   if (next.kind === 'FAILED') {
     const stop = { code: next.code, status: null }
     return { seen: { ...seen, stop, list: null }, value: first.value }
@@ -92,13 +90,14 @@ async function readPages(
   const second = await call(reading, operation, again, `${operation.id}-2`)
   if (second.kind !== 'OK')
     return { seen: { ...seen, stop: stopOf(second), list: null }, value: first.value }
-  const more = rowsOf(second.value) ?? []
+  const following = Rows.safeParse(second.value).data
+  const more = following?.linhas ?? []
   const before = new Set(rows.map((row) => JSON.stringify(row)))
   const list = {
     paged: true,
     first: rows.length,
     second: more.length,
-    ended: Object(second.value).temMais === false,
+    ended: following?.temMais === false,
     repeated: more.some((row) => before.has(JSON.stringify(row))),
   }
   return { seen: { ...seen, stop: null, list }, value: first.value }
@@ -108,8 +107,8 @@ async function readPages(
  * The value a filter is asked with: the person's, a listed value of the input, or `true`; never a
  * guess. An input that is no plain value takes only the person's, written as JSON.
  */
-function filterValue(schema: Json, given: string | undefined): unknown {
-  const { type } = Object(schema) as { type?: unknown }
+function filterValue(schema: Json | boolean, given: string | undefined): unknown {
+  const type = typeof schema === 'boolean' ? undefined : schema.type
   const scalar = type === 'string' || type === 'integer' || type === 'number' || type === 'boolean'
   if (given !== undefined) return type === 'string' ? given : JSON.parse(given)
   if (type === 'boolean') return true
@@ -122,7 +121,7 @@ async function readFilters(
   operation: Operation<unknown, unknown>,
   input: unknown,
 ): Promise<readonly Observed[]> {
-  const schema = Object(inputSchema(operation)) as { properties?: Record<string, Json> }
+  const schema = inputSchema(operation)
   const filled = new Set([
     ...Object.keys(Object(input)),
     ...(operation.list === undefined ? [] : listInputNames(operation.list)),
