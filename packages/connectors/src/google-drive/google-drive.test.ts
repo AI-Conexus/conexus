@@ -132,28 +132,28 @@ test('the Sheets API switched off is told apart by its own shape', () => {
   assert.equal(answered.kind, 'UNREADABLE')
 })
 
-/** One call of a read against the double, with a key its login gave. */
-async function called(fake: ReturnType<typeof googleDriveFake>, input: object) {
-  const reach = await tableReachOf(googleDrive, fake)
+/** One call of the rows read against the double, through the session, with the key its login gave. */
+async function called(reach: TableReach, input: object) {
   const asked = requestOf(linhas, input, { ref: null }, new Date())
-  const answer = linhas.answer(await reach.send(asked, { ref: null }))
-  return answer.kind === 'OK' ? Rows.parse(answer.value) : assert.fail(answer.kind)
+  const done = await reach.session.call(async (token) => {
+    const sent = await reach.send(asked, { token, signal: reach.signal })
+    return 'status' in sent ? linhas.answer(sent) : assert.fail('not sent')
+  }, reach.signal)
+  return done.kind === 'OK' && 'value' in done ? Rows.parse(done.value) : assert.fail(done.kind)
 }
 
 test('a tab is read page by page, each cursor giving the rows after the last', async () => {
-  const fake = googleDriveFake()
+  const reach = await tableReachOf(googleDrive, googleDriveFake())
   const tab = { planilha: PRECOS, aba: 'Tabela', limit: 2 }
   const seen: unknown[] = []
   let cursor: string | undefined
   do {
-    const page = await called(fake, { ...tab, ...(cursor === undefined ? {} : { cursor }) })
+    const page = await called(reach, { ...tab, ...(cursor === undefined ? {} : { cursor }) })
     seen.push(page.linhas.map(({ linha }) => linha))
     cursor = page.temMais === true ? page.seguinte : undefined
   } while (cursor !== undefined)
-  assert.deepEqual(
-    seen,
-    [['2'], ['4', '5']].map((page) => page.map(Number)),
-  )
+  // The grid has eight rows and the last three are empty: they are asked and bring nothing.
+  assert.deepEqual(seen, [[2], [4, 5], [], []])
 })
 
 test('a header that says linha does not take the row column', () => {
