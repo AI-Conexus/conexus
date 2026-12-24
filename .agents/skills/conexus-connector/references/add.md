@@ -3,13 +3,12 @@
 The steps below build a connector in the pattern. Start from the template (step 1). For what it
 lacks, copy the example [sources](sources.md) names for each need. A connector outside the step in
 construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
-A change to a connector in use first reads [changes](changes.md). The whole path, from the scope
-card to the connector in use, is [the factory](factory.md); these are its build steps.
+A change to a connector in use first reads [changes](changes.md). The whole path is
+[the factory](factory.md); these are its build steps.
 
 ## Before code
 
-- The approved scope card: reads, tables, the columns with personal data the founder keeps, and the
-  allowed addresses ([factory](factory.md#the-scope-card-step-1)).
+- The approved scope card ([factory](factory.md#the-scope-card-step-1)).
 - `facts.json`, written by `connector-source` ([factory](factory.md#facts-step-2)), and the fit
   table with no open "stop".
 - The source type, in [sources](sources.md). A way marked "not built" is a stop.
@@ -27,15 +26,18 @@ The work passes two gates in order (CF4 §6 of the Connector Foundation study, a
 founder on 2026-12-16). No recording, no operation, in both.
 
 1. **Without real access.** The official documentation, with the link of each page; the source type
-   ([sources](sources.md)); the folder from the template (step 1); a recording of each answer the
-   documentation shows, with invented values (step 4); the conformance and the tests (step 8); the
-   pull request, reviewed. It ends when `runConformance` is green against the double and the review
-   approves.
-2. **With authorized access.** The credential and the environment the founder releases, a test
-   account or a sandbox; one test read; its result compared with the source by counts; the
-   recording updated from the real answers, with invented values; the tests run again against the
-   double. It ends when the counts match and `runConformance` is green on the new recording. A
-   real write asks its own approval first, even inside this gate.
+   ([sources](sources.md)); the folder from the template (step 1); a body for each answer the
+   documentation shows, with invented values and marked as written from it (step 4); the conformance
+   and the tests (step 8); the pull request, reviewed. It ends when `runConformance` is green against
+   the double and the review approves.
+2. **With authorized access.** The credential and environment the founder releases, a test account
+   or a sandbox. Until `live` exists, by hand, at the reviewed commit: call every read through its
+   second page, with every filter; copy every table; renew and disconnect. Compare each count with
+   the system's screen, never the API's total, which passes the same filter. Record each marked body
+   from the real answer, values invented, in its own pull request: the raw body stays out, and a
+   person reads the diff. Report each read equal, different or not proved (an empty account, no
+   second page). No write, no address off the card, no value printed; a real write asks its own
+   approval.
 
 ## Steps
 
@@ -69,15 +71,15 @@ founder on 2026-12-16). No recording, no operation, in both.
    - `idempotent: true` for a read, which the conformance checks;
    - `probe` and `from`, so the conformance can call it against the double;
    - `list` when it pages, which makes `callLimit` required on the connector.
-4. **Record the shapes.** Every body the double sends comes from the real service, with each value
-   swapped for an invented one ([testing T29](../../../../docs/guides/testing.md),
+4. **Record the shapes.** Every body the double sends ends up recorded from the real service, with
+   values invented ([testing T29](../../../../docs/guides/testing.md),
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
    Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
    and add the system's cases beside theirs. This is a large job: an OAuth system needs its own
    recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
-   holds stops the work (T26). Before gate 2, the shape comes from the facts and the provider's
-   pages, marked as documentation.
+   holds stops the work (T26). Before gate 2, a body may be written from the facts and the
+   provider's pages, its file saying `"writtenFrom": "documentation"` (T29).
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
    `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
    ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
@@ -109,7 +111,8 @@ founder on 2026-12-16). No recording, no operation, in both.
    `ConnectorReads` and its `perProject` to the value `PER_PROJECT`, both in
    `packages/connectors/src/calls.ts`. When a Hub test uses its double, export the double from
    `packages/connectors/src/testing.ts`, never from the index, which `index.test.ts` refuses.
-10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
+10. **Give the installation its OAuth app**, for `oauth2Code`: one entry per connector (whether two
+    share a provider app is the founder's choice), the key `<id>` with `clientId` and
     `clientSecret` in the JSON of the environment secret `HUB_CONNECTOR_APPS`, which each publish
     writes to the file `HUB_CONNECTOR_APPS_FILE` names
     ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds the keys.

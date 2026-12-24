@@ -12,7 +12,7 @@ names; Airbyte paths are under airbyte-integrations/connectors/.
 
 | # | Piece | First need | The kit today | Reference | Verdict | Where it gets built |
 | --- | --- | --- | --- | --- | --- | --- |
-| K1 | Separate fixed origins for the API and the login | Google, Microsoft | One origin; the token on it (`definition.ts`, `oauth.ts`, `request.ts`) | Nango keeps `token_url` and `authorization_url` apart from `base_url` (packages/providers/providers.yaml:16185-16200); Airbyte's Gmail manifest has its own refresh address (source-gmail/manifest.yaml:381) | embrulhado: the list stays fixed and checked (S36) | the first Google or Microsoft card |
+| K1 | Separate fixed origins for the API and the login | Google, Microsoft | One API origin (`origin`). The login's addresses are already apart (`authorize.url`, `token.origin`); a second API origin is not built (`request.ts`) | Nango keeps `token_url` and `authorization_url` apart from `base_url` (packages/providers/providers.yaml:16185-16200); Airbyte's Gmail manifest has its own refresh address (source-gmail/manifest.yaml:381) | embrulhado: the list stays fixed and checked (S36) | the first Google or Microsoft card |
 | K2 | One login app for several connectors | Google (Gmail with Calendar, Drive), Microsoft (three) | One app per connector, from the apps file (0057) | Nango's `alias: google` and `alias: microsoft` (providers.yaml:16219, :4485) | nativo of the reference | the same card as K1 |
 | K3 | A connection that belongs to one person | Gmail with Calendar, Outlook | A connection is the company's | Copilot, Databricks per-user, Gemini with the user's credential | embrulhado, if the founder chooses it | needs the founder's word (study, question 1) |
 | K4 | Columns discovered in a paged read | HubSpot, a spreadsheet, a SharePoint list, TOTVS | Discovery reads columns only for a `TABLE` source | Airbyte `DynamicSchemaLoader` (source-google-sheets/manifest.yaml:63); Nekt `extra_fields` (NK:177778) | nativo of the reference | [#1700](https://github.com/AI-Conexus/conexus/issues/1700) |
@@ -28,7 +28,6 @@ system's documentation, and tools check it ([factory](factory.md)). Its `live` t
 
 | Gap | What happens | Where it gets built |
 | --- | --- | --- |
-| Paging by link | Microsoft Graph pages by `@odata.nextLink`, a whole URL. dlt has `JSONLinkPaginator` (paginators.py:717) and `HeaderLinkPaginator` (:665); the kit has `OFFSET`, `CURSOR` and `NONE`, and `toRequest` builds from a path. Unmeasured whether `$skiptoken` fits as a cursor | the first Microsoft card |
 | Paging by page number | dlt has `PageNumberPaginator` (:265); the kit does not | the first connector that needs it |
 | A retry of a passing 5xx on a live call | The copy task retries a page up to 5 times (`apps/extraction/tap/src/pass.ts`); the executor returns `UNREACHABLE` with no new attempt | no card yet |
 | Copying an exclusive credential | No exclusive credential copies to the lake until the task can ask the Hub to renew | [#1672](https://github.com/AI-Conexus/conexus/issues/1672), milestone P1 |

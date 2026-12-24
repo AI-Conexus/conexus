@@ -25,8 +25,9 @@ that fails is a finding with its file and line; the review skill labels it.
 
 ## The contract
 
-- A changed public contract (an id, an input schema, a paging kind, a table declaration) raised the
-  version.
+- A changed public contract (an id, an input schema, a paging kind, an output, the login, a table
+  declaration) raised the version. Read by hand each changed output that is built by code.
+- Past gate 2 no recording says `writtenFrom`.
 - No operation id renamed and no change to `{ linhas, temMais }`: the five places in
   [live](../../../../knowledge/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
 - New ids are Portuguese and named as the system's users say them.
