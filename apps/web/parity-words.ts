@@ -76,13 +76,6 @@ export const NO_WEEK: Accepted = {
   keys: [],
 }
 
-/** At 1366px the frame of the 10/12 round keeps the sheet's margin at its left too. */
-export const SHEET_MARGIN: Accepted = {
-  what: 'A folha tem a margem também à esquerda, como na moldura da rodada de 10/12 (r3)',
-  words: '1: B. Clara, como na rodada de 10/12',
-  link: WORDS.study,
-  keys: ['sheet'],
-}
 const P1_WORDS = '"Vale a rodada de 10/12 para esses três itens (Dados, Acessos e 33 px)?" - "Sim"'
 export const P1_ROOT: Accepted = {
   what: 'O caminho começa em "Dados", e não em "Catálogo" (r3)',
