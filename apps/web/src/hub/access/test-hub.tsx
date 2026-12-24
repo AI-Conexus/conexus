@@ -54,6 +54,51 @@ const FOLDERS = {
   gold: [],
 }
 
+// As the Hub does: a write over something its author did not see is refused (code C38).
+function stale(standing: unknown, change: { from: unknown; access: unknown }) {
+  const stands = JSON.stringify(standing)
+  return stands !== JSON.stringify(change.access) && stands !== JSON.stringify(change.from)
+}
+
+/** The target's grants with the lake's changed layers, or a refusal. */
+function lakeWritten(kept: { lake: object }, changes: object) {
+  const lake: Record<string, unknown> = { ...kept.lake }
+  for (const [layer, change] of Object.entries(changes)) {
+    if (stale(lake[layer], Object(change))) return undefined
+    lake[layer] = Object(change).access
+  }
+  return { ...kept, lake }
+}
+
+/** The target's grants with one connection changed, or a refusal. */
+function connectionWritten(
+  kept: { connections: { connectionId: string; access: unknown }[] },
+  body: { connectionId: string; from: unknown; access: unknown },
+) {
+  const others = kept.connections.filter((one) => one.connectionId !== body.connectionId)
+  const standing = kept.connections.find((one) => one.connectionId === body.connectionId)
+  if (stale(standing?.access ?? { kind: 'NONE' }, body)) return undefined
+  const changed = { connectionId: body.connectionId, access: body.access }
+  return { ...kept, connections: [...others, changed] }
+}
+
+/** Answers each write and keeps it, so the next read of the grants returns it. */
+function writesOn(stored: Grants, sent: [string, unknown][], answers: (() => Response)[]) {
+  return async function write({ params, request }: { params: object; request: Request }) {
+    const what = String(Object(params).what)
+    const body = Object(await request.json())
+    sent.push([what, body])
+    const answer = (what === 'lake' ? answers.shift() : undefined)?.()
+    if (answer !== undefined && !answer.ok) return answer
+    const at = stored.findIndex((one) => JSON.stringify(Object(one).to) === JSON.stringify(body.to))
+    const kept = at === -1 ? { to: body.to, connections: [], lake: NO_LAKE } : Object(stored[at])
+    const next = what === 'lake' ? lakeWritten(kept, body.lake) : connectionWritten(kept, body)
+    if (next === undefined) return refusal('WRITE_STALE')
+    stored.splice(at === -1 ? stored.length : at, at === -1 ? 0 : 1, next)
+    return new HttpResponse(null, { status: 204 })
+  }
+}
+
 export function accessHub(
   server: ReturnType<typeof hubServer>,
   role: string,
@@ -64,41 +109,7 @@ export function accessHub(
   const sent: [string, unknown][] = []
   // Each lake write is kept, as the Hub would, and read back by the next listDataGrants.
   const stored = typeof grants === 'function' ? [] : [...grants]
-  const writes = [...(world.writes ?? [])]
-  // As the Hub does: a write over something its author did not see is refused (code C38).
-  function stale(standing: unknown, change: { from: unknown; access: unknown }) {
-    const stands = JSON.stringify(standing)
-    return stands !== JSON.stringify(change.access) && stands !== JSON.stringify(change.from)
-  }
-  const write = async ({ params, request }: { params: object; request: Request }) => {
-    const what = String(Object(params).what)
-    const body = Object(await request.json())
-    sent.push([what, body])
-    const answer = (what === 'lake' ? writes.shift() : undefined)?.()
-    if (answer !== undefined && !answer.ok) return answer
-    const at = stored.findIndex((one) => JSON.stringify(Object(one).to) === JSON.stringify(body.to))
-    const kept = at === -1 ? { to: body.to, connections: [], lake: NO_LAKE } : Object(stored[at])
-    let next: object
-    if (what === 'lake') {
-      const lake = { ...kept.lake }
-      for (const [layer, change] of Object.entries(body.lake)) {
-        if (stale(lake[layer], Object(change))) return refusal('WRITE_STALE')
-        Object.assign(lake, { [layer]: Object(change).access })
-      }
-      next = { ...kept, lake }
-    } else {
-      const others = []
-      let standing = { kind: 'NONE' }
-      for (const one of kept.connections)
-        if (one.connectionId === body.connectionId) standing = one.access
-        else others.push(one)
-      if (stale(standing, body)) return refusal('WRITE_STALE')
-      const connections = [...others, { connectionId: body.connectionId, access: body.access }]
-      next = { ...kept, connections }
-    }
-    stored.splice(at === -1 ? stored.length : at, at === -1 ? 0 : 1, next)
-    return new HttpResponse(null, { status: 204 })
-  }
+  const write = writesOn(stored, sent, [...(world.writes ?? [])])
   server.use(
     sessionRead(() => ANA),
     ...companyRead({
