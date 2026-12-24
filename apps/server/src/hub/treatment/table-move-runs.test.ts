@@ -45,7 +45,7 @@ test('mover leva o histórico: a tabela movida mantém as linhas, a última roda
   const { before, after, names } = await moved(t, true)
 
   assert.equal(before?.rows, 7)
-  assert.ok(before?.writtenAt !== null)
+  assert.equal(typeof before?.writtenAt, 'string')
   assert.deepEqual(
     [after?.rows, after?.writtenAt, after?.freshness],
     [before?.rows, before?.writtenAt, before?.freshness],

@@ -234,3 +234,16 @@ test('a página de um tratamento tem Mover e segue o nome depois dele', async ()
   await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/gold/vendas__venda`))
   expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
 })
+
+test('as pastas não lidas: o Mover diz a falha e não oferece só a raiz como destino', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      refusal('DATABASE_UNAVAILABLE'),
+    ),
+  )
+  const dialog = await openMove()
+  expect(await dialog.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
+  expect(dialog.queryByRole('radio')).toBeNull()
+  expect(moveButton(dialog).disabled).toBe(true)
+})

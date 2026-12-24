@@ -11,7 +11,8 @@ import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../../connectors/api/lake-queries.ts'
-import { connectionQuery, connectionsQuery } from '../../connectors/api/queries.ts'
+import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { useFollowedConnection } from '../../connectors/components/database-connection.tsx'
 import { DiscoveryState } from '../../connectors/components/database-panel.tsx'
 import { LakeCopyRuns } from '../../connectors/components/lake-copy-runs.tsx'
 import { LakeTables } from '../../connectors/components/lake-tables.tsx'
@@ -56,7 +57,7 @@ export function SourcePage(props: { companyId: CompanyId; connectionId: Connecti
   const { company } = companyRoute.useParams()
   const { companyId, connectionId } = props
   const { connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const { connection } = useSuspenseQuery(connectionQuery(companyId, connectionId)).data
+  const { connection } = useFollowedConnection(companyId, connectionId)
   const lake = useLakeTables(companyId, connectionId)
   const entry = connectors.find((one) => one.id === connection.connector)
   if (entry === undefined || entry.lakeUnavailable !== null) {

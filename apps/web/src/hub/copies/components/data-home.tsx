@@ -253,11 +253,17 @@ export function Attention(props: {
 }
 
 /** The systems line, counted as Fontes counts them: the same sources, and "em dia" among them. */
-function Systems(props: { companyId: CompanyId; company: CompanyNickname }) {
+function Systems(props: {
+  companyId: CompanyId
+  company: CompanyNickname
+  /** Set when the unread connections are already said above, with their "Tentar de novo". */
+  unreadSaid: boolean
+}) {
   const { t } = useTranslation('copies')
   const { listed, copied, sources } = useSources(props.companyId)
   if (listed.isPending || copied.isPending) return <Skeleton className="h-12 w-full" />
   if (listed.isError) {
+    if (props.unreadSaid) return null
     return (
       <ReadFailure
         text={i18n.t('copies:overview.connectionsFailed')}
@@ -349,6 +355,9 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const goldTables = (treated.data?.tables ?? []).filter(
     (table): table is GoldModel => table.layer === 'gold',
   )
+  const failures = tables.filter(
+    (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
+  )
   const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
@@ -369,9 +378,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       <Attention
         company={company}
         proposals={goldTables.filter((model) => model.proposal !== null)}
-        failures={tables.filter(
-          (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
-        )}
+        failures={failures}
         connections={connections.data?.connections ?? []}
         failuresAs="rows"
         onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
@@ -379,7 +386,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       />
       {!noSystem && !noReadableTables && (
         <div className="flex min-w-0 flex-col gap-sm">
-          <Systems companyId={companyId} company={company} />
+          <Systems companyId={companyId} company={company} unreadSaid={failures.length > 0} />
           <RunsToday companyId={companyId} company={company} />
         </div>
       )}

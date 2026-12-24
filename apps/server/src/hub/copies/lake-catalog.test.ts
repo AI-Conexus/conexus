@@ -106,7 +106,7 @@ test('a última escrita do tratamento: a rodada que falha depois não apaga a ho
   const table = (await on.catalog()).tables.find(
     (t) => t.name === 'sankhya__notas' && t.layer === 'silver',
   )
-  assert.ok(built?.writtenAt !== null)
+  assert.equal(typeof built?.writtenAt, 'string')
   assert.equal(table?.writtenAt, built?.writtenAt)
 })
 

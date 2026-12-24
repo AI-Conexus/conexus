@@ -71,10 +71,16 @@ test('uma rodada completa que trouxe linhas e segurou as exclusões conta como e
 test('cem falhas seguidas não apagam a última escrita', async (t) => {
   const on = await writtenOn(t)
   await closed(on, on.connection, COMPLETE, [counted(NOTAS, 3, undefined, undefined, true)])
+  await on.rows(
+    // The first round is opened with the parameter still owed, which alone would keep it from retention.
+    `update copies.lake_run set started_at = started_at - interval '1 day', ended_at = ended_at - interval '1 day',
+            parameter_left = false where connection_id = $1`,
+    [on.connection],
+  )
   const written = await on.newestEnd()
   await on.rows(
     `insert into copies.lake_run (id, company_id, connection_id, started_at, ended_at, outcome, code, whole, attempt, parameter_left)
-     select gen_random_uuid(), $1, $2, now() + make_interval(secs => n), now() + make_interval(secs => n),
+     select gen_random_uuid(), $1, $2, now() - interval '1 hour' + make_interval(secs => n), now() - interval '1 hour' + make_interval(secs => n),
             'ERROR', 'COPY_SOURCE_UNREACHABLE', false, 1, false
      from generate_series(1, 100) as n`,
     [on.companyId, on.connection],
