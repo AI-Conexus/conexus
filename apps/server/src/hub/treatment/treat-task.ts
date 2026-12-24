@@ -22,6 +22,13 @@ export function modelNameOf(layer: string, table: string) {
   return `${layer}__${table}`
 }
 
+export const TreatmentVersionId = z.uuid().brand('TreatmentVersionId')
+export type TreatmentVersionId = z.infer<typeof TreatmentVersionId>
+
+/** Each business model's version a run builds, pinned when the run opens. */
+export const RunVersions = z.record(ModelName, TreatmentVersionId)
+export type RunVersions = z.infer<typeof RunVersions>
+
 const TreatedLayer = LakeArea.extract(['silver', 'gold'])
 
 /** The table a model builds, `modelNameOf` read back: the layer ends at the first `__`. */

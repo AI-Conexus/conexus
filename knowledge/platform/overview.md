@@ -55,4 +55,5 @@ part you change.
 
 - Fastify: [0004](../../docs/decisions/platform/0004-fastify-for-the-hub.md).
 - One tree, a package per owned subject, walls checked by a machine: [0003](../../docs/decisions/platform/0003-repository-shape.md).
+- The server is `infra`, `platform` and `modules`, one direction, not yet moved: [0095](../../docs/decisions/platform/0095-server-layout.md).
 - The import law between subjects: [code C3 to C8](../../docs/guides/code.md).
