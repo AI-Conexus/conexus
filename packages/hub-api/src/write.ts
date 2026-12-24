@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import type { Operation } from './operation.ts'
 
 /**
  * What a write says it does about another person's change (code C38, card #2350). `read`: a POST
@@ -75,9 +74,6 @@ export function edit<
     input: { params: at.params, body: body as typeof body & MadeByEdit },
   }
 }
-
-/** An operation whose write the common piece makes: an edit that declares its parts. */
-export type EditOperation = Operation & { write: { kind: 'edit'; state: z.ZodObject } }
 
 export type StateOf<O> = O extends { write: { state: infer S extends z.ZodType } }
   ? z.output<S>

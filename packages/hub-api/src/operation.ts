@@ -43,6 +43,9 @@ export type Operation = {
 
 const DECLARED: unique symbol = Symbol('conexus.operation')
 
+/** An operation whose write the common piece makes: an edit that declares its parts. */
+export type EditOperation = Operation & { write: { kind: 'edit'; state: z.ZodObject } }
+
 /** Declared through `defineOperation`: the only kind `serve` takes and the emitter emits. */
 export type DeclaredOperation = Operation & { readonly [DECLARED]: true }
 

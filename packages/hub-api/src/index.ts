@@ -226,6 +226,7 @@ export {
   bodyOfStatus,
   type DeclaredOperation,
   defineOperation,
+  type EditOperation,
   failuresOf,
   isDeclaredOperation,
   type Operation,

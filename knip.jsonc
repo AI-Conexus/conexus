@@ -19,6 +19,9 @@
     "apps/web": {
       "entry": ["src/components/showcase/pieces-fixture.tsx"]
     },
+    "packages/hub-api": {
+      "entry": ["src/**/*.check.ts"]
+    },
     "packages/connectors": {
       "entry": ["scripts/*.ts"]
     },

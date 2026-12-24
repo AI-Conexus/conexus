@@ -1,20 +1,11 @@
-import type { CallVariables } from '@conexus/client'
-import { HubFailure } from '@conexus/client'
 import type { EditOperation, PlaceOf, StateOf } from '@conexus/hub-api'
 import { same } from '@conexus/hub-api'
 import type { MutationKey } from '@tanstack/react-query'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
-
-declare const CHANGES: unique symbol
-/** The parts a person changed, each with what they saw (code C38). Only this file makes one. */
-export type Changes<S> = Readonly<{ from: Partial<S>; set: Partial<S> }> &
-  Readonly<{ [CHANGES]: true }>
-
-/** What a write of an edit is called with: a body that carries the mark of `Changes`. */
-export type EditVariables<O extends EditOperation> = CallVariables<O> &
-  Readonly<{ body: Changes<StateOf<O>> }>
+import type { EditVariables } from './hub.ts'
+import { HubFailure } from './hub.ts'
 
 /** The parts a person has touched: what they saw at the first change, and what they want. */
 type Draft<S> = Readonly<{ seen: Partial<S>; set: Partial<S> }>
@@ -85,7 +76,7 @@ function changesOf<S>(operation: EditOperation, draft: Draft<S>): Draft<S> | und
   return Object.keys(changes.set).length === 0 ? undefined : changes
 }
 
-/** The one place a body gets the mark of `Changes`. */
+/** The one place a body gets the mark of `Changes`: what a person changed, with what they saw. */
 function variablesOf<O extends EditOperation>(
   place: PlaceOf<O>,
   { seen, set }: Draft<StateOf<O>>,

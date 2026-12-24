@@ -1,13 +1,13 @@
 // Defect: an edit sends parts nobody touched, or forgets what its author saw, and so writes over
 // another person's change (card #2350).
-import { HubFailure } from '@conexus/client'
-import { defineOperation, edit, setOf } from '@conexus/hub-api'
+import { defineOperation, edit, setLakeCopy, setOf } from '@conexus/hub-api'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { expect, test, vi } from 'vitest'
+import { expect, expectTypeOf, test, vi } from 'vitest'
 import { z } from 'zod'
-import type { EditVariables } from './use-edit.ts'
+import type { EditVariables } from './hub.ts'
+import { HubFailure, hubMutation } from './hub.ts'
 import { useEdit } from './use-edit.ts'
 
 // Shaped as an access write: who is written is named in the body, beside the parts.
@@ -146,4 +146,13 @@ test('clear esquece o escolhido e a recusa', async () => {
   act(() => on.edit().clear())
   expect(on.edit().dirty).toBe(false)
   await waitFor(() => expect(on.edit().changed).toBe(false))
+})
+
+test('só o `useEdit` faz o corpo de uma edição', () => {
+  const send = hubMutation(setLakeCopy)
+  // A type assertion: `tsc` fails if a body no `useEdit` made is taken.
+  expectTypeOf<{ from: object; set: object }>().not.toExtend<
+    Parameters<typeof send.mutationFn>[0]['body']
+  >()
+  expect(send.mutationKey).toEqual(['setLakeCopy'])
 })
