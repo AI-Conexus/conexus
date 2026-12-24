@@ -62,6 +62,11 @@ function environment(tunnel: string, runner: string, work: string, bin: string) 
   }
 }
 
+/** What the stubs recorded. The script may have called none, so the log may not exist. */
+function recorded(log: string): string[] {
+  return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []
+}
+
 export function setup(
   tunnel: string,
   runner: string,
@@ -105,7 +110,5 @@ export function setup(
   }
   const env = { ...environment(tunnel, runner, work, bin), CALLS: log, SETUP_ROOT: work, ...extra }
   const run = spawnSync('/bin/bash', [script], { encoding: 'utf8', timeout: 120_000, env })
-  // The script may have called no stub, so the log may not exist.
-  const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []
-  return { run, calls, env, config: join(work, 'config') }
+  return { run, calls: recorded(log), env, config: join(work, 'config') }
 }
