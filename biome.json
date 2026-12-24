@@ -44,6 +44,10 @@
     "rules": {
       "preset": "recommended",
       "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 15 }
+        },
         "noExcessiveLinesPerFunction": {
           "level": "error",
           "options": {
@@ -120,6 +124,46 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "apps/extraction/tap/src/pass.ts",
+        "apps/extraction/tap/src/source.ts",
+        "apps/extraction/tap/src/tries.ts",
+        "apps/server/src/harness/model-accounts/subscription-store.ts",
+        "apps/server/src/hub/connectors/test-app-calls.ts",
+        "apps/server/src/hub/copies/lake-run-oauth.test.ts",
+        "apps/server/src/mastra/logger.ts",
+        "apps/server/src/platform/mail.ts",
+        "apps/server/src/platform/test-anthropic-body.ts",
+        "apps/server/src/platform/test-anthropic.ts",
+        "apps/server/src/platform/test-aws-server.ts",
+        "apps/server/src/platform/test-bucket.ts",
+        "apps/server/src/platform/test-cloudflare-bridges.ts",
+        "apps/server/src/platform/test-neon.ts",
+        "apps/web/access.layout.test.ts",
+        "apps/web/layout-harness.ts",
+        "apps/web/parity.ts",
+        "apps/web/src/brand/tokens.test.ts",
+        "apps/web/src/hub/access/test-hub.tsx",
+        "apps/web/src/hub/operations/components/delete-client-dialog.tsx",
+        "apps/web/src/hub/operations/components/owner-invitation.tsx",
+        "apps/web/tokens.layout.test.ts",
+        "packages/connector-sdk/src/test-connector-link-fake.ts",
+        "packages/evals/src/test-kit.ts",
+        "scripts/check-docs.ts",
+        "scripts/log-line.ts",
+        "scripts/setup-harness.ts",
+        "scripts/test-reporter.ts",
+        "scripts/workflows-server.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["apps/web/src/components/**", "apps/web/src/hub/**"],
       "linter": {
