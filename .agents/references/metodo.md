@@ -667,6 +667,6 @@ Documents only: delivery L30 classes each card at intake by the files it will ch
 
 ## Method change: the sheet is flush with the frame (card #2343)
 
-On 2026-12-24 the founder saw two screenshots of the Hub shell and said of the bridge between the rail, the sidebar and the content: "Tá vendo esse bridge entre nossa barra, nossa sidebar e o que a gente tem na direita, esses gaps? Tá muito estranho essa estrutura." Shown three options from a study, whose page listed the V19 guide change under option B (flush with a hairline), he answered: "B" (L20).
+On 2026-12-24 the founder sent two screenshots of the Hub shell and said of the bridge between the rail, the sidebar and the content: "Tá vendo esse bridge entre nossa barra, nossa sidebar e o que a gente tem na direita, esses gaps? Tá muito estranho essa estrutura." Shown three options from a study, whose page listed the V19 guide change under option B (flush with a hairline), he answered: "B" (L20).
 
 Documents only: `docs/guides/design.md` V19 says the sheet meets the frame with one hairline, no gap and no corner, and V22 no longer excepts the sheet's corner. The code is in [PR #2345](https://github.com/AI-Conexus/conexus/pull/2345).
