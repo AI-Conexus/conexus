@@ -30,11 +30,17 @@ export const googleWho = { path: '/oauth2/v3/userinfo', answer: GooglePerson } a
  * developers.google.com/identity/protocols/oauth2/web-server. `access_type=offline` asks for the
  * renewal key, and `prompt=consent` makes Google send one again on a second login. Google's own
  * revoke call carries the token in a form, which the core has no shape for: Desligar forgets the keys.
+ *
+ * With `picker`, the consent is followed by Google's file picker, filtered to one kind of file, and
+ * the grant reaches the picked files only (developers.google.com/workspace/drive/picker/guides/overview-desktop).
+ * It asks no `openid email`: the connector reads whose account it is from its own API.
  */
 export function googleLogin(o: {
   scopes: readonly string[]
   credentialClass: CredentialClass
+  picker?: Readonly<{ mimeType: string }>
 }): OAuth2CodeAuth {
+  const { picker } = o
   return oauth2Code({
     credentialClass: o.credentialClass,
     app: { from: 'installation' },
@@ -45,7 +51,10 @@ export function googleLogin(o: {
         access_type: 'offline',
         prompt: 'consent',
         // `openid email` only so the Hub learns whose account it is.
-        scope: ['openid email', ...o.scopes].join(' '),
+        scope: [...(picker === undefined ? ['openid email'] : []), ...o.scopes].join(' '),
+        ...(picker === undefined
+          ? {}
+          : { trigger_onepick: 'true', allow_multiple: 'true', mimetypes: picker.mimeType }),
       },
     },
     token: { origin: 'https://oauth2.googleapis.com', path: '/token' },

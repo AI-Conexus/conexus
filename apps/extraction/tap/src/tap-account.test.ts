@@ -144,6 +144,15 @@ test('o login recusado nas linhas para a rodada inteira', async () => {
   assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_NEEDS_REAUTH' })
 })
 
+test('um 403 nas linhas de uma tabela fixa para a rodada: só uma da conta pode sumir sozinha', async () => {
+  const { double, fetch } = refusing(403, (url) => url.pathname === '/pagina')
+  const streams = [selected('NOTAS', 'notas'), selected('C2_F1', 'metas')]
+  const run = await tap(double, { streams, fetch })
+  assert.equal(run.code, 1)
+  assert.deepEqual(recordsOf(run, 'metas'), [])
+  assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_REFUSED', table: 'notas' })
+})
+
 test('com o lugar guardado, a rodada não lista a conta', async () => {
   const { double, fetch, asked } = refusing(500, () => false)
   const run = await tap(double, {

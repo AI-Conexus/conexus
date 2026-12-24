@@ -2,6 +2,7 @@ import type { Connector, DatabaseSource } from '@conexus/connector-sdk'
 import { ConnectorId } from '@conexus/connector-sdk'
 import { gmail } from './gmail/definition.ts'
 import { googleAgenda } from './google-agenda/definition.ts'
+import { googleDrive } from './google-drive/definition.ts'
 import { hubspot } from './hubspot/definition.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { postgres } from './postgres/index.ts'
@@ -14,6 +15,7 @@ export const CONNECTORS: readonly Connector[] = [
   hubspot,
   googleAgenda,
   gmail,
+  googleDrive,
 ]
 
 export function connectorOf(id: string): Connector | undefined {

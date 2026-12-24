@@ -30,8 +30,10 @@ place, each table's columns, and the declaration of one. `withAccountTables` add
 each with its name and place. With the places of every marked table it asks only those places. Airbyte resolves a
 `DynamicDeclarativeStream` the same way, in the Google Sheets source's manifest.
 
-A place, a table's columns or its rows refused with 403 or 404 (`isGone`) is gone from the source, and the rest goes on.
-Any other failure stops: a refused login, a rate limit, a source out of reach. Airbyte fails the whole resolution on a
+A place, a table's columns or its rows refused with 403 or 404 (`isGone`) is gone from the source: the list and the copy
+program go on without it. A whole copy round still stops when a marked table is already gone at its start, until the Hub
+leaves it out, and the copy program names only the first gone table. Any other failure stops: a refused login, a rate
+limit, a source out of reach. Airbyte fails the whole resolution on a
 403, but its connection holds one spreadsheet. A table the connector cannot declare apart from the others, or two columns
 that differ only in case, are refused, since the lake would mix them.
 
@@ -44,6 +46,8 @@ date as `2026-12-10`, a date and time, `true`. Every spreadsheet source uses the
 
 ## What exists today
 
-The pieces and their tests, over the invented notebooks connector of the kit's tests. No registered connector declares
-`origins` or `tables.account`, and the Hub does not call `withAccountTables`: a copy passes a marked table's place in the
-run's `tables`, which the Hub does not fill yet.
+The pieces and their tests, over the invented notebooks connector of the kit's tests, and one connector,
+`google-drive`, that declares both: a table a tab, each tab's rows with their row number. Its answers are written from
+Google's documentation and nothing of it was tried on a real account. The Hub does not call `withAccountTables`: it
+links and reads live, and shows none of these tables yet. A copy passes a marked table's place in the run's `tables`,
+which the Hub does not fill yet.

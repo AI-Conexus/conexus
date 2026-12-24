@@ -53,6 +53,12 @@ test('a cell is the same text for every company', () => {
     [{ type: 'date', value: 46366 }, '2026-12-10'],
     [{ type: 'timestamp', value: 46366 + 14.5 / 24 }, '2026-12-10T14:30:00'],
     [{ type: 'date', value: 1 }, '1899-12-31'],
+    // 14:10 is no exact binary fraction of a day; a date keeps its day at any hour of it.
+    [{ type: 'timestamp', value: 46366 + (14 * 60 + 10) / 1440 }, '2026-12-10T14:10:00'],
+    [{ type: 'date', value: 46366.999999 }, '2026-12-10'],
+    [{ type: 'time', value: (14 * 60 + 10) / 1440 }, '14:10:00'],
+    [{ type: 'time', value: 0 }, '00:00:00'],
+    [{ type: 'time', value: 1.5 }, '1.5'],
   ]
   for (const [cell, text] of cells) assert.equal(textOfCell(cell), text, JSON.stringify(cell))
 })

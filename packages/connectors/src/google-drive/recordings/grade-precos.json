@@ -1,0 +1,158 @@
+{
+  "service": "https://sheets.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "sheets": [
+      {
+        "properties": {
+          "gridProperties": {
+            "rowCount": 8
+          }
+        },
+        "data": [
+          {
+            "rowData": [
+              {
+                "values": [
+                  {
+                    "formattedValue": "Produto",
+                    "effectiveValue": {
+                      "stringValue": "Produto"
+                    }
+                  },
+                  {
+                    "formattedValue": "Preço (R$)",
+                    "effectiveValue": {
+                      "stringValue": "Preço (R$)"
+                    }
+                  },
+                  {
+                    "formattedValue": "Vigência",
+                    "effectiveValue": {
+                      "stringValue": "Vigência"
+                    }
+                  },
+                  {
+                    "formattedValue": "Ativo",
+                    "effectiveValue": {
+                      "stringValue": "Ativo"
+                    }
+                  }
+                ]
+              },
+              {
+                "values": [
+                  {
+                    "formattedValue": "Pão",
+                    "effectiveValue": {
+                      "stringValue": "Pão"
+                    }
+                  },
+                  {
+                    "formattedValue": "R$ 12,50",
+                    "effectiveValue": {
+                      "numberValue": 12.5
+                    },
+                    "effectiveFormat": {
+                      "numberFormat": {
+                        "type": "CURRENCY"
+                      }
+                    }
+                  },
+                  {
+                    "formattedValue": "10/12/2026",
+                    "effectiveValue": {
+                      "numberValue": 46366
+                    },
+                    "effectiveFormat": {
+                      "numberFormat": {
+                        "type": "DATE"
+                      }
+                    }
+                  },
+                  {
+                    "formattedValue": "VERDADEIRO",
+                    "effectiveValue": {
+                      "boolValue": true
+                    }
+                  }
+                ]
+              },
+              {},
+              {
+                "values": [
+                  {
+                    "formattedValue": "Bolo",
+                    "effectiveValue": {
+                      "stringValue": "Bolo"
+                    }
+                  },
+                  {
+                    "formattedValue": "30",
+                    "effectiveValue": {
+                      "numberValue": 30
+                    }
+                  },
+                  {
+                    "formattedValue": "10/12/2026 14:11",
+                    "effectiveValue": {
+                      "numberValue": 46366.5909722
+                    },
+                    "effectiveFormat": {
+                      "numberFormat": {
+                        "type": "DATE_TIME"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "values": [
+                  {
+                    "formattedValue": "Torta",
+                    "effectiveValue": {
+                      "stringValue": "Torta"
+                    }
+                  },
+                  {
+                    "formattedValue": "#REF!",
+                    "effectiveValue": {
+                      "errorValue": {
+                        "type": "REF"
+                      }
+                    }
+                  },
+                  {
+                    "formattedValue": "14:30",
+                    "effectiveValue": {
+                      "numberValue": 0.6041666667
+                    },
+                    "effectiveFormat": {
+                      "numberFormat": {
+                        "type": "TIME"
+                      }
+                    }
+                  },
+                  {
+                    "formattedValue": "FALSO",
+                    "effectiveValue": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "formattedValue": "fora do cabeçalho",
+                    "effectiveValue": {
+                      "stringValue": "fora do cabeçalho"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
