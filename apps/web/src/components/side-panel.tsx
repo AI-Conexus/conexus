@@ -43,7 +43,11 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
  * back to the last place it had outside the panel: what opened it, or the cell chosen since. A
  * layer that took the key (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
  */
-function useDockedEscape(docked: boolean, panel: RefObject<HTMLElement | null>, onClose: () => void) {
+function useDockedEscape(
+  docked: boolean,
+  panel: RefObject<HTMLElement | null>,
+  onClose: () => void,
+) {
   const close = useEffectEvent(onClose)
   useEffect(() => {
     if (!docked) return
@@ -52,7 +56,9 @@ function useDockedEscape(docked: boolean, panel: RefObject<HTMLElement | null>, 
       if (target instanceof HTMLElement && panel.current?.contains(target) !== true) opener = target
     }
     remember(document.activeElement)
-    const onFocus = (event: FocusEvent) => remember(event.target)
+    function onFocus(event: FocusEvent) {
+      remember(event.target)
+    }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()

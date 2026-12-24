@@ -28,7 +28,9 @@ function nextText(table: LakeTableSummary): string {
 function createdText(created: TableView['created']): string {
   if (created === null) return NO_VALUE
   const day = createdOn(created.at, new Date())
-  return created.by === null ? day : i18n.t('copies:table.createdBy', { day, name: created.by.name })
+  return created.by === null
+    ? day
+    : i18n.t('copies:table.createdBy', { day, name: created.by.name })
 }
 
 /** The copy that brings a Bronze table: its system, when it runs and how it reads. */

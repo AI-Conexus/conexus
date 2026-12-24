@@ -88,7 +88,9 @@ test('grade: a célula escolhida abre o registro da linha, campo a campo, nulo e
   expect(missing.className).toContain('italic')
 })
 
-const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+function pressEscape() {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+}
 
 async function choose(grid: ReturnType<typeof within>, value: string) {
   const cell = grid.getByText(value).closest('td') ?? document.body
@@ -101,7 +103,7 @@ async function choose(grid: ReturnType<typeof within>, value: string) {
 test('painel: o Escape o fecha e o foco fica na célula escolhida', async () => {
   const { page, grid } = await open()
   const cell = await choose(grid, 'boleto')
-  escape()
+  pressEscape()
   await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
   expect(document.activeElement).toBe(cell)
 })
@@ -110,7 +112,7 @@ test('painel: o Escape com o foco dentro dele devolve o foco à célula', async 
   const { page, grid } = await open()
   const cell = await choose(grid, 'boleto')
   screen.getByRole('button', { name: /Deu certo|Copiado|Em dia/ }).focus()
-  escape()
+  pressEscape()
   await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
   expect(document.activeElement).toBe(cell)
 })
@@ -122,7 +124,7 @@ test('painel: aberto pelo botão, o Escape devolve o foco ao botão', async () =
   fireEvent.click(button)
   const panel = await page.findByRole('complementary', { name: 'Detalhes da tabela' })
   panel.querySelector('button')?.focus()
-  escape()
+  pressEscape()
   await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
   expect(document.activeElement).toBe(button)
 })
@@ -238,7 +240,9 @@ test.each(LAYERS)('detalhes: a ordem das linhas na %s', async (_, open) => {
 })
 
 test.each(
-  LAYERS.flatMap(([layer, open]) => SIZES.map(([bytes, said]) => [layer, said, bytes, open] as const)),
+  LAYERS.flatMap(([layer, open]) =>
+    SIZES.map(([bytes, said]) => [layer, said, bytes, open] as const),
+  ),
 )('detalhes: na %s, o tamanho se lê %s', async (_, said, bytes, open) => {
   open({ bytes })
   await openDetails()
@@ -270,7 +274,9 @@ test('detalhes: sem criação registrada, Criada se lê —', async () => {
 
 test('detalhes: abrir o painel não pede nada além do que a página já pediu', async () => {
   const asked: string[] = []
-  const note = ({ request }: { request: Request }) => asked.push(new URL(request.url).pathname)
+  function note({ request }: { request: Request }) {
+    asked.push(new URL(request.url).pathname)
+  }
   server.events.on('request:start', note)
   onBronze({})
   await screen.findByRole('navigation', { name: 'Dados' }, { timeout: 25_000 })

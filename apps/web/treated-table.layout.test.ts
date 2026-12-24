@@ -127,7 +127,13 @@ test(`no celular, a tabela da Prata mostra as linhas primeiro em ${PHONE.width}p
   })
   await touching(page)
   await page.getByRole('grid').waitFor()
-  for (const name of ['Abrir o tratamento', 'Consultar', 'Mover', 'Acessos', 'Detalhes da tabela']) {
+  for (const name of [
+    'Abrir o tratamento',
+    'Consultar',
+    'Mover',
+    'Acessos',
+    'Detalhes da tabela',
+  ]) {
     const action = page.getByRole('link', { name }).or(page.getByRole('button', { name }))
     await action.first().waitFor()
   }
@@ -140,7 +146,8 @@ test(`no celular, a tabela da Prata mostra as linhas primeiro em ${PHONE.width}p
     // Each control of the line but the main one is the square of an icon, with no word drawn.
     const spilled = [...actions.querySelectorAll('a, button')].filter((one) => {
       const box = one.getBoundingClientRect()
-      const icon = Math.abs(box.width - box.height) < 1 && (one as HTMLElement).innerText === ''
+      const icon =
+        Math.abs(box.width - box.height) < 1 && one instanceof HTMLElement && one.innerText === ''
       return !icon && one.textContent !== 'Consultar'
     })
     return {

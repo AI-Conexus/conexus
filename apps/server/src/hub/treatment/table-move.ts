@@ -106,7 +106,10 @@ async function planOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFolde
   const from = TableRef.parse(at)
   const to = TableRef.parse({ layer: at.layer, table: name })
   const readers = []
-  for (const { id, name: reader, active, proposal } of readersOf(await businessModelsOf(tx), from)) {
+  for (const { id, name: reader, active, proposal } of readersOf(
+    await businessModelsOf(tx),
+    from,
+  )) {
     async function rewriteOf(version: typeof active) {
       if (version === null) return null
       const [row] = await tx

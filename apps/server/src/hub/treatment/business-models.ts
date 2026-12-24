@@ -70,10 +70,9 @@ export function readsIt(
 }
 
 /** The models whose live versions, the active one and an open proposal, read the table. */
-export function readersOf<Model extends Readonly<Record<'active' | 'proposal', VersionView | null>>>(
-  models: readonly Model[],
-  ref: TableRef,
-) {
+export function readersOf<
+  Model extends Readonly<Record<'active' | 'proposal', VersionView | null>>,
+>(models: readonly Model[], ref: TableRef) {
   return models.filter((model) =>
     [model.active, model.proposal].some((version) => version !== null && readsIt(version, ref)),
   )

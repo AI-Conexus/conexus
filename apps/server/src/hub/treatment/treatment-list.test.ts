@@ -161,7 +161,9 @@ test('lista: quem só testa a relação com a tabela também a lê, com a versã
   const venda = await on.proposed('select codparc from silver.sankhya__parceiros', 'venda', [
     { ...relation, to: { layer: 'silver', table: 'sankhya__notas', column: 'codparc' } },
   ])
-  const readers = async () => tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy
+  async function readers() {
+    return tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy
+  }
   const expected = [{ layer: 'gold', table: 'venda' }]
   assert.deepEqual(await readers(), expected)
   await on.approved(venda.id, venda.version)
