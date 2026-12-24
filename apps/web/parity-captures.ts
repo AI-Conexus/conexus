@@ -10,6 +10,8 @@ import {
   title,
 } from './parity-frame.ts'
 import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
+import { RUNS_CAPTURES } from './parity-runs-captures.ts'
+import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
 import { P1_ACCESS, P1_ROOT } from './parity-words.ts'
 
@@ -29,10 +31,9 @@ export const CAPTURES: readonly Capture[] = [
       needs: inSheet('role=region[name="Precisa de você"]', box(343, 390, 984, 68)),
     },
     sheet: ['Visão geral', 'Camadas', 'Abrir o Catálogo', 'Precisa de você', 'Fontes', 'Execuções'],
-    waiting: { 'sheet:Execuções': '#2195' },
   }),
   desktop('r3-visao-a-falha-claro-1366x900', 'Paridade, a Visão geral com uma queda', 'r3-narrow', {
-    panel: PLACES,
+    panel: PLACES.flatMap((place) => (place === 'Fontes' ? [place, '1 caiu'] : [place])),
     regions: {
       title: title(344, 87, 97, 19),
       layers: inSheet('role=region[name="Camadas"]', box(343, 187, 984, 149)),
@@ -47,7 +48,6 @@ export const CAPTURES: readonly Capture[] = [
       'Fontes',
       'Execuções',
     ],
-    waiting: { 'sheet:Execuções': '#2195' },
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -57,7 +57,8 @@ export const CAPTURES: readonly Capture[] = [
       changes: inSheet('role=region[name="O que mudou hoje"]', box(383, 404, 944, 274)),
     },
     sheet: ['Catálogo', 'As camadas agora', 'O que mudou hoje'],
-    waiting: { changes: '#2195', 'sheet:O que mudou hoje': '#2195' },
+    // The capture boxes the day's list alone and draws it lower; the region is the whole section.
+    waiting: { changes: '#2195' },
   }),
   desktop(
     'r3-catalogo-hoje-falha-claro-1366x900',
@@ -71,7 +72,6 @@ export const CAPTURES: readonly Capture[] = [
         layers: inSheet('role=region[name="As camadas agora"]', box(383, 367, 944, 131)),
       },
       sheet: ['Catálogo', 'Precisa de você', 'Religar', 'As camadas agora', 'O que mudou hoje'],
-      waiting: { 'sheet:O que mudou hoje': '#2195' },
     },
   ),
   desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'p1', {
@@ -113,4 +113,6 @@ export const CAPTURES: readonly Capture[] = [
   }),
   ...TABLE_CAPTURES,
   ...QUERIES_CAPTURES,
+  ...RUNS_CAPTURES,
+  ...SOURCES_CAPTURES,
 ]

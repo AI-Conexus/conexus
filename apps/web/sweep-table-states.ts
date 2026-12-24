@@ -32,6 +32,7 @@ const MATRIZ = {
   testedAt: null,
   testedBy: null,
   account: null,
+  database: null,
 } as const
 
 /** Dados of an owner whose company links the systems of `connections`. */

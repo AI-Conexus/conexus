@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { DataRun } from '@conexus/hub-api'
 import { DataRuns, LakeTableName } from '@conexus/hub-api'
@@ -7,10 +6,10 @@ import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
+import { goldVersion, ranAt, treated } from './test-lake-day.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read } from './test-lake-list.ts'
-import type { RunEnd } from './test-lake-rounds.ts'
-import { again, closed, counted, opened, openRun, rounds } from './test-lake-rounds.ts'
+import { again, counted, opened, rounds } from './test-lake-rounds.ts'
 
 const DAY = '2026-12-10'
 const FAILED_ON_PARCEIROS = {
@@ -19,7 +18,6 @@ const FAILED_ON_PARCEIROS = {
   table: LakeTableName.parse(PARCEIROS.name),
   system: { status: 403, code: null, message: 'segredo da tabela' },
 } as const
-type Counted = ReturnType<typeof counted>
 
 function urlOf(on: On, day: string) {
   return `/api/companies/${on.companyId}/data-runs?day=${day}`
@@ -29,58 +27,6 @@ async function dayOf(on: On, who = on.ana, day = DAY) {
   const answered = await read(on, urlOf(on, day), who)
   assert.equal(answered.statusCode, 200, answered.body)
   return { ...DataRuns.parse(answered.json()), body: answered.body }
-}
-
-/** Closes the connection's open round as `end`, started at `at` and two minutes long. */
-async function ranAt(on: On, connection: string, end: RunEnd, at: string, tables: Counted[] = []) {
-  const run = await openRun(on, connection)
-  await closed(on, connection, end, tables)
-  await on.rows(
-    `update copies.lake_run set started_at = $2, ended_at = $2::timestamptz + interval '2 minutes' where id = $1`,
-    [run, at],
-  )
-  return run
-}
-
-type Planted = Readonly<{
-  state: 'STARTING' | 'DONE' | 'FAILED' | 'STOPPED'
-  at: string
-  models?: readonly Readonly<{ name: string; status: string; failure?: string; version?: string }>[]
-  failure?: string
-  stoppedBy?: string
-}>
-
-/** A treatment run of the company, with its tables, as the close writes them. */
-async function treated(on: On, run: Planted) {
-  const id = randomUUID()
-  const open = run.state === 'STARTING'
-  await on.rows(
-    `insert into treatment.run (id, company_id, lake_id, cause, state, "select", attempt, failure, stopped_by, started_at, ended_at)
-     values ($1, $2, 'lago', 'NOW', $3, '[]', 1, $4, $5, $6, case when $7 then null else $6::timestamptz + interval '5 minutes' end)`,
-    [id, on.companyId, run.state, run.failure ?? null, run.stoppedBy ?? null, run.at, open],
-  )
-  for (const model of run.models ?? [])
-    await on.rows(
-      `insert into treatment.model_run (run_id, company_id, name, version_id, status, rows, failure)
-       values ($1, $2, $3, $4, $5, case when $5 = 'BUILT' then 3 end, $6)`,
-      [id, on.companyId, model.name, model.version ?? null, model.status, model.failure ?? null],
-    )
-  return id
-}
-
-async function goldVersion(on: On) {
-  const [model, version] = [randomUUID(), randomUUID()]
-  await on.rows(
-    `insert into treatment.model (id, company_id, name, description, created_by, created_at)
-     values ($1, $2, 'venda', '', $3, now())`,
-    [model, on.companyId, on.ana.id],
-  )
-  await on.rows(
-    `insert into treatment.version (id, model_id, company_id, number, sql, inputs, hash, proposed_by, proposed_at)
-     values ($1, $2, $3, 1, 'select 1', '[]', repeat('c', 64), $4, now())`,
-    [version, model, on.companyId, on.ana.id],
-  )
-  return version
 }
 
 function shapeOf(run: DataRun) {
@@ -137,7 +83,7 @@ test('o dia da empresa: as cópias e os tratamentos que começaram no dia de Bra
   assert.equal(failed.run.failedTable, PARCEIROS.name)
   assert.deepEqual(countedHours(day.hours), [
     [9, 1, 0],
-    [12, 1, 1],
+    [12, 0, 1],
     [23, 0, 1],
   ])
   assert.deepEqual((await dayOf(on, on.ana, '2026-12-09')).runs.map(shapeOf), [
@@ -296,7 +242,7 @@ test('tratamentos que a pessoa lê: só as tabelas que ela alcança, e a rodada 
     [1, null],
   )
   assert.deepEqual(countedHours(all.hours), [
-    [9, 2, 0],
+    [9, 1, 0],
     [10, 0, 1],
     [11, 0, 1],
   ])
@@ -317,4 +263,31 @@ test('quem parou e saiu da empresa continua com o nome, na cópia e no tratament
   assert.deepEqual(treatment.run.stoppedBy, { name: 'Caio' })
   assert.ok(copy?.kind === 'copy' && copy.run.outcome === 'INTERRUPTED')
   assert.deepEqual(copy.run.stoppedBy, { name: 'Caio' })
+})
+
+test('quem pediu: a cópia e o tratamento pedidos levam o nome da pessoa, os outros não', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  const asked = await ranAt(on, matriz, { kind: 'COMPLETE' }, '2026-12-10T12:00:00.000Z')
+  await on.rows('update copies.lake_run set requested_by = $2 where id = $1', [asked, on.ana.id])
+  const run = await treated(on, { state: 'DONE', at: '2026-12-10T13:00:00.000Z' })
+
+  const before = await dayOf(on)
+  await on.rows(
+    'update treatment.run set requested_by = $2, data_read_bytes = 2048, engine_ms = 1500 where id = $1',
+    [run, on.ana.id],
+  )
+  const after = await dayOf(on)
+
+  const by = { id: on.ana.id, name: 'Ana Lima' }
+  assert.deepEqual(
+    before.runs.map((one) => one.requestedBy),
+    [null, by],
+  )
+  const [treatment] = after.runs
+  assert.ok(treatment?.kind === 'treatment')
+  assert.deepEqual(
+    [treatment.requestedBy, treatment.measure],
+    [by, { scannedBytes: 2048, engineMs: 1500 }],
+  )
 })

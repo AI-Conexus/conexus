@@ -90,6 +90,8 @@ export const LakeTablesOfConnection = z.object({
   fullRead: LakeFullRead.nullable(),
   /** When the clock next reads every table; null under `OFF` or `MANUAL`. */
   nextFull: z.iso.datetime().nullable(),
+  /** A database's tables whose name the copy cannot take, listed with no box; absent otherwise. */
+  uncopyable: z.array(z.string()).optional(),
   tables: z.array(
     z.object({
       source: SourceTableId,
@@ -100,6 +102,8 @@ export const LakeTablesOfConnection = z.object({
       dictionary: LakeTableDictionary,
       /** The start date limits this table (`startDateLimits`). */
       limited: z.boolean(),
+      /** A database table with no primary key, said before it is marked; absent otherwise. */
+      keyless: z.boolean().optional(),
       /** On a list of what the source removed: the lake name of the table it comes with. */
       comesWith: LakeTableName.nullable(),
       copy: z.discriminatedUnion('kind', [

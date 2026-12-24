@@ -226,6 +226,7 @@ function OtherTables(props: {
   others: Table[]
   picks: Picks
   refusal: string | null
+  uncopyable: readonly string[] | undefined
   onPicks: (picks: Picks) => void
 }) {
   const { t } = useTranslation('connectors')
@@ -246,6 +247,7 @@ function OtherTables(props: {
           picks={props.picks}
           refusal={props.refusal}
           search={false}
+          uncopyable={props.uncopyable}
           onPicks={props.onPicks}
         />
       </CollapsibleContent>
@@ -310,8 +312,13 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         weekly={props.lake.nextFull !== null}
         asks={writes.asks}
       />
-      {props.editable && others.length > 0 && (
-        <OtherTables {...shared} others={others} refusal={nameRefusal} />
+      {props.editable && (others.length > 0 || props.lake.uncopyable !== undefined) && (
+        <OtherTables
+          {...shared}
+          others={others}
+          refusal={nameRefusal}
+          uncopyable={props.lake.uncopyable}
+        />
       )}
       <Controls
         served={served}

@@ -32,6 +32,7 @@ const MATRIZ = {
   testedAt: null,
   testedBy: null,
   account: null,
+  database: null,
 } as const
 const TABLE = LakeTableSummary.parse({
   id: '11111111-1111-4111-8111-111111111111',

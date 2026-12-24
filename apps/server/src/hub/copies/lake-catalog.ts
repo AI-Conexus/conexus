@@ -24,12 +24,14 @@ type TreatedCatalogTable = LakeCatalogTable & Readonly<{ layer: Exclude<LakeLaye
 export type TreatedCatalog = (
   tx: ReadTx,
   companyId: CompanyId,
+  readsTreatments: boolean,
 ) => Promise<readonly TreatedCatalogTable[]>
 
 /** One `silver` or `gold` table with its columns, size and creation; null when there is none. */
 export type TreatedTableFacts = (
   tx: ReadTx,
   companyId: CompanyId,
+  readsTreatments: boolean,
   layer: Exclude<LakeLayer, 'bronze'>,
   name: LakeTableName,
 ) => Promise<LakeTableView | null>
@@ -74,7 +76,7 @@ export function createLakeCatalog(deps: Deps) {
       'readConnections',
       async (tx, proof) => {
         const reach = await deps.identity.mayReadLake(tx, proof)
-        const treated = await deps.treatedCatalog(tx, companyId)
+        const treated = await deps.treatedCatalog(tx, companyId, proof.may('readTreatment'))
         const tables = [
           ...bronze,
           ...treated.filter((table) => reachesTable(reach, table.layer, table.name)),
@@ -114,7 +116,8 @@ export function createLakeCatalog(deps: Deps) {
       async (tx, proof) => {
         const reach = await deps.identity.mayReadLake(tx, proof)
         if (!reachesTable(reach, layer, name)) throw noTable()
-        const found = await deps.treatedTable(tx, companyId, layer, name)
+        const readsAll = proof.may('readTreatment')
+        const found = await deps.treatedTable(tx, companyId, readsAll, layer, name)
         if (found === null) throw noTable()
         return found
       },

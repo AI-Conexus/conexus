@@ -43,7 +43,9 @@ function writerOf(deps: TreatmentRouteDeps, at: Asked): Writer {
 
 async function runNow(deps: TreatmentRouteDeps, at: Asked) {
   await writerOf(deps, at)(async () => undefined)
-  const opened = await deps.runs.now(companyScope(at.companyId), writerOf(deps, at))
+  const opened = await deps.runs.now(
+    ...([companyScope(at.companyId), writerOf(deps, at), at.person] as const),
+  )
   switch (opened.kind) {
     case 'OPENED':
       return { run: opened.run }

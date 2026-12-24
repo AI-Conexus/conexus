@@ -3,10 +3,9 @@ import type {
   CompanyId,
   Connection,
   ConnectionId,
-  ConnectionNote,
   ConnectorEntry,
 } from '@conexus/hub-api'
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -17,19 +16,18 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../../../components/ui/dropdown-menu.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
-import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
+import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
   connectorName,
@@ -38,7 +36,8 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
-import { LakeCopyRuns } from './lake-copy-runs.tsx'
+import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
+import { DiscoveryState } from './database-panel.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
@@ -62,10 +61,6 @@ function BackLink() {
   )
 }
 
-function isGone(error: unknown) {
-  return error instanceof HubFailure && error.code === 'CONNECTION_NOT_FOUND'
-}
-
 /** The page's `errorComponent`: a connection that is gone says so and leads back to the list. */
 export function ConnectionReadFailure(props: { error: unknown; reset: () => void }) {
   if (isGone(props.error)) {
@@ -79,12 +74,18 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
   return <RouteReadFailure error={props.error} reset={props.reset} />
 }
 
-function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => void }) {
+function Actions(props: {
+  busy: boolean
+  label?: string
+  onTest: () => void
+  onUnlink: () => void
+  onReconnect?: (() => void) | undefined
+}) {
   const { t } = useTranslation('connectors')
   return (
     <div className="flex gap-sm">
       <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? t('connection.testing') : t('connection.test')}
+        {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -93,6 +94,11 @@ function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => voi
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
+          {props.onReconnect && (
+            <DropdownMenuItem onClick={props.onReconnect}>
+              {t('database.reconnect')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
             {t('connection.unlink')}
           </DropdownMenuItem>
@@ -240,63 +246,28 @@ function Reauth(props: {
   )
 }
 
-/**
- * What the page holds under the header: the facts and the notebook; and, for a connection whose
- * kit declares tables to copy, the same under "Visão geral" beside the tabs "Tabelas" and
- * "Rodadas", which appear when the Hub has said so. Other systems keep the page as it is, with no tabs.
- */
-function Details(props: {
-  companyId: CompanyId
-  connection: Connection
-  entry: ConnectorEntry | undefined
-  name: string
-  notes: ConnectionNote[]
-  mayManage: boolean
-}) {
-  const { t } = useTranslation('connectors')
-  const { companyId, connection, entry } = props
-  const lake = useLakeTables(companyId, connection.id)
-  const overview = (
-    <>
-      <Facts name={props.name} connection={connection} />
-      <Notebook
-        companyId={companyId}
-        connectionId={connection.id}
-        notes={props.notes}
-        mayManage={props.mayManage}
-      />
-    </>
-  )
-  const tabbed =
-    entry !== undefined && (lake.isError || (lake.data && lake.data.lake.kind !== 'UNAVAILABLE'))
+/** What the connection copies, where it is chosen, and the way to its source in Dados. */
+function Copy(props: { companyId: CompanyId; connection: Connection; entry: ConnectorEntry }) {
+  const { t } = useTranslation('copies')
+  const { company } = route.useParams()
+  const { connection, entry } = props
+  const lake = useLakeTables(props.companyId, connection.id)
+  if (lake.data?.lake.kind === 'UNAVAILABLE') return null
+  const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
   return (
-    <Tabs defaultValue="overview" className="gap-0">
-      {tabbed && (
-        <TabsList>
-          <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
-          <TabsTrigger value="tables">{t('tabs.tables')}</TabsTrigger>
-          <TabsTrigger value="runs">{t('tabs.runs')}</TabsTrigger>
-        </TabsList>
+    <div className="flex flex-col gap-md">
+      {copies && (
+        <Link
+          from="/$company"
+          to="/$company/data/sources/$connection"
+          params={{ company, connection: connection.slug ?? connection.id }}
+          className={cn(buttonVariants(), 'w-fit')}
+        >
+          {t('sources.seeInData')}
+        </Link>
       )}
-      <TabsContent value="overview" className={cn('flex flex-col gap-xl', tabbed && 'pt-lg')}>
-        {overview}
-      </TabsContent>
-      {tabbed && (
-        <TabsContent value="tables" className="pt-lg">
-          <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
-        </TabsContent>
-      )}
-      {tabbed && (
-        <TabsContent value="runs" className="pt-lg">
-          <LakeCopyRuns
-            companyId={companyId}
-            connectionId={connection.id}
-            system={entry.name}
-            weekly={(lake.data?.nextFull ?? null) !== null}
-          />
-        </TabsContent>
-      )}
-    </Tabs>
+      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
+    </div>
   )
 }
 
@@ -310,18 +281,11 @@ export function ConnectionPage() {
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const detail = useSuspenseQuery(connectionQuery(companyId, connectionId)).data
   const [unlinking, setUnlinking] = useState(false)
-  const test = useMutation(sendTest)
-  // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
-  const gone = isGone(test.error)
+  const checks = useChecks({ companyId, connectionId })
+  const { detail, connection, test, discover, gone, database } = checks
   const entry = connectors.find((one) => one.id === detail.connection.connector)
   const name = connectorName(connectors, detail.connection.connector)
-  const connection = test.data?.connection ?? detail.connection
-
-  function run() {
-    test.mutate({ params: { companyId, connectionId } })
-  }
   useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
 
   return (
@@ -332,10 +296,7 @@ export function ConnectionPage() {
         name={name}
         connection={connection}
         actions={
-          mayManage &&
-          !gone && (
-            <Actions busy={test.isPending} onTest={run} onUnlink={() => setUnlinking(true)} />
-          )
+          mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
         }
       />
       {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
@@ -348,18 +309,30 @@ export function ConnectionPage() {
           mayManage={mayManage && !gone}
         />
       )}
-      <Test
-        name={name}
-        connection={connection}
-        pending={test.isPending}
-        error={test.error}
-        answer={test.data}
-      />
-      <Details
+      {database === null ? (
+        <Test
+          name={name}
+          connection={connection}
+          pending={test.isPending}
+          error={test.error}
+          answer={test.data}
+        />
+      ) : (
+        <DiscoveryState connection={connection} system={name} error={discover.error} />
+      )}
+      <DatabaseExtras
         companyId={companyId}
         connection={connection}
         entry={entry}
-        name={name}
+        mayManage={mayManage && !gone}
+        relinking={checks.relinking}
+        onClose={() => checks.setRelinking(false)}
+      />
+      {entry && <Copy companyId={companyId} connection={connection} entry={entry} />}
+      <Facts name={name} connection={connection} />
+      <Notebook
+        companyId={companyId}
+        connectionId={connection.id}
         notes={detail.notes}
         mayManage={mayManage}
       />

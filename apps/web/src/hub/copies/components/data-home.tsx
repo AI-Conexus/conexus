@@ -24,9 +24,10 @@ import { freshnessOf, freshnessText, systemsCurrent } from '../../../platform/fr
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { RunsToday } from '../../runs/components/home-lines.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { proposalLine } from '../../treatment/utils/run-sentences.ts'
-import { lakeCatalogQuery } from '../api/lake-queries.ts'
+import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
@@ -188,9 +189,12 @@ export function Attention(props: {
   failures: readonly LakeCatalogTable[]
   connections: readonly Connection[]
   failuresAs: 'rows' | 'banners'
+  /** Set when the proposals could not be read, so that none shown is not none waiting. */
+  onRetryProposals: (() => void) | undefined
 }) {
   const { t } = useTranslation('copies')
-  if (props.proposals.length === 0 && props.failures.length === 0) return null
+  const nothing = props.proposals.length === 0 && props.failures.length === 0
+  if (nothing && props.onRetryProposals === undefined) return null
   const rows = props.failuresAs === 'rows'
   const systems = Map.groupBy(props.failures, (table) => table.connection?.id)
   return (
@@ -208,7 +212,10 @@ export function Attention(props: {
               connections={props.connections}
             />
           ))}
-        {(rows || props.proposals.length > 0) && (
+        {props.onRetryProposals !== undefined && (
+          <ReadFailure text={t('catalogFailed')} onRetry={props.onRetryProposals} />
+        )}
+        {((rows && props.failures.length > 0) || props.proposals.length > 0) && (
           <div className="flex min-w-0 flex-col divide-y divide-line rounded-object border border-transparent bg-raised p-xs shadow-1">
             {rows &&
               props.failures.map((table) => (
@@ -246,7 +253,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
   return (
     <Link
       from="/$company"
-      to="/$company/integrations"
+      to="/$company/data/sources"
       params={{ company: props.company }}
       className="flex min-h-row items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
     >
@@ -256,7 +263,7 @@ function Systems(props: { company: CompanyNickname; data: ConnectionsRead; lake:
           current: systemsCurrent(props.lake.data.tables),
         })}
       </span>
-      <span className="text-label text-text-2">{t('overview.integrations')}</span>
+      <span className="text-label text-text-2">{t('sources.title')}</span>
     </Link>
   )
 }
@@ -316,7 +323,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
   const { t } = useTranslation('copies')
-  const lake = useQuery(lakeCatalogQuery(companyId))
+  const lake = useLakeCatalog(companyId)
   // The waiting proposals are the treatment's: only who may propose one reads them.
   const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
@@ -349,9 +356,13 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         )}
         connections={connections.data?.connections ?? []}
         failuresAs="rows"
+        onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
       />
       {!noSystem && !noReadableTables && (
-        <Systems company={company} data={connections} lake={lake} />
+        <div className="flex min-w-0 flex-col gap-sm">
+          <Systems company={company} data={connections} lake={lake} />
+          <RunsToday companyId={companyId} company={company} />
+        </div>
       )}
     </OverviewPage>
   )

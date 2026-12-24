@@ -863,14 +863,22 @@ def test_a_descoberta_lista_as_tabelas(
     task: Task, bridge: Bridge, make_source: Callable[[int], Source]
 ) -> None:
     source = make_source(3)
+    source.query('CREATE TABLE prova."Itens Pedido" (nota text)')
+    source.query(f'GRANT SELECT ON prova."Itens Pedido" TO {source.user}')
     spec = database_spec(task, source, bridge.reach(), bridge.credential(source))
     spec = t.cast("Spec", {**spec, "discover": True})
     assert task.run(spec) == 0
     result = result_of(task)
     assert result["outcome"] == {"kind": "COMPLETE"}
     assert result["tables"] == []
-    assert sorted(result["discovered"], key=lambda each: each["source"]) == [
-        {"source": source.id("avulsa"), "key": []},
-        {"source": source.id("clientes"), "key": ["id"]},
-        {"source": source.id("pedidos"), "key": ["cliente", "numero"]},
+
+    def found(table: str, key: list[str], named: bool = True) -> dict[str, object]:
+        listed = source.id(table) if named else None
+        return {"schema": source.schema, "table": table, "source": listed, "key": key}
+
+    assert sorted(result["discovered"], key=lambda each: each["table"]) == [
+        found("Itens Pedido", [], named=False),
+        found("avulsa", []),
+        found("clientes", ["id"]),
+        found("pedidos", ["cliente", "numero"]),
     ]

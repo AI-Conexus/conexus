@@ -15,6 +15,8 @@ export type CopyColumns =
       kind: 'READ'
       columns: ReadonlyMap<string, readonly CopyColumn[]>
       missing: ReadonlySet<string>
+      /** `columns` lists every table the source has, so a table not in it is gone. */
+      complete?: true
     }>
   | Readonly<{ kind: 'UNAVAILABLE' }>
 

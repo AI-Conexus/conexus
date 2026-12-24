@@ -39,10 +39,7 @@ async function enterConnection(input: Entry): Promise<{ connectionId: Connection
   }
   if (!id.success) throw notFound()
   const { connection: found } = await queryClient.query(connectionQuery(companyId, id.data))
-  const href = input.location.href.replace(
-    `/integrations/${connection}`,
-    `/integrations/${found.slug}`,
-  )
+  const href = input.location.href.replace(`/${connection}`, `/${found.slug}`)
   throw redirect({ href, replace: true })
 }
 

@@ -100,3 +100,17 @@ test('uma tabela fora do acesso e uma que não existe: o mesmo NOT_FOUND, sem no
   )
   assert.equal(bodies.size, 1, [...bodies].join('\n'))
 })
+
+test('o Ouro ainda não aprovado: a página dele só abre para quem lê tratamentos', async (t) => {
+  const on = await tableOn(t)
+  const { id, version } = await on.proposed('select nunota from silver.sankhya__notas')
+  const member = await on.member('Bia', 'member')
+  await on.mark(member, { gold: { kind: 'LAYER' } })
+
+  await on.opened(on.ana, 'gold', 'venda')
+  const refused = await on.ask(member, 'gold', 'venda')
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+
+  await on.approved(id, version)
+  await on.opened(member, 'gold', 'venda')
+})

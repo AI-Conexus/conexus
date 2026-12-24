@@ -126,8 +126,12 @@ export const lakeRun = copies.table(
     retryable: boolean('retryable').notNull().default(false),
     /** The next try this round's failure set; cleared when it is dropped before it runs. */
     retryAt: instant('retry_at'),
+    /** A database connection's round that lists its tables and copies none (criterion 19). */
+    discovery: boolean('discovery').notNull().default(false),
     /** The person who first asked this round to stop; it stays however the round ends. */
     stoppedBy: text('stopped_by'),
+    /** The person who asked for this round; null on the clock's and on a retry. */
+    requestedBy: text('requested_by'),
     cpuAllocated: numeric('cpu_allocated', { precision: 5, scale: 2, mode: 'number' }),
     memoryAllocatedMib: integer('memory_allocated_mib'),
     cpuPeak: numeric('cpu_peak', { precision: 5, scale: 2, mode: 'number' }),

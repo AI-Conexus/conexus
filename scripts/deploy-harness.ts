@@ -34,7 +34,7 @@ case "$*" in
   *" ps --quiet hub") echo "\${STUB_RUNNING_ID:-}" ;;
   "inspect --format {{.Config.Image}}"*) echo "\${STUB_RUNNING_IMAGE:-}" ;;
   "inspect --format {{range .Config.Env}}"*)
-    echo "PATH=/usr/bin"; [ -n "\${STUB_RUNNING_TEMPLATE:-}" ] && echo "HUB_E2B_TEMPLATE=$STUB_RUNNING_TEMPLATE"; exit 0 ;;
+    echo "PATH=/usr/bin"; [ -n "\${STUB_RUNNING_ENV:-}" ] && echo "$STUB_RUNNING_ENV"; [ -n "\${STUB_RUNNING_TEMPLATE:-}" ] && echo "HUB_E2B_TEMPLATE=$STUB_RUNNING_TEMPLATE"; exit 0 ;;
   "image inspect"*) [ -n "\${STUB_INSPECT_STATUS:-}" ] && exit "$STUB_INSPECT_STATUS"
     case "$*" in *conexus.reseal*) echo "\${STUB_RESEAL_LABEL:-}" ;; *) echo "\${STUB_LABEL:-}" ;; esac ;;
   "image prune"*) exit "\${STUB_PRUNE_STATUS:-0}" ;;
@@ -82,6 +82,12 @@ export type Stub = {
   connectorApps?: string
   /** What `hub_connector_apps` holds before the deploy; none plants no file. */
   existingConnectorApps?: string
+  /** The environment's HUB_CLOUDFLARE_BRIDGES_* values, by name; left unset when not given. */
+  bridges?: Record<string, string>
+  /** `NAME=value` lines the running Hub was started with, besides its template. */
+  runningEnv?: string
+  /** What `hub_cloudflare_bridges_token` holds before the deploy; none plants no file. */
+  existingBridgesToken?: string
   /** The folder the stub writes in does not exist, so the write fails. */
   secretsMissing?: boolean
   /** Calls `infra/deploy.sh` from the repository's root, as the workflows do. */
@@ -113,6 +119,8 @@ function stubEnv(stub: Stub, secrets: string): Record<string, string> {
     SECRETS_DIR: secrets,
     REPO_ROOT: ROOT,
     ...(stub.connectorApps === undefined ? {} : { HUB_CONNECTOR_APPS: stub.connectorApps }),
+    ...stub.bridges,
+    STUB_RUNNING_ENV: stub.runningEnv ?? '',
     ...(stub.hang === undefined ? {} : { DEPLOY_WAIT_SECONDS: '1' }),
   }
 }
@@ -123,6 +131,10 @@ function plantSecrets(dir: string, stub: Stub): string {
   mkdirSync(secrets)
   if (stub.existingConnectorApps !== undefined) {
     writeFileSync(join(secrets, 'hub_connector_apps'), stub.existingConnectorApps, { mode: 0o400 })
+  }
+  if (stub.existingBridgesToken !== undefined) {
+    const file = join(secrets, 'hub_cloudflare_bridges_token')
+    writeFileSync(file, stub.existingBridgesToken, { mode: 0o400 })
   }
   return secrets
 }
@@ -144,7 +156,14 @@ export function deploy(
   writeFileSync(calls, '')
   const secrets = plantSecrets(dir, stub)
   const args = template === null ? [argument] : [argument, template]
-  const { CONEXUS_ENV: _, HUB_CONNECTOR_APPS: __, ...inherited } = process.env
+  const inherited = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        name !== 'CONEXUS_ENV' &&
+        name !== 'HUB_CONNECTOR_APPS' &&
+        !name.startsWith('HUB_CLOUDFLARE_BRIDGES_'),
+    ),
+  )
   const environment = stub.environment === undefined ? 'production' : stub.environment
   const run = spawnSync('bash', [stub.fromRoot ? DEPLOY : resolve(ROOT, DEPLOY), ...args], {
     cwd: ROOT,

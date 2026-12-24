@@ -28,4 +28,8 @@ jobs:
           CONEXUS_ENV: production
           TEMPLATE: ${{ inputs.template }}
           HUB_CONNECTOR_APPS: ${{ secrets.HUB_CONNECTOR_APPS }}
+          HUB_CLOUDFLARE_BRIDGES_TOKEN: ${{ secrets.HUB_CLOUDFLARE_BRIDGES_TOKEN }}
+          HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID: ${{ vars.HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID }}
+          HUB_CLOUDFLARE_BRIDGES_ZONE_ID: ${{ vars.HUB_CLOUDFLARE_BRIDGES_ZONE_ID }}
+          HUB_CLOUDFLARE_BRIDGES_DOMAIN: ${{ vars.HUB_CLOUDFLARE_BRIDGES_DOMAIN }}
         run: infra/deploy.sh --restart "$TEMPLATE"

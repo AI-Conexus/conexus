@@ -20,11 +20,12 @@ plus the empty ones a person made, which have a row in `copies.lake_folder`
 
 The screens of Dados read the three layers in one call, `GET .../lake-catalog`
 ([`lake-catalog.ts`](../../apps/server/src/hub/copies/lake-catalog.ts)): the tables and folders the
-viewer reads, each table with its rows and freshness, and nothing of its treatment. A table's page
-reads it alone with `GET .../lake-layers/{layer}/tables/{table}`: the same facts plus its columns,
-size and creation. A table outside the viewer's reach and one that does not exist answer the same
-`NOT_FOUND`. The page reads the copies' and treatments' lists only for who administers the layer,
-or, on a Bronze table, when a tab or the details panel needs them.
+viewer reads, each table with its rows and freshness, and nothing of its treatment. A Gold model with
+no approved version is listed only to who reads the treatments. A table's page reads it alone with
+`GET .../lake-layers/{layer}/tables/{table}`: the same facts plus its columns, size and creation. A
+table outside the viewer's reach and one that does not exist answer the same `NOT_FOUND`. The page
+reads the copies' and treatments' lists only for who administers the layer, or, on a Bronze table,
+when a tab or the details panel needs them.
 
 A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{table}/move`
 ([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists

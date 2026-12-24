@@ -7,8 +7,9 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OverviewPage } from '../../../components/object-page.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
+import { ChangedToday } from '../../runs/components/changed-today.tsx'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
-import { lakeCatalogQuery } from '../api/lake-queries.ts'
+import { useLakeCatalog } from '../hooks/use-lake-catalog.ts'
 import { noSystemLinked } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
@@ -28,11 +29,14 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const { company } = companyRoute.useParams()
   const companyName = companyRoute.useRouteContext().company.name
-  const lake = useQuery(lakeCatalogQuery(companyId))
+  const lake = useLakeCatalog(companyId)
   // The waiting proposals are the treatment's: only who may propose one reads them.
   const treated = useTreatedTables(companyId, may.proposeTreatment)
   const connections = useQuery(connectionsQuery(companyId))
   const tables = lake.data?.tables ?? []
+  const gold = (treated.data?.tables ?? []).filter(
+    (table): table is GoldModel => table.layer === 'gold',
+  )
   const nothing = lake.isSuccess && tables.length === 0
   const noReadableTables = nothing && !may.manageCopies
   const noSystem = nothing && may.manageCopies && noSystemLinked(connections.data)
@@ -49,14 +53,13 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
       <TreeButton />
       <Attention
         company={company}
-        proposals={(treated.data?.tables ?? []).filter(
-          (table): table is GoldModel => table.layer === 'gold' && table.proposal !== null,
-        )}
+        proposals={gold.filter((table) => table.proposal !== null)}
         failures={tables.filter(
           (table) => table.freshness.kind === 'COPY' && table.freshness.run.outcome === 'ERROR',
         )}
         connections={connections.data?.connections ?? []}
         failuresAs="banners"
+        onRetryProposals={treated.isError ? () => void treated.refetch() : undefined}
       />
       {noReadableTables ? (
         <p className="font-medium">{t('noTableOfRole')}</p>
@@ -89,6 +92,9 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
             )}
           </section>
         </div>
+      )}
+      {!noSystem && !noReadableTables && (
+        <ChangedToday companyId={companyId} company={company} proposals={gold} />
       )}
       {!noSystem && !noReadableTables && lake.isSuccess && (
         <p className="text-label text-text-2">

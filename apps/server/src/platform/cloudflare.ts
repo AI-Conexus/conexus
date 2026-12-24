@@ -99,7 +99,9 @@ async function readReply(response: Response): Promise<Read> {
 }
 
 type Api = { account: string; scripts: string; token: string; log: FailureLog }
-type Sent = { kind: 'REPLY'; status: number; reply: Reply } | { kind: 'NO_ANSWER' }
+/** What one call needs of an API: whose token and where a failure is logged. */
+export type Caller = Pick<Api, 'token' | 'log'>
+export type Sent = { kind: 'REPLY'; status: number; reply: Reply } | { kind: 'NO_ANSWER' }
 type Call = {
   method: string
   body?: FormData
@@ -109,7 +111,7 @@ type Call = {
 }
 
 /** One request; a reply past the cap, unreadable or never come is silence. */
-async function send(api: Api, url: string, init: Call): Promise<Sent> {
+export async function send(api: Caller, url: string, init: Call): Promise<Sent> {
   const headers = new Headers({ Authorization: `Bearer ${init.bearer ?? api.token}` })
   if (init.json !== undefined) headers.set('Content-Type', 'application/json')
   try {
@@ -133,7 +135,7 @@ async function send(api: Api, url: string, init: Call): Promise<Sent> {
 }
 
 /** A server error is silence; any other refusal is logged by its codes, never its text. */
-function refused(api: Api, sent: Sent): { kind: 'REFUSED' } | { kind: 'NO_ANSWER' } {
+export function refused(api: Caller, sent: Sent): { kind: 'REFUSED' } | { kind: 'NO_ANSWER' } {
   if (sent.kind === 'NO_ANSWER' || sent.status >= 500) return { kind: 'NO_ANSWER' }
   const codes = sent.reply.errors.map((error) => error.code).join(',')
   api.log.error({ status: sent.status, codes }, 'CLOUDFLARE_REFUSED')

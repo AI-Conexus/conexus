@@ -115,4 +115,8 @@ jobs:
           CONEXUS_ENV: production
           REFERENCE: ${{ needs.record.outputs.reference }}
           TEMPLATE: ${{ needs.record.outputs.template }}
+          HUB_CLOUDFLARE_BRIDGES_TOKEN: ${{ secrets.HUB_CLOUDFLARE_BRIDGES_TOKEN }}
+          HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID: ${{ vars.HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID }}
+          HUB_CLOUDFLARE_BRIDGES_ZONE_ID: ${{ vars.HUB_CLOUDFLARE_BRIDGES_ZONE_ID }}
+          HUB_CLOUDFLARE_BRIDGES_DOMAIN: ${{ vars.HUB_CLOUDFLARE_BRIDGES_DOMAIN }}
         run: infra/deploy.sh "$REFERENCE" "$TEMPLATE"

@@ -1,0 +1,17 @@
+# The database connections' bridges (card #2277), read over the others only when the publish brings
+# HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID (environment.sh): Compose refuses to start without a listed
+# secret's file, and an installation with no bridges holds none. The three names with no value pass
+# through from the publish's environment.
+services:
+  hub:
+    secrets:
+      - hub_cloudflare_bridges_token
+    environment:
+      HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID:
+      HUB_CLOUDFLARE_BRIDGES_ZONE_ID:
+      HUB_CLOUDFLARE_BRIDGES_DOMAIN:
+      HUB_CLOUDFLARE_BRIDGES_TOKEN_FILE: /run/secrets/hub_cloudflare_bridges_token
+
+secrets:
+  hub_cloudflare_bridges_token:
+    file: ${CONEXUS_ETC}/secrets/hub_cloudflare_bridges_token

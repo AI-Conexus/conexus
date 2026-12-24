@@ -134,7 +134,24 @@ test('the test deploy receives the image and the template of its own run', () =>
     REFERENCE: `\${{ needs.image.outputs.reference }}`,
     TEMPLATE: `\${{ needs.template.outputs.template }}`,
     HUB_CONNECTOR_APPS: `\${{ secrets.HUB_CONNECTOR_APPS }}`,
+    HUB_CLOUDFLARE_BRIDGES_TOKEN: `\${{ secrets.HUB_CLOUDFLARE_BRIDGES_TOKEN }}`,
+    HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID: `\${{ vars.HUB_CLOUDFLARE_BRIDGES_ACCOUNT_ID }}`,
+    HUB_CLOUDFLARE_BRIDGES_ZONE_ID: `\${{ vars.HUB_CLOUDFLARE_BRIDGES_ZONE_ID }}`,
+    HUB_CLOUDFLARE_BRIDGES_DOMAIN: `\${{ vars.HUB_CLOUDFLARE_BRIDGES_DOMAIN }}`,
   })
+})
+
+test('voltar atrás passa a configuração das pontes, ou o Hub volta sem elas', () => {
+  const rollback = workflow('rollback.yml').jobs.rollback?.steps?.at(-1)
+  for (const name of ['ACCOUNT_ID', 'ZONE_ID', 'DOMAIN'])
+    assert.equal(
+      rollback?.env?.[`HUB_CLOUDFLARE_BRIDGES_${name}`],
+      `\${{ vars.HUB_CLOUDFLARE_BRIDGES_${name} }}`,
+    )
+  assert.equal(
+    rollback?.env?.HUB_CLOUDFLARE_BRIDGES_TOKEN,
+    `\${{ secrets.HUB_CLOUDFLARE_BRIDGES_TOKEN }}`,
+  )
 })
 
 test('o deploy do teste recusa, antes do deploy.sh, um commit que já tem código mais novo no main', () => {

@@ -78,7 +78,7 @@ function capturing() {
   return { lines, log }
 }
 
-async function plantLake(hub: Hub, companyId: CompanyId, aws: Config['aws']) {
+export async function plantLake(hub: Hub, companyId: CompanyId, aws: Config['aws']) {
   const stack = `arn:aws:cloudformation:${aws.region}:${aws.account}:stack/conexus-lago-${TEST_LAKE}/x`
   await hub.test.asOwner(
     `insert into lake.company_lake (company_id, lake_id, state, account, region, template, stack_id, since)

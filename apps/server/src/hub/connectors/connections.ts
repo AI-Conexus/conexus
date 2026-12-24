@@ -1,32 +1,38 @@
 import { randomUUID } from 'node:crypto'
-import type { AppKeys, ClientCredentialsAuth, Connector, Native } from '@conexus/connectors'
+import type { ClientCredentialsAuth, Connector } from '@conexus/connectors'
 import { CONNECTORS, connectorOf } from '@conexus/connectors'
 import type {
   CompanyId,
   Connection,
   ConnectionDetail,
   ConnectionList,
-  Revocation,
+  DatabaseReachKind,
 } from '@conexus/hub-api'
 import { ConnectionId, ConnectionName } from '@conexus/hub-api'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { memberScope, transactionLock, violatedConstraint } from '../../platform/database.ts'
+import { transactionLock, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
-import type { OAuthConnector } from './apps.ts'
-import { appKeysOf, isOAuth } from './apps.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
 import { recordConnection, recordRemoved } from './connection-records.ts'
-import type { OpenedConnection } from './executor.ts'
-import { bearerOf } from './executor.ts'
+import { databaseEntryOf, relinkDatabase, withDatabase } from './database.ts'
+import { linkWithDiscovery, removeBridge } from './database-connections.ts'
 import { notesOf } from './notes.ts'
+import { revoked } from './revoke.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
-import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
+import {
+  columns,
+  databaseSourceOf,
+  ofCompany,
+  sealContext,
+  sealedOf,
+  viewIn,
+  viewOf,
+  whoOf,
+} from './rows.ts'
 import { newSlug } from './slugs.ts'
 import { connection } from './tables.ts'
-import { opened } from './testing.ts'
-import { sessionFor, statusOf } from './tokens.ts'
 
 const NAME_KEY = 'connection_name_key'
 
@@ -39,8 +45,8 @@ export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
       .where(eq(connection.companyId, viewer.companyId))
       .orderBy(asc(connection.connectorId), asc(connection.linkedAt))
     return {
-      connectors: CONNECTORS.map(connectorEntryOf),
-      connections: rows.map(viewOf),
+      connectors: [...CONNECTORS.map(connectorEntryOf), ...deps.databases.map(databaseEntryOf)],
+      connections: await withDatabase(deps, tx, viewer.companyId, rows.map(viewOf)),
       mayManage: member.may('manageConnections'),
     }
   })
@@ -51,6 +57,7 @@ export type Link = Viewer & {
   name: string
   credential: Record<string, string>
   attemptKey: string
+  reach?: DatabaseReachKind | undefined
 }
 
 /** The connector and its pasted-fields login; an OAuth connector links through its sign-in (sign-ins.ts). */
@@ -80,6 +87,11 @@ export function lockAttempt(tx: CommandTx, companyId: CompanyId, attemptKey: str
  * called: linking only seals and keeps.
  */
 export async function link(deps: Deps, input: Link) {
+  const source = deps.databases.find((each) => each.id === input.connector)
+  if (source !== undefined)
+    return linkWithDiscovery(deps, source, input, (tx) =>
+      lockAttempt(tx, input.companyId, input.attemptKey),
+    )
   // Before the transaction opens: a name the company must fix needs no lock and no admission.
   const name = ConnectionName.safeParse(input.name)
   if (!name.success) throw new Failure('CONNECTION_NAME_INVALID')
@@ -150,8 +162,18 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
  */
 export async function reconnect(
   deps: Deps,
-  input: OfConnection & { credential: Record<string, string> },
+  input: OfConnection & {
+    credential: Record<string, string>
+    reach?: DatabaseReachKind | undefined
+  },
 ): Promise<Connection> {
+  const source = await databaseSourceOf(deps, input)
+  if (source !== undefined) {
+    const view = await relinkDatabase(deps, source, input)
+    if (view.database?.reach === 'DIRECT')
+      await deps.discovery.start({ companyId: input.companyId, connectionId: input.connectionId })
+    return view
+  }
   const reconnected = await deps.identity.commandAs(
     whoOf(input),
     'manageConnections',
@@ -201,106 +223,6 @@ async function sealedText(
   return open(deps.sealKeys, sealContext(row), await sealedOf(tx, row.id)).reveal()
 }
 
-async function viewIn(tx: ReadTx, viewer: Viewer, id: ConnectionId): Promise<Connection> {
-  const [row] = await tx.select(columns).from(connection).where(ofCompany(viewer, id))
-  if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
-  return viewOf(row)
-}
-
-/** Where the grant stands at the provider after Desligar's try; each but REVOKED is also a named log line. */
-async function revoked(deps: Deps, input: OfConnection): Promise<Revocation> {
-  const [row] = await deps.database.read(memberScope(whoOf(input)), (tx) =>
-    tx
-      .select({ connector: connection.connectorId })
-      .from(connection)
-      .where(ofCompany(input, input.connectionId)),
-  )
-  const declared = row === undefined ? undefined : connectorIn(deps, row.connector)
-  if (declared === undefined || !isOAuth(declared) || declared.auth.revoke === undefined)
-    return 'NONE'
-  const where = whereOf(input, declared)
-  let open: OpenedConnection
-  let app: AppKeys
-  try {
-    app = appKeysOf(deps.apps, declared)
-    open = await opened(deps, input)
-  } catch (error) {
-    if (error instanceof Failure && NOT_SENDABLE.has(error.code)) {
-      deps.log.error(where, 'CONNECTION_REVOKE_NOT_SENT')
-      return 'NOT_SENT'
-    }
-    if (error instanceof Failure && error.code === 'CONNECTION_NOT_FOUND') return 'NONE'
-    throw error
-  }
-  const answered = await revokeWithToken(deps, input, { open, declared, app })
-  switch (answered.kind) {
-    case 'NO_TOKEN':
-      deps.log.error({ ...where, ...statusOf(answered.native) }, 'CONNECTION_REVOKE_NOT_SENT')
-      return 'NOT_SENT'
-    case 'NONE':
-      return 'NONE'
-    case 'REVOKED':
-      deps.log.info(where, 'CONNECTION_REVOKED')
-      return 'REVOKED'
-    case 'REFUSED':
-      deps.log.error({ ...where, ...statusOf(answered.native) }, 'CONNECTION_REVOKE_REFUSED')
-      return 'REFUSED'
-    case 'UNREACHABLE':
-      deps.log.info(where, 'CONNECTION_REVOKE_UNANSWERED')
-      return 'UNREACHABLE'
-    default:
-      return answered satisfies never
-  }
-}
-
-/** The failures after which Desligar cannot send the revoke but still removes the connection. */
-const NOT_SENDABLE: ReadonlySet<string> = new Set(['SEAL_REFUSED', 'CONNECTOR_NOT_CONFIGURED'])
-
-type Revoke = Awaited<ReturnType<Deps['executor']['revoke']>>
-type Sent = NonNullable<Revoke> | { kind: 'NONE' } | { kind: 'NO_TOKEN'; native: Native }
-
-async function revokeWithToken(
-  deps: Deps,
-  input: OfConnection,
-  a: { open: OpenedConnection; declared: OAuthConnector; app: AppKeys },
-): Promise<Sent> {
-  const answered = await sessionFor(deps, memberScope(whoOf(input)), a.open).call<Revoke>(
-    async (token) => {
-      const sent = await deps.executor.revoke(
-        a.open,
-        a.declared,
-        bearerOf(token),
-        a.app,
-        deps.callDeadlineMs,
-      )
-      return sent?.kind === 'REFUSED' && sent.native.status === 401
-        ? { kind: 'TOKEN_EXPIRED' as const, native: sent.native }
-        : sent
-    },
-    AbortSignal.timeout(deps.callDeadlineMs),
-  )
-  if (answered === null) return { kind: 'NONE' }
-  switch (answered.kind) {
-    case 'REVOKED':
-    case 'REFUSED':
-    case 'UNREACHABLE':
-      return answered
-    case 'TOKEN_EXPIRED':
-    case 'NEEDS_REAUTH':
-      return { kind: 'REFUSED', native: answered.native }
-    case 'AUTH_REFUSED':
-    case 'UNREADABLE':
-    case 'APP_REFUSED':
-      return { kind: 'NO_TOKEN', native: answered.native }
-    default:
-      return answered satisfies never
-  }
-}
-
-function whereOf(input: OfConnection, connector: Connector) {
-  return { connectionId: input.connectionId, connector: connector.id }
-}
-
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
  * The parameters the lake copy left in AWS go first, a short admitted transaction each; then one
@@ -317,6 +239,7 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
     async (tx) => {
       await deps.leaveCopy(input, tx)
       const revocation = await revoked(deps, input)
+      await removeBridge(deps, tx, input)
       const rows = await tx
         .delete(connection)
         .where(ofCompany(input, input.connectionId))
@@ -332,9 +255,8 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
 /** One connection, as every member reads it. */
 export function detail(deps: Deps, input: OfConnection): Promise<ConnectionDetail> {
   return deps.identity.readAs(whoOf(input), 'readConnections', async (tx) => {
-    return {
-      connection: await viewIn(tx, input, input.connectionId),
-      notes: await notesOf(tx, input),
-    }
+    const view = await viewIn(tx, input, input.connectionId)
+    const [connection] = await withDatabase(deps, tx, input.companyId, [view])
+    return { connection: connection ?? view, notes: await notesOf(tx, input) }
   })
 }

@@ -66,6 +66,11 @@ closes a round with that code, with no task and no retry. Unmarking every table 
 For pasted keys, someone outside the screen can also give them: a connection link, made in the Hub,
 lets whoever opens it answer with the keys, with no session (`connection-links.ts`).
 
+A second family is the **database source** (`DatabaseSource`, registered in `DATABASES`): a system
+read through its database. It has fields and a reach, no operation, write or origin, so no agent
+tool sees it. The Hub discovers its tables and the copy reads them with a tap of its own
+([the guide](../../docs/how-to/database-source.md)).
+
 ## Where it lives
 
 | Part | Where |
@@ -77,7 +82,7 @@ lets whoever opens it answer with the keys, with no session (`connection-links.t
 
 ## What exists today
 
-The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda`. Connections, Testar, the release to a
+The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda`, and the database source is `postgresql`. Connections, Testar, the release to a
 Projeto, the calls of [apps](../../docs/glossary.md#app) and the copies run. The doors for the [Assistant](../../docs/glossary.md#assistant), the [Builder](../../docs/glossary.md#builder) and saved
 tools are built, but nothing on `main` calls them ([live](live.md)).
 
@@ -93,4 +98,5 @@ system adds a folder and its registration, and no Hub code.
   each system.
 - [0057](../../docs/decisions/connectors/0057-connections-by-oauth.md): connections by OAuth.
 - [0071](../../docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md): live and copy.
+- [0093](../../docs/decisions/connectors/0093-a-database-is-a-source-of-its-own.md): the database family.
 - [security S36](../../docs/guides/security.md).

@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, LakeTableName, RunLakeCopy } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeTableName,
+  PersonId,
+  RunLakeCopy,
+} from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
@@ -14,18 +20,20 @@ import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, deleteParameter } from './lake-close.ts'
+import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import { takeRetry } from './lake-retry.ts'
 import type { Started } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import type { Line } from './start-line.ts'
+import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
 const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
-const PARAMETER_WRITES_PER_SECOND = 3
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
  * first load or reads every table, 1 vCPU and 2 GB otherwise, the task definition's own.
@@ -34,7 +42,6 @@ const MACHINES = {
   LARGE: { cpu: 2_048, memory: 4_096 },
   SMALL: { cpu: 1_024, memory: 2_048 },
 } as const
-const SECOND_MS = 1_000
 const UNAVAILABLE: RunEnd = {
   kind: 'ERROR',
   code: 'COPY_LAKE_UNAVAILABLE',
@@ -75,40 +82,12 @@ export type LakeRunDeps = {
   treatment?: () => TreatmentHooks
 }
 
-type Line = ReturnType<typeof startLine>
-
-async function afterTurn(turn: Promise<unknown>): Promise<void> {
-  await Promise.allSettled([turn])
-}
-
-function startLine(clock: StartClock) {
-  let tail: Promise<void> = Promise.resolve()
-  let waiting = 0
-  const written: number[] = []
-  async function writeTurn(): Promise<void> {
-    for (;;) {
-      const oldest = written[0]
-      if (written.length < PARAMETER_WRITES_PER_SECOND || oldest === undefined) break
-      const wait = oldest + SECOND_MS - clock.now()
-      if (wait <= 0) written.shift()
-      else await clock.sleep(wait)
-    }
-    written.push(clock.now())
-  }
-  function inLine<T>(work: () => Promise<T>): Promise<T> {
-    waiting += 1
-    const turn = tail.then(work).finally(() => {
-      waiting -= 1
-    })
-    tail = afterTurn(turn)
-    return turn
-  }
-  return { inLine, writeTurn, waiting: () => waiting, clock }
-}
+/** What a start needs of its round: whose, and which. */
+type Round = Pick<Started, 'at' | 'connection' | 'run'>
 
 async function startFailed(
   deps: LakeRunDeps,
-  started: Started,
+  started: Round,
   call: string,
   answer: AwsAnswer<unknown>,
 ) {
@@ -124,7 +103,7 @@ async function startFailed(
 type Launching = Readonly<{ where: Where; writer: string; spec: string; large: boolean }>
 
 /** A start's turn in the line: the round's parameter written, then its task started. */
-async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Launching) {
+async function launched(deps: LakeRunDeps, line: Line, started: Round, a: Launching) {
   const { at, connection } = started
   const run = LakeRunId.parse(started.run)
   const fields = { companyId: at.companyId, connectionId: connection, runId: run }
@@ -250,6 +229,21 @@ async function opened(write: Writer, row: NewRound) {
   }
 }
 
+/** What the discovery's starter takes of this file's line of starts. */
+function discoveryLine(
+  deps: LakeRunDeps,
+  line: Line,
+  starting: Set<string>,
+  pending: Set<Promise<void>>,
+): Parameters<typeof discoveryStarter>[1] {
+  return {
+    sweep: (at, connection, where) => sweepCopy(deps, { at, connection, where, starting }),
+    launch: (started, a) => line.inLine(() => launched(deps, line, started, a)),
+    starting,
+    pending,
+  }
+}
+
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -271,6 +265,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     cause: 'CLOCK' | 'NOW',
     { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
+    requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
     const copy = await readCopy(deps.database, at, connection)
@@ -287,19 +282,18 @@ export function createLakeRuns(input: LakeRunDeps) {
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const round = await opened(write, row)
+    const round = await opened(write, { ...row, requestedBy })
     if (round === null) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
     deps.watch.opened(at.companyId, run)
     starting.add(run)
-    const order = round.startedAt.getTime()
     const job: Promise<void> = start(deps, line, {
       at,
       connection,
       run,
-      order,
+      order: round.startedAt.getTime(),
       whole: round.whole,
       mayEmpty,
       wholeTable,
@@ -317,8 +311,10 @@ export function createLakeRuns(input: LakeRunDeps) {
     return { kind: 'QUEUED', run }
   }
 
+  const iniciarDescoberta = discoveryStarter(deps, discoveryLine(deps, line, starting, pending))
+
   return Object.freeze({
-    iniciarRodada,
+    ...{ iniciarRodada, iniciarDescoberta },
     /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
     closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
       closeLakeRun(deps, at, close),

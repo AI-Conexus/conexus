@@ -49,7 +49,10 @@ export async function lakeViewOf(
     const copied = await deps.lake.copied(tx, companyId)
     const treated = await deps.lake.treated(tx, companyId)
     const tables = [
-      ...copied.map((table) => listed('bronze', table, [...table.columns], table.copiedAt)),
+      // A database's copy records no columns yet: unknown, never "none".
+      ...copied.map(({ columns, ...table }) =>
+        listed('bronze', table, columns.length === 0 ? null : [...columns], table.copiedAt),
+      ),
       ...treated.map((table) => listed(table.layer, table, null, table.builtAt)),
     ]
       .filter(({ area, name }) => reachesTable(reach, area, name))

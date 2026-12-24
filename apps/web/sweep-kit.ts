@@ -7,6 +7,8 @@ export type State = {
   replies: Replies
   /** The browser's user agent, where the screen differs by browser. */
   userAgent?: string
+  /** The instant the page's clock stands at, for replies whose ages the screen writes. */
+  now?: number
   /** Waits for the screen and brings it to the state: a form refused, a field filled. */
   settle(page: Page): Promise<void>
 }

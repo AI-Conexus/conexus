@@ -51,8 +51,17 @@ export async function treatedTablesIn(
   }))
 }
 
-/** Every `silver` mold and `gold` model: what the catalog says of each, and what one table adds. */
-async function tableFactsIn(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
+/**
+ * Every `silver` mold and `gold` model: what the catalog says of each, and what one table adds. A
+ * model with no approved version is no table of the lake yet, and is there only for who reads the
+ * treatments.
+ */
+async function tableFactsIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+) {
   const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
@@ -65,14 +74,16 @@ async function tableFactsIn(reads: TreatmentReads, tx: ReadTx, companyId: Compan
       columns: treatedColumnsOf(template),
       created: template.created,
     })),
-    ...business.map(({ name, description, created }) => ({
-      layer: 'gold' as const,
-      name,
-      label: null,
-      description,
-      columns: [],
-      created,
-    })),
+    ...business
+      .filter(({ active }) => readsTreatments || active !== null)
+      .map(({ name, description, created }) => ({
+        layer: 'gold' as const,
+        name,
+        label: null,
+        description,
+        columns: [],
+        created,
+      })),
   ]
   const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
   const runs = await lastModelRunsOf(tx, lakeId, names)
@@ -101,12 +112,15 @@ async function tableFactsIn(reads: TreatmentReads, tx: ReadTx, companyId: Compan
   })
 }
 
-/**
- * Every `silver` mold and `gold` model, as `listTreatedTables` lists them, with what the catalog
- * says of each: its rows, its description and its freshness, and nothing of its treatment.
- */
-export async function catalogTablesIn(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
-  return (await tableFactsIn(reads, tx, companyId)).map(({ row }) => row)
+/** The tables of `tableFactsIn` as the catalog lists them: nothing of a treatment. */
+export async function catalogTablesIn(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  readsTreatments: boolean,
+) {
+  const tables = await tableFactsIn(reads, tx, companyId, readsTreatments)
+  return tables.map(({ row }) => row)
 }
 
 /** One of those tables with its columns, size and creation; null when the layer has none so named. */
@@ -114,10 +128,11 @@ export async function catalogTableIn(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
+  readsTreatments: boolean,
   layer: 'silver' | 'gold',
   name: LakeTableName,
 ) {
-  const tables = await tableFactsIn(reads, tx, companyId)
+  const tables = await tableFactsIn(reads, tx, companyId, readsTreatments)
   const found = tables.find(({ row }) => row.layer === layer && row.name === name)
   return found === undefined ? null : { ...found.row, ...found.more }
 }

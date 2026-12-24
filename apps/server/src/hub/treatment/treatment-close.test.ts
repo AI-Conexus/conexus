@@ -139,3 +139,15 @@ test('a parada da tarefa fecha pelo objeto: com saída 0 a rodada fecha DONE com
     BOTH.map((name) => ({ name, status: 'BUILT' })),
   )
 })
+
+test('a medida do motor: o que a tarefa leu e o tempo ficam na rodada, com o papel da empresa', async (t) => {
+  const on = await treatmentOn(t)
+  const run = await openRun(on)
+  const end = resultOf(run.id)
+  const measure = { scannedBytes: 2048, engineMs: 1500 }
+
+  await closing(on, run.id, { ...end, result: { ...end.result, measure } })
+
+  const rows = await on.rows('select data_read_bytes, engine_ms from treatment.run')
+  assert.deepEqual(rows, [{ data_read_bytes: '2048', engine_ms: '1500' }])
+})

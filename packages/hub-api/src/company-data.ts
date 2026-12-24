@@ -33,7 +33,8 @@ const CatalogUnavailable = z.object({ kind: z.literal('CATALOG_UNAVAILABLE') })
 
 /**
  * One table of the lake the person reads, as the contract names it: `<area>.<name>`. The columns are
- * those the copy declares, in the engine's types; a treated or business table has none the Hub knows.
+ * those the copy declares, in the engine's types; a treated or business table, or a database's copy, has none the Hub
+ * knows.
  */
 export const CatalogTable = z.object({
   table: z.string(),

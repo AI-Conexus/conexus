@@ -10,6 +10,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
+import { dayReplies, OK_RUNS } from './sweep-runs-states.ts'
 import { TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 // The lake in the shape of the captures of card #2273: the folders and tables the prototype draws.
@@ -36,8 +37,12 @@ function systemOf(name: string): System {
   return system
 }
 
-const WRITTEN_AT = new Date(Date.now() - 4 * 60_000).toISOString()
-const FELL_AT = new Date().toISOString()
+// The page's clock stands at the replies' instant, so the ages it writes, and where they wrap, never
+// follow how long the run took: "4 min 5 s" fits the folder's Frescor and wraps the Visão geral's
+// cards, as their captures draw both, and "4 min 10 s" wraps the folder's row too.
+const NOW = Date.now()
+const WRITTEN_AT = new Date(NOW - (4 * 60_000 + 5_000)).toISOString()
+const FELL_AT = new Date(NOW).toISOString()
 
 function run(outcome: 'COMPLETE' | 'ERROR') {
   return {
@@ -139,6 +144,7 @@ function lake(tables: readonly ReturnType<typeof bronze | typeof silver>[]) {
           testedAt: null,
           testedBy: null,
           account: null,
+          database: null,
         }),
       ),
       mayManage: true,
@@ -188,6 +194,7 @@ function named(replies: State['replies']): State['replies'] {
 const PROPOSAL_WAITS = named(withTreatments())
 const NOTHING_WAITS = named({
   ...withTreatments(),
+  ...dayReplies(OK_RUNS, 0),
   [`GET ${COMPANY_API}/data/treated`]: {
     status: 200,
     json: { lake: 'CURRENT', lastRun: null, tables: [] },
@@ -195,7 +202,7 @@ const NOTHING_WAITS = named({
 })
 
 function state(name: string, path: string, replies: State['replies'], shown: string): State {
-  return { name, path, replies, settle: (page) => waitFor(page, shown) }
+  return { name, path, replies, now: NOW, settle: (page) => waitFor(page, shown) }
 }
 
 export const FOLDER_PARITY_STATES: readonly State[] = [
@@ -242,6 +249,7 @@ export const FOLDER_PARITY_STATES: readonly State[] = [
     PAGE,
     named({
       ...MANY_FELL,
+      ...dayReplies(OK_RUNS, 0),
       [`GET ${COMPANY_API}/data/treated`]: {
         status: 200,
         json: { lake: 'CURRENT', lastRun: null, tables: [] },

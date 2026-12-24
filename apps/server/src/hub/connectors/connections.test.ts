@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CONNECTORS } from '@conexus/connectors'
+import { CONNECTORS, DATABASES } from '@conexus/connectors'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
@@ -28,6 +28,7 @@ test('ligar: quem pode, e as recusas', async (t) => {
     testedAt: null,
     testedBy: null,
     account: null,
+    database: null,
   })
   const again = await linkSankhya(hub, bruno, base, { ...fake.credential }, key)
   assert.equal(again.statusCode, 201)
@@ -210,7 +211,7 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   const list = Object(read.json())
   assert.deepEqual(
     list.connectors.map(({ id }: { id: string }) => id),
-    CONNECTORS.map(({ id }) => id),
+    [...CONNECTORS, ...DATABASES].map(({ id }) => String(id)),
   )
   const entry = list.connectors.find(({ id }: { id: string }) => id === 'sankhya')
   assert.deepEqual(

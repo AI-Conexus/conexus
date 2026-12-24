@@ -17,6 +17,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import type { LibraryRow } from './fixtures.ts'
 import { ANA, COMPANY, FUTURE, PAST, problemOf } from './fixtures.ts'
+import { noRuns } from './test-data-runs.ts'
 import { readsByName } from './test-hub-names.tsx'
 import { mayOf } from './test-may.ts'
 
@@ -197,6 +198,11 @@ export function hubServer() {
     http.get('*/api/companies/:companyId/apps', () => HttpResponse.json({ apps: [] })),
     // The invitation form and the administration record read the company's groups; none here.
     http.get('*/api/companies/:companyId/teams', () => HttpResponse.json({ teams: [] })),
+    // Every page of Dados reads the day's runs; a test that shows some says them.
+    http.get('*/api/companies/:companyId/data-runs', () => HttpResponse.json(noRuns())),
+    http.get('*/api/companies/:companyId/data-runs/:kind/:runId/log', () =>
+      HttpResponse.json({ kind: 'UNAVAILABLE' }),
+    ),
     http.get('*/api/companies/:companyId/app-access', () =>
       HttpResponse.json({ people: [], next: { kind: 'END' } }),
     ),

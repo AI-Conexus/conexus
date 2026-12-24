@@ -189,7 +189,9 @@ class Machine(t.TypedDict):
 class Discovered(t.TypedDict):
     """A table the login reads and its key, as the database says it."""
 
-    source: str
+    schema: str
+    table: str
+    source: str | None
     key: list[str]
 
 
@@ -361,6 +363,11 @@ class Skipped(t.TypedDict):
 ModelEnd = Built | Held | ModelFailed | Skipped
 
 
+class RunMeasure(t.TypedDict):
+    scannedBytes: int
+    engineMs: int
+
+
 class TreatResult(t.TypedDict):
     type: t.Literal["TREAT_RESULT"]
     version: t.Literal[1]
@@ -368,6 +375,7 @@ class TreatResult(t.TypedDict):
     attempt: int
     outcome: Complete | TreatError
     models: list[ModelEnd]
+    measure: t.NotRequired[RunMeasure]
 
 
 class SpecInvalid(Exception):

@@ -87,6 +87,7 @@ export function ChooseStep(props: {
             all={lake.tables}
             entry={props.entry}
             tables={lake.tables}
+            uncopyable={lake.uncopyable}
             picks={picks}
             refusal={props.refusal}
             search

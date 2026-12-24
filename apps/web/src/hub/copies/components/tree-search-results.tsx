@@ -52,6 +52,10 @@ export function LakeFailure({ companyId }: { companyId: CompanyId }) {
   return <NoteFailure onRetry={() => void lake.refetch()} />
 }
 
+function tableLink(href: string | undefined) {
+  return href === undefined ? <span /> : <Link to={href} activeOptions={{ exact: true }} />
+}
+
 /** The folders and tables of every layer whose name has the text, each by its whole name. */
 export function SearchResults(props: {
   trees: readonly TreeLayer[]
@@ -91,8 +95,7 @@ export function SearchResults(props: {
         key: sqlNameOf(layer, table.name),
         icon: <TableIcon aria-hidden />,
         text: sqlNameOf(layer, table.name),
-        link:
-          pick === undefined ? <Link to={table.href} activeOptions={{ exact: true }} /> : undefined,
+        link: pick === undefined ? tableLink(table.href) : undefined,
         choose: pick === undefined ? undefined : () => pick(sqlNameOf(layer, table.name)),
       }))
     return [...named, ...matched]

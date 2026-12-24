@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/hub-api'
 import { TreatmentRunId } from '@conexus/hub-api'
 import type { Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
@@ -8,7 +8,7 @@ import type { CompanyScope, TreatmentHooks } from '../copies/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
-import { dayRunsOf } from './model-runs.ts'
+import { dayRunsOf, runTaskOf } from './model-runs.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
 import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
@@ -139,6 +139,7 @@ function hooksOf(line: Line): TreatmentHooks {
       await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
     },
     runsOn: dayRunsOf,
+    taskOf: runTaskOf,
   }
 }
 
@@ -158,7 +159,8 @@ export function createTreatmentRuns(deps: TreatmentRunDeps) {
   return Object.freeze({
     hooks: hooksOf(line),
     /** Tratar agora: a run of every model of the company, opened by the person's admission (S8). */
-    now: (at: CompanyScope, write: Writer) => opened(line, at, { cause: 'NOW' }, write),
+    now: (at: CompanyScope, write: Writer, requestedBy: PersonId) =>
+      opened(line, at, { cause: 'NOW', requestedBy }, write),
     close: (at: CompanyScope, run: TreatmentRunId, end: TreatmentEnd) => close(line, at, run, end),
     /** The runs whose task the Hub lost while it was down; a failure is logged, never thrown. */
     sweepAll: () =>

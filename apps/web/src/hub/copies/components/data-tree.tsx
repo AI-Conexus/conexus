@@ -37,8 +37,10 @@ import { FolderPlate } from './layer-folders.tsx'
 import { NewFolder } from './new-folder.tsx'
 import { AppsLine } from './tree-apps.tsx'
 import { Branching, useWhere } from './tree-branching.tsx'
-import { ICON, SPACE, TAIL } from './tree-line.ts'
+import { SPACE, TAIL } from './tree-line.ts'
 import { LakeFailure, SearchResults } from './tree-search-results.tsx'
+
+const ICON = '[&_svg]:size-4'
 
 const SIGN = {
   success: 'bg-success',
@@ -91,7 +93,13 @@ function TableLeaf({
         <SidebarMenuSubButton
           className={ICON}
           title={sql}
-          render={<Link to={table.href} activeOptions={{ exact: true }} />}
+          render={
+            table.href === undefined ? (
+              <span />
+            ) : (
+              <Link to={table.href} activeOptions={{ exact: true }} />
+            )
+          }
         >
           {face}
         </SidebarMenuSubButton>

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, TableRef } from '@conexus/hub-api'
+import type { CompanyId, PersonId, TableRef } from '@conexus/hub-api'
 import { LakeTableName, TreatmentRunId } from '@conexus/hub-api'
 import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -87,7 +87,13 @@ async function runnableOf(
 
 async function inserted(
   tx: CommandTx,
-  row: Readonly<{ companyId: CompanyId; lakeId: LakeId; cause: 'COPY' | 'NOW'; select: unknown }>,
+  row: Readonly<{
+    companyId: CompanyId
+    lakeId: LakeId
+    cause: 'COPY' | 'NOW'
+    select: unknown
+    requestedBy?: PersonId | null
+  }>,
 ) {
   const run = TreatmentRunId.parse(randomUUID())
   const [opened] = await tx
@@ -201,7 +207,7 @@ async function modelRunsWritten(
 export type OpenCause = 'COPY' | 'NOW'
 export type OpenAsk =
   | Readonly<{ cause: 'COPY'; changed: readonly TableRef[] }>
-  | Readonly<{ cause: 'NOW' }>
+  | Readonly<{ cause: 'NOW'; requestedBy: PersonId }>
 
 /** The run this ask joins when another is open: Tratar agora only names it; a copy adds its tables. */
 async function joined(
@@ -231,7 +237,11 @@ export async function openIn(
   if (chosen === null) return { kind: 'LAKE_OUTDATED' }
   if (chosen.allWaiting && ask.cause === 'NOW') return { kind: 'WAITING_COPY' }
   if (chosen.select.length === 0) return { kind: 'NOTHING_TO_TREAT' }
-  const row = { companyId, lakeId: chosen.lakeId, cause: ask.cause, select: chosen.select }
+  const requestedBy = ask.cause === 'NOW' ? ask.requestedBy : null
+  const row = {
+    ...{ companyId, lakeId: chosen.lakeId, cause: ask.cause, select: chosen.select },
+    requestedBy,
+  }
   const run = await inserted(tx, row)
   return run === null ? joined(tx, companyId, ask) : { kind: 'OPENED', run }
 }
@@ -248,6 +258,14 @@ async function nextOf(
   const chosen = await runnableOf(deps, tx, companyId, changed)
   if (chosen === null || chosen.select.length === 0) return null
   return inserted(tx, { companyId, lakeId: chosen.lakeId, cause: 'COPY', select: chosen.select })
+}
+
+/** What the task said it read and the engine's time; nothing from an image that says neither. */
+function measureOf(end: TreatmentEnd) {
+  const measure = end.kind === 'RESULT' ? end.result.measure : undefined
+  return measure === undefined
+    ? {}
+    : { dataReadBytes: measure.scannedBytes, engineMs: measure.engineMs }
 }
 
 /**
@@ -276,7 +294,7 @@ export async function closedIn(
   const state = closedOf(end, row.stoppedBy)
   const [ended] = await tx
     .update(treatmentRun)
-    .set({ ...state, endedAt: sql`now()` })
+    .set({ ...state, ...measureOf(end), endedAt: sql`now()` })
     .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
     .returning({ at: treatmentRun.endedAt })
   if (ended === undefined || ended.at === null) return null

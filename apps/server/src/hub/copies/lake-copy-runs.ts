@@ -6,7 +6,7 @@ import type {
   PersonId,
 } from '@conexus/hub-api'
 import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/hub-api'
-import { desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
@@ -33,7 +33,7 @@ function storedOf(deps: Deps, at: Asked) {
     const runs = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
-      .where(eq(lakeRun.connectionId, at.connectionId))
+      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
     const carried =
       runs.length === 0

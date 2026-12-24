@@ -26,6 +26,7 @@ async function differences(capture: Capture, change?: (page: Page) => Promise<vo
     viewport: capture.viewport,
     replies: state.replies,
     userAgent: state.userAgent,
+    now: state.now,
   })
   await state.settle(page)
   await atRest(page)

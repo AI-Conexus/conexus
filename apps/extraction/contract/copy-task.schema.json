@@ -973,9 +973,22 @@
         "items": {
           "type": "object",
           "properties": {
+            "schema": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            },
             "source": {
-              "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,59}$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,59}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "key": {
               "type": "array",
@@ -984,7 +997,7 @@
               }
             }
           },
-          "required": ["source", "key"],
+          "required": ["schema", "table", "source", "key"],
           "additionalProperties": false
         }
       },
