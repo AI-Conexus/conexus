@@ -1,24 +1,13 @@
 import { connectorOf } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
 import type { PersonSpeaker, Speaker } from '../identity/public.ts'
-import { personOf, speakerOf } from '../identity/public.ts'
+import { personOf } from '../identity/public.ts'
 import type { NotInRole } from './read.ts'
 import type { Deps } from './rows.ts'
 
 /** The notebook's proving read: the operation whose use the notebook follows (decision of criteria 12 and 20). */
 const NOTEBOOK_OPERATION = 'consultar'
-
-/** The person as the role the company holds them in now; none for someone who is no member. */
-export async function personSpeaker(
-  deps: Deps,
-  companyId: CompanyId,
-  personId: PersonId,
-): Promise<Speaker | undefined> {
-  return deps.database.read({ kind: 'COMPANY', companyId, personId }, (tx) =>
-    speakerOf(tx, companyId, personId),
-  )
-}
 
 type Listed = Readonly<{
   connectionId: ConnectionId

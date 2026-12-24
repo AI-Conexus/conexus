@@ -1,6 +1,6 @@
 ---
 title: Live calls through connectors
-description: The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
+description: The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the door built for the Assistant.
 packages:
   - "@conexus/server"
   - "@conexus/connectors"
@@ -46,9 +46,7 @@ value does not return. A [copy](../../docs/glossary.md#copy)'s run leaves none.
 | [Door](../../docs/glossary.md#door) | File | Called today by |
 | --- | --- | --- |
 | An [app](../../docs/glossary.md#app)'s call | `app-calls.ts` | published and [preview](../../docs/glossary.md#preview) apps, on the [Hub](../../docs/glossary.md#hub)'s edge listener (`/api/app-connector-calls`) |
-| The [Assistant](../../docs/glossary.md#assistant) | `assistant-port.ts` | the [company](../../docs/glossary.md#company) data contract of [`hub/data`](../../apps/server/src/hub/data/) and the saved tools' door; nothing reaches either |
-| The [Builder](../../docs/glossary.md#builder) | `builder-port.ts` | nothing |
-| A saved tool | `tool-door.ts` | the edge route `/api/tool-connector-calls` exists; nothing opens a call |
+| The [Assistant](../../docs/glossary.md#assistant) | `assistant-port.ts` | the [company](../../docs/glossary.md#company) data contract of [`hub/data`](../../apps/server/src/hub/data/); nothing reaches it |
 
 An app's call reads only what its manifest declares. A published [version](../../docs/glossary.md#version) is held to what it declares,
 which publishing checked against who published; the preview is also held to the [role](../../docs/glossary.md#role) of who uses it.
@@ -56,11 +54,11 @@ Every refusal of admission is the same `NOT_GRANTED`. The app receives the provi
 message, never the body of a refusal. The app's types come from
 [`calls.ts`](../../packages/connectors/src/calls.ts), for `sankhya` and `mercado-livre`.
 
-The Builder's catalog (`builder-port.ts`) and the live kit's offered reads (`kit-reads.ts`)
+What the Assistant's door lists (`offered.ts`) and the live kit's offered reads (`kit-reads.ts`)
 use `portugueseOf` for labels and summaries. The Hub's screen catalog sends both languages instead.
 Neither path changes the operation id.
 
-In the agent doors a run or turn calls at most 50 times (`CONNECTOR_CALLS_PER_TURN`); an app's calls
+In the agent doors a turn calls at most 50 times (`CONNECTOR_CALLS_PER_TURN`); an app's calls
 have no such cap. An OK read for a model is cut by `cut.ts`.
 
 ### A write

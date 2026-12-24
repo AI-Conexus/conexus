@@ -37,12 +37,10 @@ company's Neon project, and the app reads them there.
 
 ### Reading the lake
 
-`GET /api/companies/{companyId}/data/catalog` lists what the person reads, and
 `POST /api/companies/{companyId}/data/read` takes a `TABLE` (`<layer>.<name>`) or a `QUERY` (Trino
-SQL, where a name with no layer reads `bronze`). Both routes
-([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) ask the agents' contract as the
-company's Assistant would. A read is held to 30 a minute per person and company; the catalog, which
-starts no query, to none.
+SQL, where a name with no layer reads `bronze`). The route
+([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) asks the agents' contract as the
+company's Assistant would. A read is held to 30 a minute per person and company.
 
 A read through the route waits 10 s for a table and 30 s for a query. The contract asked by an agent
 waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).

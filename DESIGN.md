@@ -622,7 +622,7 @@ What moves, and how:
   (the sidebar's search and tab) and a change that arrives during a fade apply at once too.
 - **Toast**, only for what went well: it enters by a short rise and opacity, leaves by opacity and
   goes away by itself; its height never animates, so the ones under it take its place at once.
-- **AI pieces** (tool line, trail, attachment, task panel) **and tables** move only under the
+- **AI pieces** (tool line, trail, task panel) **and tables** move only under the
   mouse; their folding panels and new messages are at once, as below. **Skeleton** keeps its pulse.
 - **The frame**: the sidebar's width moves in `duration-move` on `ease-enter`; the current place's
   marker slides by its top and bottom on the two springs; the phone drawer's groups enter 30ms apart,

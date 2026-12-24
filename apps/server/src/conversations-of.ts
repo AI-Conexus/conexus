@@ -16,7 +16,7 @@ import type { FailureLog } from './platform/failure.ts'
 
 type ConversationsDeps = {
   mastraPool: MastraPool
-  automationClock: Config['automationClock']
+  schedulerTickMs: Config['schedulerTickMs']
   lakeRuns: () => LakeRuns
   lakeClock: () => LakeClock
   log: FailureLog
@@ -38,7 +38,7 @@ export function conversationsOf(deps: ConversationsDeps) {
     log,
     agents: { [BUILDER_ID]: builder.agent },
     agentControllers: { [BUILDER_ID]: builder.controller },
-    schedulerTickMs: deps.automationClock?.schedulerTickMs,
+    schedulerTickMs: deps.schedulerTickMs,
   })
   return Object.freeze({
     mastra,

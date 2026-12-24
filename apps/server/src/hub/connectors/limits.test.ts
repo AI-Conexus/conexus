@@ -5,7 +5,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CONCURRENT_CALL } from '@conexus/connectors'
-import { CompanyId, ConnectionId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
 import { z } from 'zod'
 import { chooserAt } from '../access/test-principal.ts'
 import { TurnKey } from './public.ts'
@@ -215,41 +215,30 @@ test('o logout com defeito vai ao registro e não derruba o processo: nem o do f
   assert.deepEqual(lines, Array(3).fill('INTERNAL_UNEXPECTED'), 'every connection is let go')
 })
 
-test('o Assistente na fila: uma leitura do Assistente e uma do Builder na mesma ligação não abrem duas chamadas juntas', async (t) => {
+test('o Assistente na fila: duas leituras de turnos diferentes na mesma ligação não abrem duas chamadas juntas', async (t) => {
   const door = sankhyaDoor(t)
   const on = await appCalls(t, { through: door.through })
   const connectionId = ConnectionId.parse(await on.connect('Matriz'))
   const companyId = CompanyId.parse(on.companyId)
   const personId = PersonId.parse(on.ana.id)
   const release = door.hold()
-  const both = Promise.all([
-    on.hub.connectors.assistant.read(
-      chooserAt({ companyId, personId, place: { kind: 'COMPANY' } }, [connectionId]),
-      {
-        connectionId,
-        turn: TurnKey.parse(randomUUID()),
-        operation: 'empresas',
-        input: { page: 0 },
-      },
-    ),
-    on.hub.connectors.builder.read(
-      { companyId, projectId: ProjectId.parse(on.projectId) },
-      {
-        connectionId,
-        personId,
-        runId: RunId.parse(randomUUID()),
-        operation: 'empresas',
-        input: { page: 0 },
-      },
-    ),
-  ])
+  const scope = chooserAt({ companyId, personId, place: { kind: 'COMPANY' } }, [connectionId])
+  function ask() {
+    return on.hub.connectors.assistant.read(scope, {
+      connectionId,
+      turn: TurnKey.parse(randomUUID()),
+      operation: 'empresas',
+      input: { page: 0 },
+    })
+  }
+  const both = Promise.all([ask(), ask()])
   await door.reached(1)
   // No event says a call is not coming: a second call outside the line has 300 ms to reach the double.
   await sleep(300)
   assert.equal(door.open(), 1, 'the other read waits its turn')
   release()
-  const [assistant, builder] = await both
-  assert.deepEqual([assistant.kind, builder.kind], ['OK', 'OK'])
+  const [first, second] = await both
+  assert.deepEqual([first.kind, second.kind], ['OK', 'OK'])
   assert.equal(door.most(), 1)
   const waits = on.hub.lines
     .filter((line) => line.message === 'CONNECTOR_CALLED')
@@ -258,7 +247,10 @@ test('o Assistente na fila: uma leitura do Assistente e uma do Builder na mesma 
   assert.equal(waits.length, 2)
   assert.ok(Number(waits[0]?.[1]) < 100, 'the first call did not wait')
   assert.ok(Number(waits[1]?.[1]) >= 100, 'the second waited for the first')
-  assert.deepEqual(waits.map(([by]) => by).sort(), ['assistant', 'builder'])
+  assert.deepEqual(
+    waits.map(([by]) => by),
+    ['assistant', 'assistant'],
+  )
 })
 
 test('o turno parado corta a espera: a leitura na fila sai na hora, sem chamar o fornecedor; a que já tinha a vez termina', async (t) => {
@@ -268,32 +260,24 @@ test('o turno parado corta a espera: a leitura na fila sai na hora, sem chamar o
   const companyId = CompanyId.parse(on.companyId)
   const personId = PersonId.parse(on.ana.id)
   const release = door.hold()
-  const first = on.hub.connectors.assistant.read(
-    chooserAt({ companyId, personId, place: { kind: 'COMPANY' } }, [connectionId]),
-    {
+  const scope = chooserAt({ companyId, personId, place: { kind: 'COMPANY' } }, [connectionId])
+  function ask(signal?: AbortSignal) {
+    return on.hub.connectors.assistant.read(scope, {
       connectionId,
       turn: TurnKey.parse(randomUUID()),
       operation: 'empresas',
       input: { page: 0 },
-    },
-  )
+      ...(signal === undefined ? {} : { signal }),
+    })
+  }
+  const first = ask()
   let firstEnded = false
   void first.then(() => {
     firstEnded = true
   })
   await door.reached(1)
   const stop = new AbortController()
-  const queued = on.hub.connectors.builder.read(
-    { companyId, projectId: ProjectId.parse(on.projectId) },
-    {
-      connectionId,
-      personId,
-      runId: RunId.parse(randomUUID()),
-      operation: 'empresas',
-      input: { page: 0 },
-      signal: stop.signal,
-    },
-  )
+  const queued = ask(stop.signal)
   // No event says the queued read is in the line; were it not yet, the stop still answers DEADLINE.
   await sleep(250)
   stop.abort()

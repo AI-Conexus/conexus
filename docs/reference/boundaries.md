@@ -596,10 +596,9 @@ changes, reread the line it names.
 
 ### The agents' data contract has no reader
 
-- **Library line.** None: the contract (`CompanyData`) and the saved tools' door are the Hub's own.
+- **Library line.** None: the contract (`CompanyData`) is the Hub's own.
 - **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
-  `access`, and nothing calls `tools.open`, so `/api/tool-connector-calls` answers `NOT_DECLARED`
-  (`connectors/tool-door.ts`) until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
+  `access`, until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
   the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
   reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; those
   cards pass them through `reachFailureOf` when they wire them.
@@ -635,7 +634,7 @@ changes, reread the line it names.
   directly is the measured alternative of 117 packages/68,136,787 bytes, including CLI tools.
 - **Packaging.** Native esbuild 0.28.2 bundles, for us, `invitation-email.tsx` (which also exports the
   recovery template of `password-recovery-email.tsx`; both sit in the page of `mail-frame.tsx`) and
-  `notification-email.tsx` of the notifications (the automation e-mail and `treatment-email.tsx`, in the same page through
+  `treatment-email.tsx` of the notifications (in the same page through
   `identity/public-mail.tsx`) as two ignored ESM artifacts, one command each, with
   React/DOM 19.2.4 pinned independently from the web. Native aliases resolve those
   versions; the build replaces the dependencies' development-mode constant. No runtime environment

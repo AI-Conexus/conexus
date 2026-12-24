@@ -45,15 +45,8 @@ export function unreadNote(count: number): string | undefined {
   return i18n.t('notifications:unreadNote', { count })
 }
 
-type TreatmentNotice = Extract<NotificationRow, { kind: 'TREATMENT_HELD' | 'TREATMENT_BACK' }>
-
-/** The kinds with a line in the panel; the old automations' notices have no screen any more. */
-function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
-  return notice.kind === 'TREATMENT_HELD' || notice.kind === 'TREATMENT_BACK'
-}
-
 /** What a notice says: the table by its label in Prata and its name in Ouro, or that it left. */
-function noticeText({ kind, table }: TreatmentNotice): string {
+function noticeText({ kind, table }: NotificationRow): string {
   if (table === null) return i18n.t('notifications:tableGone')
   const name = table.layer === 'silver' ? textOf(table.label) : table.name
   return kind === 'TREATMENT_HELD'
@@ -61,7 +54,7 @@ function noticeText({ kind, table }: TreatmentNotice): string {
     : i18n.t('notifications:back', { name })
 }
 
-function Item(props: { notice: TreatmentNotice; onTap: () => void }) {
+function Item(props: { notice: NotificationRow; onTap: () => void }) {
   const { t } = useTranslation('notifications')
   const { notice } = props
   const { company } = useParams({ from: '/_app/$company' })
@@ -90,7 +83,7 @@ function Item(props: { notice: TreatmentNotice; onTap: () => void }) {
   )
 }
 
-/** The first page's treatment notices, newest first; tapping one opens its table and marks it read. */
+/** The first page's notices, newest first; tapping one opens its table and marks it read. */
 function Panel(props: { companyId: CompanyId; onTap: () => void }) {
   const { t } = useTranslation('notifications')
   const { companyId } = props
@@ -100,7 +93,7 @@ function Panel(props: { companyId: CompanyId; onTap: () => void }) {
   if (read.isError)
     return <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
   const { unread } = read.data
-  const notices = read.data.notifications.filter(isTreatment)
+  const notices = read.data.notifications
   return (
     <>
       {unread > 0 && (
