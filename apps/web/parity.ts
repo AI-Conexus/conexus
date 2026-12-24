@@ -29,7 +29,10 @@ export type Region = {
   readonly inset?: Box
   readonly text?: true
   readonly page?: true
-  /** Docked at the sheet's right edge, which every round of the prototype draws at the same place. */
+  /**
+   * Docked at the sheet's right edge, which every round of the prototype draws at the same place,
+   * and running to the sheet's bottom.
+   */
   readonly docked?: true
   /**
    * Sits in the middle of the room the page leaves from its top down to the sheet's bottom, which
@@ -170,7 +173,9 @@ function matches(region: Region, measured: Box, origin: Origin): boolean {
   if (region.text) {
     return near(measured.x, box.x) && near(middle(measured) - shift.page, middle(box) - shift.png)
   }
-  const grown = region.stretched ? origin.png - origin.page + origin.out : 0
+  // A docked panel that does not stretch with the page still takes what the sheet's top and bottom give.
+  const docked = region.docked ? 2 * origin.out : 0
+  const grown = region.stretched ? origin.png - origin.page + origin.out : docked
   return (
     near(measured.x, box.x) &&
     near(measured.y - shift.page, box.y - shift.png) &&
