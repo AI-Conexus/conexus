@@ -1,8 +1,7 @@
-import { SpeechInput } from '../speech-input.tsx'
 import { Button } from '../ui/button.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.tsx'
 
-import { ACTIVE, entry, FOCUS, HOVER, noop } from './kit.tsx'
+import { ACTIVE, entry, FOCUS, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
 
 export const ACTIONS: readonly ShowcaseEntry[] = [
@@ -61,11 +60,5 @@ export const ACTIONS: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
-  ),
-  entry(
-    'speech-input.tsx',
-    'Ações',
-    'Ditar no lugar de escrever; só aparece onde o navegador sabe ouvir.',
-    () => <SpeechInput lang="pt-BR" onFinal={noop} onInterim={noop} onError={noop} />,
   ),
 ]

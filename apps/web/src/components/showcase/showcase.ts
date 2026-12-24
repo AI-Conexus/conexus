@@ -1,5 +1,4 @@
 import { ACTIONS } from './actions.tsx'
-import { CHAT } from './chat.tsx'
 import { DATA } from './data.tsx'
 import { FEEDBACK } from './feedback.tsx'
 import { FIELDS } from './fields.tsx'
@@ -17,5 +16,4 @@ export const SHOWCASE: readonly ShowcaseEntry[] = [
   ...DATA,
   ...FEEDBACK,
   ...OVERLAYS,
-  ...CHAT,
 ]
