@@ -5,6 +5,16 @@ import type { FailureCode } from './failures.ts'
 export const ATTEMPT_KEY_HEADER = 'Idempotency-Key'
 export const AttemptKey = z.uuid()
 
+/**
+ * How a write is kept from overwriting another person's change (code C38, card #2350). `command`:
+ * repeating it changes nothing more. `edit`: the body carries what its author saw, and a write over
+ * something else is refused `WRITE_STALE`. `last-writer-wins`: chosen, with the reason.
+ */
+export type WriteKind =
+  | { kind: 'command' }
+  | { kind: 'edit' }
+  | { kind: 'last-writer-wins'; reason: string }
+
 export type Operation = {
   id: string
   summary: string
@@ -23,6 +33,8 @@ export type Operation = {
   namesRefusedPath?: true
   /** The write takes the `ATTEMPT_KEY_HEADER` header, an `AttemptKey` (code C37). */
   attemptKey?: true
+  /** Optional until every write declares it (card #2350). */
+  write?: WriteKind
   success:
     | { status: 200; body: z.ZodType }
     | { status: 201; body: z.ZodType }

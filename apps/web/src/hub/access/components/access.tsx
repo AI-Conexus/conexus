@@ -56,8 +56,7 @@ function ByTarget({ companyId }: { companyId: CompanyId }) {
                   NO_CONNECTION
                 return (
                   <SystemChoice
-                    // Another target, or what the Hub stored after a save, starts the choice again.
-                    key={`${target.key}:${system.id}:${JSON.stringify(start)}`}
+                    key={`${target.key}:${system.id}`}
                     companyId={companyId}
                     target={target}
                     system={system}
@@ -68,7 +67,7 @@ function ByTarget({ companyId }: { companyId: CompanyId }) {
             )}
           </section>
           <LakeChoice
-            key={`${target.key}:${JSON.stringify(lakeStart)}`}
+            key={target.key}
             companyId={companyId}
             data={data}
             target={target}

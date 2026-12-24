@@ -55,6 +55,7 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
       {
         to,
         connectionId: MATRIZ.id,
+        from: { kind: 'NONE' },
         access: { kind: 'TOOLS', operations: ['pedidos', 'lancarPedido'] },
       },
     ],
@@ -62,10 +63,10 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
       'lake',
       {
         to,
+        // Prata was not touched, so it is not sent.
         lake: {
-          ...NO_LAKE,
-          bronze: { kind: 'TABLES', tables: [NOTAS.id] },
-          gold: { kind: 'LAYER' },
+          bronze: { from: NO_LAKE.bronze, access: { kind: 'TABLES', tables: [NOTAS.id] } },
+          gold: { from: NO_LAKE.gold, access: { kind: 'LAYER' } },
         },
       },
     ],

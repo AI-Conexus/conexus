@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { Role } from '@conexus/hub-api'
+import type { DataGrantTarget, Role } from '@conexus/hub-api'
 import { CompanyId, ConnectionId, ConnectorId, OperationId, PersonId } from '@conexus/hub-api'
 import { personOf, withinVersion } from '../identity/public.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
@@ -9,31 +9,54 @@ export const READ = 'empresas'
 export const OTHER_READ = 'buscarParceiros'
 export const WRITE = 'lancarPedido'
 
-/** Settings > Acessos as its screen sends it, by one person. */
-export function grantsOf(hub: Hub, companyId: string) {
-  const base = `/api/companies/${companyId}/data-grants`
-  return {
-    connection: (person: Person, to: object, connectionId: string, access: object) =>
-      call(hub, person, 'PUT', `${base}/connection`, { to, connectionId, access }),
-    lake: (person: Person, to: object, lake: object) =>
-      call(hub, person, 'PUT', `${base}/lake`, { to, lake }),
-    list: (person: Person) => call(hub, person, 'GET', base),
-    /** The same, answered 204. */
-    async set(person: Person, to: object, connectionId: string, access: object) {
-      const answered = await call(hub, person, 'PUT', `${base}/connection`, {
-        to,
-        connectionId,
-        access,
-      })
-      assert.equal(answered.statusCode, 204, answered.body)
-    },
-  }
-}
-
 export const NO_LAKE = {
   bronze: { kind: 'NONE' },
   silver: { kind: 'NONE' },
   gold: { kind: 'NONE' },
+} as const
+
+/** Settings > Acessos as its screen sends it, by one person. */
+export function grantsOf(hub: Hub, companyId: string) {
+  const base = `/api/companies/${companyId}/data-grants`
+  function list(person: Person) {
+    return call(hub, person, 'GET', base)
+  }
+  /** What the person's screen shows for one target: nothing for one who may not open it. */
+  async function shown(person: Person, to: object) {
+    const answered = await list(person)
+    const targets: DataGrantTarget[] = Object(answered.json()).targets ?? []
+    const found = targets.find((each) => JSON.stringify(each.to) === JSON.stringify(to))
+    return { connections: found?.connections ?? [], lake: found?.lake ?? NO_LAKE }
+  }
+  /** A save from the screen as it stands now. */
+  async function connection(person: Person, to: object, connectionId: string, access: object) {
+    const seen = await shown(person, to)
+    const from = seen.connections.find((each) => each.connectionId === connectionId)?.access
+    const body = { to, connectionId, from: from ?? { kind: 'NONE' }, access }
+    return call(hub, person, 'PUT', `${base}/connection`, body)
+  }
+  async function lake(person: Person, to: object, access: typeof NO_LAKE | object) {
+    const seen = await shown(person, to)
+    return call(hub, person, 'PATCH', `${base}/lake`, {
+      to,
+      lake: Object.fromEntries(
+        Object.entries(access).map(([layer, chosen]) => [
+          layer,
+          { from: Object(seen.lake)[layer], access: chosen },
+        ]),
+      ),
+    })
+  }
+  return {
+    list,
+    connection,
+    lake,
+    /** The same as `connection`, answered 204. */
+    async set(person: Person, to: object, connectionId: string, access: object) {
+      const answered = await connection(person, to, connectionId, access)
+      assert.equal(answered.statusCode, 204, answered.body)
+    },
+  }
 }
 
 /** Which of the Sankhya connection's operations the person uses, through identity's one door. */

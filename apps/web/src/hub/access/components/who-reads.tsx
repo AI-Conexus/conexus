@@ -11,7 +11,7 @@ import { sentenceOf } from '../../../platform/hub.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Target } from '../hooks/use-access-data.ts'
 import { NO_LAKE } from '../hooks/use-access-data.ts'
-import { withoutMark } from '../utils/marks.ts'
+import { changesOf, withoutMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
@@ -112,15 +112,13 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                         place: data.placeName(place),
                       })}
                       disabled={remove.isPending}
-                      onClick={() =>
+                      onClick={() => {
+                        const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
                         remove.mutate({
                           params: { companyId },
-                          body: {
-                            to: target.to,
-                            lake: withoutMark(data.grantOf.get(target.key)?.lake ?? NO_LAKE, place),
-                          },
+                          body: { to: target.to, lake: changesOf(from, withoutMark(from, place)) },
                         })
-                      }
+                      }}
                     >
                       {t('remove')}
                     </Button>

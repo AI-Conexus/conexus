@@ -1,5 +1,6 @@
 import type {
   LakeAccess,
+  LakeChange,
   LakeFolder,
   LakeTableId,
   ModelLayerAccess,
@@ -131,4 +132,21 @@ export function withMark(lake: LakeAccess, place: Place): LakeAccess {
  */
 export function withoutMark(lake: LakeAccess, place: Place): LakeAccess {
   return edited(lake, place, remove)
+}
+
+function differs(from: unknown, access: unknown): boolean {
+  return JSON.stringify(from) !== JSON.stringify(access)
+}
+
+/**
+ * What a write of the lake sends: each layer that differs, with what the screen showed (code C38). A
+ * layer the person did not change is not sent, so saving never puts it back.
+ */
+export function changesOf(from: LakeAccess, access: LakeAccess): LakeChange {
+  const { bronze, silver, gold } = access
+  return {
+    ...(differs(from.bronze, bronze) && { bronze: { from: from.bronze, access: bronze } }),
+    ...(differs(from.silver, silver) && { silver: { from: from.silver, access: silver } }),
+    ...(differs(from.gold, gold) && { gold: { from: from.gold, access: gold } }),
+  }
 }

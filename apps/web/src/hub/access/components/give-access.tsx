@@ -13,7 +13,7 @@ import { sentenceOf } from '../../../platform/hub.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
-import { withMark } from '../utils/marks.ts'
+import { changesOf, withMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { receivers, teamName } from './who-reads.tsx'
@@ -49,12 +49,13 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
     note: already(t, data, originOf(target.to, place, data.granted, data.teams, data.names)),
   }))
 
-  // Each target's lake is replaced whole, from the grants this screen read: one change per target,
-  // in order, and the first refusal stops the rest.
+  // One change per target, from the grants this screen read, in order: the first refusal stops the
+  // rest.
   async function give() {
     setGiving(true)
     for (const { target } of rows.filter((row) => chosen.includes(row.target.key))) {
-      const lake = withMark(data.grantOf.get(target.key)?.lake ?? NO_LAKE, place)
+      const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
+      const lake = changesOf(from, withMark(from, place))
       try {
         await send.mutateAsync({ params: { companyId }, body: { to: target.to, lake } })
         setChosen((before) => before.filter((key) => key !== target.key))

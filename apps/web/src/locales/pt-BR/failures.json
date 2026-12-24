@@ -132,6 +132,8 @@
   "DATA_GRANT_TARGET_GONE.action": "Recarregue a página.",
   "MEMBER_NOT_FOUND.phrase": "Essa pessoa não está mais na empresa.",
   "MEMBER_NOT_FOUND.action": "Recarregue a página.",
+  "WRITE_STALE.phrase": "Isto mudou enquanto você olhava.",
+  "WRITE_STALE.action": "Confira o que está na tela agora e faça a mudança de novo.",
   "DATA_GRANT_RESOURCE_GONE.phrase": "Esse dado não existe mais.",
   "DATA_GRANT_RESOURCE_GONE.action": "Recarregue a página.",
   "NOT_IN_ROLE.phrase": "Seu papel não pode usar a ferramenta {{operation}}.",

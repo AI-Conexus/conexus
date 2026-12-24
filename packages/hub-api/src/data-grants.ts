@@ -65,6 +65,21 @@ export const LakeAccess = z.object({
 })
 export type LakeAccess = z.infer<typeof LakeAccess>
 
+/** A write of one unit of access: what its author saw, and what they chose (code C38). */
+function changeOf<Access extends z.ZodType>(access: Access) {
+  return z.object({ from: access, access }).strict()
+}
+
+/** The layers a write of the lake changes. A layer left out stays as it stands. */
+export const LakeChange = z
+  .object({
+    bronze: changeOf(TableLayerAccess).optional(),
+    silver: changeOf(TableLayerAccess).optional(),
+    gold: changeOf(ModelLayerAccess).optional(),
+  })
+  .strict()
+export type LakeChange = z.infer<typeof LakeChange>
+
 /** One target's grants: each connection it uses, and the lake. */
 export const DataGrantTarget = z.object({
   to: GrantTo,
@@ -90,18 +105,20 @@ const GRANT_FAILURES = [
   'DATABASE_UNAVAILABLE',
   'DATA_GRANT_TARGET_GONE',
   'DATA_GRANT_RESOURCE_GONE',
+  'WRITE_STALE',
 ] as const
 
 export const setConnectionAccess = defineOperation({
   id: 'setConnectionAccess',
   summary:
-    'Replaces what a person, a group or the whole company uses of one connection, for an owner or an administrator.',
+    'Changes what a person, a group or the whole company uses of one connection, from what the author saw, for an owner or an administrator.',
   method: 'PUT',
   path: '/api/companies/{companyId}/data-grants/connection',
-  bodyLimit: 16 * 1024,
+  bodyLimit: 32 * 1024,
+  write: { kind: 'edit' },
   input: {
     params: InCompany,
-    body: z.object({ to: GrantTo, connectionId: ConnectionId, access: ConnectionAccess }).strict(),
+    body: changeOf(ConnectionAccess).extend({ to: GrantTo, connectionId: ConnectionId }),
   },
   success: { status: 204 },
   failures: GRANT_FAILURES,
@@ -110,11 +127,12 @@ export const setConnectionAccess = defineOperation({
 export const setLakeAccess = defineOperation({
   id: 'setLakeAccess',
   summary:
-    'Replaces what a person, a group or the whole company reads of the lake, for an owner or an administrator.',
-  method: 'PUT',
+    'Changes what a person, a group or the whole company reads of the lake, layer by layer from what the author saw, for an owner or an administrator.',
+  method: 'PATCH',
   path: '/api/companies/{companyId}/data-grants/lake',
-  bodyLimit: 64 * 1024,
-  input: { params: InCompany, body: z.object({ to: GrantTo, lake: LakeAccess }).strict() },
+  bodyLimit: 128 * 1024,
+  write: { kind: 'edit' },
+  input: { params: InCompany, body: z.object({ to: GrantTo, lake: LakeChange }).strict() },
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })

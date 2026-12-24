@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { NO_LAKE } from '../access/test-grants.ts'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { treatmentOn } from './test-treatment.ts'
@@ -36,8 +36,7 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   }
   async function mark(who: Person, lake: object) {
     const to = { kind: 'PERSON', personId: who.id }
-    const body = { to, lake: { ...NO_LAKE, ...lake } }
-    const answered = await call(on.hub, on.ana, 'PUT', `${company}/data-grants/lake`, body)
+    const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, to, { ...NO_LAKE, ...lake })
     assert.equal(answered.statusCode, 204, answered.body)
   }
   async function silverId() {

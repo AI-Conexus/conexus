@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { NO_LAKE } from '../access/test-grants.ts'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, personOn, post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
@@ -31,8 +31,7 @@ async function foldersOn(t: TestContext) {
   }
   async function mark(who: Person, lake: object) {
     const to = { kind: 'PERSON', personId: who.id }
-    const body = { to, lake: { ...NO_LAKE, ...lake } }
-    const answered = await call(on.hub, on.ana, 'PUT', `${company}/data-grants/lake`, body)
+    const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, to, { ...NO_LAKE, ...lake })
     assert.equal(answered.statusCode, 204, answered.body)
   }
   async function goldModel(name: string) {

@@ -22,7 +22,7 @@ function stateOf(box: HTMLElement) {
 async function saved(sent: [string, unknown][]) {
   fireEvent.click(screen.getByRole('button', { name: 'Salvar o acesso aos dados' }))
   await waitFor(() => expect(sent).toHaveLength(1))
-  return Object(sent[0]?.[1]).lake.silver
+  return Object(sent[0]?.[1]).lake.silver.access
 }
 
 test('marcar a pasta marca o que está dentro', async () => {

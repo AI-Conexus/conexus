@@ -24,6 +24,7 @@ import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Choice, Target } from '../hooks/use-access-data.ts'
 import { keyOf, tablesIn } from '../hooks/use-access-data.ts'
 import type { Place } from '../utils/reach.ts'
+import { changesOf } from '../utils/marks.ts'
 import { holds, originOf, samePlace } from '../utils/reach.ts'
 import { Box, toggled } from './choices.tsx'
 
@@ -247,30 +248,43 @@ function byId<Id>(tables: readonly Choice<Id>[], placeOf: (table: Choice<Id>) =>
   }
 }
 
-/** The lake's three layers for one target, sent as one change. */
-export function LakeChoice(props: {
+type LakeChoiceProps = Readonly<{
   companyId: CompanyId
   data: AccessData
   target: Target
   start: LakeAccess
-}) {
+}>
+
+function useSaveLake() {
   const { t } = useTranslation('access')
-  const { companyId, data, target, start } = props
+  const notice = useNotice()
+  return useMutation({
+    ...sendLakeAccess,
+    onSuccess: () => notice({ title: t('saved') }),
+  })
+}
+
+/** The lake's three layers for one target: the changed ones are sent as one change. */
+export function LakeChoice(props: LakeChoiceProps) {
+  const send = useSaveLake()
+  // What the Hub lists starts the form again, after a save or a refusal; what the write said stays.
+  return <LakeForm key={JSON.stringify(props.start)} {...props} send={send} />
+}
+
+function LakeForm(props: LakeChoiceProps & { send: ReturnType<typeof useSaveLake> }) {
+  const { t } = useTranslation('access')
+  const { companyId, data, target, start, send } = props
   const { lake } = data
   const [bronze, setBronze] = useState(stateOf(start.bronze))
   const [silver, setSilver] = useState(stateOf(start.silver))
   const [gold, setGold] = useState(goldStateOf(start.gold))
-  const notice = useNotice()
-  const send = useMutation({
-    ...sendLakeAccess,
-    onSuccess: () => notice({ title: t('saved') }),
-  })
   const access: LakeAccess = {
     bronze: tablesOf(sentOf('bronze', bronze, byId(lake.bronze, copiedPlace('bronze')))),
     silver: tablesOf(sentOf('silver', silver, byId(lake.silver, copiedPlace('silver')))),
     gold: modelsOf(sentOf('gold', gold, byId(lake.gold, modelPlace))),
   }
-  const unchanged = JSON.stringify(access) === JSON.stringify(start)
+  const changes = changesOf(start, access)
+  const unchanged = Object.keys(changes).length === 0
   const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   const each = { data, target }
   return (
@@ -307,7 +321,7 @@ export function LakeChoice(props: {
         aria-label={t('saveDataAccess')}
         disabled={unchanged || [bronze, silver, gold].some(isEmpty) || send.isPending}
         onClick={() =>
-          send.mutate({ params: { companyId }, body: { to: target.to, lake: access } })
+          send.mutate({ params: { companyId }, body: { to: target.to, lake: changes } })
         }
       >
         {send.isPending ? t('saving') : t('save')}

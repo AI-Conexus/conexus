@@ -60,25 +60,37 @@ export function Box(props: {
   )
 }
 
-/** One system for one target: what it sends replaces what stood, as one change. */
-export function SystemChoice(props: {
+type SystemChoiceProps = Readonly<{
   companyId: CompanyId
   target: Target
   system: System
   start: ConnectionAccess
-}) {
+}>
+
+function useSaveConnection() {
   const { t } = useTranslation('access')
-  const { companyId, target, system, start } = props
+  const notice = useNotice()
+  // On the write itself: the choice starts again once the Hub's list comes back.
+  return useMutation({
+    ...sendConnectionAccess,
+    onSuccess: () => notice({ title: t('saved') }),
+  })
+}
+
+/** One system for one target: the choice is sent as one change from what was shown. */
+export function SystemChoice(props: SystemChoiceProps) {
+  const send = useSaveConnection()
+  // What the Hub lists starts the form again, after a save or a refusal; what the write said stays.
+  return <SystemForm key={JSON.stringify(props.start)} {...props} send={send} />
+}
+
+function SystemForm(props: SystemChoiceProps & { send: ReturnType<typeof useSaveConnection> }) {
+  const { t } = useTranslation('access')
+  const { companyId, target, system, start, send } = props
   const [kind, setKind] = useState(start.kind)
   const [chosen, setChosen] = useState<readonly OperationId[]>(
     start.kind === 'TOOLS' ? start.operations : [],
   )
-  const notice = useNotice()
-  // On the write itself: the choice starts again once the Hub's list comes back.
-  const send = useMutation({
-    ...sendConnectionAccess,
-    onSuccess: () => notice({ title: t('saved') }),
-  })
   const kit = new Set(system.subjects.flatMap((subject) => subject.tools.map((tool) => tool.id)))
   const gone = chosen.filter((operation) => !kit.has(operation))
   const access: ConnectionAccess = kind === 'TOOLS' ? { kind, operations: [...chosen] } : { kind }
@@ -134,7 +146,7 @@ export function SystemChoice(props: {
           onClick={() =>
             send.mutate({
               params: { companyId },
-              body: { to: target.to, connectionId: system.id, access },
+              body: { to: target.to, connectionId: system.id, from: start, access },
             })
           }
         >

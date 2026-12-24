@@ -89,9 +89,17 @@ layer's folders and tables to mark; by place (`?tab=resource&layer=â€¦&folder=â€
 layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
 the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases)
 and one editor of a target's lake from a place ([`marks.ts`](../../apps/web/src/hub/access/utils/marks.ts));
-a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name. A change replaces one target's rows for one connection, or all its lake rows, writes the
-administration record in the same transaction only if something changed, and refuses a target or
-resource that left meanwhile.
+a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name.
+
+A write carries what its author saw and what they chose (code C38): `from` and `access` for one
+connection (`PUT .../connection`), or for each changed layer of the lake (`PATCH .../lake`); a layer
+left out stays. Under the target's advisory lock, a unit that already stands as chosen is left, one
+that no longer stands as `from` refuses the whole write with 412 `WRITE_STALE`, and the rest are
+replaced. So two administrators on different layers or connections both succeed, and neither puts back
+what the other removed. A screen then reads the grants again and keeps the refusal's words on it. The
+change and its administration record commit together, and a target or resource that left meanwhile is
+refused. Both operations declare `write: { kind: 'edit' }` on the contract
+([`operation.ts`](../../packages/hub-api/src/operation.ts), card #2350).
 
 Acessos shows connector subject and tool labels in the screen's language, using `textOf`.
 Grants still identify a tool by its operation id, not by the displayed label.
