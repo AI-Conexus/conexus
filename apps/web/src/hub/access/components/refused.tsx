@@ -1,9 +1,8 @@
-import { HubFailure } from '@conexus/client'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 
 /** Whether the Hub refused the write because what it was made from changed (code C38). */
 function isChanged(error: unknown): boolean {
