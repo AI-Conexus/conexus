@@ -11,6 +11,7 @@ import type { OpenedConnection } from './executor.ts'
 import { keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { connection, discoveredTable } from './tables.ts'
+import type { ConnectionSession } from './tokens.ts'
 import { sessionFor } from './tokens.ts'
 
 // What a kit connector's source says of its declared tables, read from the source here alone and
@@ -80,6 +81,32 @@ async function keep(deps: Deps, at: Where, found: OpenedConnection, read: Kept):
   })
 }
 
+/** Whether the copy serves the source, and then its declared tables' columns. */
+async function asked(reach: Parameters<typeof discoverTables>[0]) {
+  const served = await sourceServed(reach)
+  if (served.kind === 'NOT_SERVED') return served
+  if (served.kind === 'LOGIN_REFUSED') return { kind: served.kind, system: served.failed.system }
+  return copyColumnsOf(await discoverTables(reach))
+}
+
+/**
+ * The connection's turn is taken by each of the reading's calls alone, so a Testar or an app's call
+ * goes between two of them. A call whose turn does not come is the source out of reach.
+ */
+function turnByCall(deps: Deps, at: Where, found: OpenedConnection): ConnectionSession {
+  const session = sessionFor(deps, scopeOf(at), found)
+  return {
+    ...session,
+    async call(work, signal) {
+      async function taken() {
+        return { value: await session.call(work, signal) }
+      }
+      const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, taken, signal)
+      return 'value' in done ? done.value : { kind: 'UNREACHABLE', native: null }
+    },
+  }
+}
+
 /** Asks the source what it has and keeps the answer. A refused login reaches the key's owner. */
 export async function readSource(
   deps: Deps,
@@ -89,23 +116,14 @@ export async function readSource(
   const { connector } = found
   const tables = connector.tables
   if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
-  const calls = readsFor(tables)
-  const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, async () => {
-    const reach = {
-      connector,
-      session: sessionFor(deps, scopeOf(at), found),
-      send: deps.executor.tableSend(found),
-      account: { ref: found.accountRef },
-      signal: AbortSignal.timeout(deps.callDeadlineMs * calls),
-    }
-    const served = await sourceServed(reach)
-    if (served.kind === 'NOT_SERVED') return { columns: served }
-    if (served.kind === 'LOGIN_REFUSED')
-      return { columns: { kind: served.kind, system: served.failed.system } }
-    return { columns: copyColumnsOf(await discoverTables(reach)) }
-  })
-  if ('kind' in done) return { kind: 'UNAVAILABLE' }
-  const read = done.columns
+  const reach = {
+    connector,
+    session: turnByCall(deps, at, found),
+    send: deps.executor.tableSend(found),
+    account: { ref: found.accountRef },
+    signal: AbortSignal.timeout(deps.callDeadlineMs * readsFor(tables)),
+  }
+  const read = await asked(reach)
   if (read.kind === 'LOGIN_REFUSED') {
     await keyRefused(deps, scopeOf(at), at, { linkedAt: found.linkedAt })
     return { kind: read.kind, system: systemMessageOf(read.system) }

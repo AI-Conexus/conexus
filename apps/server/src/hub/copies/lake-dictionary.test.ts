@@ -136,3 +136,17 @@ test('Atualizar lista responde na hora, diz que está lendo, e só quem gerencia
   assert.equal(read?.reading, false)
   assert.ok(read?.readAt)
 })
+
+// slow: each call to the source is held 300 ms, so the reading outlasts a call's deadline of 1 s.
+test('um Testar durante a leitura do dicionário responde: passa entre duas chamadas dela', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  on.fake.switches.delayMilliseconds = 300
+  const list = `${on.base}/${connection}/lake-tables`
+  assert.equal((await post(on.hub, on.ana, `${list}/refresh`, {})).statusCode, 202)
+
+  const tested = await testOf(on.hub, on.ana, on.base, connection)
+  assert.equal(Object(tested.json()).result, 'WORKING')
+  assert.equal(on.viewOf(await on.get(connection)).dictionary?.reading, true)
+  await on.hub.connectors.copies.idle()
+})
