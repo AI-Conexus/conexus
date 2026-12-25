@@ -7,7 +7,7 @@ import { SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
 export type CopyColumn = Readonly<{ name: string; type: string; description: string | null }>
 
 /** The source refused the connection's login, or did before: what it answered, never its body (S41). */
-export type LoginRefusedRead = Readonly<{
+type LoginRefusedRead = Readonly<{
   kind: 'LOGIN_REFUSED'
   system: SystemMessage | null
 }>
