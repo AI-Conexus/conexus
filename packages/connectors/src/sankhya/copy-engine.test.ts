@@ -99,8 +99,8 @@ test('com tudo recusado, não se sabe', async () => {
   assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 3 })
 })
 
-test('com o login recusado, a primeira pergunta encerra sem concluir', async () => {
+test('com o login recusado, a primeira pergunta encerra a leitura', async () => {
   // The token ends, and the session that would open another is refused its login.
-  const answered = await asked((fake) => fake.expireTokens())
-  assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 1 })
+  const { served, calls } = await asked((fake) => fake.expireTokens())
+  assert.deepEqual([served.kind, calls], ['LOGIN_REFUSED', 1])
 })

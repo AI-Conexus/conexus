@@ -93,11 +93,13 @@ test('a cópia com o login recusado marca a ligação, não sobe máquina e avis
   assert.deepEqual(await noticesOf(on), [notice], 'one notice per fall')
 })
 
-test('abrir a lista com o login recusado marca a ligação e avisa', async (t) => {
+test('Atualizar lista com o login recusado marca a ligação e avisa', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await working(on)
+  // The reading the working Testar started is over before the key is revoked.
+  await on.hub.connectors.copies.idle()
   on.fake.switches.keyRevoked = true
-  await on.get(connection)
+  await on.readDictionary(connection)
   assert.equal(await stateOf(on, connection), 'NEEDS_REAUTH')
   assert.equal((await noticesOf(on)).length, 1)
 

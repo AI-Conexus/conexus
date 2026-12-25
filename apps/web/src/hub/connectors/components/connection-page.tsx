@@ -131,7 +131,7 @@ function Header(props: {
     <div className="flex items-start gap-lg">
       {entry && <ConnectorLogo entry={entry} large />}
       <PageHeader
-        className="flex-1"
+        className="min-w-0 flex-1"
         path={
           <span className="text-text-2">
             {props.name}
@@ -141,7 +141,12 @@ function Header(props: {
         title={connection.name}
         description={
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
+            {/* The state with its date does not fit one line at 320 px. */}
+            {badge && (
+              <Badge tone={badge.tone} className="h-auto min-w-0 shrink whitespace-normal">
+                {badge.text}
+              </Badge>
+            )}
             <span className="text-text-2">
               {linkedText(connection)}
               {account !== null && ` · ${account}`}
