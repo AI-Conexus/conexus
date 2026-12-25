@@ -14,6 +14,7 @@ import {
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx, Writer } from '../../platform/database.ts'
+import { answering } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from '../copies/public.ts'
@@ -95,16 +96,16 @@ export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRou
     log.info(fields, 'TREATMENT_PROPOSED')
     return answer(proposed)
   })
-  serve(app, proposeTreatmentVersion, async ({ person, params, body, log }) => {
-    const version = await addVersion(deps, { person: person.id, ...params }, body)
-    log.info({ by: person.id, ...params, number: version.number }, 'TREATMENT_PROPOSED')
-    return answer(version)
+  serve(app, proposeTreatmentVersion, async ({ person, params, body, seen, log }) => {
+    const added = await addVersion(deps, { person: person.id, ...params }, body, seen)
+    log.info({ by: person.id, ...params, number: added.answer.number }, 'TREATMENT_PROPOSED')
+    return answering(added, answer)
   })
-  serve(app, approveTreatmentVersion, async ({ person, params, body, log }) => {
+  serve(app, approveTreatmentVersion, async ({ person, params, seen, log }) => {
     const { number, ...of } = params
-    const version = await approveVersion(deps, { person: person.id, ...of }, number, body.hash)
+    const approved = await approveVersion(deps, { person: person.id, ...of }, number, seen)
     log.info({ by: person.id, ...params }, 'TREATMENT_APPROVED')
-    return answer(version)
+    return answering(approved, answer)
   })
   serve(app, listTableReaders, async ({ person, params }) =>
     answer(await listReaders(deps, { person: person.id, ...params })),

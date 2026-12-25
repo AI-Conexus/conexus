@@ -32,14 +32,16 @@ test('um rascunho não inicia trabalho nenhum, e marcá-lo como pronto dispara a
 // merge group's base may read it.
 test('a fila de merge dispara a CI e o processo, que comparam com a base do grupo', () => {
   const base = "github.event.merge_group.base_sha || format('origin/{0}', github.base_ref)"
-  for (const file of ['ci.yml', 'processo.yml']) {
+  // ci.yml's callers have no base to compare with, and `full` puts HEAD before the fallback.
+  const bases = { 'ci.yml': `inputs.full && 'HEAD' || ${base}`, 'processo.yml': base }
+  for (const [file, expected] of Object.entries(bases)) {
     assert.deepEqual(workflow(file).on.merge_group, { types: ['checks_requested'] }, file)
     const reads = text(file)
       .split('\n')
       .filter((line) => /\$\{\{.*github\.base_ref/.test(line))
     assert.deepEqual(
       reads.map((line) => line.trim()),
-      [['BASE: ${{', base, '}}'].join(' ')],
+      [['BASE: ${{', expected, '}}'].join(' ')],
       file,
     )
   }

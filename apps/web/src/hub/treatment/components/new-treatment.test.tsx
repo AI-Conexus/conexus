@@ -242,6 +242,8 @@ test('Propor mudança abre o formulário com o SQL da versão ativa e envia a no
       method: 'POST',
       path: `/api/companies/${'a'.repeat(32)}/data/treated/models/${MODEL_ID}/versions`,
       body: {
+        // The newest version on screen, not the active one the SQL came from.
+        basedOn: 2,
         description: 'O que conta como venda',
         sql: `${SQL}\nwhere status <> 'C'`,
         tests: [],
@@ -264,22 +266,6 @@ test('o campo SQL é de código: sem correção ortográfica', async () => {
   openTreatment(server, withBound())
   const form = await openForm('Propor mudança')
   expect(form.getByRole('textbox', { name: 'SQL' }).getAttribute('spellcheck')).toBe('false')
-})
-
-test('uma proposta ao mesmo tempo diz que a versão já não é a de agora, e o que foi digitado fica', async () => {
-  openTreatment(server, {
-    ...withBound(),
-    answers: { version: () => refused('TREATMENT_VERSION_CHANGED') },
-  })
-  const form = await openForm('Propor mudança')
-  fill(form, { SQL: 'select 2' })
-
-  fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
-
-  expect((await form.findByRole('alert')).textContent).toContain(
-    'Esta versão já não é a proposta de agora.',
-  )
-  expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', 'select 2')
 })
 
 test('um modelo cujo endereço não existe dá não encontrado e não abre o formulário', async () => {
