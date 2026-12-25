@@ -10,7 +10,7 @@ import { and, desc, eq, getTableColumns, gte, inArray, isNull, or } from 'drizzl
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
-import { readsTable } from '../identity/public.ts'
+import { readsRecords, readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CREATED_COLUMNS, createdOf, StoredColumns } from './lake-marked.ts'
@@ -78,7 +78,8 @@ function storedOf(deps: Deps, viewer: Viewer) {
             )
     const open = runs.some((run) => run.endedAt === null)
     const lake = open ? await lakeOf(tx, viewer.companyId) : null
-    return { reader: { read, copied }, marked, runs, carried, where: lake?.where ?? null }
+    const reader = { read, records: readsRecords(proof), copied }
+    return { reader, marked, runs, carried, where: lake?.where ?? null }
   })
 }
 
@@ -141,7 +142,7 @@ function summaryOf(
             run,
             own ?? { read: 0, written: 0, whole: run.whole },
             row,
-            { read: stored.reader.read, copied },
+            { ...stored.reader, copied },
             progress.get(run.id)?.(row.name) ?? null,
           ),
     next: row.next === null ? null : row.next.toISOString(),

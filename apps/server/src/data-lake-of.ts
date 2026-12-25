@@ -12,13 +12,13 @@ export function dataLakeOf(
     config: Config
     reads: LakeReads
     source: CopySource
-    treatment: Pick<ReturnType<typeof createTreatment>, 'tables'>
+    treatment: Pick<ReturnType<typeof createTreatment>, 'tables' | 'derivedFrom'>
   }>,
 ): DataDeps['lake'] {
   const { config, reads, source, treatment } = from
   return {
     ...{ lakeOf, readable: config.aws.readable, reads },
     copied: (tx, companyId) => copiedTablesOf(source, tx, companyId),
-    ...{ treated: treatment.tables, named: tablesNamedIn },
+    ...{ treated: treatment.tables, derivedFrom: treatment.derivedFrom, named: tablesNamedIn },
   }
 }

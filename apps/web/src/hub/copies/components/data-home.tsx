@@ -153,7 +153,8 @@ function FailureBanner(props: {
   const endedAt = fellAt(failures)
   return (
     <AlertBox>
-      <div className="flex min-w-0 flex-1 flex-col gap-sm">
+      {/* The names take the whole width of a phone and Religar goes under them (card #2358, B4). */}
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-sm">
         <Alert tone="danger">
           {t('overview.systemFailed', {
             count: failures.length,

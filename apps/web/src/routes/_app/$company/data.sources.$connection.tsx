@@ -3,6 +3,7 @@ import { connectionQuery, connectionsQuery } from '../../../hub/connectors/api/q
 import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
 import { lakeCatalogQuery } from '../../../hub/copies/api/lake-queries.ts'
 import { SourcePage, SourceReadFailure } from '../../../hub/copies/components/source-page.tsx'
+import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
@@ -26,6 +27,16 @@ export const Route = createFileRoute('/_app/$company/data/sources/$connection')(
 })
 
 function SourceRoute() {
-  const { companyId, connectionId } = Route.useRouteContext()
-  return <SourcePage companyId={companyId} connectionId={connectionId} />
+  const { companyId, connectionId, may } = Route.useRouteContext()
+  return (
+    <SourcePage
+      companyId={companyId}
+      connectionId={connectionId}
+      readers={
+        may.readDataReads ? (
+          <SourceReaders companyId={companyId} connectionId={connectionId} />
+        ) : null
+      }
+    />
+  )
 }
