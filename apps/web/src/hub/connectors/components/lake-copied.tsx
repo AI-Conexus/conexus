@@ -9,7 +9,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
@@ -181,7 +181,7 @@ function Outcome(props: {
   refused: unknown
   onSee: () => void
 }) {
-  if (props.refused !== null) return <ChangedNotice error={props.refused} onSee={props.onSee} />
+  if (props.refused !== null) return <SeenNotice error={props.refused} onSee={props.onSee} />
   return (
     <>
       {props.note !== null && (

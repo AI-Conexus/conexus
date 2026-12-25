@@ -12,7 +12,7 @@ import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
@@ -337,7 +337,7 @@ export function LakeChoice(
       >
         {edit.write.isPending ? t('saving') : t('save')}
       </Button>
-      {edit.write.isError && <ChangedNotice error={edit.write.error} onSee={edit.reopen} />}
+      {edit.write.isError && <SeenNotice error={edit.write.error} onSee={edit.reopen} />}
     </section>
   )
 }

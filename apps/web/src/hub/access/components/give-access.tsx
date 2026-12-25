@@ -5,7 +5,7 @@ import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
@@ -99,7 +99,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && <ChangedNotice error={send.error} onSee={props.onDone} />}
+        {send.isError && <SeenNotice error={send.error} onSee={props.onDone} />}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button
