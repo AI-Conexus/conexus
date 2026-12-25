@@ -8,7 +8,8 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 
 /** A wait longer than the close's own deadline, so only the wait's share of the deadline covers it. */
-const DEADLINES = { turnSettleMs: 5_000, shutdownDeadlineMs: 1_000 }
+// The wait's share stays production's, so a share too short to cover the wait fails here.
+const DEADLINES = { shutdownDeadlineMs: 1_000 }
 const SETTLE_TAKES_MS = DEADLINES.shutdownDeadlineMs + 1_000
 
 /**

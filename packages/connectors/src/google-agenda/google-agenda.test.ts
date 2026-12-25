@@ -139,3 +139,15 @@ describe('a tabela Eventos', () => {
     assert.deepEqual([row?.transparency, row?.visibility], ['transparent', 'private'])
   })
 })
+
+describe('o login', () => {
+  it('pede só ler os eventos: openid, e-mail e calendar.events.readonly', () => {
+    assert.equal(googleAgenda.auth.kind, 'oauth2_code')
+    const params =
+      googleAgenda.auth.kind === 'oauth2_code' ? googleAgenda.auth.authorize.params : {}
+    assert.equal(
+      params.scope,
+      'openid email https://www.googleapis.com/auth/calendar.events.readonly',
+    )
+  })
+})
