@@ -117,7 +117,10 @@ export function stopOf(
   return { code: failed.kind, status: failed.native?.status ?? null }
 }
 
-export async function signIn(connector: Connector, deps: LiveDeps): Promise<Signed | Stop> {
+/** Why the login stopped; `open` holds a grant the system had already given, to be revoked. */
+export type Unsigned = Stop & Readonly<{ open?: Signed }>
+
+export async function signIn(connector: Connector, deps: LiveDeps): Promise<Signed | Unsigned> {
   const { auth, account } = connector
   const { login } = deps
   if (auth.kind === 'client_credentials' && login.kind === 'credential') {
@@ -147,16 +150,22 @@ export async function signIn(connector: Connector, deps: LiveDeps): Promise<Sign
   if (granted.kind !== 'OK') return stopOf(granted)
   const signed = { token: granted.accessToken, refresh: granted.refreshToken }
   if (account.kind === 'none') return { ...signed, ref: null }
-  const who = await send(
-    connector,
-    deps,
-    { method: 'GET', path: account.who.path, query: {}, body: undefined },
-    signed.token,
+  const open = { ...signed, ref: null }
+  return await step<Signed | Unsigned>(
+    async () => {
+      const who = await send(
+        connector,
+        deps,
+        { method: 'GET', path: account.who.path, query: {}, body: undefined },
+        signed.token,
+      )
+      const reported = account.who.answer.safeParse(who.body)
+      return isOk(who.status) && reported.success
+        ? { ...signed, ref: AccountRef.parse(reported.data.ref) }
+        : { code: 'NO_ACCOUNT', status: who.status, open }
+    },
+    (stop) => ({ ...stop, open }),
   )
-  const reported = account.who.answer.safeParse(who.body)
-  return isOk(who.status) && reported.success
-    ? { ...signed, ref: AccountRef.parse(reported.data.ref) }
-    : { code: 'NO_ACCOUNT', status: who.status }
 }
 
 export type Reading = Readonly<{
@@ -214,25 +223,36 @@ export async function renew(
   return answered.kind === 'OK' ? null : stopOf(answered)
 }
 
+/** A logout of each session the proof opened with the system's own login. */
+async function loggedOut(
+  auth: Extract<Connector['auth'], { kind: 'client_credentials' }>,
+  connector: Connector,
+  deps: LiveDeps,
+  held: readonly string[],
+): Promise<Stop | null | 'NONE'> {
+  const request = logoutRequest(auth)
+  if (request === null) return 'NONE'
+  let refused: Stop | null = null
+  for (const token of new Set(held)) {
+    const answer = await send(connector, deps, request, token)
+    if (!loggedOutBy(auth, answer)) refused ??= { code: 'NOT_LOGGED_OUT', status: answer.status }
+  }
+  return refused
+}
+
 /** Ends every session the proof opened; a revoke of the newest key ends the whole grant. */
 export async function disconnect(
   { connector, deps, signed }: Reading,
   held: readonly string[],
 ): Promise<Stop | null | 'NONE'> {
   const { auth } = connector
-  if (auth.kind === 'client_credentials') {
-    const request = logoutRequest(auth)
-    if (request === null) return 'NONE'
-    let refused: Stop | null = null
-    for (const token of new Set(held)) {
-      const answer = await send(connector, deps, request, token)
-      if (!loggedOutBy(auth, answer)) refused ??= { code: 'NOT_LOGGED_OUT', status: answer.status }
-    }
-    return refused
-  }
-  if (deps.login.kind !== 'oauth' || signed.ref === null) return 'NONE'
+  if (auth.kind === 'client_credentials') return await loggedOut(auth, connector, deps, held)
+  if (deps.login.kind !== 'oauth' || auth.revoke === undefined) return 'NONE'
+  // A login that failed before the account was read cannot name it: the grant stays, and is said.
+  if (signed.ref === null && auth.revoke.path.includes('{account}'))
+    return { code: 'NOT_REVOKED', status: null }
   const request = revokeRequest(auth, {
-    accountRef: signed.ref,
+    accountRef: signed.ref ?? '',
     clientId: deps.login.app.clientId,
   })
   if (request === null) return 'NONE'

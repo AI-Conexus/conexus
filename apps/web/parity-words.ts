@@ -151,6 +151,22 @@ export const TABLE_TABS_STAY: Accepted = {
     'sheet:De onde vem',
   ],
 }
+/** The captures' red warning, that the next run will fail, and "Mover mesmo assim" do not apply. */
+export const MOVE_REWRITES: Accepted = {
+  what: 'O Hub troca o nome no SQL dos tratamentos: sem "vai falhar até alguém corrigir o SQL" e sem "Mover mesmo assim", o botão é "Mover"',
+  words: '1. a 2 A',
+  link: WORDS.frame,
+  keys: ['dialog'],
+}
+
+/** For the same reason the Hub refuses only SQL it cannot rewrite, and names that one treatment. */
+export const MOVE_REFUSES_LESS: Accepted = {
+  what: 'O Hub troca o nome no SQL dos tratamentos: a recusa é só do SQL que ele não reescreve e nomeia esse um, sem "ativo · quem"',
+  words: '1. a 2 A',
+  link: WORDS.frame,
+  keys: ['dialog'],
+}
+
 export const MOVE_STAYS: Accepted = {
   what: 'O diálogo de mover fica como o do Hub, com o botão "Mover", e não o da captura "Reescreve"',
   words: '1. a 2 A',

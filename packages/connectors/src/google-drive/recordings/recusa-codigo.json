@@ -1,0 +1,9 @@
+{
+  "service": "https://oauth2.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 400,
+  "body": {
+    "error": "invalid_grant"
+  }
+}

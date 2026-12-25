@@ -36,7 +36,10 @@ import { dataGrant } from './tables.ts'
 
 export type DataGrantDeps = Readonly<{
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'teamIdsOf'>
+  identity: Pick<
+    IdentityPorts,
+    'commandAs' | 'readAs' | 'teamIdsOf' | 'teamsOf' | 'companyMembersOf' | 'membersAllowed'
+  >
   sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading' | 'lakeNames'>
 }>
 

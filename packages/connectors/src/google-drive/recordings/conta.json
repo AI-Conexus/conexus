@@ -1,0 +1,12 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "user": {
+      "permissionId": "10000000000000000001",
+      "emailAddress": "ana@exemplo.test"
+    }
+  }
+}

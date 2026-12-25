@@ -30,7 +30,8 @@ function countless(verdict: Verdict, why: string): Judged {
 
 function stopped({ code, status }: Stop): Judged {
   const why = status === null ? code : `${code} (${status})`
-  return judged(UNPROVED.has(code) ? 'NOT PROVED' : 'DIFFERENT', why)
+  // A rate limit refuses any call, the login and the logout too.
+  return judged(UNPROVED.has(code) || status === 429 ? 'NOT PROVED' : 'DIFFERENT', why)
 }
 
 function compared(read: number, screen: number | undefined): Judged {

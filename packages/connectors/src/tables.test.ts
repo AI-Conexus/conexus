@@ -248,6 +248,8 @@ const DELETES = {
   ],
   'mercado-livre': [],
   gmail: [],
+  // Its tables are each account's own: none is declared.
+  'google-drive': [],
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
 }

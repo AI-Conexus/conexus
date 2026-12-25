@@ -1,0 +1,337 @@
+{
+  "version": 1,
+  "origins": [
+    "https://www.googleapis.com",
+    "https://sheets.googleapis.com",
+    "https://accounts.google.com",
+    "https://oauth2.googleapis.com"
+  ],
+  "routes": {
+    "GET /drive/v3/about": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "HTTP request GET https://www.googleapis.com/drive/v3/about",
+        "sha256": "0d89135ce778438287d083c3f5f0abd5a20bf5f9d1ddf37287e6b39a9373d3de"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "fields",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Required: The fields parameter must be set.",
+        "sha256": "f34ad10be369f02c4b6bd964a7cca63c324febe735afb58b4ea3418dfffd832a"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": null
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Gets information about the user, the user's Drive, and system capabilities.",
+        "sha256": "7a42deb2c875a66f426bf2d2df7d2c681f7c7c8d537884178d2e9d1a66c641c0"
+      }
+    ],
+    "GET /drive/v3/files": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "HTTP request GET https://www.googleapis.com/drive/v3/files",
+        "sha256": "a67aeafcf0dd231a765cf84c74b99166c32d5800797e13f8100ef5fdd7c5811b"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "corpora",
+          "in": "query",
+          "required": false,
+          "default": "user",
+          "values": [
+            "user",
+            "domain",
+            "drive",
+            "allDrives"
+          ]
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "corpora string Specifies a collection of items (files or documents) to which the query applies. Supported items include: user domain drive allDrives Prefer user or drive to allDrives for efficiency. By default, corpora is set to user",
+        "sha256": "952b2aae5df4e03deff8a8e5c948aec963f787b9fba6cd1bfa1a24858686c75a"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "includeItemsFromAllDrives",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "includeItemsFromAllDrives boolean Whether both My Drive and shared drive items should be included in results.",
+        "sha256": "372a5242fd9c92f9d39c430d9dcb0078418f1e395bce0fb95109fbcfb7af9ffb"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "supportsAllDrives",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "supportsAllDrives boolean Whether the requesting application supports both My Drives and shared drives.",
+        "sha256": "8729959857e17e46657503eaa8152e0158ae39b19a3d8095fdf9e6b97986b4a7"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "spaces",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "spaces string A comma-separated list of spaces to query within the corpora. Supported values are drive and appDataFolder",
+        "sha256": "95623bf6b5cd70fa7fbbd0d39e2349f375dafeb9538dcc20e50f1969cf2f0b97"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "q",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "q string A query for filtering the file results.",
+        "sha256": "ce129446d64bffb3007694bf9adcdc9550a1687b1b237711d0d068ef9aa52968"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageSize",
+          "in": "query",
+          "required": false,
+          "pages": true,
+          "max": 1000
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "pageSize integer The maximum number of files to return. The service may return fewer than this value. If unspecified, at most 100 files will be returned for shared drives, and the entire list of files for non-shared drives. The maximum value is 1000; values above 1000 will be coerced to 1000.",
+        "sha256": "84e38812228a8bd239ce5cb96105273cc42ba85d9217588d541b17c27e4543be"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageToken",
+          "in": "query",
+          "required": false,
+          "pages": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "pageToken string The token for continuing a previous list request on the next page. This should be set to the value of nextPageToken from the previous response.",
+        "sha256": "ea90e34d8247afe31b17afe0271df9c106f4bbcf8f1cfe29ece3ab8f6f91f99f"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "fields",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/drive/api/guides/fields-parameter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "If you don't specify the fields parameter, the server returns a default set of fields specific to the method.",
+        "sha256": "6dd9f8608ba0711811bc785cc6694694f3b0c17a2a39cba51eace5d7a3c20e08"
+      }
+    ],
+    "GET /v4/spreadsheets/{spreadsheetId}": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "HTTP request GET https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}",
+        "sha256": "a622ac6fe8b41069b0b0f12ad6d23435b4f786ca6b5b0e548b3e6fb9506d8355"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "spreadsheetId",
+          "in": "path",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "spreadsheetId string The spreadsheet to request.",
+        "sha256": "6b1b1e9b3318fa73d997cb20cb11e6b3af164bd61135d61a619e392d8c274cb0"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "ranges",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "ranges[] string The ranges to retrieve from the spreadsheet.",
+        "sha256": "48eadc29582e846264f19fe8b68ba9e1e4db404cfbef3af01bdeacfaf79eff64"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "includeGridData",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "includeGridData boolean True if grid data should be returned. This parameter is ignored if a field mask was set in the request.",
+        "sha256": "a699c2728581fc06b55a9e6dc5b65c5db12da34bff88e94d1d00fe23aeccef4a"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "fields",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Specify a field mask listing your desired fields using the fields URL parameter in HTTP",
+        "sha256": "87757f991079e6eb24b59a0996cba79cc6cbfc3b74ec477a166cf6797facdf69"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "sheets"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Returns the spreadsheet at the given ID.",
+        "sha256": "c6bf93335f72ffc1f850d18bcae073faf34faa137791a63940e448e5ea970f7e"
+      }
+    ],
+    "POST /v4/spreadsheets/{spreadsheetId}:getByDataFilter": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "HTTP request POST https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:getByDataFilter",
+        "sha256": "a28dd1a24246060e8d6ba6e7d2fa5c7a4a00310b5c258e1fb126f5ef8d5964bb"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "spreadsheetId",
+          "in": "path",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "spreadsheetId string The spreadsheet to request.",
+        "sha256": "6b1b1e9b3318fa73d997cb20cb11e6b3af164bd61135d61a619e392d8c274cb0"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dataFilters",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "dataFilters[] object ( DataFilter ) The DataFilters used to select which ranges to retrieve from the spreadsheet.",
+        "sha256": "236e98758f92e589fe8a3f3a269cc260e63bee24f6a25cfc4d503649d32b2e20"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "includeGridData",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "includeGridData boolean True if grid data should be returned. This parameter is ignored if a field mask was set in the request.",
+        "sha256": "a699c2728581fc06b55a9e6dc5b65c5db12da34bff88e94d1d00fe23aeccef4a"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "excludeTablesInBandedRanges",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "excludeTablesInBandedRanges boolean True if tables should be excluded in the banded ranges. False if not set.",
+        "sha256": "71f3030909d3ca43cf5fe50c2b8a25bcd18504da7fb4d89e433e71b311d90e4b"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "fields",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Specify a field mask listing your desired fields using the fields URL parameter in HTTP.",
+        "sha256": "96ff55ac8337d29209f559fd1ffe2840fc01b0242ecff43593651a0f10e28c2f"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "sheets"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/getByDataFilter?hl=en",
+        "date": "2026-12-24",
+        "excerpt": "Returns the spreadsheet at the given ID.",
+        "sha256": "c6bf93335f72ffc1f850d18bcae073faf34faa137791a63940e448e5ea970f7e"
+      }
+    ]
+  },
+  "answers": []
+}

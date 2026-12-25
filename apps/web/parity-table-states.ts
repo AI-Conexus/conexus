@@ -1,4 +1,6 @@
 import {
+  FAILURES,
+  getTableMoveReach,
   LakeTableSummary,
   ListedFolder,
   listLakeFolders,
@@ -8,8 +10,9 @@ import {
   readCompanyData,
   TreatedTables,
 } from '@conexus/hub-api'
+import type { Page } from 'playwright-core'
 import { ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY, problemOf } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { COPIED, NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'
@@ -70,29 +73,97 @@ function state(name: string, path: string, held: State['replies'], shown: string
 const PEDIDOS = 'vendas__pedidos'
 const SILVER_TABLE = `${COMPANY_API}/lake-layers/silver/tables/${PEDIDOS}`
 
-const MOVE: State = {
-  name: 'Paridade, mover sem tratamento que leia',
-  path: `/${COMPANY.nickname}/data/silver/${PEDIDOS}`,
-  replies: {
-    ...withTreatments(),
-    [`GET ${COMPANY_API}/data/treated`]: ok(
-      listTreatedTables,
-      TreatedTables.parse({ ...TABLES, tables: [{ ...NOTAS, name: PEDIDOS, readBy: [] }] }),
-    ),
-    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(
-      listLakeFolders,
-      ['estoque', 'financeiro', 'vendas', 'vendas__norte'].map((path) =>
-        ListedFolder.parse({ path, tables: path === 'vendas' ? [PEDIDOS] : [] }),
+/** The two Ouro treatments that read the table, as the approved captures name them. */
+const READERS = [
+  { id: '33333333-3333-4333-8333-333333333333', name: 'vendas__vendas_do_dia' },
+  { id: '44444444-4444-4444-8444-444444444444', name: 'vendas__ticket_medio' },
+]
+
+/** The Mover over the Prata table, `into` chosen, with who the captures say stops reading it. */
+function moveState(
+  name: string,
+  held: Readonly<{
+    into: string
+    readers: typeof READERS
+    gains?: readonly object[]
+    replies?: State['replies']
+  }>,
+  after: (page: Page) => Promise<void>,
+): State {
+  return {
+    name,
+    path: `/${COMPANY.nickname}/data/silver/${PEDIDOS}`,
+    replies: {
+      ...withTreatments(),
+      [`GET ${COMPANY_API}/data/treated`]: ok(
+        listTreatedTables,
+        TreatedTables.parse({ ...TABLES, tables: [{ ...NOTAS, name: PEDIDOS, readBy: [] }] }),
       ),
-    ),
-    [`GET ${SILVER_TABLE}/readers`]: ok(listTableReaders, []),
-  },
-  settle: async (page) => {
-    await page.getByRole('button', { name: 'Mover', exact: true }).click()
-    await page.getByRole('radio', { name: 'estoque', exact: true }).click()
-    await waitFor(page, 'Marcas na própria tabela')
-  },
+      [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(
+        listLakeFolders,
+        ['estoque', 'financeiro', 'vendas', 'vendas__norte'].map((path) =>
+          ListedFolder.parse({ path, tables: path === 'vendas' ? [PEDIDOS] : [] }),
+        ),
+      ),
+      [`GET ${SILVER_TABLE}/readers`]: ok(listTableReaders, held.readers),
+      [`GET ${SILVER_TABLE}/move-reach`]: ok(
+        getTableMoveReach,
+        getTableMoveReach.success.body.parse({
+          loses: [
+            { kind: 'TEAM', teamId: 'v'.repeat(32), name: 'Grupo Vendas' },
+            { kind: 'PERSON', personId: 'caio', name: 'Caio Lima' },
+          ],
+          gains: held.gains ?? [],
+        }),
+      ),
+      ...held.replies,
+    },
+    settle: async (page) => {
+      await page.getByRole('button', { name: 'Mover', exact: true }).click()
+      await page.getByRole('radio', { name: held.into, exact: true }).click()
+      await waitFor(page, 'Marca feita na própria tabela vai junto')
+      await after(page)
+    },
+  }
 }
+
+const MOVES: readonly State[] = [
+  moveState(
+    'Paridade, mover sem tratamento que leia',
+    {
+      into: 'estoque',
+      readers: [],
+      gains: [
+        { kind: 'TEAM', teamId: 'e'.repeat(32), name: 'Grupo Estoque' },
+        { kind: 'PERSON', personId: 'bruna', name: 'Bruna Reis' },
+      ],
+    },
+    async () => undefined,
+  ),
+  moveState('Paridade, mover com quem lê', { into: 'financeiro', readers: READERS }, async (page) =>
+    waitFor(page, 'gold.vendas__ticket_medio'),
+  ),
+  moveState(
+    'Paridade, mover recusado',
+    {
+      into: 'financeiro',
+      readers: READERS,
+      replies: {
+        [`POST ${SILVER_TABLE}/move`]: {
+          status: FAILURES.LAKE_TABLE_MOVE_UNREWRITABLE.status,
+          json: {
+            ...problemOf('LAKE_TABLE_MOVE_UNREWRITABLE'),
+            table: 'gold.vendas__vendas_do_dia',
+          },
+        },
+      },
+    },
+    async (page) => {
+      await page.getByRole('button', { name: 'Mover', exact: true }).click()
+      await waitFor(page, 'Não dá para mover agora.')
+    },
+  ),
+]
 
 export const TABLE_PARITY_STATES: readonly State[] = [
   state('Paridade, uma tabela do Bronze', TABLE_PAGE, UP_TO_DATE, 'Ver mais em Consultas'),
@@ -103,5 +174,5 @@ export const TABLE_PARITY_STATES: readonly State[] = [
     FALLEN,
     'Religar',
   ),
-  MOVE,
+  ...MOVES,
 ]

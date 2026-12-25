@@ -55,19 +55,3 @@ export function isOneLevel(name: string): boolean {
 export function sqlNameOf(layer: LakeLayer, name: string): string {
   return `${layer}.${name}`
 }
-
-/**
- * The folders whose marks start and stop reaching a table moved from `from` to `to` (null: the layer's top),
- * the server's rule that a folder holds each name under `<folder>__` (`apps/server/src/hub/identity/lake-reach.ts:28-41`).
- */
-export function moveReach(
-  from: LakeFolder | null,
-  to: LakeFolder | null,
-): Readonly<{ gains: readonly LakeFolder[]; loses: readonly LakeFolder[] }> {
-  const before = from === null ? [] : stepsOf(from)
-  const after = to === null ? [] : stepsOf(to)
-  return {
-    gains: after.filter((folder) => !before.includes(folder)),
-    loses: before.filter((folder) => !after.includes(folder)),
-  }
-}

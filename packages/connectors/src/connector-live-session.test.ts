@@ -1,11 +1,14 @@
 // The proof on a login by pasted fields: its sessions, and a network that drops in the middle.
 import assert from 'node:assert/strict'
+import { createHash, randomBytes } from 'node:crypto'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import test from 'node:test'
 import { main } from '../scripts/live.ts'
+import { googleDrive } from './google-drive/definition.ts'
+import { googleDriveFake } from './google-drive/fake.ts'
 import { sankhya } from './sankhya/definition.ts'
 import { sankhyaFake } from './sankhya/fake.ts'
 
@@ -54,4 +57,38 @@ test('a network that drops stops its line, not the proof, and still logs out', a
   assert.ok(report.includes('DONE disconnect sankhya: answered'), report)
   assert.equal(open, 0)
   assert.ok(readFileSync(join(out, 'observed.json'), 'utf8').includes('UNREACHABLE'))
+})
+
+test('the tables of the account are walked, one a tab of each picked file', async (t) => {
+  const fake = googleDriveFake({ redirectUri: 'http://localhost:8765/integrations/return' })
+  const folder = mkdtempSync(join(tmpdir(), 'live-'))
+  const facts = join(folder, 'facts.json')
+  const origins = [
+    'https://www.googleapis.com',
+    'https://sheets.googleapis.com',
+    'https://accounts.google.com',
+    'https://oauth2.googleapis.com',
+  ]
+  writeFileSync(facts, JSON.stringify({ version: 1, origins, routes: {}, answers: [] }))
+  const printed: string[] = []
+  t.mock.method(console, 'log', (line: string) => printed.push(line))
+  const verifier = randomBytes(32).toString('base64url')
+  await main([googleDrive.id, '--out', join(folder, 'out'), '--facts', facts, '--at', 'v'], {
+    connectors: [googleDrive],
+    reviewed: () => '0123456789abcdef',
+    login: {
+      kind: 'oauth',
+      app: fake.app,
+      redirectUri: fake.redirectUri,
+      verifier,
+      challenge: createHash('sha256').update(verifier).digest('base64url'),
+      async consent(page) {
+        const back = await fake.handle(new Request(page, { redirect: 'manual' }))
+        return new URL(back.headers.get('location') ?? '').searchParams.get('code') ?? assert.fail()
+      },
+    },
+    fetch: (request) => fake.handle(request),
+  })
+  const report = printed.join('\n')
+  assert.match(report, /\n {2}NOT PROVED table t_[0-9a-f]+_\d+: \d+ read, no count/, report)
 })

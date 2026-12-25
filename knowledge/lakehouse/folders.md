@@ -8,6 +8,7 @@ code:
   - apps/server/src/hub/copies/lake-catalog.ts
   - apps/server/src/hub/treatment/table-move.ts
   - apps/server/src/hub/treatment/moved-table.ts
+  - apps/server/src/hub/access/move-reach.ts
 ---
 
 # Folders, and moving a table
@@ -31,7 +32,20 @@ A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{tabl
 ([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists
 first the Gold treatments that read it, the same ones the table's `readBy` names: the version in
 use or a waiting one, as an input or as a `RELATIONSHIP` test
-([`business-models.ts`](../../apps/server/src/hub/treatment/business-models.ts)). A move renames the table:
+([`business-models.ts`](../../apps/server/src/hub/treatment/business-models.ts)).
+
+Before the move, `GET .../tables/{table}/move-reach?folder=` runs the move's own plan and answers
+every refusal the move would (`TABLE_MOVE_REFUSALS`), except the ones only the lake's answer to the
+rename knows; the window then says why, with no "Mover". Otherwise it tells an owner or an
+administrator who stops and who starts reading the table, by name: the whole company, each group and
+each person whose role does not already read every table. It applies the reach rule with the table's
+name before and after, so a mark on the table itself goes with it and names nobody. A group or a
+person is named only when their own marks change what they read and the company's marks do not
+already give them that ([`move-reach.ts`](../../apps/server/src/hub/access/move-reach.ts), which
+`treatment` calls through a port `main.ts` hands it). An empty folder offers the move of one of the
+layer's other tables into itself.
+
+A move renames the table:
 
 - in the lake, with `S3 Tables` `RenameTable`;
 - where it is written: the model's name for `gold`, `copies.lake_table.silver_name` for `silver`,
