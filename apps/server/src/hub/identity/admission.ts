@@ -94,6 +94,14 @@ export class MemberProof {
 }
 
 /**
+ * Security S49: what people did (who read, who ran, who changed and when) is answered to the
+ * company's owner and administrators; a route that carries it to a member asks here.
+ */
+export function readsRecords(proof: Pick<MemberProof, 'may'>): boolean {
+  return proof.may('readDataReads')
+}
+
+/**
  * The operator on a company, whether it has members or not and without being one: it acts as an
  * owner on the company's people and invites owners. `firstOwner` says the company has no member yet.
  */

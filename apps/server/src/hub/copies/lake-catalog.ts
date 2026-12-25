@@ -13,9 +13,9 @@ import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts, LakeReach } from '../identity/public.ts'
 import { reachesTable } from '../identity/public.ts'
-import { foldersOf, seenBy } from './lake-folders.ts'
+import { foldersOf, madeTimesOf, seenBy } from './lake-folders.ts'
 import type { createLakeList } from './lake-list.ts'
 import { lastWritesOf } from './lake-marked.ts'
 
@@ -63,6 +63,28 @@ type Deps = Readonly<{
   copied: ReturnType<typeof createLakeList>['tables']
 }>
 
+/** Every layer's folders the person sees, the names' and the made ones, and when each was made. */
+async function foldersSeen(
+  tx: ReadTx,
+  reach: LakeReach,
+  lake: readonly Pick<LakeCatalog['tables'][number], 'layer' | 'name'>[],
+): Promise<LakeCatalog['folders']> {
+  const folders: LakeCatalog['folders'] = []
+  for (const layer of LAKE_LAYERS) {
+    const names = lake.filter((table) => table.layer === layer).map((table) => table.name)
+    const made = await foldersOf(tx, layer, names)
+    const times = await madeTimesOf(tx, layer)
+    folders.push(
+      ...seenBy(reach, layer, { names, folders: made }).map(({ path }) => ({
+        layer,
+        path,
+        createdAt: times.get(path)?.toISOString() ?? null,
+      })),
+    )
+  }
+  return folders
+}
+
 /**
  * The lake the person reads, in one answer: the three layers' tables and folders, with their
  * freshness. Bronze comes from the copies' own list, which keeps what the person was granted; Prata
@@ -84,16 +106,7 @@ export function createLakeCatalog(deps: Deps) {
           ...bronze,
           ...treated.filter((table) => reachesTable(reach, table.layer, table.name)),
         ]
-        const folders: LakeCatalog['folders'] = []
-        for (const layer of LAKE_LAYERS) {
-          const names = (layer === 'bronze' ? bronze : treated)
-            .filter((table) => table.layer === layer)
-            .map((table) => table.name)
-          const made = await foldersOf(tx, layer, names)
-          folders.push(
-            ...seenBy(reach, layer, { names, folders: made }).map(({ path }) => ({ layer, path })),
-          )
-        }
+        const folders = await foldersSeen(tx, reach, [...bronze, ...treated])
         return { folders, tables }
       },
     )

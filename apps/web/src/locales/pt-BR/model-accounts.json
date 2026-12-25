@@ -149,6 +149,5 @@
   "welcome.text": "O Conexus usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo.",
   "welcome.continue": "Continuar",
   "welcome.later": "Fazer depois",
-  "welcome.title": "Ligue uma conta de modelo",
-  "queue.summary_zero": " · {{count}} contas · o Conexus e os agentes tentam nesta ordem"
+  "welcome.title": "Ligue uma conta de modelo"
 }

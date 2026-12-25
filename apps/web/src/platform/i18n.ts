@@ -39,6 +39,14 @@ void i18n.use(initReactI18next).init({
   initAsync: false,
 })
 
+// CLDR counts zero as singular in `pt-BR` ("0 linha"); the product says "0 linhas" (card #2358, B1),
+// which is the rule of `pt-PT`, so every count of the Portuguese screens takes that one.
+const pluralRules = i18n.services.pluralResolver
+const ruleOf = pluralRules.getRule.bind(pluralRules)
+pluralRules.getRule = (code: string, options?: unknown) =>
+  ruleOf(code === FALLBACK ? 'pt-PT' : code, options)
+pluralRules.clearCache()
+
 /** A text a server declaration carries in both languages, shown in the language of the screen. */
 export function textOf(text: LocalizedText): string {
   return text[i18n.language === 'en' ? 'en' : FALLBACK]

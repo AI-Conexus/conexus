@@ -10,7 +10,6 @@
   "query.running": "Running…",
   "query.keys": "Ctrl Enter",
   "query.hint": "runs it. Reading is kept in the data log.",
-  "result.rows_zero": "{{count}} rows",
   "result.rows_one": "{{count}} row",
   "result.rows_many": "{{count}} rows",
   "result.rows_other": "{{count}} rows",

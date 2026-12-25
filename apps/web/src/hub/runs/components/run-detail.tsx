@@ -201,9 +201,9 @@ function sentencesOf(run: DataRun, failures: readonly RunFailure[]): readonly st
   return stopped === null ? said : [stopped, ...said]
 }
 
-/** "O que escreveu": each table the treatment built, a bar for its share and its rows. */
+/** "O que escreveu": each table the treatment built, the version it built, a bar for its share and its rows. */
 function Wrote({ run }: { run: DataTreatmentRun }) {
-  const { t } = useTranslation('runs')
+  const { t } = useTranslation(['runs', 'treatment'])
   const built = run.models.flatMap((model) =>
     model.result.status === 'BUILT' ? [{ model, rows: model.result.rows }] : [],
   )
@@ -220,6 +220,11 @@ function Wrote({ run }: { run: DataTreatmentRun }) {
             <span className="min-w-0 truncate font-mono text-fact">
               {sqlNameOf(model.layer, model.name)}
             </span>
+            {model.version !== null && (
+              <span className="shrink-0 text-label text-text-2">
+                {t('treatment:version.number', { number: model.version })}
+              </span>
+            )}
             <progress
               aria-hidden="true"
               max={most}

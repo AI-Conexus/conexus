@@ -124,6 +124,9 @@ Owners and administrators see it in Configurações, **Registro de dados**: 50 r
 by person, agent and result (the screen offers no table for that filter), and an export of up to 5,000 reads of a period. The tab with the
 administration record is the owner's.
 
+A source's page shows the same roles who read its data this week
+(`.../connections/{connectionId}/readers`).
+
 **Recentes**: one's own queries.
 
 ### Saved queries
