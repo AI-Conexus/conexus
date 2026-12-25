@@ -18,6 +18,7 @@ import { useCopyEdit } from '../hooks/use-copy-edit.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
+import { DictionaryAge } from './lake-dictionary.tsx'
 import { LinkWindow } from './link-window.tsx'
 
 type Lake = LakeTablesOfConnection
@@ -172,6 +173,14 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
         readAt={read.dataUpdatedAt}
         onChoose={() => setChoosing(true)}
       />
+      {read.data.dictionary !== null && (
+        <DictionaryAge
+          companyId={props.companyId}
+          connectionId={props.connection.id}
+          system={props.entry.name}
+          dictionary={read.data.dictionary}
+        />
+      )}
       {choosing && (
         <LinkWindow
           companyId={props.companyId}

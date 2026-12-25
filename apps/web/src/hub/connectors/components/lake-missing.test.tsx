@@ -128,7 +128,7 @@ function missingInPicker(missing: readonly string[], unanswered: readonly string
   })
 }
 
-const DICTIONARY_OUT = 'Não deu para ler o dicionário agora.'
+const DICTIONARY_OUT = 'O dicionário do sistema ainda não foi lido.'
 
 test('seletor: a tabela não marcada que falta mostra o selo no lugar do número de colunas, e pode ser marcada', async () => {
   openIntegrations(server, viewOf({ lake: missingInPicker(['TGFCAB']) }))

@@ -12,5 +12,6 @@
   "unreadNote_one": "{{count}} notificação não lida",
   "unreadNote_other": "{{count}} notificações não lidas",
   "held": "{{name}} travou",
-  "back": "{{name}} voltou"
+  "back": "{{name}} voltou",
+  "connectionRefused": "A ligação {{name}} caiu: o login foi recusado"
 }

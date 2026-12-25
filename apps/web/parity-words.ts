@@ -173,3 +173,12 @@ export const MOVE_STAYS: Accepted = {
   link: WORDS.frame,
   keys: ['dialog'],
 }
+
+/** The founder's answer of 2026-12-25 to question 4 of the study of the connection's state. */
+export const COPY_AGAIN: Accepted = {
+  what: 'O botão da queda é "Copiar de novo", e não "Religar": "Conectar de novo" fica só para login recusado',
+  words:
+    'Sobre decisões pode seguir as recomendações seguindo /pstack:poteto-mode seus principios implementar corretamente de acordo com simplicidade, arquitetura, padrões da engenharia de software sempre buscando stack, bibliotecas e frameroks e analisando código de repositóios referencia para i9dentifcicar como atuaram sob o mesmo problema, lendo documentação e implementando como um todo e não especifico',
+  link: 'https://github.com/AI-Conexus/conexus/issues/2425#issuecomment-8074593424',
+  keys: ['sheet:Religar'],
+}

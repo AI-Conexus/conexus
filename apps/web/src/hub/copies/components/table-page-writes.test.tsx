@@ -75,5 +75,5 @@ test('Prata caída: sem approveTreatment, a faixa não roda nada', async () => {
   const page = await main()
   await page.findByRole('alert')
   expect(page.queryByRole('button', { name: 'Rodar agora' })).toBeNull()
-  expect(page.queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(page.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
 })

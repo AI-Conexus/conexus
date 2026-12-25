@@ -2,6 +2,7 @@ import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/hu
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
+  refreshLakeTables,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
@@ -54,6 +55,14 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
     readerOf(deps.identity, tx, proof, at.connectionId),
   )
   return lakeTablesOf(deps, scope, at, found, read)
+}
+
+/** "Atualizar lista": starts the reading and answers at once. */
+async function refresh(deps: LakeCopyDeps, at: Asked, write: Writer) {
+  await admitted(deps, at, 'manageCopies')
+  await write((tx) => refuseRemoving(tx, at))
+  deps.source.refresh(at)
+  return answer({})
 }
 
 /** Rodar agora's answer, or the refusal the start came to. */
@@ -123,6 +132,10 @@ export function createLakeCopies(
     serve(app, getLakeTablesOfConnection, async ({ person, params }) =>
       answer(await listOf(deps, { person: person.id, ...params })),
     )
+    serve(app, refreshLakeTables, ({ person, params }) => {
+      const at = { person: person.id, ...params }
+      return refresh(deps, at, writerOf(at))
+    })
     serve(app, listLakeCopyRuns, async ({ person, params }) => {
       const at = { person: person.id, ...params }
       const { tables } = await admitted(deps, at, 'readConnections')

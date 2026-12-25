@@ -19,6 +19,7 @@
     "apps/server/src/hub/copies/lake-copy-concurrent.test.ts",
     "apps/server/src/hub/copies/lake-copy-saved.test.ts",
     "apps/server/src/hub/copies/lake-day-runs.test.ts",
+    "apps/server/src/hub/copies/lake-refused.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-lake.test.ts",
     "apps/server/src/hub/data/conformance-project.test.ts",

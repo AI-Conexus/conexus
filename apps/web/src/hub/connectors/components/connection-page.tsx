@@ -4,6 +4,7 @@ import type {
   Connection,
   ConnectionId,
   ConnectorEntry,
+  LakeRun,
 } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
@@ -36,12 +37,15 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
+import type { CopyFacts } from '../utils/connection-standing.ts'
+import { standingOf, standingText } from '../utils/connection-standing.ts'
 import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
 import { DiscoveryState } from './database-panel.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
 import { Notebook } from './notes.tsx'
+import { RemedyButton } from './remedy-button.tsx'
 import { TestRefusal } from './said.tsx'
 import { UnlinkDialog } from './unlink-dialog.tsx'
 
@@ -112,16 +116,22 @@ function Header(props: {
   entry: ConnectorEntry | undefined
   name: string
   connection: Connection
+  /** Its copy's last round; a copy that failed is the state the header says. */
+  lastRun: LakeRun | null | undefined
   actions: React.ReactNode
 }) {
   const { entry, connection } = props
-  const badge = stateBadge(connection, entry?.auth ?? 'client_credentials')
+  const auth = entry?.auth ?? 'client_credentials'
+  const standing = standingOf(connection, props.lastRun)
+  const asked = standing.kind === 'REMOVING' ? null : standingText(standing, auth)
+  const badge =
+    asked === null ? stateBadge(connection, auth) : { text: asked, tone: 'danger' as const }
   const account = accountText(connection)
   return (
     <div className="flex items-start gap-lg">
       {entry && <ConnectorLogo entry={entry} large />}
       <PageHeader
-        className="flex-1"
+        className="min-w-0 flex-1"
         path={
           <span className="text-text-2">
             {props.name}
@@ -131,7 +141,12 @@ function Header(props: {
         title={connection.name}
         description={
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
+            {/* The state with its date does not fit one line at 320 px. */}
+            {badge && (
+              <Badge tone={badge.tone} className="h-auto min-w-0 shrink whitespace-normal">
+                {badge.text}
+              </Badge>
+            )}
             <span className="text-text-2">
               {linkedText(connection)}
               {account !== null && ` · ${account}`}
@@ -247,15 +262,29 @@ function Reauth(props: {
 }
 
 /** What the connection copies, where it is chosen, and the way to its source in Dados. */
-function Copy(props: { companyId: CompanyId; connection: Connection; entry: ConnectorEntry }) {
+function Copy(props: {
+  companyId: CompanyId
+  connection: Connection
+  entry: ConnectorEntry
+  copies: CopyFacts
+}) {
   const { t } = useTranslation('copies')
   const { company } = route.useParams()
   const { connection, entry } = props
   const lake = useLakeTables(props.companyId, connection.id)
   if (lake.data?.lake.kind === 'UNAVAILABLE') return null
   const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
+  const standing = standingOf(connection, props.copies.lastCopies.get(connection.id))
   return (
-    <div className="flex flex-col gap-md">
+    <div className="flex flex-col items-start gap-md">
+      {props.copies.mayCopy && standing.kind === 'COPY_FAILED' && (
+        <RemedyButton
+          companyId={props.companyId}
+          entry={entry}
+          connection={connection}
+          remedy="COPY_AGAIN"
+        />
+      )}
       {copies && (
         <Link
           from="/$company"
@@ -276,7 +305,7 @@ function Copy(props: { companyId: CompanyId; connection: Connection; entry: Conn
  * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
  * connection of the same connector has its own.
  */
-export function ConnectionPage() {
+export function ConnectionPage(props: CopyFacts) {
   const { t } = useTranslation('connectors')
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
@@ -298,6 +327,7 @@ export function ConnectionPage() {
         entry={entry}
         name={name}
         connection={connection}
+        lastRun={props.lastCopies.get(connection.id)}
         actions={
           mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
         }
@@ -332,7 +362,7 @@ export function ConnectionPage() {
         relinking={checks.relinking}
         onClose={() => checks.setRelinking(false)}
       />
-      {entry && <Copy companyId={companyId} connection={connection} entry={entry} />}
+      {entry && <Copy {...{ companyId, connection, entry }} copies={props} />}
       <Facts name={name} connection={connection} />
       <Notebook
         companyId={companyId}

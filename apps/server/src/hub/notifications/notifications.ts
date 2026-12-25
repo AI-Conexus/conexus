@@ -1,24 +1,33 @@
 import type { CompanyId, NotificationId, Person } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/hub-api'
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import { pageOf } from '../../platform/pages.ts'
+import type { Fall } from '../connectors/public.ts'
+import { noticedConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
+import { connectionRefused } from './connection-notices.ts'
 import { rowOf } from './notification-row.ts'
-import { microsOf, notification, TREATMENT_KINDS } from './tables.ts'
+import { BELL_KINDS, microsOf, notification } from './tables.ts'
 import { treatmentChanged } from './treatment-notices.ts'
 import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 type Notify = {
   /** One notice per person who approves, for each model that held or came back; never throws (U7). */
   treatmentChanged(changes: readonly TreatmentNews[]): Promise<void>
+  /** One notice per person who manages connections, for a connection that stopped; never throws. */
+  connectionRefused(fall: Fall): Promise<void>
 }
 
 type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'peopleNamed' | 'companyNicknameOf'>
+  identity: Pick<
+    IdentityPorts,
+    'commandAs' | 'readAs' | 'peopleNamed' | 'companyNicknameOf' | 'membersAllowed'
+  >
   sendMail: SendMail
   publicOrigin: PublicOrigin
   log: FailureLog
@@ -40,7 +49,7 @@ function mine(input: Of) {
   return and(
     eq(notification.companyId, input.companyId),
     eq(notification.personId, input.person.id),
-    TREATMENT_KINDS,
+    BELL_KINDS,
   )
 }
 
@@ -79,10 +88,16 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
       .from(notification)
       .where(and(mine(input), isNull(notification.readAt)))
     const page = pageOf(rows, (row) => row.id, NOTIFICATIONS_PER_PAGE)
-    const named = page.rows.map((row) => row.modelName)
-    const tables = await deps.noticed(tx, input.companyId, named)
+    const models = page.rows.flatMap((row) => (row.modelName === null ? [] : [row.modelName]))
+    const connections = page.rows.flatMap((row) =>
+      row.connectionId === null ? [] : [ConnectionId.parse(row.connectionId)],
+    )
+    const noticed = {
+      tables: await deps.noticed(tx, input.companyId, models),
+      connections: await noticedConnections(tx, input.companyId, connections),
+    }
     return {
-      notifications: page.rows.map((row) => rowOf(row, tables)),
+      notifications: page.rows.map((row) => rowOf(row, noticed)),
       unread: counted?.unread ?? 0,
       next: page.next,
     }
@@ -104,10 +119,11 @@ async function markRead(deps: Deps, input: Of & { ids: readonly NotificationId[]
   })
 }
 
-/** The Hub's notifications: what a treatment run tells who approves, and what the bell reads. */
+/** The Hub's notifications: what it tells a person, and what the bell reads. */
 export function createNotifications(deps: Deps) {
   const notify: Notify = {
     treatmentChanged: (changes) => treatmentChanged(deps, changes),
+    connectionRefused: (fall) => connectionRefused(deps, fall),
   }
   return Object.freeze({
     notify,

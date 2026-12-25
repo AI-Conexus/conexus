@@ -19,7 +19,7 @@ import type { Compared, Edit, EditTx, Open } from '../../platform/edit.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { LakeArea } from '../../platform/lake-areas.ts'
-import type { CopyColumn, CopySource } from '../connectors/public.ts'
+import type { CopySource } from '../connectors/public.ts'
 import { refuseRemoving } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
@@ -122,9 +122,21 @@ export function awsDown(
   throw new Failure('COPY_AWS_UNAVAILABLE')
 }
 
-async function ensureReady(deps: LakeCopyDeps, at: Marker, lake: State['lake']) {
+function readyLake(deps: LakeCopyDeps, lake: State['lake']): NonNullable<State['lake']> {
   if (lake === null || !lake.ready || !deps.treatable.has(lake.template))
     throw new Failure('COPY_LAKE_NOT_READY')
+  return lake
+}
+
+/** A table is not marked on a source the last reading proved the copy cannot read. */
+async function refuseNotServed(deps: LakeCopyDeps, at: Marker): Promise<void> {
+  const { read } = await deps.source.storedColumns(at)
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+}
+
+/** The lake's stack as AWS answers for it, asked before the write's transaction opens (data D22). */
+async function ensureStack(deps: LakeCopyDeps, at: Marker, found: State['lake']) {
+  const lake = readyLake(deps, found)
   const status = await deps.stacks.status(lake.where, StackName.parse(stackName(lake.lakeId)))
   if (status.kind === 'NO_ANSWER') return awsDown(deps.log, at, 'DescribeStacks', status)
   if (status.kind === 'REFUSED' || !READY_STACK.has(status.value)) {
@@ -174,32 +186,15 @@ async function written(
   at: Marker,
   plan: Plan,
   state: State,
-  write: Readonly<{
-    columns: ReadonlyMap<string, readonly CopyColumn[]>
-    connector: ConnectorId
-    created: Created
-  }>,
+  write: Readonly<{ connector: ConnectorId; created: Created }>,
 ) {
   const kept = state.tables.length - plan.remove.length + plan.add.length
   if (kept === 0) {
     if (state.lake !== null && state.copy !== undefined) await leavesNothing(tx, at.connectionId)
     return dropCopy(tx, at.connectionId, state.copy)
   }
-  const existing = state.copy
-  await writePlan(
-    tx,
-    { at, plan, existing, connector: write.connector, created: write.created },
-    write.columns,
-  )
-}
-
-/** The columns of the tables the plan marks; a source the copy cannot read takes none. */
-async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
-  const none = new Map<string, readonly CopyColumn[]>()
-  if (plan.add.length === 0) return none
-  const read = await deps.source.columns(at)
-  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
-  return read.kind === 'READ' ? read.columns : none
+  const { connector, created } = write
+  await writePlan(tx, { at, plan, existing: state.copy, connector, created })
 }
 
 async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: Plan) {
@@ -211,13 +206,14 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 /**
  * Writes a connection's copy through the common piece of an edit, in one transaction that holds the
  * person's role (security S8): under the copy's lock, the saved copy compared with what the author
- * saw, the request checked, the dictionary read for what it marks (before anything is dropped, so a
- * refusal leaves AWS and the copy as they were), the unmarked tables dropped in AWS, then the copy,
+ * saw, the request checked, the unmarked tables dropped in AWS, then the copy,
  * its rows and, on a new interval, its next time (none under MANUAL), and, on a new interval or whole
  * read, its next whole read; after it, the clock told and, if a table was born, one round that reads
  * only it whole. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
- * rounds is left in AWS: they are deleted before that transaction.
+ * rounds is left in AWS: they are deleted before that transaction. The source is never asked here:
+ * the round that is born reads the new tables' columns, and a source the copy cannot read is refused
+ * by what the last reading kept (card #2423).
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
@@ -237,6 +233,11 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       }
       // A save that leaves no table drains before its transaction, and never from a stale screen.
       const checked = await edit.check(open, looked)
+      const marked = new Set(standing?.tables.map((row) => row.source))
+      if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source))) {
+        await refuseNotServed(deps, at)
+        await ensureStack(deps, at, standing?.lake ?? null)
+      }
       if (!checked.already && checked.next.tables.length === 0)
         await drainForExit(deps, {
           door: open,
@@ -262,11 +263,9 @@ export function createLakeCopy(deps: LakeCopyDeps) {
             }
             const plan = planOf(deps.source, standing, found, wanted, todayOf(now()))
             refuseListAlone(lists, edit.sent)
-            if (plan.add.length > 0) await ensureReady(deps, at, standing.lake)
-            const columns = await dictionaryOf(deps, at, plan)
+            if (plan.add.length > 0) readyLake(deps, standing.lake)
             await dropUnmarked(deps, at, standing, plan)
             await written(tx, at, plan, standing, {
-              columns,
               connector: found.connector,
               created: { at: now(), by: at.person },
             })

@@ -47,6 +47,16 @@ function notification(n: number, fields: object = {}): NotificationRow {
   return treatment(n, 'TREATMENT_HELD', NOTAS, fields)
 }
 
+/** A connection's notice, as the Hub sends it. */
+function refused(n: number): NotificationRow {
+  const { table: _, ...row } = Object(notification(n))
+  return ROW.parse({
+    ...row,
+    kind: 'CONNECTION_REFUSED',
+    connection: { slug: 'sankhya', name: 'Sankhya' },
+  })
+}
+
 type Sent = { body: unknown }
 
 /** The Hub's notifications: a list that changes as they are marked, and every marking; the page loaded. */
@@ -249,4 +259,13 @@ test('o aviso de uma tabela que saiu diz "Esta tabela não existe mais" e abre a
   await waitFor(() => expect(sent).toEqual([{ body: { ids: [gone.id] } }]))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
+})
+
+test('o aviso de uma ligação que caiu diz qual e abre a ligação', async () => {
+  await bell([refused(1)])
+  fireEvent.click(await screen.findByRole('button', { name: 'Avisos: 1 não lida' }))
+  const link = await screen.findByRole('link', {
+    name: /A ligação Sankhya caiu: o login foi recusado/,
+  })
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/sankhya`)
 })

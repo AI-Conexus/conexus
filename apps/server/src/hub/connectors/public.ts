@@ -1,5 +1,6 @@
 import type { Connector, ConnectorId } from '@conexus/connectors'
 import { CONNECTORS, DATABASES } from '@conexus/connectors'
+import type { ConnectionId } from '@conexus/hub-api'
 import { CALL_DEADLINE_MS, CompanyId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
@@ -52,6 +53,8 @@ export { databaseTableOf } from './copy-table.ts'
 export { bridgesOutside } from './database-reach.ts'
 export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
+export type { Fall } from './key-state.ts'
+export { noticedConnections } from './noticed.ts'
 export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { isRemoving, refuseRemoving } from './removing.ts'
@@ -92,6 +95,8 @@ export function createConnectors(deps: {
   copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']
+  /** The bell's notice that a connection stopped working. */
+  connectionRefused: Deps['connectionRefused']
   /** The lake's marked tables, for who reads them through an app. */
   markedTablesOf: MarkedTablesOf
   tuning?: ConnectorTuning
@@ -137,7 +142,9 @@ export function createConnectors(deps: {
     databases: DATABASES,
     lookup4: deps.tuning?.lookup4 ?? lookup4,
     now,
+    discovery: startsCopy(deps.discovery, (at) => copies.refresh(at)),
   }
+  const copies = createCopySource(routeDeps)
   const appCalls = createAppCalls(routeDeps, deps.door)
   const assistant = createAssistantConnectors(routeDeps, deps.tuning?.turnsKept)
   return Object.freeze({
@@ -152,7 +159,7 @@ export function createConnectors(deps: {
       grant: (input: OfGrant) => grant(routeDeps, input),
     },
     /** The lake copy's reach of a connection: its opened fields for a round, and the dictionary's columns. */
-    copies: createCopySource(routeDeps),
+    copies,
     /** The connections a place offers, for the access door. */
     access: Object.freeze({
       systems: accessSystems(routeDeps),
@@ -163,6 +170,21 @@ export function createConnectors(deps: {
     /** The Hub's end: every live token logged out before the database closes. */
     closeAll: limits.closeAll,
   })
+}
+
+/** With no copy to run, nothing else reads the tables the person is about to pick. */
+function startsCopy(
+  rounds: Deps['discovery'],
+  read: (at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>) => void,
+): Deps['discovery'] {
+  return {
+    ...rounds,
+    async copy(at) {
+      const started = await rounds.copy(at)
+      if (started.kind === 'NO_COPY') read(at)
+      return started
+    },
+  }
 }
 
 /** The companies with a connection, read by the Hub's own login: the lake copies' clock looks at no other. */

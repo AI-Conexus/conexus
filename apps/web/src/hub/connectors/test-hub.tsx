@@ -115,7 +115,8 @@ function signInWrites(
       const replaced = answers.reconnect?.()
       if (replaced) return replaced
       const found = view.connections.find((one) => one.id === params.connectionId) ?? connectionOf()
-      const connection = { ...found, state: 'NEW' as const, testedAt: null, testedBy: null }
+      const reset = { state: 'NEW' as const, testedAt: null, testedBy: null, refusedAt: null }
+      const connection = { ...found, ...reset }
       view.connections = view.connections.map((one) =>
         one.id === connection.id ? connection : one,
       )

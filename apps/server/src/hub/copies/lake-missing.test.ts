@@ -63,7 +63,8 @@ test('o dicionário que não responde não muda o estado: a encontrada vai, a qu
   const dark = await ran(on, connection)
   assert.deepEqual(wholeOf(on, dark), { [NOTAS.name]: false, [PRODUTOS.name]: true })
   assert.deepEqual(await statesOf(on, connection), before)
-  assert.deepEqual((await tableOf(on, connection, LISTA)).dictionary, { kind: 'UNANSWERED' })
+  // The screen says what was last answered, with its date.
+  assert.deepEqual((await tableOf(on, connection, LISTA)).dictionary, { kind: 'MISSING' })
 })
 
 test('um lote do dicionário recusado não marca as tabelas dele; a que faltou no lote respondido vira MISSING', async (t) => {

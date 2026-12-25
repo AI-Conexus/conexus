@@ -214,11 +214,20 @@ export function discoveryStarter(deps: StarterDeps, line: StartLine) {
 
 /** The discovery as the connections call it; the runs are read when called, as they are made later. */
 export function discoveryOf(
-  runs: () => Readonly<{ iniciarDescoberta: ReturnType<typeof discoveryStarter> }>,
+  runs: () => Readonly<{
+    iniciarDescoberta: ReturnType<typeof discoveryStarter>
+    iniciarRodada: (
+      at: CompanyScope,
+      connection: ConnectionId,
+      cause: 'NOW',
+    ) => Promise<Readonly<{ kind: string }>>
+  }>,
 ) {
   return {
     start: ({ companyId, connectionId }: OfConnection) =>
       runs().iniciarDescoberta(companyScope(companyId), connectionId),
     states: discoveryStates,
+    copy: ({ companyId, connectionId }: OfConnection) =>
+      runs().iniciarRodada(companyScope(companyId), connectionId, 'NOW'),
   }
 }

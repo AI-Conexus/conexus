@@ -18,7 +18,7 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { clockOf } from '../../../platform/dates.ts'
+import { whenOf } from '../../../platform/dates.ts'
 import { systemsCurrent } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
@@ -33,6 +33,7 @@ import { useMay } from '../utils/member.ts'
 import { NoSystem } from './catalog-notices.tsx'
 import type { LakeRead } from './data-home-cards.tsx'
 import { AppsCard, LayerCountCard } from './data-home-cards.tsx'
+import { RemedyLink } from './remedy-link.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 type GoldModel = Extract<TreatedTable, { layer: 'gold' }>
@@ -118,7 +119,7 @@ function FailureRow(props: {
           <span className="wrap-anywhere text-label font-medium">{system.name}</span>
           {endedAt !== undefined && (
             <span className="text-label text-danger-text">
-              {t('freshness.failed', { clock: clockOf(endedAt) })}
+              {t('freshness.failed', whenOf(endedAt))}
             </span>
           )}
         </span>
@@ -126,16 +127,7 @@ function FailureRow(props: {
           {t('overview.sourceFell', { count: failures.length })}
         </span>
       </Link>
-      {connection !== undefined && (
-        <Link
-          from="/$company"
-          to="/$company/integrations/$connection"
-          params={{ company: props.company, connection: connection.slug ?? connection.id }}
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          {t('overview.reconnect')}
-        </Link>
-      )}
+      {connection !== undefined && <RemedyLink company={props.company} connection={connection} />}
     </div>
   )
 }
@@ -158,7 +150,7 @@ function FailureBanner(props: {
           {t('overview.systemFailed', {
             count: failures.length,
             system: system?.name,
-            clock: endedAt === undefined ? '' : clockOf(endedAt),
+            ...(endedAt === undefined ? { day: '', clock: '' } : whenOf(endedAt)),
           })}
         </Alert>
         <ul className="flex flex-wrap gap-x-lg gap-y-sm">
@@ -176,16 +168,7 @@ function FailureBanner(props: {
           ))}
         </ul>
       </div>
-      {connection !== undefined && (
-        <Link
-          from="/$company"
-          to="/$company/integrations/$connection"
-          params={{ company: props.company, connection: connection.slug ?? connection.id }}
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          {t('overview.reconnect')}
-        </Link>
-      )}
+      {connection !== undefined && <RemedyLink company={props.company} connection={connection} />}
     </AlertBox>
   )
 }

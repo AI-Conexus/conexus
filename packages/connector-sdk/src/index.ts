@@ -150,6 +150,7 @@ export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export { pageInput, placeAfter } from './tables-operation.ts'
 export {
   discoverTables,
+  isRefusedLogin,
   readTablePage,
   type SourceServed,
   sourceServed,

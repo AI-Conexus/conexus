@@ -87,7 +87,7 @@ test('o que copiar: o dicionário fora deixa a lista com o rótulo do kit e a fr
   })
   open(viewOf({ lake }))
   const dialog = await toChoose()
-  expect(within(dialog).getByText('Não deu para ler o dicionário agora.')).toBeTruthy()
+  expect(within(dialog).getByText('O dicionário do sistema ainda não foi lido.')).toBeTruthy()
   expect(within(dialog).getByText('Notas e pedidos')).toBeTruthy()
   expect(within(dialog).getByText('TGFCAB')).toBeTruthy()
 })
@@ -102,7 +102,7 @@ test('o que copiar: uma tabela sem o número de colunas entre outras com número
   const dialog = await toChoose()
   expect(within(dialog).getByText('Notas e pedidos')).toBeTruthy()
   expect(within(dialog).getByText('TGFITE · 12 colunas')).toBeTruthy()
-  expect(within(dialog).queryByText('Não deu para ler o dicionário agora.')).toBeNull()
+  expect(within(dialog).queryByText('O dicionário do sistema ainda não foi lido.')).toBeNull()
 })
 
 test('o que copiar: um nome recusado volta a este passo com a frase do código ao lado da tabela', async () => {

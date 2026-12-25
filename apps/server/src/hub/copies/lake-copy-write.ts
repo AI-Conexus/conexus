@@ -2,7 +2,6 @@ import type { ConnectionId, ConnectorId, LakeFullRead, LakeInterval } from '@con
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { EditTx } from '../../platform/edit.ts'
-import type { CopyColumn } from '../connectors/public.ts'
 import type { Added, CopyAt, Created } from './lake-copy-rows.ts'
 import { addRows } from './lake-copy-rows.ts'
 import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
@@ -68,12 +67,8 @@ async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Wr
     await tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(here)
 }
 
-export async function writePlan(
-  tx: EditTx,
-  written: Written,
-  columns: ReadonlyMap<string, readonly CopyColumn[]>,
-) {
+export async function writePlan(tx: EditTx, written: Written) {
   await removeRows(tx, written.plan.remove)
   await writeCopyRow(tx, written)
-  await addRows(tx, written.at, written.plan.add, columns, written.created)
+  await addRows(tx, written.at, written.plan.add, written.created)
 }

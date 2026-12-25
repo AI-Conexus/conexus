@@ -160,7 +160,7 @@ test('Dados: a rodada que parou em outra tabela diz que falhou, sem o nome nem a
   openData(server, { tables: [lakeTable({ lastRun })] }, SANKHYA_FOLDER, 'member')
   const main = await page()
   const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
-  expect(row?.textContent).toContain('Caiu às')
+  expect(row?.textContent).toContain('Caiu em')
   expect(row?.textContent).not.toContain('Sankhya recusou')
 })
 
