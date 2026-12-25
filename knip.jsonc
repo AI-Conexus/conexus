@@ -17,6 +17,9 @@
       // `node --test --test-global-setup` loads layout-build.ts by path.
       "entry": ["src/components/showcase/pieces-fixture.tsx", "layout-build.ts"]
     },
+    "packages/hub-api": {
+      "entry": ["src/**/*.check.ts"]
+    },
     "packages/connectors": {
       "entry": ["scripts/*.ts"]
     },

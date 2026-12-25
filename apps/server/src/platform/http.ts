@@ -25,12 +25,15 @@ import type { SessionReader } from './access.ts'
 import { CLIENT_ADDRESS_HEADER, headersOf, installAccess } from './access.ts'
 import type { AppsDomain, Config } from './config.ts'
 import { databaseFailure } from './database.ts'
+import { answerOf } from './edit.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
 import { routeOf } from './operation-route.ts'
 import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
 import { installPageFiles, sendPage } from './screens.ts'
+import type { BodyOf, PieceOf, Pieces, Returned, Through } from './write-piece.ts'
+import { pieceOf } from './write-piece.ts'
 
 const REQUEST_TIMEOUT_MS = 30_000
 // How long a socket may stay silent, the wait for an answer included: above the 100 s at which
@@ -280,7 +283,8 @@ export type Input<O extends Operation> = {
   signal: AbortSignal
 } & Parsed<O, 'params'> &
   Parsed<O, 'query'> &
-  Parsed<O, 'body'> &
+  BodyOf<O> &
+  PieceOf<O> &
   (O['attemptKey'] extends true ? { attemptKey: string } : unknown) &
   (O['session'] extends 'none'
     ? unknown
@@ -289,7 +293,7 @@ export type Input<O extends Operation> = {
       : O['session'] extends 'optional'
         ? { person: Person | undefined }
         : { person: Person; sessionToken: string })
-type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
+type Handler<O extends Operation> = (input: Input<O>) => Through<O, Answer<Body<O>>>
 
 /** `never` for an operation that declares its access, which only the identity's gate serves. */
 type Ungated<O> = O extends { access: string } ? never : unknown
@@ -316,8 +320,8 @@ export type RawInput = {
   attemptKey: string | undefined
   person: Person | undefined
   sessionToken: string | undefined
-}
-export type RawHandler = (input: RawInput) => Answer<unknown> | Promise<Answer<unknown>>
+} & Pieces
+export type RawHandler = (input: RawInput) => Returned<Answer<unknown>>
 
 /**
  * The route itself. `serve` calls it for an operation with no declared access, and identity's gate
@@ -334,13 +338,13 @@ export function register(app: FastifyInstance, operation: Operation, handler: Ra
         signal: untilClientLeaves(reply),
         params: request.params,
         query: request.query,
-        body: request.body,
+        ...pieceOf(operation, request.body),
         attemptKey: operation.attemptKey
           ? AttemptKey.parse(request.headers[ATTEMPT_KEY_HEADER.toLowerCase()])
           : undefined,
         ...(request.signedIn ?? { person: undefined, sessionToken: undefined }),
       }
-      const { body, setCookie, afterReply, status } = await handler(input)
+      const { body, setCookie, afterReply, status } = answerOf(await handler(input))
       if (setCookie.length > 0) reply.header('set-cookie', setCookie)
       whenReplyEnds(reply, () => {
         afterReply?.().catch((error: unknown) => logFailure(request.log, failureOf(error)))

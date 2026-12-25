@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DeclarationRefused } from './refused.ts'
 
 /** The languages a text a connector declares carries: this list is their one owner, and every one is required. */
 export const TEXT_LANGUAGES = ['pt-BR', 'en'] as const
@@ -20,5 +21,7 @@ export function assertLocalized(owner: string, field: string, text: unknown): vo
   const read = LocalizedText.safeParse(text)
   if (read.success) return
   const path = read.error.issues[0]?.path.join('.') ?? ''
-  throw new Error(`Empty or invalid text in ${owner}: ${path === '' ? field : `${field}.${path}`}`)
+  throw new DeclarationRefused(
+    `Empty or invalid text in ${owner}: ${path === '' ? field : `${field}.${path}`}`,
+  )
 }

@@ -188,6 +188,30 @@ module.exports = {
       },
     },
     {
+      name: 'the-edit-piece-is-opened-for-the-route',
+      comment:
+        'C38 (card #2350): only write-piece.ts opens the common piece of an edit, from the request; a resource imports edit.ts.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          `${SERVER}/platform/(edit|write-piece)\\.ts$`,
+          `${SERVER}/platform/edit-open\\.test\\.ts$`,
+        ],
+      },
+      to: { path: `${SERVER}/platform/edit-open\\.ts$` },
+    },
+    {
+      name: 'the-pieces-of-a-route-are-built-by-http',
+      comment:
+        'C38 (card #2350): only http.ts builds the pieces of a route from its contract and its body; its types are free to name.',
+      severity: 'error',
+      from: { pathNot: `${SERVER}/platform/http\\.ts$` },
+      to: {
+        path: `${SERVER}/platform/write-piece\\.ts$`,
+        dependencyTypesNot: ['type-only'],
+      },
+    },
+    {
       name: 'driver-only-in-the-database-modules',
       comment:
         'D19: only database.ts, migrate.ts and the test databases import the PostgreSQL driver.',

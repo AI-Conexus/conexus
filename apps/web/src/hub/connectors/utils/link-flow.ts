@@ -6,19 +6,20 @@ import type {
   LakeTablesOfConnection,
   LocalizedText,
 } from '@conexus/hub-api'
-import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
+import { LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { setServerError, setWriteError, useSchemaForm } from '../../../components/form.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { useEdit } from '../../../platform/use-edit.ts'
 import { lakeTablesQuery, sendLakeCopy } from '../api/lake-queries.ts'
 import { sendLink, sendReconnect, sendTest } from '../api/queries.ts'
 import { NAME, schemaOf, suggestedName } from '../components/link-fields.tsx'
 import type { Refusal } from '../components/said.tsx'
 import type { Picks } from './lake-pick.ts'
-import { copyBody, NO_PICKS, prefixOf } from './lake-pick.ts'
+import { chosenOf, markedOf, NOTHING_SAVED, prefixOf, tablesOf } from './lake-pick.ts'
 import { useMay } from './may.ts'
 
 type Lake = LakeTablesOfConnection
@@ -69,6 +70,42 @@ type Props = {
   entry: ConnectorEntry
   connections: readonly Connection[]
   resume?: { connection: Connection; lake: Lake }
+  onClose: () => void
+}
+
+/** What the person picks in the window, kept as the edit of the copy it becomes. */
+function useChoice(props: Props, stage: Stage, connection: Connection | undefined) {
+  const { companyId, entry } = props
+  const lake = 'lake' in stage ? stage.lake : undefined
+  const saved = lake?.saved ?? NOTHING_SAVED
+  const edit = useEdit(
+    setLakeCopy,
+    sendLakeCopy,
+    connection && { params: { companyId, connectionId: connection.id } },
+    saved,
+  )
+  const [parts, setParts] = useState<Picks['parts']>({})
+  const marked = markedOf(edit.value.tables, saved.tables, edit.seen('tables'))
+
+  return {
+    edit,
+    picks: { marked, parts } satisfies Picks,
+    setPicks: (next: Picks) => {
+      setParts(next.parts)
+      const tables = lake?.tables ?? []
+      edit.set('tables', tablesOf(prefixOf(entry.id), tables, next, edit.value.tables))
+    },
+    /** A lake read again starts with nothing picked; the date asked at the access stays. */
+    unpick: () => {
+      setParts({})
+      edit.set('tables', [])
+    },
+    since: edit.value.startDate ?? '',
+    setSince: (next: string) => edit.set('startDate', next === '' ? null : next),
+    interval: edit.value.interval ?? LAKE_INTERVAL_DEFAULT,
+    setInterval: (next: LakeInterval) =>
+      edit.set('interval', chosenOf(next, saved.interval, LAKE_INTERVAL_DEFAULT)),
+  }
 }
 
 /** What the window holds while it moves: the step and what each step reads. */
@@ -78,14 +115,12 @@ function useWindowState(props: Props) {
     resume ? { step: 'CHOOSE', lake: resume.lake } : { step: 'ACCESS' },
   )
   const [connection, setConnection] = useState<Connection | undefined>(resume?.connection)
-  const [since, setSince] = useState('')
-  const [picks, setPicks] = useState<Picks>(NO_PICKS)
-  const [interval, setInterval] = useState<LakeInterval>(LAKE_INTERVAL_DEFAULT)
+  const choice = useChoice(props, stage, connection)
   const [error, setError] = useState<string | null>(null)
   const [nameRefusal, setNameRefusal] = useState<string | null>(null)
   return {
-    ...{ stage, setStage, connection, setConnection, since, setSince, picks, setPicks },
-    ...{ interval, setInterval, error, setError, nameRefusal, setNameRefusal },
+    ...{ stage, setStage, connection, setConnection, ...choice },
+    ...{ error, setError, nameRefusal, setNameRefusal },
   }
 }
 
@@ -94,7 +129,7 @@ type State = ReturnType<typeof useWindowState>
 /** The access: the keys sealed by the Hub, the test, and the read of what the system offers. */
 function useAccess(props: Props, state: State) {
   const { companyId, entry } = props
-  const { connection, setConnection, setStage, setPicks } = state
+  const { connection, setConnection, setStage, unpick } = state
   const may = useMay()
   const queryClient = useQueryClient()
   const attempt = useAttemptKey()
@@ -131,7 +166,7 @@ function useAccess(props: Props, state: State) {
       ...lakeTablesQuery(companyId, target.id),
       staleTime: 0,
     })
-    setPicks(NO_PICKS)
+    unpick()
     setStage(afterRead(lake, may.manageCopies))
   }
 
@@ -174,22 +209,16 @@ function useAccess(props: Props, state: State) {
 
 /** "Ligar e copiar agora": the one `PUT` that sets the copy; a refused name sends the person back to choose. */
 function useFinish(props: Props, state: State) {
-  const { companyId, entry } = props
-  const { connection, picks, interval, since, setStage, setError, setNameRefusal } = state
-  const save = useMutation(sendLakeCopy)
+  const { connection, picks, edit, setStage, setError, setNameRefusal } = state
 
   async function finish(lake: Lake) {
     if (!connection) throw new RangeError('The window links a connection before it copies')
     setError(null)
     setNameRefusal(null)
+    const tables = lake.tables.filter((one) => picks.marked.has(one.source)).length
     try {
-      await save.mutateAsync({
-        params: { companyId, connectionId: connection.id },
-        body: copyBody({
-          ...{ prefix: prefixOf(entry.id), tables: lake.tables, picks, interval, since },
-          fullRead: LAKE_FULL_READ_DEFAULT,
-        }),
-      })
+      // `false`: someone else set this copy first, and the step says so.
+      if (!(await edit.save())) return
     } catch (failure) {
       if (failure instanceof HubFailure && NAME_REFUSALS.has(failure.code)) {
         setNameRefusal(sentenceOf(failure))
@@ -199,11 +228,12 @@ function useFinish(props: Props, state: State) {
       setError(sentenceOf(failure))
       return
     }
-    const tables = lake.tables.filter((one) => picks.marked.has(one.source)).length
-    setStage({ step: 'LINKED', outcome: 'STARTED', tables })
+    // Opened from the source's own page, the copy shows there: the window is done.
+    if (props.resume) props.onClose()
+    else setStage({ step: 'LINKED', outcome: 'STARTED', tables })
   }
 
-  return { finish, saving: save.isPending }
+  return { finish, saving: edit.write.isPending, refused: edit.changed ? edit.write.error : null }
 }
 
 /** The window's state and what moves it: the keys, the test, the read, and the one `PUT` that sets the copy. */

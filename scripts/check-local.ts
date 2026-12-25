@@ -29,7 +29,7 @@ const TYPECHECKERS: Record<string, string> = {
   wrangler: 'node_modules/wrangler/wrangler-dist/cli.js',
 }
 const BIOME = `node_modules/@biomejs/cli-${process.platform}-${process.arch}/biome`
-const TEST_RUN = /^((?:[A-Z_]+=\S+ )*)node (\S*test-run\.ts)((?: --\S+)*)/
+const TEST_RUN = /^((?:[A-Z_]+=\S+ )*)node (\S*(?:test-run|server-test)\.ts)((?: --\S+)*)/
 
 type Step = {
   name: string

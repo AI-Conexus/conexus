@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
-import { runConformance } from '@conexus/connector-sdk/testing'
 
 const loaded: string[] = []
 const hooks = registerHooks({
@@ -12,6 +11,7 @@ const hooks = registerHooks({
 })
 const { armazem } = await import('./test-connector.ts')
 const { armazemFake } = await import('./test-connector-fake.ts')
+const { runConformance } = await import('@conexus/connector-sdk/testing')
 hooks.deregister()
 
 test('um conector escrito só sobre o núcleo não carrega nenhum conector do catálogo', () => {

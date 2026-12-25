@@ -79,15 +79,13 @@ test('a seção: marcar outra mostra o nome sugerido, que se troca; Salvar grava
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(await within(section).findByText('sankhya__clientes')).toBeTruthy()
   expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(1)
+  const seen = [
+    { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+    { source: 'TGFITE', name: 'sankhya__tgfite' },
+  ]
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
-    tables: [
-      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
-      { source: 'TGFITE', name: 'sankhya__tgfite' },
-      { source: 'TGFPAR', name: 'sankhya__clientes' },
-    ],
-    interval: '24h',
-    startDate: '2021-11-24',
-    fullRead: 'WEEKLY',
+    from: { tables: seen },
+    set: { tables: [...seen, { source: 'TGFPAR', name: 'sankhya__clientes' }] },
   })
 })
 
@@ -100,11 +98,10 @@ test('a seção: desmarcar e mudar o intervalo, Só manual incluído, gravam por
     within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar do lake' }),
   )
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
+  const kept = { source: 'TGFCAB', name: 'sankhya__tgfcab' }
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
-    tables: [{ source: 'TGFCAB', name: 'sankhya__tgfcab' }],
-    interval: 'MANUAL',
-    startDate: '2021-11-24',
-    fullRead: 'WEEKLY',
+    from: { tables: [kept, { source: 'TGFITE', name: 'sankhya__tgfite' }], interval: '24h' },
+    set: { tables: [kept], interval: 'MANUAL' },
   })
   await waitFor(() => expect(within(section).queryByText('Itens das notas')).toBeNull())
 })
@@ -208,7 +205,9 @@ test('desmarcar pede confirmação: Salvar lista as tabelas que saem, com o nome
   expect(PUTS(sent)).toHaveLength(0)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(PUTS(sent)).toHaveLength(1))
-  expect(PUTS(sent)[0]?.body).toMatchObject({ tables: [{ source: 'TGFCAB' }] })
+  expect(PUTS(sent)[0]?.body).toMatchObject({
+    set: { tables: [{ source: 'TGFCAB' }] },
+  })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 })
 

@@ -20,15 +20,14 @@ import { LinkWindow } from './link-window.tsx'
 
 type Lake = LakeTablesOfConnection
 
-/** A connection with no copy: what it says, and the window that picks up at "O que copiar" (T.33). */
+/** A connection with no copy: what it says, and the way into the window at "O que copiar" (T.33). */
 function NoCopy(props: {
-  companyId: CompanyId
   connection: Connection
   entry: ConnectorEntry
   lake: Lake
+  onChoose: () => void
 }) {
   const { t } = useTranslation('connectors')
-  const [choosing, setChoosing] = useState(false)
   const may = useMay()
   const notReady = props.lake.lake.kind === 'NOT_READY'
   // A database with no table has nothing to choose from: it has not been read, or the read failed.
@@ -52,7 +51,7 @@ function NoCopy(props: {
           <Button
             variant="primary"
             disabled={!may.manageCopies || unread !== undefined}
-            onClick={() => setChoosing(true)}
+            onClick={props.onChoose}
           >
             {t('lake.chooseWhat')}
           </Button>
@@ -64,15 +63,6 @@ function NoCopy(props: {
             <p className="max-w-message text-text-2">{t('lake.onlyCopyManager')}</p>
           )}
         </div>
-      )}
-      {choosing && (
-        <LinkWindow
-          companyId={props.companyId}
-          entry={props.entry}
-          connections={[]}
-          resume={{ connection: props.connection, lake: props.lake }}
-          onClose={() => setChoosing(false)}
-        />
       )}
     </section>
   )
@@ -91,19 +81,48 @@ function NotServed(props: { reason: LocalizedText }) {
   )
 }
 
-/**
- * The Tables tab of a connection that copies into the lake. It reads the tables the kit
- * declares with the lake's marks, and shows what a connection with no copy, a copy and a lake not
- * ready each say.
- */
-export function LakeTables(props: {
+type TabProps = Readonly<{
   companyId: CompanyId
   connection: Connection
   entry: ConnectorEntry
-  read: UseQueryResult<Lake>
-}) {
-  const { t } = useTranslation('connectors')
+}>
+
+/** What the tab shows of a lake it read: the copy, or what a connection with none says. */
+function TablesOf(props: TabProps & { lake: Lake; readAt: number; onChoose: () => void }) {
   const may = useMay()
+  const { lake } = props
+  if (!lake.tables.some((one) => one.copy.kind === 'MARKED')) {
+    if (lake.lake.kind === 'NOT_SERVED') return <NotServed reason={lake.lake.reason} />
+    return (
+      <NoCopy
+        connection={props.connection}
+        entry={props.entry}
+        lake={lake}
+        onChoose={props.onChoose}
+      />
+    )
+  }
+  return (
+    <CopiedTables
+      companyId={props.companyId}
+      connectionId={props.connection.id}
+      entry={props.entry}
+      lake={lake}
+      readAt={props.readAt}
+      editable={may.manageCopies}
+    />
+  )
+}
+
+/**
+ * The Tables tab of a connection that copies into the lake. It reads the tables the kit
+ * declares with the lake's marks, and shows what a connection with no copy, a copy and a lake not
+ * ready each say. The window of the first copy is held here, beside what the tab shows: the reread
+ * after a refused save brings someone else's copy, and the window keeps the choice and the notice.
+ */
+export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
+  const { t } = useTranslation('connectors')
+  const [choosing, setChoosing] = useState(false)
   const { read } = props
   if (read.isError)
     return <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
@@ -114,26 +133,25 @@ export function LakeTables(props: {
       </p>
     )
   }
-  const lake = read.data
-  if (!lake.tables.some((one) => one.copy.kind === 'MARKED')) {
-    if (lake.lake.kind === 'NOT_SERVED') return <NotServed reason={lake.lake.reason} />
-    return (
-      <NoCopy
+  return (
+    <>
+      <TablesOf
         companyId={props.companyId}
         connection={props.connection}
         entry={props.entry}
-        lake={lake}
+        lake={read.data}
+        readAt={read.dataUpdatedAt}
+        onChoose={() => setChoosing(true)}
       />
-    )
-  }
-  return (
-    <CopiedTables
-      companyId={props.companyId}
-      connectionId={props.connection.id}
-      entry={props.entry}
-      lake={lake}
-      readAt={read.dataUpdatedAt}
-      editable={may.manageCopies}
-    />
+      {choosing && (
+        <LinkWindow
+          companyId={props.companyId}
+          entry={props.entry}
+          connections={[]}
+          resume={{ connection: props.connection, lake: read.data }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+    </>
   )
 }

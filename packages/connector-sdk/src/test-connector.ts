@@ -19,7 +19,7 @@ import { z } from 'zod'
 import { historico, lancamentos } from './test-connector-link.ts'
 import { reading } from './test-connector-reading.ts'
 
-const Listed = z
+export const Listed = z
   .object({
     items: z.array(z.record(z.string(), z.unknown())),
     total: z.int(),
