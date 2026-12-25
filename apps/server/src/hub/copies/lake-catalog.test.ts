@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { LakeCatalog, LakeFolder } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
-import { call, personOn } from '../identity/test-hub.ts'
+import { call, personOn, post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { plantRun, treatmentOn } from '../treatment/test-treatment.ts'
 
@@ -48,11 +48,28 @@ test('o catálogo por concessão: o dono lê tudo, o membro só o que lhe deram,
   await on.mark(member, { silver: { kind: 'TABLES', tables: [String(notas?.id)] } })
   const one = await on.catalog(member)
   assert.deepEqual(on.names(one.tables), ['silver.sankhya__notas'])
-  assert.deepEqual(one.folders, [{ layer: 'silver', path: LakeFolder.parse('sankhya') }])
+  assert.deepEqual(one.folders, [
+    { layer: 'silver', path: LakeFolder.parse('sankhya'), createdAt: null },
+  ])
 
   const stranger = await personOn(on.hub, { name: 'Fora', email: 'fora@example.test' })
   const outside = await on.ask(stranger)
   assert.deepEqual([outside.statusCode, codeOf(outside)], [404, 'NOT_FOUND'])
+})
+
+test('a pasta que uma pessoa criou traz a hora, e a que vem do nome das tabelas não', async (t) => {
+  const on = await catalogOn(t)
+  const before = Date.now()
+  const url = `/api/companies/${on.companyId}/lake-layers/silver/folders`
+  const made = await post(on.hub, on.ana, url, { path: 'financeiro' })
+  assert.equal(made.statusCode, 204, made.body)
+
+  const silver = (await on.catalog()).folders.filter((folder) => folder.layer === 'silver')
+
+  const [financeiro, sankhya] = silver
+  assert.deepEqual([financeiro?.path, sankhya?.path], ['financeiro', 'sankhya'])
+  assert.ok(Math.abs(Date.parse(String(financeiro?.createdAt)) - before) < 60_000)
+  assert.equal(sankhya?.createdAt, null)
 })
 
 test('o catálogo sem o que é do tratamento: nem proposta, versão, SQL, testes ou rodada', async (t) => {

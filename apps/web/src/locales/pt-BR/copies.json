@@ -110,6 +110,7 @@
   "moveHere.cancel": "Cancelar",
   "emptyFolder": "Pasta vazia",
   "emptyFolderHint": "Mova uma tabela de {{layer}} para cá. O nome dela passa a começar com {{folder}}__.",
+  "folderMadeToday": "Criada hoje, ainda vazia.",
   "folderNotFound": "Esta pasta não existe ou você não a vê.",
   "backToLayer": "Voltar para {{layer}}",
   "foldersLabel": "Abrir ou fechar {{name}}",

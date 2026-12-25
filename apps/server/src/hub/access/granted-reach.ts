@@ -12,24 +12,28 @@ export type Row = typeof dataGrant.$inferSelect
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 
 /**
- * Who reaches a person's grants: the whole company, their groups and themself. A grant only adds,
- * so the sum is every row that names one of them.
+ * Which grants reach one person: the whole company's, their own and their groups'. A grant only
+ * adds, so their reach is the sum of those rows. Said here once, for the query and for rows already
+ * read: `own` leaves the company's out, for who must tell the two apart (the move's warning).
  */
+export function reaching(personId: PersonId, teamIds: readonly string[]) {
+  return {
+    rows: or(
+      eq(dataGrant.toKind, 'COMPANY'),
+      eq(dataGrant.personId, personId),
+      teamIds.length === 0 ? undefined : inArray(dataGrant.teamId, [...teamIds]),
+    ),
+    own: (row: Row) =>
+      row.personId === personId || (row.teamId !== null && teamIds.includes(row.teamId)),
+  }
+}
+
 async function rowsReaching(tx: ReadTx, deps: DataGrantDeps, who: Who): Promise<Row[]> {
   const teams = await deps.identity.teamIdsOf(tx, who.companyId, who.personId)
   return tx
     .select()
     .from(dataGrant)
-    .where(
-      and(
-        eq(dataGrant.companyId, who.companyId),
-        or(
-          eq(dataGrant.toKind, 'COMPANY'),
-          eq(dataGrant.personId, who.personId),
-          teams.length === 0 ? undefined : inArray(dataGrant.teamId, [...teams]),
-        ),
-      ),
-    )
+    .where(and(eq(dataGrant.companyId, who.companyId), reaching(who.personId, teams).rows))
 }
 
 type Folded = {

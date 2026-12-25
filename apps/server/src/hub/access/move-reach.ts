@@ -5,7 +5,7 @@ import { Failure } from '../../platform/failure.ts'
 import { lakeReachOf, reachesTable } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'
 import type { Row } from './granted-reach.ts'
-import { containerOf } from './granted-reach.ts'
+import { containerOf, reaching } from './granted-reach.ts'
 import type { LakeNames } from './model.ts'
 import { dataGrant } from './tables.ts'
 
@@ -62,14 +62,12 @@ async function subjectsOf(
     ...members
       .filter(({ personId }) => !byRole.has(personId))
       .map(({ personId, name }) => {
-        const own = new Set<string>(
-          teams
-            .filter((team) => team.members.some((each) => each.personId === personId))
-            .map((team) => team.id),
-        )
+        const theirs = teams
+          .filter((team) => team.members.some((each) => each.personId === personId))
+          .map((team) => team.id)
         return {
           target: { kind: 'PERSON' as const, personId, name },
-          holds: (row: Row) => row.personId === personId || own.has(row.teamId ?? ''),
+          holds: reaching(personId, theirs).own,
         }
       }),
   ]

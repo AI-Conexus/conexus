@@ -110,6 +110,7 @@
   "moveHere.cancel": "Cancel",
   "emptyFolder": "Empty folder",
   "emptyFolderHint": "Move a table from {{layer}} here. Its name will start with {{folder}}__.",
+  "folderMadeToday": "Made today, still empty.",
   "folderNotFound": "This folder does not exist or you cannot see it.",
   "backToLayer": "Back to {{layer}}",
   "foldersLabel": "Open or close {{name}}",

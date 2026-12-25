@@ -6,7 +6,7 @@ import {
   ListedFolder,
   listLakeFolders,
 } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -60,6 +60,15 @@ export async function foldersOf(tx: ReadTx, layer: LakeLayer, names: readonly st
     .where(eq(lakeFolder.layer, layer))
   const made = rows.map((row) => LakeFolder.parse(row.path))
   return [...new Set([...made, ...[...made, ...names].flatMap(foldersAbove)])].sort()
+}
+
+/** When each folder a person made in the layer was made, where the Hub kept the time. */
+export async function madeTimesOf(tx: ReadTx, layer: LakeLayer) {
+  const rows = await tx
+    .select({ path: lakeFolder.path, createdAt: lakeFolder.createdAt })
+    .from(lakeFolder)
+    .where(eq(lakeFolder.layer, layer))
+  return new Map(rows.map((row) => [LakeFolder.parse(row.path), row.createdAt]))
 }
 
 /** A folder of the layer: one made, or one a table's name carries. */
@@ -117,7 +126,10 @@ export function createLakeFolders(deps: Deps) {
       // The same folder made meanwhile meets the primary key.
       const written = await tx
         .insert(lakeFolder)
-        .values({ companyId: at.companyId, layer: at.layer, path })
+        .values({
+          ...{ companyId: at.companyId, layer: at.layer, path },
+          createdAt: sql`statement_timestamp()`,
+        })
         .onConflictDoNothing()
         .returning({ path: lakeFolder.path })
       if (written.length === 0) throw new Failure('LAKE_FOLDER_NAME_TAKEN')

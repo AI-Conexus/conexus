@@ -143,8 +143,9 @@ type Held = {
   /** Another answer to the read of the treated tables. */
   treatedAnswer?: () => Response | undefined
   runs?: Record<string, LakeRun[]>
-  /** The folders a person made in a layer, beside the ones its tables' names carry. */
+  /** The folders a person made in a layer, beside the ones its tables' names carry, and when. */
   made?: Partial<Record<LakeLayer, string[]>>
+  madeAt?: string
   foldersAnswer?: () => Response | undefined
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
