@@ -50,6 +50,7 @@ jobs:
       extraction: ${{ steps.scope.outputs.extraction }}
       image: ${{ steps.scope.outputs.image }}
       connectors: ${{ steps.scope.outputs.connectors }}
+      new_tests: ${{ steps.new-tests.outputs.new_tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +78,13 @@ jobs:
           areas="code=$code server=$server web=$web extraction=$extraction image=$image connectors=$connectors"
           tr ' ' '\n' <<<"$areas" >> "$GITHUB_OUTPUT"
           echo "Run: $areas" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # The tests the change adds, for the test jobs to time (testing T32).
+      - id: new-tests
+        run: node scripts/test-budget.ts --base "$BASE" --names >> "$GITHUB_OUTPUT"
 
   check:
     if: github.event.pull_request.draft == false
@@ -99,6 +107,8 @@ jobs:
         run: pnpm run release-note check --base "$BASE"
       - name: The OpenAPI document emits from the operations
         run: pnpm run openapi "$RUNNER_TEMP/openapi.json"
+      - name: Count the tests the change adds, and warn when they grow too fast
+        run: pnpm run test-budget --base "$BASE"
       - run: pnpm run suppressions
       - name: Complexity and new clones on the lines the pull request adds
         run: pnpm run quality "$BASE" --fast
@@ -139,6 +149,7 @@ jobs:
       - run: pnpm run test:scripts
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -190,6 +201,7 @@ jobs:
       - run: pnpm --filter @conexus/server test
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
           TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
@@ -214,6 +226,7 @@ jobs:
       - run: pnpm --filter @conexus/web run test:browser
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -239,6 +252,7 @@ jobs:
       - run: pnpm --filter @conexus/web run test:sweep
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -262,6 +276,7 @@ jobs:
       - run: pnpm --filter './packages/*' --filter ./apps/edge --filter ./apps/edge-teste --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
       - name: The lake template is what the synthesis writes
         run: pnpm --filter @conexus/infra-aws run synth && git diff --exit-code infra/aws
@@ -438,6 +453,7 @@ jobs:
         run: pnpm run e2e
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -523,6 +539,8 @@ jobs:
 
       - name: The final image sends rendered HTML and text through the real Hub
         run: pnpm run test:image
+        env:
+          CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
 
   # Holds `issues: write` and runs no test, so no test code ever holds a token that writes.
   flaky:

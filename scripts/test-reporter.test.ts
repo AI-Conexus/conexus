@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { after, test } from 'node:test'
 
 const REPORTER = resolve(import.meta.dirname, 'test-reporter.ts')
@@ -31,6 +31,39 @@ function run(source: string, extra: Record<string, string> = {}) {
 
 test('passa com um teste que roda', () => {
   assert.equal(run("import test from 'node:test'\ntest('a', () => {})\n").status, 0)
+})
+
+test('um teste novo acima de 3 s avisa sem reprovar, salvo se disser por quê', () => {
+  const source = [
+    "import test from 'node:test'",
+    "test('espera', async () => { await new Promise((resolve) => setTimeout(resolve, 3_100)) })",
+  ].join('\n')
+  const dir = directory()
+  writeFileSync(join(dir, 'x.test.ts'), source)
+  const file = relative(resolve(import.meta.dirname, '..'), join(dir, 'x.test.ts'))
+  const { NODE_TEST_CONTEXT: _outer, GITHUB_STEP_SUMMARY: _summary, ...env } = process.env
+  for (const explained of [false, true]) {
+    const result = spawnSync(
+      'node',
+      ['--test', `--test-reporter=${REPORTER}`, join(dir, 'x.test.ts')],
+      {
+        encoding: 'utf8',
+        timeout: 120_000,
+        env: {
+          ...env,
+          GITHUB_ACTIONS: '',
+          CONEXUS_NEW_TESTS: JSON.stringify([{ file, name: 'espera', explained }]),
+        },
+      },
+    )
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /^New tests of .*: 1, 3\.\d s$/m)
+    assert.equal(
+      result.stdout.includes(`warning: slow-new-test: ${file}: espera`),
+      !explained,
+      result.stdout,
+    )
+  }
 })
 
 test('a lista dos mais lentos: o resumo do passo traz o teste mais lento primeiro, com o arquivo', () => {
