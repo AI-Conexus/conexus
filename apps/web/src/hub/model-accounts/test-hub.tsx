@@ -82,7 +82,7 @@ function reads(view: View): HttpHandler[] {
       HttpResponse.json(
         listModelAccounts.success.body.parse({
           defaults: { company: null, mine: null, start: null, companyStart: null },
-          fallback: { enabled: false, chain: [], revision: 0 },
+          fallback: { enabled: false, chain: [] },
           usableProviders: [],
           choices: choicesFor(view),
           ...view,

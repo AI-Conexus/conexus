@@ -1,9 +1,12 @@
 import {
-  getAccountKinds,
+  assignModelAccount,
+  changeModelAccount,
   ModelDefault,
-  ModelFallback,
+  orderModelAccounts,
   ProviderId,
   SignInKind,
+  setAccountKinds,
+  setModelFallback,
   startModelAccountSignIn,
 } from '@conexus/hub-api'
 import type { HttpHandler } from 'msw'
@@ -31,14 +34,10 @@ function accountsWrites(view: View, sent: Sent[], answers: Answers): HttpHandler
       return HttpResponse.json({ account }, { status: 201 })
     }),
     http.patch(`${BASE}/model-accounts/:accountId`, async ({ request, params }) => {
-      const body = await note(request)
+      const { set } = changeModelAccount.input.body.parse(await note(request))
       const replaced = answers.change?.()
       if (replaced) return replaced
-      replace(view, String(params.accountId), (one) => ({
-        ...one,
-        ...body,
-        revision: one.revision + 1,
-      }))
+      replace(view, String(params.accountId), (one) => ({ ...one, ...set }))
       return HttpResponse.json({
         account: [...view.company, ...view.mine].find((one) => one.id === params.accountId),
       })
@@ -58,25 +57,25 @@ function settingsWrites(view: View, sent: Sent[], answers: Answers): HttpHandler
   const note = noter(sent)
   return [
     http.put(`${BASE}/model-accounts/:accountId/assignees`, async ({ request, params }) => {
-      const body = await note(request)
+      const { set } = assignModelAccount.input.body.parse(await note(request))
       const replaced = answers.assign?.()
       if (replaced) return replaced
-      const personIds = Array.isArray(body.personIds) ? body.personIds : []
+      const personIds = set.personIds ?? []
       replace(view, String(params.accountId), (one) => ({ ...one, assignees: personIds }))
       return HttpResponse.json({ account: view.company.find((one) => one.id === params.accountId) })
     }),
     http.put(`${BASE}/model-fallback`, async ({ request }) => {
-      const body = ModelFallback.parse(await note(request))
+      const { set } = setModelFallback.input.body.parse(await note(request))
       const replaced = answers.fallback?.()
       if (replaced) return replaced
-      view.fallback = { ...body, revision: body.revision + 1 }
+      if (set.fallback) view.fallback = set.fallback
       return HttpResponse.json(view.fallback)
     }),
     http.put(`${BASE}/model-account-orders/:owner/:provider`, async ({ request, params }) => {
-      const body = await note(request)
+      const { set } = orderModelAccounts.input.body.parse(await note(request))
       const replaced = answers.order?.()
       if (replaced) return replaced
-      const ids = Array.isArray(body.ids) ? body.ids : []
+      const ids: string[] = set.ids ?? []
       const key = params.owner === 'me' ? 'mine' : 'company'
       view[key] = view[key].map((one) =>
         ids.includes(one.id) ? { ...one, position: ids.indexOf(one.id) } : one,
@@ -84,10 +83,10 @@ function settingsWrites(view: View, sent: Sent[], answers: Answers): HttpHandler
       return HttpResponse.json({ accounts: view[key] })
     }),
     http.put('*/api/clients/:companyId/account-kinds', async ({ request }) => {
-      const body = await note(request)
+      const { set } = setAccountKinds.input.body.parse(await note(request))
       const replaced = answers.kinds?.()
       if (replaced) return replaced
-      view.kinds = getAccountKinds.success.body.parse(body).kinds
+      view.kinds = set.kinds ?? view.kinds
       return HttpResponse.json({ kinds: view.kinds })
     }),
   ]

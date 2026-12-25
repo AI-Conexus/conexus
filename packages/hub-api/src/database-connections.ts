@@ -8,6 +8,11 @@ export const discoverConnectionTables = defineOperation({
     "Starts a round that lists a database connection's tables (Testar and Reler as tabelas).",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/discover',
+  write: {
+    kind: 'command',
+    again: 'Each call is a round; with one open it refuses.',
+    outside: 'The round is written before its task is started.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 202, body: z.object({}) },

@@ -34,7 +34,8 @@ type Lock = (tx: CommandTx) => Promise<unknown>
 type Looked<S> = Readonly<{
   /** The lock every other writer of those rows takes. */
   lock: Lock
-  read: (tx: CommandTx) => Promise<S>
+  /** `undefined`: the target left since the author saw it (card #2426). */
+  read: (tx: CommandTx) => Promise<S | undefined>
   /**
    * The one form compared: the read, what the author saw and what the author wants go through it,
    * each judged against what stands. It may leave out only what stands as sent.
@@ -127,7 +128,9 @@ function weigh<S extends object>(read: S, sent: Sent<S>, canonical: Looked<S>['c
 
 export function openEdit<S extends object>(state: z.ZodType<S>, sent: Sent<S>): Edit<S> {
   async function looked(tx: CommandTx, on: Looked<S>) {
-    return weigh(state.parse(await on.read(tx)), sent, on.canonical)
+    const read = await on.read(tx)
+    if (read === undefined) throw new Failure('WRITE_STALE')
+    return weigh(state.parse(read), sent, on.canonical)
   }
   function check(open: Open, on: Looked<S>) {
     return open(async (tx) => {

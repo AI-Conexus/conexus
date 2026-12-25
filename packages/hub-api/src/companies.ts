@@ -159,6 +159,7 @@ export const removeMember = defineOperation({
   summary: 'Removes a person from a company, or the person from theirs when it is their own.',
   method: 'DELETE',
   path: '/api/companies/{companyId}/members/{personId}',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { params: OfMember },
   success: { status: 204 },
@@ -198,6 +199,7 @@ export const createInvitation = defineOperation({
     'Invites an e-mail as a client’s owner and sends the invitation, for the Operations Central; a member invites through the library.',
   method: 'POST',
   path: '/api/companies/{companyId}/invitations',
+  write: { kind: 'command', outside: 'The invitation is written before the e-mail is sent.' },
   bodyLimit: 4096,
   input: {
     params: InCompany,

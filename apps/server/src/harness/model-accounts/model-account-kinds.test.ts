@@ -25,9 +25,10 @@ test('só o operador muda os tipos; o dono dá 404; a chave sempre ligada; desli
     return listed.company.map(({ kindOff }: { kindOff: boolean }) => kindOff)
   }
   assert.deepEqual(await kindOff(), [true])
-  const set = await call(hub, operator, 'PUT', kinds, {
-    kinds: ['openai_codex', 'claude_subscription'],
-  })
+  function save(who: typeof operator, url: string, from: string[], to: string[]) {
+    return call(hub, who, 'PUT', url, { from: { kinds: from }, set: { kinds: to } })
+  }
+  const set = await save(operator, kinds, [], ['openai_codex', 'claude_subscription'])
   assert.deepEqual(
     [set.statusCode, set.json()],
     [200, { kinds: ['claude_subscription', 'openai_codex'] }],
@@ -38,20 +39,23 @@ test('só o operador muda os tipos; o dono dá 404; a chave sempre ligada; desli
   ])
   assert.deepEqual(await kindOff(), [false])
   for (const answer of [
-    await call(hub, bruno, 'PUT', kinds, { kinds: [] }),
+    await save(bruno, kinds, ['claude_subscription', 'openai_codex'], []),
     await call(hub, bruno, 'GET', kinds),
-    await call(hub, operator, 'PUT', `/api/clients/${'0'.repeat(32)}/account-kinds`, { kinds: [] }),
+    await save(operator, `/api/clients/${'0'.repeat(32)}/account-kinds`, [], []),
   ])
     assert.equal(answer.statusCode, 404)
-  assert.equal((await call(hub, operator, 'PUT', kinds, { kinds: ['api_key'] })).statusCode, 400)
-  assert.deepEqual((await call(hub, operator, 'PUT', kinds, { kinds: ['openai_codex'] })).json(), {
+  assert.equal((await save(operator, kinds, [], ['api_key'])).statusCode, 400)
+  const stale = await save(operator, kinds, [], ['claude_subscription'])
+  assert.equal(stale.statusCode, 412)
+  const both = ['claude_subscription', 'openai_codex']
+  assert.deepEqual((await save(operator, kinds, both, ['openai_codex'])).json(), {
     kinds: ['openai_codex'],
   })
   assert.deepEqual(await kindOff(), [true])
   assert.equal((await hub.test.asOwner(`select id from builder.model_account`)).length, 1)
   const key = await call(hub, bruno, 'GET', accounts)
   assert.equal(key.statusCode, 200)
-  await call(hub, operator, 'PUT', kinds, { kinds: ['claude_subscription', 'openai_codex'] })
+  await save(operator, kinds, ['openai_codex'], both)
   assert.deepEqual(await kindOff(), [false])
 })
 
@@ -62,12 +66,19 @@ test('Assinatura ChatGPT vem desligada; o operador a liga e a desliga como os ou
   const companyId = await plantCompany(hub.test, bruno.id)
   const kinds = `/api/clients/${companyId}/account-kinds`
   assert.deepEqual((await call(hub, operator, 'GET', kinds)).json(), { kinds: [] })
-  const on = await call(hub, operator, 'PUT', kinds, { kinds: ['openai_codex'] })
+  const on = await call(hub, operator, 'PUT', kinds, {
+    from: { kinds: [] },
+    set: { kinds: ['openai_codex'] },
+  })
   assert.deepEqual([on.statusCode, on.json()], [200, { kinds: ['openai_codex'] }])
   assert.deepEqual(
     Object((await call(hub, bruno, 'GET', `/api/companies/${companyId}/model-accounts`)).json())
       .kinds,
     ['openai_codex'],
   )
-  assert.deepEqual((await call(hub, operator, 'PUT', kinds, { kinds: [] })).json(), { kinds: [] })
+  const off = await call(hub, operator, 'PUT', kinds, {
+    from: { kinds: ['openai_codex'] },
+    set: { kinds: [] },
+  })
+  assert.deepEqual(off.json(), { kinds: [] })
 })

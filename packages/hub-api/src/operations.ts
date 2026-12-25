@@ -99,6 +99,10 @@ export const registerClient = defineOperation({
     'Registers a client company with no member and invites its administrator as first owner.',
   method: 'POST',
   path: '/api/clients',
+  write: {
+    kind: 'command',
+    outside: 'The client and its invitation are written before the e-mail is sent.',
+  },
   bodyLimit: 4096,
   input: { body: ClientData.extend({ ownerEmail: Email }) },
   attemptKey: true,

@@ -66,7 +66,9 @@ list, run `node scripts/not-declared.ts`.
 
 An operation that is not a `GET` declares `write`: what it does about a change someone else made
 ([`write.ts`](../../packages/hub-api/src/write.ts)). A `read` only asks. A `command` replaces
-nothing anyone read; `onlyAt` names the body field holding the version its author saw. An `edit`
+nothing anyone read; `onlyAt` names the body field holding the version its author saw; `outside`
+says what stays written before a step the database cannot undo, so a crash between the two is found
+(card #2422 lists the ones that write nothing). An `edit`
 replaces something read: its `state` are the parts a person decides together, and its body, made by
 `edit()`, is `{ from, set }` over the parts that change. `last-writer-wins` is a choice written with
 its reason. A declaration that does not hold fails at typecheck
@@ -76,8 +78,10 @@ The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/
 the command's transaction it takes the lock, reads what stands, compares it with `from` in one
 canonical form, checks the summed state and calls the resource's write. The canonical form may leave
 out only what stands as sent. A part that already stands is not written again, so a repeat succeeds;
-a part that changed since `from` answers 412 `WRITE_STALE`. A handler cannot answer without it, and
-a writer that takes its transaction runs nowhere else. A resource imports
+a part that changed since `from` answers 412 `WRITE_STALE`, and so does a read under the lock that
+no longer finds the target, such as a removed model account: a resource's `read` answers `undefined`
+for it. A handler cannot answer without it, and a writer that takes its transaction runs nowhere
+else. A resource imports
 [`edit.ts`](../../apps/server/src/platform/edit.ts);
 [`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
 and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
@@ -92,7 +96,17 @@ parts, and on a refusal keeps their choice; a control with no draft of its own s
 [`changed-notice.tsx`](../../apps/web/src/components/changed-notice.tsx), which scrolls it into
 view as it appears. Its button is born in the half away from the last press, so a second press
 there does not reach it. The button reads again, before showing what stands, any read on screen whose
-last read again failed, and keeps the notice when that fails too.
+last read again failed, and keeps the notice when that fails too. Where one refusal can leave another
+row under the pointer (an account queue, the automatic switch, a client's account kinds), the notice
+stands where the person pressed (`RefusalRow` in a table) and the controls wait for that button.
+
+What is being edited can also leave the screen: the last copied table is unmarked, a person leaves
+the company, a table is moved. A screen then calls `useEdit` above its choice of what to show and
+passes `there` as `false`: a draft turns `gone` on, which says what a changed value says, and
+"Ver como está agora" lets the draft go. With nothing typed the screen only updates. A list whose
+rows each hold their own draft keeps the rows that left with
+[`use-kept.ts`](../../apps/web/src/platform/use-kept.ts); a proposal of a change, a command and not
+an edit, stands above what its page shows for the same reason.
 
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
 writes still to declare, and

@@ -28,6 +28,7 @@ export const createLakeFolder = defineOperation({
   summary: 'Makes a folder in a layer of the lake, for an owner or an administrator.',
   method: 'POST',
   path: '/api/companies/{companyId}/lake-layers/{layer}/folders',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   // Any text, so a name that is no folder is answered with the code that says why.
   input: { params: OfLayer, body: z.object({ path: z.string().max(200) }).strict() },

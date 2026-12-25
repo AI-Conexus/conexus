@@ -1,8 +1,11 @@
-import type { CompanyId, Person, SignInKind } from '@conexus/hub-api'
+import type { CompanyId, Person, SignInKind, StateOf, setAccountKinds } from '@conexus/hub-api'
 import { SignInKind as SignInKindSchema } from '@conexus/hub-api'
 import { and, eq, notInArray } from 'drizzle-orm'
 import type { IdentityPorts, OperatorProof } from '../../hub/identity/public.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
+import { transactionLock } from '../../platform/database.ts'
+import type { Edit } from '../../platform/edit.ts'
+import { asSent, noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { companyAccountKind } from './tables.ts'
 
@@ -55,25 +58,37 @@ export function readKinds(deps: Deps, input: OfClient) {
 }
 
 /**
- * Sets the final list of a company's sign-in kinds. Accounts of a kind taken out stay, shown
- * "desligada pela Conexus", and work again when it comes back (founder, C2).
+ * Sets the final list of a company's sign-in kinds, over the list the operator saw. Accounts of a
+ * kind taken out stay, shown "desligada pela Conexus", and work again when it comes back (founder, C2).
  */
-export function setKinds(deps: Deps, input: OfClient & { kinds: SignInKind[] }) {
+export function setKinds(deps: Deps, input: OfClient, edit: Edit<StateOf<typeof setAccountKinds>>) {
   return deps.database.command(operatorScope(input), async (tx) => {
     await admitted(deps, tx, input, 'setAccountKinds')
-    const kinds = sorted(input.kinds)
     const ofCompany = eq(companyAccountKind.companyId, input.companyId)
-    await tx
-      .delete(companyAccountKind)
-      .where(
-        kinds.length === 0 ? ofCompany : and(ofCompany, notInArray(companyAccountKind.kind, kinds)),
-      )
-    if (kinds.length > 0) {
-      await tx
-        .insert(companyAccountKind)
-        .values(kinds.map((kind) => ({ companyId: input.companyId, kind })))
-        .onConflictDoNothing()
-    }
-    return { kinds }
+    return edit.commit((work) => work(tx), {
+      // A company with no kind has no row to hold, so its writers meet at a lock of their own.
+      lock: () => transactionLock(tx, `conexus.account-kinds:${input.companyId}`),
+      read: async () => ({ kinds: [...(await openKindsOf(tx, input.companyId))] }),
+      canonical: asSent,
+      valid: noRule,
+      write: async (_, next) => {
+        const kinds = sorted(next.kinds)
+        await tx
+          .delete(companyAccountKind)
+          .where(
+            kinds.length === 0
+              ? ofCompany
+              : and(ofCompany, notInArray(companyAccountKind.kind, kinds)),
+          )
+        if (kinds.length > 0) {
+          await tx
+            .insert(companyAccountKind)
+            .values(kinds.map((kind) => ({ companyId: input.companyId, kind })))
+            .onConflictDoNothing()
+        }
+        return { kinds }
+      },
+      already: (_, now) => Promise.resolve({ kinds: sorted(now.kinds) }),
+    })
   })
 }

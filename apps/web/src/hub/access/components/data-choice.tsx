@@ -27,6 +27,7 @@ import { keyOf, tablesIn } from '../hooks/use-access-data.ts'
 import type { Place } from '../utils/reach.ts'
 import { holds, originOf, samePlace } from '../utils/reach.ts'
 import { Box, toggled } from './choices.tsx'
+import { LeftDraft } from './left-draft.tsx'
 
 type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
@@ -273,7 +274,13 @@ function asSaved(data: AccessData, parts: Partial<LakeAccess>): Partial<LakeAcce
 
 /** The lake's three layers for one target: the changed ones are sent as one change. */
 export function LakeChoice(
-  props: Readonly<{ companyId: CompanyId; data: AccessData; target: Target; start: LakeAccess }>,
+  props: Readonly<{
+    companyId: CompanyId
+    data: AccessData
+    target: Target
+    start: LakeAccess
+    there: boolean
+  }>,
 ) {
   const { t } = useTranslation('access')
   const notice = useNotice()
@@ -289,6 +296,7 @@ export function LakeChoice(
     { mutationKey: sendLakeAccess.mutationKey, mutationFn: send },
     { params: { companyId }, body: { to: target.to, place: { kind: 'LAKE' } } },
     props.start,
+    props.there,
   )
   const bronze = stateOf(edit.value.bronze)
   const silver = stateOf(edit.value.silver)
@@ -299,6 +307,8 @@ export function LakeChoice(
   async function save() {
     if (await edit.save()) notice({ title: t('saved') })
   }
+
+  if (!props.there) return <LeftDraft name={t('data')} edit={edit} />
 
   return (
     <section aria-label={t('data')} className="flex flex-col gap-md">

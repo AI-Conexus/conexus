@@ -23,18 +23,21 @@ async function queue(t: TestContext) {
     return listed.order.find(({ provider }: { provider: string }) => provider === 'anthropic')
       .accounts
   }
-  const ids = [await link('A'), await link('B'), await link('C')]
+  const ids: [string, string, string] = [await link('A'), await link('B'), await link('C')]
   function url(owner: string) {
     return `/api/companies/${companyId}/model-account-orders/${owner}/anthropic`
   }
-  return { hub, ana, bruno, link, orderOf, ids, url, accounts }
+  function order(who: typeof ana, owner: string, from: string[], to: string[]) {
+    return call(hub, who, 'PUT', url(owner), { from: { ids: from }, set: { ids: to } })
+  }
+  return { hub, ana, bruno, link, orderOf, ids, url, accounts, order }
 }
 
-test('ordenar uma fila com todos os seus ids grava; velha, incompleta ou de outro fornecedor dá 409', async (t) => {
-  const { hub, ana, bruno, link, ids, url } = await queue(t)
+test('ordenar uma fila sobre a ordem vista grava; visto velho dá 412; o que não é a fila dá 400', async (t) => {
+  const { ana, bruno, link, ids, order } = await queue(t)
   const [a, b, c] = ids
   const openai = await link('O', 'openai')
-  const ordered = await call(hub, bruno, 'PUT', url('company'), { ids: [c, a, b] })
+  const ordered = await order(bruno, 'company', [a, b, c], [c, a, b])
   assert.equal(ordered.statusCode, 200)
   assert.deepEqual(
     Object(ordered.json()).accounts.map(({ id, position }: { id: string; position: number }) => [
@@ -47,45 +50,51 @@ test('ordenar uma fila com todos os seus ids grava; velha, incompleta ou de outr
       [b, 2],
     ],
   )
+  const stale = await order(ana, 'company', [a, b, c], [b, a, c])
+  assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'WRITE_STALE'])
+  assert.equal((await order(ana, 'company', [a, b, c], [c, a, b])).statusCode, 200, 'it already is')
   for (const sent of [[c, a], [c, a, b, b], [c, a, b, openai], [c, a, randomUUID()], []]) {
-    const stale = await call(hub, ana, 'PUT', url('company'), { ids: sent })
+    const wrong = await order(ana, 'company', [c, a, b], sent)
     assert.deepEqual(
-      [stale.statusCode, codeOf(stale)],
-      [409, 'MODEL_ACCOUNT_ORDER_STALE'],
+      [wrong.statusCode, codeOf(wrong)],
+      [400, 'REQUEST_MALFORMED'],
       JSON.stringify(sent),
     )
   }
+  const added = await link('D')
+  const late = await order(ana, 'company', [c, a, b], [a, b, c])
+  assert.deepEqual([late.statusCode, codeOf(late)], [412, 'WRITE_STALE'], added)
 })
 
-test('duas ordens juntas: uma vence inteira; a conta nova vai depois dela; cada um ordena só a sua fila', async (t) => {
-  const { hub, ana, bruno, link, orderOf, ids, url } = await queue(t)
+test('duas ordens da mesma leitura juntas: uma vence inteira; a conta nova vai depois dela; cada um ordena só a sua fila', async (t) => {
+  const { ana, bruno, link, orderOf, ids, order } = await queue(t)
   const [a, b, c] = ids
-  const [one, two] = await Promise.all([
-    call(hub, ana, 'PUT', url('company'), { ids: [a, b, c] }),
-    call(hub, bruno, 'PUT', url('company'), { ids: [b, c, a] }),
+  const wanted = [
+    [c, b, a],
+    [b, c, a],
+  ]
+  const answers = await Promise.all([
+    order(ana, 'company', [a, b, c], [c, b, a]),
+    order(bruno, 'company', [a, b, c], [b, c, a]),
   ])
-  assert.deepEqual([one.statusCode, two.statusCode], [200, 200])
+  const statuses = answers.map((one) => one.statusCode)
+  assert.deepEqual(statuses.toSorted(), [200, 412])
   const won = await orderOf()
-  assert.ok(
-    [
-      [a, b, c],
-      [b, c, a],
-    ].some((order) => JSON.stringify(order) === JSON.stringify(won)),
-  )
+  assert.deepEqual(wanted[statuses.indexOf(200)], won)
   const d = await link('D')
   const mine = await link('Minha', 'anthropic', 'me')
-  assert.equal((await call(hub, ana, 'PUT', url('me'), { ids: [mine] })).statusCode, 200)
-  assert.equal(
-    codeOf(await call(hub, bruno, 'PUT', url('me'), { ids: [mine] })),
-    'MODEL_ACCOUNT_ORDER_STALE',
-  )
+  assert.equal((await order(ana, 'me', [mine], [mine])).statusCode, 200)
+  assert.equal(codeOf(await order(bruno, 'me', [], [mine])), 'REQUEST_MALFORMED')
   assert.deepEqual(await orderOf(), [mine, ...won, d])
 })
 
 test('a ordem listada deixa de fora a conta pausada ou recusada, como a fila', async (t) => {
   const { hub, ana, orderOf, ids, accounts } = await queue(t)
   const [a, b, c] = ids
-  const paused = await patch(hub, ana, `${accounts}/${b}`, { revision: 1, state: 'paused' })
+  const paused = await patch(hub, ana, `${accounts}/${b}`, {
+    from: { state: 'ready' },
+    set: { state: 'paused' },
+  })
   assert.equal(paused.statusCode, 200)
   assert.deepEqual(await orderOf(), [a, c])
   await hub.test.asOwner(`update builder.model_account set state = 'refused' where id = $1`, [c])

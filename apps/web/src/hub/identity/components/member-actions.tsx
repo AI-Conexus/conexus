@@ -9,6 +9,7 @@ import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
   AlertDialog,
+  AlertDialogAnswer,
   AlertDialogContent,
   AlertDialogTrigger,
 } from '../../../components/ui/alert-dialog.tsx'
@@ -98,18 +99,14 @@ export function ActionDialog(props: {
               {props.ownRefusal?.(write.error) ?? refusalText(write.error)}
             </Alert>
           ))}
-        <div className="flex flex-wrap gap-md">
-          <Button
-            variant={trigger.danger ? 'danger-confirm' : 'primary'}
-            disabled={write.isPending || props.confirm.disabled}
-            onClick={props.onConfirm}
-          >
-            {write.isPending ? props.confirm.pending : props.confirm.label}
-          </Button>
-          <Button disabled={write.isPending} onClick={() => changeOpen(false)}>
-            {t('cancel')}
-          </Button>
-        </div>
+        <AlertDialogAnswer
+          danger={trigger.danger}
+          busy={write.isPending}
+          confirm={props.confirm}
+          onConfirm={props.onConfirm}
+          cancel={t('cancel')}
+          onCancel={() => changeOpen(false)}
+        />
       </AlertDialogContent>
     </AlertDialog>
   )

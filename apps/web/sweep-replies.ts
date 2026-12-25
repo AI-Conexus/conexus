@@ -177,7 +177,7 @@ export function startsOn(id: string): Replies {
         companyStart: null,
       },
       choices: { mine: [], company: [] },
-      fallback: { enabled: false, chain: [], revision: 0 },
+      fallback: { enabled: false, chain: [] },
       usableProviders: ['anthropic'],
       mayManage: false,
     }),

@@ -87,7 +87,7 @@ test('a ordem da pessoa por fornecedor, e as contas dela, que ela ordena, sem Da
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({
     path: `/api/companies/${COMPANY.id}/model-account-orders/me/anthropic`,
-    body: { ids: [second.id, first.id] },
+    body: { from: { ids: [first.id, second.id] }, set: { ids: [second.id, first.id] } },
   })
 })
 
@@ -155,8 +155,14 @@ test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a li
     ).toBe('false'),
   )
   expect(sent.map((one) => one.body)).toEqual([
-    { kinds: ['claude_subscription'] },
-    { kinds: ['claude_subscription', 'openai_codex'] },
-    { kinds: ['openai_codex'] },
+    { from: { kinds: [] }, set: { kinds: ['claude_subscription'] } },
+    {
+      from: { kinds: ['claude_subscription'] },
+      set: { kinds: ['claude_subscription', 'openai_codex'] },
+    },
+    {
+      from: { kinds: ['claude_subscription', 'openai_codex'] },
+      set: { kinds: ['openai_codex'] },
+    },
   ])
 })

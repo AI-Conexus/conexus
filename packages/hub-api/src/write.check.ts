@@ -73,6 +73,8 @@ export function refused(): void {
   })
   // @ts-expect-error: onlyAt needs a body.
   defineOperation({ ...base, method: 'POST', write: { kind: 'command', onlyAt: 'revision' } })
+  // @ts-expect-error: outside says what is written first.
+  defineOperation({ ...base, method: 'POST', write: { kind: 'command', outside: '' } })
   // @ts-expect-error: a PUT with a body is an edit, or says why not.
   defineOperation({ ...base, method: 'PUT', write: { kind: 'command' }, input: { body } })
   // @ts-expect-error: a PATCH with a body is an edit, or says why not.

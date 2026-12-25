@@ -12,6 +12,7 @@ import { providerOfModel, runningEffort } from '@conexus/hub-api'
 import { hourOf } from '../../../platform/dates.ts'
 import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import type { Kept } from '../../../platform/use-kept.ts'
 import { modelLabel } from './model-label.ts'
 
 export const KIND_NAMES = {
@@ -97,8 +98,13 @@ export function audienceText(account: ModelAccount, people: readonly Person[]): 
 }
 
 /** The accounts of one provider, in their queue's order. */
-export function queueOf(accounts: readonly ModelAccount[], provider: ProviderId): ModelAccount[] {
-  return accounts.filter((one) => one.provider === provider).sort((a, b) => a.position - b.position)
+export function queueOf(
+  accounts: readonly Kept<ModelAccount>[],
+  provider: ProviderId,
+): Kept<ModelAccount>[] {
+  return accounts
+    .filter(({ item }) => item.provider === provider)
+    .sort((a, b) => a.item.position - b.item.position)
 }
 
 /** The providers that hold at least one of the accounts, in the order they first appear. */

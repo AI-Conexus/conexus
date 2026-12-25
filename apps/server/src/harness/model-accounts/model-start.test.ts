@@ -18,6 +18,12 @@ test('o início da empresa vem da mesma ordem, sem o degrau da pessoa: o padrão
   // Ana's own account is not the company's: it never starts the company's people.
   await hub.test.asOwner(`delete from builder.model_account where provider = 'openai'`)
   await connect(hub, ana, accounts, 'openai', 'me')
+  const mine = `${base}/my-model-default`
+  assert.equal((await call(hub, ana, 'PUT', mine, gpt)).statusCode, 200)
+  // Clearing what is already cleared answers the same.
+  assert.equal((await call(hub, ana, 'DELETE', mine)).statusCode, 204)
+  assert.equal((await call(hub, ana, 'DELETE', mine)).statusCode, 204)
+  assert.deepEqual(await hub.test.asOwner(`select 1 from builder.person_model_default`), [])
   assert.deepEqual(await companyStart(), {
     model: 'anthropic/claude-sonnet-5-5',
     effort: 'low',
