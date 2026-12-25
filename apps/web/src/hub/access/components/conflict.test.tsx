@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { ANA } from '../../../platform/fixtures.ts'
+import { companyRead, hubServer, memberView } from '../../../platform/test-hub.tsx'
 import { accessHub, choose, GIL, MATRIZ, NO_LAKE, openAccess } from '../test-hub.tsx'
 
 // Another administrator changes an access while this screen is open (code C38).
@@ -95,4 +96,26 @@ test('salvar o acesso a um sistema relê a página sem apagar o marcado nas cama
   saveData()
   await waitFor(() => expect(sent).toHaveLength(2))
   expect(Object(sent[1]?.[1]).from).toEqual({ bronze: { kind: 'LAYER' } })
+})
+
+test('a pessoa sai da empresa com um acesso escolhido: a tela diz que mudou em vez de sumir', async () => {
+  const { gil } = await openGil()
+  await choose('Acesso à camada Bronze', 'Escolher tabelas')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Notas e pedidos' }))
+  // Gil is taken out of the company, and his grants with him.
+  gil.lake.bronze = { kind: 'NONE' }
+  const ana = memberView({ personId: ANA.id, name: ANA.name, email: ANA.email, role: 'owner' })
+  server.use(...companyRead({ role: 'owner', members: [ana] }))
+  saveData()
+
+  const see = await screen.findByRole('button', { name: 'Ver como está agora' })
+  const data = within(screen.getByRole('region', { name: 'Dados' }))
+  expect(data.getByRole('alert').textContent).toBe(CHANGED)
+  // A system nothing was changed on says nothing.
+  expect(screen.queryByRole('region', { name: 'Matriz' })).toBeNull()
+  // The refused save was read again: Gil is no longer offered.
+  expect(screen.getByText(/Escolha um grupo para começar\./)).toBeTruthy()
+  fireEvent.click(see)
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Dados' })).toBeNull())
+  expect(screen.queryByRole('alert')).toBeNull()
 })

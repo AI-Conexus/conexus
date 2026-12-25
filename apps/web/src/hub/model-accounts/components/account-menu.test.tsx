@@ -55,15 +55,15 @@ test('as ações no menu: Renomear, Pausar, Dar a pessoas… e, separado, Remove
   expect(screen.getAllByRole('separator')).toHaveLength(1)
 })
 
-test('Pausar e Retomar mandam a revisão lida e a conta muda de palavra', async () => {
+test('Pausar e Retomar mandam o estado visto e a conta muda de palavra', async () => {
   const { sent } = open(view({ company: [accountOf({ label: 'Time 1' })] }))
   await pickWhenFree('Time 1', 'Pausar')
   expect(await screen.findByText('pausada')).toBeTruthy()
   await pickWhenFree('Time 1', 'Retomar')
   expect(await screen.findByText('ligada')).toBeTruthy()
   expect(sent.map((one) => one.body)).toEqual([
-    { revision: 0, state: 'paused' },
-    { revision: 1, state: 'ready' },
+    { from: { state: 'ready' }, set: { state: 'paused' } },
+    { from: { state: 'paused' }, set: { state: 'ready' } },
   ])
 })
 
@@ -79,22 +79,18 @@ test('Pausar recusado diz o porquê embaixo da linha, com o papel de alerta, e a
   const shown = view({ company: [accountOf({ label: 'Time 1' })] })
   open(shown, {
     change: () => {
-      shown.company = shown.company.map((one) => ({
-        ...one,
-        label: 'Time 1 de outra aba',
-        revision: 5,
-      }))
-      return refusal('MODEL_ACCOUNT_STALE')
+      shown.company = shown.company.map((one) => ({ ...one, label: 'Time 1 de outra aba' }))
+      return refusal('WRITE_STALE')
     },
   })
   await pickFromMenu('Time 1', 'Pausar')
   const alert = await screen.findByRole('alert')
-  expect(alert.textContent).toBe('Esta conta mudou. Recarregue a página.')
+  expect(alert.textContent).toBe('Isto mudou depois que você abriu. Sua alteração não foi salva.')
   expect(alert.closest('tr')?.previousElementSibling?.textContent).toContain('Time 1')
   expect(await screen.findByText('Time 1 de outra aba')).toBeTruthy()
 })
 
-test('Renomear: o campo toma o foco, manda o nome e a revisão e o foco volta ao …; Esc cancela', async () => {
+test('Renomear: o campo toma o foco, manda o nome visto e o novo e o foco volta ao …; Esc cancela', async () => {
   const { sent } = open(view({ company: [accountOf({ label: 'Time 1' })] }))
   await pickFromMenu('Time 1', 'Renomear')
   const field = await screen.findByLabelText('Novo nome de Time 1')
@@ -111,7 +107,9 @@ test('Renomear: o campo toma o foco, manda o nome e a revisão e o foco volta ao
   fireEvent.click(screen.getByRole('button', { name: 'Salvar nome' }))
   const renamed = await screen.findByRole('button', { name: 'Mais ações para Equipe 1' })
   await waitFor(() => expect(document.activeElement).toBe(renamed))
-  expect(sent.map((one) => one.body)).toEqual([{ revision: 0, label: 'Equipe 1' }])
+  expect(sent.map((one) => one.body)).toEqual([
+    { from: { label: 'Time 1' }, set: { label: 'Equipe 1' } },
+  ])
 })
 
 test('a seta Descer da linha manda a ordem com a conta uma casa abaixo', async () => {
@@ -120,7 +118,7 @@ test('a seta Descer da linha manda a ordem com a conta uma casa abaixo', async (
   fireEvent.click(await screen.findByRole('button', { name: 'Descer A' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   const [a, b, c] = accounts.map((one) => one.id)
-  expect(sent[0]?.body).toEqual({ ids: [b, a, c] })
+  expect(sent[0]?.body).toEqual({ from: { ids: [a, b, c] }, set: { ids: [b, a, c] } })
 })
 
 test('Dar a pessoas manda a lista final; sem ninguém marcada a conta volta a ser para todos', async () => {
@@ -140,7 +138,10 @@ test('Dar a pessoas manda a lista final; sem ninguém marcada a conta volta a se
   fireEvent.click(within(again).getByRole('checkbox', { name: 'Diego' }))
   fireEvent.click(within(again).getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText('chave …x7Qa')).toBeTruthy()
-  expect(sent.map((one) => one.body)).toEqual([{ personIds: ['person-diego'] }, { personIds: [] }])
+  expect(sent.map((one) => one.body)).toEqual([
+    { from: { personIds: [] }, set: { personIds: ['person-diego'] } },
+    { from: { personIds: ['person-diego'] }, set: { personIds: [] } },
+  ])
 })
 
 test('Remover: o aviso do Console, Esc devolve o foco ao …, e a confirmação apaga a conta e leva o foco à parte da página', async () => {
@@ -175,5 +176,7 @@ test('Dar a pessoas lê todas as páginas: a pessoa 51 aparece pelo nome e pode 
   fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Pessoa 49' }))
   fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText('chave …x7Qa · reservada para Pessoa 49')).toBeTruthy()
-  expect(sent.map((one) => one.body)).toEqual([{ personIds: ['person-extra-49'] }])
+  expect(sent.map((one) => one.body)).toEqual([
+    { from: { personIds: [] }, set: { personIds: ['person-extra-49'] } },
+  ])
 })

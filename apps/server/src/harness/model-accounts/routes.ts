@@ -17,6 +17,7 @@ import {
   startModelAccountSignIn,
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
+import { answering } from '../../platform/edit.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { Deps } from './accounts.ts'
 import { readKinds, setKinds } from './kinds.ts'
@@ -54,44 +55,44 @@ export function registerModelAccountRoutes(
     return answer({ account: made.account })
   })
 
-  serve(app, changeModelAccount, async ({ person, params, body, log }) => {
-    const changed = await store.change({ person, ...params, ...body })
+  serve(app, changeModelAccount, async ({ person, params, edit, log }) => {
+    const changed = await store.change({ person, ...params }, edit)
     log.info(
       {
         by: person.id,
         companyId: params.companyId,
         accountId: params.accountId,
-        state: changed.account.state,
+        state: changed.answer.account.state,
       },
       'MODEL_ACCOUNT_CHANGED',
     )
-    return answer(changed)
+    return answering(changed, answer)
   })
 
-  serve(app, assignModelAccount, async ({ person, params, body, log }) => {
-    const given = await store.assign({ person, ...params, personIds: body.personIds })
+  serve(app, assignModelAccount, async ({ person, params, edit, log }) => {
+    const given = await store.assign({ person, ...params }, edit)
     const fields = {
       by: person.id,
       companyId: params.companyId,
       accountId: params.accountId,
-      assignees: given.account.assignees.length,
+      assignees: given.answer.account.assignees.length,
     }
     log.info(fields, 'MODEL_ACCOUNT_CHANGED')
-    return answer(given)
+    return answering(given, answer)
   })
 
-  serve(app, setModelFallback, async ({ person, params, body, log }) => {
-    const set = await store.setFallback({ person, ...params, ...body })
+  serve(app, setModelFallback, async ({ person, params, edit, log }) => {
+    const set = await store.setFallback({ person, ...params }, edit)
     log.info(
       {
         by: person.id,
         companyId: params.companyId,
-        enabled: set.enabled,
-        models: set.chain.length,
+        enabled: set.answer.enabled,
+        models: set.answer.chain.length,
       },
       'MODEL_FALLBACK_SET',
     )
-    return answer(set)
+    return answering(set, answer)
   })
 
   registerQueueRoutes(app, deps)
@@ -106,14 +107,14 @@ function registerQueueRoutes(
 ): void {
   const { store } = deps
 
-  serve(app, orderModelAccounts, async ({ person, params, body, log }) => {
-    const ordered = await store.order({ person, ...params, ids: body.ids })
+  serve(app, orderModelAccounts, async ({ person, params, edit, log }) => {
+    const ordered = await store.order({ person, ...params }, edit)
     const { companyId, owner, provider } = params
     log.info(
-      { by: person.id, companyId, owner, provider, accounts: body.ids.length },
+      { by: person.id, companyId, owner, provider, accounts: ordered.answer.accounts.length },
       'MODEL_ACCOUNTS_ORDERED',
     )
-    return answer(ordered)
+    return answering(ordered, answer)
   })
 
   serve(app, removeModelAccount, async ({ person, params, log }) => {
@@ -136,18 +137,18 @@ function registerQueueRoutes(
     answer(await readKinds(deps, { person, ...params })),
   )
 
-  serve(app, setAccountKinds, async ({ person, params, body, log }) => {
-    const set = await setKinds(deps, { person, ...params, kinds: body.kinds })
+  serve(app, setAccountKinds, async ({ person, params, edit, log }) => {
+    const set = await setKinds(deps, { person, ...params }, edit)
     log.info(
       {
         by: person.id,
         companyId: params.companyId,
         personId: person.id,
-        kinds: set.kinds.join(','),
+        kinds: set.answer.kinds.join(','),
       },
       'ACCOUNT_KINDS_SET',
     )
-    return answer(set)
+    return answering(set, answer)
   })
 }
 

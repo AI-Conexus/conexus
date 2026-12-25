@@ -20,7 +20,7 @@ export function modelAccountsPage(id: string, mayManage: boolean): Replies {
       kinds: [],
       defaults: { company: null, mine: null, start: null, companyStart: null },
       choices: { mine: [], company: [] },
-      fallback: { enabled: false, chain: [], revision: 0 },
+      fallback: { enabled: false, chain: [] },
       usableProviders: [],
       mayManage,
     }),

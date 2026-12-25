@@ -1,6 +1,7 @@
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
 import type { ReactNode } from 'react'
 import { cn } from '../../platform/cn.ts'
+import { Button } from './button.tsx'
 
 // Base UI 1.9.0's `AlertDialog`, in the sheet's dress: the overlay is the canvas, a hairline
 // separates the popup, and its fade stops under reduced motion (design V26). A click outside does
@@ -56,5 +57,30 @@ export function AlertDialogContent({
         {children}
       </AlertDialogPrimitive.Popup>
     </AlertDialogPrimitive.Portal>
+  )
+}
+
+/** The two buttons that answer a confirmation: the act, which waits while its write runs, and cancel. */
+export function AlertDialogAnswer(props: {
+  danger: boolean
+  busy: boolean
+  confirm: { label: string; pending: string; disabled?: boolean }
+  onConfirm: () => void
+  cancel: string
+  onCancel: () => void
+}) {
+  return (
+    <div className="flex flex-wrap gap-md">
+      <Button
+        variant={props.danger ? 'danger-confirm' : 'primary'}
+        disabled={props.busy || props.confirm.disabled}
+        onClick={props.onConfirm}
+      >
+        {props.busy ? props.confirm.pending : props.confirm.label}
+      </Button>
+      <Button disabled={props.busy} onClick={props.onCancel}>
+        {props.cancel}
+      </Button>
+    </div>
   )
 }

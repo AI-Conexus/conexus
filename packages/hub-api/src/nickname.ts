@@ -8,6 +8,7 @@ export const setCompanyNickname = defineOperation({
   summary: 'Sets, once, the nickname the company’s apps’ addresses carry; only its owner sets it.',
   method: 'PUT',
   path: '/api/companies/{companyId}/nickname',
+  write: { kind: 'command', reason: 'Written once; another value is refused.' },
   bodyLimit: 1024,
   input: { params: InCompany, body: z.object({ nickname: CompanyNickname }) },
   success: { status: 200, body: z.object({ company: CompanyDetail }) },

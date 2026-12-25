@@ -45,6 +45,8 @@ test('cada membro salva, lista da mais nova para a mais antiga e apaga as própr
 
   const gone = await call(on.hub, on.ana, 'DELETE', `${on.url}/${first.id}`)
   assert.equal(gone.statusCode, 204, gone.body)
+  const again = await call(on.hub, on.ana, 'DELETE', `${on.url}/${first.id}`)
+  assert.equal(again.statusCode, 404, again.body)
   assert.deepEqual(await on.listed(on.ana), [second])
 })
 

@@ -196,3 +196,13 @@ test('o link de outro e-mail não abre', async (t) => {
   )
   assert.equal(right.statusCode, 204)
 })
+
+test('cancelar um convite de app de novo responde igual e não registra outra vez', async (t) => {
+  const c = await appCompany(t)
+  const url = `${c.access}/invitations/${await invited(c, CARLA.email)}`
+  const audit = 'select count(*) from audit.admin_entry'
+  assert.equal((await call(c.hub, c.ana, 'DELETE', url)).statusCode, 204)
+  const recorded = await c.hub.test.asOwner(audit)
+  assert.equal((await call(c.hub, c.ana, 'DELETE', url)).statusCode, 204)
+  assert.deepEqual(await c.hub.test.asOwner(audit), recorded)
+})
