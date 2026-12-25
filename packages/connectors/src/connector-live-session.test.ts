@@ -60,7 +60,10 @@ test('a network that drops stops its line, not the proof, and still logs out', a
 })
 
 /** The Drive proof against its double; `answer` answers some requests in its place. */
-async function driveProof(t: TestContext, answer: (url: URL) => Response | undefined = () => undefined) {
+async function driveProof(
+  t: TestContext,
+  answer: (url: URL) => Response | undefined = () => undefined,
+) {
   const fake = googleDriveFake({ redirectUri: 'http://localhost:8765/integrations/return' })
   const folder = mkdtempSync(join(tmpdir(), 'live-'))
   const facts = join(folder, 'facts.json')

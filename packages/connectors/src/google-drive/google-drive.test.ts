@@ -13,7 +13,8 @@ import {
 import { runConformance, signIn, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { googleDrive } from './definition.ts'
-import { type GoogleDriveFake, googleDriveFake } from './fake.ts'
+import type { GoogleDriveFake } from './fake.ts'
+import { googleDriveFake } from './fake.ts'
 import { abas } from './operations/abas.ts'
 import { linhas } from './operations/linhas.ts'
 import { planilhas } from './operations/planilhas.ts'
@@ -109,7 +110,12 @@ function renamed(fake: GoogleDriveFake): GoogleDriveFake {
     ...fake,
     async handle(request) {
       const answered = await fake.handle(request)
-      const found = Titled.safeParse(await answered.clone().json().catch(() => null))
+      const found = Titled.safeParse(
+        await answered
+          .clone()
+          .json()
+          .catch(() => null),
+      )
       if (!found.success) return answered
       const { spreadsheetId, properties, sheets } = found.data
       return Response.json({
@@ -155,16 +161,21 @@ test('a spreadsheet the person took back leaves the others, and the API switched
 })
 
 test('a refusal that is the rate or a missing permission takes no spreadsheet as gone', async () => {
-  const drive = (status: number, reason: string) => ({
-    error: { code: status, message: 'No.', errors: [{ reason }] },
-  })
-  const sheets = (reason: string) => ({
-    error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason }] },
-  })
+  function drive(reason: string) {
+    return { error: { code: 403, message: 'No.', errors: [{ reason }] } }
+  }
+  function sheets(reason: string) {
+    return { error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason }] } }
+  }
   const cases = [
-    [403, drive(403, 'userRateLimitExceeded'), 'COPY_SOURCE_UNREACHABLE', 60_000],
-    [429, { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }, 'COPY_SOURCE_UNREACHABLE', 60_000],
-    [403, drive(403, 'insufficientPermissions'), 'COPY_SOURCE_NEEDS_REAUTH', null],
+    [403, drive('userRateLimitExceeded'), 'COPY_SOURCE_UNREACHABLE', 60_000],
+    [
+      429,
+      { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } },
+      'COPY_SOURCE_UNREACHABLE',
+      60_000,
+    ],
+    [403, drive('insufficientPermissions'), 'COPY_SOURCE_NEEDS_REAUTH', null],
     [403, sheets('ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'COPY_SOURCE_NEEDS_REAUTH', null],
   ] as const
   for (const [status, refused, code, waitMs] of cases) {
