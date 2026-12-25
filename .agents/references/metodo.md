@@ -706,3 +706,9 @@ Documents only: `.agents/skills/conexus-connector/references/factory.md` says to
 On 2026-12-24, asked who sees the block "Quem leu" on a source page, the founder objected to deciding case by case: "toda a gente vai ter que ficar escolhendo tipo ah só o dono ou administrador como que a gente tá administrando isso". The rule proposed to him: "informação sobre o que outras pessoas fizeram (quem leu, quem rodou, quem mudou) é de dono e administrador; informação sobre o dado em si é de quem tem acesso ao dado. Novas telas seguem a regra sem passar por ele, e só uma exceção vira pergunta." He answered: "Sim confirma" (L20).
 
 Documents only: `docs/guides/security.md` gains S49 beside S6. The line S49 draws between an attribute of the data and a record of activity is the reading firstmate gave him the same day, after the review asked for it; he confirms it at the merge.
+
+## Method change: the copied-code check is back in CI (code C26)
+
+On 2026-11-28 pull request #1534 took out the clone gate and jscpd and left C26 to review, on the founder's word "Pode", "Okay pode fazer", "Pode fazer". On 2026-12-24, asked "Confirma que a verificação de código copiado entra no fim do nosso bloco, sem esperar as PRs do seu sócio?" about a check that reverts that decision and fails only on a clone outside a baseline that only shrinks, he answered: "Sim" (L20). That supersedes the decision of 2026-11-28. The check landed in its own pull request, #2374: `pnpm run duplication` refuses a textual clone that `.jscpd-baseline.json` does not record.
+
+Documents only: C26 in `docs/guides/code.md` is tagged `[CI, review]`. CI sees textual copies only; one owner per fact otherwise stays with the review. That the baseline only shrinks is read by the reviewer in its diff, since `jscpd --update-baseline` can also add to it.
