@@ -33,6 +33,8 @@ export class HubFailure extends Error {
   /** The library's own `error.code` and the sentence of its row, for the failures the library's endpoints answer. */
   readonly authCode: string | undefined
   readonly text: string | undefined
+  /** The request's trace id, as the Hub's Problem carries it: what a person passes to support. */
+  readonly traceId: string | undefined
 
   constructor(
     code: FailureCode,
@@ -50,6 +52,7 @@ export class HubFailure extends Error {
       path?: string
       authCode?: string
       text?: string
+      traceId?: string
     } = {},
   ) {
     super(code, options)
@@ -67,6 +70,7 @@ export class HubFailure extends Error {
     this.path = options.path
     this.authCode = options.authCode
     this.text = options.text
+    this.traceId = options.traceId
   }
 }
 
@@ -103,5 +107,6 @@ export function failureOfProblem(body: unknown): HubFailure {
     position: problem.data.position,
     test: problem.data.test,
     path: problem.data.path,
+    traceId: problem.data.traceId,
   })
 }

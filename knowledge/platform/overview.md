@@ -9,6 +9,8 @@ packages:
 code:
   - apps/server/src/platform/http.ts
   - apps/server/src/platform/screens.ts
+  - apps/server/src/platform/trace.ts
+  - apps/server/src/platform/tracing-sdk.ts
   - apps/server/src/main.ts
 ---
 
@@ -33,6 +35,13 @@ One page each:
 - [The screens](screens.md): routes, the pieces in `components/` and the data layer.
 - [The Central](central.md): clients, the bell, the administration record and the Hub's status.
 
+A request has one id, its OpenTelemetry trace id: it is in each log line, on the round the request
+opens, and on the error screen when the failure is ours. The server's code speaks only the
+OpenTelemetry API; [`tracing-sdk.ts`](../../apps/server/src/platform/tracing-sdk.ts) records and
+sends, lets out only the attributes and names on its allow-list, and is loaded by `--import`. With no
+store named in `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` the ids exist and nothing is sent. A queue poll
+and the clock start outside any request's trace.
+
 ## Where it lives
 
 | Part | Code |
@@ -54,6 +63,7 @@ part you change.
 ## Decisions and rules
 
 - Fastify: [0004](../../docs/decisions/platform/0004-fastify-for-the-hub.md).
+- Tracing: OpenTelemetry is the base of every signal (decision 0097).
 - One tree, a package per owned subject, walls checked by a machine: [0003](../../docs/decisions/platform/0003-repository-shape.md).
 - The server is `infra`, `platform` and `modules`, one direction, not yet moved: [0095](../../docs/decisions/platform/0095-server-layout.md).
 - The import law between subjects: [code C3 to C8](../../docs/guides/code.md).

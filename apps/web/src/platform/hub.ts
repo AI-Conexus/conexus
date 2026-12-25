@@ -1,7 +1,7 @@
 import type { CallVariables, Output, RequestParts } from '@conexus/client'
 import { createHubClient, failureOfProblem, HubFailure } from '@conexus/client'
 import type { EditOperation, FailureCode, Operation, StateOf } from '@conexus/hub-api'
-import { Problem } from '@conexus/hub-api'
+import { FAILURES, Problem } from '@conexus/hub-api'
 import type { MutationKey, QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import type { z } from 'zod'
@@ -120,6 +120,13 @@ export function hubMutation<O extends Operation>(
 /** What a person reads for a failure code: its phrase and what to do, from the failure table (V43). */
 export function sentenceOfCode(code: FailureCode, person?: string, operation?: string): string {
   return [failurePhrase(code, person, operation), failureAction(code)].filter(Boolean).join(' ')
+}
+
+/** The code a person passes to support, on a failure that is ours; none on a refusal of theirs. */
+export function supportLineOf(error: unknown): string | undefined {
+  if (!(error instanceof HubFailure) || error.traceId === undefined) return undefined
+  if (FAILURES[error.code].status < 500) return undefined
+  return i18n.t('common:states.supportCode', { code: error.traceId })
 }
 
 /** What a person reads for a failure: its phrase and what to do, from the failure table (V43). */
