@@ -54,6 +54,7 @@ export const createConnectionLink = defineOperation({
     'Makes the link another person opens to fill the fields of a new connection by fields, and gives its address once.',
   method: 'POST',
   path: '/api/companies/{companyId}/connection-links',
+  write: { kind: 'command', again: 'Each link has its own secret and expires.' },
   bodyLimit: 16 * 1024,
   input: {
     params: z.object({ companyId: CompanyId }),
@@ -94,6 +95,7 @@ export const answerConnectionLink = defineOperation({
   clientAddress: true,
   method: 'POST',
   path: '/api/connection-links/{secret}',
+  write: { kind: 'command', again: 'Only while the test fails; once it works the link refuses.' },
   bodyLimit: 16 * 1024,
   input: { params: OfSecret, body: z.strictObject({ fields: Fields }) },
   success: { status: 200, body: ConnectionLinkAnswered },

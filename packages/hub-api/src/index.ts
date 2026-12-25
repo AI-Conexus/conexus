@@ -96,6 +96,12 @@ export {
 export { getConnectionBySlug } from './connection-by-slug.ts'
 export * from './connection-links.ts'
 export {
+  ConnectionSignInId,
+  completeConnectionSignIn,
+  SignInCompleted,
+  startConnectionSignIn,
+} from './connection-sign-ins.ts'
+export {
   CALL_DEADLINE_MS,
   CONNECTION_STATES,
   Connection,
@@ -104,11 +110,9 @@ export {
   ConnectionList,
   ConnectionName,
   ConnectionNote,
-  ConnectionSignInId,
   type ConnectionState,
   ConnectorEntry,
   ConnectorId,
-  completeConnectionSignIn,
   DATABASE_REACH_KINDS,
   type DatabaseReachKind,
   DatabaseStatus,
@@ -122,8 +126,6 @@ export {
   OperationEffect,
   Revocation,
   reconnectConnection,
-  SignInCompleted,
-  startConnectionSignIn,
   TEST_LONGEST_MS,
   TestResult,
   testConnection,

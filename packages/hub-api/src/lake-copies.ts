@@ -257,6 +257,11 @@ export const runLakeCopy = defineOperation({
     "Starts a run of a connection's lake copy now, also under MANUAL; with a run open it answers `already` and writes nothing.",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run',
+  write: {
+    kind: 'command',
+    again: 'Each call is a round; with one open it answers already.',
+    outside: 'The round is written before its task is started.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection, body: RunLakeCopy },
   success: { status: 202, body: RunLakeCopyAnswer },

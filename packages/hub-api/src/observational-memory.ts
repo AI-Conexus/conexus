@@ -43,6 +43,10 @@ export const setObservationalMemoryModel = defineOperation({
   summary: 'Sets or resets one of the company’s observational-memory models.',
   method: 'PUT',
   path: '/api/companies/{companyId}/observational-memory-models',
+  write: {
+    kind: 'last-writer-wins',
+    reason: 'One visible choice per role; nothing typed is lost.',
+  },
   bodyLimit: 1024,
   input: {
     params: InCompany,

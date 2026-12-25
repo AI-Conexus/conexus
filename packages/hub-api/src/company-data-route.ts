@@ -14,6 +14,7 @@ export const readCompanyData = defineOperation({
     "Reads the company's lake as the person asks: one table of the catalog, or a query. A table outside the person's access returns no row and no column.",
   method: 'POST',
   path: '/api/companies/{companyId}/data/read',
+  write: { kind: 'read' },
   bodyLimit: READ_BODY,
   input: { params: InCompany, body: LakeReadRequest },
   success: { status: 200, body: ReadAnswer },
