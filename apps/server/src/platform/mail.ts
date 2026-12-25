@@ -81,10 +81,7 @@ export function createMail(deps: {
     try {
       body = await reply(
         message,
-        AbortSignal.any([
-          AbortSignal.timeout(deadlineMs),
-          ...(signal ? [signal] : []),
-        ]),
+        AbortSignal.any([AbortSignal.timeout(deadlineMs), ...(signal ? [signal] : [])]),
       )
     } catch (error) {
       if (error instanceof Failure) throw error
