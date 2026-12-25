@@ -83,32 +83,34 @@ export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
     const notebook = account.find(({ id }) => id === url.searchParams.get('caderno'))
     return notebook?.folhas.find(({ id }) => id === url.searchParams.get('folha'))
   }
+  function places(url: URL): Response {
+    const at = Number(url.searchParams.get('after') ?? 0)
+    const last = at + 1 >= account.length
+    const next = lists.endless || !last ? String(at + 1) : null
+    return json({ places: account.slice(at, at + 1).map(({ id }) => id), next })
+  }
+  function sheetsOf(place: string): Response {
+    const notebook = account.find(({ id }) => id === place)
+    return json({
+      tables: (notebook?.folhas ?? []).map((sheet) => ({
+        id: sheet.tabela ?? `${notebook?.id}_${sheet.id}`,
+        name: `${notebook?.nome}: ${sheet.nome}`,
+        input: { caderno: notebook?.id, folha: sheet.id },
+      })),
+    })
+  }
+  function rowsOf(url: URL): Response {
+    const rows = sheetOf(url)?.linhas ?? []
+    const offset = Number(url.searchParams.get('offset'))
+    const limit = Number(url.searchParams.get('limit'))
+    return json({ items: rows.slice(offset, offset + limit), total: rows.length, offset, limit })
+  }
   function route(url: URL): Response | undefined {
-    if (url.pathname === '/cadernos') {
-      const at = Number(url.searchParams.get('after') ?? 0)
-      const last = at + 1 >= account.length
-      const next = lists.endless || !last ? String(at + 1) : null
-      return json({ places: account.slice(at, at + 1).map(({ id }) => id), next })
-    }
+    if (url.pathname === '/cadernos') return places(url)
     const sheets = /^\/cadernos\/([^/]+)\/folhas$/.exec(url.pathname)
-    if (sheets !== null) {
-      const notebook = account.find(({ id }) => id === decodeURIComponent(sheets[1] ?? ''))
-      return json({
-        tables: (notebook?.folhas ?? []).map((sheet) => ({
-          id: sheet.tabela ?? `${notebook?.id}_${sheet.id}`,
-          name: `${notebook?.nome}: ${sheet.nome}`,
-          input: { caderno: notebook?.id, folha: sheet.id },
-        })),
-      })
-    }
+    if (sheets !== null) return sheetsOf(decodeURIComponent(sheets[1] ?? ''))
     if (url.pathname === '/colunas') return json({ columns: sheetOf(url)?.colunas ?? [] })
-    if (url.pathname === '/linhas') {
-      const rows = sheetOf(url)?.linhas ?? []
-      const offset = Number(url.searchParams.get('offset'))
-      const limit = Number(url.searchParams.get('limit'))
-      return json({ items: rows.slice(offset, offset + limit), total: rows.length, offset, limit })
-    }
-    return undefined
+    return url.pathname === '/linhas' ? rowsOf(url) : undefined
   }
   return { ...armazemFake(route), lists }
 }
