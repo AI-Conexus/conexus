@@ -1,6 +1,9 @@
 import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { CommandTx, Database, Scope } from '../../platform/database.ts'
+import { databaseFailure } from '../../platform/database.ts'
+import type { FailureLog } from '../../platform/failure.ts'
+import { logFailure } from '../../platform/failure.ts'
 import { NOT_REMOVING } from './removing.ts'
 import { connection } from './tables.ts'
 
@@ -77,18 +80,41 @@ export async function refuseKeyIn(
   return { companyId, connectionId, at: written.at }
 }
 
-/** The provider took the key: ACTIVE, dated now, by the person who tested it or by the Hub. */
+/**
+ * The provider took the key: ACTIVE, dated now, by the person who tested it or by the Hub. Answers
+ * whether the connection did not work until now, so the caller starts its copy (`keyRecovered`).
+ */
 export async function acceptKeyIn(
   tx: CommandTx,
   at: ConnectionAt,
   used: KeyUsed,
   tester: PersonId | null = null,
-): Promise<void> {
-  if ((await held(tx, at, used)) === undefined) return
+): Promise<boolean> {
+  const row = await held(tx, at, used)
+  if (row === undefined) return false
   await tx
     .update(connection)
     .set({ state: 'ACTIVE', testedAt: sql`statement_timestamp()`, testedBy: tester })
     .where(ofKey(at, used))
+  return row.state !== 'ACTIVE'
+}
+
+/**
+ * A connection that works again starts its copy at once (card #2425). It never throws: the state
+ * is written, and the copy's clock still comes.
+ */
+export async function keyRecovered(
+  deps: Readonly<{
+    discovery: Readonly<{ copy(at: ConnectionAt): Promise<unknown> }>
+    log: FailureLog
+  }>,
+  at: ConnectionAt,
+): Promise<void> {
+  try {
+    await deps.discovery.copy(at)
+  } catch (error) {
+    logFailure(deps.log, databaseFailure(error), { ...at }, 'COPY_RESTART_FAILED')
+  }
 }
 
 /** `refuseKeyIn` in a command of its own, then the notice of a fall. */

@@ -137,3 +137,20 @@ test('queda de rede e erro do sistema não marcam a ligação', async (t) => {
   assert.equal(await stateOf(on, connection), 'ACTIVE')
   assert.deepEqual(await noticesOf(on), [])
 })
+
+test('reconectou e o login funcionou: a cópia começa sozinha', async (t) => {
+  const on = await lakeCopyOn(t)
+  const { connection, run } = await marked(on)
+  await taskRefused(on, run)
+  assert.equal((await reconnect(on, connection)).statusCode, 200)
+  assert.equal((await runsOf(on, connection)).length, 1, 'a new key alone starts nothing')
+
+  const tested = await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal(tested.statusCode, 200, tested.body)
+  await on.hub.lakeRuns.idle()
+  assert.equal((await runsOf(on, connection)).length, 2)
+
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  await on.hub.lakeRuns.idle()
+  assert.equal((await runsOf(on, connection)).length, 2, 'testing a working one starts nothing')
+})

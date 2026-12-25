@@ -43,8 +43,8 @@ test('a pasta caída diz qual sistema caiu, quantas tabelas e Religar', async ()
   const main = await page()
   const notice = await main.findByRole('alert')
   expect(notice.textContent).toBe('1 tabela caiu.')
-  expect(main.getByRole('link', { name: 'Religar' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
+  expect(main.getByRole('link', { name: 'Copiar de novo' }).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/data/sources/matriz`,
   )
   expect(
     main.getByText(/^Pasta da fonte Sankhya: a cópia escreve aqui como/).textContent,

@@ -145,7 +145,7 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  source: Pick<CopySource, 'taskRefused'>
+  source: Pick<CopySource, 'taskRefused' | 'recovered'>
   /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
@@ -196,16 +196,22 @@ function endOfAsked(asked: boolean, end: RunEnd): RunEnd {
   return asked && lost ? { kind: 'INTERRUPTED' } : end
 }
 
-/** Only the task's own result says the source refused the login; what the Hub read itself, it told. */
-async function toldRefusal(
+/**
+ * What a closed round says of its connection, once committed. Only the task's own result says the
+ * source refused the login; what the Hub read itself, it told. A discovery that works again starts
+ * the database's copy.
+ */
+async function toldConnection(
   deps: CloseDeps,
+  companyId: CompanyId,
   cause: CloseCause,
-  end: RunEnd,
-  at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
-  startedAt: Date,
+  won: Readonly<{ connectionId: ConnectionId; end: RunEnd; startedAt: Date; recovered: boolean }>,
 ): Promise<void> {
-  if (cause === 'RESULT' && end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH')
-    await deps.source.taskRefused(at, startedAt)
+  const { connectionId, end, startedAt } = won
+  const at = { companyId, connectionId }
+  const refused = end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH'
+  if (cause === 'RESULT' && refused) await deps.source.taskRefused(at, startedAt)
+  if (won.recovered) await deps.source.recovered(at)
 }
 
 /**
@@ -262,12 +268,11 @@ export async function closeLakeRun(
       interrupted: end.kind === 'INTERRUPTED',
       tables: close.tables,
     })
-    if (row.discovery && end.kind === 'COMPLETE' && close.discovered !== undefined) {
-      const found = { companyId: at.companyId, connectionId, startedAt: row.startedAt }
-      await saveDiscovery(tx, found, close.discovered)
-    }
+    const found = { companyId: at.companyId, connectionId, startedAt: row.startedAt }
+    const tables = row.discovery && end.kind === 'COMPLETE' ? close.discovered : undefined
+    const recovered = tables !== undefined && (await saveDiscovery(tx, found, tables))
     const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
-    const won = { connectionId, end, by, tried, startedAt: row.startedAt }
+    const won = { connectionId, end, by, tried, startedAt: row.startedAt, recovered }
     return { won, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
@@ -276,8 +281,8 @@ export async function closeLakeRun(
     return { kind: 'ALREADY_CLOSED', parameter }
   }
   deps.watch?.ended(close.run)
-  const { connectionId, end, by, tried, startedAt } = closed.won
-  await toldRefusal(deps, close.cause, end, { companyId: at.companyId, connectionId }, startedAt)
+  const { connectionId, end, by, tried } = closed.won
+  await toldConnection(deps, at.companyId, close.cause, closed.won)
   if (tried) deps.retrySet?.()
   const fields = { ...of, connectionId, cause: close.cause }
   const parameter = await parameterGone(deps, closed.lake, fields)

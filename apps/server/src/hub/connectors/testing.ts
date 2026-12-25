@@ -8,7 +8,7 @@ import { open } from '../../platform/seal.ts'
 import type { Checked } from './check.ts'
 import { checked } from './check.ts'
 import type { OpenedConnection } from './executor.ts'
-import { acceptKeyIn, refuseKeyIn } from './key-state.ts'
+import { acceptKeyIn, keyRecovered, refuseKeyIn } from './key-state.ts'
 import { refuseRemoving } from './removing.ts'
 import type { Deps, OfConnection } from './rows.ts'
 import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
@@ -59,15 +59,16 @@ export async function openedIn(
  * meanwhile is not found, and one being disconnected is refused.
  */
 async function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, check: Checked) {
-  const { view, fall } = await deps.identity.commandAs(
+  const at = { companyId: input.companyId, connectionId: input.connectionId }
+  const { view, fall, recovered } = await deps.identity.commandAs(
     whoOf(input),
     'manageConnections',
     async (tx) => {
-      const at = { companyId: input.companyId, connectionId: input.connectionId }
       const used = { linkedAt: opened.linkedAt }
       const fall =
         check.result === 'AUTH_REFUSED' ? await refuseKeyIn(tx, at, used, input.person.id) : null
-      if (check.result === 'WORKING') await acceptKeyIn(tx, at, used, input.person.id)
+      const recovered =
+        check.result === 'WORKING' && (await acceptKeyIn(tx, at, used, input.person.id))
       const [row] = await tx
         .select(columns)
         .from(connection)
@@ -83,10 +84,11 @@ async function recorded(deps: Deps, input: OfConnection, opened: OpenedConnectio
         await refuseRemoving(tx, input)
         throw new Failure('CONNECTION_NOT_FOUND')
       }
-      return { view: viewOf(row), fall }
+      return { view: viewOf(row), fall, recovered }
     },
   )
   if (fall !== null) await deps.connectionRefused(fall)
+  if (recovered) await keyRecovered(deps, at)
   return view
 }
 

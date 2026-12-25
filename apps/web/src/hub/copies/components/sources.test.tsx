@@ -46,29 +46,29 @@ test('uma fonte em dia diz o estado, as tabelas e de quanto em quanto, sem Relig
   open(SOURCES, {})
   const line = await row()
   expect(await line.findByText('1 tabela')).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
   expect(screen.queryByText('1 caiu')).toBeNull()
 })
 
 test('uma fonte caída diz "Caiu às", tem Religar e o item Fontes diz "1 caiu"', async () => {
   open(SOURCES, {}, FELL)
   const line = await row()
-  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
-  expect(line.getByRole('button', { name: 'Religar' })).toBeTruthy()
+  expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  expect(line.getByRole('button', { name: 'Copiar de novo' })).toBeTruthy()
   expect(await screen.findByText('1 caiu')).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {
   open(SOURCES, { mayManage: false, role: 'member' }, FELL)
   const line = await row()
-  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
 })
 
 test('a fonte abre com o estado, as duas abas e o caminho para Integrações', async () => {
   open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
-  expect(await screen.findByText(/^Caiu às /)).toBeTruthy()
+  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Tabelas' })).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Últimas cópias' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Abrir em Integrações' })).toBeTruthy()

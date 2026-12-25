@@ -25,13 +25,13 @@ export async function saveDiscovery(
   tx: CommandTx,
   at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId; startedAt: Date }>,
   tables: readonly Discovered[],
-): Promise<void> {
+): Promise<boolean> {
   const [row] = await tx
     .select({ linkedAt: connection.linkedAt, state: connection.state })
     .from(connection)
     .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
     .for('update')
-  if (row === undefined || row.state === 'REMOVING' || row.linkedAt > at.startedAt) return
+  if (row === undefined || row.state === 'REMOVING' || row.linkedAt > at.startedAt) return false
   await tx.delete(discoveredTable).where(eq(discoveredTable.connectionId, at.connectionId))
   for (let from = 0; from < tables.length; from += INSERT_CHUNK)
     await tx.insert(discoveredTable).values(
@@ -44,7 +44,7 @@ export async function saveDiscovery(
         key: [...key],
       })),
     )
-  await acceptKeyIn(tx, at, { startedAt: at.startedAt })
+  return acceptKeyIn(tx, at, { startedAt: at.startedAt })
 }
 
 export function discoveredOf(tx: ReadTx, connectionId: ConnectionId) {

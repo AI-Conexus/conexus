@@ -157,7 +157,7 @@ test('uma camada com tabela caída ainda mostra a hora da última escrita', asyn
     ],
   })
   await screen.findByRole('heading', { name: 'Bronze' })
-  expect(card('Bronze').getByText(/^1 caiu às /)).toBeTruthy()
+  expect(card('Bronze').getByText(/^1 caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(card('Bronze').getByText(/^Escrita às /)).toBeTruthy()
 })
 
@@ -211,16 +211,16 @@ test('uma cópia caída aparece em Precisa de você e leva a Religar', async () 
   const main = await page()
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
   expect(attention.getByText('1 tabela caiu com ele. Nada se perdeu.')).toBeTruthy()
-  expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
-  )
+  expect(
+    (await attention.findByRole('link', { name: 'Copiar de novo' })).getAttribute('href'),
+  ).toBe(`/${COMPANY.nickname}/data/sources/matriz`)
 })
 
 const BRONZE_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
   [
     'ERROR',
     { outcome: 'ERROR', code: 'COPY_SOURCE_UNREACHABLE', failedTable: null, system: null },
-    /^1 caiu às /,
+    /^1 caiu em \d\d\/\d\d às /,
   ],
   ['INTERRUPTED', { outcome: 'INTERRUPTED', stoppedBy: null }, /^1 parada$/],
   ['RUNNING', { outcome: 'RUNNING', stopping: false }, /^Copiando agora$/],
@@ -264,7 +264,7 @@ test('o estado da camada: uma camada sem rodada diz Ainda sem cópia', async () 
 })
 
 const TREATED_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
-  ['FAILED', { status: 'FAILED', failure: 'x', line: null, at: AT }, /^1 caiu às /],
+  ['FAILED', { status: 'FAILED', failure: 'x', line: null, at: AT }, /^1 caiu em \d\d\/\d\d às /],
   ['HELD', { status: 'HELD', tests: [], at: AT }, /^1 retida$/],
   ['SKIPPED', { status: 'SKIPPED', at: AT }, /^1 não rodou$/],
 ]
@@ -291,7 +291,7 @@ test('o estado da camada: a pior tabela decide, a que caiu antes da retida', asy
     ),
   })
   await screen.findByRole('heading', { name: 'Prata' })
-  expect(card('Prata').getByText(/^1 caiu às /)).toBeTruthy()
+  expect(card('Prata').getByText(/^1 caiu em \d\d\/\d\d às /)).toBeTruthy()
 })
 
 test('Precisa de você some quando nada espera', async () => {

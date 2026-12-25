@@ -1,5 +1,5 @@
 import type { CompanyId, LakeTableSummary, TableRef, TreatedTable } from '@conexus/hub-api'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi, Link, useParams } from '@tanstack/react-router'
 import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
@@ -16,6 +16,7 @@ import { TreatedNotice } from '../../treatment/components/treated-notice.tsx'
 import { noticeOf } from '../../treatment/utils/quality-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { Failed } from './lake-runs.tsx'
+import { RemedyLink } from './remedy-link.tsx'
 import { RunCopy, TreatedRun } from './table-page-run.tsx'
 import type { ListedView, TableView } from './table-page-view.ts'
 
@@ -25,7 +26,7 @@ export function bronzeView(
   table: LakeTableSummary,
   named: readonly LakeTableSummary[],
   system: string,
-  slug: TableView['connectionAddress'],
+  connection: TableView['connection'],
   tablesInRound: number | null,
   readBy: TableView['readBy'],
 ): ListedView {
@@ -54,7 +55,7 @@ export function bronzeView(
     bronze: table,
     treated: null,
     system,
-    connectionAddress: slug ?? table.connection.id,
+    connection,
     place: { kind: 'TABLE', layer: 'bronze', id: table.id, name: table.name },
     named,
     tablesInRound,
@@ -118,7 +119,7 @@ export function treatedView(
     bronze: null,
     treated: table,
     system: null,
-    connectionAddress: null,
+    connection: null,
     place:
       table.layer === 'gold'
         ? { kind: 'TABLE', layer: 'gold', id: table.id, name: table.name }
@@ -223,6 +224,7 @@ export function FailureBanner(props: { companyId: CompanyId; view: TableView }) 
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   const may = useMay()
+  const { company } = useParams({ from: '/_app/$company' })
   if (!view.failed) return null
   // A copy's reason is on the copy's list; a treatment's, on the list only its readers get.
   if (view.layer === 'bronze' && view.bronze === null) return null
@@ -239,17 +241,8 @@ export function FailureBanner(props: { companyId: CompanyId; view: TableView }) 
       {view.bronze?.lastRun?.outcome === 'ERROR' && (
         <Failed run={view.bronze.lastRun} system={view.system ?? ''} tables={view.named} />
       )}
-      {view.layer === 'bronze' && view.connectionAddress !== null ? (
-        <Link
-          from="/$company"
-          to="/$company/integrations/$connection"
-          params={{
-            connection: view.connectionAddress,
-          }}
-          className={buttonVariants({ variant: 'primary' })}
-        >
-          {t('overview.reconnect')}
-        </Link>
+      {view.layer === 'bronze' && view.connection !== null ? (
+        <RemedyLink company={company} connection={view.connection} />
       ) : (
         <TreatedRun companyId={companyId} />
       )}

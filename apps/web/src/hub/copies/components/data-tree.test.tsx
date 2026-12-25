@@ -290,5 +290,5 @@ test('a árvore: a camada com uma tabela caída leva o sinal do seu estado', asy
   })
   openData(server, { tables: [lakeTable({ lastRun })] }, `${LIST}/catalog?layer=bronze`)
   const nav = await tree()
-  expect(await nav.findByRole('img', { name: /^1 caiu às / })).toBeTruthy()
+  expect(await nav.findByRole('img', { name: /^1 caiu em \d\d\/\d\d às / })).toBeTruthy()
 })

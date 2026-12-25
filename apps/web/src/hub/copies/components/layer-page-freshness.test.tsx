@@ -24,7 +24,7 @@ const RUN_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
       system: null,
       retryAt: null,
     },
-    /^Caiu às \d/,
+    /^Caiu em \d\d\/\d\d às \d/,
   ],
   [
     'ERROR com nova tentativa',
@@ -35,7 +35,7 @@ const RUN_STATES: readonly [string, Record<string, unknown>, RegExp][] = [
       system: null,
       retryAt: '2026-11-02T14:00:00.000Z',
     },
-    /^Caiu às .* · nova tentativa às /,
+    /^Caiu em .* · nova tentativa às /,
   ],
   ['RUNNING', { outcome: 'RUNNING', stopping: false }, /^Copiando agora$/],
   ['RUNNING parando', { outcome: 'RUNNING', stopping: true }, /^Parando$/],
@@ -69,8 +69,8 @@ test('uma pasta com tabela caída avisa no alto com Religar', async () => {
   openData(server, { tables: [lakeTable({ lastRun })] }, SANKHYA_FOLDER)
   const main = await page()
   expect(await main.findByText('1 tabela caiu.')).toBeTruthy()
-  expect(main.getByRole('link', { name: 'Religar' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
+  expect(main.getByRole('link', { name: 'Copiar de novo' }).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/data/sources/matriz`,
   )
 })
 
@@ -133,7 +133,12 @@ test('uma pasta que não existe mostra não encontrada e o painel continua', asy
 const AT = '2026-11-02T13:02:14.000Z'
 const TREATED_RUNS: readonly [string, Record<string, unknown>, string | RegExp, string | null][] = [
   ['BUILT', { status: 'BUILT', rows: 10, at: AT }, /^Em dia · há /, '10'],
-  ['FAILED', { status: 'FAILED', failure: 'x', line: null, at: AT }, /^Caiu às \d/, null],
+  [
+    'FAILED',
+    { status: 'FAILED', failure: 'x', line: null, at: AT },
+    /^Caiu em \d\d\/\d\d às \d/,
+    null,
+  ],
   [
     'HELD',
     { status: 'HELD', tests: [], at: AT },

@@ -57,6 +57,10 @@ type Discovery = {
     tx: ReadTx,
     linkedAt: ReadonlyMap<ConnectionId, Date>,
   ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>>
+  /** Starts the copy of a connection that works again. */
+  copy(
+    at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
+  ): Promise<Readonly<{ kind: string }>>
 }
 
 export type Deps = {

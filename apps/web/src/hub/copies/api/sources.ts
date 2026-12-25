@@ -1,4 +1,11 @@
-import type { CompanyId, Connection, ConnectorEntry, LakeCatalog, LakeRun } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  Connection,
+  ConnectionId,
+  ConnectorEntry,
+  LakeCatalog,
+  LakeRun,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { copyingEntry } from '../utils/data-systems.ts'
@@ -15,12 +22,19 @@ export type Source = {
 
 type CatalogTable = LakeCatalog['tables'][number]
 
+type LastCopies = ReadonlyMap<ConnectionId, LakeRun | null | undefined>
+
 export type ListedSource = Source & { tables: readonly CatalogTable[] | undefined }
 
 /** The latest round that reached any of the tables. */
 function latestRun(tables: readonly CatalogTable[]): LakeRun | null {
   const runs = tables.flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
   return runs.toSorted((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0] ?? null
+}
+
+/** Each copied connection's last round, for Integrações, which says what Fontes says (card #2425). */
+export function useLastCopies(companyId: CompanyId): LastCopies {
+  return new Map(useSources(companyId).sources.map((one) => [one.connection.id, one.lastRun]))
 }
 
 /**

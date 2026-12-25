@@ -84,6 +84,11 @@ whose task holds an access key of one hour.
 With the key refused, the copy asks nothing of the source: the round ends
 `COPY_SOURCE_NEEDS_REAUTH` with no machine, until someone connects it again.
 
+A connection that works again starts its copy at once. The screens read one table from state to
+action, [`connection-standing.ts`](../../apps/web/src/hub/connectors/utils/connection-standing.ts):
+a refused login offers "Conectar de novo", a copy that failed for any other cause "Copiar de novo",
+each with the day and the hour of the failure.
+
 ## Disconnecting
 
 A disconnection outlasts one request when a copy holds many tables, so it is a state of the

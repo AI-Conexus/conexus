@@ -43,7 +43,7 @@ import { columnDescriptionOf, tableOf } from './copy-table.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
-import { keyRefused } from './key-state.ts'
+import { keyRecovered, keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
@@ -108,6 +108,8 @@ export type CopySource = {
    * whose end says nothing about the connection (decision 0077).
    */
   taskRefused(at: Where, startedAt: Date): Promise<void>
+  /** A database that answered again starts its copy at once. */
+  recovered(at: Where): Promise<void>
   /** A name is the connector's prefix and a part after it, inside the contract's pattern (T.16). */
   nameIsValid(connector: ConnectorId, name: string): boolean
   /** The kit's suggestion for a table, with the connection's name when the plain one is taken (T.16). */
@@ -302,6 +304,7 @@ export function createCopySource(deps: Deps): CopySource {
     },
     openDatabase: (at) => openDatabase(deps, at),
     taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
+    recovered: (at) => keyRecovered(deps, at),
     async columns(at) {
       if (await isRefused(deps, at)) return { kind: 'LOGIN_REFUSED', system: null }
       const database = await databaseColumns(deps, at)

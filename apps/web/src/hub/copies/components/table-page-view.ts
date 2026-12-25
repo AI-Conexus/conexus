@@ -1,4 +1,5 @@
 import type {
+  Connection,
   ConnectionId,
   ConnectionSlug,
   LakeLayer,
@@ -49,7 +50,8 @@ export type TableView = {
   bronze: LakeTableSummary | null
   treated: TreatedTable | null
   system: string | null
-  connectionAddress: ConnectionSlug | ConnectionId | null
+  /** A copy's connection, whose state says what a failure of it asks; null for a treated table. */
+  connection: Connection | null
   /** Null until the list that holds the table's id is read. */
   place: Place | null
   named: readonly LakeTableSummary[]
@@ -114,7 +116,7 @@ export function factsView(table: LakeTableView): TableView {
     bronze: null,
     treated: null,
     system: null,
-    connectionAddress: null,
+    connection: null,
     place: null,
     named: [],
     tablesInRound: null,
