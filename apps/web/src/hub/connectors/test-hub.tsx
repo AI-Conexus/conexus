@@ -250,6 +250,12 @@ export const PAGE = `/${COMPANY.nickname}/data/sources?view=connectors`
 export function pageOf(connection: Connection) {
   return `/${COMPANY.nickname}/data/sources/${connection.slug}`
 }
+/** The Sankhya's page in the catalog, where a company that has a connection links another account. */
+export async function linkAnother() {
+  await history?.push(`/${COMPANY.nickname}/data/connectors/sankhya`)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ligar outra conta' }))
+}
+
 export const SECRETS = {
   'Client ID': 'id-plantado-1',
   'Client Secret': 'segredo-plantado-2',
@@ -260,9 +266,12 @@ export function viewOf(fields: Partial<View> = {}): View {
   return { connections: [], mayManage: true, ...fields }
 }
 
+let history: ReturnType<typeof createMemoryHistory> | undefined
+
 /** Shows the app at `path`. */
 export function mount(path: string) {
-  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  history = createMemoryHistory({ initialEntries: [path] })
+  const conexus = createConexus(history)
   render(<Conexus conexus={conexus} />)
   return conexus.router
 }

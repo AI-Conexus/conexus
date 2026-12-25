@@ -18,15 +18,28 @@ function open(view?: View, answers?: Answers, path?: string) {
   return openSources(server, view, answers, path)
 }
 
-test('o catálogo: o tipo, o logotipo e o resumo do conector, e Ligar para quem pode', async () => {
+/** The Sankhya's card in the catalog. */
+async function sankhyaCard() {
+  const name = await screen.findByRole('link', { name: SANKHYA.name })
+  return within(name.closest('li') ?? document.body)
+}
+
+test('o catálogo: o tipo, o logotipo e o que o conector traz no cartão, e Ligar para quem pode', async () => {
   open()
   expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
-  const summary = await screen.findByText(SANKHYA.summary['pt-BR'])
-  const item = within(summary.closest('li') ?? document.body)
+  const item = await sankhyaCard()
   expect(item.getByText('ERP')).toBeTruthy()
   const logo = item.getByRole('presentation', { hidden: true })
   expect(logo.getAttribute('src')?.startsWith('data:image/svg+xml;utf8,')).toBe(true)
   expect(screen.queryByText(MEMBER_SENTENCE)).toBeNull()
+})
+
+test('a página do conector diz o resumo e leva à ligação que a empresa já tem', async () => {
+  const connection = connectionOf()
+  open(viewOf({ connections: [connection] }), {}, `/${COMPANY.nickname}/data/connectors/sankhya`)
+  expect(await screen.findByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Abrir a ligação' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Ligar outra conta' })).toBeTruthy()
 })
 
 test('a página que chega de Ligar e testar mostra "Testando a ligação…" enquanto espera', async () => {
@@ -85,7 +98,7 @@ test('a página da ligação nova diz "ainda não testada", sem selo e sem "test
 test('o membro lê o catálogo sem Ligar; a leitura que falha diz a frase e lê outra vez', async () => {
   const sent = open(viewOf({ mayManage: false }))
   expect(await screen.findByText(MEMBER_SENTENCE)).toBeTruthy()
-  expect(screen.getByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
+  await sankhyaCard()
   expect(screen.queryByRole('button', { name: /^Ligar/ })).toBeNull()
   expect(sent).toHaveLength(0)
   cleanup()
@@ -147,15 +160,13 @@ for (const [language, other] of [
   ['en', 'pt-BR'],
   ['pt-BR', 'en'],
 ] as const) {
-  test(`o tipo e o resumo do conector na língua da tela: ${language}`, async () => {
+  test(`o tipo do conector na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
     try {
       open()
-      const summary = await screen.findByText(SANKHYA.summary[language])
-      const item = within(summary.closest('li') ?? document.body)
+      const item = await sankhyaCard()
       expect(item.getByText(SANKHYA.category.label[language])).toBeTruthy()
       expect(item.queryByText(SANKHYA.category.label[other])).toBeNull()
-      expect(screen.queryByText(SANKHYA.summary[other])).toBeNull()
       expect(
         item.getByRole('button', {
           name: language === 'en' ? 'Connect Sankhya' : 'Ligar Sankhya',

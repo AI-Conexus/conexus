@@ -212,7 +212,7 @@
   "table.today_other": "The last {{count}} runs, today",
   "table.dayRun": "{{clock}} · {{outcome}}",
   "sources.title": "Sources",
-  "sources.intro": "Each connected system copies into Bronze. Here is how often and how the last time went; connecting and choosing what to copy stays in Integrations.",
+  "sources.intro": "The company's systems. The ones that copy go into Bronze; the others are read on demand.",
   "sources.failed": "The sources could not be read.",
   "sources.views.linked": "Linked",
   "sources.views.connectors": "Connectors",

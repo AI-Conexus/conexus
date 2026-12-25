@@ -2,6 +2,8 @@ import type { Connector, ConnectorCategory, Operation } from '@conexus/connector
 import { CONNECTOR_CATEGORIES, portugueseOf } from '@conexus/connectors'
 import type { CatalogSystem, ConnectionId, ConnectorEntry } from '@conexus/hub-api'
 import { ConnectorId } from '@conexus/hub-api'
+import type { ConnectorApps } from './apps.ts'
+import { isOAuth } from './apps.ts'
 import { unavailableFor } from './copy-source.ts'
 
 const EFFECT_OF = { read: 'READ', write: 'WRITE', destructive: 'DESTROY' } as const
@@ -59,7 +61,7 @@ export function categoryOf(id: ConnectorCategory): ConnectorEntry['category'] {
 }
 
 /** A connector as the screen offers it: its fields by their labels, help and visibility. */
-export function connectorEntryOf(connector: Connector): ConnectorEntry {
+export function connectorEntryOf(connector: Connector, apps: ConnectorApps): ConnectorEntry {
   return {
     id: connector.id,
     name: connector.name,
@@ -68,8 +70,14 @@ export function connectorEntryOf(connector: Connector): ConnectorEntry {
     summary: connector.summary,
     logo: connector.logo,
     subjects: subjectsOf(connector),
+    tables: (connector.tables?.declared ?? []).map(({ group, label, description }) => ({
+      subject: group,
+      label,
+      description,
+    })),
     database: null,
     auth: connector.auth.kind,
+    available: !isOAuth(connector) || apps.has(connector.id),
     lakeUnavailable: unavailableFor(connector),
     fields:
       connector.auth.kind === 'client_credentials'

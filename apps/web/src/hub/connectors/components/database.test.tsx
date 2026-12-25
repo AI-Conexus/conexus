@@ -27,6 +27,8 @@ const POSTGRES = ConnectorEntry.parse({
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>',
   database: { defaultPort: 5432 },
   auth: 'client_credentials',
+  tables: [],
+  available: true,
   lakeUnavailable: null,
   subjects: [],
   fields: [

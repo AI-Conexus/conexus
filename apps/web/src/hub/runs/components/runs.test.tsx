@@ -190,7 +190,7 @@ test('nada rodou: a tela diz e leva a Integrações', async () => {
   const main = await page()
 
   expect(await main.findByText('Nada rodou ainda')).toBeTruthy()
-  expect(main.getByRole('link', { name: 'Ir para Integrações' }).getAttribute('href')).toBe(
+  expect(main.getByRole('link', { name: 'Ir para Fontes' }).getAttribute('href')).toBe(
     `/${COMPANY.nickname}/data/sources?view=connectors`,
   )
 })

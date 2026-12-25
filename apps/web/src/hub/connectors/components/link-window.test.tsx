@@ -7,6 +7,7 @@ import type { Answers, View } from '../test-hub.tsx'
 import {
   connectionsHub,
   fill,
+  linkAnother,
   mount,
   openForm,
   openSources,
@@ -292,7 +293,7 @@ test.each(undecided('{"connection":'))(
 
 test('acesso: o nome sugerido é o do conector, e vazio quando a empresa já tem uma ligação com ele', async () => {
   open(viewOf({ connections: [connectionOf({ name: 'Sankhya' })] }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar Sankhya' }))
+  await linkAnother()
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
   expect(within(dialog).getByLabelText<HTMLInputElement>('Nome da ligação').value).toBe('')
 })

@@ -77,6 +77,6 @@ export const RUNS_CAPTURES: readonly Capture[] = [
     sheet: [...FILTERS, ...COLUMNS, 'Abrir o tratamento', ...FACTS],
   }),
   capture('vazio', 'Dados, nenhuma execução hoje', {
-    sheet: ['Execuções', 'Nada rodou ainda', 'Ir para Integrações'],
+    sheet: ['Execuções', 'Nada rodou ainda', 'Ir para Fontes'],
   }),
 ]

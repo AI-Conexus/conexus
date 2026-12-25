@@ -8,7 +8,7 @@
   "failed": "Today's runs could not be read.",
   "empty.title": "Nothing has run yet",
   "empty.text": "Each copy of a source and each treatment appear here when they run, with their state, duration and what they wrote.",
-  "empty.action": "Go to Integrations",
+  "empty.action": "Go to Sources",
   "needsYou": "Needs you",
   "rest": "The rest of today",
   "noneFound": "No run matches that filter.",

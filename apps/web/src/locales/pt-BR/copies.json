@@ -212,7 +212,7 @@
   "table.today_other": "As últimas {{count}} execuções, de hoje",
   "table.dayRun": "{{clock}} · {{outcome}}",
   "sources.title": "Fontes",
-  "sources.intro": "Cada sistema ligado copia para o Bronze. Aqui fica de quanto em quanto tempo e como foi a última vez; ligar e escolher o que copiar fica em Integrações.",
+  "sources.intro": "Os sistemas da empresa. Os que copiam vão para o Bronze; os outros são lidos na hora.",
   "sources.failed": "Não deu para ler as fontes.",
   "sources.views.linked": "Ligadas",
   "sources.views.connectors": "Conectores",

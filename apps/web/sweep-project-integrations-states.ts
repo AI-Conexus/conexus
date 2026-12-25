@@ -170,7 +170,7 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
       }),
       ...lakeTablesPage(COMPANY.id, BROKEN),
     },
-    settle: (p) => waitFor(p, 'Conectar de novo em Integrações da empresa'),
+    settle: (p) => waitFor(p, 'Conectar de novo em Dados > Fontes'),
   },
   {
     name: 'Integrações do Projeto, o desenvolvedor lê quem libera',

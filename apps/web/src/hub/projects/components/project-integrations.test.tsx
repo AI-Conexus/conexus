@@ -91,8 +91,8 @@ test('uma ligação que pede para conectar de novo mostra o selo e o caminho', a
   open({ sankhya: [matriz], ml: [], mayManage: true })
   const item = await row('Matriz')
   expect(item.getByText('Chaves recusadas')).toBeTruthy()
-  const way = item.getByRole('link', { name: 'Conectar de novo em Integrações da empresa' })
-  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${matriz.slug}`)
+  const way = item.getByRole('link', { name: 'Conectar de novo em Dados > Fontes' })
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources/${matriz.slug}`)
 })
 
 test('o selo de uma ligação diz o login do conector da própria lista do Projeto', async () => {
@@ -103,14 +103,14 @@ test('o selo de uma ligação diz o login do conector da própria lista do Proje
 test('sem nenhuma ligação, a frase e o caminho para a dona; para o membro, quem pede', async () => {
   open({ sankhya: [], ml: [], mayManage: true })
   expect(await screen.findByText('A empresa ainda não ligou nenhum sistema.')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Ligar em Integrações da empresa' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Ligar em Dados > Fontes' })).toBeTruthy()
 })
 
 test('o membro, sem nenhuma ligação, lê a frase de quem pedir', async () => {
   open({ sankhya: [], ml: [], mayManage: false })
   expect(await screen.findByText('A empresa ainda não ligou nenhum sistema.')).toBeTruthy()
   expect(screen.getByText(ASK)).toBeTruthy()
-  expect(screen.queryByRole('link', { name: 'Ligar em Integrações da empresa' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Ligar em Dados > Fontes' })).toBeNull()
 })
 
 test('a liberação recusada porque o Projeto já lê outra ligação diz a frase na janela', async () => {
