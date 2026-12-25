@@ -70,6 +70,7 @@ type Props = {
   entry: ConnectorEntry
   connections: readonly Connection[]
   resume?: { connection: Connection; lake: Lake }
+  onClose: () => void
 }
 
 /** What the person picks in the window, kept as the edit of the copy it becomes. */
@@ -207,7 +208,7 @@ function useAccess(props: Props, state: State) {
 }
 
 /** "Ligar e copiar agora": the one `PUT` that sets the copy; a refused name sends the person back to choose. */
-function useFinish(state: State) {
+function useFinish(props: Props, state: State) {
   const { connection, picks, edit, setStage, setError, setNameRefusal } = state
 
   async function finish(lake: Lake) {
@@ -227,7 +228,9 @@ function useFinish(state: State) {
       setError(sentenceOf(failure))
       return
     }
-    setStage({ step: 'LINKED', outcome: 'STARTED', tables })
+    // Opened from the source's own page, the copy shows there: the window is done.
+    if (props.resume) props.onClose()
+    else setStage({ step: 'LINKED', outcome: 'STARTED', tables })
   }
 
   return { finish, saving: edit.write.isPending, refused: edit.changed ? edit.write.error : null }
@@ -237,6 +240,6 @@ function useFinish(state: State) {
 export function useLinkFlow(props: Props) {
   const state = useWindowState(props)
   const access = useAccess(props, state)
-  const copy = useFinish(state)
+  const copy = useFinish(props, state)
   return { ...state, ...access, ...copy }
 }

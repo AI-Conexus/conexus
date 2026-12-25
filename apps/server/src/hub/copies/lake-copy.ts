@@ -234,8 +234,9 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         },
         canonical: copyCanonicalOf(lists),
       }
-      // Unmarking everything drains before its transaction, and never from a stale screen.
-      if (edit.sent.set.tables?.length === 0 && !(await edit.check(open, looked)).already)
+      // A save that leaves no table drains before its transaction, and never from a stale screen.
+      const checked = await edit.check(open, looked)
+      if (!checked.already && checked.next.tables.length === 0)
         await drainForExit(deps, {
           door: open,
           companyId: at.companyId,

@@ -9,7 +9,7 @@ import {
 import type { FastifyInstance } from 'fastify'
 import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
-import { then } from '../../platform/edit.ts'
+import { answering } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
@@ -85,7 +85,7 @@ export function createLakeCopies(
     const { scope, ...found } = await admitted(deps, at, 'manageCopies')
     const done = await copy.set(at, edit, found)
     // Who manages copies reads every table.
-    return then(done, () => lakeTablesOf(deps, scope, at, found, { kind: 'ALL' }))
+    return answering(done, () => lakeTablesOf(deps, scope, at, found, { kind: 'ALL' }))
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {
@@ -122,7 +122,7 @@ export function createLakeCopies(
     serveDataRuns(app, deps)
     serve(app, setLakeCopy, async ({ person, params, edit, log }) => {
       const done = await set({ person: person.id, ...params }, edit)
-      return then(done, (view) => {
+      return answering(done, (view) => {
         log.info({ by: person.id, ...params, tables: view.saved.tables.length }, 'LAKE_COPY_SET')
         return answer(view)
       })

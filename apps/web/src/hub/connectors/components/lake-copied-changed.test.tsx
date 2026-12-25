@@ -3,8 +3,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import type { Answers } from '../test-hub.tsx'
+import { connectionsHub, mark, mount, next, sourceOf, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake } from '../utils/test-lake-fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
+import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -65,4 +68,42 @@ test('uma releitura durante a edição não muda o `from` nem apaga o marcado', 
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ from: { tables: seen } })
   expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+/** The window of the first copy, opened on a source with none, at its last step. */
+async function toCopy(answers: Answers = {}) {
+  const connection = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
+  const view = viewOf({ connections: [connection], lake: readyLake() })
+  server.use(...connectionsHub(view, answers).handlers)
+  mount(sourceOf(connection))
+  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Escolher o que copiar' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
+  mark(dialog, 'Notas e pedidos')
+  next(dialog)
+  const copy = await within(dialog).findByRole('button', { name: 'Ligar e copiar agora' })
+  return { view, dialog, copy }
+}
+
+test('a primeira cópia recusada fica na janela, com o aviso, quando a de outra pessoa já aparece', async () => {
+  const { view, dialog, copy } = await toCopy({ copy: () => refusal('WRITE_STALE') })
+  // Someone else set this copy first, and the reread after the save brings it.
+  view.lake = copiedLake(['TGFNFE'])
+  fireEvent.click(copy)
+
+  // The page behind the window now shows their copy.
+  await screen.findByText(/sankhya__tgfnfe/)
+  expect(screen.getByRole('dialog', { name: 'Ligar Sankhya' })).toBe(dialog)
+  expect(within(dialog).getByRole('alert').textContent).toContain(
+    'Isto mudou depois que você abriu.',
+  )
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Ver como está agora' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('a primeira cópia gravada pela tela da fonte fecha a janela', async () => {
+  const { copy } = await toCopy()
+  fireEvent.click(copy)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await screen.findByText(/sankhya__tgfcab/)
 })

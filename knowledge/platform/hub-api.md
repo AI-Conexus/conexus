@@ -11,6 +11,8 @@ code:
   - apps/server/src/platform/operation-route.ts
   - apps/server/src/platform/http.ts
   - apps/server/src/platform/edit.ts
+  - apps/server/src/platform/edit-open.ts
+  - apps/server/src/platform/write-piece.ts
   - apps/web/src/platform/use-edit.ts
   - scripts/emit-openapi.ts
 ---
@@ -70,12 +72,16 @@ replaces something read: its `state` are the parts a person decides together, an
 its reason. A declaration that does not hold fails at typecheck
 ([`write.check.ts`](../../packages/hub-api/src/write.check.ts)).
 
-The write of an edit belongs to [`edit.ts`](../../apps/server/src/platform/edit.ts): in the
-command's transaction it takes the lock, reads what stands, compares it with `from` in one
-canonical form, checks the summed state and calls the resource's write. A part that already stands
-is not written again, so a repeat succeeds; a part that changed since `from` answers 412
-`WRITE_STALE`. A handler cannot answer without it, and a writer that takes its transaction runs
-nowhere else. `setConnectionAccess` and `setLakeAccess` still compare in their own handler
+The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/edit-open.ts): in
+the command's transaction it takes the lock, reads what stands, compares it with `from` in one
+canonical form, checks the summed state and calls the resource's write. The canonical form may leave
+out only what stands as sent. A part that already stands is not written again, so a repeat succeeds;
+a part that changed since `from` answers 412 `WRITE_STALE`. A handler cannot answer without it, and
+a writer that takes its transaction runs nowhere else. A resource imports
+[`edit.ts`](../../apps/server/src/platform/edit.ts);
+[`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
+and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
+any of this: review is. `setConnectionAccess` and `setLakeAccess` still compare in their own handler
 (`EDITS_NOT_ON_THE_PIECE`). Each edit has its case in
 [`edit-cases.test.ts`](../../apps/server/src/hub/identity/edit-cases.test.ts): two saves from one
 reading, released together.

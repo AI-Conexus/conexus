@@ -5,7 +5,7 @@ import { transactionLock } from '../../platform/database.ts'
 import type { CopySource, CopyTable } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'
 import type { Added } from './lake-copy-rows.ts'
-import { addRows, copyLock } from './lake-copy-rows.ts'
+import { addHubLists, copyLock } from './lake-copy-rows.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 type Connected = Readonly<{
@@ -64,9 +64,7 @@ async function fillCopy(deps: Deps, companyId: CompanyId, connectionId: Connecti
     )
     const names = new Set(all.map((row) => row.name.toLowerCase()))
     const add = listsFor(deps.source, found, { marking: marked, held: marked, names })
-    // Their columns come with the next round, which reads the dictionary.
-    // No person marked a list: the Hub added it, at its own clock.
-    await addRows(tx, { companyId, connectionId }, add, new Map(), { at: new Date(), by: null })
+    await addHubLists(tx, { companyId, connectionId }, add)
   })
 }
 

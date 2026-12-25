@@ -2,8 +2,8 @@
 // handler sees and what `register` opens for it.
 import type { EditOperation, Operation, StateOf } from '@conexus/hub-api'
 import type { z } from 'zod'
+import { openEdit, openOnlyAt } from './edit-open.ts'
 import type { Compared, Edit, OnlyAt } from './edit.ts'
-import { openEdit, openOnlyAt } from './edit.ts'
 
 type ActsOnlyAt = { write: { kind: 'command'; onlyAt: string } }
 

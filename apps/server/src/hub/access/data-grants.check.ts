@@ -10,7 +10,7 @@ import {
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import type { Open } from '../../platform/edit.ts'
-import { asSent, noRule, then } from '../../platform/edit.ts'
+import { answering, asSent, noRule } from '../../platform/edit.ts'
 import { answer, serve } from '../../platform/http.ts'
 
 // Never called: `npm run typecheck` fails if the common piece of an edit cannot take the two access
@@ -61,7 +61,7 @@ export function accessOnThePiece(
       write: (_tx, next, _previous, changed) => connection.replace(next, changed),
       already: async () => undefined,
     })
-    return then(done, () => answer(undefined))
+    return answering(done, () => answer(undefined))
   })
   serve(app, lakeAccess, async ({ body, edit: sent }) => {
     const done = await sent.commit(open, {
@@ -72,6 +72,6 @@ export function accessOnThePiece(
       write: (_tx, next, _previous, changed) => lake.replace(next, changed),
       already: async () => undefined,
     })
-    return then(done, () => answer(undefined))
+    return answering(done, () => answer(undefined))
   })
 }

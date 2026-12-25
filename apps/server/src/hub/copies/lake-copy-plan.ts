@@ -115,22 +115,20 @@ export function planOf(
 }
 
 /**
- * A marked list taken out or renamed while its table stays is refused, for what the source removes
- * would then stay in the lake. Read from what was sent: the compared form leaves the list out.
+ * A marked list taken out while its table stays is refused, for what the source removes would then
+ * stay in the lake. Read from what was sent: the compared form leaves the list out.
  */
 export function refuseListAlone(
   lists: ReadonlyMap<string, string>,
   { from, set }: Sent<LakeCopyState>,
 ): void {
-  const seen = new Map(from.tables?.map(({ source, name }) => [source, name]))
-  const wanted = new Map(set.tables?.map(({ source, name }) => [source, name]))
-  for (const [source, name] of seen) {
+  const seen = new Set<string>(from.tables?.map(({ source }) => source))
+  const wanted = new Set<string>(set.tables?.map(({ source }) => source))
+  for (const source of seen) {
     const table = lists.get(source)
-    if (table === undefined || !seen.has(table) || !wanted.has(table)) continue
-    const now = wanted.get(source)
-    if (now === undefined)
-      throw new Failure('REQUEST_MALFORMED', { details: { reason: 'LIST_OF_MARKED_TABLE' } })
-    if (now !== name) throw new Failure('COPY_NAME_FIXED')
+    if (table === undefined || !seen.has(table) || !wanted.has(table) || wanted.has(source))
+      continue
+    throw new Failure('REQUEST_MALFORMED', { details: { reason: 'LIST_OF_MARKED_TABLE' } })
   }
 }
 
