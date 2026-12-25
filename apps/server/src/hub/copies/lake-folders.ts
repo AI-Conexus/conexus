@@ -45,12 +45,22 @@ function folderPathOf(text: string): LakeFolder {
 }
 
 /** A layer's table names, and its folders: the ones made, and the ones those names carry. */
-async function layerOf(deps: Deps, tx: ReadTx, { companyId, layer }: InLayer) {
+async function layerOf(
+  deps: Pick<Deps, 'treatedNames'>,
+  tx: ReadTx,
+  { companyId, layer }: Pick<InLayer, 'companyId' | 'layer'>,
+) {
   const names =
     layer === 'bronze'
       ? (await markedTablesOf(tx)).map((table) => table.name)
       : (await deps.treatedNames(tx, companyId))[layer]
   return { names, folders: await foldersOf(tx, layer, names) }
+}
+
+/** A layer's folders as who reads everything lists them, for a grant that names one of them. */
+export function layerFoldersOf(treatedNames: TreatedNames) {
+  return async (tx: ReadTx, companyId: CompanyId, layer: LakeLayer) =>
+    (await layerOf({ treatedNames }, tx, { companyId, layer })).folders
 }
 
 export async function foldersOf(tx: ReadTx, layer: LakeLayer, names: readonly string[]) {

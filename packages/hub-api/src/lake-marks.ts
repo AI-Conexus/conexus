@@ -1,15 +1,17 @@
 import type {
   LakeAccess,
   LakeFolder,
-  LakeTableId,
+  LakePlace,
   ModelLayerAccess,
   TableLayerAccess,
-  TreatmentModelId,
-} from '@conexus/hub-api'
-import type { Place } from './reach.ts'
+} from './data-grants.ts'
+import type { LakeTableId } from './lake-copies.ts'
+import type { TreatmentModelId } from './treatment.ts'
 
 // The one editor of a target's lake from a place: "Dar acesso" adds a place, "Tirar" removes the
-// target's own mark. Both layers of copied tables and the layer of models share one shape here.
+// target's own mark. Both layers of copied tables and the layer of models share one shape here. The
+// screen builds its change with it, and the Hub refuses a change on a place that is not one of its
+// two results.
 
 type Marks<Id> =
   | { kind: 'NONE' }
@@ -99,7 +101,7 @@ function modelAccess(marks: Marks<TreatmentModelId>): ModelLayerAccess {
 
 type Edit = <Id>(marks: Marks<Id>, spot: Spot<Id>) => Marks<Id>
 
-function edited(lake: LakeAccess, place: Place, edit: Edit): LakeAccess {
+function edited(lake: LakeAccess, place: LakePlace, edit: Edit): LakeAccess {
   switch (place.layer) {
     case 'gold': {
       const spot: Spot<TreatmentModelId> =
@@ -121,7 +123,7 @@ function edited(lake: LakeAccess, place: Place, edit: Edit): LakeAccess {
  * One target's lake with `place` marked: a layer becomes `LAYER`; a folder joins `FOLDERS`, keeping the
  * tables or models marked; a table joins `TABLES` / `MODELS`, or the `tables` / `models` of `FOLDERS`.
  */
-export function withMark(lake: LakeAccess, place: Place): LakeAccess {
+export function withMark(lake: LakeAccess, place: LakePlace): LakeAccess {
   return edited(lake, place, add)
 }
 
@@ -129,6 +131,6 @@ export function withMark(lake: LakeAccess, place: Place): LakeAccess {
  * One target's lake without its own mark on `place`: a `LAYER` becomes `NONE`; `FOLDERS` left with no
  * folder becomes `TABLES` / `MODELS`, or `NONE` when nothing is left; an empty `TABLES` / `MODELS` becomes `NONE`.
  */
-export function withoutMark(lake: LakeAccess, place: Place): LakeAccess {
+export function withoutMark(lake: LakeAccess, place: LakePlace): LakeAccess {
   return edited(lake, place, remove)
 }

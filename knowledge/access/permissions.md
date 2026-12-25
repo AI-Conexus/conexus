@@ -87,9 +87,10 @@ two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on
 (`PUT .../data-grants/connection`, `PATCH .../data-grants/lake`, `GET .../data-grants`): by group or person, a tree of each
 layer's folders and tables to mark; by place (`?tab=resource&layer=…&folder=…` or `&table=…`), who reads a
 layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
-the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases)
-and one editor of a target's lake from a place ([`marks.ts`](../../apps/web/src/hub/access/utils/marks.ts));
-a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name.
+the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases);
+[`lake-marks.ts`](../../packages/hub-api/src/lake-marks.ts) builds a change on one place. A `silver` table
+is found by its copy's `id`, never by name. A lake write names what was open (`place`: `LAKE`, or one
+layer, folder or named table); a place that moved or left answers `WRITE_STALE`.
 
 A write carries `from`, what its author saw, and `set`, what they chose (code C38), naming the
 same parts: a connection's `access`, or the lake's changed layers. What changed since `from` refuses

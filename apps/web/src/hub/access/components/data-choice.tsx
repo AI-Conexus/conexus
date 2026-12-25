@@ -287,7 +287,7 @@ export function LakeChoice(
   const edit = useEdit(
     setLakeAccess,
     { mutationKey: sendLakeAccess.mutationKey, mutationFn: send },
-    { params: { companyId }, body: { to: target.to } },
+    { params: { companyId }, body: { to: target.to, place: { kind: 'LAKE' } } },
     props.start,
   )
   const bronze = stateOf(edit.value.bronze)
