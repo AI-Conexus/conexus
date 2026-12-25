@@ -86,8 +86,7 @@ recording after it.
    ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
    `writes`, never in `operations`.
 6. **Declare the connector** in `<id>/definition.ts` with `defineConnector`: id, name, `version`,
-   `origin`, `auth`, `account` (`none`, or `reported` with the `who` read, OAuth only), `category`
-   (a `CONNECTOR_CATEGORIES` key),
+   `origin`, `auth`, `account` (`none`, or `reported` with the `who` read, OAuth only), `category`,
    `summary` in `pt-BR` and `en` (from card #2049 on), `logo` (the provider's square symbol, an SVG beside it), `numbers`,
    `perProject` (`one` or `many`), `callLimit` (`APP` or `ACCOUNT`, as the provider counts),
    `subjects`, `operations`, `readDoor` (built with `defineReadDoor`) when each company has its own
