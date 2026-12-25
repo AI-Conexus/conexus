@@ -67,6 +67,7 @@ export type ConnectorTuning = {
   now?: (() => Date) | undefined
   catalog?: readonly Connector[] | undefined
   lookup4?: Lookup4 | undefined
+  turnsKept?: number | undefined
 }
 
 export type Connectors = ReturnType<typeof createConnectors>
@@ -138,7 +139,7 @@ export function createConnectors(deps: {
     now,
   }
   const appCalls = createAppCalls(routeDeps, deps.door)
-  const assistant = createAssistantConnectors(routeDeps)
+  const assistant = createAssistantConnectors(routeDeps, deps.tuning?.turnsKept)
   return Object.freeze({
     routes: (app: FastifyInstance) => registerConnectionRoutes(app, routeDeps),
     edgeRoutes: (edge: FastifyInstance) => registerAppCallRoutes(edge, appCalls),

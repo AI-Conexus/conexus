@@ -45,7 +45,7 @@ export const INVITEE = 'davi@example.test'
 
 type Change = (config: Config) => Config
 /** `aws` puts the real AWS adapter in the Hub, in place of the AWS of memory; `outside`, ports in place of the doubles. */
-type HubTuning = Pick<ConnectorTuning, 'now' | 'catalog' | 'lookup4'> & {
+type HubTuning = Pick<ConnectorTuning, 'now' | 'catalog' | 'lookup4' | 'turnsKept'> & {
   aws?: LakeStacks
   outside?: Outside
   /** The database pool's timings a test shortens (`createTestDatabase`). */
@@ -95,6 +95,7 @@ async function hubServing(
     tuning: {
       ...{ callDeadlineMs: TEST_CALL_DEADLINE_MS, now: tuning.now, catalog: tuning.catalog },
       lookup4: tuning.lookup4,
+      turnsKept: tuning.turnsKept,
     },
     pruneBudgetMs: TEST_PRUNE_BUDGET_MS,
     appDataDeadlineMs: TEST_CALL_DEADLINE_MS,

@@ -284,8 +284,8 @@ async function offeredWith<T>(
   return found === undefined ? [] : use(deps, scope.companyId, found.speaker, described(found.rows))
 }
 
-export function createAssistantConnectors(deps: Deps): AssistantConnectors {
-  const spend = createSpending()
+export function createAssistantConnectors(deps: Deps, turnsKept?: number): AssistantConnectors {
+  const spend = createSpending(turnsKept)
   return {
     connections: (scope) =>
       offeredWith(deps, scope, visibleTo).then((shown) => shown.map(chosenAmong(scope))),

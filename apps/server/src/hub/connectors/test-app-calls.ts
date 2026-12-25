@@ -150,6 +150,8 @@ export async function appCalls(
     through?: (origin: string) => Promise<string>
     /** The clock the Hub dates a write by, when the test needs to read it. */
     clock?: () => Date
+    /** The turns the Assistant's call count remembers, fewer than production's. */
+    turnsKept?: number
   } = {},
 ) {
   const fake = sankhyaFake()
@@ -159,7 +161,7 @@ export async function appCalls(
   const hub = await hubWithLog(
     t,
     (config) => ({ ...config, connectorOrigins: new Map([['sankhya', origin]]) }),
-    { now: a.clock },
+    { now: a.clock, turnsKept: a.turnsKept },
   )
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a')
