@@ -7,7 +7,8 @@
 // The second page of the scan reads the first page's `scroll_id` from the same folder.
 // `... --case <case> --out <folder> --swap` replaces every value of that raw body by an invented
 // one of the same shape and saves the recording in `packages/connectors/src/<connector>/recordings/`,
-// with the service, the route, the date and the paths it replaced beside it.
+// with the service, the route, the date and the paths it replaced beside it (`--into <folder>` saves
+// into that folder instead).
 // `... --plan` prints the four requests as the operations declare them, with the seller's id, the
 // changed-from date and the first page's `scroll_id` left as marks, for `gravar_ml.py`, the same four
 // reads from a machine where only Python runs; the raw files it keeps carry `ACCOUNT` where the id was.
@@ -28,6 +29,7 @@ const Args = z.object({
   case: z.string().min(1).optional(),
   out: z.string().min(1).optional(),
   swap: z.boolean().default(false),
+  into: z.string().min(1).optional(),
   plan: z.boolean().default(false),
 })
 const Seller = z.object({ CONEXUS_RECORD_ML_SELLER: z.string().min(1) })
@@ -40,6 +42,7 @@ const { values } = parseArgs({
     case: { type: 'string' },
     out: { type: 'string' },
     swap: { type: 'boolean' },
+    into: { type: 'string' },
     plan: { type: 'boolean' },
   },
 })
@@ -47,7 +50,7 @@ const args = Args.parse(values)
 
 /** The recordings of one connector, where its double and its conformance import them from. */
 function recordingsOf(id: string): string {
-  const folder = join(ROOT, 'packages/connectors/src', id, 'recordings')
+  const folder = args.into ?? join(ROOT, 'packages/connectors/src', id, 'recordings')
   mkdirSync(folder, { recursive: true })
   return folder
 }

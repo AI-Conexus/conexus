@@ -119,5 +119,5 @@ both outside the repository.
   grant until the person removes it there.
 
 The real bodies stay in `--out`; the labels of tables are written there and never printed. Turning a
-body into a recording of invented values is not built: a person still does it, or the system's own
-recorder in `scripts/`, which this tool does not replace yet. `live-tables.ts` also walks the tables of the account (`withAccountTables`).
+body into a recording of invented values is not built: a person still does it, or, for Mercado Livre,
+`pnpm run record-connector`, which this tool does not replace yet. `live-tables.ts` also walks the tables of the account (`withAccountTables`).

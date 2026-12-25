@@ -285,13 +285,11 @@ test('só o job flaky escreve issues, e nenhum job de teste leva token nem permi
   assert.equal(install?.with?.['ignore-scripts'], 'true')
   const download = flaky?.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'))
   assert.equal(download?.with?.['merge-multiple'], undefined)
-  // `check` hands its read-only token to zizmor's own step, before it runs the scripts' tests; a
-  // step's environment does not reach a later one. No step from the tests on names the token.
+  // `check` hands its read-only token to zizmor's own step, and a step's environment does not reach
+  // another. No other step of a job that runs tests names the token, before the tests or after.
   for (const name of SUITES) {
     const job = ci.jobs[name]
-    const first = job?.steps.findIndex((step) => step.env?.CONEXUS_FLAKY_FILE !== undefined) ?? -1
-    assert.ok(first >= 0, name)
-    const from = { ...job, steps: job?.steps.slice(first) }
+    const from = { ...job, steps: job?.steps.filter((step) => step.name !== 'zizmor') }
     assert.ok(!JSON.stringify(from).includes('github.token'), name)
   }
 })

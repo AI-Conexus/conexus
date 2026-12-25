@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { CornerLeftUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { changesBetween } from '../../../platform/use-edit.ts'
@@ -131,7 +131,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
           ))}
         </TableBody>
       </FramedTable>
-      {remove.isError && <ChangedNotice error={remove.error} onSee={remove.reset} />}
+      {remove.isError && <SeenNotice error={remove.error} onSee={remove.reset} />}
     </div>
   )
 }
