@@ -737,6 +737,6 @@ Documents only: under `.agents/skills/conexus-connector/references/`, `factory.m
 
 ## Method change: what the recorders' removal left stale
 
-The approval is the one in the entry above, item 5 ("5. Sim", 2026-12-24). This record states the consequence, with no new rule.
+The approval is the one in the entry "text the CI simplification makes wrong", item 5 ("5. Sim", 2026-12-24). This record states the consequence, with no new rule.
 
 Documents only: `add.md` and `knowledge/connectors/factory.md` say `pnpm run record-connector` records Mercado Livre only, and testing T25 and design V18 name `fields.layout.test.ts` again beside `sweep.test.ts`, since it still checks the field of the open search. This pull request merges after the one that deletes the recorders (#2413).
