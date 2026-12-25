@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ, openTables } from '../test-lake.tsx'
 import { columnKindText } from '../utils/lake-run-sentences.ts'
 import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
@@ -121,7 +121,7 @@ async function openRuns(run: LakeRun, tables: unknown[] = []) {
       HttpResponse.json([round]),
     ),
   )
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Últimas cópias' }))
   const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
   fireEvent.click(within(list).getByRole('button', { name: '09/12 08:01' }))

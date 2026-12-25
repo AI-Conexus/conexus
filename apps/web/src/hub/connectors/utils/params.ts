@@ -16,7 +16,7 @@ type Entry = {
 }
 
 /**
- * The guard of a connection's page, at `/<nickname>/integrations/<slug>` (#2136). The slug is fixed,
+ * The guard of a connection's page, at `/<nickname>/data/sources/<slug>` (#2136). The slug is fixed,
  * so it is resolved once and the page reads the id from the route's context. A slug can have the
  * shape of an id (one linked while the Hub ran an image without slugs keeps its random one), so the
  * address is read by the slug first and by the id only when no connection has that slug; a

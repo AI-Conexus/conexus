@@ -118,7 +118,7 @@ function Connection(
         {remedy !== null && props.mayManage && (
           <Link
             from="/$company"
-            to="/$company/integrations/$connection"
+            to="/$company/data/sources/$connection"
             params={{ connection: line.slug }}
             className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
           >
@@ -177,7 +177,8 @@ export function ProjectIntegrations(scope: Scope) {
           {mayManage && (
             <Link
               from="/$company"
-              to="/$company/integrations"
+              to="/$company/data/sources"
+              search={{ view: 'connectors' }}
               className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
             >
               {i18n.t('connectors:project.linkInCompany')}

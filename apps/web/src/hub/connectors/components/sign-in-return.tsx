@@ -74,7 +74,7 @@ function WayBack(props: { companyId: CompanyId | null }) {
       <Link
         key="back"
         to="/companies/$companyId/$"
-        params={{ companyId: props.companyId, _splat: 'integrations' }}
+        params={{ companyId: props.companyId, _splat: 'data/sources' }}
       >
         {t('signIn.back')}
       </Link>
@@ -145,7 +145,7 @@ export function SignInReturn() {
           // Outside the company's frame: its address by id goes to its nickname's.
           void navigate({
             to: '/companies/$companyId/$',
-            params: { companyId, _splat: `integrations/${answer.connection.slug}` },
+            params: { companyId, _splat: `data/sources/${answer.connection.slug}` },
             search: { testar: true },
             replace: true,
           })

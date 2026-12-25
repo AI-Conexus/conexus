@@ -12,8 +12,8 @@ import {
   NEEDS_TABLE,
   next,
   openForm,
-  openIntegrations,
-  sourceOf,
+  openSources,
+  pageOf,
   toChoose,
   viewOf,
 } from '../test-hub.tsx'
@@ -23,7 +23,7 @@ import { readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
 const server = hubServer()
 
 function open(view: View = viewOf({ lake: readyLake() }), answers: Answers = {}) {
-  return openIntegrations(server, view, answers)
+  return openSources(server, view, answers)
 }
 
 test('o que copiar: as tabelas por assunto, nada marcado, com rótulo, origem, descrição, colunas e modo; o nome só depois de marcar', async () => {
@@ -126,7 +126,7 @@ test('o que copiar: pela seção de uma ligação sem cópia a janela abre aqui,
   const connection = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
   const hub = connectionsHub(viewOf({ connections: [connection], lake: readyLake() }))
   server.use(...hub.handlers)
-  mount(sourceOf(connection))
+  mount(pageOf(connection))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Escolher o que copiar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
@@ -283,6 +283,6 @@ test('fechar no meio: fechar em O que copiar deixa a ligação feita, sem cópia
   fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(0)
-  expect(await screen.findByRole('link', { name: /Comercial/ })).toBeTruthy()
+  expect(view.connections.map((one) => one.name)).toContain('Comercial')
   expect(view.lake?.tables.some((one) => one.copy.kind === 'MARKED')).toBe(false)
 })

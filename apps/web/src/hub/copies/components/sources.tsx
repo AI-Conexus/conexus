@@ -1,16 +1,16 @@
 import type { CompanyId, CompanyNickname, DataRun, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ListPage } from '../../../components/object-page.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
+import { ConnectorsCatalog } from '../../connectors/components/connectors-catalog.tsx'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
 import { dataRunsQuery } from '../../runs/api/queries.ts'
@@ -45,6 +45,8 @@ function SourceRow(props: {
   const { connection, entry } = source
   const tables = source.tables?.length
   const { interval } = props
+  // A system the lake cannot copy is read when an app or an agent asks.
+  const live = entry.lakeUnavailable !== null
   return (
     <TableRow className="relative">
       <TableCell className="whitespace-normal">
@@ -66,7 +68,7 @@ function SourceRow(props: {
       <TableCell className="whitespace-normal">
         <span className="relative z-10 flex flex-col items-start gap-xs">
           <span className={cn('text-label', isFallen(source) && 'text-danger-text')}>
-            {sourceStateText(source)}
+            {live ? (sourceStateText(source) ?? t('sources.readLive')) : sourceStateText(source)}
           </span>
           <SourceReconnect companyId={props.companyId} source={source} />
         </span>
@@ -86,31 +88,22 @@ function SourceRow(props: {
   )
 }
 
-/** Fontes: each connected system the lake can copy, how its last copy went and what it wrote today. */
-export function Sources({ companyId }: { companyId: CompanyId }) {
+/** Every connection, those the lake copies first: a system the copy cannot read is a source too. */
+function LinkedSources({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('copies')
   const { company } = companyRoute.useParams()
   const { listed, copied, sources } = useSources(companyId)
   const day = useQuery(dataRunsQuery(companyId))
   // The catalog carries no interval; this column alone reads it, and follows no run.
   const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
+  const live: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
+    const entry = listed.data?.connectors.find((one) => one.id === connection.connector)
+    if (entry === undefined || entry.lakeUnavailable === null) return []
+    return [{ connection, entry, tables: undefined, lastRun: null }]
+  })
+  const every = [...sources, ...live]
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader
-        title={t('sources.title')}
-        description={<p className="max-w-message text-text-2">{t('sources.intro')}</p>}
-        actions={
-          <Link
-            from="/$company"
-            to="/$company/integrations"
-            params={{ company }}
-            className={buttonVariants()}
-          >
-            <PlusIcon aria-hidden="true" />
-            {t('sources.link')}
-          </Link>
-        }
-      />
+    <>
       {listed.isPending && <Skeleton className="h-40 w-full" />}
       {listed.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void listed.refetch()} />
@@ -118,10 +111,10 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
       {copied.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void copied.refetch()} />
       )}
-      {listed.isSuccess && copied.isSuccess && sources.length === 0 && (
+      {listed.isSuccess && copied.isSuccess && every.length === 0 && (
         <Empty>{t('sources.none')}</Empty>
       )}
-      {sources.length > 0 && (
+      {every.length > 0 && (
         <FramedTable
           aria-label={t('sources.title')}
           columns={[
@@ -134,13 +127,17 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
           showHeader
         >
           <TableBody>
-            {sources.map((source) => (
+            {every.map((source) => (
               <SourceRow
                 key={source.connection.id}
                 companyId={companyId}
                 company={company}
                 source={source}
-                written={day.data && writtenToday(day.data.runs, source.connection.id)}
+                written={
+                  source.entry.lakeUnavailable === null && day.data
+                    ? writtenToday(day.data.runs, source.connection.id)
+                    : undefined
+                }
                 interval={
                   intervals.data?.find((table) => table.connection.id === source.connection.id)
                     ?.interval
@@ -150,6 +147,39 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
           </TableBody>
         </FramedTable>
       )}
-    </div>
+    </>
+  )
+}
+
+export type SourcesView = 'linked' | 'connectors'
+
+/** Fontes: the systems linked to the company, and the ones it can link. */
+export function Sources(props: {
+  companyId: CompanyId
+  view: SourcesView
+  onView: (view: SourcesView) => void
+}) {
+  const { t } = useTranslation('copies')
+  const { companyId } = props
+  return (
+    <ListPage
+      header={{
+        title: t('sources.title'),
+        description: <p className="max-w-message text-text-2">{t('sources.intro')}</p>,
+      }}
+    >
+      <Tabs value={props.view} onValueChange={(view: SourcesView) => props.onView(view)}>
+        <TabsList>
+          <TabsTrigger value="linked">{t('sources.views.linked')}</TabsTrigger>
+          <TabsTrigger value="connectors">{t('sources.views.connectors')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="linked" className="pt-md">
+          <LinkedSources companyId={companyId} />
+        </TabsContent>
+        <TabsContent value="connectors" className="pt-md">
+          <ConnectorsCatalog companyId={companyId} />
+        </TabsContent>
+      </Tabs>
+    </ListPage>
   )
 }

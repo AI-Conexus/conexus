@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../../connectors/test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../../connectors/test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../../connectors/test-hub.tsx'
 import { MATRIZ } from '../../connectors/test-lake.tsx'
 import { copiedLake } from '../../connectors/utils/test-lake-fixtures.ts'
 import { catalogOf } from '../test-catalog.ts'
@@ -65,13 +65,14 @@ test('quem não gere cópias vê a queda sem o Religar', async () => {
   expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
 })
 
-test('a fonte abre com o estado, as duas abas e o caminho para Integrações', async () => {
-  open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
+test('a fonte abre com o estado, as três abas e o caminho de volta', async () => {
+  open(pageOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) }, FELL)
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
   expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Tabelas' })).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Últimas cópias' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Abrir em Integrações' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Acesso' })).toBeTruthy()
+  expect(screen.getAllByRole('link', { name: 'Fontes' }).length).toBeGreaterThan(0)
 })
 
 test('o endereço de uma ligação que a pessoa não acha diz isso e leva de volta a Fontes', async () => {
@@ -88,15 +89,10 @@ test('quem não lê nenhuma tabela da ligação não vê a fonte na lista', asyn
   expect(screen.queryByText('Matriz')).toBeNull()
 })
 
-test('quem não lê nenhuma tabela da ligação não acha a página da fonte', async () => {
-  open(sourceOf(MATRIZ), MEMBER, lakeRun(), false)
-  expect(await screen.findByText('Não encontramos o que você procurou.')).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Matriz' })).toBeNull()
-})
-
-test('o membro que lê uma tabela da ligação abre a fonte', async () => {
-  open(sourceOf(MATRIZ), MEMBER)
+test('o membro abre toda ligação, mesmo sem ler nenhuma tabela dela', async () => {
+  open(pageOf(MATRIZ), MEMBER, lakeRun(), false)
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
 })
 
 test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () => {
@@ -123,7 +119,7 @@ test('a página da fonte acompanha a leitura do banco e diz o motivo quando ela 
   function reading(discovery: NonNullable<typeof MATRIZ.database>['discovery']) {
     return { ...MATRIZ, database: { reach: 'DIRECT' as const, discovery } }
   }
-  const view = open(sourceOf(MATRIZ), {
+  const view = open(pageOf(MATRIZ), {
     connections: [reading({ kind: 'RUNNING' })],
     lake: copiedLake([], { tables: [] }),
   })

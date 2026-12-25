@@ -213,8 +213,10 @@
   "table.dayRun": "{{clock}} · {{outcome}}",
   "sources.title": "Sources",
   "sources.intro": "Each connected system copies into Bronze. Here is how often and how the last time went; connecting and choosing what to copy stays in Integrations.",
-  "sources.link": "Connect another system",
   "sources.failed": "The sources could not be read.",
+  "sources.views.linked": "Linked",
+  "sources.views.connectors": "Connectors",
+  "sources.readLive": "Read on demand",
   "sources.none": "No connected system copies data yet.",
   "sources.columns.system": "System",
   "sources.columns.state": "State",
@@ -227,11 +229,8 @@
   "sources.rows_other": "{{rows}} rows",
   "sources.down_one": "{{count}} down",
   "sources.down_other": "{{count}} down",
-  "sources.openIntegrations": "Open in Integrations",
   "sources.tabs.tables": "Tables",
   "sources.tabs.runs": "Last copies",
-  "sources.notCopied": "This system does not copy data.",
-  "sources.seeInData": "See in Data",
   "sources.rows_zero": "0 rows",
   "sources.tables_zero": "0 tables"
 }

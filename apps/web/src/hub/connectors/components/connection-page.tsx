@@ -8,60 +8,44 @@ import type {
 } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ObjectColumn, ObjectPath } from '../../../components/object-page.tsx'
 import { RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
-import { Button, buttonVariants } from '../../../components/ui/button.tsx'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../../components/ui/dropdown-menu.tsx'
-import { cn } from '../../../platform/cn.ts'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionsQuery } from '../api/queries.ts'
-import {
-  accountText,
-  connectorName,
-  linkedText,
-  reauthText,
-  stateBadge,
-  testedText,
-} from '../utils/connection-sentences.ts'
+import { connectorName, reauthText, testedText } from '../utils/connection-sentences.ts'
 import type { CopyFacts } from '../utils/connection-standing.ts'
-import { standingOf, standingText } from '../utils/connection-standing.ts'
+import { standingOf } from '../utils/connection-standing.ts'
+import { ConnectionActions, ConnectionHeader } from './connection-header.tsx'
 import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
 import { DiscoveryState } from './database-panel.tsx'
+import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
-import { ConnectorLogo } from './logo.tsx'
 import { Notebook } from './notes.tsx'
 import { RemedyButton } from './remedy-button.tsx'
 import { TestRefusal } from './said.tsx'
 import { UnlinkDialog } from './unlink-dialog.tsx'
 
-const route = getRouteApi('/_app/$company/integrations/$connection')
+const route = getRouteApi('/_app/$company/data/sources/$connection')
 
-function BackLink() {
-  const { t } = useTranslation('connectors')
+function Path({ here }: { here?: string }) {
+  const { t } = useTranslation('copies')
   return (
-    <Link
-      from="/$company"
-      to="/$company/integrations"
-      className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-      {t('page.title')}
-    </Link>
+    <ObjectPath
+      links={[
+        <Link key="sources" from="/$company" to="/$company/data/sources">
+          {t('sources.title')}
+        </Link>,
+      ]}
+      here={here}
+    />
   )
 }
 
@@ -71,92 +55,11 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
     return (
       <div className="flex flex-col items-start gap-md">
         <Alert tone="danger">{sentenceOf(props.error)}</Alert>
-        <BackLink />
+        <Path />
       </div>
     )
   }
   return <RouteReadFailure error={props.error} reset={props.reset} />
-}
-
-function Actions(props: {
-  busy: boolean
-  label?: string
-  onTest: () => void
-  onUnlink: () => void
-  onReconnect?: (() => void) | undefined
-}) {
-  const { t } = useTranslation('connectors')
-  return (
-    <div className="flex gap-sm">
-      <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label={t('connection.more')} />}
-        >
-          <MoreHorizontalIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {props.onReconnect && (
-            <DropdownMenuItem onClick={props.onReconnect}>
-              {t('database.reconnect')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
-            {t('connection.unlink')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  )
-}
-
-function Header(props: {
-  entry: ConnectorEntry | undefined
-  name: string
-  connection: Connection
-  /** Its copy's last round; a copy that failed is the state the header says. */
-  lastRun: LakeRun | null | undefined
-  actions: React.ReactNode
-}) {
-  const { entry, connection } = props
-  const auth = entry?.auth ?? 'client_credentials'
-  const standing = standingOf(connection, props.lastRun)
-  const asked = standing.kind === 'REMOVING' ? null : standingText(standing, auth)
-  const badge =
-    asked === null ? stateBadge(connection, auth) : { text: asked, tone: 'danger' as const }
-  const account = accountText(connection)
-  return (
-    <div className="flex items-start gap-lg">
-      {entry && <ConnectorLogo entry={entry} large />}
-      <PageHeader
-        className="min-w-0 flex-1"
-        path={
-          <span className="text-text-2">
-            {props.name}
-            {entry && ` · ${textOf(entry.category.label)}`}
-          </span>
-        }
-        title={connection.name}
-        description={
-          <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            {/* The state with its date does not fit one line at 320 px. */}
-            {badge && (
-              <Badge tone={badge.tone} className="h-auto min-w-0 shrink whitespace-normal">
-                {badge.text}
-              </Badge>
-            )}
-            <span className="text-text-2">
-              {linkedText(connection)}
-              {account !== null && ` · ${account}`}
-            </span>
-          </span>
-        }
-        actions={props.actions}
-      />
-    </div>
-  )
 }
 
 /** Who tested last and when, and what a Testar run on this page answered; nothing of it is kept. */
@@ -261,88 +164,92 @@ function Reauth(props: {
   )
 }
 
-/** What the connection copies, where it is chosen, and the way to its source in Dados. */
-function Copy(props: {
+/** What the connection asks of the person, said once above what it holds. */
+function Notices(props: {
   companyId: CompanyId
+  entry: ConnectorEntry | undefined
   connection: Connection
-  entry: ConnectorEntry
-  copies: CopyFacts
+  name: string
+  lastRun: LakeRun | null | undefined
+  may: { manage: boolean; act: boolean; copy: boolean }
 }) {
-  const { t } = useTranslation('copies')
-  const { company } = route.useParams()
-  const { connection, entry } = props
-  const lake = useLakeTables(props.companyId, connection.id)
-  if (lake.data?.lake.kind === 'UNAVAILABLE') return null
-  const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
-  const standing = standingOf(connection, props.copies.lastCopies.get(connection.id))
-  return (
-    <div className="flex flex-col items-start gap-md">
-      {props.copies.mayCopy && standing.kind === 'COPY_FAILED' && (
-        <RemedyButton
-          companyId={props.companyId}
-          entry={entry}
-          connection={connection}
-          remedy="COPY_AGAIN"
-        />
-      )}
-      {copies && (
-        <Link
-          from="/$company"
-          to="/$company/data/sources/$connection"
-          params={{ company, connection: connection.slug ?? connection.id }}
-          className={cn(buttonVariants(), 'w-fit')}
-        >
-          {t('sources.seeInData')}
-        </Link>
-      )}
-      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
-    </div>
-  )
-}
-
-/**
- * One connection: who linked it, its state, who tested it last and, for an owner or an
- * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
- * connection of the same connector has its own.
- */
-export function ConnectionPage(props: CopyFacts) {
   const { t } = useTranslation('connectors')
-  const { companyId, connectionId } = route.useRouteContext()
-  const { testar } = route.useSearch()
-  const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const [unlinking, setUnlinking] = useState(false)
-  const checks = useChecks({ companyId, connectionId })
-  const { detail, connection, test, discover, gone, left, database } = checks
-  const entry = connectors.find((one) => one.id === detail.connection.connector)
-  const name = connectorName(connectors, detail.connection.connector)
-  useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
-  // While its window is open, the window says how the disconnection ended.
-  if (left !== null && !unlinking)
-    return <ConnectionReadFailure error={left} reset={() => undefined} />
-
+  const { companyId, entry, connection, may } = props
+  const copyFailed = standingOf(connection, props.lastRun).kind === 'COPY_FAILED'
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <BackLink />
-      <Header
-        entry={entry}
-        name={name}
-        connection={connection}
-        lastRun={props.lastCopies.get(connection.id)}
-        actions={
-          mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
-        }
-      />
-      {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
+    <>
+      {!may.manage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
       {connection.state === 'REMOVING' && <p role="status">{t('connection.removingNotice')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}
           entry={entry}
           connection={connection}
-          name={name}
-          mayManage={mayManage && !gone}
+          name={props.name}
+          mayManage={may.act}
         />
       )}
+      {entry && may.copy && copyFailed && (
+        <RemedyButton
+          companyId={companyId}
+          entry={entry}
+          connection={connection}
+          remedy="COPY_AGAIN"
+        />
+      )}
+    </>
+  )
+}
+
+/** What a system the lake copies holds: its tables, its last copies and its access. */
+function Copies(props: {
+  companyId: CompanyId
+  connection: Connection
+  name: string
+  entry: ConnectorEntry
+  access: React.ReactNode
+}) {
+  const { t } = useTranslation('copies')
+  const { t: own } = useTranslation('connectors')
+  const { companyId, connection, name, entry } = props
+  const lake = useLakeTables(companyId, connection.id)
+  return (
+    <Tabs defaultValue="tables">
+      <TabsList>
+        <TabsTrigger value="tables">{t('sources.tabs.tables')}</TabsTrigger>
+        <TabsTrigger value="runs">{t('sources.tabs.runs')}</TabsTrigger>
+        <TabsTrigger value="access">{own('connection.access')}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="tables" className="pt-lg">
+        <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
+      </TabsContent>
+      <TabsContent value="runs" className="pt-lg">
+        <LakeCopyRuns
+          companyId={companyId}
+          connectionId={connection.id}
+          system={name}
+          weekly={(lake.data?.nextFull ?? null) !== null}
+        />
+      </TabsContent>
+      <TabsContent value="access" className="pt-lg">
+        {props.access}
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+/** Whether the connection works: its last test, or the reading of its database and the bridge it goes through. */
+function Checking(props: {
+  companyId: CompanyId
+  name: string
+  entry: ConnectorEntry | undefined
+  mayManage: boolean
+  checks: ReturnType<typeof useChecks>
+}) {
+  const { companyId, name, entry, mayManage, checks } = props
+  const { connection, test, discover, gone, database } = checks
+  return (
+    <>
       {database === null ? (
         <Test
           name={name}
@@ -362,14 +269,93 @@ export function ConnectionPage(props: CopyFacts) {
         relinking={checks.relinking}
         onClose={() => checks.setRelinking(false)}
       />
-      {entry && <Copy {...{ companyId, connection, entry }} copies={props} />}
-      <Facts name={name} connection={connection} />
+    </>
+  )
+}
+
+/** Who linked it and what it has learned. */
+function Access(props: {
+  companyId: CompanyId
+  name: string
+  detail: ReturnType<typeof useChecks>['detail']
+  mayManage: boolean
+}) {
+  const { detail } = props
+  return (
+    <div className="flex flex-col gap-xl">
+      <Facts name={props.name} connection={detail.connection} />
       <Notebook
-        companyId={companyId}
-        connectionId={connection.id}
+        companyId={props.companyId}
+        connectionId={detail.connection.id}
         notes={detail.notes}
-        mayManage={mayManage}
+        mayManage={props.mayManage}
       />
+    </div>
+  )
+}
+
+/**
+ * One connection: who linked it, its state, who tested it last and, for an owner or an
+ * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
+ * connection of the same connector has its own.
+ */
+export function ConnectionPage(props: CopyFacts) {
+  const { companyId, connectionId } = route.useRouteContext()
+  const { testar } = route.useSearch()
+  const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
+  const [unlinking, setUnlinking] = useState(false)
+  const checks = useChecks({ companyId, connectionId })
+  const { detail, connection, test, gone, left } = checks
+  const entry = connectors.find((one) => one.id === detail.connection.connector)
+  const name = connectorName(connectors, detail.connection.connector)
+  useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
+  // While its window is open, the window says how the disconnection ended.
+  if (left !== null && !unlinking)
+    return <ConnectionReadFailure error={left} reset={() => undefined} />
+
+  const lastRun = props.lastCopies.get(connection.id)
+  // A system the lake cannot copy has no tables and no copies: only its access.
+  const copies = entry !== undefined && entry.lakeUnavailable === null ? entry : null
+  const access = <Access name={name} detail={detail} companyId={companyId} mayManage={mayManage} />
+  return (
+    <ObjectColumn path={<Path here={connection.name} />}>
+      <ConnectionHeader
+        companyId={companyId}
+        entry={entry}
+        name={name}
+        connection={connection}
+        lastRun={lastRun}
+        actions={
+          mayManage &&
+          !gone && <ConnectionActions {...checks.actions} onUnlink={() => setUnlinking(true)} />
+        }
+      />
+      <Notices
+        companyId={companyId}
+        entry={entry}
+        connection={connection}
+        name={name}
+        lastRun={lastRun}
+        may={{ manage: mayManage, act: mayManage && !gone, copy: props.mayCopy }}
+      />
+      <Checking
+        companyId={companyId}
+        name={name}
+        entry={entry}
+        mayManage={mayManage}
+        checks={checks}
+      />
+      {copies === null ? (
+        access
+      ) : (
+        <Copies
+          companyId={companyId}
+          connection={connection}
+          name={name}
+          entry={copies}
+          access={access}
+        />
+      )}
       {mayManage && (
         <UnlinkDialog
           companyId={companyId}
@@ -378,6 +364,6 @@ export function ConnectionPage(props: CopyFacts) {
           onOpenChange={setUnlinking}
         />
       )}
-    </div>
+    </ObjectColumn>
   )
 }

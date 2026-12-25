@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/test-lake-fixtures.ts'
 
@@ -14,7 +14,7 @@ const TAKEN = 'Outra tabela da empresa já tem este nome.'
 async function openTables(fields: Partial<View>, answers: Answers = {}) {
   const hub = connectionsHub(viewOf({ connections: [MATRIZ], ...fields }), answers)
   server.use(...hub.handlers)
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
   return within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
 }

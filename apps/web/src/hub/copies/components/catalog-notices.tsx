@@ -66,7 +66,8 @@ export function NoSystem() {
       <Empty>{t('noSystemHint')}</Empty>
       <Link
         from="/$company"
-        to="/$company/integrations"
+        to="/$company/data/sources"
+        search={{ view: 'connectors' }}
         className={buttonVariants({ variant: 'primary' })}
       >
         {t('linkSystem')}

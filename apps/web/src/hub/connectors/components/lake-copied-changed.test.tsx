@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers } from '../test-hub.tsx'
-import { connectionsHub, mark, mount, next, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mark, mount, next, pageOf, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
@@ -122,7 +122,7 @@ async function toCopy(answers: Answers = {}) {
   const connection = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
   const view = viewOf({ connections: [connection], lake: readyLake() })
   server.use(...connectionsHub(view, answers).handlers)
-  mount(sourceOf(connection))
+  mount(pageOf(connection))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Escolher o que copiar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import type { Answers, View } from './test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from './test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from './test-hub.tsx'
 import { connectionOf } from './utils/test-fixtures.ts'
 
 export const MATRIZ = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
@@ -16,7 +16,7 @@ export async function openTables(
   const view = viewOf({ connections: [MATRIZ], ...fields })
   const hub = connectionsHub(view, answers)
   server.use(...hub.handlers)
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: words.tab }))
   return {
     view,

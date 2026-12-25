@@ -8,7 +8,7 @@ import {
   connectionsHub,
   fill,
   mount,
-  openIntegrations,
+  openSources,
   pageOf,
   viewOf,
 } from '../test-hub.tsx'
@@ -25,11 +25,7 @@ function assignSpy() {
 }
 
 function open(connections = [connectionOf({ connector: 'mercado-livre' })], answers: Answers = {}) {
-  return openIntegrations(
-    server,
-    viewOf({ connectors: [MERCADO_LIVRE, SANKHYA], connections }),
-    answers,
-  )
+  return openSources(server, viewOf({ connectors: [MERCADO_LIVRE, SANKHYA], connections }), answers)
 }
 
 test('um conector OAuth abre a janela só com o nome e "Continuar no Mercado Livre", nunca campos', async () => {
@@ -167,15 +163,13 @@ test('o membro lê a frase e "Peça ao dono ou a um administrador.", sem botão'
   expect(screen.queryByRole('button', { name: 'Conectar de novo' })).toBeNull()
 })
 
-test('a lista e a página mostram a conta do fornecedor', async () => {
+test('a página da ligação mostra a conta do fornecedor', async () => {
   const one = connectionOf({
     connector: 'mercado-livre',
     name: 'Loja 2',
     account: { label: 'PADARIASOL' },
   })
-  open([one])
-  expect(await screen.findByText(/conta PADARIASOL/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('link', { name: /Loja 2/ }))
+  openSources(server, viewOf({ connectors: [MERCADO_LIVRE], connections: [one] }), {}, pageOf(one))
   expect(await screen.findByRole('heading', { name: 'Loja 2' })).toBeTruthy()
   expect(screen.getByText(/ · conta PADARIASOL/)).toBeTruthy()
 })

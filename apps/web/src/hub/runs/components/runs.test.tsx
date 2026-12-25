@@ -191,7 +191,7 @@ test('nada rodou: a tela diz e leva a Integrações', async () => {
 
   expect(await main.findByText('Nada rodou ainda')).toBeTruthy()
   expect(main.getByRole('link', { name: 'Ir para Integrações' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations`,
+    `/${COMPANY.nickname}/data/sources?view=connectors`,
   )
 })
 

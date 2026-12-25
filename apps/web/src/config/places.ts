@@ -15,7 +15,6 @@ import {
   LayoutGridIcon,
   LibraryBigIcon,
   MessagesSquareIcon,
-  PlugIcon,
   ScrollTextIcon,
   SettingsIcon,
   ShieldCheckIcon,
@@ -154,6 +153,7 @@ export const PLACES: readonly Place[] = [
     to: '/$company/data/sources',
     label: 'nav.sources',
     icon: CableIcon,
+    holds: ['connectors'],
     group: 'bring',
     count: 'sourcesDown',
   },
@@ -251,14 +251,6 @@ export const PLACES: readonly Place[] = [
     to: '/$company/settings',
     label: 'nav.settings',
     icon: SettingsIcon,
-  },
-  {
-    id: 'integrations',
-    section: 'settings',
-    status: LIVE,
-    to: '/$company/integrations',
-    label: 'nav.integrations',
-    icon: PlugIcon,
   },
 ]
 

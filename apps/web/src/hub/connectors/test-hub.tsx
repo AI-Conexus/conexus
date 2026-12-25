@@ -244,12 +244,10 @@ export function connectionsHub(
   return { sent, handlers: [...reads(view), ...writes(view, sent, answers, result)] }
 }
 
-export const PAGE = `/${COMPANY.nickname}/integrations`
+/** Fontes, on its "Conectores" view. */
+export const PAGE = `/${COMPANY.nickname}/data/sources?view=connectors`
+/** The connection's page in Dados > Fontes. */
 export function pageOf(connection: Connection) {
-  return `${PAGE}/${connection.slug}`
-}
-/** The connection's page in Dados > Fontes, with its tables and last copies. */
-export function sourceOf(connection: Connection) {
   return `/${COMPANY.nickname}/data/sources/${connection.slug}`
 }
 export const SECRETS = {
@@ -270,7 +268,7 @@ export function mount(path: string) {
 }
 
 /** Opens `path` (the list unless told) on the Hub of `view`; returns the writes it received. */
-export function openIntegrations(
+export function openSources(
   server: ReturnType<typeof hubServer>,
   view: View = viewOf(),
   answers: Answers = {},

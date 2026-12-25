@@ -57,7 +57,7 @@ test('error=access_denied manda { refused: true } e mostra a frase com o nome do
     body: { refused: true },
   })
   const back = screen.getByRole('link', { name: 'Voltar a Integrações' })
-  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations`)
+  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/sources`)
 })
 
 test('outro error: manda o error e a descrição ao Hub e mostra o que ele respondeu', async () => {

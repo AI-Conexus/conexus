@@ -111,7 +111,7 @@ test('a ligação abre pelo nome primeiro, mesmo um nome com a forma de um id', 
   server.use(...connectionsHub(viewOf({ connections: [other, shaped] })).handlers)
   const router = open(`${HOUSE}/integrations/${other.id}`)
   expect(await screen.findByRole('heading', { name: 'Comercial' })).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`${HOUSE}/integrations/${other.id}`)
+  expect(router.state.location.pathname).toBe(`${HOUSE}/data/sources/${other.id}`)
 })
 
 test('o endereço antigo de uma ligação, pelo id, leva ao seu nome', async () => {
@@ -119,7 +119,7 @@ test('o endereço antigo de uma ligação, pelo id, leva ao seu nome', async () 
   server.use(...connectionsHub(viewOf({ connections: [connection] })).handlers)
   const router = open(`${BY_ID}/integrations/${connection.id}`)
   await waitFor(() =>
-    expect(router.state.location.pathname).toBe(`${HOUSE}/integrations/${connection.slug}`),
+    expect(router.state.location.pathname).toBe(`${HOUSE}/data/sources/${connection.slug}`),
   )
   expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeTruthy()
 })

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { fill, openForm, openIntegrations, viewOf } from '../test-hub.tsx'
+import { fill, openForm, openSources, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { readyLake } from '../utils/test-lake-fixtures.ts'
 
@@ -14,7 +14,7 @@ const ASK_MANAGER =
   'Quando a outra pessoa enviar, a ligação nova aparece em Integrações. Peça a quem gerencia as cópias para escolher o que copiar.'
 
 async function toSend(answers: Answers = {}, role: View['role'] = 'owner') {
-  const sent = openIntegrations(server, viewOf({ lake: readyLake(), role }), answers)
+  const sent = openSources(server, viewOf({ lake: readyLake(), role }), answers)
   const dialog = await openForm()
   fill('Comercial')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))
@@ -74,11 +74,11 @@ test('enviar link: a recusa do Hub aparece com a frase e o botão segue, sem end
 })
 
 async function toSendWithNameTaken() {
-  const sent = openIntegrations(
+  const sent = openSources(
     server,
     viewOf({ lake: readyLake(), connections: [connectionOf({ name: 'Sankhya' })] }),
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar outra ligação do Sankhya' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Ligar Sankhya' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
   fill()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))

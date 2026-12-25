@@ -1,31 +1,30 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { connectionsHub, mount, openIntegrations, PAGE, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, openSources, PAGE, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf, SANKHYA } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const MEMBER_SENTENCE = 'Só o dono ou um administrador liga, testa e desliga.'
 const TESTED = '2026-10-29T14:02:00.000Z'
+const SOURCES = `/${COMPANY.nickname}/data/sources`
 
 function open(view?: View, answers?: Answers, path?: string) {
-  return openIntegrations(server, view, answers, path)
+  return openSources(server, view, answers, path)
 }
 
-test('a primeira vez: a frase, o logotipo e o resumo do conector, e Ligar para quem pode', async () => {
+test('o catálogo: o tipo, o logotipo e o resumo do conector, e Ligar para quem pode', async () => {
   open()
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
-  expect(screen.getByText(/O Conexus só lê\.$/)).toBeTruthy()
-  expect(screen.getByText('Nenhuma integração ligada ainda.')).toBeTruthy()
-  const toLink = within(screen.getByRole('region', { name: 'Para ligar' }))
-  expect(toLink.getByText('Sankhya')).toBeTruthy()
-  expect(toLink.getByText('ERP')).toBeTruthy()
-  expect(toLink.getByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
-  const logo = toLink.getByRole('presentation', { hidden: true })
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
+  const summary = await screen.findByText(SANKHYA.summary['pt-BR'])
+  const item = within(summary.closest('li') ?? document.body)
+  expect(item.getByText('ERP')).toBeTruthy()
+  const logo = item.getByRole('presentation', { hidden: true })
   expect(logo.getAttribute('src')?.startsWith('data:image/svg+xml;utf8,')).toBe(true)
   expect(screen.queryByText(MEMBER_SENTENCE)).toBeNull()
 })
@@ -48,61 +47,47 @@ test('a página que chega de Ligar e testar mostra "Testando a ligação…" enq
   await waitFor(() => expect(screen.queryByText('Testando a ligação…')).toBeNull())
 })
 
-test('duas ligações do mesmo conector: um grupo com o logotipo, a conta e cada ligação com o seu estado', async () => {
+async function linkedRow(name: RegExp) {
+  const table = await screen.findByRole('table', { name: 'Fontes' })
+  return within(await within(table).findByRole('row', { name }))
+}
+
+test('Ligadas: cada ligação tem a sua linha, que leva à sua página, com o seu estado', async () => {
   const tested = connectionOf({ name: 'Comercial', state: 'ACTIVE', testedAt: TESTED })
   const refused = connectionOf({ name: 'Financeiro', state: 'NEEDS_REAUTH', linkedBy: null })
-  open(viewOf({ connections: [tested, refused] }))
-  const linked = within(await screen.findByRole('region', { name: 'Ligadas' }))
-  expect(linked.getByText('2 ligações')).toBeTruthy()
-  expect(linked.getAllByRole('presentation', { hidden: true })).toHaveLength(1)
-  expect(linked.getByText('Funcionando')).toBeTruthy()
-  expect(linked.getByText('Chaves recusadas')).toBeTruthy()
-  expect(linked.getByText(/^testada em \d\d\/\d\d, \d\d:\d\d$/)).toBeTruthy()
-  expect(linked.getByText(/^Ligada por Ana em \d\d\/\d\d$/)).toBeTruthy()
-  expect(linked.getByText(/^Ligada em \d\d\/\d\d$/)).toBeTruthy()
-  const links = linked.getAllByRole('link').map((one) => one.getAttribute('href'))
-  expect(links).toEqual([pageOf(tested), pageOf(refused)].map((one) => one))
-  // The connector stays under "Para ligar" too: another account of it can be linked.
-  expect(
-    within(screen.getByRole('region', { name: 'Para ligar' })).getByText(SANKHYA.summary['pt-BR']),
-  ).toBeTruthy()
+  open(viewOf({ connections: [tested, refused] }), {}, SOURCES)
+  const first = await linkedRow(/Comercial/)
+  expect(first.getByRole('link').getAttribute('href')).toBe(pageOf(tested))
+  const second = await linkedRow(/Financeiro/)
+  expect(second.getByRole('link').getAttribute('href')).toBe(pageOf(refused))
+  expect(second.getByText('Chaves recusadas')).toBeTruthy()
 })
 
 test('chaves recusadas levam a data da primeira recusa, não a do último teste, e sem ela só o estado', async () => {
   const state = { state: 'NEEDS_REAUTH' as const, testedAt: TESTED }
   const dated = connectionOf({ ...state, name: 'Comercial', refusedAt: '2026-10-22T15:00:00.000Z' })
   const older = connectionOf({ ...state, name: 'Financeiro' })
-  open(viewOf({ connections: [dated, older] }))
-  const linked = within(await screen.findByRole('region', { name: 'Ligadas' }))
-  expect(linked.getByText(/^Chaves recusadas desde 22\/10 às \d\d:\d\d$/)).toBeTruthy()
-  expect(linked.getByText('Chaves recusadas')).toBeTruthy()
+  open(viewOf({ connections: [dated, older] }), {}, SOURCES)
+  expect(
+    (await linkedRow(/Comercial/)).getByText(/^Chaves recusadas desde 22\/10 às \d\d:\d\d$/),
+  ).toBeTruthy()
+  expect((await linkedRow(/Financeiro/)).getByText('Chaves recusadas')).toBeTruthy()
 })
 
-test('a ligação nova diz "ainda não testada", sem selo e sem "testada em"', async () => {
-  open(viewOf({ connections: [connectionOf()] }))
-  expect(await screen.findByText(/^Ligada por Ana em \d\d\/\d\d, ainda não testada$/)).toBeTruthy()
+test('a página da ligação nova diz "ainda não testada", sem selo e sem "testada em"', async () => {
+  const connection = connectionOf()
+  open(viewOf({ connections: [connection] }), {}, pageOf(connection))
+  expect(await screen.findByText(/ainda não testada$/)).toBeTruthy()
   expect(screen.queryByText('Funcionando')).toBeNull()
   expect(screen.queryByText(/^testada em/)).toBeNull()
 })
 
-test('o membro lê; vazio e erro: a lista sem Ligar, e a frase de quem pode', async () => {
-  const sent = open(
-    viewOf({
-      mayManage: false,
-      connections: [connectionOf({ state: 'ACTIVE', testedAt: TESTED })],
-    }),
-  )
+test('o membro lê o catálogo sem Ligar; a leitura que falha diz a frase e lê outra vez', async () => {
+  const sent = open(viewOf({ mayManage: false }))
   expect(await screen.findByText(MEMBER_SENTENCE)).toBeTruthy()
-  expect(screen.getByText('Comercial')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /^Ligar/ })).toBeNull()
-  expect(sent).toHaveLength(0)
-  // Vazio: a frase da primeira vez e o conector sem Ligar.
-  cleanup()
-  open(viewOf({ mayManage: false }))
-  expect(await screen.findByText('Nenhuma integração ligada ainda.')).toBeTruthy()
   expect(screen.getByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
   expect(screen.queryByRole('button', { name: /^Ligar/ })).toBeNull()
-  // Erro: a leitura que falha mostra a frase do Hub e "Tentar de novo" lê outra vez.
+  expect(sent).toHaveLength(0)
   cleanup()
   let failing = true
   server.use(
@@ -112,7 +97,7 @@ test('o membro lê; vazio e erro: a lista sem Ligar, e a frase de quem pode', as
     ...connectionsHub(viewOf({ mayManage: false })).handlers,
   )
   mount(PAGE)
-  expect((await screen.findByRole('alert')).textContent).toBe(
+  expect((await screen.findByRole('alert')).textContent).toContain(
     sentenceOfCode('DATABASE_UNAVAILABLE'),
   )
   failing = false
@@ -132,6 +117,7 @@ test('a página: o cabeçalho, o selo, quem testou e quando, o conector e a sua 
   expect(screen.getByText('Funcionando')).toBeTruthy()
   expect(screen.getByText(/^Ligada por Ana em \d\d\/\d\d$/)).toBeTruthy()
   expect(screen.getByText(/^testada em \d\d\/\d\d, \d\d:\d\d, por Ana$/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Acesso' }))
   expect(screen.getByText('1.0.0')).toBeTruthy()
   // What a Testar answered is shown only on the page that ran it.
   expect(screen.queryByText('Ligado e funcionando.')).toBeNull()
@@ -157,40 +143,26 @@ test('o membro lê a página com quem testou, sem Testar nem Desligar', async ()
   expect(sent).toHaveLength(0)
 })
 
-test('the mounted Integrations page follows the language in both directions', async () => {
-  open()
-  function heading() {
-    return screen.getByRole('heading', { level: 1 })
-  }
-  await screen.findByRole('heading', { level: 1, name: 'Integrações' })
-  try {
-    await act(() => i18n.changeLanguage('en'))
-    expect(heading().textContent).toBe('Integrations')
-    await act(() => i18n.changeLanguage('pt-BR'))
-    expect(heading().textContent).toBe('Integrações')
-  } finally {
-    await act(() => i18n.changeLanguage('pt-BR'))
-  }
-})
-
-for (const [language, other, heading, region] of [
-  ['en', 'pt-BR', 'Integrations', 'Available to connect'],
-  ['pt-BR', 'en', 'Integrações', 'Para ligar'],
+for (const [language, other] of [
+  ['en', 'pt-BR'],
+  ['pt-BR', 'en'],
 ] as const) {
-  test(`a categoria e o resumo do conector na língua da tela: ${language}`, async () => {
+  test(`o tipo e o resumo do conector na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
-    open()
-    const toLink = within(await screen.findByRole('region', { name: region }))
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeTruthy()
-    expect(toLink.getByText(SANKHYA.category.label[language])).toBeTruthy()
-    expect(toLink.getByText(SANKHYA.summary[language])).toBeTruthy()
-    expect(toLink.queryByText(SANKHYA.category.label[other])).toBeNull()
-    expect(toLink.queryByText(SANKHYA.summary[other])).toBeNull()
-    expect(
-      toLink.getByRole('button', {
-        name: language === 'en' ? 'Connect Sankhya' : 'Ligar Sankhya',
-      }),
-    ).toBeTruthy()
-    await i18n.changeLanguage('pt-BR')
+    try {
+      open()
+      const summary = await screen.findByText(SANKHYA.summary[language])
+      const item = within(summary.closest('li') ?? document.body)
+      expect(item.getByText(SANKHYA.category.label[language])).toBeTruthy()
+      expect(item.queryByText(SANKHYA.category.label[other])).toBeNull()
+      expect(screen.queryByText(SANKHYA.summary[other])).toBeNull()
+      expect(
+        item.getByRole('button', {
+          name: language === 'en' ? 'Connect Sankhya' : 'Ligar Sankhya',
+        }),
+      ).toBeTruthy()
+    } finally {
+      await act(() => i18n.changeLanguage('pt-BR'))
+    }
   })
 }

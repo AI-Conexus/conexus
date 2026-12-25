@@ -74,7 +74,7 @@ function LinkForm(props: {
     props.onClose()
     await navigate({
       from: '/$company',
-      to: '/$company/integrations/$connection',
+      to: '/$company/data/sources/$connection',
       params: { connection: target.slug },
       search: { testar: true },
     })

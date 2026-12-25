@@ -61,7 +61,7 @@ test('o menu do celular: tocar num lugar do rail abre a página dele, de qualque
   await waitForHome(page)
   await createProject(page, 'Encomendas')
   const projectUrl = new URL(page.url()).pathname
-  const starts = [`${home}/integrations`, projectUrl, home]
+  const starts = [`${home}/data/sources`, projectUrl, home]
   for (const start of starts) {
     for (const place of PLACES) {
       await page.goto(`${TEST_ORIGIN}${start}`)

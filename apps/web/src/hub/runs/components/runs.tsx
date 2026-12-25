@@ -192,7 +192,8 @@ function Nothing({ company }: { company: CompanyNickname }) {
       <p className="max-w-message text-text-2">{t('empty.text')}</p>
       <Link
         from="/$company"
-        to="/$company/integrations"
+        to="/$company/data/sources"
+        search={{ view: 'connectors' }}
         params={{ company }}
         className={buttonVariants()}
       >
