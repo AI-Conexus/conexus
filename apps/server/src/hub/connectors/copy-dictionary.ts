@@ -14,7 +14,7 @@ import type { CopyTable } from './copy-table.ts'
 import { tableOf } from './copy-table.ts'
 
 /** A marked table as the copy keeps it: its source, and the place kept when it was marked. */
-export type CopyMarked = Readonly<{ source: string; place: string | null }>
+type CopyMarked = Readonly<{ source: string; place: string | null }>
 
 /**
  * What a dictionary read asks of an account with tables of its own: the marked ones, which are
