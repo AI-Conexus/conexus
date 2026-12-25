@@ -93,6 +93,7 @@ function lightSteps(changed: string[]): Step[] {
   return [
     pnpm('docs'),
     pnpm('suppressions'),
+    pnpm('duplication'),
     pnpm('migrations', '--base', BASE),
     pnpm('rerun-list'),
     pnpm('deps'),
