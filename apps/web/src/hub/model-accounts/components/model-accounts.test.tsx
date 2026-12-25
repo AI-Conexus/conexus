@@ -284,7 +284,12 @@ test('412: a fila é lida de novo, o aviso fica sob a linha clicada e as setas e
   expect(alert.closest('tr')?.previousElementSibling?.textContent).toContain('C')
   expect(screen.getByRole('button', { name: 'Subir C' })).toHaveProperty('disabled', true)
   // Nothing is announced as moved.
-  expect(screen.getAllByRole('status').map((one) => one.textContent).join('')).toBe('')
+  expect(
+    screen
+      .getAllByRole('status')
+      .map((one) => one.textContent)
+      .join(''),
+  ).toBe('')
   expect(sent).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: 'Ver como está agora' }))
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())

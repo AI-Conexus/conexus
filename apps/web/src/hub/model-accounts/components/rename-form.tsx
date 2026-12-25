@@ -15,6 +15,8 @@ import { refusalText } from '../utils/accounts.ts'
 export function RenameForm(props: {
   companyId: CompanyId
   account: ModelAccount
+  /** The account was removed meanwhile. */
+  gone: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation('model-accounts')
@@ -24,6 +26,7 @@ export function RenameForm(props: {
     sendChange,
     { params: { companyId, accountId: account.id } },
     { label: account.label, state: account.state },
+    !props.gone,
   )
   const label = edit.value.label
   const send = edit.write
@@ -34,6 +37,14 @@ export function RenameForm(props: {
   async function save() {
     if (await edit.save()) props.onClose()
   }
+
+  function see() {
+    edit.reopen()
+    if (props.gone) props.onClose()
+  }
+
+  // Removed with nothing typed: the screen only updates.
+  if (props.gone && !edit.dirty) return null
 
   return (
     <form
@@ -54,11 +65,11 @@ export function RenameForm(props: {
         onChange={(event) => edit.set('label', event.target.value)}
       />
       {edit.changed ? (
-        <SeenNotice error={send.error} onSee={edit.reopen} />
+        <SeenNotice error={edit.refused} onSee={see} />
       ) : (
         <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
       )}
-      <div className="flex flex-wrap gap-md">
+      <div hidden={edit.gone} className="flex flex-wrap gap-md">
         <Button
           type="submit"
           variant="primary"

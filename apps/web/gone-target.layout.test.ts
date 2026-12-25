@@ -5,6 +5,7 @@ import {
   getMovedLakeTable,
   getTreatmentModel,
   listMembers,
+  listModelAccounts,
   listTreatedTables,
   TreatedTables,
   TreatmentModel,
@@ -14,6 +15,7 @@ import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
 import { atBottomEdge, reach } from './refusal-kit.ts'
+import { fromMenu, longAccounts } from './refusal-model-accounts.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER } from './sweep-replies.ts'
@@ -33,6 +35,23 @@ const API = `/api/companies/${COMPANY.id}`
 const TREATED = `${API}/data/treated`
 const STALE = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
 const SQL = 'select nunota from bronze.sankhya__notas'
+const MODEL_ACCOUNTS = `/${COMPANY.nickname}/settings/model-accounts`
+const LISTED = `GET ${API}/model-accounts`
+
+/** The list the Hub reads once someone removed the last account of the queue. */
+function withoutTheLast(replies: Replies): Replies {
+  const read = listModelAccounts.success.body.parse(replies[LISTED]?.json)
+  return { [LISTED]: ok(listModelAccounts, { ...read, company: read.company.slice(0, -1) }) }
+}
+
+/** The last account of the queue, which the other person removes. */
+function lastAccount() {
+  const read = listModelAccounts.success.body.parse(longAccounts()[LISTED]?.json)
+  const account = read.company.at(-1)
+  assert.ok(account !== undefined)
+  return account
+}
+const REMOVED = lastAccount()
 
 /** The treatment of the page, under the name the Hub answers it with. */
 function treatment(name: string): Replies {
@@ -137,6 +156,31 @@ const TAKEN: Taken[] = [
       return atBottomEdge(form.getByRole('button', { name: 'Salvar' }))
     },
   },
+  {
+    title: 'a conta removida com o nome digitado',
+    path: MODEL_ACCOUNTS,
+    replies: longAccounts,
+    refused: `PATCH ${API}/model-accounts/${REMOVED.id}`,
+    after: withoutTheLast,
+    async change(page) {
+      await fromMenu(page, REMOVED.label, 'Renomear')
+      await page.getByRole('textbox', { name: /Novo nome/ }).fill('Outro nome')
+      return atBottomEdge(page.getByRole('button', { name: 'Salvar nome' }))
+    },
+  },
+  {
+    title: 'a conta removida com pessoas marcadas',
+    path: MODEL_ACCOUNTS,
+    replies: longAccounts,
+    refused: `PUT ${API}/model-accounts/${REMOVED.id}/assignees`,
+    after: withoutTheLast,
+    async change(page) {
+      await fromMenu(page, REMOVED.label, 'Dar a pessoas…')
+      const dialog = page.getByRole('alertdialog')
+      await reach(page, dialog.getByRole('checkbox').first())
+      return dialog.getByRole('button', { name: 'Salvar', exact: true })
+    },
+  },
 ]
 
 /** Every point of its height, at its middle, is the element itself: nothing clips or covers it. */
@@ -164,8 +208,8 @@ for (const viewport of [DESKTOP, PHONE]) {
       await pointAndClick(page, save)
       const notice = page.getByRole('alert')
       assert.equal(await notice.textContent({ timeout: 10_000 }), STALE)
-      // The last notice to stand is the one the person presses.
-      await save.waitFor({ state: 'detached' })
+      // The last notice to stand is the one the person presses: saving is no longer offered.
+      await save.and(page.locator(':enabled')).waitFor({ state: 'hidden' })
       await assertInView(notice, 'o aviso')
       const see = page.getByRole('button', { name: 'Ver como está agora' })
       await assertInView(see, 'o botão')

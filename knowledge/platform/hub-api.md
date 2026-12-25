@@ -76,8 +76,10 @@ The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/
 the command's transaction it takes the lock, reads what stands, compares it with `from` in one
 canonical form, checks the summed state and calls the resource's write. The canonical form may leave
 out only what stands as sent. A part that already stands is not written again, so a repeat succeeds;
-a part that changed since `from` answers 412 `WRITE_STALE`. A handler cannot answer without it, and
-a writer that takes its transaction runs nowhere else. A resource imports
+a part that changed since `from` answers 412 `WRITE_STALE`, and so does a read under the lock that
+no longer finds the target, such as a removed model account: a resource's `read` answers `undefined`
+for it. A handler cannot answer without it, and a writer that takes its transaction runs nowhere
+else. A resource imports
 [`edit.ts`](../../apps/server/src/platform/edit.ts);
 [`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
 and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by

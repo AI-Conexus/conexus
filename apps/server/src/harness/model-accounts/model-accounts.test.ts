@@ -217,16 +217,18 @@ test('o membro lê a fila da empresa e não a muda (404); ninguém vê conta pes
     JSON.stringify((await call(hub, ana, 'GET', accounts)).json()).includes(carlas.id),
     false,
   )
-  assert.equal(
-    (await patch(hub, ana, `${accounts}/${carlas.id}`, seen({ label: 'Carla' }, { label: 'X' })))
-      .statusCode,
-    404,
+  // To Ana it answers as a removed account does, so the answer does not say it exists (S10).
+  const others = await patch(
+    hub,
+    ana,
+    `${accounts}/${carlas.id}`,
+    seen({ label: 'Da Carla' }, { label: 'X' }),
   )
+  assert.deepEqual([others.statusCode, codeOf(others)], [412, 'WRITE_STALE'])
   assert.equal((await call(hub, ana, 'DELETE', `${accounts}/${carlas.id}`)).statusCode, 204)
-  assert.equal(
-    (await hub.test.asOwner(`select id from builder.model_account where id = $1`, [carlas.id]))
-      .length,
-    1,
+  assert.deepEqual(
+    await hub.test.asOwner(`select label from builder.model_account where id = $1`, [carlas.id]),
+    [{ label: 'Da Carla' }],
   )
 })
 

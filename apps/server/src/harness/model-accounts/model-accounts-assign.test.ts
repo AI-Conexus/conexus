@@ -42,12 +42,10 @@ test('dar uma conta da empresa a pessoas a tira da fila geral e cada uma tem a s
   assert.deepEqual(await orderOf(carla), [carlas, c, b])
   assert.deepEqual(await orderOf(davi), [a, c, b])
   assert.deepEqual(await orderOf(bruno), [b])
-  for (const answer of [
-    await give(carla, b, [], [carla.id]),
-    await give(ana, b, [], [id()]),
-    await give(ana, carlas, [], []),
-  ])
+  for (const answer of [await give(carla, b, [], [carla.id]), await give(ana, b, [], [id()])])
     assert.equal(answer.statusCode, 404)
+  // Carla's own account answers Ana as a removed one does, so it says nothing of it (S10).
+  assert.equal((await give(ana, carlas, [], [])).statusCode, 412)
   const own = await link('Da Ana', 'me')
   const personal = await give(ana, own, [], [bruno.id])
   assert.deepEqual([personal.statusCode, codeOf(personal)], [422, 'MODEL_ACCOUNT_PERSONAL'])
@@ -58,4 +56,14 @@ test('dar uma conta da empresa a pessoas a tira da fila geral e cada uma tem a s
   assert.equal((await give(ana, c, [carla.id, davi.id], [])).statusCode, 412)
   assert.equal((await give(ana, c, [carla.id], [])).statusCode, 200)
   assert.deepEqual(await orderOf(bruno), [a, b, c])
+  // A gift or a rename over an account someone removed is a change, not an unknown address.
+  assert.equal((await call(hub, bruno, 'DELETE', `${accounts}/${b}`)).statusCode, 204)
+  for (const answer of [
+    await give(ana, b, [], [bruno.id]),
+    await call(hub, ana, 'PATCH', `${accounts}/${b}`, {
+      from: { label: 'Time B' },
+      set: { label: 'Outro' },
+    }),
+  ])
+    assert.deepEqual([answer.statusCode, codeOf(answer)], [412, 'WRITE_STALE'])
 })

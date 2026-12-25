@@ -28,6 +28,7 @@ import {
   lockQueue,
   ofCompany,
   ofQueue,
+  standingAccount,
   viewOf,
   whoOf,
 } from './accounts.ts'
@@ -58,11 +59,9 @@ export function change(
       return { account: await accountView(tx, input, input.accountId) }
     }
     return edit.commit((work) => work(tx), {
-      lock: async () => {
-        if ((await heldFor(tx, proof, input, input.accountId)) === undefined)
-          throw new Failure('NOT_FOUND')
-      },
-      read: () => accountView(tx, input, input.accountId),
+      // A member is refused on a company account here; a removed account is a change (read).
+      lock: () => heldFor(tx, proof, input, input.accountId),
+      read: () => standingAccount(tx, input, input.accountId),
       canonical: ({ label, state }) => ({
         ...(label === undefined ? {} : { label: labelOf(label) }),
         ...(state === undefined ? {} : { state }),
@@ -99,12 +98,12 @@ export function assign(
     return edit.commit((work) => work(tx), {
       lock: async () => {
         const row = await lockedRow(tx, input, input.accountId)
-        if (row === undefined) throw new Failure('NOT_FOUND')
-        if (row.personId !== null) throw new Failure('MODEL_ACCOUNT_PERSONAL')
+        if (row !== undefined && row.personId !== null) throw new Failure('MODEL_ACCOUNT_PERSONAL')
       },
-      read: async () => ({
-        personIds: (await accountView(tx, input, input.accountId)).assignees,
-      }),
+      read: async () => {
+        const view = await standingAccount(tx, input, input.accountId)
+        return view && { personIds: view.assignees }
+      },
       canonical: asSent,
       valid: noRule,
       write: async (_, next) => {

@@ -37,7 +37,7 @@ assert.ok(FIRST_ACCOUNT !== undefined && LAST_ACCOUNT !== undefined)
 const CHAIN = many(30, (at) => ModelId.parse(`anthropic/claude-modelo-${at}`))
 
 /** Sixteen accounts in one queue and thirty models in the switch: a page longer than the window. */
-function longAccounts(): Replies {
+export function longAccounts(): Replies {
   return {
     ...withTreatments(),
     ...modelAccountsPage(COMPANY.id, true),
@@ -56,7 +56,7 @@ function longAccounts(): Replies {
 }
 
 /** The menu of the account named `label`, opened, and the item chosen. */
-async function fromMenu(page: Page, label: string, item: string) {
+export async function fromMenu(page: Page, label: string, item: string) {
   await reach(page, page.getByRole('button', { name: `Mais ações para ${label}` }))
   await reach(page, page.getByRole('menuitem', { name: item }))
 }

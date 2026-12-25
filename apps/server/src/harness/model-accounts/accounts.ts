@@ -201,14 +201,20 @@ export async function contextOf(tx: ReadTx, companyId: CompanyId): Promise<Conte
 }
 
 /** One account the viewer may see, as they see it now. */
-export async function accountView(
+export async function standingAccount(
   tx: ReadTx,
   viewer: Viewer,
   id: ModelAccountId,
-): Promise<ModelAccount> {
+): Promise<ModelAccount | undefined> {
   const [row] = await tx.select(columns).from(modelAccount).where(ofCompany(viewer, id))
-  if (row === undefined) throw new Failure('NOT_FOUND')
+  if (row === undefined) return undefined
   return viewOf(AccountRow.parse(row), await contextOf(tx, viewer.companyId))
+}
+
+export async function accountView(tx: ReadTx, viewer: Viewer, id: ModelAccountId) {
+  const view = await standingAccount(tx, viewer, id)
+  if (view === undefined) throw new Failure('NOT_FOUND')
+  return view
 }
 
 export function ofCompany(viewer: Viewer, id: ModelAccountId) {

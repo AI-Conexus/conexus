@@ -59,7 +59,7 @@ export function RemoveAccount(props: Subject & { providerName: string; onRemoved
 }
 
 /** "Dar a pessoas": the list sent is the final one, and with nobody ticked the account is for all. */
-export function AssignAccount(props: Subject & { people: readonly Person[] }) {
+export function AssignAccount(props: Subject & { gone: boolean; people: readonly Person[] }) {
   const { t } = useTranslation('model-accounts')
   const { companyId, account, people } = props
   const edit = useEdit(
@@ -67,6 +67,7 @@ export function AssignAccount(props: Subject & { people: readonly Person[] }) {
     sendAssignees,
     { params: { companyId, accountId: account.id } },
     { personIds: account.assignees },
+    !props.gone,
   )
   const picked = edit.value.personIds
 
@@ -90,17 +91,17 @@ export function AssignAccount(props: Subject & { people: readonly Person[] }) {
 
   return (
     <AccountDialog
-      open={props.open}
+      open={props.open && (!props.gone || edit.dirty)}
       onOpenChange={changeOpen}
       danger={false}
       finalFocus={props.finalFocus}
       title={t('assign.title', { label: account.label })}
       description={t('assign.text')}
-      confirm={{ label: t('save'), pending: t('saving'), disabled: !edit.dirty }}
+      confirm={{ label: t('save'), pending: t('saving'), disabled: !edit.dirty || edit.gone }}
       write={edit.write}
       onConfirm={() => void assign().catch(shownOnScreen)}
       changedNotice={
-        edit.changed ? <SeenNotice error={edit.write.error} onSee={edit.reopen} /> : undefined
+        edit.changed ? <SeenNotice error={edit.refused} onSee={edit.reopen} /> : undefined
       }
     >
       <ul aria-label={t('assign.people')} className="flex flex-col gap-xs">

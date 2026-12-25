@@ -53,9 +53,31 @@ function MoveButtons({ account, move }: { account: ModelAccount; move: Movement 
   )
 }
 
+/** The name with how it was linked and for whom; on a phone, the state under it. */
+function AccountName(props: { account: ModelAccount; people: readonly Person[]; phone: boolean }) {
+  const { account } = props
+  const reserved = account.owner === 'company' && account.assignees.length > 0
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-sm gap-y-xs">
+      <span className="wrap-anywhere font-medium">{account.label}</span>
+      <span className="wrap-anywhere font-mono text-fact text-text-2">
+        {originText(account)}
+        {reserved && ` · ${audienceText(account, props.people)}`}
+      </span>
+      {props.phone && (
+        <span className="basis-full">
+          <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
+        </span>
+      )}
+    </span>
+  )
+}
+
 type Props = {
   companyId: CompanyId
   account: ModelAccount
+  /** It left the queue after the screen showed it: only what the person holds on it stays. */
+  gone: boolean
   /** Where it stands in its provider's queue, from 1. */
   place: number
   providerName: string
@@ -83,44 +105,34 @@ export function AccountRow(props: Props) {
     { params: { companyId: props.companyId, accountId: account.id } },
     { label: account.label, state: account.state },
   )
-  const reserved = account.owner === 'company' && account.assignees.length > 0
-
   const failed = pause.write.isError && !pause.changed ? refusalText(pause.write.error) : undefined
 
   function closeRename() {
     setRenaming(false)
-    actions.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus()
+    if (props.gone) props.onRemoved()
+    else actions.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus()
   }
 
   return (
     <>
-      <TableRow>
+      {/* Hidden once gone, not unmounted: the menu holds the dialog a person is filling. */}
+      <TableRow hidden={props.gone}>
         <TableCell className="w-10 px-sm font-mono text-fact text-text-2">
-          {placeText(props.place)}
+          {!props.gone && placeText(props.place)}
         </TableCell>
         <TableCell className="whitespace-normal px-sm">
-          <span className="flex flex-wrap items-baseline gap-x-sm gap-y-xs">
-            <span className="wrap-anywhere font-medium">{account.label}</span>
-            <span className="wrap-anywhere font-mono text-fact text-text-2">
-              {originText(account)}
-              {reserved && ` · ${audienceText(account, props.people)}`}
-            </span>
-            {phone && (
-              <span className="basis-full">
-                <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
-              </span>
-            )}
-          </span>
+          {!props.gone && <AccountName account={account} people={props.people} phone={phone} />}
         </TableCell>
         {!phone && (
           <TableCell className="px-sm">
-            <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
+            {!props.gone && <Badge tone={stateTone(account)}>{stateText(account)}</Badge>}
           </TableCell>
         )}
         <TableCell ref={actions} className="w-px px-sm text-right">
           <span className="flex items-center justify-end">
             {move && !phone && <MoveButtons account={account} move={move} />}
             <AccountMenu
+              gone={props.gone}
               companyId={props.companyId}
               account={account}
               providerName={props.providerName}
@@ -141,10 +153,15 @@ export function AccountRow(props: Props) {
         </TableCell>
       </TableRow>
       {(renaming || failed) && (
-        <TableRow>
+        <TableRow className="has-[>td:empty]:hidden">
           <TableCell colSpan={phone ? 3 : 4} className="whitespace-normal px-sm py-sm">
             {renaming && (
-              <RenameForm companyId={props.companyId} account={account} onClose={closeRename} />
+              <RenameForm
+                companyId={props.companyId}
+                account={account}
+                gone={props.gone}
+                onClose={closeRename}
+              />
             )}
             <FieldError>{failed}</FieldError>
           </TableCell>
