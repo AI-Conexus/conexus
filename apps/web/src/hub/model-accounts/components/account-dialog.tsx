@@ -1,7 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import {
+  AlertDialog,
+  AlertDialogAnswer,
+  AlertDialogContent,
+} from '../../../components/ui/alert-dialog.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { refusalText } from '../utils/accounts.ts'
 
@@ -43,18 +46,14 @@ export function AccountDialog(props: {
         {props.changedNotice ?? (
           <FieldError>{write.isError ? refusalText(write.error) : undefined}</FieldError>
         )}
-        <div className="flex flex-wrap gap-md">
-          <Button
-            variant={props.danger ? 'danger-confirm' : 'primary'}
-            disabled={write.isPending || props.confirm.disabled}
-            onClick={props.onConfirm}
-          >
-            {write.isPending ? props.confirm.pending : props.confirm.label}
-          </Button>
-          <Button disabled={write.isPending} onClick={() => changeOpen(false)}>
-            {t('cancel')}
-          </Button>
-        </div>
+        <AlertDialogAnswer
+          danger={props.danger}
+          busy={write.isPending}
+          confirm={props.confirm}
+          onConfirm={props.onConfirm}
+          cancel={t('cancel')}
+          onCancel={() => changeOpen(false)}
+        />
       </AlertDialogContent>
     </AlertDialog>
   )

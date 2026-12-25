@@ -180,7 +180,8 @@ test('as filas, pelo teclado: depois de Subir ou Descer o foco fica na seta ou n
     const written = page.waitForResponse((one) => one.request().method() === 'PUT')
     await page.keyboard.press('Enter')
     await written
-    await page.waitForLoadState('networkidle')
+    // The arrows stay disabled until the write and the read after it settle: focus returns then.
+    await page.locator(`button[aria-label="${expected}"]:enabled`).waitFor()
     await atRest(page)
     assert.equal(await focused(), expected, `after ${label}`)
   }

@@ -73,10 +73,8 @@ export type Anthropic = {
   refresh: (refreshToken: string) => Refreshed | Promise<Refreshed>
 }
 
-type Refreshed = {
-  status: number
-  tokens?: { access: string; refresh: string; expiresIn?: number }
-}
+type Refreshed = { status: number; tokens?: Tokens }
+type Tokens = { access: string; refresh: string; expiresIn?: number }
 
 const ChatBody = z.object({
   model: z.string().optional(),

@@ -1,12 +1,6 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
-import {
-  Connection,
-  ConnectionId,
-  DATABASE_REACH_KINDS,
-  Native,
-  TestResult,
-} from './connection-view.ts'
+import { Connection, ConnectionId, DATABASE_REACH_KINDS, TestResult } from './connection-view.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
