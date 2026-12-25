@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { LakeFolder } from './data-grants.ts'
+import { PersonId } from './identity.ts'
 import { LakeTableName } from './lake-copies.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { defineOperation } from './operation.ts'
+import { TeamId } from './teams.ts'
 import { TreatmentModelId } from './treatment.ts'
 
 /** A business treatment whose SQL or tests read a table: a move of the table rewrites them. */
@@ -28,6 +30,41 @@ export const listTableReaders = defineOperation({
   failures: READ,
 })
 
+/** Whose reading of a table a move changes: the whole company, a group or a person. */
+export const ReachTarget = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('COMPANY') }),
+  z.object({ kind: z.literal('TEAM'), teamId: TeamId, name: z.string() }),
+  z.object({ kind: z.literal('PERSON'), personId: PersonId, name: z.string() }),
+])
+export type ReachTarget = z.infer<typeof ReachTarget>
+
+/** Why the Hub will not move a table: the read before a move answers these as the move does. */
+export const TABLE_MOVE_REFUSALS = [
+  'LAKE_NOT_READY',
+  'LAKE_TABLE_MOVE_BRONZE',
+  'LAKE_TABLE_NAME_TOO_LONG',
+  'LAKE_TABLE_NAME_TAKEN',
+  'LAKE_TABLE_MOVE_UNREWRITABLE',
+  'LAKE_TABLE_MOVE_TREATING',
+  'CONNECTION_REMOVING',
+] as const
+
+export const getTableMoveReach = defineOperation({
+  id: 'getTableMoveReach',
+  summary:
+    'Says by name who stops and who starts reading a Silver or Gold table if it moves into a folder, or out of any, for an owner or an administrator.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/move-reach',
+  access: 'readDataGrants',
+  bodyLimit: 1024,
+  input: { params: OfTable, query: z.strictObject({ folder: LakeFolder.optional() }) },
+  success: {
+    status: 200,
+    body: z.object({ loses: z.array(ReachTarget), gains: z.array(ReachTarget) }),
+  },
+  failures: [...READ, ...TABLE_MOVE_REFUSALS],
+})
+
 export const moveLakeTable = defineOperation({
   id: 'moveLakeTable',
   summary:
@@ -40,18 +77,7 @@ export const moveLakeTable = defineOperation({
     status: 200,
     body: z.object({ name: LakeTableName, rewritten: z.array(TableReader) }),
   },
-  failures: [
-    ...READ,
-    'REQUEST_MALFORMED',
-    'LAKE_NOT_READY',
-    'LAKE_TABLE_MOVE_BRONZE',
-    'LAKE_TABLE_NAME_TOO_LONG',
-    'LAKE_TABLE_NAME_TAKEN',
-    'LAKE_TABLE_MOVE_UNREWRITABLE',
-    'LAKE_TABLE_MOVE_TREATING',
-    'CONNECTION_REMOVING',
-    'COPY_AWS_UNAVAILABLE',
-  ],
+  failures: [...READ, 'REQUEST_MALFORMED', ...TABLE_MOVE_REFUSALS, 'COPY_AWS_UNAVAILABLE'],
 })
 
 export const getMovedLakeTable = defineOperation({

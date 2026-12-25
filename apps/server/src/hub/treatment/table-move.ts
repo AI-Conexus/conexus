@@ -3,6 +3,7 @@ import type {
   CompanyId,
   LakeFolder,
   LakeLayer,
+  ReachTarget,
   TableReader,
   TreatTest,
   VersionView,
@@ -29,7 +30,23 @@ import { modelNameOf } from './treat-task.ts'
 import type { Asked, VersionDeps } from './versions.ts'
 import { hashOf, lockCompanyProposals, whoOf } from './versions.ts'
 
-export type MoveDeps = VersionDeps & Readonly<{ tables: LakeTables; log: FailureLog }>
+type ReachChange = Readonly<{ loses: ReachTarget[]; gains: ReachTarget[] }>
+
+export type MoveDeps = VersionDeps &
+  Readonly<{
+    tables: LakeTables
+    log: FailureLog
+    /** Whose reading changes when the table takes the name `to`; the grants are access's. */
+    moveReach(
+      tx: ReadTx,
+      move: Readonly<{
+        companyId: CompanyId
+        layer: LakeLayer
+        table: LakeTableName
+        to: LakeTableName
+      }>,
+    ): Promise<ReachChange>
+  }>
 
 export type OfTable = Asked & Readonly<{ layer: LakeLayer; table: LakeTableName }>
 
@@ -111,6 +128,7 @@ async function refuseWhileTreating(tx: ReadTx, companyId: CompanyId) {
 
 /** Everything a move writes, or the refusal: read once before the lake is touched and again under the lock that writes it. */
 async function planOf(deps: MoveDeps, tx: CommandTx, at: OfTable, folder: LakeFolder | null) {
+  if (at.layer === 'bronze') throw new Failure('LAKE_TABLE_MOVE_BRONZE')
   const found = await tableAt(deps, tx, at)
   // A copy's table leaves with its connection, so a move of one being disconnected is refused.
   if (found.layer === 'silver')
@@ -236,17 +254,23 @@ async function write(tx: CommandTx, at: OfTable, plan: Plan) {
     .where(eq(treatmentModel.id, plan.found.id))
 }
 
+/** The lake a move renames the table in; a company whose lake cannot take it is refused. */
+async function lakeToRename(deps: MoveDeps, companyId: CompanyId) {
+  const lake = await deps.database.read(companyScope(companyId), async (tx) => {
+    const state = await treatmentLakeOf(deps, tx, companyId)
+    return state.state === 'CURRENT' ? lakeOf(tx, companyId) : null
+  })
+  if (lake === null) throw new Failure('LAKE_NOT_READY')
+  return lake
+}
+
 /**
  * The table in the lake first and the Hub's record after: the two cannot share a transaction. A
  * table the lake lacks is not a refusal, since one no run built yet has nothing to rename, and a
  * move repeated after its record failed finds the table already renamed.
  */
 async function renameInLake(deps: MoveDeps, at: OfTable, name: LakeTableName) {
-  const lake = await deps.database.read(companyScope(at.companyId), async (tx) => {
-    const state = await treatmentLakeOf(deps, tx, at.companyId)
-    return state.state === 'CURRENT' ? lakeOf(tx, at.companyId) : null
-  })
-  if (lake === null) throw new Failure('LAKE_NOT_READY')
+  const lake = await lakeToRename(deps, at.companyId)
   const table = { namespace: at.layer, name: at.table }
   const answer = await deps.tables.rename(lake.where, lake.lakeId, table, name)
   if (answer.kind !== 'DONE') {
@@ -259,11 +283,26 @@ async function renameInLake(deps: MoveDeps, at: OfTable, name: LakeTableName) {
   if (answer.value === 'TAKEN') throw new Failure('LAKE_TABLE_NAME_TAKEN')
 }
 
+/**
+ * Who stops and who starts reading the table if it moves into `folder`, or the refusal the move
+ * itself would answer: the same plan, with nothing written.
+ */
+export async function previewMove(
+  deps: MoveDeps,
+  write: <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>,
+  at: OfTable,
+  folder: LakeFolder | null,
+): Promise<ReachChange> {
+  const { name, reach } = await write(async (tx) => {
+    const { name } = await planOf(deps, tx, at, folder)
+    if (name === at.table) return { name, reach: { loses: [], gains: [] } }
+    return { name, reach: await deps.moveReach(tx, { ...at, to: name }) }
+  })
+  if (name !== at.table) await lakeToRename(deps, at.companyId)
+  return reach
+}
+
 export async function moveTable(deps: MoveDeps, at: OfTable, folder: LakeFolder | null) {
-  if (at.layer === 'bronze') {
-    await deps.identity.commandAs(whoOf(at), 'manageDataGrants', async () => undefined)
-    throw new Failure('LAKE_TABLE_MOVE_BRONZE')
-  }
   const asked = await deps.identity.commandAs(whoOf(at), 'manageDataGrants', (tx) =>
     planOf(deps, tx, at, folder),
   )

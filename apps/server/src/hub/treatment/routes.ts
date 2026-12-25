@@ -1,6 +1,7 @@
 import {
   approveTreatmentVersion,
   getMovedLakeTable,
+  getTableMoveReach,
   getTreatmentModel,
   listTableReaders,
   listTreatedTableRuns,
@@ -16,11 +17,12 @@ import type { ReadTx, Writer } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from '../copies/public.ts'
+import { serveMember } from '../identity/public.ts'
 import { businessModelOf } from './business-models.ts'
 import { treatedTableRunsOf, treatedTablesOf } from './models.ts'
 import { movedTableOf } from './moved-table.ts'
 import type { MoveDeps } from './table-move.ts'
-import { listReaders, moveTable } from './table-move.ts'
+import { listReaders, moveTable, previewMove } from './table-move.ts'
 import type { TreatmentRuns } from './treatment-run.ts'
 import type { TreatmentStopDeps } from './treatment-stop.ts'
 import { stopTreatment } from './treatment-stop.ts'
@@ -107,6 +109,10 @@ export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRou
   serve(app, listTableReaders, async ({ person, params }) =>
     answer(await listReaders(deps, { person: person.id, ...params })),
   )
+  serveMember(app, deps.identity, getTableMoveReach, async ({ door, params, query }) => {
+    const at = { person: door.who.personId, ...params }
+    return answer(await previewMove(deps, door.write, at, query.folder ?? null))
+  })
   serve(app, moveLakeTable, async ({ person, params, body, log }) => {
     const moved = await moveTable(deps, { person: person.id, ...params }, body.folder)
     const fields = { by: person.id, ...params, to: moved.name, rewritten: moved.rewritten.length }
