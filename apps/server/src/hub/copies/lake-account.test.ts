@@ -5,13 +5,10 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { Connector } from '@conexus/connectors'
-import { CONNECTORS } from '@conexus/connectors'
-import { googleDriveFake } from '@conexus/connectors/testing'
-import { ConnectionId, LakeTableName, LakeTableSummary, REDIRECT_PATH } from '@conexus/hub-api'
+import { ConnectionId, LakeTableName, LakeTableSummary } from '@conexus/hub-api'
 import { z } from 'zod'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { completeOf, consentAt, startOf } from '../connectors/test-connections.ts'
+import { googleDriveServed } from '../connectors/test-google-drive.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
@@ -21,18 +18,9 @@ const PRECOS = '1PrecosInventados_planilha-000000000000001'
 const PRECOS_TAB = 'google_drive__precos_inventados__tabela'
 const CLIENTES_TAB = 'google_drive__clientes_inventados__clientes'
 
-const shareable: readonly Connector[] = CONNECTORS.map((connector) =>
-  connector.id === 'google-drive' && connector.auth.kind === 'oauth2_code'
-    ? { ...connector, auth: { ...connector.auth, credentialClass: 'SHAREABLE' } }
-    : connector,
-)
-
 async function driveOn(t: TestContext) {
-  const fake = googleDriveFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
-  const served = await fake.serve()
-  t.after(() => served.close())
-  const oauth = { id: 'google-drive', origin: served.origin, app: fake.app }
-  const on = await lakeCopyOn(t, { catalog: shareable, oauth })
+  const { fake, catalog, oauth } = await googleDriveServed(t)
+  const on = await lakeCopyOn(t, { catalog, oauth })
   const started = await startOf(on.hub, on.ana, on.companyId, {
     connector: 'google-drive',
     name: 'Drive',

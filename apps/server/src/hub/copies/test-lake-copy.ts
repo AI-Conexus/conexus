@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import type { AppKeys } from '@conexus/connectors'
 import type { ConnectionId, LakeRunMachine } from '@conexus/hub-api'
 import {
   CompanyId as CompanyIdSchema,
@@ -52,7 +51,7 @@ type Options = {
   lakeReads?: LakeReads
   catalog?: readonly Connector[]
   /** One OAuth connector also served by its double, with the double's app. */
-  oauth?: Readonly<{ id: string; origin: string; app: AppKeys }>
+  oauth?: Readonly<{ id: string; origin: string; app: Parameters<typeof appsOf>[1] }>
   /** Earlier recipes whose lakes still treat, as `TREATABLE_BEFORE` lists them (card F15). */
   treatableBefore?: readonly TemplateVersion[]
   /** The mail provider's double the Hub sends to (`mailServer`), for a test that reads the e-mails. */
