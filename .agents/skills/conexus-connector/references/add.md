@@ -77,7 +77,7 @@ recording after it.
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
    Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
    and add the system's cases beside theirs. An OAuth system needs its own
-   recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
+   recording session, added to `scripts/record-connector.ts`. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26). Before gate 2, a body may be written from the facts and the
    provider's pages (T29). Each file says `"writtenFrom": "documentation"` or `"service"`, or the

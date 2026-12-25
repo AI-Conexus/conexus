@@ -148,7 +148,7 @@ choice of test tools.
 - **T25.** A full-risk step that changes a screen **must** have a QA report at its candidate commit
   by an agent that did not build the step, following
   [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). The browser checks own horizontal
-  overflow and phone fields under 16px (`layout.test.ts`, `fields.layout.test.ts`); a new screen
+  overflow and phone fields under 16px (`layout.test.ts`, `sweep.test.ts`); a new screen
   state joins their sweep. A full-risk fix pull request that changes a screen gets a short QA pass
   on the changed states. [review]
 - **T27.** A change **must** prove its key lines by hand mutation: change one line, run its owning
