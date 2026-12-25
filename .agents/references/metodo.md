@@ -715,6 +715,8 @@ Documents only: testing gains T32 (the test that exists comes first; a new test 
 
 ## Method change: the copied-code check is back in CI (code C26)
 
-On 2026-11-28 pull request #1534 took out the clone gate and jscpd and left C26 to review, on the founder's word "Pode", "Okay pode fazer", "Pode fazer". On 2026-12-24, asked "Confirma que a verificação de código copiado entra no fim do nosso bloco, sem esperar as PRs do seu sócio?" about a check that reverts that decision and fails only on a clone outside a baseline that only shrinks, he answered: "Sim" (L20). That supersedes the decision of 2026-11-28. The check landed in its own pull request, #2374: `pnpm run duplication` refuses a textual clone that `.jscpd-baseline.json` does not record.
+On 2026-11-28 pull request #1534 took out the clone gate and jscpd and left C26 to review, on the founder's word "Pode", "Okay pode fazer", "Pode fazer". On 2026-12-24, asked "Confirma que a verificação de código copiado entra no fim do nosso bloco, sem esperar as PRs do seu sócio?", he answered: "Sim" (L20).
 
-Documents only: C26 in `docs/guides/code.md` is tagged `[CI, review]`. CI sees textual copies only; one owner per fact otherwise stays with the review. That the baseline only shrinks is read by the reviewer in its diff, since `jscpd --update-baseline` can also add to it.
+This record states the consequence: the check reverts the decision of 2026-11-28 and supersedes it. It fails only on a clone outside a committed baseline. It landed in its own pull request, #2374: `pnpm run duplication` refuses a textual clone that `.jscpd-baseline.json` does not record.
+
+Documents only: C26 in `docs/guides/code.md` is tagged `[CI, review]`. CI sees textual copies only; one owner per fact otherwise stays with the review. CI also fails when `.jscpd-baseline.json` keeps an entry whose clone is gone (`scripts/duplication.test.ts`); the reviewer reads the entries a diff adds, since `jscpd --update-baseline` can add to it.
