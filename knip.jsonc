@@ -14,7 +14,8 @@
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "apps/web": {
-      "entry": ["src/components/showcase/pieces-fixture.tsx"]
+      // `node --test --test-global-setup` loads layout-build.ts by path.
+      "entry": ["src/components/showcase/pieces-fixture.tsx", "layout-build.ts"]
     },
     "packages/hub-api": {
       "entry": ["src/**/*.check.ts"]

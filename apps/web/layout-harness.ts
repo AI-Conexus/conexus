@@ -1,13 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { appContentSecurityPolicy } from '@conexus/app-contract'
 import type { FailureCode } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
 import type { Browser, LaunchOptions, Locator, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import { build } from 'vite'
 import type { z } from 'zod'
+import { BUILT_FOLDER, buildScreens } from './layout-build.ts'
 import { byName } from './layout-names.ts'
 import { APPS_DOMAIN, fileOf, headersFor } from './layout-served.ts'
 import { problemOf } from './src/platform/fixtures.ts'
@@ -15,8 +14,6 @@ import { withCatalog } from './sweep-catalog-replies.ts'
 
 // The widths come from the browser's layout of the built screens; jsdom computes none.
 const ORIGIN = 'https://hub.test'
-/** The pages built for the tests: the screens and the pieces' page. */
-const BUILT = ['index', 'pieces']
 const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -175,6 +172,7 @@ export function createHarness(
   options: { scrollbars?: 'classic' | 'hidden' } = {},
 ): Harness {
   let outDir = ''
+  let own = false
   let browser: Browser | undefined
   const unanswered: string[] = []
 
@@ -232,23 +230,16 @@ export function createHarness(
     unanswered,
     open,
     async start() {
-      outDir = mkdtempSync(join(tmpdir(), 'conexus-web-layout-'))
-      await build({
-        root,
-        logLevel: 'silent',
-        build: {
-          outDir,
-          rolldownOptions: {
-            input: Object.fromEntries(BUILT.map((name) => [name, join(root, `${name}.html`)])),
-          },
-        },
-      })
+      // biome-ignore lint/style/noProcessEnv: how a test run's global setup hands its test files the build, not the app's configuration
+      const shared = process.env[BUILT_FOLDER]
+      outDir = shared ?? (await buildScreens(root))
+      own = shared === undefined
       // The headless shell pinned by playwright-core, which the `pretest` script installs.
       browser = await chromium.launch(launchOptions(options.scrollbars))
     },
     async stop() {
       await browser?.close()
-      rmSync(outDir, { recursive: true, force: true })
+      if (own) rmSync(outDir, { recursive: true, force: true })
     },
   }
 }
