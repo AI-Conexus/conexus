@@ -86,6 +86,8 @@ test('testar: uma leitura só, a das empresas, e o que ela responde', async (t) 
   assert.equal(body.connection.state, 'ACTIVE')
   assert.notEqual(body.connection.testedAt, null)
   assert.deepEqual(body.connection.testedBy, { id: ana.id, name: 'Ana Lima' })
+  // The working Testar started a reading of the dictionary, which would take the answers below.
+  await hub.connectors.copies.idle()
 
   fake.switches.refuse.add('empresas')
   const refused = Object((await testOf(hub, ana, base, connection.id)).json())
