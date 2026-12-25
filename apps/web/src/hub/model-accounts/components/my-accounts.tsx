@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { useKept } from '../../../platform/use-kept.ts'
 import { accountsQuery, providersQuery } from '../api/queries.ts'
 import { providerName, providersOf, queueOf } from '../utils/accounts.ts'
 import { AccountsTable } from './accounts-table.tsx'
@@ -41,6 +42,8 @@ export function MyAccounts() {
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const { providers } = useSuspenseQuery(providersQuery).data
   const section = useRef<HTMLElement>(null)
+  // A removed account stays in its queue while a person holds something on it (card #2426).
+  const kept = useKept(accounts.mine, (one) => one.id)
   const { mine, company } = accounts
   return (
     <section
@@ -63,16 +66,16 @@ export function MyAccounts() {
         }
       />
       {mine.length === 0 && <Empty>{t('mine.none')}</Empty>}
-      {mine.length > 0 && (
-        <AccountsTable>
-          {providersOf(mine).map((provider) => (
+      {kept.length > 0 && (
+        <AccountsTable bare={mine.length === 0}>
+          {providersOf(kept.map((one) => one.item)).map((provider) => (
             <Queue
               key={provider}
               companyId={companyId}
               owner="me"
               provider={provider}
               providerName={providerName(providers, provider)}
-              accounts={queueOf(mine, provider)}
+              accounts={queueOf(kept, provider)}
               people={[]}
               powers={{ act: true, assign: false }}
               canOrder

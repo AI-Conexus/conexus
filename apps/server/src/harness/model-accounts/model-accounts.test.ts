@@ -26,6 +26,11 @@ function link(hub: Hub, person: Person, url: string, body: object, key?: string)
   )
 }
 
+/** The body of an edit: what the person saw and what they want. */
+function seen(from: object, set: object) {
+  return { from, set }
+}
+
 function patch(hub: Hub, person: Person, url: string, body: object) {
   return hub.app.inject({
     method: 'PATCH',
@@ -54,7 +59,6 @@ test('ligar por chave: lacra e grava no fim da fila do fornecedor, só lê a lis
     linkedBy: 'Ana Lima',
     linkedAt: account.linkedAt,
     assignees: [],
-    revision: 1,
   })
   const second = await link(hub, ana, accounts, { label: ' Time 2 ' })
   assert.equal(Object(second.json()).account.position, 1)
@@ -124,7 +128,8 @@ test('provedores usáveis: os da fila que a pessoa chamaria; pausada, recusada, 
   await sql(`state = 'refused'`, 'Recusada')
   await sql(`limited_until = now() + interval '1 hour'`, 'Limitada')
   const gift = await call(hub, ana, 'PUT', `${accounts}/${given}/assignees`, {
-    personIds: [bruno.id],
+    from: { personIds: [] },
+    set: { personIds: [bruno.id] },
   })
   assert.equal(gift.statusCode, 200)
   assert.deepEqual(await usable(), [])
@@ -180,14 +185,13 @@ test('o membro lê a fila da empresa e não a muda (404); ninguém vê conta pes
   assert.deepEqual(read.mine, [])
   assert.equal(read.mayManage, false)
   const url = `${accounts}/${companyAccount.id}`
+  const queued = { ids: [companyAccount.id] }
   const answers = await Promise.all([
     link(hub, carla, accounts, {}),
     link(hub, carla, accounts, { provider: 'nenhum', key: '' }),
-    patch(hub, carla, url, { revision: 1, state: 'paused' }),
-    call(hub, carla, 'PUT', `${url}/assignees`, { personIds: [carla.id] }),
-    call(hub, carla, 'PUT', `${base}/model-account-orders/company/anthropic`, {
-      ids: [companyAccount.id],
-    }),
+    patch(hub, carla, url, seen({ state: 'ready' }, { state: 'paused' })),
+    call(hub, carla, 'PUT', `${url}/assignees`, seen({ personIds: [] }, { personIds: [carla.id] })),
+    call(hub, carla, 'PUT', `${base}/model-account-orders/company/anthropic`, seen(queued, queued)),
     call(hub, carla, 'PUT', `${base}/default-model`, {
       model: 'anthropic/claude-haiku-4-5',
       effort: 'off',
@@ -213,44 +217,59 @@ test('o membro lê a fila da empresa e não a muda (404); ninguém vê conta pes
     JSON.stringify((await call(hub, ana, 'GET', accounts)).json()).includes(carlas.id),
     false,
   )
-  assert.equal(
-    (await patch(hub, ana, `${accounts}/${carlas.id}`, { revision: 1, label: 'X' })).statusCode,
-    404,
+  // To Ana it answers as a removed account does, so the answer does not say it exists (S10).
+  const others = await patch(
+    hub,
+    ana,
+    `${accounts}/${carlas.id}`,
+    seen({ label: 'Da Carla' }, { label: 'X' }),
   )
+  assert.deepEqual([others.statusCode, codeOf(others)], [412, 'WRITE_STALE'])
   assert.equal((await call(hub, ana, 'DELETE', `${accounts}/${carlas.id}`)).statusCode, 204)
-  assert.equal(
-    (await hub.test.asOwner(`select id from builder.model_account where id = $1`, [carlas.id]))
-      .length,
-    1,
+  assert.deepEqual(
+    await hub.test.asOwner(`select label from builder.model_account where id = $1`, [carlas.id]),
+    [{ label: 'Da Carla' }],
   )
 })
 
-test('pausar e retomar com a revisão lida; velha dá 412; remover só quem pode, e o segundo dá 204', async (t) => {
+test('pausar, retomar e renomear sobre o que se viu; visto velho dá 412; remover só quem pode, e o segundo dá 204', async (t) => {
   const { hub, ana, bruno, carla, accounts } = await company(t)
   const account = Object((await link(hub, ana, accounts, {})).json()).account
   const url = `${accounts}/${account.id}`
-  const paused = await patch(hub, bruno, url, { revision: 1, state: 'paused' })
+  const paused = await patch(hub, bruno, url, seen({ state: 'ready' }, { state: 'paused' }))
   assert.equal(paused.statusCode, 200)
-  assert.deepEqual(
-    [Object(paused.json()).account.state, Object(paused.json()).account.revision],
-    ['paused', 2],
+  assert.equal(Object(paused.json()).account.state, 'paused')
+  // Ana still sees it ready, and what she wants is not what stands.
+  const stale = await patch(hub, ana, url, seen({ state: 'ready' }, { state: 'refused' }))
+  assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'WRITE_STALE'])
+  // A token renewal moves the account's revision: it refuses no one's edit (criterion 25).
+  await hub.test.asOwner(`update builder.model_account set revision = revision + 1`)
+  const resumed = await patch(
+    hub,
+    ana,
+    url,
+    seen({ state: 'paused', label: account.label }, { state: 'ready', label: 'Time Um' }),
   )
-  const stale = await patch(hub, ana, url, { revision: 1, state: 'ready' })
-  assert.equal(stale.statusCode, 412)
-  assert.equal(codeOf(stale), 'MODEL_ACCOUNT_STALE')
-  const resumed = await patch(hub, ana, url, { revision: 2, state: 'ready', label: 'Time Um' })
   assert.deepEqual(
     [Object(resumed.json()).account.state, Object(resumed.json()).account.label],
     ['ready', 'Time Um'],
   )
   // Step 12 writes `refused`; such an account is linked again, never paused or resumed.
   await hub.test.asOwner(`update builder.model_account set state = 'refused'`)
-  const refused = await patch(hub, ana, url, { revision: 3, state: 'paused' })
+  const refused = await patch(hub, ana, url, seen({ state: 'refused' }, { state: 'paused' }))
   assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'MODEL_ACCOUNT_LINK_AGAIN'])
-  const renamed = await patch(hub, ana, url, { revision: 3, label: 'Time 1' })
+  const renamed = await patch(hub, ana, url, seen({ label: 'Time Um' }, { label: 'Time 1' }))
   assert.equal(Object(renamed.json()).account.state, 'refused')
-  const unnamed = await patch(hub, ana, url, { revision: 4, label: ' ' })
+  const wanted = await patch(hub, ana, url, seen({ state: 'ready' }, { state: 'refused' }))
+  assert.equal(wanted.statusCode, 200, 'it already is')
+  await hub.test.asOwner(`update builder.model_account set state = 'ready'`)
+  const asked = await patch(hub, ana, url, seen({ state: 'ready' }, { state: 'refused' }))
+  assert.deepEqual([asked.statusCode, codeOf(asked)], [400, 'REQUEST_MALFORMED'])
+  const unnamed = await patch(hub, ana, url, seen({ label: 'Time 1' }, { label: ' ' }))
   assert.deepEqual([unnamed.statusCode, codeOf(unnamed)], [422, 'MODEL_ACCOUNT_LABEL_INVALID'])
+  // A screen from before this contract sends no `from` and no `set`: nothing is written.
+  const old = await patch(hub, ana, url, { revision: 4, label: 'Velho' })
+  assert.deepEqual([old.statusCode, codeOf(old)], [400, 'REQUEST_MALFORMED'])
   assert.equal((await call(hub, carla, 'DELETE', url)).statusCode, 404)
   assert.equal((await call(hub, bruno, 'DELETE', url)).statusCode, 204)
   assert.equal((await call(hub, bruno, 'DELETE', url)).statusCode, 204)

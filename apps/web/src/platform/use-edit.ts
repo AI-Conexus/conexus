@@ -108,6 +108,9 @@ export function shownOnScreen(error: unknown): void {
   if (!(error instanceof HubFailure)) throw error
 }
 
+/** A target that left says what a changed one says (card #2426): to the person it is one event. */
+export const GONE = new HubFailure('WRITE_STALE')
+
 function isStale(error: unknown): boolean {
   return error instanceof HubFailure && error.code === 'WRITE_STALE'
 }
@@ -117,7 +120,9 @@ function isStale(error: unknown): boolean {
  * `value` is `now` with their changes over it. The first change of a part keeps what they saw, so a
  * later read neither moves `from` nor erases their choice, and `save` sends only those parts. A
  * refusal for a change of someone else keeps what they chose and turns `changed` on.
- * `place` is `undefined` while there is nothing yet to write to.
+ * `place` is `undefined` while there is nothing yet to write to. `there` is `false` once what was
+ * being edited is no longer on screen: a draft then turns `gone` on, and `changed` with it, so the
+ * screen calls this above the choice of what it shows (card #2426).
  */
 export function useEdit<O extends EditOperation, Saved>(
   operation: O,
@@ -129,11 +134,15 @@ export function useEdit<O extends EditOperation, Saved>(
   }>,
   place: PlaceOf<O> | undefined,
   now: StateOf<O>,
+  there = true,
 ) {
   type S = StateOf<O>
   const [draft, setDraft] = useState<Draft<S>>(empty)
   const write = useMutation(options)
   const on = { operation, now }
+  const dirty = Object.keys(draft.set).length > 0
+  // A save of this screen that empties the target is still running: it is not gone by another.
+  const gone = !there && dirty && !write.isPending
 
   /** `true` once the Hub took the parts; `false` with nothing to send or a change of someone else. */
   async function send(changes: Draft<S> | undefined): Promise<boolean> {
@@ -154,11 +163,14 @@ export function useEdit<O extends EditOperation, Saved>(
       part in draft.set ? { ...now, ...draft.seen }[part] : now[part],
     set: <K extends keyof S>(part: K, next: S[K]): void =>
       setDraft((current) => touched<S, K>(on, current, part, next)),
-    dirty: Object.keys(draft.set).length > 0,
-    changed: isStale(write.error),
-    /** "Ver como está agora": drops only the parts someone else changed. */
+    dirty,
+    gone,
+    changed: gone || isStale(write.error),
+    /** What `changed` says: the Hub's refusal, or the same words for a target that left. */
+    refused: gone ? GONE : write.error,
+    /** "Ver como está agora": drops only the parts someone else changed, all of them once gone. */
     reopen: (): void => {
-      setDraft((current) => reopened(on, current))
+      setDraft((current) => (there ? reopened(on, current) : empty<S>()))
       write.reset()
     },
     clear: (): void => {

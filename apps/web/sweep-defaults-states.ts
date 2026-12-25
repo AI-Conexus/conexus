@@ -24,7 +24,6 @@ const CLAUDE_DA_EMPRESA = ModelAccount.parse({
   linkedBy: 'Ana Lima',
   linkedAt: '2026-10-19T12:00:00.000Z',
   assignees: [],
-  revision: 1,
 })
 
 const PROVIDERS: z.input<typeof Provider>[] = [
@@ -56,7 +55,7 @@ function withDefaults(base: typeof OWNER, mayManage: boolean, mine: boolean) {
         companyStart: { ...company, from: 'company', account: CLAUDE_DA_EMPRESA.label },
       },
       choices: { mine: PROVIDERS, company: PROVIDERS },
-      fallback: { enabled: false, chain: [], revision: 0 },
+      fallback: { enabled: false, chain: [] },
       usableProviders: ['anthropic', 'openai'],
       mayManage,
     }),

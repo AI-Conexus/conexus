@@ -20,7 +20,7 @@ import {
 import { Notice } from '../../../components/ui/notice.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
-import { useCopyEdit } from '../hooks/use-copy-edit.ts'
+import type { useCopyEdit } from '../hooks/use-copy-edit.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import { groupsOf } from '../utils/lake-pick.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
@@ -266,9 +266,9 @@ function Confirmations(props: {
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
  * On a source the copy cannot read there is only the boxes and "Salvar", to unmark.
  */
-export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
+export function CopiedTables(props: Props & { edit: Edit; editable: boolean; readAt: number }) {
   const { t } = useTranslation('connectors')
-  const edit = useCopyEdit(props)
+  const { edit } = props
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
   const { copied, others, dirty, setReading, leaving, setConfirming } = edit

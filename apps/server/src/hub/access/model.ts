@@ -4,6 +4,8 @@ import type {
   CompanyId,
   ConnectionId,
   ConnectorId,
+  LakeFolder,
+  LakeLayer,
   LakeTableId,
   LakeTableName,
   OperationEffect,
@@ -76,6 +78,8 @@ export type AccessSources = Readonly<{
   appsReading(tx: ReadTx, companyId: CompanyId): Promise<AppReading[]>
   /** The names of the company's copied tables and models, which a mark on one names by its id. */
   lakeNames(tx: ReadTx): Promise<LakeNames>
+  /** A layer's folders, the ones made and the ones its tables' names carry. */
+  lakeFolders(tx: ReadTx, companyId: CompanyId, layer: LakeLayer): Promise<readonly LakeFolder[]>
 }>
 
 export type LakeNames = Readonly<{

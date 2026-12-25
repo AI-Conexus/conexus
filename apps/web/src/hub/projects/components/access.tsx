@@ -11,7 +11,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SeenNotice } from '../../../components/changed-notice.tsx'
+import { RefusalRow, SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -41,7 +41,6 @@ import {
   sendAppRole,
 } from '../api/queries.ts'
 import { useRefusedChanges } from '../hooks/use-refused-changes.ts'
-import { Refusal } from './access-refusal.tsx'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']
@@ -124,6 +123,7 @@ function PersonRow(
   },
 ) {
   const { t } = useTranslation('projects')
+  const phone = useIsMobile()
   const { person, list, companyId, projectId } = props
   const [open, setOpen] = useState(false)
   const revoke = useMutation(sendAppRevocation)
@@ -197,7 +197,11 @@ function PersonRow(
           }
         />
       </TableRow>
-      <Refusal error={props.refused} onSee={() => props.onRefused(null)} />
+      <RefusalRow
+        error={props.refused}
+        onSee={() => props.onRefused(null)}
+        columns={phone ? 1 : 3}
+      />
     </>
   )
 }
@@ -206,6 +210,7 @@ function InvitationRow(
   props: Scope & { invitation: AppAccessList['invitations'][number]; list: AppAccessList },
 ) {
   const { t } = useTranslation('projects')
+  const phone = useIsMobile()
   const { invitation, list, companyId, projectId } = props
   const cancel = useMutation(sendAppInvitationCancel)
   return (
@@ -229,7 +234,7 @@ function InvitationRow(
           }
         />
       </TableRow>
-      <Refusal error={cancel.error} onSee={cancel.reset} />
+      <RefusalRow error={cancel.error} onSee={cancel.reset} columns={phone ? 1 : 3} />
     </>
   )
 }
@@ -333,6 +338,7 @@ function Loading() {
 /** Quem usa o app: the people on the app's list with their role, the open invitations and the form. */
 export function Access(scope: Scope) {
   const { t } = useTranslation('projects')
+  const phone = useIsMobile()
   const read = useQuery(appAccessQuery(scope.companyId, scope.projectId))
   const list = read.data
   const refused = useRefusedChanges(list?.people)
@@ -350,10 +356,11 @@ export function Access(scope: Scope) {
             <TableBody>
               {refused.rows.map((row) =>
                 row.person === null ? (
-                  <Refusal
+                  <RefusalRow
                     key={row.personId}
                     error={row.error}
                     onSee={() => refused.keep(row.personId, null)}
+                    columns={phone ? 1 : 3}
                   />
                 ) : (
                   <PersonRow

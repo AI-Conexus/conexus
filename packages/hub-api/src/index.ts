@@ -96,6 +96,12 @@ export {
 export { getConnectionBySlug } from './connection-by-slug.ts'
 export * from './connection-links.ts'
 export {
+  ConnectionSignInId,
+  completeConnectionSignIn,
+  SignInCompleted,
+  startConnectionSignIn,
+} from './connection-sign-ins.ts'
+export {
   CALL_DEADLINE_MS,
   CONNECTION_STATES,
   Connection,
@@ -104,11 +110,9 @@ export {
   ConnectionList,
   ConnectionName,
   ConnectionNote,
-  ConnectionSignInId,
   type ConnectionState,
   ConnectorEntry,
   ConnectorId,
-  completeConnectionSignIn,
   DATABASE_REACH_KINDS,
   type DatabaseReachKind,
   DatabaseStatus,
@@ -122,8 +126,6 @@ export {
   OperationEffect,
   Revocation,
   reconnectConnection,
-  SignInCompleted,
-  startConnectionSignIn,
   TEST_LONGEST_MS,
   TestResult,
   testConnection,
@@ -162,6 +164,7 @@ export * from './lake-columns.ts'
 export * from './lake-copies.ts'
 export * from './lake-folders.ts'
 export * from './lake-layers.ts'
+export { withMark, withoutMark } from './lake-marks.ts'
 export * from './lake-moves.ts'
 export * from './lake-run-parts.ts'
 export { LakeTableMissing } from './lake-source-table.ts'

@@ -1,14 +1,16 @@
 // Defect: an edit ships that nobody proved refuses a write over another person's change.
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type * as api from '@conexus/hub-api'
-import type { DataGrantTarget, Member } from '@conexus/hub-api'
+import type { DataGrantTarget, Member, ModelAccount, Provider } from '@conexus/hub-api'
 import type { EditCase } from '../../platform/test-edit.ts'
 import { editRaces } from '../../platform/test-edit.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { counts, EXCLUIDAS, finished, lakeCopyOn, NOTAS } from '../copies/test-lake-copy.ts'
 import { accessBody, appCompany } from '../projects/test-app-company.ts'
-import { call } from './test-hub.ts'
+import { ANA, BRUNO, CARLA, call, hubWithMail, personOn, post } from './test-hub.ts'
+import { memberOn, plantCompany } from './test-library.ts'
 import { world } from './test-members.ts'
 
 type Api = typeof api
@@ -80,7 +82,7 @@ const setLakeAccess: EditCase = async (t) => {
     test: on.hub.test,
     hold: on.hold,
     read: async () => (await on.carlas())?.lake ?? NO_LAKE,
-    save: (body) => on.put('PATCH', 'lake', body),
+    save: (body) => on.put('PATCH', 'lake', { place: { kind: 'LAKE' }, ...body }),
     changes: [
       { bronze: { kind: 'LAYER' } },
       { bronze: { kind: 'FOLDERS', folders: ['vendas'], tables: [] } },
@@ -134,12 +136,154 @@ const changeMemberRole: EditCase = async (t) => {
   }
 }
 
+const DAVI = { name: 'Davi Souza', email: 'davi@example.test' }
+
+/** Bruno owns a company with one Anthropic account; Carla and Davi are members; Ana operates. */
+async function modelAccountsOn(t: Parameters<EditCase>[0]) {
+  const hub = await hubWithMail(t)
+  const operator = await personOn(hub, ANA)
+  const owner = await personOn(hub, BRUNO)
+  const companyId = await plantCompany(hub.test, owner.id)
+  const carla = await memberOn(hub, companyId, CARLA, 'member')
+  const davi = await memberOn(hub, companyId, DAVI, 'member')
+  const base = `/api/companies/${companyId}`
+  const accounts = `${base}/model-accounts`
+  async function link(label: string) {
+    const answer = await post(hub, owner, accounts, {
+      owner: 'company',
+      provider: 'anthropic',
+      label,
+      key: 'sk-edit-key-for-tests-0001',
+    })
+    assert.equal(answer.statusCode, 201, answer.body)
+    return String(Object(answer.json()).account.id)
+  }
+  const account = await link('A')
+  /** The company's accounts in the order of the queue. */
+  async function listed(): Promise<ModelAccount[]> {
+    return Object((await call(hub, owner, 'GET', accounts)).json()).company
+  }
+  async function read(): Promise<ModelAccount> {
+    const found = (await listed()).find(({ id }) => id === account)
+    assert.ok(found !== undefined)
+    return found
+  }
+  return {
+    hub,
+    operator,
+    owner,
+    carla,
+    davi,
+    companyId,
+    base,
+    accounts,
+    account,
+    link,
+    listed,
+    read,
+  }
+}
+
+const changeModelAccount: EditCase = async (t) => {
+  const on = await modelAccountsOn(t)
+  const url = `${on.accounts}/${on.account}`
+  return {
+    test: on.hub.test,
+    hold: 'lock table builder.model_account in access exclusive mode',
+    read: async () => {
+      const { label, state } = await on.read()
+      return { label, state }
+    },
+    save: (body) => call(on.hub, on.owner, 'PATCH', url, body),
+    changes: [{ label: 'Um' }, { label: 'Dois' }],
+    count: () =>
+      on.hub.test.asOwner(`select xmin::text, label, state from builder.model_account order by id`),
+  }
+}
+
+const assignModelAccount: EditCase = async (t) => {
+  const on = await modelAccountsOn(t)
+  const url = `${on.accounts}/${on.account}/assignees`
+  return {
+    test: on.hub.test,
+    hold: 'lock table builder.model_account_assignee in access exclusive mode',
+    read: async () => ({ personIds: (await on.read()).assignees }),
+    save: (body) => call(on.hub, on.owner, 'PUT', url, body),
+    changes: [{ personIds: [on.carla.id] }, { personIds: [on.davi.id] }],
+    count: () =>
+      on.hub.test.asOwner(
+        `select xmin::text, person_id from builder.model_account_assignee order by person_id`,
+      ),
+  }
+}
+
+const orderModelAccounts: EditCase = async (t) => {
+  const on = await modelAccountsOn(t)
+  const [b, c] = [await on.link('B'), await on.link('C')]
+  const url = `${on.base}/model-account-orders/company/anthropic`
+  return {
+    test: on.hub.test,
+    hold: 'lock table builder.model_account in access exclusive mode',
+    read: async () => ({ ids: (await on.listed()).map(({ id }) => id) }),
+    save: (body) => call(on.hub, on.owner, 'PUT', url, body),
+    changes: [{ ids: [b, on.account, c] }, { ids: [c, b, on.account] }],
+    count: () =>
+      on.hub.test.asOwner(`select xmin::text, position from builder.model_account order by id`),
+  }
+}
+
+const setModelFallback: EditCase = async (t) => {
+  const on = await modelAccountsOn(t)
+  const url = `${on.base}/model-fallback`
+  const providers: Provider[] = Object(
+    (await call(on.hub, on.owner, 'GET', '/api/model-providers')).json(),
+  ).providers
+  const models = providers.find(({ id }) => id === 'anthropic')?.models.map(({ id }) => id)
+  const [first, second] = models ?? []
+  assert.ok(first !== undefined && second !== undefined)
+  return {
+    test: on.hub.test,
+    hold: 'lock table builder.company_model_fallback in access exclusive mode',
+    read: async () => ({
+      fallback: Object((await call(on.hub, on.owner, 'GET', on.accounts)).json()).fallback,
+    }),
+    save: (body) => call(on.hub, on.owner, 'PUT', url, body),
+    changes: [
+      { fallback: { enabled: true, chain: [first] } },
+      { fallback: { enabled: false, chain: [second] } },
+    ],
+    count: () =>
+      on.hub.test.asOwner(`select xmin::text, enabled, chain from builder.company_model_fallback`),
+  }
+}
+
+const setAccountKinds: EditCase = async (t) => {
+  const on = await modelAccountsOn(t)
+  const url = `/api/clients/${on.companyId}/account-kinds`
+  return {
+    test: on.hub.test,
+    hold: 'lock table builder.company_account_kind in access exclusive mode',
+    read: async () => Object((await call(on.hub, on.operator, 'GET', url)).json()),
+    save: (body) => call(on.hub, on.operator, 'PUT', url, body),
+    changes: [{ kinds: ['claude_subscription'] }, { kinds: ['openai_codex'] }],
+    count: () =>
+      on.hub.test.asOwner(
+        `select xmin::text, kind from builder.company_account_kind order by kind`,
+      ),
+  }
+}
+
 const CASES = {
   setLakeCopy,
   setConnectionAccess,
   setLakeAccess,
   changeAppAccess,
   changeMemberRole,
+  changeModelAccount,
+  assignModelAccount,
+  orderModelAccounts,
+  setModelFallback,
+  setAccountKinds,
 } satisfies Record<EditId, EditCase>
 // @ts-expect-error: an edit left without its case.
 export const WITHOUT_A_CASE = {} satisfies Record<EditId, EditCase>

@@ -61,6 +61,14 @@ test('quem tira quem: o dono tira qualquer um, o administrador só administrador
     if (code !== undefined) assert.equal(codeOf(response), code)
   }
   await w.seat()
+  const path = `${w.base}/members/${davi.id}`
+  assert.equal((await call(w.hub, w.people.central, 'DELETE', path)).statusCode, 204)
+  const audit = 'select count(*) from audit.admin_entry'
+  const recorded = await w.hub.test.asOwner(audit)
+  assert.equal((await call(w.hub, w.people.central, 'DELETE', path)).statusCode, 204)
+  assert.deepEqual(await w.hub.test.asOwner(audit), recorded, 'already out: nothing is taken out')
+
+  await w.seat()
   assert.equal((await remove(w, ana, davi)).statusCode, 200)
   // A person who was taken out loses the company at the next request, with no sign-out.
   assert.equal((await call(w.hub, davi, 'GET', w.base)).statusCode, 404)

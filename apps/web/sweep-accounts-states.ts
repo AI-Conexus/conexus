@@ -22,7 +22,6 @@ function accountOf(n: number, fields: Record<string, unknown>) {
     linkedBy: 'Ana Lima',
     linkedAt: '2026-10-19T12:00:00.000Z',
     assignees: [],
-    revision: 1,
     ...fields,
   })
 }
@@ -50,7 +49,7 @@ export function withAccounts(base: typeof OWNER, mayManage: boolean) {
       kinds: ['claude_subscription'],
       defaults: { company: null, mine: null, start: null, companyStart: null },
       choices: { mine: [], company: [] },
-      fallback: { enabled: false, chain: [], revision: 0 },
+      fallback: { enabled: false, chain: [] },
       usableProviders: ['anthropic', 'openai'],
       mayManage,
     }),

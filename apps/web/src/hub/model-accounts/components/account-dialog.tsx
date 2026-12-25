@@ -1,7 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import {
+  AlertDialog,
+  AlertDialogAnswer,
+  AlertDialogContent,
+} from '../../../components/ui/alert-dialog.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { refusalText } from '../utils/accounts.ts'
 
@@ -19,10 +22,12 @@ export function AccountDialog(props: {
   finalFocus: ComponentProps<typeof AlertDialogContent>['finalFocus']
   title: string
   description: string
-  confirm: { label: string; pending: string }
+  confirm: { label: string; pending: string; disabled?: boolean }
   write: Write
   onConfirm: () => void
   children?: ReactNode
+  /** Said in place of the refusal, when the write was made over another person's change. */
+  changedNotice?: ReactNode
 }) {
   const { t } = useTranslation('model-accounts')
   const { write } = props
@@ -38,19 +43,17 @@ export function AccountDialog(props: {
         finalFocus={props.finalFocus}
       >
         {props.children}
-        <FieldError>{write.isError ? refusalText(write.error) : undefined}</FieldError>
-        <div className="flex flex-wrap gap-md">
-          <Button
-            variant={props.danger ? 'danger-confirm' : 'primary'}
-            disabled={write.isPending}
-            onClick={props.onConfirm}
-          >
-            {write.isPending ? props.confirm.pending : props.confirm.label}
-          </Button>
-          <Button disabled={write.isPending} onClick={() => changeOpen(false)}>
-            {t('cancel')}
-          </Button>
-        </div>
+        {props.changedNotice ?? (
+          <FieldError>{write.isError ? refusalText(write.error) : undefined}</FieldError>
+        )}
+        <AlertDialogAnswer
+          danger={props.danger}
+          busy={write.isPending}
+          confirm={props.confirm}
+          onConfirm={props.onConfirm}
+          cancel={t('cancel')}
+          onCancel={() => changeOpen(false)}
+        />
       </AlertDialogContent>
     </AlertDialog>
   )

@@ -15,6 +15,7 @@ import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { TreatedNames } from './lake-folders.ts'
+import { layerFoldersOf } from './lake-folders.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
 import { drainOnStart } from './lake-sweep.ts'
@@ -81,5 +82,6 @@ export function lakeCopiesOf(deps: {
       { database, companies, skip: lakeRuns.starting, clock: deps.copyStartPace ?? MACHINE_CLOCK },
     ).catch((error: unknown) => logFailure(log, databaseFailure(error)))
   }
-  return { lakeRuns, lakeCopies, lakeClock: Object.freeze({ ...lakeClock, start }) }
+  const lakeFolders = layerFoldersOf(deps.treatedNames)
+  return { lakeRuns, lakeCopies, lakeFolders, lakeClock: Object.freeze({ ...lakeClock, start }) }
 }

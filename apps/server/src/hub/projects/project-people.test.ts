@@ -83,6 +83,7 @@ test('compartilhar e tirar', async (t) => {
   assert.equal((await w.share(w.rui, w.bia)).statusCode, 204)
   assert.equal(await opens(w, w.bia), 200)
   assert.equal((await w.unshare(w.dora, w.bia)).statusCode, 204)
+  assert.equal((await w.unshare(w.dora, w.bia)).statusCode, 204, 'a repeat answers as the first')
   assert.equal(await opens(w, w.bia), 404)
 })
 
