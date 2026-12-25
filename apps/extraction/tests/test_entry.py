@@ -138,7 +138,12 @@ def test_a_falha_do_gravador(task: Task) -> None:
         "kind": "ERROR",
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": "sankhya__notas",
-        "system": None,
+        "system": {
+            "status": None,
+            "code": "NoSuchNamespaceError",
+            "message": None,
+            "reference": None,
+        },
     }
 
 
@@ -263,7 +268,12 @@ def test_a_conferencia_recusada_e_falha_do_gravador(task: Task) -> None:
         "kind": "ERROR",
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": "sankhya__notas",
-        "system": None,
+        "system": {
+            "status": None,
+            "code": "AccessDeniedException",
+            "message": None,
+            "reference": None,
+        },
     }
 
 
@@ -302,7 +312,7 @@ def test_a_tabela_que_falha_nao_trava_a_atual_das_que_terminaram(task: Task) -> 
         "kind": "ERROR",
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": "sankhya__itens",
-        "system": None,
+        "system": {"status": None, "code": "ValueError", "message": None, "reference": None},
     }
     notas = task.lake.load_table(("bronze", "sankhya__notas")).scan().to_arrow()
     assert notas.num_rows == len(task.source(spec)["sankhya__notas"])
@@ -689,7 +699,7 @@ def test_a_tabela_que_o_lago_nao_atualizou_vem_antes_da_coluna_que_espera(task: 
         "kind": "ERROR",
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": "sankhya__itens",
-        "system": None,
+        "system": {"status": None, "code": "COLUMN_NOT_FOUND", "message": ANY, "reference": ANY},
     }
 
 

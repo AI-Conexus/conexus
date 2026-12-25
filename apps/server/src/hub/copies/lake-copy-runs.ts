@@ -6,9 +6,9 @@ import type {
   PersonId,
 } from '@conexus/hub-api'
 import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/hub-api'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { readsTable } from '../identity/public.ts'
-import { lakeOf } from './lake-close.ts'
+import { besideRounds } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
 import {
@@ -36,26 +36,12 @@ function storedOf(deps: Deps, at: Asked) {
       .from(lakeRun)
       .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
-    const carried =
-      runs.length === 0
-        ? []
-        : await tx
-            .select()
-            .from(lakeTableRun)
-            .where(
-              inArray(
-                lakeTableRun.runId,
-                runs.map((run) => run.id),
-              ),
-            )
-    const open = runs.some((run) => run.endedAt === null)
-    const lake = open ? await lakeOf(tx, at.companyId) : null
+    const beside = await besideRounds(tx, at.companyId, runs)
     return {
       reader,
       readable: reader.copied.filter((row) => readsTable(reader.read, LakeTableId.parse(row.id))),
       runs,
-      carried,
-      where: lake?.where ?? null,
+      ...beside,
     }
   })
 }
