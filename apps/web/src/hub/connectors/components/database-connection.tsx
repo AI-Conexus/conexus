@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HubFailure } from '../../../platform/hub.ts'
 import { lakeTablesQuery } from '../api/lake-queries.ts'
-import { connectionQuery, sendDiscover, sendTest } from '../api/queries.ts'
+import { connectionQuery, REREAD_MS, sendDiscover, sendTest } from '../api/queries.ts'
 import { DatabaseLinkDialog } from './database-link.tsx'
 import { BridgePanel } from './database-panel.tsx'
 
@@ -13,15 +13,22 @@ export function isGone(error: unknown) {
 }
 
 /**
- * The connection with its discovery followed: a round ends outside this browser, so the connection is
- * read again while one runs, and the tables it wrote when it stops.
+ * The connection followed through what ends outside this browser. A discovery round: the connection
+ * is read again while one runs, and the tables it wrote when it stops. A disconnection: read again
+ * until the connection is gone, which `left` then says.
  */
 export function useFollowedConnection(companyId: CompanyId, connectionId: ConnectionId) {
-  const detail = useSuspenseQuery({
+  const read = useSuspenseQuery({
     ...connectionQuery(companyId, connectionId),
-    refetchInterval: (query) =>
-      query.state.data?.connection.database?.discovery.kind === 'RUNNING' ? 5_000 : false,
-  }).data
+    refetchInterval: (query) => {
+      const found = query.state.data?.connection
+      if (isGone(query.state.error)) return false
+      return found?.state === 'REMOVING' || found?.database?.discovery.kind === 'RUNNING'
+        ? REREAD_MS
+        : false
+    },
+  })
+  const detail = read.data
   const reading = detail.connection.database?.discovery.kind === 'RUNNING'
   const client = useQueryClient()
   useEffect(() => {
@@ -29,7 +36,8 @@ export function useFollowedConnection(companyId: CompanyId, connectionId: Connec
     const { queryKey } = lakeTablesQuery(companyId, connectionId)
     return () => void client.invalidateQueries({ queryKey })
   }, [client, companyId, connectionId, reading])
-  return detail
+  const removing = detail.connection.state === 'REMOVING'
+  return { ...detail, left: removing && isGone(read.error) ? read.error : null }
 }
 
 /**
@@ -42,7 +50,9 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
   const test = useMutation(sendTest)
   const discover = useMutation(sendDiscover)
   const [relinking, setRelinking] = useState(false)
-  const connection = test.data?.connection ?? detail.connection
+  // An earlier Testar's answer never stands over a disconnection begun after it.
+  const removing = detail.connection.state === 'REMOVING'
+  const connection = removing ? detail.connection : (test.data?.connection ?? detail.connection)
   const { database } = connection
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
   const gone = isGone(test.error) || isGone(discover.error)
@@ -55,7 +65,11 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
           label: t(connection.state === 'ACTIVE' ? 'database.reread' : 'database.test'),
           onReconnect: () => setRelinking(true),
         }
-  return { detail, connection, database, test, discover, gone, actions, relinking, setRelinking }
+  const { left } = detail
+  return {
+    ...{ detail, connection, database, test, discover, gone, left },
+    ...{ actions, relinking, setRelinking },
+  }
 }
 
 /** What only a database connection shows: its bridge's panel and Conectar de novo. */

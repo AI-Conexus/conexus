@@ -240,12 +240,13 @@ export async function relinkDatabase(
     const id = input.connectionId
     const at = { id, companyId: input.companyId }
     const [row] = await tx
-      .select({ id: connection.id })
+      .select({ state: connection.state })
       .from(connection)
       .where(ofCompany(input, id))
       .for('update')
     const reach = await reachOf(tx, input.companyId, id)
     if (row === undefined || reach === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+    if (row.state === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
     if (input.reach !== undefined && input.reach !== reach.kind) throw new Failure('REACH_FIXED')
     const before = await sealedFields(deps, tx, source, at)
     let fields: Record<string, string> = pasted

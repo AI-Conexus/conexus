@@ -57,9 +57,17 @@ export function SourcePage(props: { companyId: CompanyId; connectionId: Connecti
   const { company } = companyRoute.useParams()
   const { companyId, connectionId } = props
   const { connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const { connection } = useFollowedConnection(companyId, connectionId)
+  const { connection, left } = useFollowedConnection(companyId, connectionId)
   const lake = useLakeTables(companyId, connectionId)
   const entry = connectors.find((one) => one.id === connection.connector)
+  if (left !== null) {
+    return (
+      <div className="flex flex-col items-start gap-md">
+        <Alert tone="danger">{sentenceOf(left)}</Alert>
+        <BackLink />
+      </div>
+    )
+  }
   if (entry === undefined || entry.lakeUnavailable !== null) {
     return (
       <div className="flex flex-col items-start gap-md">

@@ -100,7 +100,9 @@ jobs:
       - name: The OpenAPI document emits from the operations
         run: pnpm run openapi "$RUNNER_TEMP/openapi.json"
       - run: pnpm run suppressions
-      - name: Complexity and new clones on the lines the pull request adds
+      # A clone that is not in .jscpd-baseline.json fails; the baseline only shrinks (rubric R10.a).
+      - run: pnpm run duplication
+      - name: Complexity of the functions the pull request touches
         run: pnpm run quality "$BASE" --fast
       - run: pnpm run boundaries
       - name: Migrations carry no unmarked DROP or RENAME, no changed history or conflicting branches, no session state

@@ -21,7 +21,7 @@ Each field is one line that starts with its exact label, `Label: value`, so that
    (`intentBrief.ts:33-39`, wording at `79-86`):
    - `read-only`: change nothing; commit nothing, push nothing, open no pull request.
    - `operation`: make the named effect and verify it; commit nothing, open no pull request.
-   - `tests-required`: add or extend tests for the stated intent.
+   - `tests-required`: extend or add tests for the stated intent (testing T32).
    - `no-new-deps`: add no dependency.
    - `minimal-diff`: make the smallest change that meets the goal.
    - `free`: one sentence, for a limit that the list does not cover.
