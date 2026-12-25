@@ -31,8 +31,14 @@ const SendReply = z.discriminatedUnion('success', [
 type Refusal = 'status' | 'unsuccessful' | 'shape' | 'too-large' | 'unreachable'
 
 /** The one adapter to the mail provider: one request, no retry, sent as the installation (C56). */
-export function createMail(deps: { config: Config; log: FailureLog }): SendMail {
+export function createMail(deps: {
+  config: Config
+  log: FailureLog
+  /** A test's shorter wait for the provider's answer; production waits `DEADLINE_MS`. */
+  deadlineMs?: number
+}): SendMail {
   const { mailApiUrl, mailFrom, mailToken } = deps.config
+  const deadlineMs = deps.deadlineMs ?? DEADLINE_MS
 
   function refuse(reason: Refusal, cause?: unknown, status?: number): never {
     deps.log.error({ reason, ...(status === undefined ? {} : { status }) }, 'MAIL_FAILED')
@@ -75,7 +81,7 @@ export function createMail(deps: { config: Config; log: FailureLog }): SendMail 
     try {
       body = await reply(
         message,
-        AbortSignal.any([AbortSignal.timeout(DEADLINE_MS), ...(signal ? [signal] : [])]),
+        AbortSignal.any([AbortSignal.timeout(deadlineMs), ...(signal ? [signal] : [])]),
       )
     } catch (error) {
       if (error instanceof Failure) throw error

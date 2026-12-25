@@ -33,7 +33,7 @@ function sent(result: { delivered?: string[]; permanent_bounces?: string[]; queu
 }
 
 /** A fake of the provider's send endpoint (T15): it records each request and answers with `reply`. */
-async function fakeProvider(t: TestContext, reply: Reply) {
+async function fakeProvider(t: TestContext, reply: Reply, deadlineMs?: number) {
   const received: Received[] = []
   const server = createServer((request: IncomingMessage, response) => {
     const chunks: Buffer[] = []
@@ -65,7 +65,12 @@ async function fakeProvider(t: TestContext, reply: Reply) {
     await unreachableDatabaseUrl(),
     `http://127.0.0.1:${port}/email/sending/send`,
   )
-  return { send: createMail({ config, log }), received, lines, config }
+  return {
+    send: createMail({ config, log, ...(deadlineMs === undefined ? {} : { deadlineMs }) }),
+    received,
+    lines,
+    config,
+  }
 }
 
 /** Holds the request open and never answers. */
@@ -139,9 +144,9 @@ for (const [name, reply, reason] of [
   })
 }
 
-// Mock timers do not reach AbortSignal.timeout, so this case waits the real 10 s.
-test('correio: o prazo de 10 s passa sem resposta, MAIL_UNAVAILABLE', async (t) => {
-  const provider = await fakeProvider(t, silent)
+// Mock timers do not reach AbortSignal.timeout, so the sender takes a shorter deadline here.
+test('correio: o prazo passa sem resposta, MAIL_UNAVAILABLE', async (t) => {
+  const provider = await fakeProvider(t, silent, 200)
   await assert.rejects(provider.send(MESSAGE, never()), { code: 'MAIL_UNAVAILABLE' })
   assert.deepEqual(provider.lines, [
     { level: 'error', message: 'MAIL_FAILED', fields: { reason: 'unreachable' } },

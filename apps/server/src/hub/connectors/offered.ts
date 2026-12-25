@@ -30,8 +30,8 @@ export type ShapedRead =
   | NotInRole
 export type Spent = Readonly<{ kind: 'CALLS_SPENT' }>
 
-/** The call counts by key (a run, a turn), the oldest forgotten past `TURNS_KEPT`; false once a key has spent its 50. */
-export function createSpending(): (key: string) => boolean {
+/** The call counts by key (a run, a turn), the oldest forgotten past `turnsKept`; false once a key has spent its 50. */
+export function createSpending(turnsKept = TURNS_KEPT): (key: string) => boolean {
   const spent = new Map<string, number>()
   return (key) => {
     const used = (spent.get(key) ?? 0) + 1
@@ -39,7 +39,7 @@ export function createSpending(): (key: string) => boolean {
     spent.delete(key)
     spent.set(key, used)
     const [oldest] = spent.keys()
-    if (spent.size > TURNS_KEPT && oldest !== undefined) spent.delete(oldest)
+    if (spent.size > turnsKept && oldest !== undefined) spent.delete(oldest)
     return true
   }
 }

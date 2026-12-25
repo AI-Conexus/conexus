@@ -81,13 +81,15 @@ export function shutDownOnSignal(
   app: FastifyInstance,
   edge: FastifyInstance,
   steps: ShutdownSteps,
+  // A test's shorter waits: the whole deadline is still the wait's share plus the close's.
+  { turnSettleMs = TURN_SETTLE_MS, shutdownDeadlineMs = SHUTDOWN_DEADLINE_MS } = {},
 ) {
   function unexpected(cause: unknown) {
     logFailure(app.log, new Failure('INTERNAL_UNEXPECTED', { cause }))
   }
   return closeWithGrace(
     {
-      delay: SHUTDOWN_GRACE_MS,
+      delay: turnSettleMs + shutdownDeadlineMs,
       logger: false,
       onSecondSignal: (signal) => app.log.error({ signal }, 'SHUTDOWN_FORCED'),
       onSecondError: unexpected,
@@ -97,7 +99,7 @@ export function shutDownOnSignal(
       if (err) unexpected(err)
       app.log.info(signal === undefined ? {} : { signal }, 'SHUTTING_DOWN')
       try {
-        await shutDown([app, edge], steps, signal === undefined ? undefined : TURN_SETTLE_MS)
+        await shutDown([app, edge], steps, signal === undefined ? undefined : turnSettleMs)
       } catch (error) {
         unexpected(error)
         throw error

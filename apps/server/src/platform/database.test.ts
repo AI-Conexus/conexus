@@ -10,9 +10,9 @@ import {
   createTestDatabase,
   silent,
   unreachableDatabaseUrl,
-  whenIdle,
   withRoleLock,
 } from './test-database.ts'
+import { whenIdle } from './test-idle.ts'
 
 /** The read deadline the test below gives its pool, short of production's. */
 const READ_DEADLINE_TEST_MS = 1_000

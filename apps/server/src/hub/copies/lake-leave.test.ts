@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
+import { limitIdle } from '../../platform/test-idle.ts'
 import { until } from '../../platform/test-until.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
@@ -71,15 +72,20 @@ test('desligar com a rodada aberta: a tarefa para, a rodada fecha INTERRUPTED, a
 
 test('uma AWS lenta não derruba a transação de desligar', async (t) => {
   const on = await lakeCopyOn(t, {
+    timings: { readDeadlineMs: 2_000 },
+    // The stop's poll paces itself on a clock that sleeps at once.
+    stopWait: testClock(),
     tables: (real) => ({
       ...real,
-      // Four drops with the transaction idle: past the login's 10 s idle limit.
+      // Four drops with the transaction idle: past this database's 1 s idle limit (10 s in
+      // production) and its 2 s reply deadline.
       drop: async (...args) => {
-        await setTimeout(2_800)
+        await setTimeout(600)
         return real.drop(...args)
       },
     }),
   })
+  await limitIdle(on.hub.test, 1_000)
   const connection = await markedWithOpenRun(on)
   const answered = await unlink(on, connection)
   assert.equal(answered.statusCode, 200, answered.body)

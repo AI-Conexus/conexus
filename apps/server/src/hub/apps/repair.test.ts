@@ -11,7 +11,7 @@ import {
   forgetApp,
   pgTransport,
 } from '../../platform/test-company-postgres.ts'
-import { whenIdle } from '../../platform/test-database.ts'
+import { whenIdle } from '../../platform/test-idle.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { PEDIDOS, sessionOf } from './test-handoff.ts'

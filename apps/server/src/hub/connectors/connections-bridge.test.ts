@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { limitIdle } from '../../platform/test-idle.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { databasesOn, fields } from './test-database-connections.ts'
 
@@ -85,13 +86,15 @@ test('uma ligação que desfaz no commit não deixa a ponte criada', async (t) =
 })
 
 test('uma Cloudflare lenta não derruba a transação de ligar nem a de desligar', async (t) => {
-  const { cloudflare, ana, link, unlink } = await databasesOn(t)
-  // Six calls in series past the login's 10 s idle limit, and eleven to take it down, past the
-  // pool's 15 s reply deadline.
-  cloudflare.slow(2_000)
+  // The Hub drops an idle transaction after 1 s here and waits 2 s for a reply (10 s and 15 s in
+  // production): six calls in series pass the first, and eleven to take it down pass the second.
+  const { cloudflare, hub, ana, link, unlink } = await databasesOn(t, undefined, {
+    readDeadlineMs: 2_000,
+  })
+  await limitIdle(hub.test, 1_000)
+  cloudflare.slow(250)
   const made = await link(ana)
   assert.equal(made.statusCode, 201, made.body)
-  cloudflare.slow(1_600)
   const deleted = await unlink(ana, Object(made.json()).connection.id)
   assert.equal(deleted.statusCode, 200, deleted.body)
   assert.deepEqual(cloudflare.held(), [])

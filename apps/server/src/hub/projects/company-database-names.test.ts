@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { queued, whenIdle, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { whenIdle } from '../../platform/test-idle.ts'
 import { ANA_OWNER, hubWithLog, personOn } from '../identity/test-hub.ts'
 import { plantCompany } from '../identity/test-library.ts'
 

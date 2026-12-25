@@ -8,7 +8,7 @@ import { chooserAt } from '../access/test-principal.ts'
 import { call } from '../identity/test-hub.ts'
 import { plantCompany, removeMemberOf } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
-import { appCalls, CONNECTOR_CALLS_PER_TURN, TURNS_KEPT } from './test-app-calls.ts'
+import { appCalls, CONNECTOR_CALLS_PER_TURN } from './test-app-calls.ts'
 import { linkSankhya, testOf } from './test-connections.ts'
 import { withRows } from './test-rows.ts'
 
@@ -251,12 +251,13 @@ test('duas liberadas ao Projeto: o caderno e a leitura são da escolhida, não d
 })
 
 test('50 por turno: passado o limite de turnos lembrados o mais antigo é esquecido e começa do zero', async (t) => {
-  const on = await assistantOn(t)
+  const kept = 3
+  const on = await assistantOn(t, { turnsKept: kept })
   const first = randomUUID()
   for (let n = 0; n < CONNECTOR_CALLS_PER_TURN; n += 1)
     assert.equal((await on.ask(on.ana, { turn: first })).kind, 'OK')
   assert.equal((await on.ask(on.ana, { turn: first })).kind, 'CALLS_SPENT')
-  for (let n = 0; n < TURNS_KEPT - 1; n += 1) await on.ask(on.ana, { turn: randomUUID() })
+  for (let n = 0; n < kept - 1; n += 1) await on.ask(on.ana, { turn: randomUUID() })
   assert.equal((await on.ask(on.ana, { turn: first })).kind, 'CALLS_SPENT', 'still remembered')
   await on.ask(on.ana, { turn: randomUUID() })
   assert.equal((await on.ask(on.ana, { turn: first })).kind, 'OK', 'forgotten')

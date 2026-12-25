@@ -30,11 +30,16 @@ export function fields(change: Record<string, string> = {}) {
 }
 
 /** Empresa Teste on a Hub whose Cloudflare is a double behind the real adapter and whose names resolve here. */
-export async function databasesOn(t: TestContext, change?: Parameters<typeof hubWithLog>[1]) {
+export async function databasesOn(
+  t: TestContext,
+  change?: Parameters<typeof hubWithLog>[1],
+  timings?: { readDeadlineMs: number },
+) {
   const cloudflare = await fakeBridges(t)
   const hub = await hubWithLog(t, change, {
     outside: () => ({ bridges: cloudflare.bridges }),
     lookup4: async (host) => NAMES[host] ?? [],
+    ...(timings === undefined ? {} : { timings }),
   })
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id)
