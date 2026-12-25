@@ -127,7 +127,7 @@ test('o que copiar: pela seção de uma ligação sem cópia a janela abre aqui,
   const hub = connectionsHub(viewOf({ connections: [connection], lake: readyLake() }))
   server.use(...hub.handlers)
   mount(sourceOf(connection))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Escolher o que copiar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
   expect(within(dialog).getByText('Passo 3 de 4 · O que copiar')).toBeTruthy()

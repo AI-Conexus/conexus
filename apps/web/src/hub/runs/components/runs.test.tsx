@@ -1,7 +1,7 @@
 import { ConnectionId, ConnectionList, DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionOf, SANKHYA } from '../../connectors/utils/test-fixtures.ts'
@@ -243,4 +243,22 @@ test('medida do tratamento: o dado lido e o tempo no motor, ou "Não medida"', a
 
   expect(detail().getByText('3 MB')).toBeTruthy()
   expect(detail().queryByText('Não medida')).toBeNull()
+})
+
+test('o que o tratamento escreveu diz a versão que a rodada construiu, e nada quando não há versão', async () => {
+  const built = treated()
+  assert.ok(built.kind === 'treatment')
+  const [venda] = built.models
+  assert.ok(venda)
+  const unversioned = DataRun.parse({
+    ...built,
+    models: [venda, { ...venda, name: 'margem', version: null }],
+  })
+  open(dayOfRuns([unversioned]))
+  await page()
+
+  const wrote = within(detail().getByRole('region', { name: 'O que escreveu' }))
+  const [first, second] = wrote.getAllByRole('listitem')
+  expect(first?.textContent).toContain('v2')
+  expect(second?.textContent).not.toMatch(/v\d/)
 })

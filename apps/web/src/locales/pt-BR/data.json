@@ -8,6 +8,8 @@
   "reads.sheet": "Ver as leituras",
   "reads.every": "Todas",
   "reads.everyone": "Todos",
+  "source.readers.title": "Quem leu o que vem daqui, nesta semana",
+  "source.readers.none": "Ninguém leu nesta semana.",
   "export.title": "Exportar",
   "export.about": "As leituras dos filtros de agora, num arquivo CSV. No máximo 31 dias por vez.",
   "export.exporting": "Exportando…",

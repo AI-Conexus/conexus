@@ -11,6 +11,10 @@ const WORDS = {
   consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
   frame: 'https://github.com/AI-Conexus/conexus/issues/2265',
   finishing: 'https://github.com/AI-Conexus/conexus/issues/2313#issuecomment-8039461712',
+  runs: 'https://github.com/AI-Conexus/conexus/issues/2183#issuecomment-8045673299',
+  peaks: 'https://github.com/AI-Conexus/conexus/issues/2183',
+  today: 'https://github.com/AI-Conexus/conexus/issues/2195#issuecomment-8045673855',
+  folder: 'https://github.com/AI-Conexus/conexus/issues/2210#issuecomment-8045674317',
 } as const
 
 const LIGHT: Accepted = {
@@ -181,4 +185,31 @@ export const COPY_AGAIN: Accepted = {
     'Sobre decisões pode seguir as recomendações seguindo /pstack:poteto-mode seus principios implementar corretamente de acordo com simplicidade, arquitetura, padrões da engenharia de software sempre buscando stack, bibliotecas e frameroks e analisando código de repositóios referencia para i9dentifcicar como atuaram sob o mesmo problema, lendo documentação e implementando como um todo e não especifico',
   link: 'https://github.com/AI-Conexus/conexus/issues/2425#issuecomment-8074593424',
   keys: ['sheet:Religar'],
+}
+
+/** The founder's "5. A" of 2026-12-24 on the three differences left when Dados closed. */
+export const SEGMENTED_FILTER: Accepted = {
+  what: 'O filtro de Execuções é um controle segmentado, e não chips soltos',
+  words: '5. A',
+  link: WORDS.runs,
+  keys: ['filters'],
+}
+export const TODAY_AS_BUILT: Accepted = {
+  what: '"O que mudou hoje" fica como está: a captura marca só a lista, mais abaixo',
+  words: '5. A',
+  link: WORDS.today,
+  keys: ['changes'],
+}
+export const FOLDER_WITHOUT_CREATED: Accepted = {
+  what: 'A lista da pasta não tem a coluna "Criada"',
+  words: '5. A',
+  link: WORDS.folder,
+  keys: ['sheet:Criada'],
+}
+/** A treatment's facts are what it read and its time in the engine; the machine's peaks are a copy's. */
+export const TREATMENT_WITHOUT_PEAKS: Accepted = {
+  what: 'O detalhe de um tratamento não tem memória nem CPU no pico',
+  words: 'D2.2: C',
+  link: WORDS.peaks,
+  keys: ['sheet:Memória no pico', 'sheet:CPU no pico'],
 }

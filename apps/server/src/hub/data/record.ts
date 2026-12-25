@@ -16,6 +16,7 @@ import type { SQL } from 'drizzle-orm'
 import {
   and,
   arrayContains,
+  arrayOverlaps,
   desc,
   eq,
   gte,
@@ -231,4 +232,53 @@ export function periodOfReads(
     .where(and(kept(companyId, input.filters), gte(dataRead.at, from), lt(dataRead.at, to)))
     .orderBy(...NEWEST_FIRST)
     .limit(input.limit)
+}
+
+/**
+ * Who read the tables or the connection in the last `days` days, the newest read of each: an app by
+ * its Projeto, a person by the Consultas screen, a saved agent by itself and every other agent as
+ * one. A read that brought nothing is nobody's. Read in the caller's transaction, which admitted
+ * the viewer.
+ */
+export function readersOf(
+  tx: ReadTx,
+  input: {
+    companyId: CompanyId
+    tables: readonly string[]
+    connectionId: ConnectionId
+    days: number
+    limit: number
+  },
+): Promise<Pick<StoredRead, 'agent' | 'projectId' | 'personId'>[]> {
+  // Constants in the text: `distinct on` and `order by` must be the same expression, and each
+  // parameter of a repeated fragment is a new one.
+  function is(agent: DataReadAgent) {
+    return sql.raw(`'${agent}'`)
+  }
+  const which = sql`case ${dataRead.agent}
+    when ${is(AGENT_OF.app)} then ${dataRead.projectId}
+    when ${is(AGENT_OF.explorer)} then ${dataRead.personId}
+    when ${is(AGENT_OF.agent)} then ${dataRead.agentId} end`
+  const newest = tx
+    .selectDistinctOn([dataRead.agent, which], {
+      agent: dataRead.agent,
+      projectId: dataRead.projectId,
+      personId: dataRead.personId,
+      at: dataRead.at,
+    })
+    .from(dataRead)
+    .where(
+      and(
+        eq(dataRead.companyId, input.companyId),
+        gte(dataRead.at, sql`statement_timestamp() - make_interval(days => ${input.days})`),
+        or(
+          input.tables.length === 0 ? undefined : arrayOverlaps(dataRead.tables, [...input.tables]),
+          eq(dataRead.connectionId, input.connectionId),
+        ),
+        inArray(dataRead.outcome, [...OUTCOMES_OF.READ]),
+      ),
+    )
+    .orderBy(dataRead.agent, which, desc(dataRead.at))
+    .as('newest')
+  return tx.select().from(newest).orderBy(desc(newest.at)).limit(input.limit)
 }

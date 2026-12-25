@@ -20,7 +20,7 @@ import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { isNotFound } from '../../../platform/hub.ts'
-import { folderOf, levelName } from '../../../platform/lake-folders.ts'
+import { folderOf, levelName, stepsOf } from '../../../platform/lake-folders.ts'
 import { TableTab, tabOf } from '../../../platform/table-search.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
@@ -28,6 +28,7 @@ import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { Moved } from '../../treatment/components/moved-table.tsx'
 import { lakeTableQuery, lakeTablesListQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
+import { useLayerFolders } from './layer-folders.tsx'
 import { PanelBody } from './table-page-panel.tsx'
 import {
   bronzeView,
@@ -50,15 +51,25 @@ import { bronzeReaders, factsView } from './table-page-view.ts'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
-/** The table's path: its layer, its folders and, for a copy, its system. */
-function TablePath(props: { view: TableView }) {
+/**
+ * The table's path: its layer and its folders. A Bronze folder is a source's, and every reader gets
+ * the name the catalog gives it, not only who lists the copy (card #2358, B9).
+ */
+function TablePath(props: { companyId: CompanyId; view: TableView }) {
   const { view } = props
+  const folders = useLayerFolders(props.companyId, view.layer)
+  const folder = folderOf(view.name)
+  const [system] = folder === null ? [] : stepsOf(folder)
+  const source =
+    view.layer === 'bronze' && system !== undefined && folders.status === 'ok'
+      ? folders.faceOf(system).name
+      : view.system
   return (
     <ObjectPath
       links={folderLinks({
         layer: view.layer,
-        folder: folderOf(view.name),
-        ...(view.system !== null && { source: view.system }),
+        folder,
+        ...(source !== null && { source }),
       })}
       here={view.label ?? undefined}
     />
@@ -101,7 +112,7 @@ function Page(props: {
   })
   return (
     <ObjectPage
-      path={<TablePath view={view} />}
+      path={<TablePath companyId={companyId} view={view} />}
       header={{
         title: <SqlName name={view.sqlName} />,
         actions: (

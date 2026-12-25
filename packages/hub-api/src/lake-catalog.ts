@@ -45,7 +45,14 @@ export type LakeCatalogTable = z.infer<typeof LakeCatalogTable>
 
 export const LakeCatalog = z.object({
   /** The folders the viewer reaches, of every layer. */
-  folders: z.array(z.object({ layer: z.enum(LAKE_LAYERS), path: LakeFolder })),
+  folders: z.array(
+    z.object({
+      layer: z.enum(LAKE_LAYERS),
+      path: LakeFolder,
+      /** When a person made it; null for a folder a table's name carries, and for one older than the record. */
+      createdAt: z.iso.datetime().nullable(),
+    }),
+  ),
   tables: z.array(LakeCatalogTable),
 })
 export type LakeCatalog = z.infer<typeof LakeCatalog>

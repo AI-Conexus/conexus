@@ -9,6 +9,7 @@ import {
   ListedFolder,
   listCompanyAppTables,
   listConnections,
+  listDataRuns,
   listLakeFolders,
   ModelRunView,
   readCompanyData,
@@ -93,6 +94,20 @@ export function copiedReads(
   ]
 }
 
+const NO_RUNS_TODAY = listDataRuns.success.body.parse({
+  day: '2026-12-09',
+  runs: [],
+  hours: Array.from({ length: 24 }, () => ({ ok: 0, failed: 0 })),
+})
+
+/** What a source's page reads beside the connection, empty: the day's runs and who read its data. */
+export function sourcePageReads(base: string) {
+  return [
+    http.get(`${base}/data-runs`, () => HttpResponse.json(NO_RUNS_TODAY)),
+    http.get(`${base}/connections/:connectionId/readers`, () => HttpResponse.json([])),
+  ]
+}
+
 function tableOfEach(connections: readonly LakeTableSummary['connection'][]) {
   return connections.map(({ id, name, connector }) =>
     lakeTable({ connection: { id, name, connector } }),
@@ -144,8 +159,9 @@ type Held = {
   /** Another answer to the read of the treated tables. */
   treatedAnswer?: () => Response | undefined
   runs?: Record<string, LakeRun[]>
-  /** The folders a person made in a layer, beside the ones its tables' names carry. */
+  /** The folders a person made in a layer, beside the ones its tables' names carry, and when. */
   made?: Partial<Record<LakeLayer, string[]>>
+  madeAt?: string
   foldersAnswer?: () => Response | undefined
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined

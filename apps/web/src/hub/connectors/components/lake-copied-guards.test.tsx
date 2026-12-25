@@ -15,7 +15,7 @@ async function openTables(fields: Partial<View>, answers: Answers = {}) {
   const hub = connectionsHub(viewOf({ connections: [MATRIZ], ...fields }), answers)
   server.use(...hub.handlers)
   mount(sourceOf(MATRIZ))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   return within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
 }
 
