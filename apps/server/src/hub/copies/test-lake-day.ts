@@ -1,10 +1,38 @@
+import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import type { DataRun } from '@conexus/hub-api'
+import { DataRuns } from '@conexus/hub-api'
 import type { On } from './test-lake-list.ts'
+import { read } from './test-lake-list.ts'
 import type { counted, RunEnd } from './test-lake-rounds.ts'
 import { closed, openRun } from './test-lake-rounds.ts'
 
-// The day's runs planted as the closes write them, for the tests that read them.
+// The day's runs planted as the closes write them, and read back, for the tests of those reads.
 type Counted = ReturnType<typeof counted>
+
+export const DAY = '2026-12-10'
+
+export function urlOf(on: On, day: string) {
+  return `/api/companies/${on.companyId}/data-runs?day=${day}`
+}
+
+export async function dayOf(on: On, who = on.ana, day = DAY) {
+  const answered = await read(on, urlOf(on, day), who)
+  assert.equal(answered.statusCode, 200, answered.body)
+  return { ...DataRuns.parse(answered.json()), body: answered.body }
+}
+
+export function shapeOf(run: DataRun) {
+  if (run.kind === 'copy') return ['copy', run.connection.name, run.run.outcome, run.run.startedAt]
+  return ['treatment', run.run.state, run.startedAt, run.models.map((model) => model.name)]
+}
+
+/** The hours that counted a run, as `[hour, ok, failed]`. */
+export function countedHours(hours: readonly { ok: number; failed: number }[]) {
+  return hours.flatMap((hour, at) =>
+    hour.ok + hour.failed > 0 ? [[at, hour.ok, hour.failed]] : [],
+  )
+}
 
 /** Closes the connection's open round as `end`, started at `at` and two minutes long. */
 export async function ranAt(

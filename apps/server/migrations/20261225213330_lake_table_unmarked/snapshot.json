@@ -15396,6 +15396,19 @@
       "entityType": "columns",
       "schema": "copies",
       "table": "lake_table"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_folder"
     }
   ],
   "renames": []

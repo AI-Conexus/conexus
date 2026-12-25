@@ -3,7 +3,7 @@
   "dialect": "postgres",
   "id": "d9b641d6-6a53-4b2a-9a4c-ffbcb66497f9",
   "prevIds": [
-    "8dc83ad1-fa52-4f06-82f0-e881648ce585"
+    "4b4539a0-f52a-4882-b6d0-c7cc1e8ea858"
   ],
   "ddl": [
     {
@@ -15383,6 +15383,19 @@
       "entityType": "policies",
       "schema": "treatment",
       "table": "table_move"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_folder"
     }
   ],
   "renames": []

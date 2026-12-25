@@ -6,6 +6,7 @@ export const NO_LAKE: DataDeps['lake'] = {
   readable: new Set(),
   copied: async () => [],
   treated: async () => [],
+  derivedFrom: async () => [],
   reads: { read: async () => ({ kind: 'UNREACHABLE' }) },
   named: () => [],
 }

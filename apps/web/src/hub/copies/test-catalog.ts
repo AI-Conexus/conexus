@@ -46,6 +46,8 @@ export function catalogOf(
     tables?: readonly LakeTableSummary[]
     treated?: TreatedTables | null
     made?: Partial<Record<LakeLayer, readonly string[]>>
+    /** When the folders in `made` were made; the Hub kept no time unless given. */
+    madeAt?: string
   }>,
 ): LakeCatalog {
   const tables = [
@@ -56,7 +58,10 @@ export function catalogOf(
     pathsOf(
       tables.filter((table) => table.layer === layer).map((table) => table.name),
       held.made?.[layer] ?? [],
-    ).map((path) => ({ layer, path })),
+    ).map((path) => {
+      const createdAt = held.made?.[layer]?.includes(path) ? (held.madeAt ?? null) : null
+      return { layer, path, createdAt }
+    }),
   )
   return listLakeCatalog.success.body.parse({ folders, tables })
 }

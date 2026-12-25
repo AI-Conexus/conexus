@@ -7,23 +7,14 @@ import type {
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
-import { TABLE_MOVE_REFUSALS } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import {
-  ArrowRightIcon,
-  CircleAlertIcon,
-  CornerDownRightIcon,
-  FolderInputIcon,
-  InfoIcon,
-  MoreHorizontalIcon,
-} from 'lucide-react'
+import { ArrowRightIcon, FolderInputIcon, InfoIcon, MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -37,7 +28,7 @@ import {
 } from '../../../components/ui/dropdown-menu.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, levelName, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -48,6 +39,7 @@ import {
   tableReadersQuery,
 } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
+import { isRefusal, OF_THE_FOLDER, Reason, Refusal, refusedBefore } from './move-refusal.tsx'
 
 type Props = {
   companyId: CompanyId
@@ -110,79 +102,6 @@ function Readers({ readers }: { readers: readonly TableReader[] }) {
   )
 }
 
-/** Whether the Hub answered that it will not move; a call with no answer is not a refusal. */
-function isRefusal(error: unknown): error is HubFailure {
-  return error instanceof HubFailure && !error.outcomeUnknown
-}
-
-/** A move's refusals, and the table or folder that left meanwhile. */
-const REFUSED_BEFORE: ReadonlySet<string> = new Set([...TABLE_MOVE_REFUSALS, 'NOT_FOUND'])
-
-/** The refusal the move would get, as the read before it answered; another failure is retried. */
-function refusedBefore(read: UseQueryResult<unknown>): HubFailure | null {
-  if (read.isFetching || !isRefusal(read.error)) return null
-  return REFUSED_BEFORE.has(read.error.code) ? read.error : null
-}
-
-/** The window that turns into a refusal keeps the keyboard inside it, on what closes it. */
-function focusOnShow(button: HTMLElement | null) {
-  button?.focus()
-}
-
-/** The move the Hub refused: why, and the treatment to open when one is the reason. */
-function Refusal(props: {
-  error: HubFailure
-  readers: readonly TableReader[]
-  onDone: () => void
-}) {
-  const { t } = useTranslation('treatment')
-  if (props.error.code === 'WRITE_STALE')
-    return (
-      <DialogBody>
-        <ChangedNotice error={props.error} onSee={props.onDone} />
-      </DialogBody>
-    )
-  const named = props.error.table
-  const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
-  return (
-    <>
-      <DialogBody>
-        <div role="alert" className="flex gap-md rounded-control bg-surface-3 p-md">
-          <CircleAlertIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-danger-text" />
-          <div className="flex min-w-0 flex-col gap-sm">
-            <p className="font-medium">{t('move.refused')}</p>
-            <p>{sentenceOf(props.error)}</p>
-            {named !== undefined && (
-              <p className="flex flex-wrap items-center gap-sm">
-                <CornerDownRightIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
-                <span className="break-all font-mono text-fact">{named}</span>
-                {reader !== undefined && (
-                  <Link
-                    from="/$company"
-                    to="/$company/data/$layer/$table"
-                    params={{ layer: 'gold', table: reader.name }}
-                    aria-label={t('move.openNamed', { table: named })}
-                    className="text-text-2 underline underline-offset-2"
-                  >
-                    {t('move.open')}
-                  </Link>
-                )}
-              </p>
-            )}
-          </div>
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <div className="flex justify-end">
-          <Button ref={focusOnShow} variant="primary" onClick={props.onDone}>
-            {t('move.understood')}
-          </Button>
-        </div>
-      </DialogFooter>
-    </>
-  )
-}
-
 /** What the move does: the name the table takes, and who stops and who starts reading it. */
 function Outcome(props: {
   from: string
@@ -215,12 +134,15 @@ function Outcome(props: {
   )
 }
 
-function MoveForm(props: Props & { onDone: () => void }) {
-  const { companyId, layer, table, tableId } = props
+/** The reads behind the warning of a move to `to`, the move itself, and what the Hub refuses. */
+function useMove(
+  props: Props & { onDone: () => void },
+  from: ReturnType<typeof folderOf>,
+  to: ReturnType<typeof folderOf>,
+) {
+  const { companyId, layer, table } = props
   const { t } = useTranslation('treatment')
   const notice = useNotice()
-  const from = folderOf(table)
-  const [to, setTo] = useState(props.into ?? from)
   const folders = useQuery(tableFoldersQuery(companyId, layer))
   const readers = useQuery(tableReadersQuery(companyId, layer, table))
   const reach = useQuery({
@@ -237,8 +159,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
     },
   })
   const refusal = isRefusal(send.error) ? send.error : refusedBefore(reach)
-  if (refusal !== null)
-    return <Refusal error={refusal} readers={readers.data ?? []} onDone={props.onDone} />
+  const ofTheFolder = refusal !== null && OF_THE_FOLDER.has(refusal.code) ? refusal : null
   // The warning is the condition of the move: without who reads it, and by whom, there is no Mover.
   const ready =
     folders.data !== undefined &&
@@ -247,7 +168,25 @@ function MoveForm(props: Props & { onDone: () => void }) {
     reach.isSuccess &&
     !reach.isFetching &&
     to !== from
-  const failed = [folders, readers, reach].find((read) => read.isError)
+  // A refused folder is said by its reason; a read that failed offers to read again.
+  const failed = [folders, readers, ...(ofTheFolder === null ? [reach] : [])].find(
+    (read) => read.isError,
+  )
+  return { folders, readers, reach, send, refusal, ofTheFolder, ready, failed }
+}
+
+function MoveForm(props: Props & { onDone: () => void }) {
+  const { companyId, layer, table, tableId } = props
+  const { t } = useTranslation('treatment')
+  const from = folderOf(table)
+  const [to, setTo] = useState(props.into ?? from)
+  const { folders, readers, reach, send, refusal, ofTheFolder, ready, failed } = useMove(
+    props,
+    from,
+    to,
+  )
+  if (refusal !== null && ofTheFolder === null)
+    return <Refusal error={refusal} readers={readers.data ?? []} onDone={props.onDone} />
   return (
     <>
       <DialogBody>
@@ -267,6 +206,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
               }}
             />
           )}
+          {ofTheFolder !== null && <Reason error={ofTheFolder} readers={readers.data ?? []} />}
           {to !== from && (
             <Outcome
               from={sqlNameOf(layer, table)}
@@ -282,7 +222,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && (
+        {send.isError && ofTheFolder === null && (
           <Alert tone="danger">
             {writeFailureText(
               send.error,

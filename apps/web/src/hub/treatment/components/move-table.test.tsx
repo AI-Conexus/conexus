@@ -130,54 +130,6 @@ test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica 
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
 })
 
-test('as duas recusas em palavras: o tratamento que não dá para reescrever é nomeado', async () => {
-  openTreatment(server, {
-    path: SANKHYA_FOLDER,
-    view: { ...VIEW, readers: [reader('metas')] },
-    answers: { move: () => refused('LAKE_TABLE_MOVE_UNREWRITABLE', { table: 'gold.metas' }) },
-  })
-  const dialog = await openMove()
-  await choose(dialog, 'vendas')
-  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-  fireEvent.click(moveButton(dialog))
-  await dialog.findByRole('alert')
-  expect(screen.getByRole('alert').textContent).toContain(
-    'Um tratamento escreve uma coluna com a camada e a tabela',
-  )
-  expect(screen.getByRole('alert').textContent).toContain('Não dá para mover agora.')
-  expect(dialog.getByRole('link', { name: 'Abrir gold.metas' }).getAttribute('href')).toBe(
-    `${LIST}/gold/metas`,
-  )
-  expect(dialog.queryByRole('radio')).toBeNull()
-  expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
-  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
-  fireEvent.click(dialog.getByRole('button', { name: 'Entendi' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-})
-
-// The Hub refuses on the move, or already on the read of the names before it (#2338).
-for (const [said, call, code] of [
-  ['um tratamento rodando', 'move', 'LAKE_TABLE_MOVE_TREATING'],
-  ['o nome longo, na leitura dos nomes', 'reach', 'LAKE_TABLE_NAME_TOO_LONG'],
-] as const) {
-  test(`as duas recusas em palavras: ${said}`, async () => {
-    openTreatment(server, {
-      path: SANKHYA_FOLDER,
-      view: VIEW,
-      answers: { [call]: () => refused(code) },
-    })
-    const dialog = await openMove()
-    await choose(dialog, 'vendas')
-    if (call === 'move') {
-      await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-      fireEvent.click(moveButton(dialog))
-    }
-    expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES[code].phrase)
-    expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
-    expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
-  })
-}
-
 test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
   const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
   openTreatment(server, {

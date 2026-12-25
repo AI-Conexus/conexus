@@ -18,7 +18,9 @@ A folder is the start of a table's name: `vendas__pedidos` is the table `pedidos
 `vendas`, with one level of subfolder at most. A layer's folders are the ones its table names carry
 plus the empty ones a person made, which have a row in `copies.lake_folder`
 ([`lake-folders.ts`](../../apps/server/src/hub/copies/lake-folders.ts)). `GET
-.../lake-layers/{layer}/folders` lists those the viewer's marks reach; `POST` there makes one.
+.../lake-layers/{layer}/folders` lists those the viewer's marks reach; `POST` there makes one and
+keeps when (`created_at`). The catalog carries that time, so the page of a folder made today and
+still empty says so, and the tree shows "Pasta vazia" under an empty folder.
 
 The screens of Dados read the three layers in one call, `GET .../lake-catalog`
 ([`lake-catalog.ts`](../../apps/server/src/hub/copies/lake-catalog.ts)): the tables and folders the
@@ -37,13 +39,16 @@ use or a waiting one, as an input or as a `RELATIONSHIP` test
 
 Before the move, `GET .../tables/{table}/move-reach?folder=` runs the move's own plan and answers
 every refusal the move would (`TABLE_MOVE_REFUSALS`), except the ones only the lake's answer to the
-rename knows; the window then says why, with no "Mover". Otherwise it tells an owner or an
+rename knows. A refusal of the chosen folder alone (the name too long or already taken) stays in
+the window beside the folders, with "Mover" off; any other one takes the window, with no "Mover".
+Otherwise it tells an owner or an
 administrator who stops and who starts reading the table, by name: the whole company, each group and
 each person whose role does not already read every table. It applies the reach rule with the table's
 name before and after, so a mark on the table itself goes with it and names nobody. A group or a
 person is named only when their own marks change what they read and the company's marks do not
 already give them that ([`move-reach.ts`](../../apps/server/src/hub/access/move-reach.ts), which
-`treatment` calls through a port `main.ts` hands it). An empty folder offers the move of one of the
+`treatment` calls through a port `main.ts` hands it; which grants are a person's it takes from
+`reaching`, in [`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts)). An empty folder offers the move of one of the
 layer's other tables into itself.
 
 A move renames the table:

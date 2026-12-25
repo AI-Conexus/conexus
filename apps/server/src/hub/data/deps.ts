@@ -1,6 +1,7 @@
 import type {
   AgentId,
   CompanyId,
+  ConnectionId,
   LakeColumn,
   LakeTableName,
   LocalizedText,
@@ -45,6 +46,12 @@ type LakeDeps = Readonly<{
   readable: ReadonlySet<string>
   copied(tx: ReadTx, companyId: CompanyId): Promise<readonly CopiedTable[]>
   treated(tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]>
+  /** The lake tables, as `layer.name`, that hold what came from a connection: its copies and what the treatment made of them. */
+  derivedFrom(
+    tx: ReadTx,
+    companyId: CompanyId,
+    connectionId: ConnectionId,
+  ): Promise<readonly string[]>
   reads: LakeReads
   /** The tables a SQL names: the treatment's reading of SQL. */
   named(sql: string): readonly TableRef[]
