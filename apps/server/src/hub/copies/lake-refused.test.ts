@@ -131,11 +131,13 @@ test('a recusa da chave antiga não derruba a nova', async (t) => {
 test('queda de rede e erro do sistema não marcam a ligação', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await working(on)
+  // The reading the working Testar started is over before the system starts failing.
+  await on.hub.connectors.copies.idle()
   on.fake.switches.refuseStatus = 503
   on.fake.switches.refuse.add('consultar')
-  await on.get(connection)
+  await on.readDictionary(connection)
   await on.served.close()
-  await on.get(connection)
+  await on.readDictionary(connection)
   assert.equal(await stateOf(on, connection), 'ACTIVE')
   assert.deepEqual(await noticesOf(on), [])
 })
