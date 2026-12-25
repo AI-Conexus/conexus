@@ -21,6 +21,7 @@ import type {
 } from '@conexus/hub-api'
 import { OperationId as OperationIdSchema } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { HubFailure } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { folderOf, levelName, stepsOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -34,6 +35,7 @@ import {
   treatedTablesQuery,
 } from '../api/queries.ts'
 import type { LakeNames, Place } from '../utils/reach.ts'
+import { samePlace } from '../utils/reach.ts'
 
 export type Target = Readonly<{
   key: string
@@ -60,6 +62,8 @@ export const NO_LAKE: LakeAccess = {
   gold: { kind: 'NONE' },
 }
 export const NO_CONNECTION: ConnectionAccess = { kind: 'NONE' }
+/** A place a person opened that is not there now: what they read is the refusal of a write for that. */
+export const PLACE_GONE = new HubFailure('WRITE_STALE', { outcomeUnknown: false })
 
 export function keyOf(to: GrantTo): string {
   switch (to.kind) {
@@ -137,13 +141,24 @@ function lakeOf(copied: readonly LakeTableSummary[], treated: readonly TreatedTa
   }
 }
 
+function tablePlaces(lake: Lake, layer: LakeLayer, of: LakeFolder | null | 'ANY') {
+  function within<Id>(tables: readonly Choice<Id>[]) {
+    return of === 'ANY' ? tables : tablesIn(tables, of)
+  }
+  if (layer === 'gold')
+    return within(lake.gold).map(({ id, name }) => ({ kind: 'TABLE' as const, layer, id, name }))
+  return within(lake[layer]).map(({ id, name }) => ({ kind: 'TABLE' as const, layer, id, name }))
+}
+
 /** The places of the lake and their names on screen. */
-function placesOf(lake: Lake, folderName: (layer: LakeLayer, folder: LakeFolder) => string) {
+function placesOf(
+  lake: Lake,
+  folders: Folders,
+  folderName: (layer: LakeLayer, folder: LakeFolder) => string,
+) {
   /** The tables of a layer directly in `folder` (null: the layer's top), as places. */
   function placesIn(layer: LakeLayer, folder: LakeFolder | null): readonly Place[] {
-    if (layer === 'gold')
-      return tablesIn(lake.gold, folder).map(({ id, name }) => ({ kind: 'TABLE', layer, id, name }))
-    return tablesIn(lake[layer], folder).map(({ id, name }) => ({ kind: 'TABLE', layer, id, name }))
+    return tablePlaces(lake, layer, folder)
   }
   /** The table of this name in the layer, as a place keyed by the id its layer's grants use. */
   function tableNamed(layer: LakeLayer, name: LakeTableName): Place | undefined {
@@ -173,7 +188,31 @@ function placesOf(lake: Lake, folderName: (layer: LakeLayer, folder: LakeFolder)
         return place satisfies never
     }
   }
-  return { folderName, tableLabel, placeName, placesIn, tableNamed }
+  /** Whether a place a person opened still is that one: its folder listed, its table under the same name. */
+  function stands(place: Place): boolean {
+    switch (place.kind) {
+      case 'LAYER':
+        return true
+      case 'FOLDER':
+        return folders[place.layer].some(({ path }) => path === place.folder)
+      case 'TABLE': {
+        const now = tableNamed(place.layer, place.name)
+        return now !== undefined && samePlace(now, place)
+      }
+      default:
+        return place satisfies never
+    }
+  }
+  /** Where to look for a place that no longer stands: the same table under its new name, else its layer. */
+  function standingFor(place: Place): Place {
+    const { layer } = place
+    const table =
+      place.kind === 'TABLE'
+        ? tablePlaces(lake, layer, 'ANY').find((one) => one.id === place.id)
+        : undefined
+    return table ?? { kind: 'LAYER', layer }
+  }
+  return { folderName, tableLabel, placeName, placesIn, tableNamed, stands, standingFor }
 }
 
 /** What the Hub lists, named for a person: the targets, the systems and their tools, and the lake by layer and folder. */
@@ -205,7 +244,7 @@ export function useAccessData(companyId: CompanyId) {
     ...{ targets: targetsOf(teams, members), teams, systems: systemsOf(connections, connectors) },
     ...{ lake, names, folders, granted, apps },
     grantOf: new Map(granted.map((target) => [keyOf(target.to), target])),
-    ...placesOf(lake, folderName),
+    ...placesOf(lake, folders, folderName),
   }
 }
 

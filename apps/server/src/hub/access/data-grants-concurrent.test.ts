@@ -12,6 +12,7 @@ import { grantsOf, NO_LAKE, OTHER_READ, READ, usesOn, WRITE } from './test-grant
 
 const NONE = { kind: 'NONE' } as const
 const LAYER = { kind: 'LAYER' } as const
+const WHOLE = { kind: 'LAKE' } as const
 
 function tools(...operations: string[]): ConnectionAccess {
   return ConnectionAccess.parse({ kind: 'TOOLS', operations })
@@ -49,6 +50,7 @@ async function twoAdministrators(t: TestContext) {
       saveLake: (chosen: Partial<LakeAccess>) =>
         call(on.hub, person, 'PATCH', `${base}/lake`, {
           to: grantee,
+          place: WHOLE,
           from: Object.fromEntries(
             LAKE_LAYERS.flatMap((layer) =>
               chosen[layer] === undefined ? [] : [[layer, seen.lake[layer]]],
@@ -215,6 +217,7 @@ test('a ordem em que a tela marcou não conta: nem para repetir, nem no que ela 
   const base = `/api/companies/${on.companyId}/data-grants`
   const cleared = await call(on.hub, on.ana, 'PATCH', `${base}/lake`, {
     to: on.grantee,
+    place: WHOLE,
     from: { bronze: both },
     set: { bronze: NONE },
   })
@@ -231,12 +234,24 @@ test('sem dizer o que viu, parte por parte, a gravação é recusada', async (t)
     ['PUT', 'connection', connection],
     ['PUT', 'connection', { ...connection, from: {} }],
     ['PUT', 'connection', { ...connection, from: {}, set: {} }],
-    ['PATCH', 'lake', { to, set: NO_LAKE }],
-    ['PATCH', 'lake', { to, from: {}, set: {} }],
-    ['PATCH', 'lake', { to, from: { bronze: NONE }, set: { gold: LAYER } }],
-    ['PATCH', 'lake', { to, from: { bronze: NONE }, set: { bronze: LAYER, gold: LAYER } }],
-    ['PATCH', 'lake', { to, from: { bronze: NONE, gold: NONE }, set: { bronze: LAYER } }],
-    ['PATCH', 'lake', { to, from: { bronze: NONE, x: NONE }, set: { bronze: LAYER, x: NONE } }],
+    ['PATCH', 'lake', { to, place: WHOLE, set: NO_LAKE }],
+    ['PATCH', 'lake', { to, place: WHOLE, from: {}, set: {} }],
+    ['PATCH', 'lake', { to, place: WHOLE, from: { bronze: NONE }, set: { gold: LAYER } }],
+    [
+      'PATCH',
+      'lake',
+      { to, place: WHOLE, from: { bronze: NONE }, set: { bronze: LAYER, gold: LAYER } },
+    ],
+    [
+      'PATCH',
+      'lake',
+      { to, place: WHOLE, from: { bronze: NONE, gold: NONE }, set: { bronze: LAYER } },
+    ],
+    [
+      'PATCH',
+      'lake',
+      { to, place: WHOLE, from: { bronze: NONE, x: NONE }, set: { bronze: LAYER, x: NONE } },
+    ],
   ] as const
   for (const [method, what, body] of refused) {
     const answered = await call(on.hub, on.ana, method, `${base}/${what}`, body)

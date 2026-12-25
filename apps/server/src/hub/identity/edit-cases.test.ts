@@ -82,7 +82,7 @@ const setLakeAccess: EditCase = async (t) => {
     test: on.hub.test,
     hold: on.hold,
     read: async () => (await on.carlas())?.lake ?? NO_LAKE,
-    save: (body) => on.put('PATCH', 'lake', body),
+    save: (body) => on.put('PATCH', 'lake', { place: { kind: 'LAKE' }, ...body }),
     changes: [
       { bronze: { kind: 'LAYER' } },
       { bronze: { kind: 'FOLDERS', folders: ['vendas'], tables: [] } },

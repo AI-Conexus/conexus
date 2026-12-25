@@ -3,6 +3,8 @@ import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { PersonId } from './identity.ts'
 import { LAKE_TABLE_NAME_MAX, LakeTableId } from './lake-copies.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
+import { LakeTableName } from './lake-runs.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
@@ -66,6 +68,31 @@ export const LakeAccess = z.object({
 })
 export type LakeAccess = z.infer<typeof LakeAccess>
 
+/**
+ * A place of the lake: a layer, a folder of it, or one table, by the id a grant names it with and
+ * the name it has in that layer, so a table that moved is another place.
+ */
+export const LakePlace = z.union([
+  z.object({ kind: z.literal('LAYER'), layer: z.enum(LAKE_LAYERS) }),
+  z.object({ kind: z.literal('FOLDER'), layer: z.enum(LAKE_LAYERS), folder: LakeFolder }),
+  z.object({
+    kind: z.literal('TABLE'),
+    layer: z.enum(['bronze', 'silver']),
+    id: LakeTableId,
+    name: LakeTableName,
+  }),
+  z.object({
+    kind: z.literal('TABLE'),
+    layer: z.literal('gold'),
+    id: TreatmentModelId,
+    name: LakeTableName,
+  }),
+])
+export type LakePlace = z.infer<typeof LakePlace>
+
+/** What the author of a change to the lake had open: every choice of the target, or one place. */
+const Opened = z.union([z.object({ kind: z.literal('LAKE') }), LakePlace])
+
 /** One target's grants: each connection it uses, and the lake. */
 export const DataGrantTarget = z.object({
   to: GrantTo,
@@ -112,11 +139,11 @@ export const setConnectionAccess = defineOperation({
 export const setLakeAccess = defineOperation({
   id: 'setLakeAccess',
   summary:
-    'Changes what a person, a group or the whole company reads of the lake, layer by layer from what the author saw, for an owner or an administrator.',
+    'Changes what a person, a group or the whole company reads of the lake, layer by layer from what the author saw and only in the place they had open, for an owner or an administrator.',
   method: 'PATCH',
   path: '/api/companies/{companyId}/data-grants/lake',
   bodyLimit: 128 * 1024,
-  ...edit(LakeAccess, { params: InCompany, address: { to: GrantTo } }),
+  ...edit(LakeAccess, { params: InCompany, address: { to: GrantTo, place: Opened } }),
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })

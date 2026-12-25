@@ -1,5 +1,6 @@
+import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { MODEL_ID } from '../../treatment/test-hub.tsx'
 import { accessHub, BRUNO, GIL, NO_LAKE, openAccess, rowTexts, vendasWorld } from '../test-hub.tsx'
@@ -10,6 +11,7 @@ const server = hubServer()
 const VENDAS_TEAM = 'v'.repeat(32)
 const BRUNO_TO = { kind: 'PERSON', personId: BRUNO.personId }
 const VENDAS_FOLDER = { kind: 'FOLDERS', folders: ['vendas'], tables: [] }
+const VENDAS_PLACE = { kind: 'FOLDER', layer: 'silver', folder: 'vendas' }
 
 function vendasHub(writes: (() => Response)[] = []) {
   const grants = [
@@ -61,11 +63,20 @@ test('Dar acesso a vendas', async () => {
       'lake',
       {
         to: { kind: 'COMPANY' },
+        place: VENDAS_PLACE,
         from: { silver: NO_LAKE.silver },
         set: { silver: VENDAS_FOLDER },
       },
     ],
-    ['lake', { to: BRUNO_TO, from: { silver: NO_LAKE.silver }, set: { silver: VENDAS_FOLDER } }],
+    [
+      'lake',
+      {
+        to: BRUNO_TO,
+        place: VENDAS_PLACE,
+        from: { silver: NO_LAKE.silver },
+        set: { silver: VENDAS_FOLDER },
+      },
+    ],
   ])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(rowTexts()).toContain('Bruno ReisLêMarcado aquiTirar'))
@@ -89,4 +100,99 @@ test('a recusa do segundo diz a frase e o primeiro fica dado', async () => {
   expect(opened.getByRole('checkbox', { name: 'Bruno Reis' }).getAttribute('aria-checked')).toBe(
     'true',
   )
+})
+
+const CHANGED = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
+
+afterEach(() => {
+  focusManager.setFocused(undefined)
+  vi.useRealTimers()
+})
+
+type Lake = ReturnType<typeof vendasWorld>
+
+/** The page reads the lake again, as it does when the person comes back to the tab. */
+function readAgain() {
+  // What a screen read stays fresh for a second: the person comes back after that.
+  vi.setSystemTime(Date.now() + 60_000)
+  focusManager.setFocused(false)
+  focusManager.setFocused(true)
+}
+
+function rename(world: Lake, names: Record<string, string>) {
+  world.treated = world.treated?.map((table) => {
+    const to = names[String(Object(table).name)]
+    return to === undefined ? table : { ...Object(table), name: to }
+  })
+}
+
+const MOVED = { vendas__pedidos: 'sankhya__pedidos' }
+
+test.each<[string, (world: Lake) => void, string]>([
+  ['movida', (world) => rename(world, MOVED), 'Quem lê Prata › sankhya › Pedidos'],
+  [
+    'que saiu do lago',
+    (world) => {
+      world.treated = world.treated?.filter((table) => Object(table).name !== 'vendas__pedidos')
+    },
+    'Quem lê Prata',
+  ],
+])(
+  'a tabela %s com a janela aberta: o alvo não muda, o marcado fica e nada é gravado',
+  async (_, change, then) => {
+    const world = { ...vendasWorld(), bruno: true }
+    const sent = accessHub(server, 'owner', [], [], world)
+    openAccess('?tab=resource&layer=silver&table=vendas__pedidos')
+    await screen.findByRole('heading', { name: 'Quem lê Prata › vendas › Pedidos' })
+    fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+    const title = { name: 'Dar acesso a Prata › vendas › Pedidos' }
+    const opened = within(await screen.findByRole('dialog', title))
+    fireEvent.click(opened.getByRole('checkbox', { name: 'Bruno Reis' }))
+
+    change(world)
+    readAgain()
+
+    expect((await opened.findByRole('alert')).textContent).toBe(CHANGED)
+    expect(screen.getByRole('dialog', title)).toBeTruthy()
+    const bruno = opened.getByRole('checkbox', { name: 'Bruno Reis' })
+    expect(bruno.getAttribute('aria-checked')).toBe('true')
+    expect(opened.getByRole('button', { name: 'Dar acesso' })).toHaveProperty('disabled', true)
+
+    fireEvent.click(opened.getByRole('button', { name: 'Ver como está agora' }))
+    await screen.findByRole('heading', { name: then })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sent).toEqual([])
+  },
+)
+
+test.each<[string, string, (world: Lake) => void]>([
+  ['a tabela movida', 'table=vendas__pedidos', (world) => rename(world, MOVED)],
+  [
+    'outra tabela com o mesmo nome',
+    'table=vendas__pedidos',
+    (world) => rename(world, { ...MOVED, vendas__norte__metas: 'vendas__pedidos' }),
+  ],
+  [
+    'a pasta que sumiu',
+    'folder=vendas__norte',
+    (world) => {
+      world.folders = { silver: [{ path: 'vendas', tables: ['vendas__pedidos'] }] }
+      rename(world, { vendas__norte__metas: 'vendas__metas' })
+    },
+  ],
+])('o lugar aberto nunca vira outro: %s', async (_, at, change) => {
+  // Bruno holds the whole layer: the layer's page would offer "Tirar" for it.
+  const world = { ...vendasWorld(), bruno: true }
+  const lake = { ...NO_LAKE, silver: { kind: 'LAYER' } }
+  accessHub(server, 'owner', [{ to: BRUNO_TO, connections: [], lake }], [], world)
+  openAccess(`?tab=resource&layer=silver&${at}`)
+  await screen.findByRole('button', { name: 'Dar acesso' })
+
+  change(world)
+  readAgain()
+
+  expect((await screen.findByRole('alert')).textContent).toBe(CHANGED)
+  expect(screen.queryByRole('button', { name: 'Dar acesso' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Tirar/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Ver como está agora' })).toBeTruthy()
 })
