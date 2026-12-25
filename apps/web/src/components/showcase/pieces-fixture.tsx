@@ -1,6 +1,7 @@
 import '../../platform/i18n.ts'
 import '../../brand/tokens.css'
 import { CSPProvider } from '@base-ui/react/csp-provider'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -92,9 +93,11 @@ const root = document.getElementById('root')
 if (root !== null) {
   createRoot(root).render(
     <CSPProvider disableStyleElements>
-      <NoticeProvider>
-        <RouterProvider router={router} />
-      </NoticeProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <NoticeProvider>
+          <RouterProvider router={router} />
+        </NoticeProvider>
+      </QueryClientProvider>
     </CSPProvider>,
   )
 }

@@ -55,6 +55,34 @@ test('recusada: o escolhido fica, o aviso aparece e "Ver como está agora" traz 
   expect(save.hasAttribute('disabled')).toBe(true)
 })
 
+test('com a releitura falha, "Ver como está agora" mantém o aviso; lida, traz o atual', async () => {
+  const answers: Answers = {}
+  answers.copy = () => {
+    // The read that follows the refused write fails.
+    answers.lake = () => refusal('DATABASE_UNAVAILABLE')
+    return refusal('WRITE_STALE')
+  }
+  const { section, view } = await openTables(server, { lake: lake() }, answers)
+  await include(section, 'Parceiros')
+  view.lake = lake([...MINE, 'TGFNFE'])
+  fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
+  const see = await within(section).findByRole('button', { name: 'Ver como está agora' })
+
+  fireEvent.click(see)
+  // Its own sentence that the read failed, under the refusal.
+  await waitFor(() => expect(within(section).getAllByRole('alert')).toHaveLength(2))
+  expect(within(section).getAllByRole('alert')[0]?.textContent).toContain(
+    'Isto mudou depois que você abriu.',
+  )
+  expect(box(section, 'Parceiros')).toBe('true')
+
+  delete answers.lake
+  fireEvent.click(see)
+  await waitFor(() => expect(within(section).queryByRole('alert')).toBeNull())
+  expect(box(section, 'Parceiros')).toBe('false')
+  expect(box(section, 'Dados da NF-e')).toBe('true')
+})
+
 /** The read again the browser makes when the person comes back to the tab. */
 function comeBack() {
   window.dispatchEvent(new Event('visibilitychange'))
