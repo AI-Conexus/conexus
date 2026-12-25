@@ -379,7 +379,6 @@
         "!apps/web/src/hub/operations/components/lake.test.tsx",
         "!apps/web/src/hub/treatment/components/approve.test.tsx",
         "!apps/web/src/hub/treatment/components/new-treatment.test.tsx",
-        "!apps/web/src/hub/treatment/components/treated-screen.test.tsx",
         "!apps/web/src/routes/_app/$company/settings/settings.test.tsx",
         "!apps/web/tokens.layout.test.ts",
         "!apps/web/zoom.layout.test.ts"
