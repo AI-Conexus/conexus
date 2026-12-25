@@ -55,7 +55,9 @@ type ShutdownSteps = {
 }
 
 /** The whole shutdown's deadline at a stop signal: the wait, then the close. */
-const graceOf = (settleMs: number, closeMs: number) => settleMs + closeMs
+function graceOf(settleMs: number, closeMs: number) {
+  return settleMs + closeMs
+}
 export const SHUTDOWN_GRACE_MS = graceOf(TURN_SETTLE_MS, SHUTDOWN_DEADLINE_MS)
 
 /**

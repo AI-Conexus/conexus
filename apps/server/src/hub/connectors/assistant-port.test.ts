@@ -253,7 +253,7 @@ test('duas liberadas ao Projeto: o caderno e a leitura são da escolhida, não d
 
 test('50 por turno: sem pedido em contrário são lembrados os turnos de produção', () => {
   const spend = createSpending()
-  const others = (from: string) => {
+  function others(from: string) {
     for (let n = 0; n < TURNS_KEPT - 1; n++) spend(`${from}-${n}`)
   }
   for (let n = 0; n < CONNECTOR_CALLS_PER_TURN; n++) spend('first')
