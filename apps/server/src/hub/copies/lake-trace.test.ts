@@ -31,9 +31,7 @@ test('a rodada guarda o rastro do pedido que a abriu', async (t) => {
     'the round is named on the trace of the request',
   )
   assert.ok(
-    exported.some(
-      (span) => span.spanContext().traceId === traceId && span.name === 'aws RunTask',
-    ),
+    exported.some((span) => span.spanContext().traceId === traceId && span.name === 'aws RunTask'),
     'the start of the task in AWS is a span of the same trace',
   )
 })
