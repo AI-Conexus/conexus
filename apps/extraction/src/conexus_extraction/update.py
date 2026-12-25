@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import typing as t
 from collections.abc import Callable, Mapping, Sequence
@@ -26,6 +27,8 @@ APPLIED = "conexus.rodada.aplicada"
 VERSION = "_sdc_table_version"
 POLL_SECONDS = 0.2
 FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
+# The error's name, which opens Athena's sentence: `TABLE_NOT_FOUND: line 1:15: ...`.
+NAMED = re.compile(r"[A-Z][A-Z0-9_]+(?=:)")
 
 Log = Callable[..., None]
 
@@ -77,7 +80,8 @@ class Leaving(t.NamedTuple):
 
 
 class UpdateFailed(Exception):
-    """`code` is Athena's error type, never its sentence; `cause` names any other failure."""
+    """`code` is Athena's error type and `cause` its error's name, never its sentence; of any
+    other failure, `cause` is the exception's name."""
 
     def __init__(self, code: int | None, cause: str | None = None) -> None:
         super().__init__(code, cause)
@@ -142,7 +146,10 @@ class Athena:
                 break
             self._sleep(POLL_SECONDS)
         if status["State"] != "SUCCEEDED":
-            raise UpdateFailed(status.get("AthenaError", {}).get("ErrorType"))
+            named = NAMED.match(status.get("StateChangeReason", ""))
+            raise UpdateFailed(
+                status.get("AthenaError", {}).get("ErrorType"), named[0] if named else None
+            )
 
 
 def _name(name: str) -> str:

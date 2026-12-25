@@ -90,6 +90,7 @@ class Execution:
     failed: bool
     rows: list[tuple[t.Any, ...]] = field(default_factory=list)
     refusal: Refusal | None = None
+    unseen: bool = False
 
 
 @dataclass
@@ -105,6 +106,8 @@ class AthenaDouble:
     # The summary the double answers `$snapshots` from lacks `total-files-size`.
     unsized: bool = False
     refusals: dict[str, Refusal] = field(default_factory=dict)
+    # How many statements on each table Athena answers as not found, though the catalog has it.
+    unseen: dict[str, int] = field(default_factory=dict)
     workgroups: set[str] = field(default_factory=set)
     dropped: list[str] = field(default_factory=list)
     refuse_rename: set[tuple[str, str]] = field(default_factory=set)
@@ -202,17 +205,28 @@ class AthenaDouble:
             return refused, refusal.said(refused["body"], sql)
         started = recording("start-query-execution")
         self.executions[query_id] = (
-            self._run(sql, space)
+            Execution(sql, failed=True, unseen=True)
+            if self._unseen(sql)
+            else self._run(sql, space)
             if refusal is None
             else Execution(sql, failed=True, refusal=refusal)
         )
         return started, json.dumps({**json.loads(started["body"]), "QueryExecutionId": query_id})
 
+    def _unseen(self, sql: str) -> bool:
+        name = next((name for name in self.unseen if f'"{name}"' in sql), None)
+        if name is None or self.unseen[name] == 0:
+            return False
+        self.unseen[name] -= 1
+        return True
+
     def _execution(
         self, execution: Execution, request: dict[str, t.Any]
     ) -> tuple[dict[str, t.Any], str]:
         refusal = execution.refusal
-        if refusal is not None:
+        if execution.unseen:
+            found = recording("athena-current-retida-execucao")
+        elif refusal is not None:
             found = recorded_answer(refusal.recording, "GetQueryExecution", state="FAILED")
         elif execution.sql.startswith(DBT) and not execution.failed:
             # dbt-athena reads a `DDL` answer as plain text, with no header row to skip.

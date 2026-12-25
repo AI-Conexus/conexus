@@ -315,6 +315,18 @@ def test_o_athena_recusa(task: Task) -> None:
     assert task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows > 100
 
 
+def test_a_recusa_do_athena_diz_o_nome_do_erro(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    task.athena.unseen["sankhya__notas"] = 1_000
+    assert task.run(task.spec(NOTAS)) == 0
+    assert task.aws.sent[-1]["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
+    said = [line for line in capfd.readouterr().err.splitlines() if '"UPDATE_FAILED"' in line]
+    assert [(json.loads(line)["athena"], json.loads(line)["cause"]) for line in said] == [
+        (1301, "TABLE_NOT_FOUND")
+    ]
+
+
 def test_a_inteira_nao_aplicada_nao_apaga_o_que_veio_depois(task: Task) -> None:
     task.athena.refuse = lambda sql: sql.startswith("MERGE")
     first = task.spec(NOTAS, whole=False)
