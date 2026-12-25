@@ -118,9 +118,15 @@ export async function createCompanyDatabase(t: Lifetime): Promise<DatabaseUrl> {
   url.pathname = `/${name}`
   const owner = DatabaseUrl.parse(url.toString())
   afterTheRest(t, async () => {
+    // `pg_roles` is the whole server's: only the logins this database gave something to are its own.
+    // Another file's company may be between making a login and giving it its first grant.
     const roles = await asAdmin(owner, (company) =>
       company.query(
-        `select rolname from pg_roles where rolname ~ '^(app_.*_(run|migrate|read)|conexus_publish_.*)$'`,
+        `with here as (select oid from pg_database where datname = current_database())
+         select rolname from pg_roles r where rolname ~ '^(app_.*_(run|migrate|read)|conexus_publish_.*)$'
+           and exists (select 1 from pg_shdepend d, here
+             where d.refclassid = 'pg_authid'::regclass and d.refobjid = r.oid
+               and (d.dbid = here.oid or (d.classid = 'pg_database'::regclass and d.objid = here.oid)))`,
       ),
     )
     await asAdmin(serverUrl, async (admin) => {

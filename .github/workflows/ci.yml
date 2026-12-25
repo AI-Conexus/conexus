@@ -157,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -182,8 +182,8 @@ jobs:
       - uses: ./.github/actions/test-database # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
-      # One file at a time in a job: files that share CPU starve each other's real-time margins
-      # and migrate.test.ts changes the roles of the whole server. The shards are the parallelism.
+      # Three files at a time on the runner's four vCPU; the two files that change the roles of the
+      # whole PostgreSQL server run alone after them (scripts/server-shards.ts, SERVER_WIDE).
       # A file's process ends when nothing holds it: no `--test-force-exit`. Its `process.exit()` can
       # deadlock on Node 24.21 joining a V8 compile worker parked until the main thread collects
       # garbage (nodejs/node#54918), and held shard 3 to the timeout in about one run in eleven.

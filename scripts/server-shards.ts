@@ -10,6 +10,9 @@
 // job is a timeout of twice a shard's usual time, so a shard may carry half the timeout, and the count
 // is the seconds of every file (weighed as above) over that half, rounded up. The matrix of the `server` job
 // is held at or above it by server-shards.test.ts.
+// A shard runs its files SERVER_CONCURRENCY at a time (server-test.ts), so a record taken that way
+// holds seconds that overlap, and a SERVER_WIDE file, which runs alone after them, weighs that many
+// times its seconds.
 // The assignment and the count are proved in server-shards.test.ts.
 // Revalidate by 2027-04-20, or when the shards drift apart again.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
@@ -24,12 +27,21 @@ const Seconds = z.record(z.string(), z.number().positive())
 const FILE_START_SECONDS = 1.7
 // The `timeout-minutes` of the `server` job in ci.yml, which server-shards.test.ts holds equal.
 export const SERVER_TIMEOUT_MINUTES = 10
+export const SERVER_CONCURRENCY = 3
+/**
+ * The files that change the roles of the whole PostgreSQL server, which no database of a test
+ * isolates: `migrate.test.ts` sets and clears the passwords of the Hub's logins, and
+ * `isolation.test.ts` takes a membership from `hub_runtime`. They run one at a time.
+ */
+export const SERVER_WIDE = ['src/platform/isolation.test.ts', 'src/platform/migrate.test.ts']
 
 /** A file's seconds with its start; a file the record lacks weighs the average of the others. */
 function weightsOf(files: string[], seconds: Record<string, number>): (file: string) => number {
   const known = files.flatMap((file) => seconds[file] ?? [])
   const average = known.length === 0 ? 1 : known.reduce((a, b) => a + b, 0) / known.length
-  return (file) => (seconds[file] ?? average) + FILE_START_SECONDS
+  return (file) =>
+    ((seconds[file] ?? average) + FILE_START_SECONDS) *
+    (SERVER_WIDE.includes(file) ? SERVER_CONCURRENCY : 1)
 }
 
 /** The shards that keep each one within half the timeout, the usual time its rule asks of it. */
@@ -40,7 +52,7 @@ export function shardCount(
 ): number {
   const weight = weightsOf(files, seconds)
   const total = files.reduce((sum, file) => sum + weight(file), 0)
-  return Math.max(1, Math.ceil(total / ((timeoutMinutes * 60) / 2)))
+  return Math.max(1, Math.ceil(total / (SERVER_CONCURRENCY * ((timeoutMinutes * 60) / 2))))
 }
 
 /** Each file goes, heaviest first, to the shard with the least seconds so far. */
@@ -61,6 +73,18 @@ export function shardsOf(
     lightest.load += weight(file)
   }
   return shards.map((shard) => shard.files.toSorted())
+}
+
+/** The test files of `shard`, `<index>/<total>` or `all`, relative to the folder it is run in. */
+export function filesOf(shard: string): string[] {
+  const files = globSync('src/**/*.test.ts', { cwd: process.cwd() }).toSorted()
+  if (shard === 'all') return files
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard)
+  const index = Number(match?.[1])
+  const total = Number(match?.[2])
+  if (match === null || index > total) throw new Error(USAGE)
+  const seconds = Seconds.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
+  return shardsOf(files, seconds, total)[index - 1] ?? []
 }
 
 /** The seconds of each file in the "Test files" tables of logs: `| 12.3 | src/hub/a.test.ts |`. */
@@ -88,18 +112,12 @@ function main(): void {
     writeFileSync(RECORD, `${JSON.stringify(sorted, null, 2)}\n`)
     return
   }
-  const files = globSync('src/**/*.test.ts', { cwd: process.cwd() }).toSorted()
-  if (first === 'all' && rest.length === 0) return void console.log(files.join('\n'))
   if (first === '--count' && rest.length === 0) {
     const seconds = Seconds.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
-    return void console.log(shardCount(files, seconds, SERVER_TIMEOUT_MINUTES))
+    return void console.log(shardCount(filesOf('all'), seconds, SERVER_TIMEOUT_MINUTES))
   }
-  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(first ?? '')
-  const index = Number(match?.[1])
-  const total = Number(match?.[2])
-  if (match === null || rest.length > 0 || index > total) throw new Error(USAGE)
-  const seconds = Seconds.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
-  console.log((shardsOf(files, seconds, total)[index - 1] ?? []).join('\n'))
+  if (first === undefined || rest.length > 0) throw new Error(USAGE)
+  console.log(filesOf(first).join('\n'))
 }
 
 if (import.meta.main) main()
