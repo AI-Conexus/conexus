@@ -46,11 +46,21 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The whole suite, the night's own (nightly.yml), on the merge commit. Everything that publishes
+  # needs it through `release`, so a red suite leaves no tag, no image and no deploy. `issues: write`
+  # is for its `flaky` job alone, which runs no test.
+  suite:
+    needs: version
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+    permissions:
+      contents: read
+      issues: write
+
   # The tag and the Release, with the note, on the merge commit, before anything is built. No
   # checkout and no pnpm, since this job's token writes to the repository. What this token creates
   # starts no workflow, so the rest follows by `needs`, in this run.
   release:
-    needs: version
+    needs: [version, suite]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

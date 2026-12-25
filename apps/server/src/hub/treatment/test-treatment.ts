@@ -126,14 +126,16 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
     assert.equal(response.statusCode, 201, response.body)
     return ProposedTreatment.parse(response.json())
   }
-  function change(
+  /** A proposal made over the newest version, as a screen opened now would send it. */
+  async function change(
     id: string,
     sql: string,
     who: Person = on.ana,
     description = 'Vendas',
     tests: readonly object[] = [],
   ) {
-    return post(on.hub, who, `${models}/${id}/versions`, { sql, description, tests })
+    const basedOn = (await read(id)).versions[0]?.number
+    return post(on.hub, who, `${models}/${id}/versions`, { sql, description, tests, basedOn })
   }
   async function changed(
     id: string,

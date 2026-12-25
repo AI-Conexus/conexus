@@ -60,14 +60,9 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
   const tab = tabOf(TreatmentTab, route.useSearch().tab) ?? 'sql'
   const navigate = route.useNavigate()
   const shown = data.active ?? data.proposal
-  const propose = may.proposeTreatment && (
-    <ProposeChange
-      companyId={companyId}
-      modelId={entry.id}
-      sql={shown?.sql ?? ''}
-      tests={shown?.tests ?? []}
-      description={data.description}
-    />
+  const [newest] = data.versions
+  const propose = may.proposeTreatment && newest !== undefined && (
+    <ProposeChange companyId={companyId} model={data} newest={newest} />
   )
   const header = useModelHeader({ companyId, data, propose, runs: may.approveTreatment })
   const contents: Record<TreatmentTab, ReactNode> = {

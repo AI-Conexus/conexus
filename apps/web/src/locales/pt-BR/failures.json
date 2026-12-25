@@ -242,7 +242,6 @@
   "TREATMENT_INPUT_CYCLE.phrase": "Este tratamento leria a própria tabela, direto ou por outro tratamento.",
   "TREATMENT_TEST_INVALID.phrase": "Confira o teste: o que ele diz não é aceito.",
   "TREATMENT_NAME_TAKEN.phrase": "Outro tratamento da empresa já tem este nome.",
-  "TREATMENT_VERSION_CHANGED.phrase": "Esta versão já não é a proposta de agora. Veja as versões.",
   "LAKE_NOT_READY.phrase": "Apague e crie o lake de novo na Central.",
   "ALREADY_RUNNING.phrase": "Uma rodada de tratamento já está em curso.",
   "NOTHING_TO_TREAT.phrase": "A empresa ainda não tem tratamento para rodar.",

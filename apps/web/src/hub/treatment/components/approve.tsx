@@ -3,11 +3,10 @@ import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '../../../components/ui/alert.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../components/ui/code-block.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { sendApproval, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
@@ -81,17 +80,9 @@ function Control({ test }: { test: Extract<VersionView['tests'][number], { kind:
   )
 }
 
-/** What the dialog says above the SQL: what changed since it opened, what a move wrote, and the effect. */
-function leadOf(
-  t: TFunction<'treatment'>,
-  changed: boolean,
-  renamed: VersionView['renamed'],
-): string {
-  return [
-    changed && t('approve.proposalChanged'),
-    renamed !== undefined && t('approve.renamed', renamedNames(renamed)),
-    t('approve.effect'),
-  ]
+/** What the dialog says above the SQL: what a move wrote, and the effect. */
+function leadOf(t: TFunction<'treatment'>, renamed: VersionView['renamed']): string {
+  return [renamed !== undefined && t('approve.renamed', renamedNames(renamed)), t('approve.effect')]
     .filter(Boolean)
     .join(' ')
 }
@@ -104,8 +95,9 @@ function titleOf(t: TFunction<'treatment'>, name: string, version: VersionView |
 
 /**
  * Ligar: the card with the SQL, the tables it reads and what happens after the yes. It sends the hash
- * of the version it showed; when someone else proposed since, the Hub refuses, and the card says
- * the proposal changed and shows the new one (the live `proposal`, read again after the refusal).
+ * of the version it showed; when that version is no longer the proposal, the Hub refuses and the
+ * card keeps it under the notice until the person asks to see how it is now: the new proposal, or
+ * the card closed when nothing waits.
  */
 export function Approve(props: {
   companyId: CompanyId
@@ -114,6 +106,8 @@ export function Approve(props: {
   proposal: VersionView | null
   /** The button's words where the version is named beside it: "Aprovar a v4". */
   label?: string
+  /** The version the open card shows, `null` once closed: the page stays while it is open. */
+  onDeciding: (version: VersionView | null) => void
   /** After the Hub said yes: the proposal's own page leaves for the treatment's. */
   onApproved?: () => void
 }) {
@@ -121,35 +115,40 @@ export function Approve(props: {
   const { companyId, modelId, name } = props
   const may = useMay()
   const send = useMutation(sendApproval)
-  const [opened, setOpened] = useState<VersionView | null>(null)
+  const [shown, setShown] = useState<VersionView | null>(null)
   const [asking, setAsking] = useState(false)
-  const [changed, setChanged] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
   if (!may.approveTreatment) return null
-  const shown = changed ? props.proposal : opened
 
   function open() {
-    setOpened(props.proposal)
-    setChanged(false)
-    setFailure(null)
+    setShown(props.proposal)
+    props.onDeciding(props.proposal)
+    send.reset()
     setAsking(true)
   }
 
-  async function approve() {
+  function close() {
+    setAsking(false)
+    props.onDeciding(null)
+  }
+
+  function see() {
+    if (props.proposal === null) return close()
+    setShown(props.proposal)
+    props.onDeciding(props.proposal)
+    send.reset()
+  }
+
+  function approve() {
     if (shown === null) return
-    setFailure(null)
-    try {
-      await send.mutateAsync({
-        params: { companyId, modelId, number: shown.number },
-        body: { hash: shown.hash },
-      })
-      setAsking(false)
-      props.onApproved?.()
-    } catch (error) {
-      if (error instanceof HubFailure && error.code === 'TREATMENT_VERSION_CHANGED') {
-        setChanged(true)
-      } else setFailure(sentenceOf(error))
-    }
+    send.mutate(
+      { params: { companyId, modelId, number: shown.number }, body: { hash: shown.hash } },
+      {
+        onSuccess: () => {
+          setAsking(false)
+          props.onApproved?.()
+        },
+      },
+    )
   }
 
   return (
@@ -157,11 +156,11 @@ export function Approve(props: {
       <Button variant="primary" disabled={props.proposal === null} onClick={open}>
         {props.label ?? t('approve.button')}
       </Button>
-      <AlertDialog open={asking} onOpenChange={(next) => next || setAsking(false)}>
+      <AlertDialog open={asking} onOpenChange={(next) => next || close()}>
         <AlertDialogContent
           title={titleOf(t, name, shown)}
           size="page"
-          description={leadOf(t, changed, shown?.renamed)}
+          description={leadOf(t, shown?.renamed)}
         >
           {shown !== null && (
             <>
@@ -176,16 +175,12 @@ export function Approve(props: {
               </div>
             </>
           )}
-          {failure !== null && <Alert tone="danger">{failure}</Alert>}
+          {send.error !== null && <SeenNotice error={send.error} onSee={see} />}
           <div className="flex flex-wrap gap-md">
-            <Button
-              variant="primary"
-              disabled={shown === null || send.isPending}
-              onClick={() => void approve()}
-            >
+            <Button variant="primary" disabled={shown === null || send.isPending} onClick={approve}>
               {send.isPending ? t('approve.approving') : t('approve.button')}
             </Button>
-            <Button onClick={() => setAsking(false)}>{t('cancel')}</Button>
+            <Button onClick={close}>{t('cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>

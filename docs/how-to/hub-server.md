@@ -72,24 +72,24 @@ Firstmate writes `hub_session_secret` beside those keys, 32 random characters or
 
 ## Publish
 
-Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish tags the merge
-commit, builds the image, keeps the last ten, builds [the Builder's template](builder-template.md)
-from that commit and runs `infra/deploy.sh` with both on the server. A used version or a failed
-template ends red; the Hub stays. Keeping ten images needs Admin in the package's Actions access ([apps-edge](apps-edge.md)).
+Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish runs
+the whole CI suite, tags the merge commit, builds the image and [the Builder's
+template](builder-template.md), keeps ten images (Admin in the package's Actions access) and deploys
+the Hub, then [the edge](apps-edge.md). A red suite, used version or failed template leaves the
+Hub unchanged; **Re-run failed jobs** retries. Restart and Voltar atrás wait while a Publish runs
+(about 26 minutes, 10 of them the suite); cancel it to go sooner.
 
-Before the new image starts, `deploy.sh` runs `migrate` for up to 120 seconds, 3 attempts, only when the image
-carries the label `conexus.migrate=1`. A failed `migrate` leaves the live Hub as it is and ends the
-run red; rerun it once fixed.
+`deploy.sh` first runs `migrate` (120 seconds, 3 attempts) when the image is labelled
+`conexus.migrate=1`; a failed one leaves the live Hub and ends red: rerun once fixed.
 
 ## Restart
 
 Actions, Reiniciar o Hub, Run workflow. It runs `migrate` on the live image and restarts the Hub
 ("Último início" changes). Use it after every database restore:
-[hub-database-restore](hub-database-restore.md). If the Hub is not healthy after it, the run ends
-red; run Voltar atrás with an earlier version.
+[hub-database-restore](hub-database-restore.md). An unhealthy Hub ends the run red; run Voltar atrás with an earlier version.
 
 Every publish, restart and Voltar atrás recreates the `hub` container: Cloudflare answers 502 for
-about 1 to 2 s. A check polling through it expects those 502s and no 500.
+about 1 to 2 s. A check polling through it expects those and no 500.
 
 ## Put back
 
