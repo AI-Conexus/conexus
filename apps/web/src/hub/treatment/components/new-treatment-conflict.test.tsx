@@ -27,7 +27,14 @@ async function openChange() {
   return within(await screen.findByRole('dialog', { name: 'Propor mudança' }))
 }
 
-const WAITING = version({ number: 2, sql: `${SQL}\nwhere vlrnota > 0` })
+const { tests: TESTS } = version({
+  tests: [{ id: 'sem_nulos', level: 'BLOCK', kind: 'NOT_NULL', column: 'vlrnota' }],
+})
+const WAITING = version({ number: 2, sql: `${SQL}\nwhere vlrnota > 0`, tests: TESTS })
+/** A version saved with the SQL in use carries its tests, none; any other SQL carries one. */
+function testsOf(sql: string) {
+  return sql === SQL || sql === MINE ? [] : TESTS
+}
 
 /** What another person saves before "Salvar", and what "Ver como está agora" then leaves in the form. */
 type Round = Readonly<{
@@ -107,7 +114,10 @@ test.each<{ said: string; waiting?: VersionView; rounds: Round[] }>([
           const round = rounds[held.sent.length - 1]
           if (round === undefined) return undefined
           const { sql, description } = round.theirs
-          versions = [version({ number: versions.length + 1, sql }), ...versions]
+          versions = [
+            version({ number: versions.length + 1, sql, tests: testsOf(sql) }),
+            ...versions,
+          ]
           held.view.models[MODEL_ID] = modelOf({ versions, description })
           return refused('WRITE_STALE')
         },
@@ -131,6 +141,9 @@ test.each<{ said: string; waiting?: VersionView; rounds: Round[] }>([
 
       expect(form.queryByRole('alert')).toBeNull()
       expect(sql).toHaveProperty('value', kept.sql)
+      expect(form.queryAllByRole('textbox', { name: 'Coluna' })).toHaveLength(
+        testsOf(kept.sql).length,
+      )
       expect(description).toHaveProperty('value', kept.description)
       typed = kept.sql
     }
@@ -142,7 +155,7 @@ test.each<{ said: string; waiting?: VersionView; rounds: Round[] }>([
     expect(held.sent.at(-1)?.body).toEqual({
       basedOn: before.length + rounds.length,
       ...last?.kept,
-      tests: [],
+      tests: testsOf(last?.kept.sql ?? SQL),
     })
   },
 )
