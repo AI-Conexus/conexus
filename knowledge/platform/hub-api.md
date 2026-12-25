@@ -88,8 +88,9 @@ reading, released together.
 On the screen, [`use-edit.ts`](../../apps/web/src/platform/use-edit.ts) is the only maker of an
 edit's body. `useEdit` keeps what the person saw at their first change, sends only the changed
 parts, and on a refusal keeps their choice; a control with no draft of its own sends
-`changesBetween` what it showed and what was asked. Either refusal shows in
-[`ChangedNotice`](../../apps/web/src/components/changed-notice.tsx).
+`changesBetween` what it showed and what was asked. Either refusal shows in `SeenNotice`, from
+[`changed-notice.tsx`](../../apps/web/src/components/changed-notice.tsx), which scrolls it into
+view as it appears.
 
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
 writes still to declare, and
