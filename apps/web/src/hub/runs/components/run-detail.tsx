@@ -26,6 +26,7 @@ import {
   triggerText,
   writtenText,
 } from '../utils/run-sentences.ts'
+import type { RunFailure } from './run-log.tsx'
 import { RunLog } from './run-log.tsx'
 import { RunName } from './run-name.tsx'
 
@@ -166,18 +167,34 @@ function OpenTreatment({ company, run }: { company: CompanyNickname; run: DataTr
   )
 }
 
-/** What a failed run says, in the words of the page that owns it. */
-function sentencesOf(run: DataRun): readonly string[] {
+/** Why a run fell, from what the run itself recorded, in the words of the page that owns it. */
+function failuresOf(run: DataRun): readonly RunFailure[] {
   if (run.kind === 'copy') {
-    return run.run.outcome === 'ERROR' ? [stoppedRunText(run.run, run.connection.name)] : []
+    if (run.run.outcome !== 'ERROR') return []
+    return [{ at: run.run.endedAt, text: stoppedRunText(run.run, run.connection.name) }]
   }
   const models = run.models.flatMap((model) =>
     model.result.status === 'FAILED' || model.result.status === 'HELD'
-      ? [`${sqlNameOf(model.layer, model.name)}: ${runText(model.result)}`]
+      ? [
+          {
+            at: model.result.at,
+            text: `${sqlNameOf(model.layer, model.name)}: ${runText(model.result)}`,
+          },
+        ]
       : [],
   )
-  const top = runTopText(run.run)
-  return top === null ? models : [top, ...models]
+  const top = run.run.state === 'FAILED' ? runTopText(run.run) : null
+  return run.run.state === 'FAILED' && top !== null
+    ? [{ at: run.run.at, text: top }, ...models]
+    : models
+}
+
+/** What the box at the top says: why the run fell, and who stopped a treatment's. */
+function sentencesOf(run: DataRun, failures: readonly RunFailure[]): readonly string[] {
+  const said = failures.map((failure) => failure.text)
+  const stopped =
+    run.kind === 'treatment' && run.run.state === 'STOPPED' ? runTopText(run.run) : null
+  return stopped === null ? said : [stopped, ...said]
 }
 
 /** "O que escreveu": each table the treatment built, a bar for its share and its rows. */
@@ -221,7 +238,8 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
   const { t } = useTranslation('runs')
   const { companyId, company, run } = props
   const pill = pillOf(run)
-  const failures = sentencesOf(run)
+  const failures = failuresOf(run)
+  const sentences = sentencesOf(run, failures)
   return (
     <div className="flex min-w-0 flex-col gap-md">
       <PageHeader
@@ -242,10 +260,10 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
           )
         }
       />
-      {failures.length > 0 && (
+      {sentences.length > 0 && (
         <AlertBox>
           <div className="flex min-w-0 flex-col gap-xs">
-            {failures.map((sentence) => (
+            {sentences.map((sentence) => (
               <Alert key={sentence} tone="danger">
                 {sentence}
               </Alert>
@@ -266,7 +284,7 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         {run.kind === 'copy' ? <Machine run={run} /> : <Engine run={run} />}
       </dl>
       {run.kind === 'treatment' && <Wrote run={run} />}
-      <RunLog companyId={companyId} run={run} />
+      <RunLog companyId={companyId} run={run} failures={failures} />
     </div>
   )
 }

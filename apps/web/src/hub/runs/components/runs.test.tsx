@@ -228,6 +228,53 @@ test('registro: a frase de cada código na hora de Brasília, a falha marcada', 
   expect(unpublished?.hasAttribute('data-failed')).toBe(true)
 })
 
+const UNAVAILABLE = { kind: 'UNAVAILABLE' }
+const LOGGED = {
+  kind: 'LINES',
+  lines: [{ at: '2026-11-02T13:01:00.000Z', code: 'RESULT_WRITTEN', fields: { outcome: 'ERROR' } }],
+}
+
+// A rodada que o Hub encerra sem tarefa não tem registro da tarefa: o motivo vem da rodada.
+test.each([
+  {
+    of: 'a cópia',
+    run: ran({ ...FELL, code: 'COPY_LAKE_WRITE_FAILED', failedTable: 'sankhya__unidades' }),
+    log: LOGGED,
+    line: '10:02:14Parou em sankhya__unidades. Não deu para gravar no lake. A próxima rodada tenta de novo.',
+  },
+  {
+    of: 'a cópia sem tarefa',
+    run: ran({ ...FELL, code: 'COPY_LAKE_UNAVAILABLE' }),
+    log: UNAVAILABLE,
+    line: /^10:02:14.*A próxima rodada tenta de novo\.$/,
+  },
+  {
+    of: 'o tratamento, pela tabela',
+    run: treated({ result: 'FAILED' }),
+    log: UNAVAILABLE,
+    line: '10:05:00gold.venda: A última rodada falhou: o motor de tratamento falhou',
+  },
+  {
+    of: 'o tratamento que não chegou a tabela',
+    run: treated({ state: 'FAILED' }),
+    log: LOGGED,
+    line: '10:05:00A última rodada não terminou: a rodada não conseguiu começar',
+  },
+])('registro: $of que caiu fecha com o motivo, destacado', async ({ run, log, line }) => {
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs/:kind/:runId/log`, () =>
+      HttpResponse.json(log),
+    ),
+  )
+  open(dayOfRuns([run]))
+  await page()
+
+  const region = within(await detail().findByRole('region', { name: 'Registro' }))
+  const last = region.getAllByRole('listitem').at(-1)
+  expect(last?.textContent).toMatch(line)
+  expect(last?.hasAttribute('data-failed')).toBe(true)
+})
+
 test('registro indisponível: o resto do detalhe continua', async () => {
   open(dayOfRuns([ran()]))
   await page()
