@@ -38,6 +38,7 @@ export function createMail(deps: {
   deadlineMs?: number
 }): SendMail {
   const { mailApiUrl, mailFrom, mailToken } = deps.config
+  const deadlineMs = deps.deadlineMs ?? DEADLINE_MS
 
   function refuse(reason: Refusal, cause?: unknown, status?: number): never {
     deps.log.error({ reason, ...(status === undefined ? {} : { status }) }, 'MAIL_FAILED')
@@ -81,7 +82,7 @@ export function createMail(deps: {
       body = await reply(
         message,
         AbortSignal.any([
-          AbortSignal.timeout(deps.deadlineMs ?? DEADLINE_MS),
+          AbortSignal.timeout(deadlineMs),
           ...(signal ? [signal] : []),
         ]),
       )
