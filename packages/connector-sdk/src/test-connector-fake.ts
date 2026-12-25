@@ -3,6 +3,7 @@ import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { serveOnLoopback } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { LINK_SWITCHES, linkLedger } from './test-connector-link-fake.ts'
+import { PAGE_SWITCHES, pageLedger } from './test-connector-page-fake.ts'
 import { TOKEN_ENDED } from './test-connector-reading.ts'
 
 const CREDENTIAL = {
@@ -37,14 +38,13 @@ function refused(status: number, code: string): Response {
   return json({ code, message: 'Recusado.', details: 'Pelo dublê.' }, status)
 }
 
+/** What a test flips of the logins and the reads. */
+const SWITCHES = { expiresInSeconds: 300, endEveryToken: false, refuseReads: false }
+
 export function armazemFake() {
-  const switches = {
-    expiresInSeconds: 300,
-    endEveryToken: false,
-    refuseReads: false,
-    ...LINK_SWITCHES,
-  }
+  const switches = { ...SWITCHES, ...LINK_SWITCHES, ...PAGE_SWITCHES }
   const ledger = linkLedger(switches)
+  const paged = pageLedger(switches)
   const live = new Set<string>()
   let logins = 0
   let logouts = 0
@@ -59,7 +59,7 @@ export function armazemFake() {
   }
 
   function read(url: URL, body: unknown): Response {
-    const linked = ledger.read(url)
+    const linked = ledger.read(url) ?? paged.read(url)
     if (linked !== null) return linked
     if (url.pathname === '/lojas')
       return json({ items: [{ id: 1 }], total: 1, offset: 0, limit: 1 })
@@ -106,6 +106,7 @@ export function armazemFake() {
     recordings: { unrecorded: 'an invented system' },
     switches,
     pages: ledger.pages,
+    numbered: paged.asked,
     logins: () => logins,
     logouts: () => logouts,
     open: () => live.size,

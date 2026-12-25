@@ -6,8 +6,8 @@ import { inProbeOrder } from './definition.ts'
 /** The instant the conformance builds its requests at: fixed, so a stamped request reads the same every run. */
 export const SENT_AT = new Date('2026-11-09T13:00:00Z')
 
-/** The keys under which a refusal's body keeps text a person reads; `code` is a label, not text. */
-const TEXT_KEYS = new Set(['message', 'details', 'mensagem', 'descricao'])
+/** The keys under which a refusal's body keeps text a person reads (`error_description`: RFC 6749 §5.2); `code` is a label, not text. */
+const TEXT_KEYS = new Set(['message', 'details', 'mensagem', 'descricao', 'error_description'])
 
 function textsOf(body: unknown): string[] {
   if (Array.isArray(body)) return body.flatMap(textsOf)

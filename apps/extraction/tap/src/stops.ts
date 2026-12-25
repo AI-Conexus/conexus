@@ -55,12 +55,13 @@ export function orderLost(failed: TableReadFailed): boolean {
 }
 
 /**
- * A cursor or link the source refuses or repeats serves no later round, and neither does an offset past the
- * end of a list that shrank. Without its pass the next one plans again from the saved point, which
+ * A cursor or link the source refuses or repeats serves no later round, and neither does an offset or a
+ * page past the end of a list that shrank. Without its pass the next one plans again from the saved point, which
  * only a pass that ends moves, so no row is lost.
  */
 export function cursorLost(failed: TableReadFailed, after: TablePosition | null): boolean {
-  if (after?.kind === 'OFFSET') return failed.system?.code === 'PAGE_MISSING'
+  if (after?.kind === 'OFFSET' || after?.kind === 'PAGE')
+    return failed.system?.code === 'PAGE_MISSING'
   const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
   return (after?.kind === 'CURSOR' || after?.kind === 'LINK') && lost
 }

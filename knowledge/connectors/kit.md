@@ -59,11 +59,12 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
   never retries. Nango marks 5xx, 429 and 401 as retryable
   (packages/shared/lib/services/proxy/retry.ts:56-64) but retries only when the caller sets
   `retries`, default 0 (packages/shared/lib/services/proxy/utils.ts:308). Different for a read: the Hub repeats it.
-- `list` with `ListPaging` (`OFFSET`, `CURSOR`, `LINK`, `NONE`) and `changed`: dlt `OffsetPaginator`
+- `list` with `ListPaging` (`OFFSET`, `CURSOR`, `LINK`, `PAGE`, `NONE`) and `changed`: dlt `OffsetPaginator`
   (dlt/sources/helpers/rest_client/paginators.py:489-499) is the same situation, with `max` as its
   `limit` and `ceiling` as its `maximum_offset`. For a cursor, dlt declares where the cursor sits
   (`JSONResponseCursorPaginator`, :844-851); the kit's `answer` returns it as `Rows.seguinte`. Same
-  fact, different place. `LINK` is the next URL whole (`JSONLinkPaginator`, :717; `HeaderLinkPaginator`, :665). A `base` widens its path.
+  fact, different place. `LINK` is the next URL whole (`JSONLinkPaginator`, :717; `HeaderLinkPaginator`, :665). A `base` widens its path. `PAGE`: a page number and size, ended by
+  `total` (`PageNumberPaginator`, :265).
 - `WriteDeclarations`: no reference declares `uncertain` or `idOf`; for `fixed`,
   [0062](../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md) cites n8n,
   activepieces and Windmill.
@@ -99,9 +100,9 @@ works only with the live token (`conexus-v17-sonda`, `conexus-sankhya-sessions`)
 `grant` (the person must sign in again) and `app` (our app is wrong). Same situation as Nango
 (PKCE at packages/server/lib/controllers/oauth.controller.ts:735-745; the `authorization_code` and
 `refresh_token` bodies in its Agiloft exchange, packages/shared/lib/clients/provider.client.ts:458
-and :479) and n8n (packages/cli/src/oauth/oauth.service.ts:1282-1287). Differences: PKCE is
-mandatory here; Nango has it on by default and off per template with `disable_pkce` (:735), and
-n8n uses it when `shouldUsePkce` says so. Airbyte declares which refresh answers mean a bad grant
+and :479) and n8n (packages/cli/src/oauth/oauth.service.ts:1282-1287). `pkce: 'NONE'` is
+Nango's `disable_pkce` (:735); `clientAuth: 'BASIC'` sends the keys only in
+`Authorization: Basic`, Nango's `basic`. Airbyte declares which refresh answers mean a bad grant
 (`refresh_token_error_*`, source-strava/manifest.yaml:90-97); the split into `grant` and `app` is
 ours (`token.origin`: Nango's `token_url`). The app's keys come
 from one file the founder holds ([0057](../../docs/decisions/connectors/0057-connections-by-oauth.md)).

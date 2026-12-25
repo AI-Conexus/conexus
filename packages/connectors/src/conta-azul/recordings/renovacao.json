@@ -1,0 +1,24 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "renovacao",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/renewingaccesstoken",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "access_token",
+    "refresh_token"
+  ],
+  "body": {
+    "access_token": "REDACTED",
+    "expires_in": 3600,
+    "refresh_token": "REDACTED",
+    "token_type": "Bearer"
+  }
+}

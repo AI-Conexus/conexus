@@ -36,6 +36,7 @@ export {
   type AppKeys,
   type AppSource,
   authorizeUrl,
+  basicOf,
   codeRequest,
   type GrantAnswered,
   type OAuth2CodeAuth,

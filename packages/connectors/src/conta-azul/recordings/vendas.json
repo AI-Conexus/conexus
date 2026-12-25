@@ -1,0 +1,139 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "vendas",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/docs/sales-apis-openapi/v1/searchvendas",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/venda/busca",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "totais": {
+      "total": 1000,
+      "aprovado": 500,
+      "cancelado": 200,
+      "esperando_aprovacao": 300
+    },
+    "quantidades": {
+      "total": 10,
+      "aprovado": 5,
+      "cancelado": 3,
+      "esperando_aprovacao": 2
+    },
+    "total_itens": 3,
+    "itens": [
+      {
+        "id": "0000005a-0000-4000-8000-000000000001",
+        "total": 203.5,
+        "id_legado": 1,
+        "data": "2026-01-01",
+        "criado_em": "2026-01-01T09:00:00.5",
+        "data_alteracao": "2026-01-01T11:00:00.25",
+        "tipo": "PRODUTO",
+        "itens": "PRODUTO",
+        "condicao_pagamento": true,
+        "numero": 1001,
+        "cliente": {
+          "id": "000000c1-0000-4000-8000-000000000001",
+          "nome": "Cliente Inventado 1",
+          "email": "cliente1@example.com",
+          "telefone": "11900000000",
+          "endereco": "Rua Inventada, 1",
+          "cidade": "Cidade Inventada",
+          "estado": "SP",
+          "pais": "Brasil",
+          "cep": "00000-000"
+        },
+        "situacao": {
+          "nome": "Aprovado",
+          "descricao": "Venda aprovada e processada"
+        },
+        "versao": 1,
+        "status_email": {
+          "status": "ENVIADO",
+          "enviado_em": "2023-12-31"
+        },
+        "id_contrato": null,
+        "origem": "API"
+      },
+      {
+        "id": "0000005a-0000-4000-8000-000000000002",
+        "total": 207.0,
+        "id_legado": 2,
+        "data": "2026-01-02",
+        "criado_em": "2026-01-02T09:00:00.5",
+        "data_alteracao": "2026-01-02T11:00:00.25",
+        "tipo": "PRODUTO",
+        "itens": "PRODUTO",
+        "condicao_pagamento": true,
+        "numero": 1002,
+        "cliente": {
+          "id": "000000c1-0000-4000-8000-000000000002",
+          "nome": "Cliente Inventado 2",
+          "email": "cliente2@example.com",
+          "telefone": "11900000000",
+          "endereco": "Rua Inventada, 1",
+          "cidade": "Cidade Inventada",
+          "estado": "SP",
+          "pais": "Brasil",
+          "cep": "00000-000"
+        },
+        "situacao": {
+          "nome": "Aprovado",
+          "descricao": "Venda aprovada e processada"
+        },
+        "versao": 1,
+        "status_email": {
+          "status": "ENVIADO",
+          "enviado_em": "2023-12-31"
+        },
+        "id_contrato": null,
+        "origem": "API"
+      },
+      {
+        "id": "0000005a-0000-4000-8000-000000000003",
+        "total": 210.5,
+        "id_legado": 3,
+        "data": "2026-01-03",
+        "criado_em": "2026-01-03T09:00:00.5",
+        "data_alteracao": "2026-01-03T11:00:00.25",
+        "tipo": "PRODUTO",
+        "itens": "PRODUTO",
+        "condicao_pagamento": true,
+        "numero": 1003,
+        "cliente": {
+          "id": "000000c1-0000-4000-8000-000000000003",
+          "nome": "Cliente Inventado 3",
+          "email": "cliente3@example.com",
+          "telefone": "11900000000",
+          "endereco": "Rua Inventada, 1",
+          "cidade": "Cidade Inventada",
+          "estado": "SP",
+          "pais": "Brasil",
+          "cep": "00000-000"
+        },
+        "situacao": {
+          "nome": "Aprovado",
+          "descricao": "Venda aprovada e processada"
+        },
+        "versao": 1,
+        "status_email": {
+          "status": "ENVIADO",
+          "enviado_em": "2023-12-31"
+        },
+        "id_contrato": null,
+        "origem": "API"
+      }
+    ]
+  }
+}

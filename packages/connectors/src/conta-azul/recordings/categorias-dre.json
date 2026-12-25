@@ -1,0 +1,77 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "categorias-dre",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-finance/categorias-dre/obtercategoriasdre",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/financeiro/categorias-dre",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "categorias_financeiras": [
+          {
+            "ativo": true,
+            "codigo": "1.01",
+            "id": "000000ca-0000-4000-8000-000000000001",
+            "nome": "Categoria Inventada 1"
+          }
+        ],
+        "codigo": "01",
+        "descricao": "Linha inventada 1.0",
+        "id": "000000d1-0000-4000-8000-000000000001",
+        "indica_totalizador": false,
+        "posicao": 1,
+        "representa_soma_custo_medio": false,
+        "subitens": [
+          {
+            "categorias_financeiras": [],
+            "codigo": "01",
+            "descricao": "Linha inventada 1.1",
+            "id": "000000d1-0000-4000-8000-000000000065",
+            "indica_totalizador": false,
+            "posicao": 1,
+            "representa_soma_custo_medio": false,
+            "subitens": []
+          }
+        ]
+      },
+      {
+        "categorias_financeiras": [
+          {
+            "ativo": true,
+            "codigo": "1.01",
+            "id": "000000ca-0000-4000-8000-000000000001",
+            "nome": "Categoria Inventada 1"
+          }
+        ],
+        "codigo": "01",
+        "descricao": "Linha inventada 2.0",
+        "id": "000000d1-0000-4000-8000-000000000002",
+        "indica_totalizador": false,
+        "posicao": 2,
+        "representa_soma_custo_medio": false,
+        "subitens": [
+          {
+            "categorias_financeiras": [],
+            "codigo": "01",
+            "descricao": "Linha inventada 2.1",
+            "id": "000000d1-0000-4000-8000-000000000066",
+            "indica_totalizador": false,
+            "posicao": 1,
+            "representa_soma_custo_medio": false,
+            "subitens": []
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "servicos",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-service/v1/obterservicosporfiltro",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/servicos",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": [
+    {
+      "itens": [
+        {
+          "codigo": "SERV1",
+          "codigo_cnae": "6201500",
+          "codigo_municipio_servico": "3550308",
+          "custo": 40.0,
+          "descricao": "Serviço inventado 1",
+          "id": "0000005e-0000-4000-8000-000000000001",
+          "id_externo": "EXT1",
+          "id_servico": 1,
+          "lei_116": "116/03",
+          "lista_cenario_tributario": [
+            {}
+          ],
+          "natureza_operacional": {
+            "id": "natureza_001"
+          },
+          "preco": 100.0,
+          "status": "ATIVO",
+          "tipo_servico": "PRESTADO"
+        },
+        {
+          "codigo": "SERV2",
+          "codigo_cnae": "6201500",
+          "codigo_municipio_servico": "3550308",
+          "custo": 80.0,
+          "descricao": "Serviço inventado 2",
+          "id": "0000005e-0000-4000-8000-000000000002",
+          "id_externo": "EXT2",
+          "id_servico": 2,
+          "lei_116": "116/03",
+          "lista_cenario_tributario": [
+            {}
+          ],
+          "natureza_operacional": {
+            "id": "natureza_001"
+          },
+          "preco": 200.0,
+          "status": "ATIVO",
+          "tipo_servico": "PRESTADO"
+        }
+      ],
+      "paginacao": {
+        "pagina_atual": 1,
+        "tamanho_pagina": 10,
+        "total_itens": 2,
+        "total_paginas": 1
+      }
+    }
+  ]
+}

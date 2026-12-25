@@ -197,6 +197,8 @@ export const TablePosition = z.discriminatedUnion('kind', [
   }),
   // the full URL of the next page, as the provider wrote it; `rows` is kept for the shape, a link carries its own page size
   z.object({ kind: z.literal('LINK'), link: z.string().min(1).max(4000), rows: z.int().min(1) }),
+  // a PAGE read's place: the rows its pages before this one covered, each page's size times one
+  z.object({ kind: z.literal('PAGE'), offset: z.int().min(0), rows: z.int().min(1) }),
 ])
 export type TablePosition = z.infer<typeof TablePosition>
 

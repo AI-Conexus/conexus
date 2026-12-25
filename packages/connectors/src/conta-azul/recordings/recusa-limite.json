@@ -1,0 +1,22 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "recusa-limite",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/commonmistakes",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/pessoas",
+    "query": []
+  },
+  "status": 429,
+  "headers": {
+    "retry-after": "60"
+  },
+  "replaced": [],
+  "body": {
+    "error": "too_many_requests",
+    "error_description": "Limite de requisições excedido: até 600 por minuto por conta conectada. Aguarde e tente novamente."
+  }
+}

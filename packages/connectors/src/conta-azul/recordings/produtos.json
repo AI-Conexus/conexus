@@ -1,0 +1,145 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "produtos",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-inventory/v1/retornarlistagemdeprodutos",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/produtos",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "items"
+  ],
+  "body": {
+    "items": [
+      {
+        "codigo": "PROD1",
+        "contagem_agregacao": 1,
+        "custo_medio": 7.45,
+        "ean": "0000000000000",
+        "estoque_maximo": 1000,
+        "estoque_minimo": 10,
+        "id": "0000009d-0000-4000-8000-000000000001",
+        "id_legado": 1,
+        "integracao_ecommerce_ativada": false,
+        "movido": true,
+        "nivel_estoque": "PADRAO",
+        "nome": "Produto Inventado 1",
+        "produtos_variacao": [
+          {
+            "aggregationCount": 1,
+            "codigo": "PRODV1",
+            "custo_medio": 50,
+            "ean": "0000000000000",
+            "estoque_maximo": 100,
+            "estoque_minimo": 10,
+            "id": "0000009e-0000-4000-8000-000000000001",
+            "id_legado": 101,
+            "id_produto_pai_variacao": "0000009d-0000-4000-8000-000000000001",
+            "integracao_ecommerce_ativada": true,
+            "movido": false,
+            "nivel_estoque": "PADRAO",
+            "nome": "Produto Inventado 1 variação",
+            "saldo": 100,
+            "status": "ATIVO",
+            "tipo": "PRODUTO",
+            "valor_venda": 150
+          }
+        ],
+        "saldo": 10,
+        "status": "ATIVO",
+        "tipo": "PRODUTO",
+        "ultima_atualizacao": "2025-07-10T15:05:08.433885Z",
+        "valor_venda": 15.9
+      },
+      {
+        "codigo": "PROD2",
+        "contagem_agregacao": 1,
+        "custo_medio": 14.9,
+        "ean": "0000000000000",
+        "estoque_maximo": 1000,
+        "estoque_minimo": 10,
+        "id": "0000009d-0000-4000-8000-000000000002",
+        "id_legado": 2,
+        "integracao_ecommerce_ativada": false,
+        "movido": true,
+        "nivel_estoque": "PADRAO",
+        "nome": "Produto Inventado 2",
+        "produtos_variacao": [
+          {
+            "aggregationCount": 1,
+            "codigo": "PRODV2",
+            "custo_medio": 50,
+            "ean": "0000000000000",
+            "estoque_maximo": 100,
+            "estoque_minimo": 10,
+            "id": "0000009e-0000-4000-8000-000000000002",
+            "id_legado": 102,
+            "id_produto_pai_variacao": "0000009d-0000-4000-8000-000000000002",
+            "integracao_ecommerce_ativada": true,
+            "movido": false,
+            "nivel_estoque": "PADRAO",
+            "nome": "Produto Inventado 2 variação",
+            "saldo": 100,
+            "status": "ATIVO",
+            "tipo": "PRODUTO",
+            "valor_venda": 150
+          }
+        ],
+        "saldo": 20,
+        "status": "ATIVO",
+        "tipo": "PRODUTO",
+        "ultima_atualizacao": "2025-07-10T15:05:08.433885Z",
+        "valor_venda": 31.8
+      },
+      {
+        "codigo": "PROD3",
+        "contagem_agregacao": 1,
+        "custo_medio": 22.35,
+        "ean": "0000000000000",
+        "estoque_maximo": 1000,
+        "estoque_minimo": 10,
+        "id": "0000009d-0000-4000-8000-000000000003",
+        "id_legado": 3,
+        "integracao_ecommerce_ativada": false,
+        "movido": true,
+        "nivel_estoque": "PADRAO",
+        "nome": "Produto Inventado 3",
+        "produtos_variacao": [
+          {
+            "aggregationCount": 1,
+            "codigo": "PRODV3",
+            "custo_medio": 50,
+            "ean": "0000000000000",
+            "estoque_maximo": 100,
+            "estoque_minimo": 10,
+            "id": "0000009e-0000-4000-8000-000000000003",
+            "id_legado": 103,
+            "id_produto_pai_variacao": "0000009d-0000-4000-8000-000000000003",
+            "integracao_ecommerce_ativada": true,
+            "movido": false,
+            "nivel_estoque": "PADRAO",
+            "nome": "Produto Inventado 3 variação",
+            "saldo": 100,
+            "status": "ATIVO",
+            "tipo": "PRODUTO",
+            "valor_venda": 150
+          }
+        ],
+        "saldo": 30,
+        "status": "INATIVO",
+        "tipo": "PRODUTO",
+        "ultima_atualizacao": "2025-07-10T15:05:08.433885Z",
+        "valor_venda": 47.7
+      }
+    ],
+    "totalItems": 3
+  }
+}

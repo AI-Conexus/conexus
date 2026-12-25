@@ -138,6 +138,8 @@ async function walkList(
   }>,
 ): Promise<void> {
   const { operation, list, first } = a
+  if (list.paging.kind === 'PAGE')
+    assert.notEqual(first.total, undefined, `${operation.id} pages by number and reports no total`)
   if (first.linhas.length === 0) {
     assert.equal(first.total ?? 0, 0, `${operation.id} lacks rows the total counts`)
     return

@@ -1,0 +1,51 @@
+{
+  "service": "Conta Azul",
+  "connector": "conta-azul",
+  "case": "centros-de-custo",
+  "shapedBy": "documentation",
+  "documentation": "https://developers.contaazul.com/open-api-docs/open-api-finance/centro-de-custo/obtercentrosdecustoporfiltro",
+  "readAt": "2026-12-19",
+  "route": {
+    "method": "GET",
+    "path": "/v1/financeiro/centros-de-custo",
+    "query": [
+      "pagina",
+      "tamanho_pagina"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "itens"
+  ],
+  "body": {
+    "itens": [
+      {
+        "ativo": true,
+        "codigo": "CC1",
+        "id": "000000cc-0000-4000-8000-000000000001",
+        "nome": "Centro Inventado 1",
+        "versao": 1
+      },
+      {
+        "ativo": true,
+        "codigo": "CC2",
+        "id": "000000cc-0000-4000-8000-000000000002",
+        "nome": "Centro Inventado 2",
+        "versao": 1
+      },
+      {
+        "ativo": true,
+        "codigo": "CC3",
+        "id": "000000cc-0000-4000-8000-000000000003",
+        "nome": "Centro Inventado 3",
+        "versao": 1
+      }
+    ],
+    "itens_totais": 3,
+    "totais": {
+      "ativo": 10,
+      "inativo": 5,
+      "todos": 15
+    }
+  }
+}
