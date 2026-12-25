@@ -127,13 +127,12 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
   const failure = read.isError && (
     <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
   )
+  if (read.isLoadingError) return failure
   if (read.data === undefined) {
     return (
-      failure || (
-        <p role="status" className="text-text-2">
-          {t('pick.readingDictionary', { name: props.entry.name })}
-        </p>
-      )
+      <p role="status" className="text-text-2">
+        {t('pick.readingDictionary', { name: props.entry.name })}
+      </p>
     )
   }
   // A read again that fails is said above what was read before, which holds what the person marked

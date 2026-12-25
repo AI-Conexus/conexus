@@ -4,8 +4,10 @@ import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { choose } from '../test-hub.tsx'
+import type { Answers } from '../test-hub.tsx'
+import { choose, connectionsHub, mount, sourceOf, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
+import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
@@ -112,6 +114,21 @@ test('a seção: Rodar agora pede a rodada sem relê-la inteira', async () => {
   await waitFor(() => expect(sent.some((one) => one.path.endsWith('/lake-copy/run'))).toBe(true))
   expect(sent.find((one) => one.path.endsWith('/lake-copy/run'))?.body).toEqual({ whole: false })
   expect(await within(section).findAllByText('Rodando…')).toHaveLength(2)
+})
+
+test('a seção: a primeira leitura que falha diz o erro no lugar das tabelas, e Tentar de novo as traz', async () => {
+  const connection = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
+  const answers: Answers = { lake: () => refusal('DATABASE_UNAVAILABLE') }
+  server.use(
+    ...connectionsHub(viewOf({ connections: [connection], lake: lake() }), answers).handlers,
+  )
+  mount(sourceOf(connection))
+  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
+  expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
+  delete answers.lake
+  fireEvent.click(retry)
+  await screen.findByRole('region', { name: 'Tabelas no lake' })
 })
 
 test('a seção: sem cópia diz que nada é copiado e oferece Escolher o que copiar', async () => {
