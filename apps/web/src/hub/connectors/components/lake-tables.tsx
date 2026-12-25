@@ -124,17 +124,23 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
   const { t } = useTranslation('connectors')
   const [choosing, setChoosing] = useState(false)
   const { read } = props
-  if (read.isError)
-    return <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
+  const failure = read.isError && (
+    <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
+  )
   if (read.data === undefined) {
     return (
-      <p role="status" className="text-text-2">
-        {t('pick.readingDictionary', { name: props.entry.name })}
-      </p>
+      failure || (
+        <p role="status" className="text-text-2">
+          {t('pick.readingDictionary', { name: props.entry.name })}
+        </p>
+      )
     )
   }
+  // A read again that fails is said above what was read before, which holds what the person marked
+  // and did not save.
   return (
-    <>
+    <div className="flex flex-col gap-lg">
+      {failure}
       <TablesOf
         companyId={props.companyId}
         connection={props.connection}
@@ -152,6 +158,6 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
           onClose={() => setChoosing(false)}
         />
       )}
-    </>
+    </div>
   )
 }

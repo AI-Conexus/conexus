@@ -128,6 +128,7 @@ test('a primeira cópia gravada pela tela da fonte fecha a janela, mesmo após u
   // The page behind the window says so; the window and what was chosen in it stay.
   await screen.findByText('Tentar de novo')
   expect(screen.getByRole('dialog', { name: 'Ligar Sankhya' })).toBe(dialog)
+  delete answers.lake
   fireEvent.click(copy)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await screen.findByText(/sankhya__tgfcab/)
