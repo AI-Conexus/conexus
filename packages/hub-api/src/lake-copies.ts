@@ -275,6 +275,10 @@ export const stopLakeCopyRun = defineOperation({
     "Asks the open run of a connection's lake copy to stop and answers before it ends; with no run open it writes nothing.",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run/stop',
+  write: {
+    kind: 'command',
+    again: 'A repeat asks AWS to stop the same run again, with the same result.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 202, body: StopLakeCopyRunAnswer },

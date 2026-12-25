@@ -332,6 +332,10 @@ export const stopTreatmentRun = defineOperation({
     "Asks the company's open treatment run to stop and answers before it ends; with no run open it writes nothing.",
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/run/stop',
+  write: {
+    kind: 'command',
+    again: 'A repeat asks AWS to stop the same run again, with the same result.',
+  },
   bodyLimit: 1024,
   input: { params: InCompany },
   success: { status: 202, body: StopTreatmentRunAnswer },
