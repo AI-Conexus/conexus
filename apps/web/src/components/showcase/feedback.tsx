@@ -1,3 +1,5 @@
+import { HubFailure } from '../../platform/hub.ts'
+import { ChangedNotice } from '../changed-notice.tsx'
 import { Empty, Loading, ReadFailure } from '../states.tsx'
 import { Alert, AlertBox } from '../ui/alert.tsx'
 import { Button } from '../ui/button.tsx'
@@ -37,6 +39,17 @@ export const FEEDBACK: readonly ShowcaseEntry[] = [
     'Um aviso calmo, lido sem urgência; o que deu certo longe do olho avisa no canto e some sozinho.',
     () => <Notice>Senha criada. Você já entrou.</Notice>,
     [['default', () => <Saved />]],
+  ),
+  entry(
+    'changed-notice.tsx',
+    'Retorno',
+    'Uma gravação recusada porque outra pessoa mudou antes: a frase e o caminho até o que vale agora.',
+    () => (
+      <ChangedNotice
+        error={new HubFailure('WRITE_STALE', { outcomeUnknown: false })}
+        onSee={noop}
+      />
+    ),
   ),
   entry('spinner.tsx', 'Retorno', 'Algo está em andamento e não tem forma própria.', () => (
     <Spinner label="Carregando" />

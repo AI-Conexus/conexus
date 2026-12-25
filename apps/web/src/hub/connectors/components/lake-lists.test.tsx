@@ -51,11 +51,13 @@ test('marcar a tabela marca e trava a lista dela, com a linha que diz por quê; 
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({
-    tables: [
-      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
-      { source: 'TGFITE', name: 'sankhya__tgfite' },
-      { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas' },
-    ],
+    set: {
+      tables: [
+        { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+        { source: 'TGFITE', name: 'sankhya__tgfite' },
+        { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas' },
+      ],
+    },
   })
 })
 
@@ -73,7 +75,7 @@ test('desmarcar a tabela copiada tira a lista junto, e a confirmação nomeia as
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({
-    tables: [{ source: 'TGFITE' }],
+    set: { tables: [{ source: 'TGFITE' }] },
   })
 })
 
