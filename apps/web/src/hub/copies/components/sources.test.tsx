@@ -250,3 +250,17 @@ test('a página da fonte acompanha a leitura do banco e diz o motivo quando ela 
   await vi.advanceTimersByTimeAsync(5_500)
   expect(await screen.findByText(why)).toBeTruthy()
 })
+
+test('a tabela marcada e não salva continua marcada depois de olhar outra aba', async () => {
+  open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB']) })
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
+  function panel() {
+    return within(screen.getByRole('tabpanel', { name: /^Tabelas/ }))
+  }
+  fireEvent.click(await panel().findByRole('button', { name: /^Outras tabelas do Sankhya/ }))
+  fireEvent.click(await panel().findByRole('checkbox', { name: 'Parceiros' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'O dia' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^Tabelas/ }))
+  const box = panel().queryByRole('checkbox', { name: 'Parceiros' })
+  expect(box?.getAttribute('aria-checked')).toBe('true')
+})
