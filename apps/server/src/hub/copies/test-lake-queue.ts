@@ -107,7 +107,11 @@ export function consumerOn(
     tasks: ports.tasks ?? on.ports.tasks,
     queue: ports.queue ?? on.ports.queue,
     log: silent,
-    source: { taskRefused: () => Promise.resolve(), recovered: () => Promise.resolve() },
+    source: {
+      taskRefused: () => Promise.resolve(),
+      replacedKeyWorks: () => Promise.resolve(false),
+      recovered: () => Promise.resolve(),
+    },
     companies: on.companies,
   })
 }

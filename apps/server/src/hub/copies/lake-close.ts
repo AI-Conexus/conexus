@@ -145,7 +145,7 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  source: Pick<CopySource, 'taskRefused' | 'recovered'>
+  source: Pick<CopySource, 'taskRefused' | 'replacedKeyWorks' | 'recovered'>
   /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
@@ -211,7 +211,9 @@ async function toldConnection(
   const at = { companyId, connectionId }
   const refused = end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH'
   if (cause === 'RESULT' && refused) await deps.source.taskRefused(at, startedAt)
-  if (won.recovered) await deps.source.recovered(at)
+  // A working key that replaced the round's while it ran has had no round yet.
+  const replaced = refused && (await deps.source.replacedKeyWorks(at, startedAt))
+  if (won.recovered || replaced) await deps.source.recovered(at)
 }
 
 /**

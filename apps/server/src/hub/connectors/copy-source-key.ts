@@ -1,5 +1,5 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { CompanyScope } from '../../platform/database.ts'
 import { keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
@@ -23,6 +23,28 @@ export async function isRefused(deps: Deps, at: Where): Promise<boolean> {
       .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId))),
   )
   return row?.state === 'NEEDS_REAUTH'
+}
+
+/**
+ * Whether the key that works now was connected after a round started: that round spoke of another
+ * key, and while it was open no round of the new one could start (card #2425).
+ */
+export async function replacedKeyWorks(deps: Deps, at: Where, startedAt: Date): Promise<boolean> {
+  const [row] = await deps.database.read(scope(at), (tx) =>
+    tx
+      .select({ id: connection.id })
+      .from(connection)
+      .where(
+        and(
+          eq(connection.id, at.connectionId),
+          eq(connection.companyId, at.companyId),
+          eq(connection.state, 'ACTIVE'),
+          // A `Date` keeps milliseconds, the column microseconds.
+          sql`date_trunc('milliseconds', ${connection.linkedAt}) > ${startedAt.toISOString()}::timestamptz`,
+        ),
+      ),
+  )
+  return row !== undefined
 }
 
 export async function taskRefusedIn(deps: Deps, at: Where, startedAt: Date): Promise<void> {

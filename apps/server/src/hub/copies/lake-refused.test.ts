@@ -39,9 +39,9 @@ async function lastRound(on: LakeCopyOn, connection: string) {
 }
 
 /** Marks a table with a working key, so the round it starts is the only one. */
-async function marked(on: LakeCopyOn) {
+async function marked(on: LakeCopyOn, schedule: object = DAILY) {
   const connection = await working(on)
-  const saved = await on.put(connection, { tables: [NOTAS], ...DAILY })
+  const saved = await on.put(connection, { tables: [NOTAS], ...schedule })
   assert.equal(saved.statusCode, 200, saved.body)
   await on.hub.lakeRuns.idle()
   const [run] = await runsOf(on, connection)
@@ -157,4 +157,25 @@ test('reconectou e o login funcionou: a cópia começa sozinha', async (t) => {
   await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
   await on.hub.lakeRuns.idle()
   assert.equal((await runsOf(on, connection)).length, 2, 'testing a working one starts nothing')
+})
+
+// With no clock to try again, the round that ends refused on the old key is the last one unless the
+// close starts another.
+test('reconectou com uma rodada aberta na chave antiga: quando ela acaba recusada, outra começa', async (t) => {
+  const on = await lakeCopyOn(t)
+  const { connection, run } = await marked(on, { interval: 'MANUAL', startDate: null })
+  on.fake.switches.keyRevoked = true
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal(await stateOf(on, connection), 'NEEDS_REAUTH')
+  on.fake.switches.keyRevoked = false
+  assert.equal((await reconnect(on, connection)).statusCode, 200)
+  const tested = await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal(tested.statusCode, 200, tested.body)
+  await on.hub.lakeRuns.idle()
+  assert.equal((await runsOf(on, connection)).length, 1, 'the open round holds the place')
+
+  await taskRefused(on, run)
+  await on.hub.lakeRuns.idle()
+  assert.equal((await runsOf(on, connection)).length, 2)
+  assert.equal(await stateOf(on, connection), 'ACTIVE')
 })
