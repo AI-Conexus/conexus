@@ -23,7 +23,15 @@ export {
 } from './conformance-tables.ts'
 export { LOGO_MAX_BYTES, logoProblems } from './logo.ts'
 export { serveOnLoopback } from './loopback.ts'
-export { authorizePage, exchangeCode, type Held, nextKey, tokenRoute } from './oauth-double.ts'
+export {
+  authorizePage,
+  consentPage,
+  exchangeCode,
+  type Held,
+  nextKey,
+  recordedToken,
+  tokenRoute,
+} from './oauth-double.ts'
 export { fetchText } from './page.ts'
 export { caderno } from './test-connector-account.ts'
 export {

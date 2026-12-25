@@ -1,10 +1,9 @@
 import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
 import {
-  authorizePage,
-  exchangeCode,
+  consentPage,
   nextKey,
+  recordedToken,
   serveOnLoopback,
-  tokenRoute,
 } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { recording } from './recordings.ts'
@@ -92,17 +91,13 @@ function issued(world: World, name: 'troca' | 'renovacao'): Response {
 }
 
 function token(world: World, request: Request): Promise<Response> {
-  return tokenRoute(world, request, () => recorded('recusa-app'), {
-    exchange: (_world, form) =>
-      exchangeCode(world, form, {
-        invalid: () => recorded('recusa-codigo'),
-        issue: () => issued(world, 'troca'),
-      }),
+  return recordedToken(world, request, {
+    appRefused: () => recorded('recusa-app'),
+    codeRefused: () => recorded('recusa-codigo'),
+    exchanged: () => issued(world, 'troca'),
     // Google keeps the renewal key: its answer to a renewal carries no new one.
-    renew: async (_world, form) =>
-      world.refresh.has(form.get('refresh_token') ?? '')
-        ? issued(world, 'renovacao')
-        : recorded('recusa-codigo'),
+    renewed: (key) =>
+      world.refresh.has(key) ? issued(world, 'renovacao') : recorded('recusa-codigo'),
   })
 }
 
@@ -160,13 +155,7 @@ async function api(world: World, request: Request, url: URL): Promise<Response> 
 
 async function handle(world: World, request: Request): Promise<Response> {
   const url = new URL(request.url)
-  if (url.pathname === '/o/oauth2/v2/auth')
-    return authorizePage(world, url, {
-      prefix: 'cd',
-      invalid: () => new Response(null, { status: 400 }),
-      refuses: () => false,
-      extra: () => ({}),
-    })
+  if (url.pathname === '/o/oauth2/v2/auth') return consentPage(world, url)
   if (url.pathname === '/token') return token(world, request)
   const key = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
   return world.access.has(key) ? api(world, request, url) : recorded('recusa-chave-errada')

@@ -99,3 +99,31 @@ export async function tokenRoute<W extends Flow<object>>(
   if (grant === 'refresh_token') return grants.renew(world, form)
   return error('unsupported_grant_type', 400)
 }
+
+/** The consent page of a double with nothing of its own to refuse. */
+export function consentPage(flow: Flow<object>, url: URL): Response {
+  return authorizePage(flow, url, {
+    prefix: 'cd',
+    invalid: () => new Response(null, { status: 400 }),
+    refuses: () => false,
+    extra: () => ({}),
+  })
+}
+
+/** The token route of a double that answers from recordings: each refusal and each pair of keys is its own. */
+export function recordedToken(
+  flow: Flow<object>,
+  request: Request,
+  answers: Readonly<{
+    appRefused: () => Response
+    codeRefused: () => Response
+    exchanged: () => Response
+    renewed: (renewalKey: string) => Response
+  }>,
+): Promise<Response> {
+  return tokenRoute(flow, request, answers.appRefused, {
+    exchange: (_flow, form) =>
+      exchangeCode(flow, form, { invalid: answers.codeRefused, issue: answers.exchanged }),
+    renew: async (_flow, form) => answers.renewed(form.get('refresh_token') ?? ''),
+  })
+}
