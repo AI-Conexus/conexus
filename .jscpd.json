@@ -1,0 +1,25 @@
+{
+  "pattern": "{apps,packages,scripts,infra}/**/*",
+  "format": ["typescript", "tsx", "javascript", "python"],
+  "minTokens": 70,
+  "minLines": 8,
+  "gitignore": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/test-*.ts",
+    "**/test-*.tsx",
+    "**/test_*.py",
+    "**/tests/**",
+    "**/routeTree.gen.ts",
+    "**/worker-configuration.d.ts",
+    "**/recordings/**",
+    "packages/app-authoring/starter/**",
+    "apps/server/migrations/**"
+  ],
+  "reporters": ["console"],
+  "baseline": ".jscpd-baseline.json",
+  "failOnNewClones": 0
+}

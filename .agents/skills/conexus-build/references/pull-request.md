@@ -23,6 +23,8 @@ now 25">
 For #N.
 ```
 
+- When the test meter in the `check` job warns, one line of the body says why the new tests are
+  needed ([testing T32](../../../../docs/guides/testing.md)).
 - The rows are the ones [code C75](../../../../docs/guides/code.md) asks of what this pull request
   builds.
 - Take the before pictures ahead of the first edit. Upload with `gh pr create --attach`, never as

@@ -51,7 +51,9 @@ L30's low list stops the review.
    the change touches the test selector, its inputs or a dependency, confirm the plan ran
    everything. Drive the browser in doubt; read QA's report if posted.
    Hand-mutate the key lines ([T27](../../../docs/guides/testing.md)); one no test kills is a
-   finding (L12). Never run Stryker locally.
+   finding (L12). Never run Stryker locally. Read the test meter's warning in the `check` job; a new
+   test that no mutation of the change makes fail alone is a finding (T32), unless it is a negative
+   case of T10.
 7. Fill the checklist's sweep table, then read the diff against
    [the rubric](../../references/rubric.md), answering each test no tool asks. A screen: [screen](references/screen.md) and
    [design V62](../../../docs/guides/design.md).
