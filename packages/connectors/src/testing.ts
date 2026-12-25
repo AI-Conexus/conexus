@@ -1,4 +1,6 @@
 export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/testing'
+// The invented connector whose account has tables of its own, for the adapter's tests.
+export { CONTA_DOIS, CONTA_UM, caderno, cadernoFake } from '@conexus/connector-sdk/testing'
 export { gmailFake } from './gmail/fake.ts'
 export { googleAgendaFake } from './google-agenda/fake.ts'
 export { hubspotFake } from './hubspot/fake.ts'

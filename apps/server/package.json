@@ -12,7 +12,7 @@
     "pretest": "pnpm run build",
     "generate": "drizzle-kit generate",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node ../../scripts/test-run.ts --test-concurrency=1 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts $(node ../../scripts/server-shards.ts ${TEST_SHARD:-all})"
+    "test": "node ../../scripts/server-test.ts --test-concurrency=3 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts $(node ../../scripts/server-shards.ts ${TEST_SHARD:-all})"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.133",

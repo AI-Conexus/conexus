@@ -16,10 +16,11 @@
 
 ## Connectors
 - [How a copy reaches a source](/knowledge/connectors/connectivity.md): What the copy and the Hub's live reads can reach, and the one private path built, a database's Cloudflare bridge.
-- [The Connector Factory](/knowledge/connectors/factory.md): The two build-time tools of the factory, one that reads a provider's documentation into facts and one that checks a connector against them, and what they refuse.
+- [The Connector Factory](/knowledge/connectors/factory.md): The tools of the factory, one that reads a provider's documentation into facts, one that checks a connector against them and one that proves it on the real system, and what they refuse.
 - [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the door built for the Assistant.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
+- [Account tables and spreadsheets](/knowledge/connectors/spreadsheets.md): The kit's pieces for a source whose tables each account has of its own, the second API origin, and the one step that turns a header and its cells into columns and text.
 
 ## Lakehouse
 - [Folders, and moving a table](/knowledge/lakehouse/folders.md): How a folder is the start of a lake table's name, who lists and makes folders, what moving a Silver or Gold table renames, and what each failure between the lake and the database leaves.

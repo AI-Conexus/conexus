@@ -20,15 +20,23 @@ function safeDecode(path: string): string {
   }
 }
 
-/** Where a request goes when no double stands in: an OAuth exchange or renewal to the token's origin when the login declares one, the rest to the connector's. */
+/** The API origin a request names: the connector's own, or the one of `origins` it asks for; a name it does not declare is refused. */
+export function apiOrigin(connector: Connector, to: string | undefined): string {
+  if (to === undefined) return connector.origin
+  const named = Object.hasOwn(connector.origins ?? {}, to) ? connector.origins?.[to] : undefined
+  if (named === undefined) throw new Error('Request origin refused')
+  return named
+}
+
+/** Where a request goes when no double stands in: an OAuth exchange or renewal to the token's origin when the login declares one, the rest to the API origin it names. */
 function ownOrigin(
   connector: Connector,
   request: ProviderRequest | TokenRequest,
   bearer: string | null,
 ): string {
   const { auth } = connector
-  if (!('form' in request) || auth.kind !== 'oauth2_code' || auth.token.origin === undefined)
-    return connector.origin
+  if (!('form' in request)) return apiOrigin(connector, request.to)
+  if (auth.kind !== 'oauth2_code' || auth.token.origin === undefined) return connector.origin
   if (bearer !== null) throw new Error('A bearer never goes to the token origin')
   return auth.token.origin
 }
@@ -45,7 +53,9 @@ export function toRequest(
   double?: string,
 ): Request {
   assertPath(request.path)
-  const origin = double ?? ownOrigin(connector, request, bearer)
+  // Asked before the double replaces it: an undeclared name is refused on a double too.
+  const own = ownOrigin(connector, request, bearer)
+  const origin = double ?? own
   const url = new URL(request.path, origin)
   if (url.origin !== new URL(origin).origin) throw new Error('Request left its origin')
   const next = request.continuation === undefined ? undefined : continuationOf(origin, request)

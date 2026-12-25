@@ -57,17 +57,19 @@ function cellOf(type: TableColumnType, value: unknown): Cell {
   }
 }
 
-/** The input of an operation's page: the declaration's fixed input, the paging's place and size, and the change filter. */
-function operationInputOf(
-  ask: PageAsk,
-  source: Extract<TableSource, { kind: 'OPERATION' }>,
+/**
+ * The input of a list's page by its paging's own rule: `base`, the place `after` names (the first
+ * page when null) and the size asked.
+ */
+export function pageInput(
   operation: Operation<unknown, unknown>,
+  base: Readonly<Record<string, unknown>>,
+  after: TablePosition | null,
   limit: number,
 ): Record<string, unknown> {
   const list = operation.list
   if (list === undefined) throw new Error(`${operation.id} declares no list`)
-  const { paging, changed } = list
-  const { after, filter } = ask
+  const { paging } = list
   const place: Record<string, unknown> = {}
   if (paging.kind === 'OFFSET') {
     place[paging.offset] = after?.kind === 'OFFSET' ? after.offset : 0
@@ -80,23 +82,35 @@ function operationInputOf(
     if (after?.kind === 'LINK') place[paging.link] = after.link
     place[paging.limit] = Math.min(limit, paging.max)
   }
-  if (filter.kind === 'SINCE' && changed !== null) place[changed.input] = filter.after
-  return { ...source.input, ...place }
+  return { ...base, ...place }
+}
+
+/** The input of an operation's page: the declaration's fixed input, the paging's place and size, and the change filter. */
+function operationInputOf(
+  ask: PageAsk,
+  source: Extract<TableSource, { kind: 'OPERATION' }>,
+  operation: Operation<unknown, unknown>,
+  limit: number,
+): Record<string, unknown> {
+  const page = pageInput(operation, source.input, ask.after, limit)
+  const changed = operation.list?.changed ?? null
+  if (ask.filter.kind === 'SINCE' && changed !== null) page[changed.input] = ask.filter.after
+  return page
 }
 
 type Next = Readonly<{ kind: 'NEXT'; place: TablePosition | null }> | TableReadFailed
 
 /** Where the walk goes after a page by the paging's own rule. An empty offset page ends only a list with no row: the page before it, or the page itself, said more follow. */
-function nextOf(
+export function placeAfter(
   operation: Operation<unknown, unknown>,
-  ask: PageAsk,
+  after: TablePosition | null,
   rows: Rows,
   rowsNext: number,
 ): Next {
   const paging = operation.list?.paging
   const more = rows.temMais
   if (paging === undefined || more === null) return UNREADABLE
-  const start = ask.after?.kind === 'OFFSET' ? ask.after.offset : 0
+  const start = after?.kind === 'OFFSET' ? after.offset : 0
   if (paging.kind === 'OFFSET' && rows.linhas.length === 0 && (more || start > 0))
     return PAGE_MISSING
   if (!more) return { kind: 'NEXT', place: null }
@@ -150,7 +164,11 @@ export async function operationPage(
   if (read.kind !== 'READ') return { ...read, rows: limit }
   const answered = RowsSchema.safeParse(read.value)
   if (!answered.success) return UNREADABLE
-  const columns = ask.table.columns.kind === 'DECLARED' ? ask.table.columns.columns : ([] as const)
+  // A discovered column is a table found in the account: its operation answers each row under the column's name.
+  const columns =
+    ask.table.columns.kind === 'DECLARED'
+      ? ask.table.columns.columns
+      : ask.columns.map(({ name, type }) => ({ name, type, path: name }))
   const rows: Record<string, string | null>[] = []
   for (const row of answered.data.linhas) {
     const cells: [string, string | null][] = []
@@ -161,9 +179,9 @@ export async function operationPage(
     }
     rows.push(Object.fromEntries(cells))
   }
-  const next = nextOf(
+  const next = placeAfter(
     operation,
-    ask,
+    ask.after,
     answered.data,
     rowsAfter(limit, rows, OPERATION_PAGE_BYTES, max),
   )
