@@ -215,6 +215,7 @@
   "CONNECTION_NAME_INVALID.phrase": "Dê um nome à ligação, de até 60 letras.",
   "CONNECTION_NAME_TAKEN.phrase": "Já existe uma ligação desse conector com esse nome. Dê outro nome.",
   "CONNECTION_NOT_FOUND.phrase": "Essa integração foi desligada.",
+  "CONNECTION_REMOVING.phrase": "Esta ligação está sendo desligada.",
   "CONNECTOR_NOT_CONFIGURED.phrase": "Esse conector ainda não está disponível neste Conexus. Avise o suporte.",
   "CONNECTION_SIGN_IN_EXPIRED.phrase": "Essa autorização venceu ou já foi usada. Ligue de novo.",
   "CONNECTION_ACCOUNT_ELSEWHERE.phrase": "Essa conta já está ligada no Conexus. Use outra conta, ou desligue a outra ligação primeiro.",

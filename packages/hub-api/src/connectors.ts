@@ -185,7 +185,13 @@ export const testConnection = defineOperation({
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 200, body: TestResult },
-  failures: [...READ_FAILURES, 'CONNECTION_NOT_FOUND', 'SEAL_REFUSED', 'CONNECTOR_NOT_CONFIGURED'],
+  failures: [
+    ...READ_FAILURES,
+    'CONNECTION_NOT_FOUND',
+    'CONNECTION_REMOVING',
+    'SEAL_REFUSED',
+    'CONNECTOR_NOT_CONFIGURED',
+  ],
 })
 
 /** Who said yes to a note: `NONE` when no approval was recorded. */
@@ -272,6 +278,7 @@ export const startConnectionSignIn = defineOperation({
     'CONNECTION_NAME_INVALID',
     'CONNECTION_NAME_TAKEN',
     'CONNECTION_NOT_FOUND',
+    'CONNECTION_REMOVING',
   ],
 })
 
@@ -313,6 +320,7 @@ export const completeConnectionSignIn = defineOperation({
     'CONNECTION_ACCOUNT_ELSEWHERE',
     'CONNECTION_NAME_TAKEN',
     'CONNECTION_NOT_FOUND',
+    'CONNECTION_REMOVING',
     'CONNECTOR_NOT_CONFIGURED',
     'SEAL_REFUSED',
   ],
@@ -337,6 +345,7 @@ export const reconnectConnection = defineOperation({
   failures: [
     ...READ_FAILURES,
     'CONNECTION_NOT_FOUND',
+    'CONNECTION_REMOVING',
     'CONNECTION_CREDENTIAL_INVALID',
     'CONNECTOR_UNKNOWN',
     'REACH_FIXED',

@@ -3,6 +3,7 @@ import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
 import type { TaskArn, Where } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import { allowIdle } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
@@ -26,6 +27,8 @@ type Open = NonNullable<Awaited<ReturnType<typeof openRoundOf>>>
  */
 const STOP_WAIT_MS = 60_000
 const STOP_POLL_MS = 3_000
+// The longest step of a leave: the stop's wait and the few AWS calls around it, 3 s each at most.
+const STEP_IDLE_MS = STOP_WAIT_MS + 30_000
 
 async function stoppedIn(deps: LakeCopyDeps, at: Of, where: Where, task: TaskArn) {
   const clock = deps.stopWait ?? MACHINE_CLOCK
@@ -108,6 +111,17 @@ function ofSystem(deps: LakeCopyDeps, scope: CompanyScope) {
   }
 }
 
+/**
+ * A step of a leave that deletes in AWS, in one transaction of the person's door, so their role
+ * cannot be taken while AWS is asked (security S8).
+ */
+function admitted(door: WriteDoor, step: (tx: CommandTx) => Promise<void>) {
+  return door(async (tx) => {
+    await allowIdle(tx, STEP_IDLE_MS)
+    await step(tx)
+  })
+}
+
 /** The company's copies erased, or `COPY_AWS_UNAVAILABLE` with what is left of them kept. */
 async function erased(deps: LakeCopyDeps, companyId: CompanyId) {
   const scope = companyScope(companyId)
@@ -153,44 +167,56 @@ async function drainedAll(
 /**
  * What a copy owes before its connection's row goes: its rounds ended in AWS, the tables dropped in
  * both areas and no round's parameter left, each AWS first and the row after, so with AWS out the
- * call answers 503 and the row stays; a connection with no copy never calls AWS. The row's key takes
- * `lake_copy`, and the next time in it.
+ * call answers 503 and what is left stays for a repeat; a connection with no copy never calls AWS.
+ * The row's key takes `lake_copy`, and the next time in it.
  */
 export function createLakeLeave(deps: LakeCopyDeps) {
   return {
-    /** The left parameters, deleted through the person's door before the leave's transaction. */
-    drain(at: Of, door: WriteDoor): Promise<void> {
+    /**
+     * Before the transaction that deletes the connection's row, since AWS's pace does not fit inside
+     * one: the left parameters, the open round, then each table dropped and its row deleted in a
+     * commit of its own, admitted again each time (security S7), so a repeat does only what is left.
+     * The connection is `REMOVING` here, so nothing marks or runs a table meanwhile.
+     */
+    async empty(at: Of, door: WriteDoor): Promise<void> {
       const of = { companyId: at.companyId, connection: at.connectionId }
-      return drainForExit(deps, { ...of, door, skip: deps.runs.starting })
-    },
-
-    /** Inside the transaction that deletes the connection's row. */
-    async leave(at: Of, tx: CommandTx): Promise<void> {
-      const scope = companyScope(at.companyId)
-      const found = await deps.database.read(scope, async (read) => {
-        const [copy] = await read
+      await drainForExit(deps, { ...of, door, skip: deps.runs.starting })
+      const found = await door(async (tx) => {
+        const [copy] = await tx
           .select({ connectionId: lakeCopy.connectionId })
           .from(lakeCopy)
           .where(eq(lakeCopy.connectionId, at.connectionId))
         if (copy === undefined) return undefined
-        const tables = await read
-          .select({ name: lakeTable.name, silverName: lakeTable.silverName })
+        const tables = await tx
+          .select({ id: lakeTable.id, name: lakeTable.name, silverName: lakeTable.silverName })
           .from(lakeTable)
           .where(eq(lakeTable.connectionId, at.connectionId))
-        const open = await openRoundOf(read, at.connectionId)
-        return { tables, open, lake: await lakeOf(read, at.companyId) }
+        const open = await openRoundOf(tx, at.connectionId)
+        return { tables, open, lake: await lakeOf(tx, at.companyId) }
       })
       if (found === undefined) return
       const { lake } = found
-      await endRounds(deps, at, lake?.where ?? null, found.open)
+      await admitted(door, () => endRounds(deps, at, lake?.where ?? null, found.open))
       if (lake !== null) {
-        await dropTables(deps, at, lake, found.tables)
-        await leavesNothing(tx, at.connectionId)
+        for (const table of found.tables) {
+          await admitted(door, async (tx) => {
+            await dropTables(deps, at, lake, [table])
+            await tx.delete(lakeTable).where(eq(lakeTable.id, table.id))
+          })
+        }
       }
       deps.log.info(
         { companyId: at.companyId, connectionId: at.connectionId, tables: found.tables.length },
         'LAKE_COPY_LEFT',
       )
+    },
+
+    /**
+     * Inside the transaction that deletes the connection's row: no round's parameter is left. With
+     * no lake nothing can delete one, so none holds the leave.
+     */
+    async leave(at: Of, tx: CommandTx): Promise<void> {
+      if ((await lakeOf(tx, at.companyId)) !== null) await leavesNothing(tx, at.connectionId)
     },
 
     /**

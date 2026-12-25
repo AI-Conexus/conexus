@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises'
 import type { Grant, Native, Session, TokenSource } from '@conexus/connectors'
 import { refreshRequest, sessionOf } from '@conexus/connectors'
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, ConnectionState } from '@conexus/hub-api'
 import { GRANT_DEADLINE_MS } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -82,7 +82,8 @@ async function reserve(g: Ground): Promise<boolean> {
       .where(
         and(
           ofRevision(g, g.from.revision),
-          inArray(connection.state, ['NEW', 'ACTIVE']),
+          // REMOVING renews for Desligar's own revoke.
+          inArray(connection.state, ['NEW', 'ACTIVE', 'REMOVING']),
           or(isNull(connection.refreshUntil), lt(connection.refreshUntil, sql`now()`)),
         ),
       )
@@ -108,11 +109,10 @@ async function store(g: Ground, tokens: ConnectionTokens) {
   )
 }
 
-/** A refresh that failed gives the lease back, with NEEDS_REAUTH when the provider refused the grant, so who waits stops now. */
+/** A refresh that failed gives the lease back, with NEEDS_REAUTH when the provider refused the grant, so who waits stops now; a connection being disconnected stays so. */
 async function release(g: Ground, refused: boolean) {
-  const set = refused
-    ? { refreshUntil: null, state: 'NEEDS_REAUTH' as const }
-    : { refreshUntil: null }
+  const refusedState = sql<ConnectionState>`case when ${connection.state} = 'REMOVING' then ${connection.state} else 'NEEDS_REAUTH' end`
+  const set = refused ? { refreshUntil: null, state: refusedState } : { refreshUntil: null }
   await g.deps.database.command(g.scope, (tx) =>
     tx.update(connection).set(set).where(ofRevision(g, g.from.revision)),
   )

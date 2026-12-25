@@ -205,7 +205,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
-    drainCopy: (at, door) => lakeCopies.drain(at, door),
+    emptyCopy: (at, door) => lakeCopies.empty(at, door),
     ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   // The treatment comes below, over the copies' queue; a copy ends long after.
