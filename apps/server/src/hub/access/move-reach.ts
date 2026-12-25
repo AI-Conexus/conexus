@@ -27,8 +27,7 @@ function movedNames(names: LakeNames, { layer, table }: Move, to: LakeTableName)
   }
   if (layer === 'gold') {
     const found = [...names.models].find(([, name]) => name === table)
-    if (found !== undefined)
-      return { ...names, models: new Map([...names.models, [found[0], to]]) }
+    if (found !== undefined) return { ...names, models: new Map([...names.models, [found[0], to]]) }
   }
   // Bronze never moves, and a name the layer does not hold has no one to read it.
   throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })

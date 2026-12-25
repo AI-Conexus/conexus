@@ -296,9 +296,9 @@ test('a pasta vazia leva uma tabela para si: escolhe, Continuar e o Mover já ne
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
   fireEvent.click(moveButton(dialog))
   await waitFor(() =>
-    expect(
-      main.getAllByRole('link').map((link) => link.getAttribute('href')),
-    ).toContain(`${LIST}/silver/financeiro__notas`),
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toContain(
+      `${LIST}/silver/financeiro__notas`,
+    ),
   )
   expect(sent.map((one) => one.body)).toEqual([{ folder: 'financeiro' }])
 })
@@ -316,6 +316,8 @@ test('para um membro, o botão da pasta vazia fica desligado com a frase de quem
   })
   expect(button.disabled).toBe(true)
   expect(
-    main.getByText('Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.'),
+    main.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
   ).toBeTruthy()
 })

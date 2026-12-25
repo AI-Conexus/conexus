@@ -13,11 +13,7 @@ function Choice({ layer, name }: { layer: LakeLayer; name: LakeTableName }) {
   return (
     <div className="flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1 pointer-coarse:min-h-11">
       <RadioGroupItem id={id} value={name} aria-labelledby={`${id}-name`} />
-      <label
-        id={`${id}-name`}
-        htmlFor={id}
-        className="min-w-0 wrap-anywhere font-mono text-fact"
-      >
+      <label id={`${id}-name`} htmlFor={id} className="min-w-0 wrap-anywhere font-mono text-fact">
         {sqlNameOf(layer, name)}
       </label>
     </div>
@@ -35,16 +31,17 @@ function PickForm(props: {
   return (
     <>
       <DialogBody>
-        <RadioGroup
-          aria-label={t('moveHere.pick')}
-          className="gap-0 rounded-control bg-surface-3 px-xs py-sm"
-          value={table ?? ''}
-          onValueChange={(value) => setTable(props.tables.find((one) => one === value) ?? null)}
-        >
-          {props.tables.map((name) => (
-            <Choice key={name} layer={props.layer} name={name} />
-          ))}
-        </RadioGroup>
+        <div className="rounded-control bg-surface-3 px-xs py-sm">
+          <RadioGroup
+            aria-label={t('moveHere.pick')}
+            value={table ?? ''}
+            onValueChange={(value) => setTable(props.tables.find((one) => one === value) ?? null)}
+          >
+            {props.tables.map((name) => (
+              <Choice key={name} layer={props.layer} name={name} />
+            ))}
+          </RadioGroup>
+        </div>
       </DialogBody>
       <DialogFooter>
         <div className="flex justify-end gap-md">

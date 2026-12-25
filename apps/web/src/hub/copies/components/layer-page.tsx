@@ -52,11 +52,7 @@ function LayerTable(props: {
   // Who may not move sees the button off, whatever tables they read; who may, only with one to bring.
   const offered = !may.manageDataGrants || others.length > 0
   const moveHere = layer !== 'bronze' && folder !== null && offered && (
-    <MoveHere
-      layer={layer}
-      tables={others}
-      onPick={(table) => moves.moveInto(table, folder)}
-    />
+    <MoveHere layer={layer} tables={others} onPick={(table) => moves.moveInto(table, folder)} />
   )
   return (
     <>

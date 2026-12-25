@@ -106,13 +106,16 @@ function moveState(
         ),
       ),
       [`GET ${SILVER_TABLE}/readers`]: ok(listTableReaders, held.readers),
-      [`GET ${SILVER_TABLE}/move-reach`]: ok(getTableMoveReach, getTableMoveReach.success.body.parse({
-        loses: [
-          { kind: 'TEAM', teamId: 'v'.repeat(32), name: 'Grupo Vendas' },
-          { kind: 'PERSON', personId: 'caio', name: 'Caio Lima' },
-        ],
-        gains: held.gains ?? [],
-      })),
+      [`GET ${SILVER_TABLE}/move-reach`]: ok(
+        getTableMoveReach,
+        getTableMoveReach.success.body.parse({
+          loses: [
+            { kind: 'TEAM', teamId: 'v'.repeat(32), name: 'Grupo Vendas' },
+            { kind: 'PERSON', personId: 'caio', name: 'Caio Lima' },
+          ],
+          gains: held.gains ?? [],
+        }),
+      ),
       ...held.replies,
     },
     settle: async (page) => {
@@ -137,10 +140,8 @@ const MOVES: readonly State[] = [
     },
     async () => undefined,
   ),
-  moveState(
-    'Paridade, mover com quem lê',
-    { into: 'financeiro', readers: READERS },
-    async (page) => waitFor(page, 'gold.vendas__ticket_medio'),
+  moveState('Paridade, mover com quem lê', { into: 'financeiro', readers: READERS }, async (page) =>
+    waitFor(page, 'gold.vendas__ticket_medio'),
   ),
   moveState(
     'Paridade, mover recusado',
@@ -150,7 +151,10 @@ const MOVES: readonly State[] = [
       replies: {
         [`POST ${SILVER_TABLE}/move`]: {
           status: FAILURES.LAKE_TABLE_MOVE_UNREWRITABLE.status,
-          json: { ...problemOf('LAKE_TABLE_MOVE_UNREWRITABLE'), table: 'gold.vendas__vendas_do_dia' },
+          json: {
+            ...problemOf('LAKE_TABLE_MOVE_UNREWRITABLE'),
+            table: 'gold.vendas__vendas_do_dia',
+          },
         },
       },
     },

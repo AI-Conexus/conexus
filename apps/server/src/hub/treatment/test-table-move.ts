@@ -6,6 +6,28 @@ import { call, post } from '../identity/test-hub.ts'
 import { groupsOf } from '../identity/test-teams.ts'
 import { treatmentOn } from './test-treatment.ts'
 
+/** Who reads what, and what a move would change in it. */
+function readingOn(on: Awaited<ReturnType<typeof treatmentOn>>, layer: (name: string) => string) {
+  async function grant(to: object, lake: object) {
+    const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, to, { ...NO_LAKE, ...lake })
+    assert.equal(answered.statusCode, 204, answered.body)
+  }
+  function mark(who: Person, lake: object) {
+    return grant({ kind: 'PERSON', personId: who.id }, lake)
+  }
+  async function group(name: string, ...people: readonly Person[]) {
+    const groups = groupsOf(on.hub, on.companyId)
+    const teamId = await groups.made(on.ana, name)
+    for (const person of people) await groups.add(on.ana, teamId, person.id)
+    return teamId
+  }
+  function reach(area: string, table: string, into: string | null, who: Person = on.ana) {
+    const query = into === null ? '' : `?folder=${into}`
+    return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/move-reach${query}`)
+  }
+  return { grant, mark, group, reach }
+}
+
 export async function moveOn(t: TestContext, options: Parameters<typeof treatmentOn>[1] = {}) {
   const on = await treatmentOn(t, options)
   const company = `/api/companies/${on.companyId}`
@@ -35,23 +57,6 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function movedTo(area: string, table: string, who: Person = on.ana) {
     return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/moved-to`)
   }
-  async function grant(to: object, lake: object) {
-    const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, to, { ...NO_LAKE, ...lake })
-    assert.equal(answered.statusCode, 204, answered.body)
-  }
-  function mark(who: Person, lake: object) {
-    return grant({ kind: 'PERSON', personId: who.id }, lake)
-  }
-  async function group(name: string, ...people: readonly Person[]) {
-    const groups = groupsOf(on.hub, on.companyId)
-    const teamId = await groups.made(on.ana, name)
-    for (const person of people) await groups.add(on.ana, teamId, person.id)
-    return teamId
-  }
-  function reach(area: string, table: string, into: string | null, who: Person = on.ana) {
-    const query = into === null ? '' : `?folder=${into}`
-    return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/move-reach${query}`)
-  }
   async function silverId() {
     const [row] = await on.rows(`select id from copies.lake_table where name = 'sankhya__notas'`)
     return String(row?.id)
@@ -72,5 +77,17 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function renames() {
     return on.aws.calls().filter((called) => called === 'RenameTable').length
   }
-  return { ...on, folder, folders, readers, move, moved, movedTo, grant, group, mark, reach, silverId, record, renames }
+  return {
+    ...on,
+    folder,
+    folders,
+    readers,
+    move,
+    moved,
+    movedTo,
+    ...readingOn(on, layer),
+    silverId,
+    record,
+    renames,
+  }
 }

@@ -6,6 +6,7 @@ import type {
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
@@ -110,34 +111,81 @@ function isRefusal(error: unknown): error is HubFailure {
 }
 
 /** The move the Hub refused: why, and the treatment to open when one is the reason. */
-function Refusal(props: { error: HubFailure; readers: readonly TableReader[] }) {
+function Refusal(props: {
+  error: HubFailure
+  readers: readonly TableReader[]
+  onDone: () => void
+}) {
   const { t } = useTranslation('treatment')
   const named = props.error.table
   const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
   return (
-    <div role="alert" className="flex gap-md rounded-control bg-surface-3 p-md">
-      <CircleAlertIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-danger-text" />
-      <div className="flex min-w-0 flex-col gap-sm">
-        <p className="font-medium">{t('move.refused')}</p>
-        <p>{sentenceOf(props.error)}</p>
-        {named !== undefined && (
-          <p className="flex flex-wrap items-center gap-sm">
-            <CornerDownRightIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
-            <span className="break-all font-mono text-fact">{named}</span>
-            {reader !== undefined && (
-              <Link
-                from="/$company"
-                to="/$company/data/$layer/$table"
-                params={{ layer: 'gold', table: reader.name }}
-                aria-label={t('move.openNamed', { table: named })}
-                className="text-text-2 underline underline-offset-2"
-              >
-                {t('move.open')}
-              </Link>
+    <>
+      <DialogBody>
+        <div role="alert" className="flex gap-md rounded-control bg-surface-3 p-md">
+          <CircleAlertIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-danger-text" />
+          <div className="flex min-w-0 flex-col gap-sm">
+            <p className="font-medium">{t('move.refused')}</p>
+            <p>{sentenceOf(props.error)}</p>
+            {named !== undefined && (
+              <p className="flex flex-wrap items-center gap-sm">
+                <CornerDownRightIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+                <span className="break-all font-mono text-fact">{named}</span>
+                {reader !== undefined && (
+                  <Link
+                    from="/$company"
+                    to="/$company/data/$layer/$table"
+                    params={{ layer: 'gold', table: reader.name }}
+                    aria-label={t('move.openNamed', { table: named })}
+                    className="text-text-2 underline underline-offset-2"
+                  >
+                    {t('move.open')}
+                  </Link>
+                )}
+              </p>
             )}
-          </p>
-        )}
-      </div>
+          </div>
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={props.onDone}>
+            {t('move.understood')}
+          </Button>
+        </div>
+      </DialogFooter>
+    </>
+  )
+}
+
+/** What the move does: the name the table takes, and who stops and who starts reading it. */
+function Outcome(props: {
+  from: string
+  to: string
+  reach: UseQueryResult<Parameters<typeof reachText>[1]>
+}) {
+  const { t } = useTranslation('treatment')
+  const { reach } = props
+  return (
+    <div className="flex flex-col gap-sm">
+      <p className="flex gap-sm">
+        <ArrowRightIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-text-2" />
+        <span className="min-w-0">
+          <Trans
+            t={t}
+            i18nKey="move.rename"
+            values={{ from: props.from, to: props.to }}
+            components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
+          />
+        </span>
+      </p>
+      {reach.isLoading && <Skeleton className="h-6 w-full" />}
+      {reach.isSuccess && (
+        <p className="flex gap-sm text-text-2">
+          <InfoIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
+          <span className="wrap-break-word min-w-0">{reachText(t, reach.data)}</span>
+        </p>
+      )}
     </div>
   )
 }
@@ -163,23 +211,8 @@ function MoveForm(props: Props & { onDone: () => void }) {
       props.onMoved?.(name)
     },
   })
-  const moved = nameIn(to, levelName(table))
-  if (isRefusal(send.error)) {
-    return (
-      <>
-        <DialogBody>
-          <Refusal error={send.error} readers={readers.data ?? []} />
-        </DialogBody>
-        <DialogFooter>
-          <div className="flex justify-end">
-            <Button variant="primary" onClick={props.onDone}>
-              {t('move.understood')}
-            </Button>
-          </div>
-        </DialogFooter>
-      </>
-    )
-  }
+  if (isRefusal(send.error))
+    return <Refusal error={send.error} readers={readers.data ?? []} onDone={props.onDone} />
   // The warning is the condition of the move: without who reads it, and by whom, there is no Mover.
   const ready =
     folders.data !== undefined &&
@@ -209,26 +242,11 @@ function MoveForm(props: Props & { onDone: () => void }) {
             />
           )}
           {to !== from && (
-            <div className="flex flex-col gap-sm">
-              <p className="flex gap-sm">
-                <ArrowRightIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-text-2" />
-                <span className="min-w-0">
-                  <Trans
-                    t={t}
-                    i18nKey="move.rename"
-                    values={{ from: sqlNameOf(layer, table), to: sqlNameOf(layer, moved) }}
-                    components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
-                  />
-                </span>
-              </p>
-              {reach.isLoading && <Skeleton className="h-6 w-full" />}
-              {reach.isSuccess && (
-                <p className="flex gap-sm text-text-2">
-                  <InfoIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
-                  <span className="wrap-break-word min-w-0">{reachText(t, reach.data)}</span>
-                </p>
-              )}
-            </div>
+            <Outcome
+              from={sqlNameOf(layer, table)}
+              to={sqlNameOf(layer, nameIn(to, levelName(table)))}
+              reach={reach}
+            />
           )}
           {readers.isPending && <Skeleton className="h-6 w-48" />}
           {readers.isSuccess && <Readers readers={readers.data} />}
