@@ -261,7 +261,7 @@ test('resposta que não decide: DATABASE_UNAVAILABLE do Hub, inteiro', async (t)
   const error = await failureFrom(hub.call(createInvitation, NEW_INVITATION))
   assert.equal(error.outcomeUnknown, true)
   assert.equal(error.code, 'DATABASE_UNAVAILABLE')
-  assert.equal(error.traceId, '0'.repeat(32), 'the code the person passes to support')
+  assert.equal(error.supportCode, '0'.repeat(32), 'the code the person passes to support')
 })
 
 test('resposta que decide: MAIL_UNAVAILABLE do Hub, inteiro, com a mudança que ficou', async (t) => {
@@ -269,4 +269,10 @@ test('resposta que decide: MAIL_UNAVAILABLE do Hub, inteiro, com a mudança que 
   const error = await failureFrom(hub.call(createInvitation, NEW_INVITATION))
   assert.equal(error.outcomeUnknown, false)
   assert.equal(error.code, 'MAIL_UNAVAILABLE')
+})
+
+test('uma recusa da pessoa não traz código para o suporte', async (t) => {
+  const { hub } = await hubThatAnswers(t, json(404, problem('NOT_FOUND')))
+  const error = await failureFrom(hub.call(createInvitation, NEW_INVITATION))
+  assert.equal(error.supportCode, undefined)
 })

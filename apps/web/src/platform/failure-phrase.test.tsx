@@ -33,11 +33,11 @@ test('a frase de um código segue o idioma, com o nome de quem o servidor disse 
   )
 })
 
-test('uma falha nossa traz o código para o suporte; uma recusa, não', () => {
-  const traceId = '4bf92f3577b34da6a3ce929d0e0e4736'
+test('a falha que traz código para o suporte mostra a linha; a que não traz, nada', () => {
+  const supportCode = '4bf92f3577b34da6a3ce929d0e0e4736'
 
-  expect(supportLineOf(new HubFailure('DATABASE_UNAVAILABLE', { traceId }))).toBe(
-    `Código para o suporte: ${traceId}`,
+  expect(supportLineOf(new HubFailure('DATABASE_UNAVAILABLE', { supportCode }))).toBe(
+    `Código para o suporte: ${supportCode}`,
   )
-  expect(supportLineOf(new HubFailure('NOT_FOUND', { traceId }))).toBeUndefined()
+  expect(supportLineOf(new HubFailure('NOT_FOUND'))).toBeUndefined()
 })
