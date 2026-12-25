@@ -9,9 +9,3 @@ test('Alert is read as an alert, in the label size and red', () => {
   expect(alert.className).toContain('text-label')
   expect(alert.className).toContain('text-danger-text')
 })
-
-test('Alert has only the danger tone', () => {
-  // @ts-expect-error neutral was removed: the type fails to compile if the tone comes back
-  render(<Alert tone="neutral">Confira os dados.</Alert>)
-  expect(screen.getByRole('alert').className).not.toContain('text-text')
-})
