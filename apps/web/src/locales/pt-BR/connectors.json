@@ -58,7 +58,7 @@
   "pick.search": "Buscar tabela",
   "pick.noneFound": "Nenhuma tabela com esse nome.",
   "pick.lakeName": "Nome no lake",
-  "pick.dictionaryOut": "Não deu para ler o dicionário agora.",
+  "pick.dictionaryOut": "O dicionário do sistema ainda não foi lido.",
   "pick.one": "Marque ao menos uma tabela para continuar.",
   "pick.group": "Marcar o grupo {{group}}",
   "when.interval": "Intervalo",
