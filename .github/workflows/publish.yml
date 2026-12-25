@@ -10,11 +10,8 @@ on:
 permissions:
   contents: read
 
-# Publishes run one at a time. The server's group (rollback.yml, restart.yml) is held by the `deploy`
-# job alone, so a rollback or a restart runs while the suite or the image is still being built; the
-# deploy that follows puts this version over it, so to stop it, cancel the run.
 concurrency:
-  group: publish
+  group: hub-server
   cancel-in-progress: false
 
 env:
@@ -188,17 +185,11 @@ jobs:
       AWS_ALARM_EMAIL: ${{ secrets.AWS_ALARM_EMAIL }}
       HUB_SOURCE_IP: ${{ secrets.HUB_SOURCE_IP }}
 
-  # The Hub and then the edge, from the merge commit, in one job: it holds the server's group, so no
-  # rollback or restart comes between them. A failed edge step fails the run; the Hub stays new and
-  # each Worker already published stays, and the rest keep the previous code.
   deploy:
     needs: [version, image, template, aws-platform]
     runs-on: [self-hosted, hub]
     environment: production
-    timeout-minutes: 25
-    concurrency:
-      group: hub-server
-      cancel-in-progress: false
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: read
@@ -228,6 +219,21 @@ jobs:
           REFERENCE: ${{ needs.image.outputs.reference }}
           TEMPLATE: ${{ needs.template.outputs.template }}
         run: infra/releases.sh record "$VERSION" "$REFERENCE" "$TEMPLATE"
+
+  # After the Hub, from the merge commit. A failed step fails the run; the Hub stays
+  # new and each Worker already published stays, and the rest keep the previous code.
+  edge:
+    needs: deploy
+    runs-on: [self-hosted, hub]
+    environment: production
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - if: ${{ hashFiles('apps/edge/package.json') != '' }}
         uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: infra/publish-edge.sh

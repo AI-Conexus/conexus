@@ -1,6 +1,5 @@
-// Defect: the production Publish publishes over a red or skipped suite, its suite holds the server
-// against a rollback, the night runs something other than what the Publish requires or stops running,
-// or a red night opens a new issue every night.
+// Defect: the production Publish publishes over a red or skipped suite, the night runs something other
+// than what the Publish requires or stops running, or a red night opens a new issue every night.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -9,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-type Concurrency = { group: string; 'cancel-in-progress': boolean }
+type Concurrency = { group: string }
 type Job = {
   concurrency?: Concurrency
   uses?: string
@@ -50,20 +49,6 @@ test('o Publish só publica depois da suíte inteira, a mesma chamada da noite',
     Object.keys(publish.jobs).filter((id) => !gated(id)),
     ['version'],
   )
-})
-
-test('a suíte do Publish não segura o servidor: só o job que o muda entra no grupo dele', () => {
-  const server = { group: 'hub-server', 'cancel-in-progress': false }
-  for (const name of ['rollback.yml', 'restart.yml'])
-    assert.deepEqual(workflow(name).concurrency, server, name)
-  assert.equal(publish.concurrency?.group, 'publish')
-  const holders = Object.keys(publish.jobs).filter((id) => publish.jobs[id]?.concurrency)
-  assert.deepEqual(holders, ['deploy'])
-  assert.deepEqual(publish.jobs.deploy?.concurrency, server)
-  // The Hub and then the edge, in the same hold of the group.
-  const runs = publish.jobs.deploy?.steps?.map((step) => step.run ?? '') ?? []
-  const hub = runs.findIndex((run) => run.startsWith('infra/deploy.sh'))
-  assert.ok(hub >= 0 && runs.indexOf('infra/publish-edge.sh') > hub, String(runs))
 })
 
 test('a noite roda todo dia, e a CI de um chamador não cancela a de outro', () => {
