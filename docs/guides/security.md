@@ -28,6 +28,17 @@ Owners next door: [architecture](../architecture.md) for execution zones, hosts 
   the resource, including who can revoke another person's sessions. The operator acts on a client's
   company as a fact of the person, the installation role, never as a member of it. Failure: an
   administrator role in one company is used to alter another. [review]
+- **S49.** A record of what people did (who read, who ran, who changed and when) **should** be
+  answered only to the company's owner and administrators; information about the data, including
+  its attributes, **should** be answered to whoever has access to that data. An attribute says who
+  made an object what it is, like a document's author: "Ligada por", "Gerada por", who created or
+  saved it. A record says what someone did with it: the Registro de leituras, "Quem leu" on a
+  source's page, a run history by person. A new screen follows this rule without asking the founder;
+  only a case that is neither is a founder question. Founder, 2026-12-24: "Sim confirma". Passes: a
+  lake table shows "Gerada por" to whoever has access to the table
+  (`table.generatedByLabel`, `apps/web/src/locales/pt-BR/copies.json`). Failure: the day's list of
+  runs tells any member who asked for each one (`apps/server/src/hub/copies/lake-day-runs.ts`).
+  [review]
 - **S7.** Every read and write **must** go through admission, and a write **must** require the proof
   value it returns. [TypeScript]
 - **S8.** Authority consumption **should** recheck the exact resource and current state and

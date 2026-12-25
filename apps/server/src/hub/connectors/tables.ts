@@ -25,6 +25,8 @@ import { project } from '../projects/public-tables.ts'
 // leaves with it; its credential is sealed, and only connectors.sealed_of reads it (Grant A, as builder).
 export const connectors = pgSchema('connectors')
 
+const STATES = sql.raw(CONNECTION_STATES.map((state) => `'${state}'`).join(', '))
+
 function instant(name: string) {
   return timestamp(name, { withTimezone: true })
 }
@@ -101,7 +103,7 @@ export const connection = connectors.table(
       'connection_name',
       sql`char_length(${table.name}) BETWEEN 1 AND 60 AND ${table.name} = btrim(${table.name})`,
     ),
-    check('connection_state', sql`${table.state} IN ('NEW', 'ACTIVE', 'NEEDS_REAUTH')`),
+    check('connection_state', sql`${table.state} IN (${STATES})`),
     // One provider account is one connection, across companies: the index ignores the row policy,
     // and its 23505 does not say whose row it met.
     uniqueIndex('connection_account_key')

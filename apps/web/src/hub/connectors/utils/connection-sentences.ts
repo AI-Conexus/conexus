@@ -25,7 +25,9 @@ export function connectionsCount(count: number): string {
 export function stateBadge(
   connection: Pick<Connection, 'state'> & Partial<Pick<Connection, 'database'>>,
   auth: Auth,
-): { text: string; tone: 'success' | 'danger' } | null {
+): { text: string; tone: 'success' | 'warning' | 'danger' } | null {
+  if (connection.state === 'REMOVING')
+    return { text: i18n.t('connectors:state.removing'), tone: 'warning' }
   const discovery = connection.database?.discovery.kind
   if (discovery === 'FAILED')
     return { text: i18n.t('connectors:database.state.failed'), tone: 'danger' }
@@ -179,6 +181,8 @@ export function readingText(access: ProjectAccess): string {
 
 /** The way to make a connection that does not work work again, by how it stopped; none for one that works. */
 export function remedyText(access: ProjectAccess, state: ConnectionState): string | null {
+  // Nothing makes it work again: it is leaving.
+  if (state === 'REMOVING') return null
   switch (access.kind) {
     case 'READS':
     case 'NOT_RELEASED':

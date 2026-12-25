@@ -28,8 +28,15 @@ const LIMITS = {
   unread: z.array(z.string()).optional(),
 }
 
+// What the source says beside the schema, each in words; the check compares none of it.
+const ALSO = z.array(z.string()).optional()
+
 export const Says = z.discriminatedUnion('about', [
-  z.strictObject({ about: z.literal('route'), bodyRequired: z.literal(true).optional() }),
+  z.strictObject({
+    about: z.literal('route'),
+    bodyRequired: z.literal(true).optional(),
+    also: ALSO,
+  }),
   z.strictObject({
     about: z.literal('parameter'),
     name: z.string().min(1),
@@ -38,6 +45,9 @@ export const Says = z.discriminatedUnion('about', [
     // This parameter pages the list: it asks which page, or how large.
     pages: z.boolean().optional(),
     default: z.json().optional(),
+    // It states no default, and its description speaks of one.
+    proseDefault: z.literal(true).optional(),
+    also: ALSO,
     ...LIMITS,
   }),
   // Where the answer keeps a list; null when the source shows an answer with no list in it.

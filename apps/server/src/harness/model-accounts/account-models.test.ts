@@ -181,6 +181,18 @@ test('401 na assinatura com a renovação recusada deixa a conta recusada (T10c)
   assert.equal((await row(refused)).state, 'refused')
 })
 
+for (const status of [408, 429]) {
+  test(`a renovação que o fornecedor responde com ${status} não recusa a conta, e o turno falha como indisponível`, async (t) => {
+    const { subscription, turn, row, anthropic } = await setup(t, () => TEXT_B)
+    const account = await subscription('S', { expiresIn: 1 })
+    anthropic.refresh = () => ({ status })
+    // Mastra's router prints its own warning when a model does not open.
+    t.mock.method(console, 'warn', () => undefined)
+    await assert.rejects(turn(), /MODEL_ACCOUNT_UNAVAILABLE/)
+    assert.equal((await row(account)).state, 'ready')
+  })
+}
+
 test('nenhuma chave aparece no contexto da requisição, na resposta, no erro nem no log (T12)', async (t) => {
   const { key, turn, hub } = await setup(t, (sent) =>
     sent.key === KEY_A ? LIMIT : { kind: 'refuse', status: 401 },

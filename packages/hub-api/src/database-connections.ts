@@ -14,6 +14,7 @@ export const discoverConnectionTables = defineOperation({
   failures: [
     ...READ_FAILURES,
     'CONNECTION_NOT_FOUND',
+    'CONNECTION_REMOVING',
     'CONNECTOR_UNKNOWN',
     'COPY_RUN_OPEN',
     'COPY_LAKE_NOT_READY',

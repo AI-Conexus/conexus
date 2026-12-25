@@ -148,8 +148,8 @@ await tx.execute(sql`select set_config(${SETTINGS.companyId}, ${companyId}, true
 ```
 
 The tables' row policies read those settings, so a query that forgets a `where company_id = …`
-still sees only its own company's rows. A transaction that cannot enter its scope fails with
-`DATABASE_UNAVAILABLE` and runs nothing.
+still sees only its own company's rows. A transaction that cannot enter its scope runs nothing and
+fails by the database error's SQLSTATE, as any query of it would.
 
 ## The Hub, Mastra and the Builder
 

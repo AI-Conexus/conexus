@@ -12,7 +12,7 @@ import { Failure } from '../../../platform/failure.ts'
 import { Credential } from '../../../platform/seal.ts'
 import type { DeviceSignInFlow } from '../sign-ins.ts'
 import type { Renewal, SubscriptionTokens } from '../subscription-store.ts'
-import { SubscriptionRefusal } from '../subscription-store.ts'
+import { SubscriptionRefusal, vendorRefused } from '../subscription-store.ts'
 
 const CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann'
 const ISSUER = 'https://auth.openai.com'
@@ -192,10 +192,9 @@ async function askDeviceToken(pending: z.infer<typeof Pending>) {
 // A wrong or used code is the person's to fix; a timeout, a 408, a 429, a 5xx, no answer or a
 // malformed reply is the vendor down (502).
 function failureOf(error: unknown): Failure {
-  const status = error instanceof SubscriptionRefusal ? error.status : undefined
   const refusedByVendor =
     error instanceof SubscriptionRefusal &&
-    (status === undefined || (status < 500 && status !== 408 && status !== 429))
+    (error.status === undefined || vendorRefused(error.status))
   const details = { provider: 'openai' }
   return refusedByVendor
     ? new Failure('MODEL_ACCOUNT_REFUSED', { details, cause: error })

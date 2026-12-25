@@ -1,0 +1,17 @@
+// Defect: a screen test that reads a CSS class passes while the person sees something else, and
+// fails when only the styling changes (testing T7, rubric R9.c). A web test file refuses reading
+// `.className` or `.classList` and `toHaveClass`; assert the role, the visible text or a layout in a
+// browser test. biome.json wires it to every web test file but the ones in its list of today's class
+// assertions; scripts/test-css-classes.test.ts keeps that list only shrinking.
+// Known blind spots: `getAttribute('class')`, a class selector in `querySelector`, and a helper in
+// a test-*.ts file.
+// Revalidate by 2027-06-24, or when Biome changes how a plugin matches a member access.
+or {
+  JsStaticMemberExpression(member=$member) as $read where {
+    $member <: r"className|classList",
+    register_diagnostic(span=$read, message="R9.c, T7: a test asserts no CSS class; assert the role or the visible text.")
+  },
+  `$_.toHaveClass($...)` as $call where {
+    register_diagnostic(span=$call, message="R9.c, T7: a test asserts no CSS class; assert the role or the visible text.")
+  }
+}

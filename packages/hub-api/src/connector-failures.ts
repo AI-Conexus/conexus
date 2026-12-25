@@ -107,6 +107,14 @@ export const CONNECTOR_FAILURES = {
     action: '',
     actionKind: 'NONE',
   },
+  CONNECTION_REMOVING: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase: 'Esta ligação está sendo desligada.',
+    action: '',
+    actionKind: 'NONE',
+  },
   CONNECTOR_NOT_CONFIGURED: {
     category: 'SYSTEM',
     settles: true,

@@ -9,6 +9,7 @@ import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { CopySource, DatabaseOpened } from '../connectors/public.ts'
+import { isRemoving } from '../connectors/public.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import { CopyTaskSpec } from './lake-task.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
@@ -97,7 +98,7 @@ async function discoveryStates(
   return states
 }
 
-export type DiscoveryAnswer = 'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE'
+export type DiscoveryAnswer = 'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE' | 'REMOVING'
 
 /** The discovery round opened beside the copy's: its own row, never a retry nor a taken try. */
 async function openedDiscovery(
@@ -109,7 +110,9 @@ async function openedDiscovery(
   const run = LakeRunIdSchema.parse(randomUUID())
   try {
     return await deps.database.command(at, async (tx) => {
-      await ensureCopy(tx, { companyId: at.companyId, connectionId: connection }, connectorId)
+      const of = { companyId: at.companyId, connectionId: connection }
+      if (await isRemoving(tx, of)) return 'REMOVING'
+      await ensureCopy(tx, of, connectorId)
       const [inserted] = await tx
         .insert(lakeRun)
         .values({
@@ -127,7 +130,7 @@ async function openedDiscovery(
       return { run, order: inserted.startedAt.getTime() }
     })
   } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return null
+    if (violatedConstraint(error) === 'lake_run_open_key') return 'RUN_OPEN'
     throw error
   }
 }
@@ -189,7 +192,7 @@ export function discoveryStarter(deps: StarterDeps, line: StartLine) {
     if (login.kind === 'GONE') return 'GONE'
     await line.sweep(at, connection, lake.where)
     const round = await openedDiscovery(deps, at, connection, login.connector)
-    if (round === null) return 'RUN_OPEN'
+    if (typeof round === 'string') return round
     const { run, order } = round
     deps.watch.opened(at.companyId, run)
     const to = { where: lake.where, bucket: bucketName(lake.lakeId) }

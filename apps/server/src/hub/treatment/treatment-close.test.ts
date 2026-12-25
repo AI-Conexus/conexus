@@ -5,7 +5,14 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { TreatmentRunId } from '@conexus/hub-api'
 import { until } from '../../platform/test-until.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
-import { built, closedIn, TreatTaskResult, treatmentOn, treatResult } from './test-treatment.ts'
+import {
+  built,
+  closedIn,
+  OF_NOTAS,
+  TreatTaskResult,
+  treatmentOn,
+  treatResult,
+} from './test-treatment.ts'
 
 const BOTH = ['silver__sankhya__notas', 'silver__sankhya__parceiros']
 
@@ -150,4 +157,26 @@ test('a medida do motor: o que a tarefa leu e o tempo ficam na rodada, com o pap
 
   const rows = await on.rows('select data_read_bytes, engine_ms from treatment.run')
   assert.deepEqual(rows, [{ data_read_bytes: '2048', engine_ms: '1500' }])
+})
+
+test('uma versão aprovada no meio da rodada não é a que a rodada construiu: o model_run guarda a versão da especificação', async (t) => {
+  const on = await treatmentOn(t)
+  const model = await on.proposed(OF_NOTAS)
+  await on.approved(model.id, model.version)
+  const run = await openRun(on)
+  await on.hub.treatment.idle()
+  const specified = on.specIn(run.id).models.find(({ name }) => name === 'gold__venda')
+  assert.equal(specified?.sql, OF_NOTAS)
+  const next = await on.changed(model.id, `${OF_NOTAS} where nunota > 0`)
+  await on.approved(model.id, next)
+  const models = [...BOTH, 'gold__venda'].map((name) => built(name))
+  const result = TreatTaskResult.parse(JSON.parse(treatResult(run.id, models)))
+
+  await closing(on, run.id, { kind: 'RESULT', result })
+
+  const rows = await on.rows(
+    `select version.number from treatment.model_run run
+     join treatment.version version on version.id = run.version_id where run.name = 'gold__venda'`,
+  )
+  assert.deepEqual(rows, [{ number: 1 }])
 })
