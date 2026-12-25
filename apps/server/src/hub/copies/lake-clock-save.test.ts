@@ -14,7 +14,7 @@ import {
   specOf,
 } from './test-lake-copy.ts'
 import { listed, named, runsOf as tableRunsOf } from './test-lake-list.ts'
-import { closed, counted, opened, openRun, rounds, T1, T2 } from './test-lake-rounds.ts'
+import { again, closed, counted, opened, openRun, rounds, T1, T2 } from './test-lake-rounds.ts'
 
 type On = Awaited<ReturnType<typeof lakeCopyOn>>
 
@@ -178,4 +178,30 @@ test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a
     [EXCLUIDAS.name]: null,
     [PARCEIROS.name]: 'RUNNING',
   })
+})
+
+test('salvar uma tabela nova deixa marcada a tentativa da tabela caída, e Só manual ainda a larga', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS, EXCLUIDAS])
+  const whole = [NOTAS, EXCLUIDAS].map((table) => counted(table, 7, T1, T2, true))
+  await closed(on, matriz, { kind: 'COMPLETE' }, whole)
+  await again(on, matriz)
+  const down = { code: 'COPY_SOURCE_UNREACHABLE', table: null, system: null } as const
+  await closed(on, matriz, { kind: 'ERROR', ...down }, [])
+  function promised() {
+    return on.rows(
+      `select c.retry_due_at, r.retry_at, r.attempt from copies.lake_copy c
+         join copies.lake_run r on r.connection_id = c.connection_id and r.retry_at is not null`,
+    )
+  }
+  const before = await promised()
+  assert.equal(before.length, 1)
+
+  const tables = [NOTAS, EXCLUIDAS, PARCEIROS]
+  await saved(on, matriz, { tables, ...DAILY })
+  await closed(on, matriz, { kind: 'COMPLETE' }, [counted(PARCEIROS, 7, T1, T2, true)])
+  assert.deepEqual(await promised(), before)
+
+  await saved(on, matriz, { tables, interval: 'MANUAL', startDate: null })
+  assert.deepEqual(await promised(), [])
 })

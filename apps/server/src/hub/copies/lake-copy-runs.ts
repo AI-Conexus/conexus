@@ -20,7 +20,7 @@ import {
   runViewOf,
   sumsOf,
 } from './lake-run-view.ts'
-import { lakeRun, lakeTableRun } from './tables.ts'
+import { lakeRun } from './tables.ts'
 
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>

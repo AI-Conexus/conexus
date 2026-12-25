@@ -217,7 +217,10 @@ async function opened(write: Writer, row: NewRound) {
   try {
     return await write(async (tx) => {
       if (await isRemoving(tx, row)) return 'REMOVING'
-      const retry = await takeRetry(tx, row.connectionId)
+      // A round of new tables alone reads none the pending try is owed to, so the try stays.
+      const retry = row.onlyTables
+        ? { attempt: 1, whole: false }
+        : await takeRetry(tx, row.connectionId)
       const whole = row.whole || retry.whole
       const [inserted] = await tx
         .insert(lakeRun)

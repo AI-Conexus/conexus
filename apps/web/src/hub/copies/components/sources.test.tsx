@@ -23,9 +23,14 @@ const SOURCES = `/${COMPANY.nickname}/data/sources`
 
 const TABLE_OF = { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector }
 
-function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable = true) {
+function open(
+  path: string,
+  fields: Partial<View>,
+  lastRun = lakeRun(),
+  readable = true,
+  tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : [],
+) {
   const view = viewOf({ connections: [MATRIZ], ...fields })
-  const tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : []
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json(tables)),
     http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
@@ -56,6 +61,39 @@ test('uma fonte caída diz "Caiu às", tem Religar e o item Fontes diz "1 caiu"'
   expect(await line.findByText(/^Caiu às /)).toBeTruthy()
   expect(line.getByRole('button', { name: 'Religar' })).toBeTruthy()
   expect(await screen.findByText('1 caiu')).toBeTruthy()
+})
+
+/** The round a save opens for a new table alone, complete and later than the one that fell. */
+const NEW_TABLE_ROUND = lakeRun({
+  id: '33333333-3333-4333-8333-333333333333',
+  startedAt: '2026-11-02T15:00:00.000Z',
+  endedAt: '2026-11-02T15:01:00.000Z',
+})
+
+test('uma tabela caída deixa a fonte caída em Fontes, mesmo com a rodada de uma tabela nova completa depois', async () => {
+  open(SOURCES, {}, FELL, true, [
+    lakeTable({ connection: TABLE_OF, lastRun: FELL }),
+    lakeTable({
+      id: '44444444-4444-4444-8444-444444444444',
+      name: 'sankhya__parceiros',
+      connection: TABLE_OF,
+      lastRun: NEW_TABLE_ROUND,
+    }),
+  ])
+  const line = await row()
+  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
+  expect(await screen.findByText('1 caiu')).toBeTruthy()
+})
+
+test('a página da fonte diz a queda de uma tabela, mesmo com a última rodada da ligação completa', async () => {
+  const lake = copiedLake(['TGFCAB', 'TGFPAR'], { lastRun: NEW_TABLE_ROUND })
+  const tables = lake.tables.map((table) =>
+    table.source === 'TGFCAB' && table.copy.kind === 'MARKED'
+      ? { ...table, copy: { ...table.copy, lastRun: FELL } }
+      : table,
+  )
+  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
+  expect(await screen.findByText(/^Caiu às /, { selector: 'p span' })).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {

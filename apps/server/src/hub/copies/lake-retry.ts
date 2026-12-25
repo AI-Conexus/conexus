@@ -37,12 +37,18 @@ export function lakeUpToDate(end: End): boolean {
   return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && LAKE_TAKEN.has(end.code))
 }
 
-/** The connection's round closed last: the one whose retry is pending, and whose parameter is deleted again. */
-function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
+/** The connection's last closed round that promised a try: the one whose try is pending. */
+function promisedOf(tx: ReadTx, connection: ConnectionId) {
   return tx
     .select({ id: lakeRun.id, attempt: lakeRun.attempt, whole: lakeRun.whole })
     .from(lakeRun)
-    .where(and(eq(lakeRun.connectionId, connection), isNotNull(lakeRun.endedAt)))
+    .where(
+      and(
+        eq(lakeRun.connectionId, connection),
+        isNotNull(lakeRun.endedAt),
+        isNotNull(lakeRun.retryAt),
+      ),
+    )
     .orderBy(desc(lakeRun.endedAt))
     .limit(1)
 }
@@ -118,20 +124,20 @@ async function clearDue(tx: CommandTx, connection: ConnectionId) {
 export async function dropRetry(tx: CommandTx, connection: ConnectionId): Promise<void> {
   const copy = await lockCopy(tx, connection)
   if (copy?.pending !== true) return
-  const [last] = await lastClosedOf(tx, connection)
+  const [last] = await promisedOf(tx, connection)
   if (last !== undefined)
     await tx.update(lakeRun).set({ retryAt: null }).where(eq(lakeRun.id, last.id))
   await clearDue(tx, connection)
 }
 
 /**
- * What a starting round takes over, in the transaction that opens it: any start ends the pending
- * try. One that is due is this round, which counts on from the failed one, and reads every table
+ * What a starting round of every table takes over, in the transaction that opens it: any such start
+ * ends the pending try. One that is due is this round, which counts on from the failed one, and reads every table
  * when that one was to and no start has cleared the saved places since.
  */
 export async function takeRetry(tx: CommandTx, connection: ConnectionId) {
   const copy = await lockCopy(tx, connection)
-  const [last] = copy?.due === true ? await lastClosedOf(tx, connection) : []
+  const [last] = copy?.due === true ? await promisedOf(tx, connection) : []
   if (last === undefined) {
     await dropRetry(tx, connection)
     return { attempt: 1, whole: false }

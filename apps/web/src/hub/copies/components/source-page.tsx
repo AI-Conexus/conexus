@@ -20,6 +20,7 @@ import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { linkedText } from '../../connectors/utils/connection-sentences.ts'
 import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
 import type { Source } from '../api/sources.ts'
+import { summaryOfLake } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
 import { SourceReconnect } from './source-reconnect.tsx'
 
@@ -76,7 +77,7 @@ export function SourcePage(props: { companyId: CompanyId; connectionId: Connecti
       </div>
     )
   }
-  const source: Source = { connection, entry, lastRun: lake.data?.lastRun }
+  const source: Source = { connection, entry, lastRun: lake.data && summaryOfLake(lake.data) }
   const interval = lake.data?.interval ? intervalText(lake.data.interval) : null
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
