@@ -130,7 +130,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
         'Tabs.COMPACT',
         () => (
           <Tabs compact defaultValue="overview">
-            <TabsList className="w-full border-b border-line">
+            <TabsList>
               <TabsTrigger value="overview">Visão geral</TabsTrigger>
               <TabsTrigger value="columns">Colunas</TabsTrigger>
               <TabsTrigger value="runs">Rodadas</TabsTrigger>

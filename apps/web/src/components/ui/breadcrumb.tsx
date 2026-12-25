@@ -36,11 +36,37 @@ export function BreadcrumbLink({ className, render, ...props }: useRender.Compon
   return useRender({
     defaultTagName: 'a',
     props: mergeProps<'a'>(
-      { className: cn('underline-offset-2 hover:text-text hover:underline', className) },
+      {
+        className: cn(
+          'inline-flex h-control-sm items-center rounded-control px-sm font-medium transition-colors duration-row hover:bg-surface-3 hover:text-text',
+          className,
+        ),
+      },
       props,
     ),
     render,
     state: { slot: 'breadcrumb-link' },
+  })
+}
+
+/** The round way back to the step above, before the steps. */
+export function BreadcrumbBack({
+  render,
+  ...props
+}: Omit<useRender.ComponentProps<'a'>, 'children'>) {
+  const { t } = useTranslation('common')
+  return useRender({
+    defaultTagName: 'a',
+    props: mergeProps<'a'>(
+      {
+        'aria-label': t('actions.back'),
+        className:
+          'relative mr-xs grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:size-11',
+      },
+      props,
+    ),
+    render,
+    state: { slot: 'breadcrumb-back' },
   })
 }
 

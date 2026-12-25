@@ -3,13 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { quietLink } from '../../../components/ui/button.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
 import { refText } from '../utils/run-sentences.ts'
 
 type Treated = Extract<TreatedTable, { layer: 'silver' }>
-
-const LINK = 'underline-offset-2 hover:underline'
 
 /** A table a SQL reads, as a link to its page when the Hub lists it, plain text when it does not. */
 function RefLink(props: { companyId: CompanyId; to: TableRef }) {
@@ -27,7 +26,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
         from="/$company"
         to="/$company/data/$layer/$table"
         params={{ layer, table }}
-        className={LINK}
+        className={quietLink}
       >
         {text}
       </Link>
@@ -40,7 +39,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
         from="/$company"
         to="/$company/data/$layer/$table"
         params={{ layer, table }}
-        className={LINK}
+        className={quietLink}
       >
         {text}
       </Link>
@@ -52,7 +51,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
       from="/$company"
       to="/$company/data/$layer/$table"
       params={{ layer, table }}
-      className={LINK}
+      className={quietLink}
     >
       {text}
     </Link>

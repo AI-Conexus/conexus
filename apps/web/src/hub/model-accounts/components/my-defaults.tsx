@@ -2,6 +2,7 @@ import type { CompanyId, ConversationStart, ModelDefault, Provider } from '@cone
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
+import { quietLink } from '../../../components/ui/button.tsx'
 import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
@@ -17,7 +18,7 @@ function StartLine(props: { start: Start; companyId: CompanyId }) {
     return (
       <p>
         {t('mine.noStart')}
-        <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
+        <Link from="/$company" to="/$company/settings/model-accounts" className={quietLink}>
           {t('mine.modelAccounts')}
         </Link>
       </p>
@@ -86,7 +87,7 @@ export function MyDefaults() {
                 account: defaults.start.account,
               })}
             </span>
-            <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
+            <Link from="/$company" to="/$company/settings/model-accounts" className={quietLink}>
               {t('mine.changeOrder')}
             </Link>
           </p>

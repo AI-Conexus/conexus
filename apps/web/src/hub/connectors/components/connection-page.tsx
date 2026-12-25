@@ -53,7 +53,7 @@ function BackLink() {
     <Link
       from="/$company"
       to="/$company/integrations"
-      className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
+      className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
     >
       <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
       {t('page.title')}

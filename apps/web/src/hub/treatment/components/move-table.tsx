@@ -25,7 +25,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import {
   DropdownMenu,
@@ -81,7 +81,7 @@ function ReaderLink({ reader }: { reader: TableReader }) {
       from="/$company"
       to="/$company/data/$layer/$table"
       params={{ layer: 'gold', table: reader.name }}
-      className="break-all font-mono text-fact underline underline-offset-2"
+      className={`${quietLink} break-all font-mono text-fact`}
     >
       {sqlNameOf('gold', reader.name)}
     </Link>
@@ -152,7 +152,7 @@ function Refusal(props: {
                     to="/$company/data/$layer/$table"
                     params={{ layer: 'gold', table: reader.name }}
                     aria-label={t('move.openNamed', { table: named })}
-                    className="text-text-2 underline underline-offset-2"
+                    className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
                   >
                     {t('move.open')}
                   </Link>

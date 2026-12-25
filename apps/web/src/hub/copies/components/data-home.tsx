@@ -15,7 +15,7 @@ import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
+import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
@@ -168,7 +168,7 @@ function FailureBanner(props: {
                 from="/$company"
                 to="/$company/data/$layer/$table"
                 params={{ company: props.company, layer: 'bronze', table: table.name }}
-                className="wrap-anywhere font-mono text-fact underline-offset-2 hover:underline"
+                className={`${quietLink} wrap-anywhere font-mono text-fact`}
               >
                 {sqlNameOf('bronze', table.name)}
               </Link>
@@ -312,7 +312,7 @@ function OverviewLayers(props: {
           from="/$company"
           to="/$company/data/catalog"
           params={{ company: props.company }}
-          className="text-label text-text-2 underline underline-offset-2"
+          className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
         >
           {t('overview.openCatalog')}
         </Link>
