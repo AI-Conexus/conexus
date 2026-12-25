@@ -1,6 +1,6 @@
 // Defect: the production Publish publishes over a red or skipped suite, the night runs something other
-// than what the Publish requires or stops running, a red night opens a new issue every night, or a
-// third party that is down stops the Publish, or what it does answer no longer does.
+// than what the Publish requires or stops running, a red night opens a new issue every night, a
+// third party that is down stops a merge or the Publish, or what it does answer no longer does.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -22,6 +22,7 @@ type Job = {
 }
 type Workflow = {
   on: { schedule?: { cron: string }[] }
+  env?: Record<string, string>
   concurrency?: Concurrency
   jobs: Record<string, Job>
 }
@@ -145,10 +146,42 @@ async function audited(flag: string, answer?: { status: number; body: string }) 
   }
 }
 
-test('o pnpm audit: o registry fora do ar só avisa no Publish, e a vulnerabilidade crítica falha', async () => {
+/** `OUTAGE_WARNS` of ci.yml for one run: an OR of the caller's input and of event names. */
+function outageWarns(event: string, input: boolean): boolean {
+  const body = ci.env?.OUTAGE_WARNS?.slice('${{ '.length, -' }}'.length) ?? ''
+  const terms = body.split(' || ').map((term) => {
+    if (term === 'inputs.outage-warns') return input
+    const named = /^github\.event_name == '(\w+)'$/.exec(term)
+    assert.ok(named, `a term this test cannot read: ${term}`)
+    return named[1] === event
+  })
+  return terms.includes(true)
+}
+
+const DOWN = { status: 503, body: 'down' }
+
+test('o registry fora do ar só avisa no pull request, na fila e no Publish; a noite falha', async () => {
+  // The event each run has, and whether its caller passes `outage-warns`.
+  const runs = [
+    { run: 'pull request', event: 'pull_request', input: false, warns: true },
+    { run: 'fila', event: 'merge_group', input: false, warns: true },
+    { run: 'Publish', event: 'push', input: true, warns: true },
+    { run: 'Publish à mão', event: 'workflow_dispatch', input: true, warns: true },
+    { run: 'noite', event: 'schedule', input: false, warns: false },
+    { run: 'noite à mão', event: 'workflow_dispatch', input: false, warns: false },
+  ]
   const flag = '--ignore-registry-errors'
-  assert.equal(audit?.env?.OUTAGE_FLAG, expression(`inputs.outage-warns && '${flag}' || ''`))
-  const down = { status: 503, body: 'down' }
+  assert.equal(audit?.env?.OUTAGE_FLAG, expression(`env.OUTAGE_WARNS == 'true' && '${flag}' || ''`))
+  for (const { run, event, input, warns } of runs) {
+    assert.equal(outageWarns(event, input), warns, run)
+    const answered = await audited(warns ? flag : '', DOWN)
+    assert.deepEqual([answered.code, answered.warned], warns ? [0, true] : [1, false], run)
+  }
+})
+
+test('o pnpm audit: onde a queda avisa, a vulnerabilidade crítica continua falhando', async () => {
+  const flag = '--ignore-registry-errors'
+  const down = DOWN
   const critical = {
     status: 200,
     body: JSON.stringify({
@@ -170,5 +203,5 @@ test('o pnpm audit: o registry fora do ar só avisa no Publish, e a vulnerabilid
 
 test('a conferência do Sankhya recebe do chamador se a queda só avisa', () => {
   const step = ci.jobs['sankhya-docs']?.steps?.find((s) => s.run?.endsWith('run test:docs'))
-  assert.equal(step?.env?.SANKHYA_OUTAGE_WARNS, expression('inputs.outage-warns || false'))
+  assert.equal(step?.env?.SANKHYA_OUTAGE_WARNS, expression('env.OUTAGE_WARNS'))
 })

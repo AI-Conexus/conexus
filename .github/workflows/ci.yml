@@ -17,10 +17,7 @@ on:
       full:
         type: boolean
         default: true
-      # The Publish's alone: a third party that does not answer (Sankhya's documentation site, the
-      # registry `pnpm audit` asks) is a warning, and so is a registry answer pnpm cannot read. A
-      # critical advisory pnpm reports still fails, and so does a Sankhya page that differs, is
-      # missing or is refused.
+      # The Publish's: a pull request and the merge queue warn without it (`OUTAGE_WARNS` below).
       outage-warns:
         type: boolean
         default: false
@@ -44,6 +41,11 @@ env:
   BASE: ${{ inputs.full && 'HEAD' || github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
   # Only a pull request runs by area; a call of this workflow from one (nightly.yml) runs everything.
   FULL: ${{ inputs.full || github.event_name != 'pull_request' }}
+  # Where a third party that does not answer (Sankhya's documentation site, the registry `pnpm
+  # audit` asks, or a registry answer pnpm cannot read) is a warning: a pull request, the merge queue
+  # and the Publish. The night fails on it, so a person learns of it. Everywhere, a critical advisory
+  # pnpm reports fails, and so does a Sankhya page that differs, is missing or is refused.
+  OUTAGE_WARNS: ${{ inputs.outage-warns || github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
 
 jobs:
   # Which areas a pull request changes, from the pnpm workspace graph (scripts/ci-scope.ts); every
@@ -151,7 +153,7 @@ jobs:
       # status included), ends pnpm in success with no report: that empty report becomes the warning.
       - name: pnpm audit
         env:
-          OUTAGE_FLAG: ${{ inputs.outage-warns && '--ignore-registry-errors' || '' }}
+          OUTAGE_FLAG: ${{ env.OUTAGE_WARNS == 'true' && '--ignore-registry-errors' || '' }}
         run: |
           status=0
           report="$(pnpm audit --audit-level critical ${OUTAGE_FLAG:+"$OUTAGE_FLAG"})" || status=$?
@@ -429,10 +431,10 @@ jobs:
   # The ready Sankhya reads against Sankhya's public documentation, downloaded here and kept nowhere
   # (it is Sankhya's, "Licença Sankhya"). Its own job, so a page that did not download reads as
   # "a documentação do Sankhya não baixou" and not as a mismatch. The public site is a third party,
-  # so a pull request runs it only when it touches the connectors or this workflow; the night and the
-  # Publish, which run everything, run it too. It blocks, with two exceptions, where nothing is
+  # so a pull request runs it only when it reaches the connectors (a shared file does); the queue, the
+  # night and the Publish, which run everything, run it too. It blocks, with two exceptions, where nothing is
   # checked, the job shows a warning and passes: the site asks for a login (the request ends on
-  # another host), or, in the Publish only, the site does not answer (`outage-warns`).
+  # another host), or, anywhere but the night, the site does not answer (`OUTAGE_WARNS`).
   sankhya-docs:
     name: a documentação do Sankhya
     needs: scope
@@ -446,7 +448,7 @@ jobs:
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/connectors run test:docs
         env:
-          SANKHYA_OUTAGE_WARNS: ${{ inputs.outage-warns || false }}
+          SANKHYA_OUTAGE_WARNS: ${{ env.OUTAGE_WARNS }}
 
   # The documentation site of site/.
   site:
