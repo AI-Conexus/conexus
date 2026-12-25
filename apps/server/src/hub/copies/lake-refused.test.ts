@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ConnectionId } from '@conexus/hub-api'
+import { LakeRunId } from '@conexus/hub-api'
+import { call, post } from '../identity/test-hub.ts'
+import type { LakeCopyOn } from './test-lake-copy.ts'
+import { DAILY, lakeCopyOn, NOTAS, runsOf } from './test-lake-copy.ts'
+
+// Card #2424: every path that logs in tells the connection's one owner of the key's state.
+
+/** A connection that works: linked and tested. */
+async function working(on: LakeCopyOn) {
+  const connection = await on.linked()
+  const tested = await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal(tested.statusCode, 200, tested.body)
+  assert.equal(await stateOf(on, connection), 'ACTIVE')
+  return connection
+}
+
+async function stateOf(on: LakeCopyOn, connection: string) {
+  const [row] = await on.rows('select state from connectors.connection where id = $1', [connection])
+  return row?.state
+}
+
+function noticesOf(on: LakeCopyOn) {
+  return on.rows(
+    'select person_id, kind, connection_id from notifications.notification order by created_at',
+  )
+}
+
+async function lastRound(on: LakeCopyOn, connection: string) {
+  await on.hub.lakeRuns.idle()
+  const [round] = await on.rows(
+    `select code, retry_at from copies.lake_run where connection_id = $1
+     order by started_at desc limit 1`,
+    [connection],
+  )
+  return round
+}
+
+/** Marks a table with a working key, so the round it starts is the only one. */
+async function marked(on: LakeCopyOn) {
+  const connection = await working(on)
+  const saved = await on.put(connection, { tables: [NOTAS], ...DAILY })
+  assert.equal(saved.statusCode, 200, saved.body)
+  await on.hub.lakeRuns.idle()
+  const [run] = await runsOf(on, connection)
+  return { connection, run: LakeRunId.parse(run?.id) }
+}
+
+/** The task of the round that stopped saying the source refused the login it was given. */
+function taskRefused(on: LakeCopyOn, run: LakeRunId) {
+  return on.hub.lakeRuns.closeLakeRun(on.at, {
+    run,
+    end: { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH', table: null, system: null },
+    tables: [],
+    cause: 'RESULT',
+  })
+}
+
+function reconnect(on: LakeCopyOn, connection: ConnectionId) {
+  return call(on.hub, on.ana, 'PUT', `${on.base}/${connection}/credential`, {
+    credential: on.fake.credential,
+  })
+}
+
+test('a cópia com o login recusado marca a ligação, não sobe máquina e avisa uma vez', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await working(on)
+  on.fake.switches.keyRevoked = true
+  const saved = await on.put(connection, { tables: [NOTAS], ...DAILY })
+  assert.equal(saved.statusCode, 200, saved.body)
+
+  assert.deepEqual(await lastRound(on, connection), {
+    code: 'COPY_SOURCE_NEEDS_REAUTH',
+    retry_at: null,
+  })
+  assert.equal(await stateOf(on, connection), 'NEEDS_REAUTH')
+  assert.equal(on.aws.tasks().length, 0)
+  const notice = { person_id: on.ana.id, kind: 'CONNECTION_REFUSED', connection_id: connection }
+  assert.deepEqual(await noticesOf(on), [notice])
+
+  const logins = on.fake.loginAttempts()
+  assert.equal((await on.run(connection)).statusCode, 202)
+  assert.deepEqual(await lastRound(on, connection), {
+    code: 'COPY_SOURCE_NEEDS_REAUTH',
+    retry_at: null,
+  })
+  assert.equal(on.fake.loginAttempts(), logins, 'a refused key is not tried again')
+  assert.equal(on.aws.tasks().length, 0)
+  assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'READY')
+  assert.equal(on.fake.loginAttempts(), logins, 'nor by the screen')
+  assert.deepEqual(await noticesOf(on), [notice], 'one notice per fall')
+})
+
+test('abrir a lista com o login recusado marca a ligação e avisa', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await working(on)
+  on.fake.switches.keyRevoked = true
+  await on.get(connection)
+  assert.equal(await stateOf(on, connection), 'NEEDS_REAUTH')
+  assert.equal((await noticesOf(on)).length, 1)
+
+  const bell = await call(on.hub, on.ana, 'GET', `/api/companies/${on.companyId}/notifications`)
+  const [notice] = Object(bell.json()).notifications
+  assert.deepEqual(
+    [notice.kind, notice.connection.name, Object(bell.json()).unread],
+    ['CONNECTION_REFUSED', 'Matriz', 1],
+  )
+})
+
+test('a tarefa que diz login recusado marca a ligação da chave que ela levou', async (t) => {
+  const on = await lakeCopyOn(t)
+  const { connection, run } = await marked(on)
+  await taskRefused(on, run)
+  assert.equal(await stateOf(on, connection), 'NEEDS_REAUTH')
+  assert.equal((await noticesOf(on)).length, 1)
+})
+
+test('a recusa da chave antiga não derruba a nova', async (t) => {
+  const on = await lakeCopyOn(t)
+  const { connection, run } = await marked(on)
+  assert.equal((await reconnect(on, connection)).statusCode, 200)
+  await taskRefused(on, run)
+  assert.equal(await stateOf(on, connection), 'NEW')
+  assert.deepEqual(await noticesOf(on), [])
+})
+
+test('queda de rede e erro do sistema não marcam a ligação', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await working(on)
+  on.fake.switches.refuseStatus = 503
+  on.fake.switches.refuse.add('consultar')
+  await on.get(connection)
+  await on.served.close()
+  await on.get(connection)
+  assert.equal(await stateOf(on, connection), 'ACTIVE')
+  assert.deepEqual(await noticesOf(on), [])
+})

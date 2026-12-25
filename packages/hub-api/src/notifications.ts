@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CompanyNickname } from './address.ts'
+import { ConnectionSlug } from './address.ts'
 import { CompanyId, Next, Page } from './companies.ts'
 import type { FailureCode } from './failures.ts'
 import { LakeTableName } from './lake-copies.ts'
@@ -16,15 +17,27 @@ const NoticedTable = z.discriminatedUnion('layer', [
 ])
 export type NoticedTable = z.infer<typeof NoticedTable>
 
-/** What the Hub tells a person: a treated table held or came back. */
-export const NotificationRow = z.object({
-  kind: z.enum(['TREATMENT_HELD', 'TREATMENT_BACK']),
-  id: NotificationId,
-  createdAt: z.iso.datetime(),
-  read: z.boolean(),
-  /** Null once the table left: the notice stays and opens the company's page. */
-  table: NoticedTable.nullable(),
-})
+const NoticeBase = { id: NotificationId, createdAt: z.iso.datetime(), read: z.boolean() }
+
+/** The connection a notice is about, as the screen names it and opens it. */
+export const NoticedConnection = z.object({ slug: ConnectionSlug, name: z.string() })
+export type NoticedConnection = z.infer<typeof NoticedConnection>
+
+/** What the Hub tells a person: a treated table held or came back, or a connection stopped. */
+export const NotificationRow = z.discriminatedUnion('kind', [
+  z.object({
+    ...NoticeBase,
+    kind: z.enum(['TREATMENT_HELD', 'TREATMENT_BACK']),
+    /** Null once the table left: the notice stays and opens the company's page. */
+    table: NoticedTable.nullable(),
+  }),
+  z.object({
+    ...NoticeBase,
+    kind: z.literal('CONNECTION_REFUSED'),
+    /** The notice leaves with its connection. */
+    connection: NoticedConnection,
+  }),
+])
 export type NotificationRow = z.infer<typeof NotificationRow>
 
 /** The most notifications one marking names. */
@@ -34,6 +47,14 @@ const MarkRead = z.union([
   z.strictObject({ ids: z.array(NotificationId).min(1).max(READ_MAX) }),
   z.strictObject({ all: z.literal(true) }),
 ])
+
+/** Where a connection opens in Integrações, under the company's nickname. */
+export function noticedConnectionPath(
+  company: CompanyNickname,
+  connection: Pick<NoticedConnection, 'slug'>,
+): string {
+  return `/${company}/integrations/${connection.slug}`
+}
 
 /** Where a treated table opens in Dados, by its layer and its name under the company's nickname (code C26). */
 export function noticedTablePath(company: CompanyNickname, table: NoticedTable): string {

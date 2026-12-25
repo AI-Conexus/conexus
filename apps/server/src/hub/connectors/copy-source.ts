@@ -1,9 +1,7 @@
 import type {
   AccountRef,
   Connector,
-  Native,
   TableDeclaration,
-  TableSourceFailure,
   TreatedTable,
   TreatedTest,
 } from '@conexus/connectors'
@@ -24,15 +22,14 @@ import type {
   ConnectorId,
   LakeUnavailable,
   LocalizedText,
-  SystemMessage,
 } from '@conexus/hub-api'
-import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import { LAKE_TABLE_NAME_PATTERN } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
-import type { CopyColumns } from './copy-columns.ts'
-import { copyColumnsOf } from './copy-columns.ts'
+import type { CopyColumns, CopyRefused } from './copy-columns.ts'
+import { copyColumnsOf, refusedBy, systemMessageOf } from './copy-columns.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
 import {
   databaseColumns,
@@ -40,23 +37,18 @@ import {
   openDatabase,
   scopeOf,
 } from './copy-source-database.ts'
+import { isRefused, taskRefusedIn } from './copy-source-key.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
 import { columnDescriptionOf, tableOf } from './copy-table.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
+import { keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
 import { renewedKey, sessionFor } from './tokens.ts'
-
-/** Why a round cannot start: the source's code, and what it answered, never its body (S41). */
-type CopyRefused = Readonly<{
-  kind: 'FAILED'
-  code: TableSourceFailure['code']
-  system: SystemMessage | null
-}>
 
 /** What one round's spec needs of its connection: the opened login (S8). */
 type CopyOpened =
@@ -110,6 +102,12 @@ export type CopySource = {
   /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
   openDatabase(at: Where): Promise<DatabaseOpened>
   columns(at: Where): Promise<CopyColumns>
+  /**
+   * A round's task that started then says the source refused the login it was given. It is the
+   * stored key itself for pasted fields and databases; an OAuth task holds an hour's access key,
+   * whose end says nothing about the connection (decision 0077).
+   */
+  taskRefused(at: Where, startedAt: Date): Promise<void>
   /** A name is the connector's prefix and a part after it, inside the contract's pattern (T.16). */
   nameIsValid(connector: ConnectorId, name: string): boolean
   /** The kit's suggestion for a table, with the connection's name when the plain one is taken (T.16). */
@@ -210,18 +208,6 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
   }
 }
 
-function refusedBy(code: TableSourceFailure['code'], native?: Native | null): CopyRefused {
-  const system =
-    native === undefined || native === null
-      ? null
-      : {
-          status: native.status,
-          code: native.code?.slice(0, SYSTEM_CODE_MAX) ?? null,
-          message: native.message?.slice(0, SYSTEM_MESSAGE_MAX) ?? null,
-        }
-  return { kind: 'FAILED', code, system }
-}
-
 type Login = Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }> | CopyRefused
 
 /**
@@ -298,6 +284,7 @@ export function createCopySource(deps: Deps): CopySource {
     suggestedName: ({ connector, table, connectionName, taken }) =>
       suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
     async open(at) {
+      if (await isRefused(deps, at)) return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
       // A database first: it has no connector of the kit to open.
       const database = await openDatabase(deps, at)
       if (database.kind === 'OPENED') return { ...database, account: null }
@@ -314,7 +301,9 @@ export function createCopySource(deps: Deps): CopySource {
       }
     },
     openDatabase: (at) => openDatabase(deps, at),
+    taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
     async columns(at) {
+      if (await isRefused(deps, at)) return { kind: 'LOGIN_REFUSED', system: null }
       const database = await databaseColumns(deps, at)
       if (database !== null) return database
       const found = await opened(at)
@@ -338,7 +327,10 @@ export function createCopySource(deps: Deps): CopySource {
         return { columns: copyColumnsOf(await discoverTables(reach)) }
       })
       if ('kind' in done) return { kind: 'UNAVAILABLE' }
-      return done.columns
+      const read = done.columns
+      if (read.kind !== 'LOGIN_REFUSED') return read
+      await keyRefused(deps, scopeOf(at), at, { linkedAt: found.linkedAt })
+      return { kind: read.kind, system: systemMessageOf(read.system) }
     },
   }
 }

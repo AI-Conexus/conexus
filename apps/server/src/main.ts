@@ -179,9 +179,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
     builder: builderOf({ ...deps, identity }),
   })
-  const { releaseConversations } = ownedConversationsOf({
-    ...{ database, identity, conversations },
-  })
+  const { releaseConversations } = ownedConversationsOf({ database, identity, conversations })
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
@@ -204,6 +202,7 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
+    connectionRefused: notifications.notify.connectionRefused,
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     emptyCopy: (at, door) => lakeCopies.empty(at, door),
     ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },

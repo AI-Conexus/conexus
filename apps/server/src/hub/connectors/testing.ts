@@ -1,5 +1,5 @@
 import { AccountRef } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, Person, TestResult } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, TestResult } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
@@ -8,7 +8,8 @@ import { open } from '../../platform/seal.ts'
 import type { Checked } from './check.ts'
 import { checked } from './check.ts'
 import type { OpenedConnection } from './executor.ts'
-import { NOT_REMOVING, refuseRemoving } from './removing.ts'
+import { acceptKeyIn, refuseKeyIn } from './key-state.ts'
+import { refuseRemoving } from './removing.ts'
 import type { Deps, OfConnection } from './rows.ts'
 import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -52,46 +53,41 @@ export async function openedIn(
   return { id, linkedAt: row.linkedAt, connector, credential, revision: row.revision, accountRef }
 }
 
-const NEXT_STATE = { WORKING: 'ACTIVE', AUTH_REFUSED: 'NEEDS_REAUTH' } as const
-
-type Written = Extract<Checked, { result: 'WORKING' | 'AUTH_REFUSED' }>
-
-/** What a finished test writes: the state, who tested and when. */
-function writtenBy(check: Written, tester: Pick<Person, 'id'>) {
-  return {
-    state: NEXT_STATE[check.result],
-    testedAt: sql`statement_timestamp()`,
-    testedBy: tester.id,
-  }
-}
-
 /**
- * Testar's last step: the state is written only on the row the first step opened (its id and
- * `linked_at`); one removed meanwhile is not found, one being disconnected is refused, and nothing
- * changes. Only a working check and a refused key change the state: the others say nothing about
- * the key.
+ * Testar's last step: the key's owner hears a working check or a refused key, on the row the first
+ * step opened (its id and `linked_at`); the others say nothing about the key. A row removed
+ * meanwhile is not found, and one being disconnected is refused.
  */
-function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, check: Checked) {
-  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
-    const same = and(
-      ofCompany(input, input.connectionId),
-      sql`${connection.linkedAt} = ${opened.linkedAt}::timestamptz`,
-    )
-    const written = check.result === 'WORKING' || check.result === 'AUTH_REFUSED' ? check : null
-    const [row] =
-      written === null
-        ? await tx.select(columns).from(connection).where(same)
-        : await tx
-            .update(connection)
-            .set(writtenBy(written, input.person))
-            .where(and(same, NOT_REMOVING))
-            .returning(columns)
-    if (row === undefined) {
-      await refuseRemoving(tx, input)
-      throw new Failure('CONNECTION_NOT_FOUND')
-    }
-    return viewOf(row)
-  })
+async function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, check: Checked) {
+  const { view, fall } = await deps.identity.commandAs(
+    whoOf(input),
+    'manageConnections',
+    async (tx) => {
+      const at = { companyId: input.companyId, connectionId: input.connectionId }
+      const used = { linkedAt: opened.linkedAt }
+      const fall =
+        check.result === 'AUTH_REFUSED' ? await refuseKeyIn(tx, at, used, input.person.id) : null
+      if (check.result === 'WORKING') await acceptKeyIn(tx, at, used, input.person.id)
+      const [row] = await tx
+        .select(columns)
+        .from(connection)
+        .where(
+          and(
+            ofCompany(input, input.connectionId),
+            sql`${connection.linkedAt} = ${opened.linkedAt}::timestamptz`,
+          ),
+        )
+      if (check.result === 'WORKING' || check.result === 'AUTH_REFUSED')
+        await refuseRemoving(tx, input)
+      if (row === undefined) {
+        await refuseRemoving(tx, input)
+        throw new Failure('CONNECTION_NOT_FOUND')
+      }
+      return { view: viewOf(row), fall }
+    },
+  )
+  if (fall !== null) await deps.connectionRefused(fall)
+  return view
 }
 
 /** Testar: the three steps of the failure table, one check read between them (founder, 2026-10-30). */

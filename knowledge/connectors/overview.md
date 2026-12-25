@@ -71,6 +71,19 @@ read through its database. It has fields and a reach, no operation, write or ori
 tool sees it. The Hub discovers its tables and the copy reads them with a tap of its own
 ([the guide](../../docs/how-to/database-source.md)).
 
+## The state of a connection's key
+
+[`key-state.ts`](../../apps/server/src/hub/connectors/key-state.ts) alone writes what a login said
+about the key. A refused login makes the connection `NEEDS_REAUTH`; Testar and a database discovery
+that works make it `ACTIVE`. Testar, a live read, a write, the dictionary reading, an OAuth renewal
+and a round whose task answers `COPY_SOURCE_NEEDS_REAUTH` all tell it, each naming the key it used,
+so the refusal of an old key says nothing about one connected since. A network failure, a 5xx, a rate
+limit and an ended token say nothing either, and a task's refusal is ignored for an OAuth connection,
+whose task holds an access key of one hour.
+
+With the key refused, the copy asks nothing of the source: the round ends
+`COPY_SOURCE_NEEDS_REAUTH` with no machine, until someone connects it again.
+
 ## Disconnecting
 
 A disconnection outlasts one request when a copy holds many tables, so it is a state of the

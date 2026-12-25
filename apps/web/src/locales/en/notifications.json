@@ -12,5 +12,6 @@
   "unreadNote_one": "{{count}} unread notification",
   "unreadNote_other": "{{count}} unread notifications",
   "held": "{{name}} is held",
-  "back": "{{name}} is back"
+  "back": "{{name}} is back",
+  "connectionRefused": "The {{name}} connection stopped: the login was refused"
 }

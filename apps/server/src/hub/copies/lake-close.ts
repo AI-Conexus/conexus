@@ -19,7 +19,7 @@ import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { Discovered } from '../connectors/public.ts'
+import type { CopySource, Discovered } from '../connectors/public.ts'
 import { saveDiscovery } from '../connectors/public.ts'
 import type { LakeReach } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
@@ -145,6 +145,7 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
+  source: Pick<CopySource, 'taskRefused'>
   /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
@@ -186,22 +187,6 @@ export function stoppedEnd(
   return { end, tables: [], cause: via, machine: null, discovered: undefined } as const
 }
 
-/** What a discovery round's end says of its connection; an interrupted one says nothing. */
-async function discoveryEnded(
-  tx: Parameters<typeof saveDiscovery>[0],
-  found: Parameters<typeof saveDiscovery>[1],
-  end: RunEnd,
-  discovered: readonly Discovered[] | undefined,
-) {
-  if (end.kind === 'INTERRUPTED') return
-  const failed = end.kind === 'ERROR' || discovered === undefined
-  await saveDiscovery(
-    tx,
-    found,
-    failed ? { kind: 'ERROR' } : { kind: 'COMPLETE', tables: discovered },
-  )
-}
-
 /**
  * A stop takes the round's parameter, so its task may leave by itself before ECS stops it: the task
  * without a result is then the stop's doing, not a lost task.
@@ -209,6 +194,18 @@ async function discoveryEnded(
 function endOfAsked(asked: boolean, end: RunEnd): RunEnd {
   const lost = end.kind === 'ERROR' && end.code === 'COPY_TASK_LOST'
   return asked && lost ? { kind: 'INTERRUPTED' } : end
+}
+
+/** Only the task's own result says the source refused the login; what the Hub read itself, it told. */
+async function toldRefusal(
+  deps: CloseDeps,
+  cause: CloseCause,
+  end: RunEnd,
+  at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
+  startedAt: Date,
+): Promise<void> {
+  if (cause === 'RESULT' && end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH')
+    await deps.source.taskRefused(at, startedAt)
 }
 
 /**
@@ -265,12 +262,13 @@ export async function closeLakeRun(
       interrupted: end.kind === 'INTERRUPTED',
       tables: close.tables,
     })
-    if (row.discovery) {
+    if (row.discovery && end.kind === 'COMPLETE' && close.discovered !== undefined) {
       const found = { companyId: at.companyId, connectionId, startedAt: row.startedAt }
-      await discoveryEnded(tx, found, end, close.discovered)
+      await saveDiscovery(tx, found, close.discovered)
     }
     const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
-    return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
+    const won = { connectionId, end, by, tried, startedAt: row.startedAt }
+    return { won, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
   if (closed.won === null) {
@@ -278,7 +276,8 @@ export async function closeLakeRun(
     return { kind: 'ALREADY_CLOSED', parameter }
   }
   deps.watch?.ended(close.run)
-  const { connectionId, end, by, tried } = closed.won
+  const { connectionId, end, by, tried, startedAt } = closed.won
+  await toldRefusal(deps, close.cause, end, { companyId: at.companyId, connectionId }, startedAt)
   if (tried) deps.retrySet?.()
   const fields = { ...of, connectionId, cause: close.cause }
   const parameter = await parameterGone(deps, closed.lake, fields)

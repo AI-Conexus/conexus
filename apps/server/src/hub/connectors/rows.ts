@@ -24,6 +24,7 @@ import type { ConnectorApps } from './apps.ts'
 import type { CopyColumn } from './copy-columns.ts'
 import type { Lookup4 } from './database-address.ts'
 import type { Executor } from './executor.ts'
+import type { Fall } from './key-state.ts'
 import type { Limits } from './limits.ts'
 import { connection } from './tables.ts'
 
@@ -66,6 +67,8 @@ export type Deps = {
   limits: Limits
   log: FailureLog
   callDeadlineMs: number
+  /** The bell's notice that a connection stopped working (`key-state.ts`), handed in by `main.ts`. */
+  connectionRefused: (fall: Fall) => Promise<void>
   apps: ConnectorApps
   /** Each connector's double on this machine: the authorization page is placed on it too. */
   origins: ReadonlyMap<ConnectorId, string>

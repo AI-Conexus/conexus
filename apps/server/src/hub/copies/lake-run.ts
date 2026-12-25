@@ -25,7 +25,7 @@ import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import { takeRetry } from './lake-retry.ts'
-import type { Started } from './lake-spec.ts'
+import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
 import type { Line } from './start-line.ts'
@@ -163,6 +163,12 @@ async function owesNoWholeRead(deps: LakeRunDeps, { at, connection }: Started) {
   )
 }
 
+/** How a round ends when the dictionary reading says it cannot go on. */
+function unreadEnd(read: Unread): RunEnd {
+  if (read.kind === 'NOT_SERVED') return NOT_SERVED
+  return { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH', table: null, system: read.system }
+}
+
 async function start(deps: LakeRunDeps, line: Line, started: Started) {
   const { at, copy } = started
   const run = LakeRunId.parse(started.run)
@@ -172,7 +178,7 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   if (copy.lake === null || !copy.lake.ready) return ended(UNAVAILABLE)
   const { where, lakeId } = copy.lake
   const plan = await writeColumns(deps, started)
-  if (plan === 'NOT_SERVED') return ended(NOT_SERVED)
+  if (plan.kind !== undefined) return ended(unreadEnd(plan))
   const { tables } = plan
   // A round with no table the source has reads nothing and fails nothing: no task.
   if (tables.length === 0) {

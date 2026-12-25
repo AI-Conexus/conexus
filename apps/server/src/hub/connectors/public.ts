@@ -1,12 +1,13 @@
 import type { Connector, ConnectorId } from '@conexus/connectors'
 import { CONNECTORS, DATABASES } from '@conexus/connectors'
+import type { ConnectionId } from '@conexus/hub-api'
 import { CALL_DEADLINE_MS, CompanyId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { Config } from '../../platform/config.ts'
 import type { ConnectorApp } from '../../platform/config-connectors.ts'
-import type { Database } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
@@ -52,6 +53,8 @@ export { databaseTableOf } from './copy-table.ts'
 export { bridgesOutside } from './database-reach.ts'
 export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
+export type { Fall } from './key-state.ts'
+export { noticedConnections } from './noticed.ts'
 export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
 export { isRemoving, refuseRemoving } from './removing.ts'
@@ -92,6 +95,8 @@ export function createConnectors(deps: {
   copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']
+  /** The bell's notice that a connection stopped working. */
+  connectionRefused: Deps['connectionRefused']
   /** The lake's marked tables, for who reads them through an app. */
   markedTablesOf: MarkedTablesOf
   tuning?: ConnectorTuning
