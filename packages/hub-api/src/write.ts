@@ -55,19 +55,29 @@ function sameParts(body: object): boolean {
 }
 
 /**
- * An edit of `state`: what it declares and the body it takes (code C38). `from` and `set` name the
- * same parts, and only the parts this write changes; `address` says what is written. A part is what a
- * person decides together.
+ * The body of a write made from what its author saw (code C38): `from` and `set` name the same parts
+ * of `state`, and only the parts this write changes. `address` says what is written.
+ */
+export function editBody<Shape extends z.ZodRawShape, Address extends z.ZodRawShape>(
+  state: z.ZodObject<Shape>,
+  address: Address,
+) {
+  const parts = state.partial().strict()
+  return z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
+}
+
+/**
+ * An edit of `state`: what it declares and the body it takes. A part is what a person decides
+ * together.
  */
 export function edit<
   Shape extends z.ZodRawShape,
   Params extends z.ZodType,
   Address extends z.ZodRawShape = Record<never, never>,
 >(state: z.ZodObject<Shape>, at: Readonly<{ params: Params; address?: Address }>) {
-  const parts = state.partial().strict()
   // biome-ignore lint/nursery/noUnsafeTypeAssertion: with no address there is nothing to spread, and `Address` is then empty
   const address = at.address as Address
-  const body = z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
+  const body = editBody(state, address)
   return {
     write: { kind: 'edit', state } as const,
     // biome-ignore lint/nursery/noUnsafeTypeAssertion: the brand exists only in types, and `edit` is its one maker
