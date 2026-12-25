@@ -8,7 +8,7 @@ import { fetchText, SENT_AT } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { sankhya } from './definition.ts'
 import { sankhyaFake } from './fake.ts'
-import { downloadSpec, fieldsOf, LoginAsked, SITE, Spec } from './spec-source.ts'
+import { downloadSpec, fieldsOf, LoginAsked, SITE, SiteDown, Spec } from './spec-source.ts'
 
 // The documentation is Sankhya's ("Licença Sankhya") and the repository is public, so none of it is
 // kept here. The check reads it when it runs: SANKHYA_SPEC names a file or an address of the cut
@@ -18,6 +18,7 @@ import { downloadSpec, fieldsOf, LoginAsked, SITE, Spec } from './spec-source.ts
 const SKIP =
   'opt-in: sem SANKHYA_SPEC nem SANKHYA_SPEC_ONLINE: a conferência com a documentação não rodou'
 const LOGIN = 'a documentação do Sankhya pede login: nada foi conferido'
+const DOWN = 'a documentação do Sankhya está fora do ar: nada foi conferido'
 
 async function readSpec(): Promise<Spec | null> {
   // biome-ignore lint/style/noProcessEnv: a switch of this one check, not the app's configuration
@@ -30,13 +31,17 @@ async function readSpec(): Promise<Spec | null> {
   return process.env.SANKHYA_SPEC_ONLINE === '1' ? downloadSpec() : null
 }
 
-/** A login asked for is the one failure to read that does not block: it is warned about, and nothing is checked. */
-async function unlessLogin(read: () => Promise<Spec | null>) {
+/**
+ * The failures to read that do not block, warned about with nothing checked: a login asked for, and,
+ * only where an outage warns (the Publish), a site that does not answer.
+ */
+async function unlessThirdParty(read: () => Promise<Spec | null>, outageWarns: boolean) {
   try {
-    return { spec: await read(), login: false }
+    return { spec: await read(), warning: null }
   } catch (error) {
-    if (!(error instanceof LoginAsked)) throw error
-    return { spec: null, login: true }
+    if (error instanceof LoginAsked) return { spec: null, warning: LOGIN }
+    if (outageWarns && error instanceof SiteDown) return { spec: null, warning: DOWN }
+    throw error
   }
 }
 
@@ -150,12 +155,14 @@ describe('a documentação do Sankhya', () => {
   let loaded: Spec | null = null
   let skipped = SKIP
   before(async () => {
-    const { spec, login } = await unlessLogin(readSpec)
+    // biome-ignore lint/style/noProcessEnv: a switch of this one check, not the app's configuration
+    const outageWarns = process.env.SANKHYA_OUTAGE_WARNS === 'true'
+    const { spec, warning } = await unlessThirdParty(readSpec, outageWarns)
     loaded = spec
-    if (!login) return
-    skipped = `opt-in: ${LOGIN}`
+    if (!warning) return
+    skipped = `opt-in: ${warning}`
     // A GitHub workflow command: `test:docs` runs without process isolation so this line reaches the job's log.
-    process.stdout.write(`::warning::${LOGIN}\n`)
+    process.stdout.write(`::warning::${warning}\n`)
   })
 
   it('baixou', (t) => {
@@ -206,14 +213,20 @@ describe('o download da documentação do Sankhya, sem rede', () => {
     )
   }
 
-  function read() {
-    return unlessLogin(() => downloadSpec(['exemplo']))
+  function read(outageWarns = false) {
+    return unlessThirdParty(() => downloadSpec(['exemplo']), outageWarns)
+  }
+
+  function failing(t: TestContext, error: Error) {
+    t.mock.method(globalThis, 'fetch', async () => {
+      throw error
+    })
   }
 
   it('lê a página boa', async (t) => {
     answering(t, `${SITE}/exemplo.md`, good)
-    const { spec, login } = await read()
-    assert.equal(login, false)
+    const { spec, warning } = await read()
+    assert.equal(warning, null)
     assert.deepEqual(spec?.routes, {
       'GET /v1/exemplo': { page: 'exemplo', query: ['page'], body: [] },
     })
@@ -221,7 +234,7 @@ describe('o download da documentação do Sankhya, sem rede', () => {
 
   it('reconhece o login: o pedido termina em outro host', async (t) => {
     answering(t, 'https://pass.snk.services/realms/sankhya-pass', '<html>login</html>')
-    assert.deepEqual(await read(), { spec: null, login: true })
+    assert.deepEqual(await read(), { spec: null, warning: LOGIN })
   })
 
   it('falha com a página sem o bloco no host certo', async (t) => {
@@ -229,12 +242,32 @@ describe('o download da documentação do Sankhya, sem rede', () => {
     await assert.rejects(read(), { name: 'Error', message: 'no OpenAPI block' })
   })
 
-  it('falha com a página que não existe e com o erro de rede', async (t) => {
-    answering(t, `${SITE}/exemplo.md`, '', 404)
-    await assert.rejects(read(), { name: 'Error', message: /: 404$/ })
-    t.mock.method(globalThis, 'fetch', async () => {
-      throw new TypeError('fetch failed')
-    })
-    await assert.rejects(read(), { name: 'TypeError' })
+  it('o site fora do ar falha, e só avisa onde a queda não segura (o Publish)', async (t) => {
+    const outages = [
+      new TypeError('fetch failed'),
+      new TypeError('terminated'),
+      new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+    ]
+    for (const error of outages) {
+      failing(t, error)
+      await assert.rejects(read(), SiteDown, error.message)
+      assert.deepEqual(await read(true), { spec: null, warning: DOWN }, error.message)
+    }
+    for (const status of [408, 429, 500, 503]) {
+      answering(t, `${SITE}/exemplo.md`, '', status)
+      await assert.rejects(read(), SiteDown, String(status))
+      assert.deepEqual(await read(true), { spec: null, warning: DOWN }, String(status))
+    }
+  })
+
+  it('o que o site responde e o erro nosso falham também no Publish', async (t) => {
+    for (const status of [403, 404]) {
+      answering(t, `${SITE}/exemplo.md`, '', status)
+      await assert.rejects(read(true), { name: 'Error', message: new RegExp(`: ${status}$`) })
+    }
+    answering(t, `${SITE}/exemplo.md`, '<html>manutenção</html>')
+    await assert.rejects(read(true), { message: 'no OpenAPI block' })
+    failing(t, new TypeError("Cannot read properties of undefined (reading 'paths')"))
+    await assert.rejects(read(true), { name: 'TypeError' })
   })
 })

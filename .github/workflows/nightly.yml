@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  # The same call as publish.yml's gate (scripts/workflows.test.ts holds them equal).
+  # publish.yml's gate, but for `outage-warns`: a third party that is down turns the night red, so a
+  # person learns of it (scripts/workflows-nightly.test.ts holds the two calls equal in the rest).
   suite:
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
     permissions:
@@ -40,7 +41,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           NOTIFY: '@leandrotcawork'
         run: |
-          body="$(printf '%s\n\n- Resultado: %s\n- Execução: %s\n- Commit: %s\n\nNada foi revertido. O Publish de produção roda a mesma suíte e não publica enquanto ela estiver vermelha.\n\n%s' \
+          body="$(printf '%s\n\n- Resultado: %s\n- Execução: %s\n- Commit: %s\n\nNada foi revertido. O Publish de produção roda a mesma suíte e não publica enquanto ela estiver vermelha, salvo quando a única falha é um terceiro fora do ar (a documentação do Sankhya ou o registry do pnpm audit).\n\n%s' \
             'A suíte completa na main não passou nesta noite.' "$RESULT" "$RUN_URL" "$GITHUB_SHA" "$NOTIFY")"
           gh label create nightly --force --color d93f0b --description 'A suíte completa da noite está vermelha'
           found="$(gh issue list --label nightly --state all --limit 1 --json number,state --jq '.[] | "\(.number) \(.state)"')"

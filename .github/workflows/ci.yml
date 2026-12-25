@@ -1,9 +1,9 @@
 name: CI
 
 # The gates of the process run in processo.yml, apart from the code (delivery L15).
-# Pull requests and the merge queue: the queue runs `merge_group` on the tree the merge makes, so no
-# push to main runs it. The whole suite also runs when nightly.yml and publish.yml call it: with no
-# base to compare with, every area is on. A draft is work in progress: every job asks for a pull request
+# Pull requests and the merge queue: a pull request runs the areas it changes, and the queue runs
+# everything on `merge_group`, the tree the merge makes, so no push to main runs it. The whole suite
+# also runs when nightly.yml and publish.yml call it. A draft is work in progress: every job asks for a pull request
 # that is not a draft (a `merge_group` event has none, and its null reads as false), and
 # `ready_for_review` starts the run.
 on:
@@ -17,6 +17,10 @@ on:
       full:
         type: boolean
         default: true
+      # The Publish's: a pull request and the merge queue warn without it (`OUTAGE_WARNS` below).
+      outage-warns:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,19 +37,22 @@ env:
   NODE_COMPILE_CACHE: /tmp/node-compile-cache
   # What the changes are measured against: the pull request's base branch, or in the merge queue,
   # where `github.base_ref` is empty, the parent commit of the merge group. A call of this workflow
-  # measures HEAD against itself: nothing changed, which the scope step reads as everything.
+  # has no base, and compares HEAD with itself.
   BASE: ${{ inputs.full && 'HEAD' || github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+  # Only a pull request runs by area; a call of this workflow from one (nightly.yml) runs everything.
+  FULL: ${{ inputs.full || github.event_name != 'pull_request' }}
+  # Where a third party that does not answer (Sankhya's documentation site, the registry `pnpm
+  # audit` asks, or a registry answer pnpm cannot read) is a warning: a pull request, the merge queue
+  # and the Publish. The night fails on it, so a person learns of it. Everywhere, a critical advisory
+  # pnpm reports fails, and so does a Sankhya page that differs, is missing or is refused.
+  OUTAGE_WARNS: ${{ inputs.outage-warns || github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
 
 jobs:
-  # Which areas the pull request changes; each suite asks for its own. `code` is false only when every
-  # changed path is a document the suites never read (docs/, .agents/, the root AGENTS, CLAUDE,
-  # README and PRODUCT). DESIGN.md and the prompts and skills under apps/ and packages/ are read by
-  # tests, so they are code. apps/server, apps/web and apps/extraction are programs no package
-  # depends on, so a change inside them reaches only their areas and the readers of their files; any
-  # other code path (a shared package, scripts/, infra/, a root file, apps/extraction/tap) reaches
-  # every area. `connectors` is the exception: the kit and this workflow, for the Sankhya job. A
-  # rename's old path counts, and a failed `git diff` or a failed job turns every area on, so the
-  # suites run and `ci` ends red, never skipped.
+  # Which areas a pull request changes, from the pnpm workspace graph (scripts/ci-scope.ts); every
+  # other run (the merge queue, the night, the Publish) turns every area on. A suite whose area is off
+  # still runs its never-rerun files (scripts/rerun-never.json): isolation, refusal and migration cases
+  # are proved on every pull request. A failed job turns every area on, so the suites run and `ci`
+  # ends red, never skipped.
   scope:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -66,45 +73,27 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # The graph is read from the manifests and the lockfile: no dependency is installed.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - id: scope
-        run: |
-          docs='^(docs/|\.agents/|(AGENTS|CLAUDE|README|PRODUCT)\.md$)'
-          code=true server=true web=true extraction=true image=true connectors=true
-          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && [ -n "$changed" ]; then
-            rest="$(grep -vE "$docs" <<<"$changed")" || true
-            touches() { grep -qE "$1" <<<"$rest"; }
-            touches '^(packages/connector(s|-sdk)/|\.github/workflows/ci\.yml$)' || connectors=false
-            if [ -z "$rest" ]; then
-              code=false server=false web=false extraction=false image=false
-            elif ! grep -qvE '^apps/(server|web|extraction)/' <<<"$rest" && ! touches '^apps/extraction/tap/'; then
-              # The server reads the task schemas of apps/extraction and scans its tests; the Python
-              # tests' double answers with the server's AWS recordings.
-              touches '^apps/(server/|extraction/(contract|tests)/)' || server=false
-              touches '^apps/web/' || web=false
-              touches '^apps/(extraction/|server/src/platform/recordings/aws/)' || extraction=false
-              touches '^apps/(server|web)/' || image=false
-            fi
-          fi
-          areas="code=$code server=$server web=$web extraction=$extraction image=$image connectors=$connectors"
-          tr ' ' '\n' <<<"$areas" >> "$GITHUB_OUTPUT"
-          echo "Run: $areas" >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/ci-scope.ts
       # A broken link in a page the documentation site publishes fails its build: `site` runs when
-      # a pull request touches what it reads, this workflow included. A range `git diff` cannot read,
-      # or an empty one, counts as a change. Its own list: most of what the site reads is a document.
+      # a pull request touches what it reads, this workflow included, and on every run that is no pull
+      # request. A range `git diff` cannot read counts as a change. Its own list: most of what the site reads is a document.
       - name: Does this run touch what the site reads?
         id: site
         run: |
           read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
-          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && [ -n "$changed" ] && ! grep -qE "$read_by_site" <<<"$changed"; then
+          if [ "$FULL" != true ] && changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the site reads changed: the site job is skipped." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
       # The tests the change adds, for the test jobs to time (testing T32).
       - id: new-tests
         run: node scripts/test-budget.ts --base "$BASE" --names >> "$GITHUB_OUTPUT"
@@ -159,8 +148,20 @@ jobs:
         env:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env ZIZMOR_GITHUB_TOKEN ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --color always .github # v1.31.1
-      # Only a critical advisory fails the run: the lower ones are read in the step's output.
-      - run: pnpm audit --audit-level critical
+      # Only a critical advisory fails the run: the lower ones are read in the step's output. Where an
+      # outage warns, a registry that does not answer, or answers what pnpm cannot read (an error
+      # status included), ends pnpm in success with no report: that empty report becomes the warning.
+      - name: pnpm audit
+        env:
+          OUTAGE_FLAG: ${{ env.OUTAGE_WARNS == 'true' && '--ignore-registry-errors' || '' }}
+        run: |
+          status=0
+          report="$(pnpm audit --audit-level critical ${OUTAGE_FLAG:+"$OUTAGE_FLAG"})" || status=$?
+          printf '%s\n' "$report"
+          if [ "$status" = 0 ] && [ -z "$report" ]; then
+            echo "::warning::pnpm audit: the registry did not answer, or answered what pnpm could not read; see the step's log. No dependency was checked"
+          fi
+          exit "$status"
       # The repository's own scripts, in this job: they are short, and a job of their own waited for
       # a runner of the plan's twenty. They run even after a check above failed.
       - run: pnpm run test:scripts
@@ -179,9 +180,10 @@ jobs:
 
   # The suites run as parallel jobs, each on its own runner. Each writes its slowest tests to the run
   # summary.
+  # A pull request that does not reach the server runs its never-rerun files alone, in one shard.
   server:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.server != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     # A test that hangs answers in 14 min, not the default 360. The matrix aims each shard's test seconds at
     # half of this (the job takes longer), and server-shards.test.ts holds it at or above the count.
@@ -191,7 +193,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.scope.outputs.server != 'false' && '[1, 2, 3, 4]' || '["never"]') }}
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -225,7 +227,7 @@ jobs:
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
-          TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          TEST_SHARD: ${{ matrix.shard == 'never' && 'never' || format('{0}/{1}', matrix.shard, strategy.job-total) }}
       - id: flaky
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
@@ -237,7 +239,7 @@ jobs:
 
   web:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -249,8 +251,9 @@ jobs:
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell
       # The screens in a real Chromium; their vitest half runs in web-unit, beside this job.
-      - run: pnpm --filter @conexus/web run test:browser
+      - run: pnpm --filter @conexus/web run "$SCRIPT"
         env:
+          SCRIPT: ${{ needs.scope.outputs.web != 'false' && 'test:browser' || 'test:browser:never' }}
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - id: flaky
@@ -262,6 +265,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
       - run: pnpm run build
+        if: needs.scope.outputs.web != 'false'
 
   # The sweep of every screen (apps/web/sweep.test.ts) is most of the browser time and grows with
   # each screen, so it runs beside `web`, not in it.
@@ -294,7 +298,7 @@ jobs:
   # The web's vitest tests in jsdom, the longest of what is not the server's or a browser's.
   web-unit:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -304,8 +308,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: pnpm --filter @conexus/web run test:unit
+      - run: pnpm --filter @conexus/web run "$SCRIPT"
         env:
+          SCRIPT: ${{ needs.scope.outputs.web != 'false' && 'test:unit' || 'test:unit:never' }}
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - id: flaky
@@ -318,11 +323,11 @@ jobs:
           retention-days: 1
 
   # The Hub's image, then the workspace packages, the edge, the tap and the CDK: two short suites in
-  # one job. The image steps ask for the `image` area and the rest for `web`, which every shared path
-  # turns on; neither half stops the other.
+  # one job. The image steps ask for the `image` area; the suites run every time, never-rerun cases
+  # and all. Neither half stops the other.
   packages:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && (needs.scope.outputs.web != 'false' || needs.scope.outputs.image != 'false') }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -406,13 +411,13 @@ jobs:
         env:
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - run: pnpm --filter './packages/*' --filter ./apps/edge --filter ./apps/edge-teste --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
-        if: ${{ !cancelled() && needs.scope.outputs.web != 'false' }}
+        if: ${{ !cancelled() }}
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
       - name: The lake template is what the synthesis writes
-        if: ${{ !cancelled() && needs.scope.outputs.web != 'false' }}
+        if: ${{ !cancelled() }}
         run: pnpm --filter @conexus/infra-aws run synth && git diff --exit-code infra/aws
       - id: flaky
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -426,9 +431,10 @@ jobs:
   # The ready Sankhya reads against Sankhya's public documentation, downloaded here and kept nowhere
   # (it is Sankhya's, "Licença Sankhya"). Its own job, so a page that did not download reads as
   # "a documentação do Sankhya não baixou" and not as a mismatch. The public site is a third party,
-  # so a pull request runs it only when it touches the connectors or this workflow; the night and the
-  # Publish, which run everything, run it too. It blocks, with one exception: when the site asks for a login (the request ends on another host), nothing is checked,
-  # the job shows a warning and passes.
+  # so a pull request runs it only when it reaches the connectors (a shared file does); the queue, the
+  # night and the Publish, which run everything, run it too. It blocks, with two exceptions, where nothing is
+  # checked, the job shows a warning and passes: the site asks for a login (the request ends on
+  # another host), or, anywhere but the night, the site does not answer (`OUTAGE_WARNS`).
   sankhya-docs:
     name: a documentação do Sankhya
     needs: scope
@@ -441,6 +447,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/connectors run test:docs
+        env:
+          SANKHYA_OUTAGE_WARNS: ${{ env.OUTAGE_WARNS }}
 
   # The documentation site of site/.
   site:
@@ -538,7 +546,7 @@ jobs:
 
   e2e:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && (needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false') }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -566,8 +574,9 @@ jobs:
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
       - name: The founder's use script runs in a browser against a real Hub
-        run: pnpm run e2e
+        run: pnpm run "$SCRIPT"
         env:
+          SCRIPT: ${{ (needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false') && 'e2e' || 'e2e:never' }}
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
       - id: flaky
@@ -626,15 +635,15 @@ jobs:
           RESULTS: |
             scope ${{ needs.scope.result }} true
             check ${{ needs.check.result }} true
-            server ${{ needs.server.result }} ${{ needs.scope.outputs.server }}
-            web ${{ needs.web.result }} ${{ needs.scope.outputs.web }}
+            server ${{ needs.server.result }} true
+            web ${{ needs.web.result }} true
             web-sweep ${{ needs.web-sweep.result }} ${{ needs.scope.outputs.web }}
-            web-unit ${{ needs.web-unit.result }} ${{ needs.scope.outputs.web }}
-            packages ${{ needs.packages.result }} ${{ needs.scope.outputs.web != 'false' || needs.scope.outputs.image != 'false' }}
+            web-unit ${{ needs.web-unit.result }} true
+            packages ${{ needs.packages.result }} true
             sankhya-docs ${{ needs.sankhya-docs.result }} ${{ needs.scope.outputs.connectors }}
             site ${{ needs.site.result }} ${{ needs.scope.outputs.site }}
             extraction ${{ needs.extraction.result }} ${{ needs.scope.outputs.extraction }}
-            e2e ${{ needs.e2e.result }} ${{ needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false' }}
+            e2e ${{ needs.e2e.result }} true
         run: |
           failed=
           while read -r job result changed; do
