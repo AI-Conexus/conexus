@@ -25,7 +25,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:overflow-x-auto',
+        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:gap-0 group-data-[compact]/tabs:max-md:overflow-x-auto group-data-[compact]/tabs:max-md:px-0 group-data-[compact]/tabs:max-md:py-0.5 group-data-[compact]/tabs:max-md:[scrollbar-width:none]',
         className,
       )}
       {...props}
@@ -44,7 +44,7 @@ export function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        'inline-flex h-control-sm items-center justify-center gap-sm whitespace-nowrap rounded-control px-md text-label hover:text-text data-active:text-text disabled:pointer-events-none disabled:opacity-50 max-md:h-9 max-md:flex-1 max-md:px-sm [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+        'inline-flex h-control-sm items-center justify-center gap-sm whitespace-nowrap rounded-control px-md text-label hover:text-text data-active:text-text disabled:pointer-events-none disabled:opacity-50 max-md:h-9 max-md:flex-1 max-md:px-sm group-data-[compact]/tabs:max-md:h-control group-data-[compact]/tabs:max-md:px-xs [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}
       {...props}

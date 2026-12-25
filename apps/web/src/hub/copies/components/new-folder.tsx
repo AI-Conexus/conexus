@@ -141,6 +141,8 @@ function FootLine(props: { allowed: boolean; onOpen: () => void }) {
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
+          // A line of the tree (design V58).
+          className="h-row-dense"
           disabled={!props.allowed}
           aria-describedby={props.allowed ? undefined : why}
           onClick={props.onOpen}

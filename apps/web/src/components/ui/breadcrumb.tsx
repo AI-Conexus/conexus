@@ -4,6 +4,7 @@ import { ChevronRightIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
+import { touchArea } from './button.tsx'
 
 // Copied from shadcn's base-nova `breadcrumb` (`shadcn add breadcrumb`), painted with brand tokens;
 // the ellipsis is left out.
@@ -16,7 +17,7 @@ export function BreadcrumbList({ className, ...props }: ComponentProps<'ol'>) {
   return (
     <ol
       data-slot="breadcrumb-list"
-      className={cn('flex flex-wrap items-center gap-xs text-label text-text-2', className)}
+      className={cn('flex flex-wrap items-center gap-xs text-label text-text-2 max-md:gap-0.5', className)}
       {...props}
     />
   )
@@ -26,7 +27,7 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<'li'>) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn('inline-flex min-w-0 items-center gap-xs', className)}
+      className={cn('inline-flex min-w-0 items-center gap-xs max-md:gap-0.5', className)}
       {...props}
     />
   )
@@ -38,7 +39,7 @@ export function BreadcrumbLink({ className, render, ...props }: useRender.Compon
     props: mergeProps<'a'>(
       {
         className: cn(
-          'inline-flex h-control-sm items-center rounded-control px-sm font-medium transition-colors duration-row hover:bg-surface-3 hover:text-text',
+          'inline-flex h-control-sm items-center rounded-control px-sm font-medium transition-colors duration-row hover:bg-surface-3 hover:text-text max-md:px-xs',
           className,
         ),
       },
@@ -60,8 +61,7 @@ export function BreadcrumbBack({
     props: mergeProps<'a'>(
       {
         'aria-label': t('actions.back'),
-        className:
-          'relative grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:size-11',
+        className: `${touchArea} grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text`,
       },
       props,
     ),

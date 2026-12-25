@@ -30,11 +30,11 @@ test('o seletor de pasta tem a sua caixa, e a linha escolhida se destaca nela', 
     }
     return {
       boxed: paint(group) !== paint(dialog),
-      chosenRaised: paint(chosen) !== paint(group) && getComputedStyle(chosen).boxShadow !== 'none',
+      chosenPlaced: paint(chosen) !== paint(group) && paint(chosen) !== paint(other),
       otherFlat: getComputedStyle(other).boxShadow === 'none',
     }
   })
-  assert.deepEqual(drawn, { boxed: true, chosenRaised: true, otherFlat: true })
+  assert.deepEqual(drawn, { boxed: true, chosenPlaced: true, otherFlat: true })
   assert.deepEqual(page.problems, [])
   await page.close()
 })
