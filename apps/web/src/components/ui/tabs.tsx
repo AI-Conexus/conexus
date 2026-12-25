@@ -25,7 +25,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:w-max group-data-[compact]/tabs:max-md:min-w-full',
+        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:overflow-x-auto',
         className,
       )}
       {...props}
