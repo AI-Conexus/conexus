@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { readCompanyData } from '@conexus/hub-api'
+import type { Locator } from 'playwright-core'
 import {
   createHarness,
   DESKTOP,
@@ -12,7 +13,7 @@ import {
 } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { FOLDER_STATES, LONG_NAME } from './sweep-folder-states.ts'
-import { TREATMENT_STATES } from './sweep-treatment-states.ts'
+import { TREATMENT_STATES, withGoldRun } from './sweep-treatment-states.ts'
 
 const harness = createHarness(import.meta.dirname, { scrollbars: 'classic' })
 before(() => harness.start())
@@ -195,3 +196,34 @@ for (const name of PAGES) {
     await page.close()
   })
 }
+
+/** The computed colour of one line of the Ouro's table after `lastRun`, beside the danger colour. */
+async function goldColour(lastRun: unknown, sentence: (main: Locator) => Locator) {
+  const state = TREATMENT_STATES.find((one) => one.name === 'Dados, a tabela do Ouro')
+  assert.ok(state)
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies: withGoldRun(lastRun) })
+  const line = sentence(page.getByRole('main'))
+  await line.waitFor()
+  const colour = await line.evaluate((element) => {
+    const probe = element.appendChild(document.createElement('span'))
+    probe.style.color = 'var(--color-danger-text)'
+    const danger = getComputedStyle(probe).color
+    probe.remove()
+    return { danger, own: getComputedStyle(element).color }
+  })
+  await page.close()
+  return colour
+}
+
+test('no Ouro, só a rodada que falhou sai na cor de perigo', async () => {
+  const at = '2026-11-26T17:05:00.000Z'
+  const failed = await goldColour(
+    { status: 'FAILED', failure: 'COLUMN_NOT_FOUND', line: 3, at },
+    (main) => main.getByRole('alert'),
+  )
+  const built = await goldColour({ status: 'BUILT', rows: 9_120, at }, (main) =>
+    main.getByText(/^9\.120 linhas/),
+  )
+  assert.equal(failed.own, failed.danger)
+  assert.notEqual(built.own, built.danger)
+})

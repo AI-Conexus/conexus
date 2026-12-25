@@ -177,6 +177,15 @@ export function withTreatments() {
   }
 }
 
+/** The replies of the Ouro's table with its last run replaced. */
+export function withGoldRun(lastRun: unknown) {
+  const tables = [NOTAS, PEDIDOS, { ...VENDA, proposal: null, lastRun }]
+  return {
+    ...withTreatments(),
+    [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse({ ...TABLES, tables })),
+  }
+}
+
 /** The screens of the Prata and Ouro layers that hold treatments (U6), so the 320 px and focus checks cover them. */
 export const TREATMENT_STATES: State[] = [
   {

@@ -8,7 +8,7 @@ import { biomeLint, ROOT, removePlanted } from './test-rules.ts'
 after(removePlanted)
 
 /** The class assertions of the listed files today. It only goes down. */
-const CEILING = 45
+const CEILING = 36
 
 function refusedLines(path: string, body: string[]) {
   const run = biomeLint({ [path]: `${body.join('\n')}\n` })

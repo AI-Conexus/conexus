@@ -34,24 +34,6 @@ const FAILING = {
   },
 }
 
-test('em Ouro, a frase de falha do modelo ligado sai em vermelho, como em Prata', async () => {
-  openTreatment(server, FAILING)
-  const failure = await (await main()).findByRole('alert')
-  expect(failure.className).toContain('text-danger-text')
-})
-
-test('em Ouro, a rodada que deu certo não sai em vermelho', async () => {
-  openTreatment(server, {
-    ...FAILING,
-    view: {
-      ...FAILING.view,
-      list: listOf({ tables: [venda({ active: bound(), lastRun: built(), rows: 128_402 })] }),
-    },
-  })
-  const line = await (await main()).findByText(/^128\.402 linhas/)
-  expect(line.className).not.toContain('text-danger-text')
-})
-
 test('um modelo proposto que nunca foi ligado não diz que espera a próxima cópia', async () => {
   const waiting = version({ number: 1 })
   openTreatment(server, {
