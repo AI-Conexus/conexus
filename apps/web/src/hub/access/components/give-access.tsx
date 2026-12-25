@@ -1,4 +1,5 @@
 import type { CompanyId } from '@conexus/hub-api'
+import { withMark } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { PlusIcon } from 'lucide-react'
@@ -12,8 +13,7 @@ import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../compon
 import { changesBetween } from '../../../platform/use-edit.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
-import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
-import { withMark } from '../utils/marks.ts'
+import { NO_LAKE, PLACE_GONE, useAccessData } from '../hooks/use-access-data.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { receivers, teamName } from './who-reads.tsx'
@@ -37,10 +37,16 @@ function already(t: TFunction<'access'>, data: AccessData, origin: Origin): stri
   }
 }
 
-function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => void }) {
+function GiveForm(props: {
+  companyId: CompanyId
+  place: Place
+  onDone: () => void
+  onSee: () => void
+}) {
   const { t } = useTranslation(['access', 'identity'])
   const { companyId, place } = props
   const data = useAccessData(companyId)
+  const stands = data.stands(place)
   const send = useMutation(sendLakeAccess)
   const [chosen, setChosen] = useState<readonly string[]>([])
   const [giving, setGiving] = useState(false)
@@ -59,7 +65,10 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
       try {
         // Nothing to send when another administrator gave it since this dialog opened.
         if (changes !== undefined)
-          await send.mutateAsync({ params: { companyId }, body: { to: target.to, ...changes } })
+          await send.mutateAsync({
+            params: { companyId },
+            body: { to: target.to, place, ...changes },
+          })
         setChosen((before) => before.filter((key) => key !== target.key))
       } catch {
         // Every write, refused or not, has the grants read again (platform/cache.ts): who was given shows given.
@@ -81,7 +90,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
                 <Checkbox
                   aria-label={target.label}
                   checked={note !== undefined || chosen.includes(target.key)}
-                  disabled={note !== undefined || giving}
+                  disabled={note !== undefined || giving || !stands}
                   onCheckedChange={(on) =>
                     setChosen((before) =>
                       on ? [...before, target.key] : before.filter((key) => key !== target.key),
@@ -99,12 +108,13 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && <SeenNotice error={send.error} onSee={props.onDone} />}
+        {!stands && <SeenNotice error={PLACE_GONE} onSee={props.onSee} />}
+        {stands && send.isError && <SeenNotice error={send.error} onSee={props.onSee} />}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button
             variant="primary"
-            disabled={chosen.length === 0 || giving}
+            disabled={chosen.length === 0 || giving || !stands}
             onClick={() => void give()}
           >
             {t('give.button')}
@@ -115,33 +125,53 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
   )
 }
 
-/** "Dar acesso" and its dialog for one place. */
-export function GiveAccess(props: { companyId: CompanyId; place: Place }): ReactNode {
+/**
+ * "Dar acesso" and its dialog for one place. The dialog keeps the place and the title it was opened
+ * with: what is read afterwards never retargets it.
+ */
+export function GiveAccess(props: {
+  companyId: CompanyId
+  place: Place
+  /** Shows the place as it stands now, for one that no longer does. */
+  onSee: () => void
+}): ReactNode {
   const { t } = useTranslation('access')
   const { companyId, place } = props
   const data = useAccessData(companyId)
   const grants = useSuspenseQuery(dataGrantsQuery(companyId))
   const [open, setOpen] = useState(false)
+  const [asked, setAsked] = useState({ place, name: data.placeName(place) })
   return (
     <>
-      <Button
-        variant="primary"
-        onClick={() => {
-          // Another administrator may have changed someone's grants since the page was read.
-          void grants.refetch()
-          setOpen(true)
-        }}
-      >
-        <PlusIcon aria-hidden />
-        {t('give.button')}
-      </Button>
+      {data.stands(place) && (
+        <Button
+          variant="primary"
+          onClick={() => {
+            // Another administrator may have changed someone's grants since the page was read.
+            void grants.refetch()
+            setAsked({ place, name: data.placeName(place) })
+            setOpen(true)
+          }}
+        >
+          <PlusIcon aria-hidden />
+          {t('give.button')}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           size="fields"
-          title={t('give.title', { place: data.placeName(place) })}
-          description={t(place.kind === 'TABLE' ? 'give.thisTable' : 'give.insideToo')}
+          title={t('give.title', { place: asked.name })}
+          description={t(asked.place.kind === 'TABLE' ? 'give.thisTable' : 'give.insideToo')}
         >
-          <GiveForm companyId={companyId} place={place} onDone={() => setOpen(false)} />
+          <GiveForm
+            companyId={companyId}
+            place={asked.place}
+            onDone={() => setOpen(false)}
+            onSee={() => {
+              setOpen(false)
+              if (!data.stands(asked.place)) props.onSee()
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

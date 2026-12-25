@@ -1,4 +1,5 @@
 import type { CompanyId } from '@conexus/hub-api'
+import { withoutMark } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CornerLeftUpIcon } from 'lucide-react'
@@ -11,7 +12,6 @@ import { changesBetween } from '../../../platform/use-edit.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Target } from '../hooks/use-access-data.ts'
 import { NO_LAKE } from '../hooks/use-access-data.ts'
-import { withoutMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
@@ -118,7 +118,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                         if (changes !== undefined)
                           remove.mutate({
                             params: { companyId },
-                            body: { to: target.to, ...changes },
+                            body: { to: target.to, place, ...changes },
                           })
                       }}
                     >

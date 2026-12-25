@@ -3,6 +3,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, Loading } from '../../../components/states.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
@@ -10,7 +11,13 @@ import { FramedTable, TableBody, TableCell, TableRow } from '../../../components
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
-import { keyOf, NO_CONNECTION, NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
+import {
+  keyOf,
+  NO_CONNECTION,
+  NO_LAKE,
+  PLACE_GONE,
+  useAccessData,
+} from '../hooks/use-access-data.ts'
 import type { Place } from '../utils/reach.ts'
 import { holds, marksOf } from '../utils/reach.ts'
 import type { AccessSearch } from '../utils/search.ts'
@@ -79,15 +86,26 @@ function ByTarget({ companyId }: { companyId: CompanyId }) {
   )
 }
 
-/** The place the address names; one that does not exist falls back to its layer, and none to Bronze. */
-function placeOf(data: AccessData, search: AccessSearch): Place {
+/**
+ * The place the address names, none when it is not there: a place never falls back to a larger one.
+ * An address that names nothing is Bronze.
+ */
+function placeOf(data: AccessData, search: AccessSearch): Place | undefined {
   const layer = search.layer ?? 'bronze'
-  const table = search.table === undefined ? undefined : data.tableNamed(layer, search.table)
-  if (table !== undefined) return table
-  const folder = data.folders[layer].find((one) => one.path === search.folder)
-  return folder === undefined
-    ? { kind: 'LAYER', layer }
-    : { kind: 'FOLDER', layer, folder: folder.path }
+  if (search.table !== undefined) return data.tableNamed(layer, search.table)
+  if (search.folder === undefined) return { kind: 'LAYER', layer }
+  const folder: Place = { kind: 'FOLDER', layer, folder: search.folder }
+  return data.stands(folder) ? folder : undefined
+}
+
+/** The place opened at this address, kept while the address stays: a read never swaps it for another. */
+function useOpened(data: AccessData, search: AccessSearch): Place | undefined {
+  const address = JSON.stringify([search.layer, search.folder, search.table])
+  const read = placeOf(data, search)
+  const [kept, setKept] = useState({ address, place: read })
+  if (kept.address === address && kept.place !== undefined) return kept.place
+  if (kept.address !== address || read !== undefined) setKept({ address, place: read })
+  return read
 }
 
 /** The rows of a table: the systems, or the tables of a place, each with who its own grants reach and the apps that read it. */
@@ -121,7 +139,15 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
   const { t } = useTranslation('access')
   const data = useAccessData(companyId)
   const { systems, granted, apps } = data
-  const place = placeOf(data, search)
+  const navigate = route.useNavigate()
+  const opened = useOpened(data, search)
+  const place = opened !== undefined && data.stands(opened) ? opened : undefined
+  /** "Ver como está agora": only the person leaves the place they opened. */
+  function see() {
+    const layer = search.layer ?? 'bronze'
+    const next = opened === undefined ? { kind: 'LAYER' as const, layer } : data.standingFor(opened)
+    void navigate({ search: searchOf(next) })
+  }
   const labelOf = new Map(data.targets.map((target) => [target.key, target.label]))
   function who(reaches: (grant: (typeof granted)[number]) => boolean) {
     return [
@@ -139,12 +165,11 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
     ),
     apps: apps.filter((app) => app.connectionIds.includes(system.id)).map((app) => app.name),
   }))
-  const { layer } = place
-  const here =
-    place.kind === 'TABLE'
-      ? [place]
-      : data.placesIn(layer, place.kind === 'FOLDER' ? place.folder : null)
-  const tableRows = here.flatMap((table) =>
+  function tablesAt(at: Place): readonly Place[] {
+    if (at.kind === 'TABLE') return [at]
+    return data.placesIn(at.layer, at.kind === 'FOLDER' ? at.folder : null)
+  }
+  const tableRows = (place === undefined ? [] : tablesAt(place)).flatMap((table) =>
     table.kind === 'TABLE'
       ? [
           {
@@ -156,7 +181,7 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
                 search={searchOf(table)}
                 className="underline-offset-2 hover:underline"
               >
-                {[layerName(layer), data.tableLabel(table)].join(' · ')}
+                {[layerName(table.layer), data.tableLabel(table)].join(' · ')}
               </Link>
             ),
             who: who((grant) => marksOf(grant.lake, data.names).some((mark) => holds(mark, table))),
@@ -177,13 +202,22 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
         <PlaceTree data={data} place={place} />
         <div className="flex min-w-0 flex-1 flex-col gap-md">
           <div className="flex flex-wrap items-end justify-between gap-md">
-            <div className="flex min-w-0 flex-col gap-xs">
-              <SectionTitle>{t('whoReads', { place: data.placeName(place) })}</SectionTitle>
-              <p className="text-text-2">{t(place.kind === 'TABLE' ? 'thisTable' : 'insideToo')}</p>
-            </div>
-            <GiveAccess companyId={companyId} place={place} />
+            {place === undefined ? (
+              <SeenNotice error={PLACE_GONE} onSee={see} />
+            ) : (
+              <div className="flex min-w-0 flex-col gap-xs">
+                <SectionTitle>{t('whoReads', { place: data.placeName(place) })}</SectionTitle>
+                <p className="text-text-2">
+                  {t(place.kind === 'TABLE' ? 'thisTable' : 'insideToo')}
+                </p>
+              </div>
+            )}
+            {/* Mounted while the place is opened: an open dialog and what was ticked outlive it. */}
+            {opened !== undefined && (
+              <GiveAccess companyId={companyId} place={opened} onSee={see} />
+            )}
           </div>
-          <WhoReads companyId={companyId} data={data} place={place} />
+          {place !== undefined && <WhoReads companyId={companyId} data={data} place={place} />}
           {tableRows.length > 0 && <Reached rows={tableRows} />}
         </div>
       </div>

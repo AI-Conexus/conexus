@@ -45,6 +45,7 @@ export function grantsOf(hub: Hub, companyId: string) {
     const from = Object.keys(access).map((layer) => [layer, Object(seen.lake)[layer]])
     return call(hub, person, 'PATCH', `${base}/lake`, {
       to,
+      place: { kind: 'LAKE' },
       from: Object.fromEntries(from),
       set: access,
     })
