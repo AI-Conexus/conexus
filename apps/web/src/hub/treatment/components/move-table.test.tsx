@@ -44,8 +44,14 @@ async function choose(dialog: Dialog, name: string) {
 
 const WARNING = 'Cada um ganha uma versão nova, só com o nome da tabela trocado, aprovada por você.'
 
-test('Mover para vendas mostra o nome novo e quem passa a ler', async () => {
-  openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
+const SALES = { kind: 'TEAM', teamId: 'v'.repeat(32), name: 'Vendas' }
+const CAIO = { kind: 'PERSON', personId: 'person-caio', name: 'Caio Lima' }
+
+test('Mover para vendas mostra o nome novo e, por nome, quem deixa e quem passa a ler', async () => {
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: { ...VIEW, reach: { loses: [SALES, CAIO], gains: [{ kind: 'COMPANY' }] } },
+  })
   const dialog = await openMove()
   expect(moveButton(dialog).disabled).toBe(true)
   await choose(dialog, 'vendas')
@@ -53,37 +59,26 @@ test('Mover para vendas mostra o nome novo e quem passa a ler', async () => {
   const said = screen.getByRole('dialog').textContent
   expect(said).toContain('O nome passa de silver.sankhya__notas para silver.vendas__notas.')
   expect(said).toContain(
-    'Quem lê vendas passa a ler esta tabela. Quem lia só por sankhya deixa de ler. Marcas na própria tabela vão junto.',
+    'Deixam de ler, porque liam pela pasta: Vendas, Caio Lima. Passam a ler: Empresa toda. Marca feita na própria tabela vai junto.',
   )
 })
 
-test('sair de toda pasta diz só quem deixa de ler e as marcas', async () => {
+test('sem ninguém perder nem ganhar, o Mover diz só as marcas', async () => {
   openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
   const dialog = await openMove()
   await choose(dialog, 'Prata, sem pasta')
-  const said = screen.getByRole('dialog').textContent
-  expect(said).toContain(
-    'Quem lia só por sankhya deixa de ler. Marcas na própria tabela vão junto.',
-  )
-  expect(said).not.toContain('passa a ler')
+  expect(await dialog.findByText('Marca feita na própria tabela vai junto.')).toBeTruthy()
 })
 
-test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
+test('o aviso nomeia quem lê, com o link para o tratamento depois da frase que o explica', async () => {
   openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
   const dialog = await openMove()
   expect(await dialog.findByText(WARNING)).toBeTruthy()
-  expect(dialog.getByRole('link', { name: 'gold.metas' }).getAttribute('href')).toBe(
-    `${LIST}/gold/metas`,
-  )
-})
-
-test('a frase que explica vem antes do tratamento que ela nomeia', async () => {
-  openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
-  const dialog = await openMove()
-  const lead = await dialog.findByText(
+  const lead = dialog.getByText(
     'Um tratamento lê esta tabela pelo nome, e o Conexus troca o nome no SQL dele:',
   )
   const link = dialog.getByRole('link', { name: 'gold.metas' })
+  expect(link.getAttribute('href')).toBe(`${LIST}/gold/metas`)
   expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
@@ -95,23 +90,45 @@ test('sem quem leia, não há aviso', async () => {
   expect(dialog.queryByText(WARNING)).toBeNull()
 })
 
-test('Mover espera a lista de quem lê', async () => {
-  const held = Promise.withResolvers<void>()
+for (const [answer, body] of [
+  ['readers', []],
+  ['reach', { loses: [], gains: [] }],
+] as const) {
+  test(`Mover espera a leitura de ${answer}`, async () => {
+    const held = Promise.withResolvers<void>()
+    openTreatment(server, {
+      path: SANKHYA_FOLDER,
+      view: VIEW,
+      answers: {
+        [answer]: async () => {
+          await held.promise
+          return HttpResponse.json(body)
+        },
+      },
+    })
+    const dialog = await openMove()
+    await choose(dialog, 'vendas')
+    expect(moveButton(dialog).disabled).toBe(true)
+    held.resolve()
+    await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  })
+}
+
+test('sem resposta do Hub não é recusa: a janela fica, com o Mover, e diz o que conferir', async () => {
   openTreatment(server, {
     path: SANKHYA_FOLDER,
     view: VIEW,
-    answers: {
-      readers: async () => {
-        await held.promise
-        return HttpResponse.json([])
-      },
-    },
+    answers: { move: () => HttpResponse.error() },
   })
   const dialog = await openMove()
   await choose(dialog, 'vendas')
-  expect(moveButton(dialog).disabled).toBe(true)
-  held.resolve()
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  expect((await dialog.findByRole('alert')).textContent).toContain(
+    'Veja o nome da tabela antes de mover de novo.',
+  )
+  expect(moveButton(dialog)).toBeTruthy()
+  expect(dialog.queryByRole('button', { name: 'Entendi' })).toBeNull()
 })
 
 test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica desligado', async () => {
@@ -140,28 +157,43 @@ test('as duas recusas em palavras: o tratamento que não dá para reescrever é 
   await choose(dialog, 'vendas')
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
   fireEvent.click(moveButton(dialog))
-  const alert = within(await dialog.findByRole('alert'))
-  expect(alert.getByRole('link', { name: 'gold.metas' })).toBeTruthy()
+  await dialog.findByRole('alert')
   expect(screen.getByRole('alert').textContent).toContain(
     'Um tratamento escreve uma coluna com a camada e a tabela',
   )
-  expect(screen.getByRole('dialog', { name: 'Mover tabela' })).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain('Não dá para mover agora.')
+  expect(dialog.getByRole('link', { name: 'Abrir gold.metas' }).getAttribute('href')).toBe(
+    `${LIST}/gold/metas`,
+  )
+  expect(dialog.queryByRole('radio')).toBeNull()
+  expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
+  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Entendi' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-test('as duas recusas em palavras: um tratamento rodando', async () => {
-  openTreatment(server, {
-    path: SANKHYA_FOLDER,
-    view: VIEW,
-    answers: { move: () => refused('LAKE_TABLE_MOVE_TREATING') },
+// The Hub refuses on the move, or already on the read of the names before it (#2338).
+for (const [said, call, code] of [
+  ['um tratamento rodando', 'move', 'LAKE_TABLE_MOVE_TREATING'],
+  ['o nome longo, na leitura dos nomes', 'reach', 'LAKE_TABLE_NAME_TOO_LONG'],
+] as const) {
+  test(`as duas recusas em palavras: ${said}`, async () => {
+    openTreatment(server, {
+      path: SANKHYA_FOLDER,
+      view: VIEW,
+      answers: { [call]: () => refused(code) },
+    })
+    const dialog = await openMove()
+    await choose(dialog, 'vendas')
+    if (call === 'move') {
+      await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+      fireEvent.click(moveButton(dialog))
+    }
+    expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES[code].phrase)
+    expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
+    expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
   })
-  const dialog = await openMove()
-  await choose(dialog, 'vendas')
-  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-  fireEvent.click(moveButton(dialog))
-  expect((await dialog.findByRole('alert')).textContent).toContain(
-    'Um tratamento está rodando. Mova a tabela quando ele terminar.',
-  )
-})
+}
 
 test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
   const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
@@ -246,4 +278,48 @@ test('as pastas não lidas: o Mover diz a falha e não oferece só a raiz como d
   expect(await dialog.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
   expect(dialog.queryByRole('radio')).toBeNull()
   expect(moveButton(dialog).disabled).toBe(true)
+})
+
+test('a pasta vazia leva uma tabela para si: escolhe, Continuar e o Mover já nessa pasta', async () => {
+  const { sent } = openTreatment(server, {
+    path: `${LIST}/catalog?layer=silver&folder=financeiro`,
+    view: { ...VIEW, made: { silver: ['financeiro'] } },
+  })
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  fireEvent.click(await main.findByRole('button', { name: 'Mover uma tabela para cá' }))
+  const picker = within(await screen.findByRole('dialog', { name: 'Escolher a tabela' }))
+  const next = picker.getByRole<HTMLButtonElement>('button', { name: 'Continuar' })
+  expect(next.disabled).toBe(true)
+  fireEvent.click(picker.getByRole('radio', { name: 'silver.sankhya__notas' }))
+  fireEvent.click(next)
+  const dialog = within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
+  expect((await dialog.findByRole('radio', { name: 'financeiro' })).ariaChecked).toBe('true')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  await waitFor(() =>
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toContain(
+      `${LIST}/silver/financeiro__notas`,
+    ),
+  )
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'financeiro' }])
+})
+
+test('para um membro, o botão da pasta vazia fica desligado com a frase de quem move', async () => {
+  openTreatment(server, {
+    path: `${LIST}/catalog?layer=silver&folder=financeiro`,
+    view: { ...VIEW, made: { silver: ['financeiro'] } },
+    role: 'developer',
+  })
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  const button = await main.findByRole<HTMLButtonElement>('button', {
+    name: 'Mover uma tabela para cá',
+  })
+  expect(button.disabled).toBe(true)
+  expect(
+    main.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
+  ).toBeTruthy()
 })

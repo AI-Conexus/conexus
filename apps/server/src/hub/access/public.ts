@@ -1,13 +1,15 @@
 import type { CatalogSystem } from '@conexus/hub-api'
 import { OperationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
-import type { Database } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { Identity, IdentityPorts } from '../identity/public.ts'
 import { personOf, withinVersion } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'
 import { reachOfOn } from './granted-reach.ts'
 import type { AccessSources } from './model.ts'
 import { chosenIn } from './model.ts'
+import type { Move } from './move-reach.ts'
+import { moveReachOf } from './move-reach.ts'
 import type { Principal } from './principal.ts'
 import { operationLeaf } from './reach.ts'
 import { registerDataGrantRoutes } from './routes.ts'
@@ -71,6 +73,7 @@ export function createAccess(deps: AccessDeps) {
 function createDataGrants(deps: DataGrantDeps) {
   return Object.freeze({
     reachOf: reachOfOn(deps),
+    moveReach: (tx: ReadTx, move: Move) => moveReachOf(tx, deps, move),
     routes: (app: FastifyInstance) => registerDataGrantRoutes(app, deps),
   })
 }

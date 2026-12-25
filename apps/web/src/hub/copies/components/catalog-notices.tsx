@@ -37,7 +37,13 @@ function DashedBox({ children }: { children: ReactNode }) {
   )
 }
 
-export function EmptyFolder({ layer, folder }: { layer: LakeLayer; folder: LakeFolder }) {
+export function EmptyFolder(props: {
+  layer: LakeLayer
+  folder: LakeFolder
+  /** What fills it, where something does. */
+  action?: ReactNode
+}) {
+  const { layer, folder, action } = props
   const { t } = useTranslation('copies')
   return (
     <DashedBox>
@@ -46,6 +52,7 @@ export function EmptyFolder({ layer, folder }: { layer: LakeLayer; folder: LakeF
       {layer !== 'bronze' && (
         <Empty>{t('emptyFolderHint', { layer: layerName(layer), folder })}</Empty>
       )}
+      {action}
     </DashedBox>
   )
 }

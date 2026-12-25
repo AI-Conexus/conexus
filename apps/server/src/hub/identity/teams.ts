@@ -6,7 +6,7 @@ import { memberDoors } from './member-doors.ts'
 import { member, team, teamMember, user } from './tables.ts'
 
 /** The company's groups by name, each with its people who are members of the company now. */
-async function readTeams(tx: ReadTx, companyId: CompanyId): Promise<TeamView[]> {
+export async function teamsOf(tx: ReadTx, companyId: CompanyId): Promise<TeamView[]> {
   const rows = await tx
     .select({ id: team.id, name: team.name, personId: user.id, personName: user.name })
     .from(team)
@@ -34,7 +34,7 @@ export function listGroups(
   input: { personId: PersonId; companyId: CompanyId },
 ): Promise<TeamView[]> {
   return memberDoors(database).readAs(input, 'readTeams', (tx, proof) =>
-    readTeams(tx, proof.companyId),
+    teamsOf(tx, proof.companyId),
   )
 }
 

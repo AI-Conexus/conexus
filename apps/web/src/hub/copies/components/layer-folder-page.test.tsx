@@ -28,6 +28,8 @@ test('a pasta vazia diz que está vazia e de onde se move uma tabela para cá', 
   ).toBeTruthy()
   expect(main.getByRole('button', { name: 'Nova pasta' })).toBeTruthy()
   expect(main.queryByRole('table')).toBeNull()
+  // With no table in the layer to bring, whoever may move is offered no button.
+  expect(main.queryByRole('button', { name: 'Mover uma tabela para cá' })).toBeNull()
 })
 
 test('a pasta caída diz qual sistema caiu, quantas tabelas e Religar', async () => {

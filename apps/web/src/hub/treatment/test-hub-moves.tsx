@@ -3,6 +3,7 @@ import {
   createLakeFolder,
   FAILURES,
   getMovedLakeTable,
+  getTableMoveReach,
   listTableReaders,
   moveLakeTable,
   PROBLEM_MEDIA_TYPE,
@@ -19,11 +20,13 @@ export type FolderView = {
   /** The folders a person made in a layer, beside the ones its tables' names carry. */
   made?: Partial<Record<LakeLayer, string[]>>
   readers?: TableReader[]
+  /** Whose reading the move changes, as the Hub's `move-reach` answers for any destination. */
+  reach?: Partial<Record<'loses' | 'gains', readonly object[]>>
   /** The names a move left behind, `<layer>.<old name>` to the name the table has now. */
   moved?: Record<string, string>
 }
 
-export type MoveAnswers = Partial<Record<'folder' | 'readers' | 'move' | 'moved', Answer>>
+export type MoveAnswers = Partial<Record<'folder' | 'readers' | 'reach' | 'move' | 'moved', Answer>>
 
 type Sent = { method: string; path: string; body: unknown }
 
@@ -65,6 +68,14 @@ export function moveHandlers(view: FolderView, answers: MoveAnswers, sent: Sent[
     http.get(
       `${LAYERS}/tables/:table/readers`,
       async () => (await answers.readers?.()) ?? HttpResponse.json(view.readers ?? []),
+    ),
+    http.get(
+      `${LAYERS}/tables/:table/move-reach`,
+      async () =>
+        (await answers.reach?.()) ??
+        HttpResponse.json(
+          getTableMoveReach.success.body.parse({ loses: [], gains: [], ...view.reach }),
+        ),
     ),
     http.post(`${LAYERS}/tables/:table/move`, async ({ request, params }) => {
       const { folder } = moveLakeTable.input.body.parse(await record(request))
