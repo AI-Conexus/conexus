@@ -64,20 +64,28 @@ test('a tabela do log vira o registro; a tabela dos mais lentos não entra', () 
 })
 
 test('a contagem de fatias mantém cada uma em metade do tempo limite, arredondando para cima', () => {
-  // Dois arquivos de 140 s mais 1,7 s de partida somam 283,4 s: uma fatia de 300 s (metade de 10 min) basta.
-  const two = { 'src/a.test.ts': 140, 'src/b.test.ts': 140 }
+  // Três ao mesmo tempo, uma fatia de 10 min leva 900 s de arquivos (3 vezes 300 s).
+  // Dois arquivos de 440 s mais 1,7 s de partida somam 883,4 s: uma fatia basta.
+  const two = { 'src/a.test.ts': 440, 'src/b.test.ts': 440 }
   assert.equal(shardCount(Object.keys(two), two, 10), 1)
-  // Mais um arquivo de 20 s passa de 300 s e pede a segunda fatia.
+  // Mais um arquivo de 20 s passa de 900 s e pede a segunda fatia.
   const three = { ...two, 'src/c.test.ts': 20 }
   assert.equal(shardCount(Object.keys(three), three, 10), 2)
   // O tempo limite maior pede menos fatias.
   assert.equal(shardCount(Object.keys(three), three, 20), 1)
 })
 
+test('um arquivo que roda sozinho pesa o que os três ao mesmo tempo ocupariam', () => {
+  // 298 s mais a partida, vezes três, são 899,1 s: uma fatia. Um segundo a mais passa de 900 s.
+  const alone = 'src/platform/migrate.test.ts'
+  assert.equal(shardCount([alone], { [alone]: 298 }, 10), 1)
+  assert.equal(shardCount([alone], { [alone]: 299 }, 10), 2)
+})
+
 test('um arquivo fora do registro pesa a média na contagem, e sem registro há uma fatia', () => {
   const files = ['src/a.test.ts', 'src/b.test.ts', 'src/new.test.ts']
-  const seconds = { 'src/a.test.ts': 280, 'src/b.test.ts': 280 }
-  // 280 + 280 + a média 280, mais três partidas: 845,1 s, três fatias de 300 s.
+  const seconds = { 'src/a.test.ts': 840, 'src/b.test.ts': 840 }
+  // 840 + 840 + a média 840, mais três partidas: 2525,1 s, três fatias de 900 s.
   assert.equal(shardCount(files, seconds, 10), 3)
   assert.equal(shardCount(files, {}, 10), 1)
 })

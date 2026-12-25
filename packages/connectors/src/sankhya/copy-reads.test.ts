@@ -19,9 +19,14 @@ const FIELDS = [
   'DATA_SCALE',
 ]
 
-/** The decimal the dictionary's one numeric row (`TIPCAMPO` F) gives its column. */
-function decimalOf(dataType: string, precision: unknown, scale: unknown) {
-  const row = ['TGFCAB', 'Cabeçalho', 'CAMPO', 'Campo', 'F', dataType, precision, scale]
+/** The column the dictionary's answer of this one row describes. */
+function answeredColumn(
+  tipcampo: string | null,
+  dataType: string,
+  precision: unknown,
+  scale: unknown,
+) {
+  const row = ['TGFCAB', 'Cabeçalho', 'CAMPO', 'Campo', tipcampo, dataType, precision, scale]
   const answered = descobrirTabelas.answer({
     status: 200,
     body: {
@@ -30,7 +35,12 @@ function decimalOf(dataType: string, precision: unknown, scale: unknown) {
     },
   })
   if (answered.kind !== 'OK') return assert.fail(answered.kind)
-  return answered.value.tables[0]?.columns[0]?.decimal
+  return answered.value.tables[0]?.columns[0]
+}
+
+/** The decimal the dictionary's one numeric row (`TIPCAMPO` F) gives its column. */
+function decimalOf(dataType: string, precision: unknown, scale: unknown) {
+  return answeredColumn('F', dataType, precision, scale)?.decimal
 }
 
 async function columnOf(table: string, name: string) {
@@ -55,6 +65,17 @@ test('o que o Oracle declara: NUMBER(p, s) e NUMBER(*, s), o texto também; FLOA
   assert.equal(decimalOf('FLOAT', 126, null), undefined, 'a precisão do FLOAT é binária')
   assert.equal(decimalOf('NUMBER', 3, 5), undefined)
   assert.equal(decimalOf('NUMBER', 18, -2), undefined)
+})
+
+test('a coluna que o dicionário não lista (TIPCAMPO nulo) tem o tipo do Oracle: número, texto ou data com hora', () => {
+  for (const [dataType, type] of [
+    ['NUMBER', 'numeric'],
+    ['VARCHAR2', 'text'],
+    ['CHAR', 'text'],
+    ['DATE', 'timestamp'],
+    ['TIMESTAMP(6)', 'timestamp'],
+  ] as const)
+    assert.equal(answeredColumn(null, dataType, null, null)?.type, type, dataType)
 })
 
 test('a contagem é uma linha com um número; sem linha, com duas, nula, em branco ou em texto não se lê', () => {
