@@ -1,6 +1,6 @@
 import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { MODEL_ID } from '../../treatment/test-hub.tsx'
 import { accessHub, BRUNO, GIL, NO_LAKE, openAccess, rowTexts, vendasWorld } from '../test-hub.tsx'
@@ -94,12 +94,17 @@ test('a recusa do segundo diz a frase e o primeiro fica dado', async () => {
 
 const CHANGED = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
 
-afterEach(() => focusManager.setFocused(undefined))
+afterEach(() => {
+  focusManager.setFocused(undefined)
+  vi.useRealTimers()
+})
 
 type Lake = ReturnType<typeof vendasWorld>
 
 /** The page reads the lake again, as it does when the person comes back to the tab. */
 function readAgain() {
+  // What a screen read stays fresh for a second: the person comes back after that.
+  vi.setSystemTime(Date.now() + 60_000)
   focusManager.setFocused(false)
   focusManager.setFocused(true)
 }

@@ -31,9 +31,14 @@ test('o endereço abre a aba e o lugar', async () => {
   view.unmount()
 
   accessHub(server, 'owner', [], [], vendasWorld())
+  // A folder that is not there never becomes its layer.
   const view2 = openAccess('?tab=resource&layer=silver&folder=compras')
-  expect(await screen.findByRole('heading', { name: 'Quem lê Prata' })).toBeTruthy()
-  expect(current().map((link) => link.textContent)).toEqual(['Prata'])
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Isto mudou depois que você abriu. Sua alteração não foi salva.',
+  )
+  expect(screen.queryByRole('heading', { name: 'Quem lê Prata' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Dar acesso' })).toBeNull()
+  expect(current()).toEqual([])
   view2.unmount()
 
   accessHub(server, 'owner', [], [], vendasWorld())
