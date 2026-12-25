@@ -20,7 +20,7 @@ test('o acesso dado num lugar grava só aquele lugar, e só enquanto ele é o qu
   }
   async function refused(body: object) {
     const answered = await save(body)
-    return [answered.statusCode, codeOf(answered)]
+    return [answered.statusCode, answered.statusCode === 204 ? 'written' : codeOf(answered)]
   }
   async function written(body: object) {
     const answered = await save(body)
