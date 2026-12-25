@@ -111,13 +111,17 @@ test('o tempo limite do job server em ci.yml é o que a contagem de fatias supõ
 })
 
 test('a matriz do job server em ci.yml tem ao menos as fatias que o registro pede', () => {
-  const workflow: { jobs: { server: { strategy: { matrix: { shard: number[] } } } } } = parse(
+  const workflow: { jobs: { server: { strategy: { matrix: { shard: string } } } } } = parse(
     readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
   )
   const record: Record<string, number> = JSON.parse(
     readFileSync(join(import.meta.dirname, 'server-test-seconds.json'), 'utf8'),
   )
-  const matrix = workflow.jobs.server.strategy.matrix.shard
+  // The full run's list, then the one shard of a pull request that does not reach the server.
+  const [, full = '[]', never] =
+    /'(\[[\d, ]+\])' \|\| '(\[[^\]]+\])'/.exec(workflow.jobs.server.strategy.matrix.shard) ?? []
+  assert.equal(never, '["never"]')
+  const matrix: number[] = JSON.parse(full)
   assert.deepEqual(
     matrix,
     matrix.map((_, index) => index + 1),

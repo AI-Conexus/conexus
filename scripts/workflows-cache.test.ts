@@ -49,6 +49,8 @@ test('toda instalação guarda o cache de download sob o hash do lockfile que in
     for (const step of steps.filter(uses('actions/setup-node'))) {
       assert.equal(step.with?.cache, undefined, job)
     }
+    // ci.yml's scope job takes pnpm to read the workspace graph, installs nothing and has no store.
+    if (!steps.some((step) => /\bpnpm\b.*\binstall\b/.test(step.run ?? ''))) continue
     for (const step of steps.filter(uses('pnpm/action-setup'))) {
       assert.equal(step.with?.cache, true, job)
       // site/ is outside the workspaces, with a lockfile of its own.

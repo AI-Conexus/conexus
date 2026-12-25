@@ -3,16 +3,15 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { commit, git, processo, scope, workflow } from './ci-scope-lab.ts'
+import { commit, git, processo, scope, workflow, workspace } from './ci-scope-lab.ts'
 
 test('o scope só chama de documento o que a lista nomeia, e um diff que não se lê conta como código', () => {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-'))
   try {
-    git(dir, 'init', '-q')
+    const base = workspace(dir, { 'docs/a.md': 'a', 'scripts/s.ts': 's' })
     function code(before: string): string | undefined {
       return scope(dir, before).split('\n')[0]
     }
-    const base = commit(dir, { 'docs/a.md': 'a', 'scripts/s.ts': 's' })
     const documents = commit(dir, { 'docs/b.md': 'b', 'AGENTS.md': 'x' })
     assert.equal(code(base), 'code=false')
     const mixed = commit(dir, { 'docs/c.md': 'c', 'scripts/s.ts': 'changed' })
@@ -76,24 +75,10 @@ test('o job site roda o build só quando muda o que o site lê', () => {
   }
 })
 
-test('uma base igual ao HEAD, a de quem chama a CI, liga todas as áreas e o site', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-full-'))
-  try {
-    git(dir, 'init', '-q')
-    const tip = commit(dir, { 'docs/a.md': 'a' })
-    assert.equal(
-      scope(dir, tip),
-      'code=true\nserver=true\nweb=true\nextraction=true\nimage=true\nconnectors=true',
-    )
-    assert.equal(scope(dir, tip, 'site'), 'run=true')
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-    rmSync(`${dir}.output`, { force: true })
-  }
-})
-
 test('o CI não roda no push, e o processo congela o método numa etapa só, fora do push', () => {
   assert.deepEqual(Object.keys(workflow.on), ['pull_request', 'merge_group', 'workflow_call'])
+  // Only a pull request runs by area, so the merge queue runs everything.
+  assert.equal(workflow.env?.FULL, "${{ inputs.full || github.event_name != 'pull_request' }}")
   assert.deepEqual(Object.keys(processo.on), ['pull_request', 'merge_group', 'push'])
   const freeze = processo.jobs.processo?.steps.filter((step) =>
     /method-freeze/.test(step.run ?? ''),
