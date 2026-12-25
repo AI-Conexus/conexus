@@ -164,6 +164,7 @@
 - [0087 The test installation beside production](/docs/decisions/platform/0087-the-test-installation.md): Accepted
 - [0088 `harness/` leaves: model accounts and network are subjects of the Hub](/docs/decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md): Accepted
 - [0095 The server is infra, platform and modules](/docs/decisions/platform/0095-server-layout.md): Accepted
+- [0097 OpenTelemetry is the base every signal is written against](/docs/decisions/platform/0097-opentelemetry-is-the-base-of-every-signal.md): Accepted
 
 ## Rules
 - [Architecture](/docs/architecture.md): What Conexus is, its parts and who owns what.

@@ -120,7 +120,7 @@ texto deles está no
 | Lago, etapa 7: a primeira carga numa tarde | M2; a passada inteira, M1 | |
 | Lago, a porta de fora | M2 | |
 | 24.6 Workflows e automações | M8 (as automações e os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
-| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 | O OTel ao lado do rastro do Mastra no banco dele (0068) |
+| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 | A base OpenTelemetry já existe (0097); aqui entra o que a pessoa vê |
 | 16 Atualizar sem cortar a conversa | M10 | Consertos de execução da auditoria. Testes 9 e 10 |
 | 22 Ensaio geral: restaura tudo junto | M10 | O lugar da cópia fora do Neon. Ensaios das etapas 2, 7, 9, 12 e 13 |
 | A conta oficial da AWS: o lago na sua conta | M10 | Região, conta, cotas e certificado. A 0072, linha por linha |
