@@ -37,6 +37,16 @@ module.exports = [
     to: { path: '^packages/client/' },
   },
   {
+    name: 'tracing-sdk-only-in-its-adapter',
+    comment:
+      'C56, decision 0097: the code speaks the OpenTelemetry API; only platform/tracing-sdk.ts, and the tests of what it sends, import what records and sends.',
+    severity: 'error',
+    from: { pathNot: `(${SERVER}/platform/tracing-sdk|\\.test)\\.ts$` },
+    to: {
+      path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|instrumentation|resources|context-async-hooks)',
+    },
+  },
+  {
     name: 'aws-sdk-only-in-the-aws-adapter',
     comment:
       'C56, card o-lago-da-empresa-nasce-e-some: only platform/aws.ts imports the SDK of the lakes and its HTTP handler.',

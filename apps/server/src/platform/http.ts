@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
@@ -28,9 +27,10 @@ import { databaseFailure } from './database.ts'
 import { answerOf } from './edit.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
-import { logDestination } from './lifecycle.ts'
+import { loggerOptions } from './lifecycle.ts'
 import { routeOf } from './operation-route.ts'
 import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
+import { nameRequestSpans, requestId } from './request-trace.ts'
 import { installPageFiles, sendPage } from './screens.ts'
 import type { BodyOf, PieceOf, Pieces, Returned, Through } from './write-piece.ts'
 import { pieceOf } from './write-piece.ts'
@@ -116,7 +116,7 @@ function answerClientError(
   socket: Socket,
 ) {
   if (error.code === 'ECONNRESET' || !socket.writable) return
-  const traceId = randomUUID()
+  const traceId = requestId()
   logFailure(app.log, new Failure('REQUEST_MALFORMED', { details: { traceId }, cause: error }))
   const body = JSON.stringify(problemOf('REQUEST_MALFORMED', traceId))
   const response = new ServerResponse(new IncomingMessage(socket))
@@ -185,9 +185,9 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
   const options = helmetOptions(config.appsDomain)
   const securityHeaders = helmet(options)
   const app: FastifyInstance = Fastify({
-    logger: { level: config.logLevel, stream: logDestination() },
+    logger: loggerOptions(config.logLevel),
     logController: new LogController({ disableRequestLogging: true, requestIdLogLabel: 'traceId' }),
-    genReqId: () => randomUUID(),
+    genReqId: requestId,
     trustProxy: false,
     exposeHeadRoutes: false,
     requestTimeout: REQUEST_TIMEOUT_MS,
@@ -207,7 +207,7 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
   // Fastify answers 415 for a body with no parser; JSON is left the only one (security S25).
   app.removeContentTypeParser('text/plain')
   await app.register(fastifyHelmet, options)
-  return app
+  return nameRequestSpans(app)
 }
 
 export async function createServer(

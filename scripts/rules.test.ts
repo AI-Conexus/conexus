@@ -46,6 +46,8 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/platform/health.test.ts': './health.ts',
   'apps/server/src/main.test.ts': './main.ts',
   'apps/server/src/platform/database.ts': 'pg',
+  'apps/server/src/platform/tracing-sdk.ts': '@opentelemetry/sdk-trace',
+  'apps/server/src/platform/trace.ts': '@opentelemetry/api',
   'apps/server/src/platform/migrate.ts': 'drizzle-orm/node-postgres',
   'apps/server/src/platform/database.test.ts': './test-database.ts',
   'apps/server/src/hub/a/ok2.test.ts': '../../platform/test-database.ts',

@@ -134,6 +134,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'packages/agents/src/assistant/inner.ts': PUBLIC },
   ],
   'e2b-only-in-the-machine': ['packages/agents/src/builder/sandbox.ts', 'e2b', {}],
+  'tracing-sdk-only-in-its-adapter': [
+    'apps/server/src/hub/a/spans.ts',
+    '@opentelemetry/sdk-trace',
+    {},
+  ],
   'aws-sdk-only-in-the-aws-adapter': [
     'apps/server/src/hub/a/stacks.ts',
     '@aws-sdk/client-cloudformation',

@@ -244,7 +244,7 @@ test('log: CLIENT_REGISTERED e CLIENT_CORRECTED levam o trace e os ids, nunca o 
     const line = lines.find((logged) => logged.msg === code)
     assert.equal(line?.companyId, companyId, code)
     assert.equal(line?.personId, ana.id, code)
-    assert.match(String(line?.traceId), /^[0-9a-f-]{36}$/, code)
+    assert.match(String(line?.traceId), /^[0-9a-f]{32}$/, code)
   }
   const output = JSON.stringify(lines)
   for (const kept of ['12ABC34501DE35', '12.ABC', 'Empresa Teste', 'Razão', OWNER, ANA.email]) {

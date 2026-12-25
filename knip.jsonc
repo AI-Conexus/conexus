@@ -9,7 +9,8 @@
       "ignoreDependencies": ["agent-browser", "js-yaml"]
     },
     "apps/server": {
-      "entry": ["src/**/*.check.ts"],
+      // tracing-register.ts is named by --import in the image and in compose.teste.yaml.
+      "entry": ["src/**/*.check.ts", "src/tracing-register.ts"],
       // stryker.config.json names the command-runner.
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },

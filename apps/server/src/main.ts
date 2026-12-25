@@ -65,6 +65,7 @@ import { migrateExitCode } from './platform/migrate.ts'
 import { loadMigrationRule } from './platform/migration-rule.ts'
 import type { NeonProjects } from './platform/neon.ts'
 import { createNeonProjects } from './platform/neon.ts'
+import { stopTracing } from './platform/tracing-sdk.ts'
 import { runReseal } from './reseal.ts'
 
 const WEB_ROOT = join(import.meta.dirname, '..', '..', 'web', 'dist')
@@ -285,7 +286,8 @@ async function runServer(): Promise<void> {
       release: () =>
         connectors
           .closeAll(SHUTDOWN_LOGOUT_MS)
-          .finally(() => Promise.all([database.close(), mastraPool.end()]).then(() => undefined)),
+          .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing()]))
+          .then(() => undefined),
     })
     try {
       await listenQuietly(edge, config.edgePort)
