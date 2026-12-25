@@ -72,14 +72,15 @@ Firstmate writes `hub_session_secret` beside those keys, 32 random characters or
 
 ## Publish
 
-Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish tags the merge
-commit, builds the image, keeps the last ten, builds [the Builder's template](builder-template.md)
-from that commit and runs `infra/deploy.sh` with both on the server. A used version or a failed
-template ends red; the Hub stays. Keeping ten images needs Admin in the package's Actions access ([apps-edge](apps-edge.md)).
+Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish runs
+the whole CI suite, tags the merge commit, builds the image and [the Builder's
+template](builder-template.md), keeps ten images (Admin in the package's Actions access) and deploys
+the Hub, then [the edge](apps-edge.md). A red suite, used version or failed template ends red, the
+Hub unchanged; **Re-run failed jobs** retries. Restart and Voltar atrás wait only for the deploy job,
+which deploys over them unless cancelled.
 
-Before the new image starts, `deploy.sh` runs `migrate` for up to 120 seconds, 3 attempts, only when the image
-carries the label `conexus.migrate=1`. A failed `migrate` leaves the live Hub as it is and ends the
-run red; rerun it once fixed.
+`deploy.sh` first runs `migrate` (120 seconds, 3 attempts) when the image is labelled
+`conexus.migrate=1`; a failed one leaves the live Hub and ends red: rerun once fixed.
 
 ## Restart
 

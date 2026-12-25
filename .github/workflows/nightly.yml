@@ -27,7 +27,7 @@ jobs:
   # is reverted. No checkout and no pnpm, since this job's token writes issues.
   report:
     needs: suite
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.suite.result != 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.suite.result != 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
