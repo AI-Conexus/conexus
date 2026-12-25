@@ -14,6 +14,7 @@ import type { Database, Writer } from '../../platform/database.ts'
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { currentTraceParent } from '../../platform/trace.ts'
 import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { isRemoving } from '../connectors/public.ts'
@@ -221,7 +222,13 @@ async function opened(write: Writer, row: NewRound) {
       const whole = row.whole || retry.whole
       const [inserted] = await tx
         .insert(lakeRun)
-        .values({ ...row, whole, attempt: retry.attempt, startedAt: sql`statement_timestamp()` })
+        .values({
+          ...row,
+          whole,
+          attempt: retry.attempt,
+          traceParent: currentTraceParent(),
+          startedAt: sql`statement_timestamp()`,
+        })
         .returning({ startedAt: lakeRun.startedAt })
       if (inserted === undefined) throw new Error('the insert of the round returned no row')
       return { startedAt: inserted.startedAt, whole }

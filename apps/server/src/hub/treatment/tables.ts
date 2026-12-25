@@ -149,6 +149,8 @@ export const treatmentRun = treatment.table(
     engineMs: bigint('engine_ms', { mode: 'number' }),
     attempt: integer('attempt').notNull(),
     task: text('task'),
+    /** The W3C `traceparent` of what opened the run, so its end joins the same trace. */
+    traceParent: text('trace_parent'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
   },

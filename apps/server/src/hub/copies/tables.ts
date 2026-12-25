@@ -112,6 +112,8 @@ export const lakeRun = copies.table(
     changedFrom: jsonb('changed_from'),
     changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
+    /** The W3C `traceparent` of what opened the round, so its end joins the same trace; null on a round no trace opened. */
+    traceParent: text('trace_parent'),
     /**
      * The round's parameter, which holds the source's credential, may still be in AWS. True from the
      * insert; only `drainMarked` (`lake-sweep.ts`) clears it, after AWS confirmed the delete.

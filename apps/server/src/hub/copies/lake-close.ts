@@ -116,7 +116,9 @@ function columnsOf(end: RunEnd) {
  */
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
-  openRuns(): Promise<ReadonlyMap<string, CompanyId>>
+  openRuns(): Promise<
+    ReadonlyMap<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>
+  >
   companyOf(run: string): Promise<CompanyId | undefined>
   /** The round's task stopped: closed by the result it left, read by the treatment's own contract, or lost. */
   closeStopped(

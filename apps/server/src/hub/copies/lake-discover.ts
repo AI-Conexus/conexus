@@ -8,6 +8,7 @@ import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/d
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { currentTraceParent } from '../../platform/trace.ts'
 import type { CopySource, DatabaseOpened } from '../connectors/public.ts'
 import { isRemoving } from '../connectors/public.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
@@ -123,6 +124,7 @@ async function openedDiscovery(
           discovery: true,
           attempt: 1,
           retryable: false,
+          traceParent: currentTraceParent(),
           startedAt: sql`statement_timestamp()`,
         })
         .returning({ startedAt: lakeRun.startedAt })
