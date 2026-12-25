@@ -39,6 +39,8 @@ type Options = {
   tables?: (real: LakeTables) => LakeTables
   /** The tasks port the Hub stops with, given the real one on the double. */
   tasks?: (real: CopyTasks) => CopyTasks
+  /** The database pool's timings a test shortens (`createTestDatabase`). */
+  timings?: { readDeadlineMs: number }
   /** A company with no lake row. */
   noLake?: boolean
   /** The clock a disconnection waits for its task's stop on. */
@@ -75,6 +77,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
     {
       ...(now === undefined ? {} : { now: typeof now === 'function' ? now : () => now }),
       ...(options.catalog === undefined ? {} : { catalog: options.catalog }),
+      ...(options.timings === undefined ? {} : { timings: options.timings }),
       outside: (config, log) => {
         const real = createAws({ config, log })
         return {

@@ -48,6 +48,8 @@ type Change = (config: Config) => Config
 type HubTuning = Pick<ConnectorTuning, 'now' | 'catalog' | 'lookup4'> & {
   aws?: LakeStacks
   outside?: Outside
+  /** The database pool's timings a test shortens (`createTestDatabase`). */
+  timings?: { readDeadlineMs: number }
 }
 type Outside = (config: Config, log: FailureLog) => Partial<Parameters<typeof subjectsOf>[0]>
 
@@ -77,7 +79,7 @@ async function hubServing(
     const late = setTimeout(CLOSE_DEADLINE_MS, 'late', { ref: false })
     closing.late = (await Promise.race([closing.hub(), late])) === 'late'
   })
-  const test = await createTestDatabase(t)
+  const test = await createTestDatabase(t, undefined, tuning.timings)
   const config = (change ?? ((same) => same))(testConfig(test.runtimeUrl, mailApiUrl))
   const status = createStatus({ version: config.version, database: test.database })
   const neon = fakeNeon()

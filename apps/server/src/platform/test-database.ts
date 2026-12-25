@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { subscribe } from 'node:diagnostics_channel'
-import { once } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,7 +19,7 @@ import {
   readTestDatabase,
   SessionSecret,
 } from './config.ts'
-import type { Database, MastraPool } from './database.ts'
+import type { Database, MastraPool, PoolTimings } from './database.ts'
 import { DatabaseUrl, openDatabase, openMastraPool, RUNTIME_LOGIN } from './database.ts'
 import { migrate } from './migrate.ts'
 import { parseSealKeys } from './seal.ts'
@@ -165,7 +164,11 @@ export function databaseWithPassword(test: TestDatabase, password: string): Data
  * A fresh database cloned from the Hub's template; `locale: 'C'` makes one migrated from nothing,
  * whose `LC_CTYPE` knows no case outside ASCII.
  */
-export async function createTestDatabase(t: Lifetime, locale?: 'C'): Promise<TestDatabase> {
+export async function createTestDatabase(
+  t: Lifetime,
+  locale?: 'C',
+  timings?: Partial<PoolTimings>,
+): Promise<TestDatabase> {
   const { ownerUrl: serverUrl, runtimePassword, container } = readTestDatabase()
   const name = `conexus_test_${randomUUID().replaceAll('-', '')}`
   const ownerUrl = withDatabase(serverUrl, name)
@@ -199,7 +202,11 @@ export async function createTestDatabase(t: Lifetime, locale?: 'C'): Promise<Tes
     await admin.query(`create database ${name} template ${template}`)
     await grantCloned(admin, name, template)
   })
-  const database = openDatabase({ url: runtimeUrl, log: silent, timings: TEST_POOL_TIMINGS })
+  const database = openDatabase({
+    url: runtimeUrl,
+    log: silent,
+    timings: { ...TEST_POOL_TIMINGS, ...timings },
+  })
   const mastraPool = openMastraPool({ url: mastraUrl, log: silent, timings: TEST_POOL_TIMINGS })
   pools.push({ end: () => database.close() }, mastraPool)
   if (locale) await withRoleLock(() => migrate({ ownerUrl, runtimeUrl, mastraUrl }))
@@ -261,17 +268,6 @@ export async function queued(test: TestDatabase, count: number, request?: Promis
     assert.ok(Date.now() < deadline, `${count} requests never queued on the lock`)
     await setTimeout(20)
   }
-}
-
-/**
- * Resolves once the pool holds no connection, as when nobody uses Conexus (data D27). The test pool
- * idles for `TEST_IDLE_MS`; a pool that ignores it takes production's 10 s and the wait is cut, so
- * the short idle time is proved by this call failing.
- */
-export async function whenIdle(database: Database): Promise<void> {
-  const pool = database.libraryOrm({}).$client
-  const signal = AbortSignal.timeout(TEST_IDLE_MS + 4_000)
-  while (pool.totalCount > 0) await once(pool, 'remove', { signal })
 }
 
 export async function unreachableDatabaseUrl(login = 'nobody'): Promise<DatabaseUrl> {

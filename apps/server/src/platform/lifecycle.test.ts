@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { SHUTDOWN_DEADLINE_MS } from './lifecycle.ts'
 
 /** A wait longer than the close's own deadline, so only the wait's share of the deadline covers it. */
-const SETTLE_TAKES_MS = SHUTDOWN_DEADLINE_MS + 1_000
+const DEADLINES = { turnSettleMs: 5_000, shutdownDeadlineMs: 1_000 }
+const SETTLE_TAKES_MS = DEADLINES.shutdownDeadlineMs + 1_000
 
 /**
  * A process with the Hub's shutdown on its signals and steps that log their names; `settle` takes
@@ -27,7 +27,7 @@ shutDownOnSignal(app, edge, {
   settle: () => new Promise((done) => setTimeout(() => done(app.log.info('SETTLED')), ${SETTLE_TAKES_MS})),
   drain: async () => app.log.info('DRAINED'),
   release: async () => app.log.info('RELEASED'),
-})
+}, ${JSON.stringify(DEADLINES)})
 app.log.info('READY')
 ${crash ? "setImmediate(() => { throw new Error('boom') })" : ''}
 `
