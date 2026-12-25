@@ -277,6 +277,7 @@ export const stopLakeCopyRun = defineOperation({
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run/stop',
   write: {
     kind: 'command',
+    outside: "Nothing: the round's writer is silenced in AWS before the Hub records who asked.",
     again: 'A repeat asks AWS to stop the same run again, with the same result.',
   },
   bodyLimit: 1024,
