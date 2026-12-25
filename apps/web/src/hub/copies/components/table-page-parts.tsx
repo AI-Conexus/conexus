@@ -221,7 +221,6 @@ export function TableActions(props: {
 
 /** What stopped the table, under the tab strip on every tab, with what brings it back (#2192, capture r3-tabela-bruta-falha). */
 export function FailureBanner(props: { companyId: CompanyId; view: TableView }) {
-  const { t } = useTranslation('copies')
   const { companyId, view } = props
   const may = useMay()
   const { company } = useParams({ from: '/_app/$company' })

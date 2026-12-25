@@ -1,5 +1,5 @@
 import type { Connection, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { Link, useParams, useRouter } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'

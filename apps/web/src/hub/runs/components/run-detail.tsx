@@ -6,10 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
 import { clockOf, count, lengthText } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { RemedyButton } from '../../connectors/components/remedy-button.tsx'
@@ -243,7 +242,10 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         className="grid grid-cols-2 gap-sm sm:grid-cols-3"
       >
         <Stat label={t('detail.state')}>
-          <Badge tone={pill.tone}>{pill.text}</Badge>
+          {/* The state with its date is wider than the card. */}
+          <Badge tone={pill.tone} className="h-auto min-w-0 shrink whitespace-normal">
+            {pill.text}
+          </Badge>
         </Stat>
         <Stat label={t('detail.trigger')}>{triggerText(run)}</Stat>
         <Stat label={t('detail.duration')}>{durationText(run)}</Stat>

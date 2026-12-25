@@ -1,7 +1,5 @@
 import type {
   Connection,
-  ConnectionId,
-  ConnectionSlug,
   LakeLayer,
   LakeTableName,
   LakeTableSummary,

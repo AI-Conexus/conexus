@@ -13,7 +13,7 @@ import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
 import { RUNS_CAPTURES } from './parity-runs-captures.ts'
 import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
-import { P1_ACCESS, P1_ROOT } from './parity-words.ts'
+import { COPY_AGAIN, P1_ACCESS, P1_ROOT } from './parity-words.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
 // `cards/2182-dados-parte-1-o-painel-em-blocos-a-visao-geral/` (the two 390 px pages of card 2044
@@ -48,6 +48,7 @@ export const CAPTURES: readonly Capture[] = [
       'Fontes',
       'Execuções',
     ],
+    accepted: [COPY_AGAIN],
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -72,6 +73,7 @@ export const CAPTURES: readonly Capture[] = [
         layers: inSheet('role=region[name="As camadas agora"]', box(383, 367, 944, 131)),
       },
       sheet: ['Catálogo', 'Precisa de você', 'Religar', 'As camadas agora', 'O que mudou hoje'],
+      accepted: [COPY_AGAIN],
     },
   ),
   desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'p1', {
@@ -106,7 +108,7 @@ export const CAPTURES: readonly Capture[] = [
   desktop('r3-pasta-falha-claro-1366x900', 'Paridade, uma pasta caída', 'r3', {
     panel: TREE_R3,
     sheet: ['Catálogo', 'Permissões', 'Religar', 'Nome', 'Descrição', 'Frescor', 'Criada'],
-    accepted: [P1_ROOT, P1_ACCESS],
+    accepted: [P1_ROOT, P1_ACCESS, COPY_AGAIN],
     // The 10/12 round (p1) draws the folder's list without "Criada"; #2210 is who brings "Criada".
     waiting: { 'sheet:Criada': '#2210' },
   }),
