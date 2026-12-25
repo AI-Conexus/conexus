@@ -302,9 +302,6 @@ for (const viewport of [DESKTOP, PHONE]) {
       await page.close()
     })
   }
-}
-
-for (const viewport of [DESKTOP, PHONE]) {
   for (const { path, replies, refused, control } of WRITES.slice(0, 1)) {
     test(`com a releitura falha, a frase dela também fica à vista, em ${viewport.width}px`, async () => {
       const served: Replies = { ...replies(), [refused]: failure('WRITE_STALE') }
