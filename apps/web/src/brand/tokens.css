@@ -105,6 +105,9 @@
   --spacing-control: 32px;
   --spacing-control-sm: 28px;
   --spacing-row: 32px;
+  /* The row of a framed table, and the dense row of a grid, a tree and a fact (design V58). */
+  --spacing-row-table: 40px;
+  --spacing-row-dense: 28px;
 
   /* Widths take names the spacing scale does not use: max-w-* reads --spacing-* before
      --container-*, so max-w-sm would be --spacing-sm, 0.5rem. */

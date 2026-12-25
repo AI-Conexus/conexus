@@ -33,6 +33,12 @@
   --color-notice: light-dark(#191919, #f2f2f2);
   --color-on-notice: light-dark(#f2f2f2, #191919);
   --color-mark: light-dark(#c08a12, #f2b53a);
+  /* How far the data has come: a layer's circle and the cable between two pieces (design V5). */
+  --color-layer-rim: light-dark(#b07a0c, #ffd766);
+  --color-layer-from: light-dark(#f5ab0e, #ffd766);
+  --color-layer-to: light-dark(#ffd445, #ffd766);
+  /* The place the person is, and what they chose in a tree or a window (design V5). */
+  --color-place: light-dark(#f8e8bd, #2b2a1c);
   --color-memory: light-dark(#903bdb, #b979ff);
   --color-success: light-dark(#1f9d5c, #55d394);
   --color-warning: light-dark(#d97a06, #f5a742);
@@ -84,8 +90,7 @@
     0 4px 12px -4px color-mix(in srgb, --theme(--color-accent-from inline) 32%, transparent);
 }
 
-/* The frame's ground and its current place: `surface-4` in the light theme, the graphite with 14%
-   of white in the dark (design V19). Registered, so each is read as a colour where the theme is
+/* The frame's ground and its current place, the soft ipê of `place` (design V5, V19). Registered, so each is read as a colour where the theme is
    set. */
 @property --frame {
   syntax: "<color>";
@@ -108,8 +113,5 @@
 :root,
 [data-theme] {
   --frame: --theme(--color-frame inline);
-  --frame-current: light-dark(
-    --theme(--color-surface-4 inline),
-    color-mix(in oklab, --theme(--color-frame inline), white 14%)
-  );
+  --frame-current: --theme(--color-place inline);
 }
