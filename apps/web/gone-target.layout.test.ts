@@ -14,7 +14,7 @@ import type { Locator, Page } from 'playwright-core'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { atBottomEdge, reach } from './refusal-kit.ts'
+import { assertInView, atBottomEdge, reach } from './refusal-kit.ts'
 import { fromMenu, longAccounts } from './refusal-model-accounts.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -182,18 +182,6 @@ const TAKEN: Taken[] = [
     },
   },
 ]
-
-/** Every point of its height, at its middle, is the element itself: nothing clips or covers it. */
-async function assertInView(one: Locator, said: string) {
-  const hidden = await one.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect()
-    return [y + 2, y + height / 2, y + height - 2].filter((at) => {
-      const hit = document.elementFromPoint(x + width / 2, at)
-      return hit === null || !element.contains(hit)
-    })
-  })
-  assert.deepEqual(hidden, [], `${said} não está à vista`)
-}
 
 // slow: each case opens the built screens in a real browser; jsdom has no pointer and no layout.
 for (const viewport of [DESKTOP, PHONE]) {

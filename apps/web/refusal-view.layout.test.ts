@@ -14,11 +14,12 @@ import {
   TeamId,
 } from '@conexus/hub-api'
 import type { Locator, Page } from 'playwright-core'
-import type { Replies, Viewport } from './layout-harness.ts'
+import { atRest } from './at-rest.ts'
+import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
 import type { Write } from './refusal-kit.ts'
-import { atBottomEdge, many, reach } from './refusal-kit.ts'
+import { assertInView, atBottomEdge, boxOf, clearance, many, reach } from './refusal-kit.ts'
 import { MODEL_ACCOUNT_WRITES } from './refusal-model-accounts.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
@@ -234,34 +235,6 @@ const WRITES: Write[] = [
   },
 ]
 
-type Box = { x: number; y: number; width: number; height: number }
-
-async function boxOf(one: Locator): Promise<Box> {
-  const box = await one.boundingBox()
-  assert.ok(box !== null)
-  return box
-}
-
-/** How far a point stands from a box: 0 inside it. */
-function clearance(point: { x: number; y: number }, box: Box): number {
-  return Math.hypot(
-    Math.max(box.x - point.x, 0, point.x - box.x - box.width),
-    Math.max(box.y - point.y, 0, point.y - box.y - box.height),
-  )
-}
-
-/** Every point of its height, at its middle, is the element itself: nothing clips or covers it. */
-async function assertInView(one: Locator, said: string, viewport: Viewport) {
-  const hidden = await one.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect()
-    return [y + 2, y + height / 2, y + height - 2].filter((at) => {
-      const hit = document.elementFromPoint(x + width / 2, at)
-      return hit === null || !element.contains(hit)
-    })
-  })
-  assert.deepEqual(hidden, [], `${said} não está à vista em ${viewport.width}px`)
-}
-
 // slow: each case opens the built screens in a real browser; jsdom has no pointer and no layout.
 for (const viewport of [DESKTOP, PHONE]) {
   for (const { title, path, replies, refused, control, at = 0.5 } of WRITES) {
@@ -272,16 +245,20 @@ for (const viewport of [DESKTOP, PHONE]) {
       })
       const target = await control(page)
       await target.scrollIntoViewIfNeeded()
+      // A menu still opening measures where it is not yet.
+      await atRest(page)
       const pressed = await boxOf(target)
       const press = { x: pressed.x + pressed.width * at, y: pressed.y + pressed.height / 2 }
       if (at === 0.5) await pointAndClick(page, target)
       else await target.click({ position: { x: pressed.width * at, y: pressed.height / 2 } })
       const notice = page.getByRole('alert')
       assert.equal(await notice.textContent({ timeout: 5_000 }), STALE)
-      await assertInView(notice, 'o aviso', viewport)
+      await assertInView(notice, 'o aviso')
       const see = page.getByRole('button', { name: 'Ver como está agora' })
-      await assertInView(see, 'o botão', viewport)
+      await assertInView(see, 'o botão')
       assert.ok(clearance(press, await boxOf(see)) >= 16, 'o botão nasceu onde foi o clique')
+      // The second tap comes once the screen stopped moving, as a person's does.
+      await atRest(page)
       await page.mouse.click(press.x, press.y)
       await notice.waitFor({ timeout: 2_000 })
       // The same control may send the same thing again; another one would send something else.
@@ -315,8 +292,8 @@ for (const viewport of [DESKTOP, PHONE]) {
       await pointAndClick(page, see)
       const unread = page.getByRole('alert').filter({ hasNotText: STALE })
       await unread.waitFor({ timeout: 10_000 })
-      await assertInView(unread, 'a frase da leitura', viewport)
-      await assertInView(see, 'o botão', viewport)
+      await assertInView(unread, 'a frase da leitura')
+      await assertInView(see, 'o botão')
       await page.close()
     })
   }
