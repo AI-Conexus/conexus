@@ -26,6 +26,7 @@ import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { dayReplies } from './sweep-runs-states.ts'
 import { DONE, SHOP, sourceReplies } from './sweep-source-fixtures.ts'
 import { COPIED, withTreatments } from './sweep-treatment-states.ts'
 
@@ -42,11 +43,8 @@ after(async () => {
 const API = `/api/companies/${COMPANY.id}`
 const ACCESS = `/${COMPANY.nickname}/settings/access`
 const STALE = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
-const NO_LAKE = {
-  bronze: { kind: 'NONE' },
-  silver: { kind: 'NONE' },
-  gold: { kind: 'NONE' },
-} as const
+const NONE = { kind: 'NONE' } as const
+const NO_LAKE = { bronze: NONE, silver: NONE, gold: NONE }
 
 /** Forty copied tables, thirty systems and thirty groups: every list is longer than the window. */
 function longAccess(): Replies {
@@ -105,6 +103,7 @@ function longCopy(): Replies {
   )
   return {
     ...withTreatments(),
+    ...dayReplies([], 0),
     ...sourceReplies(DONE),
     [`GET ${API}/connections/${SHOP.id}/lake-tables`]: ok(
       getLakeTablesOfConnection,
@@ -164,6 +163,7 @@ const WRITES: Write[] = [
     replies: longCopy,
     refused: `PUT ${API}/connections/${SHOP.id}/lake-copy`,
     async control(page: Page) {
+      await pointAndClick(page, page.getByRole('tab', { name: /^Tabelas/ }))
       await choose(page, 'Intervalo', '6 h')
       return atBottomEdge(page.getByRole('button', { name: 'Salvar', exact: true }))
     },
@@ -270,8 +270,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       )
       // A menu the second click opened closes before the notice's button.
       if (await page.getByRole('menu').isVisible()) await page.keyboard.press('Escape')
-      await see.scrollIntoViewIfNeeded()
-      await pointAndClick(page, see)
+      // The repeated press may land on a link, whose navigation scrolls the page back to its top
+      // later than any scroll made here: the click brings the button into view as it is made.
+      await see.click()
       await notice.waitFor({ state: 'detached' })
       await page.close()
     })

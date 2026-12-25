@@ -19,6 +19,7 @@ import { fromMenu, longAccounts } from './refusal-model-accounts.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER } from './sweep-replies.ts'
+import { dayReplies } from './sweep-runs-states.ts'
 import { DONE, SHOP, sourceReplies } from './sweep-source-fixtures.ts'
 import { MODEL_ID, TABLES, withTreatments } from './sweep-treatment-states.ts'
 
@@ -101,6 +102,7 @@ const TAKEN: Taken[] = [
     path: `/${COMPANY.nickname}/data/sources/${SHOP.slug}`,
     replies: () => ({
       ...withTreatments(),
+      ...dayReplies([], 0),
       ...sourceReplies(DONE),
       [`GET ${API}/connections/${SHOP.id}/lake-tables`]: ok(
         getLakeTablesOfConnection,
@@ -115,6 +117,7 @@ const TAKEN: Taken[] = [
       ),
     }),
     async change(page) {
+      await pointAndClick(page, page.getByRole('tab', { name: /^Tabelas/ }))
       await reach(page, page.getByRole('combobox', { name: 'Intervalo', exact: true }))
       await reach(page, page.getByRole('option', { name: '6 h', exact: true }))
       return atBottomEdge(page.getByRole('button', { name: 'Salvar', exact: true }))

@@ -2,10 +2,11 @@ import type { CompanyId, CompanyNickname, DataRun, LakeTableSummary } from '@con
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
@@ -88,9 +89,11 @@ function SourceRow(props: {
 
 /** Fontes: each connected system the lake can copy, how its last copy went and what it wrote today. */
 export function Sources({ companyId }: { companyId: CompanyId }) {
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation(['copies', 'connectors'])
   const { company } = companyRoute.useParams()
+  const linkRefused = useId()
   const { listed, copied, sources } = useSources(companyId)
+  const mayLink = listed.data?.mayManage
   const day = useQuery(dataRunsQuery(companyId))
   // The catalog carries no interval; this column alone reads it, and follows no run.
   const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
@@ -100,17 +103,29 @@ export function Sources({ companyId }: { companyId: CompanyId }) {
         title={t('sources.title')}
         description={<p className="max-w-message text-text-2">{t('sources.intro')}</p>}
         actions={
-          <Link
-            from="/$company"
-            to="/$company/integrations"
-            params={{ company }}
-            className={buttonVariants()}
-          >
-            <PlusIcon aria-hidden="true" />
-            {t('sources.link')}
-          </Link>
+          mayLink === false ? (
+            <Button disabled aria-describedby={linkRefused}>
+              <PlusIcon aria-hidden="true" />
+              {t('sources.link')}
+            </Button>
+          ) : (
+            <Link
+              from="/$company"
+              to="/$company/integrations"
+              params={{ company }}
+              className={buttonVariants()}
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('sources.link')}
+            </Link>
+          )
         }
       />
+      {mayLink === false && (
+        <p id={linkRefused} className="text-text-2">
+          {t('connectors:integrations.memberOnly')}
+        </p>
+      )}
       {listed.isPending && <Skeleton className="h-40 w-full" />}
       {listed.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void listed.refetch()} />

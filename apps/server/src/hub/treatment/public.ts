@@ -1,10 +1,15 @@
-import type { CompanyId, LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedNamesOf } from './lake-names.ts'
 import type { TreatedTable } from './lake-tables.ts'
-import { catalogTableIn, catalogTablesIn, treatedTablesIn } from './lake-tables.ts'
+import {
+  catalogTableIn,
+  catalogTablesIn,
+  tablesDerivedFrom,
+  treatedTablesIn,
+} from './lake-tables.ts'
 import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
@@ -51,6 +56,9 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     /** The `silver` and `gold` tables the lake's catalog lists (card #1647). */
     tables: (tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]> =>
       treatedTablesIn(deps, tx, companyId),
+    /** The lake tables that hold what came from a connection, for who read it (card #2334). */
+    derivedFrom: (tx: ReadTx, companyId: CompanyId, connectionId: ConnectionId) =>
+      tablesDerivedFrom(deps, tx, companyId, connectionId),
     /** Every `silver` and `gold` table of the lake with its freshness, for the catalog (#2270). */
     catalog: (tx: ReadTx, companyId: CompanyId, readsTreatments: boolean) =>
       catalogTablesIn(deps, tx, companyId, readsTreatments),

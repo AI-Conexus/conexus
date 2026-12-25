@@ -10,7 +10,6 @@
   "query.running": "Rodando…",
   "query.keys": "Ctrl Enter",
   "query.hint": "roda. Ler fica no Registro de leituras.",
-  "result.rows_zero": "{{count}} linhas",
   "result.rows_one": "{{count}} linha",
   "result.rows_many": "{{count}} linhas",
   "result.rows_other": "{{count}} linhas",

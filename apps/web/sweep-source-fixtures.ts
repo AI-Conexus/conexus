@@ -6,6 +6,7 @@ import {
   listConnections,
   listLakeCopyRuns,
   listLakeTables,
+  listSourceReaders,
 } from '@conexus/hub-api'
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
@@ -88,5 +89,10 @@ export function sourceReplies(lastRun: LakeRun) {
       copiedLake(['TGFCAB'], { lastRun }),
     ),
     [`GET ${API}/connections/${SHOP.id}/lake-copy/runs`]: ok(listLakeCopyRuns, []),
+    [`GET ${API}/connections/${SHOP.id}/readers`]: ok(listSourceReaders, [
+      { agent: 'CONSTRUTOR', name: null },
+      { agent: 'ASSISTANT', name: null },
+      { agent: 'APP', name: 'Pedidos de encomenda' },
+    ]),
   }
 }

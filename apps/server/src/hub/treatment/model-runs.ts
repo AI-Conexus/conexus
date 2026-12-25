@@ -8,7 +8,7 @@ import type { ReadTx } from '../../platform/database.ts'
 import type { LakeReach } from '../identity/public.ts'
 import { personNameColumn, reachesTable, requesterOf } from '../identity/public.ts'
 import { treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
-import { ModelName, modelTableOf } from './treat-task.ts'
+import { ModelName, modelTableOf, TreatmentVersionId } from './treat-task.ts'
 import type { BeforeStatus } from './treatment-notice.ts'
 
 const RUN_COLUMNS = { ...getTableColumns(treatmentModelRun), at: treatmentRun.endedAt }
@@ -53,19 +53,28 @@ export async function lastDecidedOf(tx: ReadTx, lakeId: LakeId, names: readonly 
   return new Map(rows.map((row) => [ModelName.parse(row.name), Decided.parse(row.status)]))
 }
 
-/** The last build of each model, by name; a model that never built is absent. */
+/** The last build of each model, by name, and its version; a model that never built is absent. */
 export async function lastBuiltOf(
   tx: ReadTx,
   lakeId: LakeId | null,
   names: readonly string[],
 ): Promise<
-  ReadonlyMap<string, { builtAt: Date | null; rows: number | null; bytes: number | null }>
+  ReadonlyMap<
+    string,
+    {
+      builtAt: Date | null
+      versionId: TreatmentVersionId | null
+      rows: number | null
+      bytes: number | null
+    }
+  >
 > {
   if (lakeId === null || names.length === 0) return new Map()
   const rows = await tx
     .selectDistinctOn([treatmentModelRun.name], {
       name: treatmentModelRun.name,
       builtAt: treatmentRun.endedAt,
+      versionId: treatmentModelRun.versionId,
       rows: treatmentModelRun.rows,
       bytes: treatmentModelRun.bytes,
     })
@@ -79,7 +88,12 @@ export async function lastBuiltOf(
       ),
     )
     .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
-  return new Map(rows.map(({ name, ...build }) => [name, build]))
+  return new Map(
+    rows.map(({ name, versionId, ...build }) => {
+      const from = versionId === null ? null : TreatmentVersionId.parse(versionId)
+      return [name, { ...build, versionId: from }]
+    }),
+  )
 }
 
 /** One model's newest page of runs in the lake. */

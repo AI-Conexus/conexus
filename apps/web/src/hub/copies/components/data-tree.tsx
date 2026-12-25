@@ -148,26 +148,26 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
       </SidebarMenuSubButton>
     )
   }
-  const holds = inside.length > 0 || leaves.length > 0
   return (
     <Branching
       label={t('foldersLabel', { name: face.name })}
       onPath={current !== null && stepsOf(current).includes(folder)}
       render={<SidebarMenuSubItem />}
-      item={(toggle) =>
-        holds ? link(toggle) : <SidebarMenuSubItem>{link(toggle)}</SidebarMenuSubItem>
-      }
+      item={link}
       branch={
-        holds ? (
-          <SidebarMenuSub>
-            {inside.map(({ path }) => (
-              <FolderItem key={path} {...props} folder={path} />
-            ))}
-            {leaves.map((table) => (
-              <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
-            ))}
-          </SidebarMenuSub>
-        ) : null
+        <SidebarMenuSub>
+          {inside.map(({ path }) => (
+            <FolderItem key={path} {...props} folder={path} />
+          ))}
+          {leaves.map((table) => (
+            <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
+          ))}
+          {inside.length === 0 && leaves.length === 0 && (
+            <SidebarMenuSubItem className="px-sm py-xs text-label text-text-2">
+              {t('emptyFolder')}
+            </SidebarMenuSubItem>
+          )}
+        </SidebarMenuSub>
       }
     />
   )
