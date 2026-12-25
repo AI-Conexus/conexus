@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
 import { clockOf, count, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
@@ -171,7 +172,10 @@ function OpenTreatment({ company, run }: { company: CompanyNickname; run: DataTr
 function failuresOf(run: DataRun): readonly RunFailure[] {
   if (run.kind === 'copy') {
     if (run.run.outcome !== 'ERROR') return []
-    return [{ at: run.run.endedAt, text: stoppedRunText(run.run, run.connection.name) }]
+    const why = stoppedRunText(run.run, run.connection.name)
+    const reference = run.run.system?.reference
+    const text = reference ? i18n.t('runs:log.reference', { why, reference }) : why
+    return [{ at: run.run.endedAt, text }]
   }
   const models = run.models.flatMap((model) =>
     model.result.status === 'FAILED' || model.result.status === 'HELD'

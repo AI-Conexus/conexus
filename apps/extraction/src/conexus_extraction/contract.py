@@ -109,6 +109,7 @@ class SystemMessage(t.TypedDict):
     status: int | None
     code: str | None
     message: str | None
+    reference: t.NotRequired[str | None]
 
 
 class Complete(t.TypedDict):

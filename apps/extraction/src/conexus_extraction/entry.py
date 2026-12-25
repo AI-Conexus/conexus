@@ -33,6 +33,7 @@ from conexus_extraction.contract import (
     Result,
     Spec,
     SpecInvalid,
+    SystemMessage,
     TableSize,
     TreatResult,
     checked,
@@ -85,6 +86,17 @@ class Plan(t.TypedDict):
 
 def log(event: str, **fields: str | int | None) -> None:
     print(json.dumps({"event": event, **fields}), file=sys.stderr, flush=True)
+
+
+def _lake_answer(name: str | None, reference: str | None = None) -> SystemMessage:
+    """What the lake answered, for the round's record: its error's name and where to look it up.
+    Never its sentence, which may quote a cell (S41)."""
+    return {
+        "status": None,
+        "code": name and name[:64],
+        "message": None,
+        "reference": reference,
+    }
 
 
 def s3_tables_catalog(lake: Lake) -> dict[str, str]:
@@ -459,7 +471,9 @@ def _update_unless_interrupted(
                 "kind": "ERROR",
                 "code": "COPY_LAKE_WRITE_FAILED",
                 "table": asked["name"],
-                "system": None,
+                "system": _lake_answer(
+                    failed.cause, t.cast("str | None", failed.said.get("query"))
+                ),
             }
         removes = plan["removes"]
         if removes is not None:
@@ -608,7 +622,7 @@ def _copied(
             "kind": "ERROR",
             "code": "COPY_LAKE_WRITE_FAILED",
             "table": report["failed"]["table"],
-            "system": None,
+            "system": _lake_answer(report["failed"].get("cause")),
         }
     if failure is None and code != 0:
         log("RUN_UNEXPLAINED", runId=spec["runId"], meltano=code)

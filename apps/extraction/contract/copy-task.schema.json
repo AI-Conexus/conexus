@@ -497,7 +497,10 @@
             "pattern": "^[a-z]{2}-[a-z]+-[0-9]$"
           }
         },
-        "required": ["bucketArn", "region"],
+        "required": [
+          "bucketArn",
+          "region"
+        ],
         "additionalProperties": false
       },
       "__schema10": {
@@ -518,7 +521,10 @@
                 "format": "uri"
               }
             },
-            "required": ["database", "plan"],
+            "required": [
+              "database",
+              "plan"
+            ],
             "additionalProperties": false
           },
           {
@@ -552,7 +558,11 @@
             "const": true
           }
         },
-        "required": ["source", "name", "whole"],
+        "required": [
+          "source",
+          "name",
+          "whole"
+        ],
         "additionalProperties": false
       },
       "__schema14": {
@@ -567,7 +577,9 @@
             "const": "KIT"
           }
         },
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "additionalProperties": false
       },
       "__schema16": {
@@ -588,7 +600,9 @@
           },
           "dialect": {
             "type": "string",
-            "enum": ["postgresql+psycopg"]
+            "enum": [
+              "postgresql+psycopg"
+            ]
           },
           "reach": {
             "type": "object",
@@ -598,11 +612,17 @@
                 "const": "DIRECT"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           }
         },
-        "required": ["kind", "dialect", "reach"],
+        "required": [
+          "kind",
+          "dialect",
+          "reach"
+        ],
         "additionalProperties": false
       },
       "__schema18": {
@@ -625,7 +645,13 @@
             "const": "5432"
           }
         },
-        "required": ["host", "database", "user", "password", "port"],
+        "required": [
+          "host",
+          "database",
+          "user",
+          "password",
+          "port"
+        ],
         "additionalProperties": false
       },
       "__schema19": {
@@ -651,7 +677,9 @@
           },
           "dialect": {
             "type": "string",
-            "enum": ["postgresql+psycopg"]
+            "enum": [
+              "postgresql+psycopg"
+            ]
           },
           "reach": {
             "type": "object",
@@ -665,11 +693,18 @@
                 "pattern": "^ponte-[0-9a-f-]{36}\\.conexus\\.fun$"
               }
             },
-            "required": ["kind", "hostname"],
+            "required": [
+              "kind",
+              "hostname"
+            ],
             "additionalProperties": false
           }
         },
-        "required": ["kind", "dialect", "reach"],
+        "required": [
+          "kind",
+          "dialect",
+          "reach"
+        ],
         "additionalProperties": false
       },
       "__schema24": {
@@ -754,7 +789,9 @@
                 "const": "COMPLETE"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           },
           {
@@ -836,9 +873,24 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "reference": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 128
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
-                    "required": ["status", "code", "message"],
+                    "required": [
+                      "status",
+                      "code",
+                      "message"
+                    ],
                     "additionalProperties": false
                   },
                   {
@@ -887,7 +939,10 @@
                                     "maximum": 38
                                   }
                                 },
-                                "required": ["precision", "scale"],
+                                "required": [
+                                  "precision",
+                                  "scale"
+                                ],
                                 "additionalProperties": false
                               },
                               {
@@ -896,7 +951,10 @@
                             ]
                           }
                         },
-                        "required": ["type", "decimal"],
+                        "required": [
+                          "type",
+                          "decimal"
+                        ],
                         "additionalProperties": false
                       },
                       "to": {
@@ -930,7 +988,10 @@
                                     "maximum": 38
                                   }
                                 },
-                                "required": ["precision", "scale"],
+                                "required": [
+                                  "precision",
+                                  "scale"
+                                ],
                                 "additionalProperties": false
                               },
                               {
@@ -939,11 +1000,18 @@
                             ]
                           }
                         },
-                        "required": ["type", "decimal"],
+                        "required": [
+                          "type",
+                          "decimal"
+                        ],
                         "additionalProperties": false
                       }
                     },
-                    "required": ["name", "from", "to"],
+                    "required": [
+                      "name",
+                      "from",
+                      "to"
+                    ],
                     "additionalProperties": false
                   },
                   {
@@ -952,7 +1020,12 @@
                 ]
               }
             },
-            "required": ["kind", "code", "table", "system"],
+            "required": [
+              "kind",
+              "code",
+              "table",
+              "system"
+            ],
             "additionalProperties": false
           },
           {
@@ -963,7 +1036,9 @@
                 "const": "INTERRUPTED"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           }
         ]
@@ -997,7 +1072,12 @@
               }
             }
           },
-          "required": ["schema", "table", "source", "key"],
+          "required": [
+            "schema",
+            "table",
+            "source",
+            "key"
+          ],
           "additionalProperties": false
         }
       },
@@ -1076,7 +1156,11 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["before", "after", "lake"],
+                  "required": [
+                    "before",
+                    "after",
+                    "lake"
+                  ],
                   "additionalProperties": false
                 },
                 {
@@ -1094,10 +1178,21 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["text", "numeric", "bigint", "date", "timestamp", "boolean", "binary"]
+                    "enum": [
+                      "text",
+                      "numeric",
+                      "bigint",
+                      "date",
+                      "timestamp",
+                      "boolean",
+                      "binary"
+                    ]
                   }
                 },
-                "required": ["name", "type"],
+                "required": [
+                  "name",
+                  "type"
+                ],
                 "additionalProperties": false
               }
             },
@@ -1126,7 +1221,14 @@
               ]
             }
           },
-          "required": ["name", "read", "written", "rounded", "rows", "whole"],
+          "required": [
+            "name",
+            "read",
+            "written",
+            "rounded",
+            "rows",
+            "whole"
+          ],
           "additionalProperties": false
         }
       },
@@ -1148,7 +1250,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "peak": {
@@ -1164,7 +1269,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "everySeconds": {
@@ -1194,7 +1302,12 @@
                 }
               }
             },
-            "required": ["allocated", "peak", "everySeconds", "samples"],
+            "required": [
+              "allocated",
+              "peak",
+              "everySeconds",
+              "samples"
+            ],
             "additionalProperties": false
           },
           {
@@ -1203,7 +1316,14 @@
         ]
       }
     },
-    "required": ["type", "version", "runId", "attempt", "outcome", "tables"],
+    "required": [
+      "type",
+      "version",
+      "runId",
+      "attempt",
+      "outcome",
+      "tables"
+    ],
     "additionalProperties": false
   },
   "publish": {
@@ -1257,7 +1377,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     }
                   },
-                  "required": ["column", "from"],
+                  "required": [
+                    "column",
+                    "from"
+                  ],
                   "additionalProperties": false
                 },
                 {
@@ -1266,12 +1389,21 @@
               ]
             }
           },
-          "required": ["lake", "schema", "table", "shadow", "columns", "since"],
+          "required": [
+            "lake",
+            "schema",
+            "table",
+            "shadow",
+            "columns",
+            "since"
+          ],
           "additionalProperties": false
         }
       }
     },
-    "required": ["tables"],
+    "required": [
+      "tables"
+    ],
     "additionalProperties": false
   },
   "progress": {
@@ -1285,7 +1417,13 @@
           "properties": {
             "state": {
               "type": "string",
-              "enum": ["QUEUED", "COPYING", "COPIED", "UPDATING", "FAILED"]
+              "enum": [
+                "QUEUED",
+                "COPYING",
+                "COPIED",
+                "UPDATING",
+                "FAILED"
+              ]
             },
             "read": {
               "type": "integer",
@@ -1321,12 +1459,18 @@
               ]
             }
           },
-          "required": ["state", "read", "name"],
+          "required": [
+            "state",
+            "read",
+            "name"
+          ],
           "additionalProperties": false
         }
       }
     },
-    "required": ["tables"],
+    "required": [
+      "tables"
+    ],
     "additionalProperties": false
   }
 }

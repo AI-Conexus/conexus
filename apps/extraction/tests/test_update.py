@@ -326,9 +326,16 @@ def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
     """As in the round of 2026-12-25: the first `MERGE` runs, the next does not find the table."""
     task.athena.unseen = lambda sql: sql.startswith("MERGE") and "THEN INSERT" in sql
     assert task.run(task.spec(NOTAS)) == 0
-    assert task.aws.sent[-1]["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
-    [said] = _refusals(capfd)
     query = next(query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql)
+    [result] = task.aws.sent
+    assert result["outcome"]["system"] == {
+        "status": None,
+        "code": "TABLE_NOT_FOUND",
+        "message": None,
+        "reference": query,
+    }
+    logged = capfd.readouterr().err
+    [said] = [json.loads(line) for line in logged.splitlines() if '"UPDATE_FAILED"' in line]
     assert {
         name: said[name] for name in ("athena", "cause", "statement", "query", "retryable")
     } == {
@@ -338,16 +345,8 @@ def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
         "query": query,
         "retryable": False,
     }
-    assert said["message"].startswith("TABLE_NOT_FOUND: ")
-
-
-def test_a_frase_do_athena_que_pode_citar_uma_celula_nao_vai_ao_log(
-    task: Task, capfd: pytest.CaptureFixture[str]
-) -> None:
-    task.athena.refuse = lambda sql: sql.startswith("MERGE")
-    assert task.run(task.spec(NOTAS)) == 0
-    [said] = _refusals(capfd)
-    assert (said["statement"], "message" in said) == ("MERGE.UPDATE.bronze", False)
+    # Athena's sentence may quote a cell (S41): it stays in Athena, under the query's id.
+    assert "does not exist" not in logged + json.dumps(result)
 
 
 def test_a_inteira_nao_aplicada_nao_apaga_o_que_veio_depois(task: Task) -> None:

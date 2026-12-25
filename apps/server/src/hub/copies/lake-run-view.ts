@@ -174,11 +174,12 @@ function stopOf(row: RunRow, { read, copied }: Reader) {
   const told =
     read.kind === 'ALL' || (failed !== undefined && readsTable(read, LakeTableId.parse(failed.id)))
   const { systemStatus: status, systemCode: code, systemMessage: message } = row
-  const silent = status === null && code === null && message === null
+  const reference = row.systemReference === null ? {} : { reference: row.systemReference }
+  const silent = status === null && code === null && message === null && !reference.reference
   return {
     failedTable: told ? row.failedTable : null,
     hiddenTable: !told && row.failedTable !== null,
-    system: told && !silent ? { status, code, message } : null,
+    system: told && !silent ? { status, code, message, ...reference } : null,
     changedColumn: told ? changedColumnOf(row) : null,
   }
 }

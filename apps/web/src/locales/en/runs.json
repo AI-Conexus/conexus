@@ -96,6 +96,7 @@
   "detail.engineTime": "Engine time",
   "log.title": "Log",
   "log.unavailable": "This run's log is not available",
+  "log.reference": "{{why}} Reference: {{reference}}",
   "log.codes.RUN_CLOSED": "The run was already closed",
   "log.codes.RUN_STOPPED": "Run stopped on request",
   "log.codes.RUN_UNEXPLAINED": "The copy stopped without saying why",

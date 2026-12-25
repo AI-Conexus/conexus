@@ -160,7 +160,9 @@ function isOutage(code: Failed['code']): code is LakeRetriedCode {
 export function runFailureText(run: Failed, system: string, said: Said = {}): string {
   const { code } = run
   if (!isOutage(code)) return RUN_FAILURES[code](system, run, said)
-  const happened = i18n.t(OUTAGES[code], { system })
+  const outage = i18n.t(OUTAGES[code], { system })
+  const name = code === 'COPY_LAKE_WRITE_FAILED' ? run.system?.code : null
+  const happened = name ? `${outage} (${name})` : outage
   if (run.retryAt !== null)
     return i18n.t('connectors:failure.retryAt', { happened, clock: clockOf(run.retryAt) })
   return run.attempt >= LAKE_ATTEMPTS

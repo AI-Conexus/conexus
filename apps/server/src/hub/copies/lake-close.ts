@@ -104,6 +104,7 @@ function columnsOf(end: RunEnd) {
     systemStatus: end.system?.status ?? null,
     systemCode: end.system?.code ?? null,
     systemMessage: end.system?.message ?? null,
+    systemReference: end.system?.reference ?? null,
     changedColumn: end.column?.name ?? null,
     changedFrom: end.column?.from ?? null,
     changedTo: end.column?.to ?? null,

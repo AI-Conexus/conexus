@@ -96,6 +96,7 @@
   "detail.engineTime": "Tempo no motor",
   "log.title": "Registro",
   "log.unavailable": "O registro desta execução não está disponível",
+  "log.reference": "{{why}} Referência: {{reference}}",
   "log.codes.RUN_CLOSED": "A execução já estava encerrada",
   "log.codes.RUN_STOPPED": "Execução parada a pedido",
   "log.codes.RUN_UNEXPLAINED": "A cópia parou sem explicar o motivo",

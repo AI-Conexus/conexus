@@ -14,6 +14,7 @@ import typing as t
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import ANY
 
 import pytest
 
@@ -119,12 +120,12 @@ def test_o_valor_que_nao_cabe_na_coluna_para_a_rodada_e_diz_a_tabela(
         "kind": "ERROR",
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": STREAM,
-        "system": None,
+        "system": {"status": None, "code": ANY, "message": None, "reference": None},
     }
     assert _raw_keys(task) == []
     [said] = [line for line in capfd.readouterr().err.splitlines() if '"WRITE_FAILED"' in line]
     written = json.loads(said)
-    assert (written["table"], bool(written["cause"])) == (STREAM, True)
+    assert (written["table"], written["cause"]) == (STREAM, result["outcome"]["system"]["code"])
 
 
 class Fed:

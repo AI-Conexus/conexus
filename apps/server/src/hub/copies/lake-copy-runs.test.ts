@@ -271,3 +271,20 @@ test('a tabela onde parou que saiu da cópia fica só com quem administra, mesmo
   assert.deepEqual(answered.stops, inEveryRead([null, true, null]))
   assert.equal(answered.body.includes(SECRET.message), false, answered.body)
 })
+
+test('uma falha do lake guarda na rodada o nome do erro e a referência da consulta', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  const system = {
+    status: null,
+    code: 'TABLE_NOT_FOUND',
+    message: null,
+    reference: '26e2f087-5f42-4405-9fdb-7100a043dc24',
+  }
+  const end = { kind: 'ERROR', code: 'COPY_LAKE_WRITE_FAILED' } as const
+  await closed(on, matriz, { ...end, table: LakeTableName.parse(NOTAS.name), system }, [])
+
+  const [round] = await rounds(on, matriz)
+  assert.ok(round?.run.outcome === 'ERROR')
+  assert.deepEqual(round.run.system, system)
+})
