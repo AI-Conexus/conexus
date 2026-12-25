@@ -1,0 +1,32 @@
+{
+  "service": "https://sheets.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "spreadsheetId": "1PrecosInventados_planilha-000000000000001",
+    "properties": {
+      "title": "Preços inventados"
+    },
+    "sheets": [
+      {
+        "properties": {
+          "sheetId": 0,
+          "title": "Tabela",
+          "sheetType": "GRID",
+          "gridProperties": {
+            "rowCount": 8,
+            "columnCount": 4
+          }
+        }
+      },
+      {
+        "properties": {
+          "sheetId": 77,
+          "title": "Gráfico",
+          "sheetType": "OBJECT"
+        }
+      }
+    ]
+  }
+}

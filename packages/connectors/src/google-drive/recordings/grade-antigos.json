@@ -1,0 +1,39 @@
+{
+  "service": "https://sheets.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "sheets": [
+      {
+        "properties": {
+          "gridProperties": {
+            "rowCount": 1
+          }
+        },
+        "data": [
+          {
+            "rowData": [
+              {
+                "values": [
+                  {
+                    "formattedValue": "Nome",
+                    "effectiveValue": {
+                      "stringValue": "Nome"
+                    }
+                  },
+                  {
+                    "formattedValue": "Saiu em",
+                    "effectiveValue": {
+                      "stringValue": "Saiu em"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

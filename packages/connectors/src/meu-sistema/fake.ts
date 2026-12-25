@@ -1,10 +1,9 @@
 import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
 import {
-  authorizePage,
-  exchangeCode,
+  consentPage,
   nextKey,
+  recordedToken,
   serveOnLoopback,
-  tokenRoute,
 } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { recording } from './recordings.ts'
@@ -40,17 +39,12 @@ function issue(world: World): Response {
 }
 
 function token(world: World, request: Request): Promise<Response> {
-  return tokenRoute(world, request, () => recorded('recusa-app'), {
-    exchange: (_world, form) =>
-      exchangeCode(world, form, {
-        invalid: () => recorded('recusa-codigo'),
-        issue: () => issue(world),
-      }),
+  return recordedToken(world, request, {
+    appRefused: () => recorded('recusa-app'),
+    codeRefused: () => recorded('recusa-codigo'),
+    exchanged: () => issue(world),
     // A renewal key works once.
-    renew: async (_world, form) =>
-      world.refresh.delete(form.get('refresh_token') ?? '')
-        ? issue(world)
-        : recorded('recusa-codigo'),
+    renewed: (key) => (world.refresh.delete(key) ? issue(world) : recorded('recusa-codigo')),
   })
 }
 
@@ -65,13 +59,7 @@ function page(url: URL): Response {
 
 async function handle(world: World, request: Request): Promise<Response> {
   const url = new URL(request.url)
-  if (url.pathname === '/authorize')
-    return authorizePage(world, url, {
-      prefix: 'cd',
-      invalid: () => new Response(null, { status: 400 }),
-      refuses: () => false,
-      extra: () => ({}),
-    })
+  if (url.pathname === '/authorize') return consentPage(world, url)
   if (url.pathname === '/token') return token(world, request)
   const key = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
   if (!world.access.has(key)) return recorded('recusa-chave-errada')

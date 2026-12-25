@@ -1,0 +1,18 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "files": [
+      {
+        "id": "1PrecosInventados_planilha-000000000000001",
+        "name": "Preços inventados"
+      },
+      {
+        "id": "1ClientesInventados_planilha-00000000000002",
+        "name": "Clientes inventados"
+      }
+    ]
+  }
+}

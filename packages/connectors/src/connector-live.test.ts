@@ -50,6 +50,8 @@ async function live(
     pages?: Readonly<Record<string, object>>
     // Answers some requests in place of the double and the pages.
     answer?: (url: URL) => Response | undefined
+    // Answers in place of the double's "whose account is it" and its revoke.
+    session?: (url: URL) => Response | undefined
   }> = {},
 ): Promise<Run> {
   const connector = a.connector ?? paged
@@ -86,7 +88,7 @@ async function live(
         const url = new URL(request.url)
         asked.push(url)
         const page = a.pages?.[url.searchParams.get('cursor') ?? '']
-        if (url.pathname !== '/registros') return fake.handle(request)
+        if (url.pathname !== '/registros') return a.session?.(url) ?? fake.handle(request)
         return a.answer?.(url) ?? (page === undefined ? fake.handle(request) : Response.json(page))
       },
     },
@@ -287,4 +289,24 @@ test('the bodies and the keys never sit inside the repository, and a bad keys fi
       return true
     },
   )
+})
+
+test('a login that fails after the token revokes it, and says it did', async (t) => {
+  const revocable: Connector = {
+    ...meuSistema,
+    auth: { ...meuSistema.auth, revoke: { method: 'POST', path: '/revoke' } },
+  }
+  const run = await live(t, {
+    connector: revocable,
+    args: ['--at', 'reviewed', '--keep-login'],
+    session(url) {
+      if (url.pathname === '/me') return new Response(null, { status: 403 })
+      return url.pathname === '/revoke' ? new Response(null, { status: 200 }) : undefined
+    },
+  })
+  assert.deepEqual(linesOf(run), [
+    '  DIFFERENT login meu-sistema: NO_ACCOUNT (403)',
+    '  DONE disconnect meu-sistema: answered',
+  ])
+  assert.equal(run.asked.filter(({ pathname }) => pathname === '/revoke').length, 1)
 })

@@ -1,0 +1,84 @@
+{
+  "service": "https://sheets.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "sheets": [
+      {
+        "properties": {
+          "gridProperties": {
+            "rowCount": 3
+          }
+        },
+        "data": [
+          {
+            "rowData": [
+              {
+                "values": [
+                  {
+                    "formattedValue": "Nome",
+                    "effectiveValue": {
+                      "stringValue": "Nome"
+                    }
+                  },
+                  {
+                    "formattedValue": "nome",
+                    "effectiveValue": {
+                      "stringValue": "nome"
+                    }
+                  },
+                  {
+                    "formattedValue": "Cidade",
+                    "effectiveValue": {
+                      "stringValue": "Cidade"
+                    }
+                  }
+                ]
+              },
+              {
+                "values": [
+                  {
+                    "formattedValue": "Ana",
+                    "effectiveValue": {
+                      "stringValue": "Ana"
+                    }
+                  },
+                  {
+                    "formattedValue": "ana",
+                    "effectiveValue": {
+                      "stringValue": "ana"
+                    }
+                  },
+                  {
+                    "formattedValue": "Lages",
+                    "effectiveValue": {
+                      "stringValue": "Lages"
+                    }
+                  }
+                ]
+              },
+              {
+                "values": [
+                  {
+                    "formattedValue": "Bia",
+                    "effectiveValue": {
+                      "stringValue": "Bia"
+                    }
+                  },
+                  {},
+                  {
+                    "formattedValue": "Lapa",
+                    "effectiveValue": {
+                      "stringValue": "Lapa"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

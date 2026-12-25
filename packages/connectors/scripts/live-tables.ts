@@ -1,7 +1,13 @@
 // The tables of the proof: each declared one copied whole through the kit's own table read, and
 // counted as the lake keeps it.
 import type { ProviderRequest, TableDeclaration, TableReach } from '@conexus/connectors'
-import { discoverTables, portugueseOf, readTablePage, sessionOf } from '@conexus/connectors'
+import {
+  discoverTables,
+  portugueseOf,
+  readTablePage,
+  sessionOf,
+  withAccountTables,
+} from '@conexus/connectors'
 import type { Reading, Stop } from './live-session.ts'
 import { DEADLINE_MS, send, step } from './live-session.ts'
 
@@ -59,7 +65,13 @@ async function walk(
   return { stop: { code: 'NEVER_ENDS', status: null }, rows, clashed }
 }
 
-/** Every declared table, copied whole through the kit's own table read. */
+/** The line of the account's own list, when it gives no table to walk. */
+function accountLine(stop: Stop | null): TableSeen {
+  const label = 'tabelas da conta'
+  return { part: 'table', name: 'da-conta', label, stop, rows: 0, clashed: false }
+}
+
+/** Every declared table and every table of the account, copied whole through the kit's own read. */
 export async function tables({ connector, deps, signed }: Reading): Promise<readonly TableSeen[]> {
   if (connector.tables === undefined) return []
   let asked = 0
@@ -82,19 +94,38 @@ export async function tables({ connector, deps, signed }: Reading): Promise<read
       return answer
     },
   }
+  const own = await step<Awaited<ReturnType<typeof withAccountTables>> | Stop>(
+    () => withAccountTables(reach),
+    (stop) => stop,
+  )
+  if (!('connector' in own)) {
+    const status = 'system' in own ? (own.system?.status ?? null) : own.status
+    const stop = { code: own.code, status }
+    return [...unread(connector, stop), accountLine(stop)]
+  }
+  const found = await copies(own)
+  const added = own.connector.tables?.declared.length !== connector.tables.declared.length
+  return connector.tables.account === undefined || added ? found : [...found, accountLine(null)]
+}
+
+/** Each declared table of a connector the reads could not list. */
+function unread(connector: Reading['connector'], stop: Stop): readonly TableSeen[] {
+  return (connector.tables?.declared ?? []).map(({ name, label }) => ({
+    part: 'table',
+    name,
+    label: portugueseOf(label),
+    stop,
+    rows: 0,
+    clashed: false,
+  }))
+}
+
+async function copies(reach: TableReach): Promise<readonly TableSeen[]> {
   const listed = await step<Awaited<ReturnType<typeof discoverTables>> | Stop>(
     () => discoverTables(reach),
     (stop) => stop,
   )
-  if ('code' in listed)
-    return connector.tables.declared.map(({ name, label }) => ({
-      part: 'table',
-      name,
-      label: portugueseOf(label),
-      stop: listed,
-      rows: 0,
-      clashed: false,
-    }))
+  if ('code' in listed) return unread(reach.connector, listed)
   const found: TableSeen[] = []
   for (const { declaration, columns, failed } of listed) {
     const seen = {

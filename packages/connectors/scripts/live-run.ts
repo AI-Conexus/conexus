@@ -171,7 +171,17 @@ export async function observe(connector: Connector, deps: LiveDeps): Promise<rea
     () => signIn(connector, deps),
     (stop) => stop,
   )
-  if ('code' in signed) return [{ ...login, stop: signed }]
+  if ('code' in signed) {
+    const { open, ...stop } = signed
+    const stopped: Observed[] = [{ ...login, stop }]
+    // A failed proof leaves no grant alive, `--keep-login` or not.
+    if (open === undefined) return stopped
+    const ended = await step(
+      () => disconnect({ connector, deps, signed: open }, [open.token]),
+      (unreachable) => unreachable,
+    )
+    return [...stopped, { part: 'disconnect', name: connector.id, stop: ended }]
+  }
   const reading = { connector, deps, signed }
   const found: Observed[] = [{ ...login, stop: null }]
   const held = [signed.token]

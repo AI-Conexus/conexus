@@ -1,0 +1,36 @@
+{
+  "service": "https://sheets.googleapis.com",
+  "recordedAt": "2026-12-24",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "spreadsheetId": "1ClientesInventados_planilha-00000000000002",
+    "properties": {
+      "title": "Clientes inventados"
+    },
+    "sheets": [
+      {
+        "properties": {
+          "sheetId": 0,
+          "title": "Clientes",
+          "sheetType": "GRID",
+          "gridProperties": {
+            "rowCount": 3,
+            "columnCount": 3
+          }
+        }
+      },
+      {
+        "properties": {
+          "sheetId": 1234,
+          "title": "Antigos d'ontem",
+          "sheetType": "GRID",
+          "gridProperties": {
+            "rowCount": 1,
+            "columnCount": 2
+          }
+        }
+      }
+    ]
+  }
+}
