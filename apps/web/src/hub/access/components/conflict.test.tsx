@@ -58,6 +58,7 @@ test('outra camada muda sem pisar na que outro tirou', async () => {
   expect(await screen.findByText('Acesso salvo.')).toBeTruthy()
   expect(sent[0]?.[1]).toEqual({
     to: gil.to,
+    place: { kind: 'LAKE' },
     from: { gold: { kind: 'NONE' } },
     set: { gold: { kind: 'LAYER' } },
   })

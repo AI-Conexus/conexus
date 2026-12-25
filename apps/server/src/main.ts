@@ -209,7 +209,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   // The treatment comes below, over the copies' queue; a copy ends long after.
-  const { lakeRuns, lakeCopies, lakeClock } = lakeCopiesOf({
+  const { lakeRuns, lakeCopies, lakeClock, lakeFolders } = lakeCopiesOf({
     ...{ ...deps, identity, source: connectors.copies, apps },
     treatment: () => treatment.hooks,
     ...copiesReadsOf(connectors.copies, () => treatment),
@@ -226,7 +226,7 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { access, dataGrants } = accessOf({
     ...deps,
-    sources: { ...connectors.access, lakeNames: lakeNamesOf },
+    sources: { ...connectors.access, lakeNames: lakeNamesOf, lakeFolders },
   })
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },

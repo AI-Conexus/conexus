@@ -13,7 +13,7 @@ import { searchOf } from '../utils/search.ts'
 const ITEM =
   'flex min-h-row w-full min-w-0 items-center rounded-control px-sm text-label text-text-2 transition-colors duration-row hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-text'
 
-function Item(props: { at: Place; current: Place; children: ReactNode }) {
+function Item(props: { at: Place; current: Place | undefined; children: ReactNode }) {
   const { at } = props
   return (
     <Link
@@ -22,7 +22,9 @@ function Item(props: { at: Place; current: Place; children: ReactNode }) {
       search={searchOf(at)}
       activeOptions={{ exact: true }}
       className={ITEM}
-      {...(samePlace(at, props.current) ? { 'aria-current': 'page', 'data-status': 'active' } : {})}
+      {...(props.current !== undefined && samePlace(at, props.current)
+        ? { 'aria-current': 'page', 'data-status': 'active' }
+        : {})}
     >
       <span className="truncate">{props.children}</span>
     </Link>
@@ -31,7 +33,7 @@ function Item(props: { at: Place; current: Place; children: ReactNode }) {
 
 type Tree = Readonly<{
   data: AccessData
-  place: Place
+  place: Place | undefined
   /** The folder of the table the address names, null at its layer's top. */
   tableAt: LakeFolder | null
 }>
@@ -41,7 +43,7 @@ function Branch(props: { tree: Tree; layer: LakeLayer; at: LakeFolder | null }):
   const { data, place } = tree
   const inside = foldersIn(data.folders[layer], at)
   const table =
-    place.kind === 'TABLE' && place.layer === layer && tree.tableAt === at ? place : null
+    place?.kind === 'TABLE' && place.layer === layer && tree.tableAt === at ? place : null
   if (inside.length === 0 && table === null) return null
   return (
     <ul className="flex flex-col pl-md">
@@ -65,12 +67,12 @@ function Branch(props: { tree: Tree; layer: LakeLayer; at: LakeFolder | null }):
 }
 
 /** "Onde dar acesso": the layers, their folders and subfolders, and the table the address names. */
-export function PlaceTree(props: { data: AccessData; place: Place }) {
+export function PlaceTree(props: { data: AccessData; place: Place | undefined }) {
   const { t } = useTranslation('access')
   const { data, place } = props
   // The table the address names sits in its own folder, or at its layer's top when the layer does not list that folder.
   const tableAt =
-    place.kind === 'TABLE'
+    place?.kind === 'TABLE'
       ? (data.folders[place.layer].find(({ path }) => path === folderOf(place.name))?.path ?? null)
       : null
   const tree = { data, place, tableAt }
