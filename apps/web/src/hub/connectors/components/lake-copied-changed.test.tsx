@@ -55,14 +55,33 @@ test('recusada: o escolhido fica, o aviso aparece e "Ver como está agora" traz 
   expect(save.hasAttribute('disabled')).toBe(true)
 })
 
-test('uma releitura durante a edição não muda o `from` nem apaga o marcado', async () => {
-  const { section, sent, view } = await openTables(server, { lake: lake() })
+/** The read again the browser makes when the person comes back to the tab. */
+function comeBack() {
+  window.dispatchEvent(new Event('visibilitychange'))
+}
+
+/** Asked of the whole document: a choice that left the screen is not found. */
+function onScreen(table: string) {
+  return screen.getByRole('checkbox', { name: table }).getAttribute('aria-checked')
+}
+
+test('uma releitura durante a edição, que falhe ou não, não muda o `from` nem apaga o marcado', async () => {
+  const answers: Answers = {}
+  const { section, sent, view } = await openTables(server, { lake: lake() }, answers)
   await include(section, 'Parceiros')
+
+  answers.lake = () => refusal('DATABASE_UNAVAILABLE')
+  comeBack()
+  const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
+  expect(onScreen('Parceiros')).toBe('true')
+
+  // The retry brings someone else's table: it shows, and the choice stays over what stands.
+  delete answers.lake
   view.lake = lake([...MINE, 'TGFNFE'])
-  // Any write reads everything again.
-  fireEvent.click(within(section).getByRole('button', { name: 'Rodar agora' }))
-  await waitFor(() => expect(box(section, 'Dados da NF-e')).toBe('true'))
-  expect(box(section, 'Parceiros')).toBe('true')
+  fireEvent.click(retry)
+  await waitFor(() => expect(onScreen('Dados da NF-e')).toBe('true'))
+  expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+  expect(onScreen('Parceiros')).toBe('true')
 
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
@@ -101,8 +120,14 @@ test('a primeira cópia recusada fica na janela, com o aviso, quando a de outra 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-test('a primeira cópia gravada pela tela da fonte fecha a janela', async () => {
-  const { copy } = await toCopy()
+test('a primeira cópia gravada pela tela da fonte fecha a janela, mesmo após uma releitura que falhou', async () => {
+  const answers: Answers = {}
+  const { dialog, copy } = await toCopy(answers)
+  answers.lake = () => refusal('DATABASE_UNAVAILABLE')
+  comeBack()
+  // The page behind the window says so; the window and what was chosen in it stay.
+  await screen.findByText('Tentar de novo')
+  expect(screen.getByRole('dialog', { name: 'Ligar Sankhya' })).toBe(dialog)
   fireEvent.click(copy)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await screen.findByText(/sankhya__tgfcab/)
