@@ -296,8 +296,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       assert.ok(clearance(press, await boxOf(see)) >= 16, 'o botão nasceu onde foi o clique')
       await page.mouse.click(press.x, press.y)
       await notice.waitFor({ timeout: 2_000 })
-      await see.scrollIntoViewIfNeeded()
-      await pointAndClick(page, see)
+      // The repeated press may land on a link, whose navigation scrolls the page back to its top
+      // later than any scroll made here: the click brings the button into view as it is made.
+      await see.click()
       await notice.waitFor({ state: 'detached' })
       await page.close()
     })
