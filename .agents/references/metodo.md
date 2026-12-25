@@ -734,3 +734,9 @@ Documents only: testing T25 and design V18 name `sweep.test.ts`, which checks th
 The independent review of the kit pull request (#2388) found the connector guide behind the code: it still said a connector has one fixed origin and that no source of spreadsheets exists, and the tables page did not name the tables an account has of its own. With `connector-live` (#2392) the guide also still said gate 2 has no tool. Asked on 2026-12-24 "Faço o merge da PR 2388, o kit do Google Drive, no head 0589325c, e você aprova a correção do guia de conectores e a decisão 0096, de que um conector pode ter mais de um endereço fixo declarado?", the founder answered: "Sim aprovo" (L20).
 
 Documents only: under `.agents/skills/conexus-connector/references/`, `factory.md` and `add.md` name `connector-live` for gate 2; `tables.md` adds `tables.account`; `sources.md` marks spreadsheets built and file bytes not; `gaps.md` closes K1 and narrows K4. Decision 0096 records that a system may have more than one fixed API origin.
+
+## Method change: what the recorders' removal left stale
+
+The approval is the one in the entry above, item 5 ("5. Sim", 2026-12-24). This record states the consequence, with no new rule.
+
+Documents only: `add.md` and `knowledge/connectors/factory.md` say `pnpm run record-connector` records Mercado Livre only, and testing T25 and design V18 name `fields.layout.test.ts` again beside `sweep.test.ts`, since it still checks the field of the open search. This pull request merges after the one that deletes the recorders (#2413).
