@@ -320,6 +320,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       const unread = page.getByRole('alert').filter({ hasNotText: STALE })
       await unread.waitFor({ timeout: 10_000 })
       await assertInView(unread, 'a frase da leitura', viewport)
+      await assertInView(see, 'o botão', viewport)
       await page.close()
     })
   }

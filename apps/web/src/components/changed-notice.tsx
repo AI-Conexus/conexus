@@ -6,6 +6,11 @@ import { HubFailure, sentenceOf } from '../platform/hub.ts'
 import { Alert } from './ui/alert.tsx'
 import { Button } from './ui/button.tsx'
 
+/** The whole notice, so the button the person just pressed stays in view under the new sentence. */
+function bringNoticeIntoView(node: HTMLElement | null) {
+  node?.parentElement?.scrollIntoView({ block: 'nearest' })
+}
+
 /** Where the person last pressed, anywhere on the page. */
 let pressedX: number | undefined
 window.addEventListener(
@@ -75,6 +80,11 @@ export function ChangedNotice(props: { error: unknown; onSee: () => void }) {
   return (
     <div ref={away.measure} className="flex w-full flex-col items-start gap-sm">
       <Alert tone="danger">{sentenceOf(props.error)}</Alert>
+      {now.failure !== null && (
+        <div ref={bringNoticeIntoView}>
+          <Alert tone="danger">{sentenceOf(now.failure)}</Alert>
+        </div>
+      )}
       {changed && (
         <Button
           size="sm"
@@ -84,11 +94,6 @@ export function ChangedNotice(props: { error: unknown; onSee: () => void }) {
         >
           {t('seeNow')}
         </Button>
-      )}
-      {now.failure !== null && (
-        <div ref={bringIntoView}>
-          <Alert tone="danger">{sentenceOf(now.failure)}</Alert>
-        </div>
       )}
     </div>
   )
