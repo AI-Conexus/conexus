@@ -315,16 +315,39 @@ def test_o_athena_recusa(task: Task) -> None:
     assert task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows > 100
 
 
-def test_a_recusa_do_athena_diz_o_nome_do_erro(
+def _refusals(capfd: pytest.CaptureFixture[str]) -> list[dict[str, t.Any]]:
+    lines = capfd.readouterr().err.splitlines()
+    return [json.loads(line) for line in lines if '"UPDATE_FAILED"' in line]
+
+
+def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
     task: Task, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    task.athena.unseen["sankhya__notas"] = 1_000
+    """As in the round of 2026-12-25: the first `MERGE` runs, the next one does not find the table."""
+    task.athena.unseen = lambda sql: sql.startswith("MERGE") and "THEN INSERT" in sql
     assert task.run(task.spec(NOTAS)) == 0
     assert task.aws.sent[-1]["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
-    said = [line for line in capfd.readouterr().err.splitlines() if '"UPDATE_FAILED"' in line]
-    assert [(json.loads(line)["athena"], json.loads(line)["cause"]) for line in said] == [
-        (1301, "TABLE_NOT_FOUND")
-    ]
+    [said] = _refusals(capfd)
+    query = next(
+        query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql
+    )
+    assert {name: said[name] for name in ("athena", "cause", "statement", "query", "retryable")} == {
+        "athena": 1301,
+        "cause": "TABLE_NOT_FOUND",
+        "statement": "MERGE.INSERT.bronze",
+        "query": query,
+        "retryable": False,
+    }
+    assert said["message"].startswith("TABLE_NOT_FOUND: ")
+
+
+def test_a_frase_do_athena_que_pode_citar_uma_celula_nao_vai_ao_log(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    task.athena.refuse = lambda sql: sql.startswith("MERGE")
+    assert task.run(task.spec(NOTAS)) == 0
+    [said] = _refusals(capfd)
+    assert (said["statement"], "message" in said) == ("MERGE.UPDATE.bronze", False)
 
 
 def test_a_inteira_nao_aplicada_nao_apaga_o_que_veio_depois(task: Task) -> None:

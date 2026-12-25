@@ -29,6 +29,12 @@ POLL_SECONDS = 0.2
 FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
 # The error's name, which opens Athena's sentence: `TABLE_NOT_FOUND: line 1:15: ...`.
 NAMED = re.compile(r"[A-Z][A-Z0-9_]+(?=:)")
+# The errors whose sentence names only catalog objects, so it is logged whole. Another may quote a
+# cell (S41): Athena keeps it, under the query's id.
+NAMES_ONLY = {"TABLE_NOT_FOUND", "SCHEMA_NOT_FOUND", "CATALOG_NOT_FOUND"}
+# A `MERGE`'s one case, and the table a statement writes.
+CASE = re.compile(r"\bTHEN (UPDATE|INSERT|DELETE)\b")
+WRITTEN = re.compile(r'^(?:MERGE INTO|DELETE FROM|INSERT INTO) "(raw|bronze)"')
 
 Log = Callable[..., None]
 
@@ -80,13 +86,19 @@ class Leaving(t.NamedTuple):
 
 
 class UpdateFailed(Exception):
-    """`code` is Athena's error type and `cause` its error's name, never its sentence; of any
-    other failure, `cause` is the exception's name."""
+    """`code` is Athena's error type and `cause` its error's name; `said` is what else the log
+    keeps of a statement Athena refused. Of any other failure, `cause` is the exception's name."""
 
-    def __init__(self, code: int | None, cause: str | None = None) -> None:
+    def __init__(
+        self,
+        code: int | None,
+        cause: str | None = None,
+        said: Mapping[str, str | bool] | None = None,
+    ) -> None:
         super().__init__(code, cause)
         self.code = code
         self.cause = cause
+        self.said = dict(said or {})
 
 
 class ColumnTypeChanged(Exception):
@@ -122,7 +134,7 @@ class Athena:
             WorkGroup=self._workgroup,
             QueryExecutionContext={"Catalog": self._catalog, "Database": database},
         )["QueryExecutionId"]
-        self._finished(query)
+        self._finished(query, sql)
         return query
 
     def text(self, sql: str) -> str | None:
@@ -135,7 +147,7 @@ class Athena:
         cell = self.text(sql)
         return 0 if cell is None else int(cell)
 
-    def _finished(self, query: str) -> None:
+    def _finished(self, query: str, sql: str) -> None:
         while True:
             execution = self._client.get_query_execution(QueryExecutionId=query)["QueryExecution"]
             status = execution["Status"]
@@ -146,10 +158,25 @@ class Athena:
                 break
             self._sleep(POLL_SECONDS)
         if status["State"] != "SUCCEEDED":
-            named = NAMED.match(status.get("StateChangeReason", ""))
-            raise UpdateFailed(
-                status.get("AthenaError", {}).get("ErrorType"), named[0] if named else None
-            )
+            raise _refused(query, sql, status)
+
+
+def _refused(query: str, sql: str, status: Mapping[str, t.Any]) -> UpdateFailed:
+    error = status.get("AthenaError", {})
+    sentence: str = status.get("StateChangeReason", "")
+    named = NAMED.match(sentence)
+    name = named[0] if named else None
+    case, written = CASE.search(sql), WRITTEN.match(sql)
+    verb = sql.split(maxsplit=1)[0]
+    statement = [verb, case[1] if case and verb == "MERGE" else None]
+    said: dict[str, str | bool] = {
+        "statement": ".".join(filter(None, [*statement, written[1] if written else None])),
+        "query": query,
+        "retryable": error.get("Retryable", False),
+    }
+    if name in NAMES_ONLY:
+        said["message"] = sentence
+    return UpdateFailed(error.get("ErrorType"), name, said)
 
 
 def _name(name: str) -> str:

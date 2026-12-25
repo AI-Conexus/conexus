@@ -453,6 +453,7 @@ def _update_unless_interrupted(
                 table=asked["name"],
                 athena=failed.code,
                 cause=failed.cause,
+                **failed.said,
             )
             return counts, {
                 "kind": "ERROR",
