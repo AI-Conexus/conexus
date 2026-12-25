@@ -33,10 +33,6 @@ export const TREATMENT_FAILURES = {
     phrase: 'Confira o teste: o que ele diz não é aceito.',
   },
   TREATMENT_NAME_TAKEN: { ...USER_409, phrase: 'Outro tratamento da empresa já tem este nome.' },
-  TREATMENT_VERSION_CHANGED: {
-    ...USER_409,
-    phrase: 'Esta versão já não é a proposta de agora. Veja as versões.',
-  },
   LAKE_NOT_READY: {
     ...USER_409,
     phrase: 'Apague e crie o lake de novo na Central.',

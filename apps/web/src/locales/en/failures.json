@@ -248,7 +248,6 @@
   "TREATMENT_INPUT_CYCLE.phrase": "This treatment would read its own table, directly or through another treatment.",
   "TREATMENT_TEST_INVALID.phrase": "Check the test: what it says is not accepted.",
   "TREATMENT_NAME_TAKEN.phrase": "Another treatment of the company already has this name.",
-  "TREATMENT_VERSION_CHANGED.phrase": "This version is no longer the current proposal. Check the versions.",
   "LAKE_NOT_READY.phrase": "Delete the lake and create it again in the Central.",
   "ALREADY_RUNNING.phrase": "A treatment run is already in progress.",
   "NOTHING_TO_TREAT.phrase": "The company has no treatment to run yet.",

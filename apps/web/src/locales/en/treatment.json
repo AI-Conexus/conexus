@@ -22,7 +22,6 @@
   "form.sqlRequired": "Write the treatment’s SELECT.",
   "approve.approving": "Approving…",
   "approve.effect": "From the next run on, this table is written with this SQL. Nothing runs now.",
-  "approve.proposalChanged": "The proposal changed while you were reading. This is the new one.",
   "reads": "Tables the SQL reads",
   "nothingRead": "None",
   "noReader": "No table reads this one yet.",

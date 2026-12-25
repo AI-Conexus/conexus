@@ -1,8 +1,9 @@
-import type { CompanyId, LakeTableName, TreatmentModelId, TreatTest } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatmentModel, VersionView } from '@conexus/hub-api'
 import {
   LAKE_TABLE_NAME_MAX,
   ProposeTreatment,
   ProposeTreatmentVersion,
+  same,
   TREATMENT_DESCRIPTION_MAX,
   TREATMENT_SQL_MAX,
 } from '@conexus/hub-api'
@@ -12,6 +13,7 @@ import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import {
   CodeField,
   Form,
@@ -22,6 +24,7 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
+import { HubFailure } from '../../../platform/hub.ts'
 import { sendProposal, sendVersion } from '../api/queries.ts'
 import { refusalOf } from '../utils/proposal-refusal.ts'
 import { DraftTests, draftOf } from '../utils/tests-draft.ts'
@@ -101,32 +104,60 @@ function NewForm(props: {
   )
 }
 
-function ChangeForm(props: {
+type ChangeOf = Readonly<{
   companyId: CompanyId
-  modelId: TreatmentModelId
-  sql: string
-  description: string
-  tests: readonly TreatTest[]
-  onSaved: () => void
-}) {
+  model: TreatmentModel
+  /** The newest version on screen: what a proposal is made over. */
+  newest: VersionView
+}>
+
+/** What stands of a treatment: its newest version, with the description that came with it. */
+function standingOf({ model, newest }: ChangeOf) {
+  const { number: basedOn, sql, tests } = newest
+  return { basedOn, sql, tests, description: model.description }
+}
+
+/** The form opens with the SQL and tests in use, or those waiting when none is in use. */
+function opening(of: ChangeOf) {
+  const from = of.model.active ?? of.newest
+  const { basedOn, description } = standingOf(of)
+  return { basedOn, description, sql: from.sql, tests: from.tests.map(draftOf) }
+}
+
+function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
   const { t } = useTranslation('treatment')
   const send = useMutation(sendVersion)
-  const form = useSchemaForm(Change, {
-    sql: props.sql,
-    description: props.description,
-    tests: props.tests.map(draftOf),
-  })
+  const form = useSchemaForm(Change, opening(props))
+  const [seen, setSeen] = useState(() => standingOf(props))
+  const [stale, setStale] = useState<HubFailure | null>(null)
+
+  /** "Ver como está agora": takes what someone else changed and keeps the rest of what was typed. */
+  function see() {
+    const now = standingOf(props)
+    const typed = form.getValues()
+    form.reset({
+      basedOn: now.basedOn,
+      sql: same(seen.sql, now.sql) ? typed.sql : now.sql,
+      description: same(seen.description, now.description) ? typed.description : now.description,
+      tests: same(seen.tests, now.tests) ? typed.tests : now.tests.map(draftOf),
+    })
+    setSeen(now)
+    setStale(null)
+  }
+
   return (
     <Form
       form={form}
       onSubmit={async (values) => {
+        setStale(null)
         try {
           await send.mutateAsync({
-            params: { companyId: props.companyId, modelId: props.modelId },
+            params: { companyId: props.companyId, modelId: props.model.id },
             body: values,
           })
           props.onSaved()
         } catch (error) {
+          if (error instanceof HubFailure && error.code === 'WRITE_STALE') return setStale(error)
           const { field, text } = refusalOf(error, form.getValues('tests'))
           // A new version has no name to blame.
           form.setError(field === null || field === 'name' ? 'root.server' : field, {
@@ -138,6 +169,7 @@ function ChangeForm(props: {
     >
       <Texts companyId={props.companyId} named={false} />
       <FormAlert />
+      {stale !== null && <SeenNotice error={stale} onSee={see} />}
       <SubmitButton idle={t('save')} pending={t('saving')} />
     </Form>
   )
@@ -200,13 +232,7 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
 }
 
 /** Propor mudança: the form with the bound version's SQL, tests and the description, saved as a new proposal that leaves the bound version in place. */
-export function ProposeChange(props: {
-  companyId: CompanyId
-  modelId: TreatmentModelId
-  sql: string
-  description: string
-  tests: readonly TreatTest[]
-}) {
+export function ProposeChange(props: ChangeOf) {
   const { t } = useTranslation('treatment')
   return (
     <Opened label={t('proposeChange')}>

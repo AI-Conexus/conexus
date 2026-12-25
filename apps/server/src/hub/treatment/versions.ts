@@ -9,9 +9,10 @@ import type {
   TreatTest,
 } from '@conexus/hub-api'
 import { TreatmentModelId } from '@conexus/hub-api'
-import { and, eq, isNull, max, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint } from '../../platform/database.ts'
+import type { OnlyAt, Open } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { businessModelOf, versionOf } from './business-models.ts'
@@ -41,8 +42,7 @@ async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
     const taken = violatedConstraint(error)
     if (taken === 'treatment_model_name_key')
       throw new Failure('TREATMENT_NAME_TAKEN', { cause: error })
-    if (taken === 'treatment_version_number_key')
-      throw new Failure('TREATMENT_VERSION_CHANGED', { cause: error })
+    if (taken === 'treatment_version_number_key') throw new Failure('WRITE_STALE', { cause: error })
     throw error
   }
 }
@@ -98,44 +98,54 @@ export function createModel(deps: VersionDeps, at: Asked, body: ProposeTreatment
   )
 }
 
-export function addVersion(deps: VersionDeps, at: OfModel, body: ProposeTreatmentVersion) {
+export function addVersion(
+  deps: VersionDeps,
+  at: OfModel,
+  body: Omit<ProposeTreatmentVersion, 'basedOn'>,
+  seen: OnlyAt<unknown>,
+) {
+  const open: Open = (work) => deps.identity.commandAs(whoOf(at), 'proposeTreatment', work)
   return refusedIfTaken(() =>
-    deps.identity.commandAs(whoOf(at), 'proposeTreatment', async (tx) => {
-      await lockCompanyProposals(tx, at.companyId)
-      const model = await businessModelOf(tx, at.modelId)
-      const read = await checkedProposal(deps, tx, at, { ...body, name: model.name })
-      await checkInputs(deps, tx, at.companyId, { name: model.name, inputs: read.inputs })
-      const number = Math.max(0, ...model.versions.map((version) => version.number)) + 1
-      await tx
-        .update(treatmentModel)
-        .set({ description: body.description })
-        .where(eq(treatmentModel.id, model.id))
-      return insertVersion(tx, at, number, read)
+    seen.commit(open, {
+      lock: (tx) => lockCompanyProposals(tx, at.companyId),
+      current: async (tx) => (await businessModelOf(tx, at.modelId)).versions[0]?.number,
+      already: async () => undefined,
+      write: async (tx) => {
+        const model = await businessModelOf(tx, at.modelId)
+        const read = await checkedProposal(deps, tx, at, { ...body, name: model.name })
+        await checkInputs(deps, tx, at.companyId, { name: model.name, inputs: read.inputs })
+        const number = Math.max(0, ...model.versions.map((version) => version.number)) + 1
+        await tx
+          .update(treatmentModel)
+          .set({ description: body.description })
+          .where(eq(treatmentModel.id, model.id))
+        return insertVersion(tx, at, number, read)
+      },
     }),
   )
 }
 
-export function approveVersion(deps: VersionDeps, at: OfModel, number: number, hash: string) {
-  return deps.identity.commandAs(whoOf(at), 'approveTreatment', async (tx) => {
-    await businessModelOf(tx, at.modelId)
-    const newest = tx
-      .select({ number: max(treatmentVersion.number) })
-      .from(treatmentVersion)
-      .where(eq(treatmentVersion.modelId, at.modelId))
-    const approved = await tx
-      .update(treatmentVersion)
-      .set({ approvedBy: at.person, approvedAt: sql`now()` })
-      .where(
-        and(
-          eq(treatmentVersion.modelId, at.modelId),
-          eq(treatmentVersion.number, number),
-          eq(treatmentVersion.hash, hash),
-          isNull(treatmentVersion.approvedAt),
-          eq(treatmentVersion.number, newest),
-        ),
-      )
-      .returning({ id: treatmentVersion.id })
-    if (approved.length === 0) throw new Failure('TREATMENT_VERSION_CHANGED')
-    return versionOf(tx, at.modelId, number)
+export function approveVersion(
+  deps: VersionDeps,
+  at: OfModel,
+  number: number,
+  seen: OnlyAt<unknown>,
+) {
+  const open: Open = (work) => deps.identity.commandAs(whoOf(at), 'approveTreatment', work)
+  return seen.commit(open, {
+    lock: (tx) => lockCompanyProposals(tx, at.companyId),
+    // The hash of the version the address names, while that version is the proposal.
+    current: async (tx) => {
+      const { proposal } = await businessModelOf(tx, at.modelId)
+      return proposal?.number === number ? proposal.hash : undefined
+    },
+    already: async () => undefined,
+    write: async (tx) => {
+      await tx
+        .update(treatmentVersion)
+        .set({ approvedBy: at.person, approvedAt: sql`now()` })
+        .where(and(eq(treatmentVersion.modelId, at.modelId), eq(treatmentVersion.number, number)))
+      return versionOf(tx, at.modelId, number)
+    },
   })
 }
