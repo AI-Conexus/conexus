@@ -95,17 +95,11 @@ new events.Rule(stack, 'CopyStopped', {
 })
 ```
 
-6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, or `INTERRUPTED`) and
-   deletes the parameter. See [treatment eligibility](passes.md) and
-   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts), with table times;
-   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments;
-   [log](../../apps/server/src/hub/copies/run-log.ts) answers the task's lines of known codes. The
-   screen ends that log with why a run that fell did, from the run's record and not the task, so a
-   round the Hub closed with no task says it too
-   ([run detail](../../apps/web/src/hub/runs/components/run-detail.tsx)). A statement Athena refused
-   is logged with its clause, Athena's query id, error type, error name and `Retryable`; its
-   sentence only for a missing catalog object
-   ([updater](../../apps/extraction/src/conexus_extraction/update.py)).
+6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, `INTERRUPTED`) and
+   deletes the parameter. See [treatment eligibility](passes.md),
+   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts) with table times,
+   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) of copies and treatments,
+   [log](../../apps/server/src/hub/copies/run-log.ts) with why it fell.
 
 No lease: only queue, sweep, stop and leave end rounds ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 
