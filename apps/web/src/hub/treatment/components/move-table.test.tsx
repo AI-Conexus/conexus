@@ -97,23 +97,45 @@ test('sem quem leia, não há aviso', async () => {
   expect(dialog.queryByText(WARNING)).toBeNull()
 })
 
-test('Mover espera a lista de quem lê', async () => {
-  const held = Promise.withResolvers<void>()
+for (const [answer, body] of [
+  ['readers', []],
+  ['reach', { loses: [], gains: [] }],
+] as const) {
+  test(`Mover espera a leitura de ${answer}`, async () => {
+    const held = Promise.withResolvers<void>()
+    openTreatment(server, {
+      path: SANKHYA_FOLDER,
+      view: VIEW,
+      answers: {
+        [answer]: async () => {
+          await held.promise
+          return HttpResponse.json(body)
+        },
+      },
+    })
+    const dialog = await openMove()
+    await choose(dialog, 'vendas')
+    expect(moveButton(dialog).disabled).toBe(true)
+    held.resolve()
+    await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  })
+}
+
+test('sem resposta do Hub não é recusa: a janela fica, com o Mover, e diz o que conferir', async () => {
   openTreatment(server, {
     path: SANKHYA_FOLDER,
     view: VIEW,
-    answers: {
-      readers: async () => {
-        await held.promise
-        return HttpResponse.json([])
-      },
-    },
+    answers: { move: () => HttpResponse.error() },
   })
   const dialog = await openMove()
   await choose(dialog, 'vendas')
-  expect(moveButton(dialog).disabled).toBe(true)
-  held.resolve()
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  expect((await dialog.findByRole('alert')).textContent).toContain(
+    'Veja o nome da tabela antes de mover de novo.',
+  )
+  expect(moveButton(dialog)).toBeTruthy()
+  expect(dialog.queryByRole('button', { name: 'Entendi' })).toBeNull()
 })
 
 test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica desligado', async () => {

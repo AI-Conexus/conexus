@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { createHarness, DESKTOP } from './layout-harness.ts'
-import { FOLDER_STATES } from './sweep-folder-states.ts'
+import type { Locator } from 'playwright-core'
+import { createHarness, DESKTOP, failure, PHONE } from './layout-harness.ts'
+import { TABLE_PARITY_STATES } from './parity-table-states.ts'
+import { FOLDER_STATES, TABLE } from './sweep-folder-states.ts'
 
 // The folder picker of Mover and Nova pasta, as the approved prototype draws it (E5 A): a box
 // around the choices, and the chosen row raised in it (QA of G1, finding 6).
@@ -52,3 +54,61 @@ test('a janela de mover abre a lista na primeira linha, sem cortá-la', async ()
   assert.deepEqual(first, { scrolled: 0, hidden: false })
   await page.close()
 })
+
+/** A real click, and before it proof that the pointer at the control's middle reaches it (T31). */
+async function pointer(control: Locator) {
+  await control.scrollIntoViewIfNeeded()
+  const reached = await control.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return element.contains(hit)
+  })
+  assert.ok(reached, `something covers ${control}`)
+  await control.click()
+}
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`em ${viewport.width}px o ponteiro leva uma tabela à pasta vazia e sai da recusa`, async () => {
+    const state = FOLDER_STATES.find(
+      (one) => one.name === 'Dados, Escolher a tabela para a pasta vazia',
+    )
+    assert.ok(state, 'no sweep state for the table picker')
+    const replies = {
+      ...state.replies,
+      [`POST ${TABLE}/move`]: failure('LAKE_TABLE_MOVE_TREATING'),
+    }
+    const page = await harness.open(state.path, { viewport, replies })
+    await state.settle(page)
+    const picker = page.getByRole('dialog', { name: 'Escolher a tabela' })
+    await pointer(picker.getByRole('button', { name: 'Cancelar' }))
+    await picker.waitFor({ state: 'hidden' })
+    // The empty folder's own row in the tree, selected: it stays on the folder.
+    const address = page.url()
+    if (viewport === PHONE)
+      await page.getByRole('button', { name: 'Ver a árvore do catálogo' }).click()
+    await pointer(page.getByRole('link', { name: /^regiao_com_o_nome/ }))
+    assert.equal(page.url(), address)
+    await pointer(page.getByRole('button', { name: 'Mover uma tabela para cá' }))
+    await pointer(picker.getByRole('radio', { name: 'silver.sankhya__notas' }))
+    await pointer(picker.getByRole('button', { name: 'Continuar' }))
+    const mover = page.getByRole('dialog', { name: 'Mover tabela' })
+    await pointer(mover.getByRole('button', { name: 'Mover', exact: true }))
+    await mover.getByText('Não dá para mover agora.').waitFor()
+    await pointer(mover.getByRole('button', { name: 'Entendi' }))
+    await mover.waitFor({ state: 'hidden' })
+    await page.close()
+  })
+}
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`em ${viewport.width}px o "Abrir" da recusa leva ao tratamento`, async () => {
+    const state = TABLE_PARITY_STATES.find((one) => one.name === 'Paridade, mover recusado')
+    assert.ok(state, 'no parity state for the refused move')
+    const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+    await state.settle(page)
+    await page.setViewportSize(viewport)
+    await pointer(page.getByRole('link', { name: 'Abrir gold.vendas__vendas_do_dia' }))
+    await page.waitForURL(/\/data\/gold\/vendas__vendas_do_dia$/)
+    await page.close()
+  })
+}

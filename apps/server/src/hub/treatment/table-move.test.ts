@@ -183,6 +183,8 @@ test('mover um modelo Gold: o nome muda, o SQL e o teste de relação de quem l�
   await on.mark(caio, { gold: { kind: 'MODELS', models: [venda.id] } })
   await on.folder('gold', 'metas')
   on.aws.seedTables('gold/venda')
+  // The model's own mark will go with it, so the move takes nobody's reading.
+  assert.deepEqual((await on.reach('gold', 'venda', 'metas')).json(), { loses: [], gains: [] })
 
   assert.deepEqual(await on.moved('gold', 'venda', 'metas'), {
     name: 'metas__venda',

@@ -84,15 +84,10 @@ test('nenhuma espera deste cartão', () => {
     waitingFor((owner) => owner.startsWith('U')),
     [],
   )
-  // The table's move waits outlived their units: card #2338 owns them, and each is named here, so
-  // one more, one fewer or one handed to the closed card #2046 turns this red.
+  // The table's move waits were this card's and the closed card #2046's: none may come back.
   assert.deepEqual(
     waitingFor((owner) => owner === '#2338' || owner === '#2046'),
-    [
-      'p1-mover-avisa-claro-1366x900: dialog waits for #2338',
-      'p1-mover-recusa-claro-1366x900: dialog waits for #2338',
-      'p1-pasta-vazia-claro-1366x900: sheet:Mover uma tabela para cá waits for #2338',
-    ],
+    [],
   )
 })
 

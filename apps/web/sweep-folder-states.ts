@@ -1,4 +1,5 @@
 import {
+  getTableMoveReach,
   getTreatmentModel,
   ListedFolder,
   listLakeFolders,
@@ -17,13 +18,17 @@ import { MODEL_ID, NOTAS, TABLES, withTreatments } from './sweep-treatment-state
 const COMPANY_API = `/api/companies/${COMPANY.id}`
 const DATA = `/${COMPANY.nickname}/data`
 const PAGE = `${DATA}/catalog`
-const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
+export const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
 const AT = '2026-12-11T17:05:00.000Z'
 
 function withReaders() {
   return {
     ...withTreatments(),
     [`GET ${TABLE}/readers`]: ok(listTableReaders, [{ id: MODEL_ID, name: 'venda' }]),
+    [`GET ${TABLE}/move-reach`]: ok(getTableMoveReach, {
+      loses: [{ kind: 'PERSON', personId: 'caio', name: 'Caio Lima' }],
+      gains: [{ kind: 'COMPANY' }],
+    }),
   }
 }
 
@@ -48,7 +53,7 @@ async function chooseFolder(page: Page) {
   await page.getByRole('button', { name: 'Mais ações de silver.sankhya__notas' }).click()
   await page.getByRole('menuitem', { name: 'Mover para outra pasta' }).click()
   await page.getByRole('radio', { name: 'vendas', exact: true }).click()
-  await waitFor(page, 'Marcas na própria tabela vão junto')
+  await waitFor(page, 'Marca feita na própria tabela vai junto')
 }
 
 const moved = {
@@ -80,6 +85,15 @@ export const FOLDER_STATES: State[] = [
     path: `${PAGE}?layer=silver&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Pasta vazia'),
+  },
+  {
+    name: 'Dados, Escolher a tabela para a pasta vazia',
+    path: `${PAGE}?layer=silver&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
+    replies: withReaders(),
+    settle: async (page) => {
+      await page.getByRole('button', { name: 'Mover uma tabela para cá' }).click()
+      await page.getByRole('dialog', { name: 'Escolher a tabela' }).waitFor()
+    },
   },
   {
     name: 'Dados, uma pasta do Bronze',
