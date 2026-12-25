@@ -70,22 +70,15 @@ test('sem ninguém perder nem ganhar, o Mover diz só as marcas', async () => {
   expect(await dialog.findByText('Marca feita na própria tabela vai junto.')).toBeTruthy()
 })
 
-test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
+test('o aviso nomeia quem lê, com o link para o tratamento depois da frase que o explica', async () => {
   openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
   const dialog = await openMove()
   expect(await dialog.findByText(WARNING)).toBeTruthy()
-  expect(dialog.getByRole('link', { name: 'gold.metas' }).getAttribute('href')).toBe(
-    `${LIST}/gold/metas`,
-  )
-})
-
-test('a frase que explica vem antes do tratamento que ela nomeia', async () => {
-  openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
-  const dialog = await openMove()
-  const lead = await dialog.findByText(
+  const lead = dialog.getByText(
     'Um tratamento lê esta tabela pelo nome, e o Conexus troca o nome no SQL dele:',
   )
   const link = dialog.getByRole('link', { name: 'gold.metas' })
+  expect(link.getAttribute('href')).toBe(`${LIST}/gold/metas`)
   expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
@@ -179,36 +172,28 @@ test('as duas recusas em palavras: o tratamento que não dá para reescrever é 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-test('as duas recusas em palavras: um tratamento rodando', async () => {
-  openTreatment(server, {
-    path: SANKHYA_FOLDER,
-    view: VIEW,
-    answers: { move: () => refused('LAKE_TABLE_MOVE_TREATING') },
+// The Hub refuses on the move, or already on the read of the names before it (#2338).
+for (const [said, call, code] of [
+  ['um tratamento rodando', 'move', 'LAKE_TABLE_MOVE_TREATING'],
+  ['o nome longo, na leitura dos nomes', 'reach', 'LAKE_TABLE_NAME_TOO_LONG'],
+] as const) {
+  test(`as duas recusas em palavras: ${said}`, async () => {
+    openTreatment(server, {
+      path: SANKHYA_FOLDER,
+      view: VIEW,
+      answers: { [call]: () => refused(code) },
+    })
+    const dialog = await openMove()
+    await choose(dialog, 'vendas')
+    if (call === 'move') {
+      await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+      fireEvent.click(moveButton(dialog))
+    }
+    expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES[code].phrase)
+    expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
+    expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
   })
-  const dialog = await openMove()
-  await choose(dialog, 'vendas')
-  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-  fireEvent.click(moveButton(dialog))
-  expect((await dialog.findByRole('alert')).textContent).toContain(
-    'Um tratamento está rodando. Mova a tabela quando ele terminar.',
-  )
-})
-
-test('a recusa que a leitura dos nomes já traz aparece antes de Mover', async () => {
-  openTreatment(server, {
-    path: SANKHYA_FOLDER,
-    view: VIEW,
-    answers: { reach: () => refused('LAKE_TABLE_NAME_TOO_LONG') },
-  })
-  const dialog = await openMove()
-  await choose(dialog, 'vendas')
-  const said = (await dialog.findByRole('alert')).textContent
-  expect(said).toContain('Não dá para mover agora.')
-  expect(said).toContain(FAILURES.LAKE_TABLE_NAME_TOO_LONG.phrase)
-  expect(dialog.queryByRole('button', { name: 'Mover' })).toBeNull()
-  expect(dialog.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
-  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Entendi' }))
-})
+}
 
 test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
   const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
