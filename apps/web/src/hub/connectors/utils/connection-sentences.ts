@@ -8,7 +8,7 @@ import type {
   SignInCompleted,
 } from '@conexus/hub-api'
 import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 
 type Auth = ConnectorEntry['auth']
 
@@ -163,6 +163,8 @@ export function signInEndText(
       return i18n.t('connectors:refusal.unreachable', { name })
     case 'CANCELLED':
       return i18n.t('connectors:signIn.cancelled', { name })
+    case 'ACCOUNT_REFUSED':
+      return textOf(answer.text)
   }
 }
 

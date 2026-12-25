@@ -1,0 +1,27 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "recusa-jql",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/",
+  "readAt": "2026-12-19",
+  "note": "The jql parameter \"requires a bounded query\"; the OpenAPI gives the 400 no body, so this is its ErrorCollection schema with an invented message.",
+  "route": {
+    "method": "GET",
+    "path": "/ex/jira/0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/rest/api/3/search/jql",
+    "query": [
+      "fields",
+      "maxResults"
+    ]
+  },
+  "status": 400,
+  "replaced": [
+    "errorMessages"
+  ],
+  "body": {
+    "errorMessages": [
+      "Mensagem inventada: a busca pede uma JQL com limite."
+    ],
+    "errors": {}
+  }
+}

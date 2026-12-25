@@ -89,6 +89,25 @@ test('outro error: manda o error e a descrição ao Hub e mostra o que ele respo
   })
 })
 
+test('uma conta que o conector recusa: a frase dele, sem resposta do fornecedor', async () => {
+  hubOf({
+    end: () =>
+      HttpResponse.json({
+        result: 'ACCOUNT_REFUSED',
+        connector: 'mercado-livre',
+        text: {
+          'pt-BR': 'Esta conta abre mais de um site. Use uma conta com um site só.',
+          en: 'This account opens more than one site. Use an account with a single site.',
+        },
+      }),
+  })
+  open(`?code=abc&state=${STATE}`)
+  expect(
+    await screen.findByText('Esta conta abre mais de um site. Use uma conta com um site só.'),
+  ).toBeTruthy()
+  expect(screen.queryByText(/respondeu/)).toBeNull()
+})
+
 test('a página troca o endereço na história antes de chamar o Hub: voltar não manda o código de novo', async () => {
   const held = Promise.withResolvers<void>()
   let seen = 'ainda não chamou'

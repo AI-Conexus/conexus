@@ -1,0 +1,32 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "sites-um",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+  "readAt": "2026-12-19",
+  "note": "The 200 example of \"Get list of resources\", one site, every value invented.",
+  "route": {
+    "method": "GET",
+    "path": "/oauth/token/accessible-resources",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "id",
+    "name",
+    "url",
+    "avatarUrl"
+  ],
+  "body": [
+    {
+      "id": "0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5",
+      "name": "Site inventado 1",
+      "url": "https://exemplo1.atlassian.net",
+      "scopes": [
+        "read:jira-work"
+      ],
+      "avatarUrl": "https://exemplo.test/avatar/site.png"
+    }
+  ]
+}

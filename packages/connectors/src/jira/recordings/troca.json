@@ -1,0 +1,26 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "troca",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+  "readAt": "2026-12-19",
+  "note": "The 200 example of the exchange with offline_access; the page writes <string> and <expiry time of access_token in second>.",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 200,
+  "replaced": [
+    "access_token",
+    "refresh_token",
+    "expires_in"
+  ],
+  "body": {
+    "access_token": "REDACTED",
+    "refresh_token": "REDACTED",
+    "expires_in": 3600,
+    "scope": "read:jira-work offline_access"
+  }
+}

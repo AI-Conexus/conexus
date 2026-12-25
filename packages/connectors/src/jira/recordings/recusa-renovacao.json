@@ -1,0 +1,20 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "recusa-renovacao",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+  "readAt": "2026-12-19",
+  "note": "The documented refusal of a renewal, as the page writes it.",
+  "route": {
+    "method": "POST",
+    "path": "/oauth/token",
+    "query": []
+  },
+  "status": 403,
+  "replaced": [],
+  "body": {
+    "error": "invalid_grant",
+    "error_description": "Unknown or invalid refresh token."
+  }
+}

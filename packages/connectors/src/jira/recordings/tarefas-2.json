@@ -1,0 +1,108 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "tarefas-2",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/",
+  "readAt": "2026-12-19",
+  "note": "The page of GET /rest/api/3/search/jql: the envelope (isLast, issues, nextPageToken) of SearchAndReconcileResults; each issue in the IssueBean shape of the bulkfetch example (summary, project, assignee as a User), status from the status example, people as the User schema, instants in the documented +0000 form. Every value invented.",
+  "route": {
+    "method": "GET",
+    "path": "/ex/jira/0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/rest/api/3/search/jql",
+    "query": [
+      "fields",
+      "jql",
+      "maxResults",
+      "nextPageToken"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "issues"
+  ],
+  "body": {
+    "isLast": true,
+    "issues": [
+      {
+        "expand": "",
+        "id": "10004",
+        "key": "EX-3",
+        "self": "https://exemplo.atlassian.net/rest/api/3/issue/10004",
+        "fields": {
+          "summary": "Tarefa inventada 3",
+          "project": {
+            "id": "10000",
+            "key": "EX",
+            "name": "Projeto inventado",
+            "self": "https://exemplo.atlassian.net/rest/api/3/project/EX",
+            "simplified": false,
+            "style": "classic"
+          },
+          "status": {
+            "id": "10002",
+            "name": "Concluída",
+            "description": "Situação inventada",
+            "self": "https://exemplo.atlassian.net/rest/api/3/status/10002",
+            "statusCategory": {
+              "id": 3,
+              "key": "done",
+              "name": "Concluída",
+              "colorName": "yellow",
+              "self": "https://exemplo.atlassian.net/rest/api/3/statuscategory/1"
+            }
+          },
+          "assignee": {
+            "accountId": "5b10a2844c20165700ed0001",
+            "accountType": "atlassian",
+            "active": true,
+            "displayName": "Pessoa Inventada 1",
+            "emailAddress": "pessoa1@exemplo.test",
+            "self": "https://exemplo.atlassian.net/rest/api/3/user?accountId=5b10a2844c20165700ed0001",
+            "timeZone": "America/Sao_Paulo"
+          },
+          "reporter": {
+            "accountId": "5b10a2844c20165700ed0002",
+            "accountType": "atlassian",
+            "active": true,
+            "displayName": "Pessoa Inventada 2",
+            "emailAddress": "pessoa2@exemplo.test",
+            "self": "https://exemplo.atlassian.net/rest/api/3/user?accountId=5b10a2844c20165700ed0002",
+            "timeZone": "America/Sao_Paulo"
+          },
+          "creator": {
+            "accountId": "5b10a2844c20165700ed0002",
+            "accountType": "atlassian",
+            "active": true,
+            "displayName": "Pessoa Inventada 2",
+            "emailAddress": "pessoa2@exemplo.test",
+            "self": "https://exemplo.atlassian.net/rest/api/3/user?accountId=5b10a2844c20165700ed0002",
+            "timeZone": "America/Sao_Paulo"
+          },
+          "created": "2026-11-04T08:00:00.000+0000",
+          "updated": "2026-12-03T16:45:00.000+0000",
+          "customfield_10010": [
+            {
+              "accountId": "5b10a2844c20165700ed0001",
+              "accountType": "atlassian",
+              "active": true,
+              "displayName": "Pessoa Inventada 1",
+              "emailAddress": "pessoa1@exemplo.test",
+              "self": "https://exemplo.atlassian.net/rest/api/3/user?accountId=5b10a2844c20165700ed0001",
+              "timeZone": "America/Sao_Paulo"
+            },
+            {
+              "accountId": "5b10a2844c20165700ed0003",
+              "accountType": "atlassian",
+              "active": true,
+              "displayName": "Pessoa Inventada 3",
+              "emailAddress": "pessoa3@exemplo.test",
+              "self": "https://exemplo.atlassian.net/rest/api/3/user?accountId=5b10a2844c20165700ed0003",
+              "timeZone": "America/Sao_Paulo"
+            }
+          ],
+          "customfield_10011": "Outro texto"
+        }
+      }
+    ]
+  }
+}

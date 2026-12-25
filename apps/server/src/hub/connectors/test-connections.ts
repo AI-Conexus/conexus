@@ -83,7 +83,10 @@ type OAuthOn = {
  * person back to the Hub's return page, with the double's app keys: Ana its owner, Bruno an
  * administrator, Carla a member.
  */
-async function oauthOn<F extends OAuthFake>(t: TestContext, a: OAuthOn & { id: string; fake: F }) {
+export async function oauthOn<F extends OAuthFake>(
+  t: TestContext,
+  a: OAuthOn & { id: string; fake: F },
+) {
   const { fake } = a
   const served = await fake.serve()
   t.after(() => served.close())

@@ -3,6 +3,7 @@ import { ConnectorId } from '@conexus/connector-sdk'
 import { gmail } from './gmail/definition.ts'
 import { googleAgenda } from './google-agenda/definition.ts'
 import { hubspot } from './hubspot/definition.ts'
+import { jira } from './jira/definition.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { postgres } from './postgres/index.ts'
 import { sankhya } from './sankhya/definition.ts'
@@ -14,6 +15,7 @@ export const CONNECTORS: readonly Connector[] = [
   hubspot,
   googleAgenda,
   gmail,
+  jira,
 ]
 
 export function connectorOf(id: string): Connector | undefined {
@@ -68,6 +70,7 @@ export {
   isOk,
   LAKE_NAME_PATTERN,
   LakeTableName,
+  type LocalizedText,
   type LoggedOut,
   lakeNameOf,
   listedOf,
@@ -129,5 +132,7 @@ export {
   toRequest,
   treatedColumnType,
   treatedSelect,
+  type WhoRead,
+  whoRead,
 } from '@conexus/connector-sdk'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

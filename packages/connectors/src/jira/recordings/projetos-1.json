@@ -1,0 +1,59 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "projetos-1",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/",
+  "readAt": "2026-12-19",
+  "note": "The 200 example of GET /rest/api/3/project/search (PageBeanProject), every value invented.",
+  "route": {
+    "method": "GET",
+    "path": "/ex/jira/0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/rest/api/3/project/search",
+    "query": [
+      "maxResults",
+      "startAt"
+    ]
+  },
+  "status": 200,
+  "replaced": [
+    "values"
+  ],
+  "body": {
+    "self": "https://exemplo.atlassian.net/rest/api/3/project/search?startAt=0&maxResults=2",
+    "nextPage": "https://exemplo.atlassian.net/rest/api/3/project/search?startAt=2&maxResults=2",
+    "maxResults": 2,
+    "startAt": 0,
+    "total": 3,
+    "isLast": false,
+    "values": [
+      {
+        "id": "10000",
+        "key": "EX",
+        "name": "Projeto inventado",
+        "self": "https://exemplo.atlassian.net/rest/api/3/project/EX",
+        "simplified": false,
+        "style": "classic",
+        "projectCategory": {
+          "id": "10000",
+          "name": "CATEGORIA",
+          "description": "Categoria inventada",
+          "self": "https://exemplo.atlassian.net/rest/api/3/projectCategory/10000"
+        }
+      },
+      {
+        "id": "10001",
+        "key": "ABC",
+        "name": "Outro projeto",
+        "self": "https://exemplo.atlassian.net/rest/api/3/project/ABC",
+        "simplified": false,
+        "style": "classic",
+        "projectCategory": {
+          "id": "10000",
+          "name": "CATEGORIA",
+          "description": "Categoria inventada",
+          "self": "https://exemplo.atlassian.net/rest/api/3/projectCategory/10000"
+        }
+      }
+    ]
+  }
+}

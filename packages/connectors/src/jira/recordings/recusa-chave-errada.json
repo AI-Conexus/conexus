@@ -1,0 +1,21 @@
+{
+  "service": "Jira",
+  "connector": "jira",
+  "case": "recusa-chave-errada",
+  "shape": "DOCUMENTATION",
+  "page": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/",
+  "readAt": "2026-12-19",
+  "note": "The OpenAPI gives the 401 no body: \"Returned if the authentication credentials are incorrect or missing.\"",
+  "route": {
+    "method": "GET",
+    "path": "/ex/jira/0b6f3c2e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/rest/api/3/search/jql",
+    "query": [
+      "fields",
+      "jql",
+      "maxResults"
+    ]
+  },
+  "status": 401,
+  "replaced": [],
+  "body": null
+}

@@ -2,6 +2,7 @@ export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/tes
 export { gmailFake } from './gmail/fake.ts'
 export { googleAgendaFake } from './google-agenda/fake.ts'
 export { hubspotFake } from './hubspot/fake.ts'
+export { jiraFake } from './jira/fake.ts'
 export { mercadoLivreFake } from './mercado-livre/fake.ts'
 export { MERCADO_LIVRE_FACTS } from './mercado-livre/fake-facts.ts'
 export { sankhyaFake } from './sankhya/fake.ts'
