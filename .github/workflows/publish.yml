@@ -48,10 +48,13 @@ jobs:
 
   # The whole suite, the night's own (nightly.yml), on the merge commit. Everything that publishes
   # needs it through `release`, so a red suite leaves no tag, no image and no deploy. `issues: write`
-  # is for its `flaky` job alone, which runs no test.
+  # is for its `flaky` job alone, which runs no test. A third party that does not answer is a warning
+  # here and holds nothing; the night still turns red on it.
   suite:
     needs: version
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+    with:
+      outage-warns: true
     permissions:
       contents: read
       issues: write

@@ -58,9 +58,30 @@ const Page = z.object({
 /** The site sends a reader it wants logged in to another host; that, and only that, is no failure of the check. */
 export class LoginAsked extends Error {}
 
-function refuseLogin(response: Response): void {
+/** The site did not answer, or answered that it cannot: nothing of the documentation was read. */
+export class SiteDown extends Error {}
+
+function refuse(response: Response): void {
   const { host } = new URL(response.url)
   if (host !== new URL(SITE).host) throw new LoginAsked(`${SITE} sent the request to ${host}`)
+  const { status } = response
+  if (status >= 500 || status === 408 || status === 429)
+    throw new SiteDown(`${response.url}: ${status}`)
+}
+
+/** What `fetch` itself throws with no answer: no connection, a cut body, the deadline. */
+function unanswered(error: unknown): error is Error {
+  if (error instanceof DOMException) return error.name === 'TimeoutError'
+  return error instanceof TypeError && ['fetch failed', 'terminated'].includes(error.message)
+}
+
+async function readPage(url: string): Promise<string> {
+  try {
+    return await fetchText(url, undefined, refuse)
+  } catch (error) {
+    if (!unanswered(error)) throw error
+    throw new SiteDown(`${url}: ${error.message}`, { cause: error })
+  }
 }
 
 function openApiOf(markdown: string): unknown {
@@ -134,7 +155,7 @@ export function fieldsOf(schema: unknown, prefix = ''): string[] {
 export async function downloadSpec(pages: readonly string[] = PAGES): Promise<Spec> {
   const routes: Record<string, z.infer<typeof Route>> = {}
   for (const page of pages) {
-    const text = await fetchText(`${SITE}/${page}.md`, undefined, refuseLogin)
+    const text = await readPage(`${SITE}/${page}.md`)
     const document = Json.parse(openApiOf(text))
     const parsed = Page.parse({ paths: resolve(document.paths, document) })
     for (const [path, item] of Object.entries(parsed.paths)) {

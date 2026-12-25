@@ -17,6 +17,11 @@ on:
       full:
         type: boolean
         default: true
+      # The Publish's alone: a third party that does not answer (Sankhya's documentation site, the
+      # registry `pnpm audit` asks) is a warning. What either one does answer still fails the run.
+      outage-warns:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -159,8 +164,20 @@ jobs:
         env:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env ZIZMOR_GITHUB_TOKEN ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --color always .github # v1.31.1
-      # Only a critical advisory fails the run: the lower ones are read in the step's output.
-      - run: pnpm audit --audit-level critical
+      # Only a critical advisory fails the run: the lower ones are read in the step's output. Where an
+      # outage warns, a registry that answers with an error, or not at all, ends pnpm in success with
+      # no report: that is the one empty report, and it becomes the warning.
+      - name: pnpm audit
+        env:
+          OUTAGE_FLAG: ${{ inputs.outage-warns && '--ignore-registry-errors' || '' }}
+        run: |
+          status=0
+          report="$(pnpm audit --audit-level critical ${OUTAGE_FLAG:+"$OUTAGE_FLAG"})" || status=$?
+          printf '%s\n' "$report"
+          if [ "$status" = 0 ] && [ -z "$report" ]; then
+            echo "::warning::pnpm audit: the registry did not answer, no dependency was checked"
+          fi
+          exit "$status"
       # The repository's own scripts, in this job: they are short, and a job of their own waited for
       # a runner of the plan's twenty. They run even after a check above failed.
       - run: pnpm run test:scripts
@@ -427,8 +444,9 @@ jobs:
   # (it is Sankhya's, "Licença Sankhya"). Its own job, so a page that did not download reads as
   # "a documentação do Sankhya não baixou" and not as a mismatch. The public site is a third party,
   # so a pull request runs it only when it touches the connectors or this workflow; the night and the
-  # Publish, which run everything, run it too. It blocks, with one exception: when the site asks for a login (the request ends on another host), nothing is checked,
-  # the job shows a warning and passes.
+  # Publish, which run everything, run it too. It blocks, with two exceptions, where nothing is
+  # checked, the job shows a warning and passes: the site asks for a login (the request ends on
+  # another host), or, in the Publish only, the site does not answer (`outage-warns`).
   sankhya-docs:
     name: a documentação do Sankhya
     needs: scope
@@ -441,6 +459,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/connectors run test:docs
+        env:
+          SANKHYA_OUTAGE_WARNS: ${{ inputs.outage-warns || false }}
 
   # The documentation site of site/.
   site:
