@@ -1,0 +1,53 @@
+name: Nightly
+
+# The whole suite on main every night, at the hour merges are rarest: 09:17 UTC, 06:17 in Brasília
+# (3 of the 392 merges of the 30 days before 2026-12-25 fell in the 09:00 UTC hour; 19:00 UTC had 27).
+# A pull request that changes this file runs it too, so a change to the night is proved before it
+# merges; only a run of main opens the issue.
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/nightly.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  # The same call as publish.yml's gate (scripts/workflows.test.ts holds them equal).
+  suite:
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+    permissions:
+      contents: read
+      issues: write
+
+  # A red night reaches a person: one issue, found by its label, opened by the first red night and
+  # commented (and reopened) by each one after it, naming the person so GitHub notifies them. Nothing
+  # is reverted. No checkout and no pnpm, since this job's token writes issues.
+  report:
+    needs: suite
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.suite.result != 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.suite.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTIFY: '@leandrotcawork'
+        run: |
+          body="$(printf '%s\n\n- Resultado: %s\n- Execução: %s\n- Commit: %s\n\nNada foi revertido. O Publish de produção roda a mesma suíte e não publica enquanto ela estiver vermelha.\n\n%s' \
+            'A suíte completa na main não passou nesta noite.' "$RESULT" "$RUN_URL" "$GITHUB_SHA" "$NOTIFY")"
+          gh label create nightly --force --color d93f0b --description 'A suíte completa da noite está vermelha'
+          found="$(gh issue list --label nightly --state all --limit 1 --json number,state --jq '.[] | "\(.number) \(.state)"')"
+          if [ -z "$found" ]; then
+            gh issue create --label nightly --title 'A suíte da noite na main está vermelha' --body "$body"
+          else
+            read -r number state <<<"$found"
+            if [ "$state" = CLOSED ]; then gh issue reopen "$number"; fi
+            gh issue comment "$number" --body "$body"
+          fi
