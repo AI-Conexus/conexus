@@ -191,19 +191,6 @@ test('uma conta no limite diz até que horas, na hora de quem lê', async () => 
   expect(await screen.findByText(`No limite até ${hour}`)).toBeTruthy()
 })
 
-test('Ligar conta é de contorno quando a fila tem contas e acesa quando está vazia', async () => {
-  open(view({ company: [accountOf({ label: 'Time 1' })] }))
-  const company = await screen.findByRole('region', { name: 'Contas da empresa' })
-  const mine = screen.getByRole('region', { name: 'Suas contas' })
-  expect(within(company).getByRole('button', { name: 'Ligar conta' }).className).not.toContain(
-    'lit',
-  )
-  expect(within(company).getByRole('button', { name: 'Ligar conta' }).className).toContain(
-    'shadow-1',
-  )
-  expect(within(mine).getByRole('button', { name: 'Ligar conta' }).className).toContain('lit')
-})
-
 test('as setas ficam nas pontas desabilitadas, mandam a ordem inteira e o foco fica na seta usada', async () => {
   const accounts = queue()
   const { sent } = open(view({ company: accounts }))

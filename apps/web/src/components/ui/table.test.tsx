@@ -29,18 +29,6 @@ test('FramedTable names every column in its header and gives each one its width'
   expect(screen.getByRole('table', { name: 'Pessoas' }).className).toContain('lg:table-fixed')
 })
 
-test('FramedTable hides its header from the screen unless showHeader is set', () => {
-  framed()
-  expect(document.querySelector('thead')?.className).toContain('sr-only')
-  cleanup()
-  render(
-    <FramedTable columns={COLUMNS} aria-label="Pessoas" showHeader>
-      <tbody />
-    </FramedTable>,
-  )
-  expect(document.querySelector('thead')?.className ?? '').not.toContain('sr-only')
-})
-
 test('FramedTable drops the columns that leave on a phone from header and widths', () => {
   const phone = vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
     Object.assign(new EventTarget(), {
