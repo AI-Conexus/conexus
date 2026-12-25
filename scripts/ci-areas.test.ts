@@ -53,11 +53,19 @@ test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () =>
   assert.equal(changed('packages/app-contract/src/a.ts'), 'code server web image')
   assert.equal(changed('packages/client/src/a.ts'), 'code web image')
   assert.equal(changed('packages/app-authoring/src/a.ts'), 'code server image')
-  assert.equal(changed('packages/connectors/src/a.ts'), 'code server image connectors')
-  assert.equal(changed('packages/connector-sdk/src/a.ts'), 'code server image connectors')
+  assert.equal(changed('packages/connectors/src/a.ts'), 'code server extraction image connectors')
+  assert.equal(
+    changed('packages/connector-sdk/src/a.ts'),
+    'code server extraction image connectors',
+  )
   // No program depends on them: the packages job, which always runs, holds their suites.
   assert.equal(changed('apps/edge/src/a.ts'), 'code')
-  assert.equal(changed('apps/extraction/tap/src/a.ts'), 'code')
+  // The Python suite runs the tap, and through it the connectors' doubles (tests/conftest.py).
+  assert.equal(changed('apps/extraction/tap/src/test-double.ts'), 'code extraction')
+  assert.equal(
+    changed('packages/connectors/src/sankhya/fake.ts'),
+    'code server extraction image connectors',
+  )
 })
 
 test('um arquivo fora de todo pacote liga tudo', () => {

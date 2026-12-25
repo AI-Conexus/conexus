@@ -311,7 +311,11 @@ importers:
         specifier: 4.151.1
         version: 4.151.1(@types/node@24.19.2)
 
-  apps/extraction: {}
+  apps/extraction:
+    devDependencies:
+      '@conexus/tap':
+        specifier: workspace:*
+        version: link:tap
 
   apps/extraction/tap:
     dependencies:
