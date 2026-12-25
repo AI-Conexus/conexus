@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { LakeTableName } from '@conexus/hub-api'
 import type { TestContext } from 'node:test'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
@@ -77,7 +78,22 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function renames() {
     return on.aws.calls().filter((called) => called === 'RenameTable').length
   }
+  /** The name the Hub gives the Silver table of the source's notes, moved or not. */
+  async function silverNow() {
+    const [row] = await on.rows(
+      `select coalesce(silver_name, name) as name from copies.lake_table where source_table = 'TGFCAB'`,
+    )
+    return LakeTableName.parse(row?.name)
+  }
+  function silverInLake() {
+    return on.aws
+      .tables()
+      .filter((table) => table.startsWith('silver/'))
+      .sort()
+  }
   return {
+    silverNow,
+    silverInLake,
     ...on,
     folder,
     folders,
