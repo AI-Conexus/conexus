@@ -159,6 +159,19 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
     ),
     [
       [
+        'bar.VERTICAL',
+        () => (
+          <StepBar
+            orientation="vertical"
+            label="Passos"
+            steps={['Acesso', 'O que copiar', 'Quando copiar']}
+            current={1}
+            doneLabel="feito"
+            phoneLine="Passo 2 de 3 · O que copiar"
+          />
+        ),
+      ],
+      [
         'default',
         () => (
           <StepBar

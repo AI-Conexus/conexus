@@ -10,8 +10,8 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 // (educlopez/smoothui@dae24ee, MIT), its spring rewritten as a CSS transition in the control's
 // time: one box that moves, so the rows need no hairline between them.
 function useGlide() {
-  const glide = useRef<HTMLLIElement>(null)
-  function follow(event: PointerEvent<HTMLUListElement>) {
+  const glide = useRef<HTMLSpanElement>(null)
+  function follow(event: PointerEvent<HTMLElement>) {
     const box = glide.current
     if (!(event.target instanceof Element) || event.pointerType === 'touch') return
     const row = event.target.closest('[data-slot="list-row"]')
@@ -29,16 +29,15 @@ function useGlide() {
 export function List({ children }: { children: ReactNode }) {
   const { glide, follow, leave } = useGlide()
   return (
-    <ul className="relative isolate flex flex-col" onPointerOver={follow} onPointerLeave={leave}>
-      <li
+    <div className="relative isolate" onPointerOver={follow} onPointerLeave={leave}>
+      <span
         ref={glide}
-        role="presentation"
         aria-hidden="true"
         data-slot="list-glide"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-control bg-surface-3 opacity-0 transition-[translate,height,opacity] duration-control ease-enter"
       />
-      {children}
-    </ul>
+      <ul className="flex flex-col">{children}</ul>
+    </div>
   )
 }
 

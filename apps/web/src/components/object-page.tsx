@@ -19,44 +19,42 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
  * Where an object's page sits: a link for each step above it, then its own name, which a page
  * still loading does not have.
  */
-export function ObjectPath(props: {
-  links: readonly ReactElement[]
-  here?: string | undefined
-}) {
+export function ObjectPath(props: { links: readonly ReactElement[]; here?: string | undefined }) {
   const above = props.links.at(-1)
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
-        {above !== undefined && (
-          <li className="inline-flex">
-            {/* The same address as the last step, so it takes no words of its own from the link. */}
-            <BreadcrumbBack
-              render={cloneElement(
-                above,
-                undefined,
-                <ArrowLeftIcon aria-hidden="true" className="size-4" />,
-              )}
-            />
-          </li>
-        )}
-        {props.links.map((link, at) => (
-          <Fragment key={link.key}>
-            {at > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem>
-              <BreadcrumbLink render={link} />
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-        {props.here !== undefined && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{props.here}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        )}
-      </BreadcrumbList>
-    </Breadcrumb>
+    <div className="flex items-center gap-sm">
+      {above !== undefined && (
+        // The same address as the last step, so it takes no words of its own from the link, and it
+        // stands outside the path, which lists each step once.
+        <BreadcrumbBack
+          render={cloneElement(
+            above,
+            undefined,
+            <ArrowLeftIcon aria-hidden="true" className="size-4" />,
+          )}
+        />
+      )}
+      <Breadcrumb>
+        <BreadcrumbList>
+          {props.links.map((link, at) => (
+            <Fragment key={link.key}>
+              {at > 0 && <BreadcrumbSeparator />}
+              <BreadcrumbItem>
+                <BreadcrumbLink render={link} />
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+          {props.here !== undefined && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{props.here}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
   )
 }
 

@@ -61,7 +61,7 @@ export function BreadcrumbBack({
       {
         'aria-label': t('actions.back'),
         className:
-          'relative mr-xs grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:size-11',
+          'relative grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:size-11',
       },
       props,
     ),

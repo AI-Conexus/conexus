@@ -215,6 +215,24 @@
   }
 }
 
+/* The light that runs along a cable the Hub is testing (DESIGN.md "Motion"); under reduced motion
+   it is not drawn. */
+@utility cable-light {
+  stroke-dasharray: 18 200;
+  stroke-dashoffset: 18;
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 1;
+    animation: cable-run 1.2s var(--ease-fit) infinite;
+  }
+}
+
+@keyframes cable-run {
+  to {
+    stroke-dashoffset: -104;
+  }
+}
+
 /* A field shows focus on its own edge, as shadcn's fields do: the edge turns ipê inside a soft ipê
    halo (design V28). The field keeps a transparent outline, which forced colours paint instead. */
 @utility focus-field {

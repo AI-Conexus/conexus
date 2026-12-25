@@ -827,7 +827,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Step bar.** The wizard's steps in a row above the body of a window, numbered, `label` size in
   `text-2`: a step done has a check in its 20px pill, the current one a ring in `accent`, the name in
   `text` at 500 and `aria-current="step"`, the later ones their number. It is a list to read, never a
-  control. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
+  control; `vertical` stacks the steps in a window's side column, and a done step is lit. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
   and `xs` inset; `spacing.control-sm` triggers in `label`, a count after the name. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in
@@ -872,6 +872,10 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
   (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
   the first entry `display`.
+- **Path** (`ObjectPath`, `components/ui/breadcrumb.tsx`). A round `surface-3` back button to the
+  step above, then each step as a quiet pill, the page's own name last; none underlined. A link
+  anywhere has no underline: alone it is a ghost button, in a sentence or a list it is ink at 500
+  with a row's hover fill (`quietLink`).
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
@@ -919,6 +923,37 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the button that opened it closes (`aria-expanded`); a sheet from the right with **Fechar** below
   1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
   runs past the panel.
+- **Segmented and filter pills** (`components/ui/toggle-group.tsx`). The track is the tabs' rail on
+  `surface-3`, the pressed item `raised`. `variant="pills"` with `size="pill"` is a filter by type:
+  each value a pill on `raised`, the chosen one in `ink`, its count after the name; one line that
+  scrolls on a phone.
+- **Meter** (`components/ui/meter.tsx`, coss ui's `meter`). A 6px pill track on `surface-4` filled
+  with the lit ipê: how much of a work is done, such as a first copy.
+- **Rolling number** (`components/ui/rolling-number.tsx`, after SmoothUI's `number-flow`). A figure
+  that changes while the screen is open: each changed digit rolls in `duration-state`; a reader
+  hears the whole number once.
+- **Step ring** (`components/ui/step-ring.tsx`, after SmoothUI's `ai-tool-call`). One 18px ring that
+  changes behaviour: grey while pending, turning while running, then a disc in the state's colour
+  with a tick, a cross or a mark. Always beside the word (V35).
+- **Link stage** (`components/link-stage.tsx`). The system's mark on the logo plate, the cable, and
+  Conexus's mark on `ink`: apart and grey before it is linked, a light running while the Hub tests
+  it, seated in `layer-rim` when linked, apart and `danger` when refused, faded when not on offer;
+  `small` in a card's row. It reads the state it is given, which is always written beside it.
+- **Day strip** (`components/day-strip.tsx`). One bar a day, oldest first, 24px tall: copied, failed
+  in `danger`, none on `surface-4`, running pulsing; hover keeps one and dims the rest.
+- **Object hero** (`components/object-hero.tsx`). The head of one system's page, a card in two
+  halves: title, lead and actions; its picture on `surface-3`, first on a phone; what runs across
+  under a hairline.
+- **Health card** (`components/health-card.tsx`). A system that needs the person: the stage, what
+  happened and what it means, the way out, and the day strip under them.
+- **System card** (`components/system-card.tsx`). One system in a grid: logo plate, name and type,
+  what it brings as soft pills, and at the foot its state and one action; the whole card opens it
+  through the name's link; `dimmed` on `surface-3` when not on offer.
+- **Subject shelf** (`components/subject-shelf.tsx`, Base UI's vertical `Tabs`). The subjects of a
+  system on the left with their counts, the chosen one's content on the right; one scrolling row on
+  a phone.
+- **Choice card** (`components/choice-card.tsx`, Base UI's `RadioGroup`). A few choices as cards:
+  name and disc, a picture of what it means, one sentence; the chosen one ringed in `accent`.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).
