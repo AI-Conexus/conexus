@@ -174,7 +174,7 @@ function copyOf(
   names: Parameters<typeof suggestedFor>[0],
   last: Parameters<typeof lastRunOf>[0],
   declaration: Listed['tables'][number],
-  own: Parameters<typeof lastRunOf>[1],
+  own: Awaited<ReturnType<typeof stored>>['tables'][number] | undefined,
 ) {
   if (own === undefined)
     return { kind: 'UNMARKED' as const, suggested: suggestedFor(names, declaration) }

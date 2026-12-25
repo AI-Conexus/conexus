@@ -5,7 +5,7 @@ import type { Page } from 'playwright-core'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { connectionOf, GOOGLE_DRIVE } from './src/hub/connectors/utils/test-fixtures.ts'
+import { GOOGLE_DRIVE } from './src/hub/connectors/utils/test-fixtures.ts'
 import {
   asSaved,
   copiedLake,
@@ -13,6 +13,7 @@ import {
   TABLES,
 } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
+import { connectionOf } from './sweep-connections.ts'
 import { OWNER } from './sweep-replies.ts'
 
 // The screens of a source whose login ends on the system's file picker, clicked with a real pointer:
@@ -38,7 +39,7 @@ function tab(at: number, label: string, names: string[], skipped?: number) {
   const [first] = TABLES
   return {
     ...first,
-    source: `1a2b3c4d5${at}`,
+    source: `a1b2c3d4e${at}`,
     label: { 'pt-BR': label, en: label },
     description: {
       'pt-BR': 'Aba de uma planilha escolhida.',
@@ -153,7 +154,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     const dialog = page.getByRole('dialog')
     await pointAndClick(page, dialog.getByRole('checkbox', { name: 'Preços 2026: Tabela' }))
     await dialog.getByText('Colunas: linha, produto, preco, vigencia').waitFor()
-    assert.equal(await dialog.getByText('1a2b3c4d51').count(), 0, 'a computed id is shown')
+    assert.equal(await dialog.getByText('a1b2c3d4e1').count(), 0, 'a computed id is shown')
     assert.equal(await wide(page), viewport.width)
     assert.deepEqual(page.problems, [])
     await page.close()

@@ -27,7 +27,7 @@ function tabOf(fields: Record<string, unknown> = {}) {
   const [first] = TABLES
   return LakeTablesOfConnection.shape.tables.element.parse({
     ...first,
-    source: '1a2b3c4d5e',
+    source: 'a1b2c3d4e5',
     label: { 'pt-BR': 'Preços: Tabela', en: 'Preços: Tabela' },
     group: 'planilhas',
     mode: { kind: 'FULL' },
@@ -102,7 +102,7 @@ test('a janela mostra os nomes das colunas e as que ficam de fora, nunca o id ca
       '3 colunas depois de um título vazio ficam de fora. Dê um título à coluna vazia para copiá-las.',
     ),
   ).toBeTruthy()
-  expect(within(dialog).queryByText(/1a2b3c4d5e/)).toBeNull()
+  expect(within(dialog).queryByText(/a1b2c3d4e5/)).toBeNull()
   expect(within(dialog).getByText('2 colunas')).toBeTruthy()
 })
 
@@ -119,7 +119,7 @@ test('a tabela copiada diz o que mudou no cabeçalho e quantas ficam de fora', a
     ),
   ).toBeTruthy()
   expect(view.getByText(/^3 colunas depois de um título vazio/)).toBeTruthy()
-  expect(view.queryByText(/1a2b3c4d5e/)).toBeNull()
+  expect(view.queryByText(/a1b2c3d4e5/)).toBeNull()
 })
 
 test('a primeira ligação avisa na janela antes de ir ao seletor', async () => {
@@ -133,4 +133,15 @@ test('a página da ligação oferece escolher mais, ao lado de Testar', async ()
   open(asSaved(readyLake()), {}, pageOf(DRIVE))
   expect(await screen.findByRole('button', { name: 'Escolher planilhas' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Testar' })).toBeTruthy()
+})
+
+test('com o login recusado, o caminho ao seletor é só o "Conectar de novo"', async () => {
+  const refused = connectionOf({
+    connector: 'google-drive',
+    name: 'Drive',
+    state: 'NEEDS_REAUTH',
+  })
+  open(asSaved(readyLake()), { connections: [refused] }, pageOf(refused))
+  expect(await screen.findByRole('button', { name: 'Conectar de novo' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Escolher planilhas' })).toBeNull()
 })

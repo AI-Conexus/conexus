@@ -15,7 +15,15 @@ import { completeOf, consentAt, startOf } from '../connectors/test-connections.t
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
-import { DAILY, finished, lakeCopyOn, runsOf, specOf } from './test-lake-copy.ts'
+import {
+  DAILY,
+  EXCLUIDAS,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  runsOf,
+  specOf,
+} from './test-lake-copy.ts'
 
 const PRECOS = '1PrecosInventados_planilha-000000000000001'
 const PRECOS_TAB = 'google_drive__precos_inventados__tabela'
@@ -181,6 +189,31 @@ test('um cabeçalho que muda entra na cópia e a tabela diz quais colunas entrar
     names: ['linha', 'produto', 'valor'],
     skipped: 1,
   })
+})
+
+test('só uma tabela da conta, e que já tinha colunas guardadas, diz que o cabeçalho mudou', async (t) => {
+  const drive = await driveOn(t)
+  const { on, connection } = drive
+  assert.equal((await mark(drive, ['Preços inventados: Tabela'])).statusCode, 200)
+  await finished(on, connection, [PRECOS_TAB])
+  const matriz = await on.linked('Matriz')
+  assert.equal((await on.put(matriz, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+  await finished(on, matriz, [NOTAS.name, EXCLUIDAS.name])
+
+  // The account table kept no column; the Sankhya's kept others than its dictionary's.
+  await on.rows(`update copies.lake_table set columns = '[]' where connection_id = $1`, [
+    connection,
+  ])
+  await on.rows(
+    `update copies.lake_table set columns = '[{"name":"outra"}]' where connection_id = $1`,
+    [matriz],
+  )
+  await nextRound(drive)
+  await nextRound({ on, connection: matriz })
+  assert.deepEqual(
+    await on.rows(`select name from copies.lake_table where header_change is not null`),
+    [],
+  )
 })
 
 test('a fonte fora do ar mantém o que está marcado, recusa marcar outra e deixa desmarcar', async (t) => {

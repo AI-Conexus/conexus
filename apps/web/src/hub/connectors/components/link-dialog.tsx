@@ -43,10 +43,10 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
 }
 
 /** Said before the system's file picker: what the person picks there reaches others. */
-function PickShared() {
+function PickShared({ className }: { className?: string }) {
   const { t } = useTranslation('connectors')
   return (
-    <div className="max-w-message">
+    <div className={cn('max-w-message', className)}>
       <Notice>{t('filePick.shared')}</Notice>
     </div>
   )
@@ -195,7 +195,7 @@ function LinkForm(props: {
         >
           <Fields entry={entry} reconnecting={reconnecting} />
         </fieldset>
-        {entry.filePick && <PickShared />}
+        {entry.filePick && <PickShared className="mt-lg" />}
       </DialogBody>
       <DialogFooter>
         <FormAlert />
