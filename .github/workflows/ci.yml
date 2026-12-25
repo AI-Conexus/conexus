@@ -101,7 +101,8 @@ jobs:
         run: node scripts/test-budget.ts --base "$BASE" --names >> "$GITHUB_OUTPUT"
 
   check:
-    if: github.event.pull_request.draft == false
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
