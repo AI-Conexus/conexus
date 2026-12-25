@@ -1,36 +1,12 @@
 // What a connector does against the real system, as facts: each step's stop, each read's pages and
 // each table's rows. It keeps counts and codes, never a value of the answer, and it calls reads only.
-import type {
-  Connector,
-  Operation,
-  OperationId,
-  ProviderRequest,
-  TableDeclaration,
-  TableReach,
-} from '@conexus/connectors'
-import {
-  discoverTables,
-  inProbeOrder,
-  listInputNames,
-  pageInput,
-  placeAfter,
-  portugueseOf,
-  Rows,
-  readTablePage,
-  sessionOf,
-} from '@conexus/connectors'
+import type { Connector, Operation, OperationId } from '@conexus/connectors'
+import { inProbeOrder, listInputNames, pageInput, placeAfter, Rows } from '@conexus/connectors'
 import { z } from 'zod'
 import type { LiveDeps, Reading, Stop } from './live-session.ts'
-import {
-  call,
-  DEADLINE_MS,
-  disconnect,
-  renew,
-  send,
-  signIn,
-  stopOf,
-  Unreachable,
-} from './live-session.ts'
+import { call, disconnect, renew, signIn, step, stopOf } from './live-session.ts'
+import type { TableSeen } from './live-tables.ts'
+import { tables } from './live-tables.ts'
 import { inputSchema, listedValues } from './samples.ts'
 
 export type { LiveDeps, Login, Stop } from './live-session.ts'
@@ -49,16 +25,7 @@ export type Observed =
   | Readonly<{ part: 'login' | 'renew' | 'disconnect'; name: string; stop: Stop | null | 'NONE' }>
   | Readonly<{ part: 'read'; name: string; stop: Stop | null | 'NO_PROBE'; list: ListSeen | null }>
   | Readonly<{ part: 'filter'; name: string; stop: Stop | null | 'NO_VALUE' }>
-  | Readonly<{
-      part: 'table'
-      name: string
-      label: string
-      stop: Stop | null
-      rows: number
-      clashed: boolean
-    }>
-
-const MOST_PAGES = 1000
+  | TableSeen
 
 const Input = z.record(z.string(), z.unknown())
 // What is counted of an answer: its rows, whatever each one is, and whether more follow.
@@ -68,16 +35,6 @@ const Listed = z.looseObject({
 })
 
 type ReadSeen = Extract<Observed, { part: 'read' }>
-
-/** One step alone: a system that does not answer stops this line and not the proof. */
-async function step<T>(run: () => Promise<T>, stopped: (stop: Stop) => T): Promise<T> {
-  try {
-    return await run()
-  } catch (error) {
-    if (!(error instanceof Unreachable)) throw error
-    return stopped({ code: 'UNREACHABLE', status: null })
-  }
-}
 
 /** The first page of a paged read as the kit asks it, the paging's `start` and all. */
 function firstPage(operation: Operation<unknown, unknown>, input: unknown): unknown {
@@ -200,100 +157,6 @@ async function reads(reading: Reading): Promise<readonly Observed[]> {
     if (read.value !== undefined) earlier.set(operation.id, read.value)
     found.push(read.seen)
     if (read.seen.stop === null) found.push(...(await readFilters(reading, operation, input)))
-  }
-  return found
-}
-
-type TableSeen = Extract<Observed, { part: 'table' }>
-
-/**
- * A table read whole, counted as the lake keeps it: one row a key. A page may bring a row again;
- * the same key with other values is what the copy would lose.
- */
-async function walk(
-  reach: TableReach,
-  table: TableDeclaration,
-  columns: NonNullable<Awaited<ReturnType<typeof discoverTables>>[number]['columns']>,
-): Promise<Readonly<{ stop: Stop | null; rows: number; clashed: boolean }>> {
-  const kept = new Map<string, string>()
-  let rows = 0
-  let clashed = false
-  let after: Parameters<typeof readTablePage>[0]['after'] = null
-  for (let pages = 0; pages < MOST_PAGES; pages++) {
-    const page = await readTablePage({ ...reach, table, columns, filter: { kind: 'ALL' }, after })
-    if (page.kind === 'FAILED')
-      return { stop: { code: page.code, status: page.system?.status ?? null }, rows, clashed }
-    for (const row of page.rows) {
-      if (table.key.length === 0) {
-        rows += 1
-        continue
-      }
-      const key = JSON.stringify(table.key.map((column) => row[column]))
-      const whole = JSON.stringify(row)
-      const held = kept.get(key)
-      if (held === undefined) rows += 1
-      clashed = clashed || (held !== undefined && held !== whole)
-      kept.set(key, whole)
-    }
-    if (page.next === null) return { stop: null, rows, clashed }
-    after = page.next
-  }
-  return { stop: { code: 'NEVER_ENDS', status: null }, rows, clashed }
-}
-
-/** Every declared table, copied whole through the kit's own table read. */
-async function tables({ connector, deps, signed }: Reading): Promise<readonly TableSeen[]> {
-  if (connector.tables === undefined) return []
-  let asked = 0
-  const reach: TableReach = {
-    connector,
-    account: { ref: signed.ref },
-    signal: AbortSignal.timeout(MOST_PAGES * DEADLINE_MS),
-    session: sessionOf<Readonly<{ kind: 'AUTH_REFUSED' }>>(
-      {
-        held: { kind: 'TOKEN', token: signed.token, expiresAt: Number.MAX_SAFE_INTEGER },
-        open: async () => ({ kind: 'AUTH_REFUSED' }),
-        end: async () => undefined,
-      },
-      () => deps.now().getTime(),
-    ),
-    async send(request: ProviderRequest, { token }) {
-      const answer = await send(connector, deps, request, token)
-      asked += 1
-      deps.keep(`table-${asked}`, answer)
-      return answer
-    },
-  }
-  const listed = await step<Awaited<ReturnType<typeof discoverTables>> | Stop>(
-    () => discoverTables(reach),
-    (stop) => stop,
-  )
-  if ('code' in listed)
-    return connector.tables.declared.map(({ name, label }) => ({
-      part: 'table',
-      name,
-      label: portugueseOf(label),
-      stop: listed,
-      rows: 0,
-      clashed: false,
-    }))
-  const found: TableSeen[] = []
-  for (const { declaration, columns, failed } of listed) {
-    const seen = {
-      part: 'table',
-      name: declaration.name,
-      label: portugueseOf(declaration.label),
-    } as const
-    if (columns === null) {
-      const stop = { code: failed?.code ?? 'NOT_IN_SOURCE', status: failed?.system?.status ?? null }
-      found.push({ ...seen, stop, rows: 0, clashed: false })
-      continue
-    }
-    const copied = await step(
-      () => walk(reach, declaration, columns),
-      (stop) => ({ stop, rows: 0, clashed: false }),
-    )
-    found.push({ ...seen, ...copied })
   }
   return found
 }

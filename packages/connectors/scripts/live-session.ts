@@ -57,6 +57,16 @@ function originAllowed(deps: LiveDeps, url: string): void {
 /** The system gave no answer: the network failed or the deadline passed. */
 export class Unreachable extends Error {}
 
+/** One step alone: a system that does not answer stops this line and not the proof. */
+export async function step<T>(run: () => Promise<T>, stopped: (stop: Stop) => T): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!(error instanceof Unreachable)) throw error
+    return stopped({ code: 'UNREACHABLE', status: null })
+  }
+}
+
 /** A body that is no JSON, as an error page of a gateway, reads as no body: the status says what it was. */
 function bodyOf(text: string, numbers: Connector['numbers']): ProviderAnswer['body'] {
   if (text === '') return undefined

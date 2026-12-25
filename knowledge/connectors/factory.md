@@ -22,6 +22,7 @@ code:
   - packages/connectors/scripts/live.ts
   - packages/connectors/scripts/live-session.ts
   - packages/connectors/scripts/live-run.ts
+  - packages/connectors/scripts/live-tables.ts
   - packages/connectors/scripts/live-judge.ts
 ---
 
@@ -101,9 +102,10 @@ both outside the repository.
 
 - `live-session.ts` sends each request through `toRequest`, only to an address `facts.json` allows,
   signs in, renews and logs out. A login on the system's page comes back to `localhost:8765`.
-- `live-run.ts` calls each read as its probe asks it, then its second page by the kit's paging rule
-  (`placeAfter`, `pageInput`), sends each filter the person gave a value for (or a listed value), and
-  copies each declared table whole. It calls reads only, and keeps counts and codes, never a value.
+- `live-run.ts` calls each read's first page as the kit asks it, then its second by the kit's paging
+  rule (`placeAfter`, `pageInput`), and sends each filter the person gave a value for (or a listed
+  value). `live-tables.ts` copies each declared table whole. They call reads only, and keep counts and
+  codes, never a value.
 - `live-judge.ts` says of each read and table `EQUAL`, `DIFFERENT` or `NOT PROVED`, and `DONE` of a
   login, renewal or logout. `EQUAL` is only a count of the whole compared with what the person sees on
   the system's screen (`--screen`), never with the API's total, which passes the same filter. A list

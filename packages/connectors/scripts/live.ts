@@ -144,56 +144,53 @@ function report(observed: readonly Observed[], screen: Record<string, number>): 
   return count('DIFFERENT') === 0
 }
 
-export async function main(
-  args: string[],
-  a: Readonly<{
-    fetch?: LiveDeps['fetch']
-    connectors?: readonly Connector[]
-    reviewed?: (at: string) => string
-    login?: Login
-  }> = {},
-): Promise<number> {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      at: { type: 'string' },
-      keys: { type: 'string' },
-      out: { type: 'string' },
-      facts: { type: 'string' },
-      filter: { type: 'string', multiple: true },
-      screen: { type: 'string', multiple: true },
-      'keep-login': { type: 'boolean' },
-      port: { type: 'string' },
-      help: { type: 'boolean' },
-    },
-  })
-  const [id] = positionals
-  if (values.help || id === undefined || values.out === undefined) {
-    console.log(USAGE)
-    return values.help ? 0 : 1
-  }
-  const connector = (a.connectors ?? CONNECTORS).find((one) => one.id === id)
-  if (connector === undefined) throw new Refused(`no connector ${id}`)
-  const out = outside(values.out, '--out')
-  const saved = join(out, 'observed.json')
-  const screen = counts(values.screen ?? [])
-  if (values.at === undefined) {
-    if (values.screen === undefined) throw new Refused('--at <reviewed commit> is needed to run')
-    const held = z
-      .object({
-        connector: z.literal(id),
-        // This tool wrote the file.
-        observed: z.array(z.custom<Observed>((one) => typeof one === 'object' && one !== null)),
-      })
-      .parse(JSON.parse(readFileSync(saved, 'utf8')))
-    return report(held.observed, screen) ? 0 : 1
-  }
-  const commit = (a.reviewed ?? assertReviewed)(values.at)
+const OPTIONS = {
+  at: { type: 'string' },
+  keys: { type: 'string' },
+  out: { type: 'string' },
+  facts: { type: 'string' },
+  filter: { type: 'string', multiple: true },
+  screen: { type: 'string', multiple: true },
+  'keep-login': { type: 'boolean' },
+  port: { type: 'string' },
+  help: { type: 'boolean' },
+} as const
+
+type Values = ReturnType<
+  typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>
+>['values']
+
+/** What a test puts in place of the network, the list, git and the login. */
+type Doors = Readonly<{
+  fetch?: LiveDeps['fetch']
+  connectors?: readonly Connector[]
+  reviewed?: (at: string) => string
+  login?: Login
+}>
+
+/** The counts a run saved, read back to be judged again with nothing called. */
+function savedRun(out: string, id: string): readonly Observed[] {
+  return z
+    .object({
+      connector: z.literal(id),
+      // This tool wrote the file.
+      observed: z.array(z.custom<Observed>((one) => typeof one === 'object' && one !== null)),
+    })
+    .parse(JSON.parse(readFileSync(join(out, 'observed.json'), 'utf8'))).observed
+}
+
+/** The run on the system: what it saw is saved before it is judged. */
+async function prove(
+  connector: Connector,
+  a: Readonly<{ at: string; out: string; values: Values; doors: Doors }>,
+): Promise<readonly Observed[]> {
+  const { at, out, values, doors } = a
+  const { id } = connector
+  const commit = (doors.reviewed ?? assertReviewed)(at)
   const facts = readFacts(values.facts ?? join(ROOT, 'packages/connectors/src', id, 'facts.json'))
   if (facts === undefined) throw new Refused(`${id} has no facts.json: it has not passed gate 1`)
   const login =
-    a.login ??
+    doors.login ??
     keysOf(
       connector,
       values.keys ?? assertPresent('--keys'),
@@ -205,7 +202,7 @@ export async function main(
   mkdirSync(join(out, 'bodies'), { recursive: true })
   let kept = 0
   const observed = await observe(connector, {
-    fetch: a.fetch ?? ((request) => fetch(request)),
+    fetch: doors.fetch ?? ((request) => fetch(request)),
     origins: facts.origins,
     login,
     filters: pairs(values.filter ?? [], '--filter'),
@@ -217,8 +214,29 @@ export async function main(
     keepLogin: values['keep-login'] === true,
     now: () => new Date(),
   })
-  writeFileSync(saved, `${JSON.stringify({ connector: id, commit, observed }, null, 2)}\n`)
+  const run = { connector: id, commit, observed }
+  writeFileSync(join(out, 'observed.json'), `${JSON.stringify(run, null, 2)}\n`)
   console.log(`${id} at ${commit.slice(0, 9)}; the bodies and the table labels are in ${out}`)
+  return observed
+}
+
+export async function main(args: string[], doors: Doors = {}): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: OPTIONS })
+  const [id] = positionals
+  if (values.help || id === undefined || values.out === undefined) {
+    console.log(USAGE)
+    return values.help ? 0 : 1
+  }
+  const connector = (doors.connectors ?? CONNECTORS).find((one) => one.id === id)
+  if (connector === undefined) throw new Refused(`no connector ${id}`)
+  const out = outside(values.out, '--out')
+  const screen = counts(values.screen ?? [])
+  if (values.at === undefined && values.screen === undefined)
+    throw new Refused('--at <reviewed commit> is needed to run')
+  const observed =
+    values.at === undefined
+      ? savedRun(out, id)
+      : await prove(connector, { at: values.at, out, values, doors })
   return report(observed, screen) ? 0 : 1
 }
 
