@@ -7,8 +7,8 @@ import { createTestDatabase } from './test-database.ts'
 test('o comando age só sobre a versão vista: com outra é recusado, e repetido responde o já feito', async (t) => {
   const { database } = await createTestDatabase(t)
   const acted: string[] = []
-  const act = (seen: string, current: string, done?: string) =>
-    openOnlyAt(seen).commit((work) => database.installation(work), {
+  function act(seen: string, current: string, done?: string) {
+    return openOnlyAt(seen).commit((work) => database.installation(work), {
       lock: async () => undefined,
       current: async () => current,
       already: async () => done,
@@ -17,6 +17,7 @@ test('o comando age só sobre a versão vista: com outra é recusado, e repetido
         return 'acted'
       },
     })
+  }
 
   assert.equal((await act('v1', 'v1')).answer, 'acted')
   await assert.rejects(act('v1', 'v2'), { code: 'WRITE_STALE' })

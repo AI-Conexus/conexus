@@ -93,10 +93,9 @@ test('o nome digitado da lista de excluídos é o gravado, e um nome inválido �
 test('quem marca a mesma tabela depois, com outro nome de lista, é avisado em vez de receber 200', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const marking = (list: string) => ({
-    from: NOTHING,
-    set: { tables: [NOTAS, listNamed(list)], ...DAILY },
-  })
+  function marking(list: string) {
+    return { from: NOTHING, set: { tables: [NOTAS, listNamed(list)], ...DAILY } }
+  }
   on.viewOf(await on.send(connection, marking('sankhya__cancelamentos')))
   await finished(on, connection, [NOTAS.name, 'sankhya__cancelamentos'])
 
