@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { until } from '../../platform/test-until.ts'
 import { fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import {
+  DAILY,
   EXCLUIDAS,
   finished,
   lakeCopyOn,
@@ -144,7 +145,7 @@ test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a
   const matriz = await opened(on, 'Matriz', [NOTAS])
   await closed(on, matriz, { kind: 'COMPLETE' }, [counted(NOTAS, 7, T1, T2, true)])
 
-  assert.equal((await on.put(matriz, { tables: [NOTAS, PARCEIROS] })).statusCode, 200)
+  await saved(on, matriz, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })
   await on.hub.lakeRuns.idle()
 
   const born = await openRun(on, matriz)
@@ -168,10 +169,13 @@ test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a
     ['COMPLETE'],
   )
   const view = on.viewOf(await on.get(matriz))
-  assert.deepEqual(
-    view.tables.flatMap(({ copy }) =>
-      copy.kind === 'MARKED' && copy.lastRun !== null ? [copy.lastRun.outcome] : [],
-    ),
-    ['COMPLETE', 'RUNNING'],
+  const shown = view.tables.flatMap(({ copy }) =>
+    copy.kind === 'MARKED' ? [[copy.name, copy.lastRun?.outcome ?? null]] : [],
   )
+  // The list of deleted rows had no row in the first round, which gave it nothing.
+  assert.deepEqual(Object.fromEntries(shown), {
+    [NOTAS.name]: 'COMPLETE',
+    [EXCLUIDAS.name]: null,
+    [PARCEIROS.name]: 'RUNNING',
+  })
 })
