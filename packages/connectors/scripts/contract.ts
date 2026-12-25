@@ -159,6 +159,8 @@ function operationEntries(name: string, operations: readonly Read[]): Entries {
  */
 const CONTRACT: Record<keyof Connector, ((connector: Connector) => Entries) | null> = {
   origin: ({ origin }) => [['origin', origin]],
+  origins: ({ origins = {} }) =>
+    Object.entries(origins).map(([name, origin]) => [`origin ${name}`, origin]),
   auth: ({ auth }) => [['login', shapeText(loginOf(auth))]],
   account: ({ account }) => [['account', account.kind]],
   perProject: ({ perProject }) => [['perProject', perProject]],

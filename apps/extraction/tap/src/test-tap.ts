@@ -125,7 +125,12 @@ export async function tap(
     state?: TapState
     startDate?: string | null
     whole?: readonly string[]
-    configTables?: readonly Readonly<{ source: string; name: string; whole: boolean }>[]
+    configTables?: readonly Readonly<{
+      source: string
+      name: string
+      whole: boolean
+      place?: string
+    }>[]
     fetch?: (request: Request) => Promise<Response>
     now?: number
     timeoutMs?: number
@@ -159,6 +164,7 @@ export async function tap(
   const handle = a.fetch ?? ((request: Request) => double.fake.handle(request))
   const deps: TapDeps = {
     fetch: async (input, init) => handle(new Request(input, init)),
+    connectorOf: (id) => (id === double.connector.id ? double.connector : undefined),
     timeoutMs: a.timeoutMs ?? 60_000,
     log: (line) => {
       logs.push(z.record(z.string(), z.unknown()).parse(JSON.parse(line)))

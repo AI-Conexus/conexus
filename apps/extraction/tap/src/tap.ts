@@ -6,10 +6,13 @@ import {
   AccountRef,
   connectorOf,
   discoverTables,
+  isAccountTable,
+  isGone,
   lakeNameOf,
   sourceOf,
   tableFailureOf,
   tablePrefixOf,
+  withAccountTables,
 } from '@conexus/connectors'
 import { z } from 'zod'
 import type { TapFailure } from './messages.ts'
@@ -32,6 +35,8 @@ const Config = z.object({
         source: z.string().min(1),
         name: z.string().regex(/^[a-z][a-z0-9_]{0,59}$/),
         whole: z.boolean(),
+        // Kept when a table of the account was marked: the run asks only that place.
+        place: z.string().min(1).optional(),
       }),
     )
     .default([]),
@@ -40,7 +45,13 @@ type Config = z.infer<typeof Config>
 
 const Secret = z.record(z.string(), z.string())
 
-export type TapDeps = PassDeps & Readonly<{ fetch: typeof fetch; timeoutMs: number }>
+/** `connectorOf`: the kit's registry, or the one connector a test runs. */
+export type TapDeps = PassDeps &
+  Readonly<{
+    fetch: typeof fetch
+    timeoutMs: number
+    connectorOf: (id: string) => Connector | undefined
+  }>
 
 /** The deadline of one request to the source. singer-sdk's `RESTStream` takes 300 s and dlt 60 s; 120 s is a guess between those two, until a real copy measures the slowest page. */
 export const REQUEST_TIMEOUT_MS = 120_000
@@ -61,7 +72,7 @@ async function withReach(
   deps: TapDeps,
   use: (reach: TableReach) => Promise<number>,
 ): Promise<number> {
-  const connector = connectorOf(config.connector)
+  const connector = deps.connectorOf(config.connector)
   if (connector?.tables === undefined) throw new Error(`No tables of ${config.connector}`)
   const credential = await jsonFile(config.secret_path, Secret)
   const send = senderOf(connector, {
@@ -73,7 +84,19 @@ async function withReach(
   const session = sessionFor(connector, { credential, send, now: deps.now })
   const signal = new AbortController().signal
   try {
-    return await use({ connector, session, send, account: { ref: config.account }, signal })
+    const declared = { connector, session, send, account: { ref: config.account }, signal }
+    // The account's own tables join the declared ones before a discovery or a run reads either.
+    const reach = await tried(
+      async () => {
+        const found = await withAccountTables(declared, config.tables)
+        return 'connector' in found ? { kind: 'FOUND' as const, reach: found } : found
+      },
+      deps,
+      '',
+    )
+    return reach.kind === 'FOUND'
+      ? await use(reach.reach)
+      : await stopped(config, failureOf(reach, ''))
   } finally {
     await session.close(signal)
   }
@@ -133,15 +156,43 @@ async function stopped(config: Config, failure: TapFailure): Promise<number> {
   return 1
 }
 
+/** The selected tables, in the catalog's order; `table` is null for one the source no longer has, such as a table of the account it removed. */
 function chosen(connector: Connector, catalog: Catalog, config: Config) {
   const declared = connector.tables?.declared ?? []
   return catalog.streams.filter(isSelected).map((entry) => {
-    const table = declared.find((each) => sourceOf(each) === entry.table_name)
-    if (table === undefined)
-      throw new Error(`No table of ${connector.id} reads ${entry.table_name}`)
+    const table = declared.find((each) => sourceOf(each) === entry.table_name) ?? null
     const asked = config.tables.find((each) => each.source === entry.table_name)
     return { table, stream: asked?.name ?? entry.stream, whole: asked?.whole ?? false }
   })
+}
+
+/** How one table ended badly; `alone`: only this table of the account is gone, and the others go on. */
+type Stumble = Readonly<{ failure: TapFailure; alone: boolean }>
+
+async function copied(
+  { table, ...chose }: ReturnType<typeof chosen>[number],
+  found: Awaited<ReturnType<typeof discoverTables>>[number] | undefined,
+  a: Readonly<{ reach: TableReach; state: TapState; startDate: string | null; deps: TapDeps }>,
+): Promise<Stumble | null> {
+  const columns: readonly TableColumn[] | null = found?.columns ?? null
+  // A table the source no longer has stops like one its dictionary lacks: the code, never a throw.
+  if (table === null || columns === null) {
+    const failure: TapFailure =
+      found?.failed === undefined
+        ? { code: 'COPY_SOURCE_UNREADABLE', system: null, table: chose.stream }
+        : failureOf(found.failed, chose.stream)
+    const ofAccount = a.reach.connector.tables?.account !== undefined
+    const gone = table === null || (isAccountTable(table) && found?.failed === undefined)
+    return { failure, alone: ofAccount && gone }
+  }
+  const run: RunTable = { ...chose, table, columns }
+  const { bookmarks } = a.state
+  const failed = await readTable(a.reach, run, { bookmarks, startDate: a.startDate, deps: a.deps })
+  if (failed === null) return null
+  return {
+    failure: failureOf(failed, chose.stream),
+    alone: isAccountTable(table) && isGone(failed),
+  }
 }
 
 async function sync(
@@ -151,29 +202,27 @@ async function sync(
   const { reach } = a
   const tables = chosen(reach.connector, a.catalog, config)
   const first = tables[0]?.stream ?? ''
-  const only = { ...reach.connector.tables, declared: tables.map(({ table }) => table) }
+  const only = {
+    ...reach.connector.tables,
+    declared: tables.flatMap(({ table }) => (table === null ? [] : [table])),
+  }
   const listed = await columnsOf(reach, { ...reach.connector, tables: only }, a.deps)
   if (listed.kind === 'FAILED') return stopped(config, failureOf(listed.failure, first))
-  const { bookmarks } = a.state
+  // A table of the account that is gone does not stop the others: the run says so at its end.
+  let gone: TapFailure | null = null
   for (const chose of tables) {
     const found = listed.found.find(({ declaration }) => declaration === chose.table)
-    const columns: readonly TableColumn[] | null = found?.columns ?? null
-    if (columns === null)
-      return stopped(
-        config,
-        found?.failed === undefined
-          ? { code: 'COPY_SOURCE_UNREADABLE', system: null, table: chose.stream }
-          : failureOf(found.failed, chose.stream),
-      )
-    const run: RunTable = { ...chose, columns }
-    const failed = await readTable(reach, run, {
-      bookmarks,
+    const stumble = await copied(chose, found, {
+      reach,
+      state: a.state,
       startDate: config.start_date,
       deps: a.deps,
     })
-    if (failed !== null) return stopped(config, failureOf(failed, chose.stream))
+    if (stumble === null) continue
+    if (!stumble.alone) return stopped(config, stumble.failure)
+    gone ??= stumble.failure
   }
-  return 0
+  return gone === null ? 0 : stopped(config, gone)
 }
 
 export async function runTap(argv: readonly string[], deps: TapDeps): Promise<number> {
@@ -213,6 +262,7 @@ export function writeLine(line: string): Promise<void> {
 if (import.meta.main)
   process.exitCode = await runTap(process.argv.slice(2), {
     fetch: globalThis.fetch,
+    connectorOf,
     now: Date.now,
     sleep: (ms) => sleep(ms),
     random: Math.random,

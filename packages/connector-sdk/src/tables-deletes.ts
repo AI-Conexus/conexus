@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DeclarationRefused } from './refused.ts'
 import { TableName } from './tables-treated.ts'
 
 /**
@@ -24,7 +25,8 @@ export type TableDeletes = z.infer<typeof TableDeletes>
 /** The table's `deletes` as declared, or the refusal that names the table: a declaration given by JSON or `as` may lack it. */
 export function deletesOf(name: string, deletes: unknown): TableDeletes {
   const parsed = TableDeletes.safeParse(deletes)
-  if (!parsed.success) throw new Error(`${name} declares no way its deleted rows leave`)
+  if (!parsed.success)
+    throw new DeclarationRefused(`${name} declares no way its deleted rows leave`)
   return parsed.data
 }
 
@@ -60,16 +62,22 @@ export function assertListed(declared: readonly Declared[]): void {
     if (deletes.kind !== 'LISTED') continue
     const list = declared.find((each) => each.name === deletes.list)
     if (list === undefined)
-      throw new Error(`${deletes.list} removes from ${table.name}, not declared`)
+      throw new DeclarationRefused(`${deletes.list} removes from ${table.name}, not declared`)
     if (declared.indexOf(list) < at)
-      throw new Error(`${list.name} is declared before ${table.name}, which it removes from`)
+      throw new DeclarationRefused(
+        `${list.name} is declared before ${table.name}, which it removes from`,
+      )
     if (table.source.kind !== 'TABLE')
-      throw new Error(`${list.name} removes from ${table.name}, which is no source table`)
+      throw new DeclarationRefused(
+        `${list.name} removes from ${table.name}, which is no source table`,
+      )
     if (deletes.key.length !== table.key.length)
-      throw new Error(`${list.name} names ${deletes.key.length} of the key of ${table.name}`)
+      throw new DeclarationRefused(
+        `${list.name} names ${deletes.key.length} of the key of ${table.name}`,
+      )
     const other = owners.get(list.name)
     if (other !== undefined)
-      throw new Error(`${list.name} is the removal list of ${other} and ${table.name}`)
+      throw new DeclarationRefused(`${list.name} is the removal list of ${other} and ${table.name}`)
     owners.set(list.name, table.name)
   }
 }

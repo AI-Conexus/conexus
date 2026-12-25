@@ -31,6 +31,7 @@ export {
   toolNameOf,
 } from './definition.ts'
 export { ExactNumber, Numbers, parseExact, parseJson } from './exact-json.ts'
+export { columnNamesOf, type GridCell, textOfCell } from './grid.ts'
 export { continued, nextLinkOf, responseHeaders } from './link.ts'
 export {
   type AppKeys,
@@ -95,13 +96,13 @@ export {
 } from './session.ts'
 export { connectorSkill, readSkill, type SkillTable } from './skill.ts'
 export {
+  type AccountTable,
   CeilingInput,
   type ConnectorTables,
   type DeclaredColumn,
   DeclaredDecimal,
   DiscoveredTable,
   defineTables,
-  lakeNameOf,
   ParentsCountInput,
   ParentsInput,
   type ProbeVerdict,
@@ -110,7 +111,6 @@ export {
   SourceTable,
   sourceOf,
   startDateLimits,
-  suggestedLakeName,
   TABLE_SOURCE_FAILURES,
   type TableChildOf,
   TableColumn,
@@ -127,8 +127,15 @@ export {
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
-  tablePrefixOf,
 } from './tables.ts'
+export {
+  type AccountReach,
+  type FoundTable,
+  isAccountTable,
+  isGone,
+  type MarkedTable,
+  withAccountTables,
+} from './tables-account.ts'
 export {
   type PageAsk,
   type TablePageRead,
@@ -138,6 +145,7 @@ export {
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
 export { listedOf, TableDeletes } from './tables-deletes.ts'
+export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export {
   discoverTables,
   readTablePage,
