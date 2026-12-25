@@ -50,6 +50,7 @@ jobs:
       extraction: ${{ steps.scope.outputs.extraction }}
       image: ${{ steps.scope.outputs.image }}
       connectors: ${{ steps.scope.outputs.connectors }}
+      site: ${{ steps.site.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,11 +78,26 @@ jobs:
           areas="code=$code server=$server web=$web extraction=$extraction image=$image connectors=$connectors"
           tr ' ' '\n' <<<"$areas" >> "$GITHUB_OUTPUT"
           echo "Run: $areas" >> "$GITHUB_STEP_SUMMARY"
+      # A broken link in a page the documentation site publishes fails its build: `site` runs when
+      # a pull request touches what it reads, this workflow included. A range `git diff` cannot read
+      # counts as a change. Its own list: most of what the site reads is a document.
+      - name: Does this run touch what the site reads?
+        id: site
+        run: |
+          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
+          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the site reads changed: the site job is skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
   check:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,30 +141,23 @@ jobs:
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env ZIZMOR_GITHUB_TOKEN ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --color always .github # v1.31.1
       # Only a critical advisory fails the run: the lower ones are read in the step's output.
       - run: pnpm audit --audit-level critical
-
-  # The suites run as parallel jobs, each on its own runner: one job took the sum of them (8 to 9
-  # minutes), and these take the longest of them. Each writes its slowest tests to the run summary.
-  scripts:
-    needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      # The repository's own scripts, in this job: they are short, and a job of their own waited for
+      # a runner of the plan's twenty. They run even after a check above failed.
       - run: pnpm run test:scripts
+        if: ${{ !cancelled() }}
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
-          name: flaky-scripts
+          name: flaky-check
           path: ${{ runner.temp }}/flaky.jsonl
           if-no-files-found: ignore
           retention-days: 1
 
+  # The suites run as parallel jobs, each on its own runner. Each writes its slowest tests to the run
+  # summary.
   server:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.server != 'false' }}
@@ -156,6 +165,8 @@ jobs:
     # Twice a shard's usual time: a test that hangs answers in 14 min, not the default 360. The matrix keeps the
     # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
     timeout-minutes: 14
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     strategy:
       fail-fast: false
       matrix:
@@ -193,7 +204,8 @@ jobs:
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
           name: flaky-server-${{ matrix.shard }}
@@ -206,17 +218,20 @@ jobs:
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell
-      # The screens in a real Chromium; their vitest half runs in packages, beside this job.
+      # The screens in a real Chromium; their vitest half runs in web-unit, beside this job.
       - run: pnpm --filter @conexus/web run test:browser
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
           name: flaky-web
@@ -232,6 +247,8 @@ jobs:
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -241,7 +258,8 @@ jobs:
       - run: pnpm --filter @conexus/web run test:sweep
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
           name: flaky-web-sweep
@@ -249,28 +267,127 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # The workspace packages, the edge, the tap, the CDK and the web's unit tests: everything that is not
-  # the server's, so `web` (which every shared path turns on) is its area.
-  packages:
+  # The web's vitest tests in jsdom, the longest of what is not the server's or a browser's.
+  web-unit:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - run: pnpm --filter @conexus/web run test:unit
+        env:
+          CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: flaky-web-unit
+          path: ${{ runner.temp }}/flaky.jsonl
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # The Hub's image, then the workspace packages, the edge, the tap and the CDK: two short suites in
+  # one job. The image steps ask for the `image` area and the rest for `web`, which every shared path
+  # turns on; neither half stops the other.
+  packages:
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && (needs.scope.outputs.web != 'false' || needs.scope.outputs.image != 'false') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CONEXUS_TEST_RUNTIME_PASSWORD: ci-runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - uses: ./.github/actions/test-database # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+        if: needs.scope.outputs.image != 'false'
+        with:
+          port: ${{ job.services.postgres.ports['5432'] }}
+      - name: The mail bundle the host test imports exists
+        if: needs.scope.outputs.image != 'false'
+        run: pnpm --filter @conexus/server run build
+      - name: The image builds
+        if: needs.scope.outputs.image != 'false'
+        run: docker build --file infra/hub.Dockerfile --build-arg CONEXUS_VERSION=v0.0.0 --tag conexus-hub:ci .
+      - name: The image carries the migration label and defines no NODE_ENV
+        if: needs.scope.outputs.image != 'false'
+        run: |
+          label="$(docker image inspect --format '{{ index .Config.Labels "conexus.migrate" }}' conexus-hub:ci)"
+          if [ "$label" != "1" ]; then
+            echo "the image lacks the label conexus.migrate=1, so deploy.sh would skip migrate"
+            exit 1
+          fi
+          if docker image inspect --format '{{ range .Config.Env }}{{ println . }}{{ end }}' conexus-hub:ci | grep -q '^NODE_ENV='; then
+            echo "the image defines NODE_ENV"
+            exit 1
+          fi
+      - name: The final image carries the system CA roots the sign-in program reads
+        if: needs.scope.outputs.image != 'false'
+        run: docker run --rm --entrypoint test conexus-hub:ci -s /etc/ssl/certs/ca-certificates.crt
+      - name: The image has the lake template and not the CDK
+        if: needs.scope.outputs.image != 'false'
+        run: |
+          expected="$(sha256sum infra/aws/lake.template.json | cut -d ' ' -f 1)"
+          actual="$(docker run --rm --entrypoint sha256sum conexus-hub:ci infra/aws/lake.template.json | cut -d ' ' -f 1)"
+          if [ "$actual" != "$expected" ]; then
+            echo "the image's lake template is not the repository's"
+            exit 1
+          fi
+          for folder in node_modules/aws-cdk-lib node_modules/aws-cdk infra/aws/node_modules; do
+            if docker run --rm --entrypoint test conexus-hub:ci -e "$folder"; then
+              echo "the image carries $folder"
+              exit 1
+            fi
+          done
+      # Mastra lists no skill, silently, when the folder is missing: ask it, in the image.
+      - name: The image's Builder lists the skills of @conexus/app-authoring
+        if: needs.scope.outputs.image != 'false'
+        run: |
+          expected="$(find packages/app-authoring/skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | paste -sd, -)"
+          actual="$(docker run --rm --entrypoint node conexus-hub:ci --input-type=module -e "
+            import { Agent } from '@mastra/core/agent'
+            import { skillsDir } from '@conexus/app-authoring'
+            const agent = new Agent({ id: 'image', name: 'image', instructions: '', model: 'openai/gpt-5', skills: [skillsDir] })
+            console.log((await agent.listSkills()).map((skill) => skill.name).sort().join(','))")"
+          if [ "$actual" != "$expected" ]; then
+            echo "the image lists [$actual], the repository has [$expected]"
+            exit 1
+          fi
+      - name: The final image sends rendered HTML and text through the real Hub
+        if: needs.scope.outputs.image != 'false'
+        run: pnpm run test:image
       - run: pnpm --filter './packages/*' --filter ./apps/edge --filter ./apps/edge-teste --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
+        if: ${{ !cancelled() && needs.scope.outputs.web != 'false' }}
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
       - name: The lake template is what the synthesis writes
+        if: ${{ !cancelled() && needs.scope.outputs.web != 'false' }}
         run: pnpm --filter @conexus/infra-aws run synth && git diff --exit-code infra/aws
-      - run: pnpm --filter @conexus/web run test:unit
-        env:
-          CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
           name: flaky-packages
@@ -297,44 +414,26 @@ jobs:
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - run: pnpm --filter @conexus/connectors run test:docs
 
-  # The documentation site of site/: a broken link in a page it publishes fails its build. It runs
-  # when a pull request touches what the site reads, this workflow included;
-  # otherwise the job ends as a success with its steps skipped. A range `git diff` cannot read counts
-  # as a change. Not behind `scope`: most of what the site reads is a document.
+  # The documentation site of site/.
   site:
-    if: github.event.pull_request.draft == false
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.site != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Does this run touch what the site reads?
-        id: scope
-        run: |
-          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
-          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the site reads changed: its build is skipped." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.scope.outputs.run == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-      - if: steps.scope.outputs.run == 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
           cache_dependency_path: site/pnpm-lock.yaml
-      - if: steps.scope.outputs.run == 'true'
-        run: pnpm --dir site install --frozen-lockfile
-      - if: steps.scope.outputs.run == 'true'
-        run: pnpm --dir site run build
-      - if: steps.scope.outputs.run == 'true'
-        run: pnpm --dir site test
+      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm --dir site run build
+      - run: pnpm --dir site test
 
   # The Python project of decision 0074. While apps/extraction/ has no pyproject.toml the job ends as
   # a success with its steps skipped, as the `sankhya-docs` job does; once it has one, formatting,
@@ -344,12 +443,12 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.extraction != 'false' }}
     runs-on: ubuntu-24.04
-    # A shard runs in about 4 min. When the shards come near this, add one to the matrix.
+    # A shard runs in about 5 min. When the shards come near this, add one to the matrix.
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -414,6 +513,8 @@ jobs:
     if: ${{ !cancelled() && github.event.pull_request.draft == false && (needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      flaky: ${{ steps.flaky.outputs.artifact-id }}
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -440,7 +541,8 @@ jobs:
         run: pnpm run e2e
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: flaky
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
           name: flaky-e2e
@@ -448,88 +550,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  image:
-    needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.image != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
-        env:
-          POSTGRES_PASSWORD: ci-superuser
-        ports:
-          - 5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      CONEXUS_TEST_RUNTIME_PASSWORD: ci-runtime
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - uses: ./.github/actions/test-database # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-        with:
-          port: ${{ job.services.postgres.ports['5432'] }}
-      - name: The mail bundle the host test imports exists
-        run: pnpm --filter @conexus/server run build
-      - name: The image builds
-        run: docker build --file infra/hub.Dockerfile --build-arg CONEXUS_VERSION=v0.0.0 --tag conexus-hub:ci .
-      - name: The image carries the migration label and defines no NODE_ENV
-        run: |
-          label="$(docker image inspect --format '{{ index .Config.Labels "conexus.migrate" }}' conexus-hub:ci)"
-          if [ "$label" != "1" ]; then
-            echo "the image lacks the label conexus.migrate=1, so deploy.sh would skip migrate"
-            exit 1
-          fi
-          if docker image inspect --format '{{ range .Config.Env }}{{ println . }}{{ end }}' conexus-hub:ci | grep -q '^NODE_ENV='; then
-            echo "the image defines NODE_ENV"
-            exit 1
-          fi
-
-      - name: The final image carries the system CA roots the sign-in program reads
-        run: docker run --rm --entrypoint test conexus-hub:ci -s /etc/ssl/certs/ca-certificates.crt
-
-      - name: The image has the lake template and not the CDK
-        run: |
-          expected="$(sha256sum infra/aws/lake.template.json | cut -d ' ' -f 1)"
-          actual="$(docker run --rm --entrypoint sha256sum conexus-hub:ci infra/aws/lake.template.json | cut -d ' ' -f 1)"
-          if [ "$actual" != "$expected" ]; then
-            echo "the image's lake template is not the repository's"
-            exit 1
-          fi
-          for folder in node_modules/aws-cdk-lib node_modules/aws-cdk infra/aws/node_modules; do
-            if docker run --rm --entrypoint test conexus-hub:ci -e "$folder"; then
-              echo "the image carries $folder"
-              exit 1
-            fi
-          done
-
-      # Mastra lists no skill, silently, when the folder is missing: ask it, in the image.
-      - name: The image's Builder lists the skills of @conexus/app-authoring
-        run: |
-          expected="$(find packages/app-authoring/skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | paste -sd, -)"
-          actual="$(docker run --rm --entrypoint node conexus-hub:ci --input-type=module -e "
-            import { Agent } from '@mastra/core/agent'
-            import { skillsDir } from '@conexus/app-authoring'
-            const agent = new Agent({ id: 'image', name: 'image', instructions: '', model: 'openai/gpt-5', skills: [skillsDir] })
-            console.log((await agent.listSkills()).map((skill) => skill.name).sort().join(','))")"
-          if [ "$actual" != "$expected" ]; then
-            echo "the image lists [$actual], the repository has [$expected]"
-            exit 1
-          fi
-
-      - name: The final image sends rendered HTML and text through the real Hub
-        run: pnpm run test:image
-
   # Holds `issues: write` and runs no test, so no test code ever holds a token that writes.
   flaky:
-    needs: [scripts, server, web, web-sweep, packages, e2e]
-    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
+    needs: [check, server, web, web-sweep, web-unit, packages, e2e]
+    # Only a job that uploaded a record has a `flaky` output, so with none this job takes no runner.
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && join(needs.*.outputs.flaky, '') != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -558,7 +583,7 @@ jobs:
   ci:
     name: ${{ github.event.pull_request.draft && 'ci em rascunho' || 'ci' }}
     if: ${{ always() && github.event.pull_request.draft == false }}
-    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, site, extraction, e2e, image]
+    needs: [scope, check, server, web, web-sweep, web-unit, packages, sankhya-docs, site, extraction, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -572,16 +597,15 @@ jobs:
           RESULTS: |
             scope ${{ needs.scope.result }} true
             check ${{ needs.check.result }} true
-            scripts ${{ needs.scripts.result }} ${{ needs.scope.outputs.code }}
             server ${{ needs.server.result }} ${{ needs.scope.outputs.server }}
             web ${{ needs.web.result }} ${{ needs.scope.outputs.web }}
             web-sweep ${{ needs.web-sweep.result }} ${{ needs.scope.outputs.web }}
-            packages ${{ needs.packages.result }} ${{ needs.scope.outputs.web }}
+            web-unit ${{ needs.web-unit.result }} ${{ needs.scope.outputs.web }}
+            packages ${{ needs.packages.result }} ${{ needs.scope.outputs.web != 'false' || needs.scope.outputs.image != 'false' }}
             sankhya-docs ${{ needs.sankhya-docs.result }} ${{ needs.scope.outputs.connectors }}
-            site ${{ needs.site.result }} true
+            site ${{ needs.site.result }} ${{ needs.scope.outputs.site }}
             extraction ${{ needs.extraction.result }} ${{ needs.scope.outputs.extraction }}
             e2e ${{ needs.e2e.result }} ${{ needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false' }}
-            image ${{ needs.image.result }} ${{ needs.scope.outputs.image }}
         run: |
           failed=
           while read -r job result changed; do
