@@ -16,6 +16,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
+import { isRemoving } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
@@ -60,6 +61,7 @@ export type StartAnswer =
   | Readonly<{ kind: 'ALREADY_RUNNING' }>
   | Readonly<{ kind: 'NO_COPY' }>
   | Readonly<{ kind: 'LAKE_OUTDATED' }>
+  | Readonly<{ kind: 'REMOVING' }>
 
 export type LakeRunDeps = {
   database: Database
@@ -205,15 +207,16 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
 }
 
 type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
-  Readonly<{ connectionId: ConnectionId }>
+  Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 
 /**
- * The round opened, its pending try taken with it; `started_at` is the database's clock. Null when a
- * round is already open.
+ * The round opened, its pending try taken with it; `started_at` is the database's clock. None when a
+ * round is already open, or the connection is being disconnected.
  */
 async function opened(write: Writer, row: NewRound) {
   try {
     return await write(async (tx) => {
+      if (await isRemoving(tx, row)) return 'REMOVING'
       const retry = await takeRetry(tx, row.connectionId)
       const whole = row.whole || retry.whole
       const [inserted] = await tx
@@ -224,7 +227,7 @@ async function opened(write: Writer, row: NewRound) {
       return { startedAt: inserted.startedAt, whole }
     })
   } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return null
+    if (violatedConstraint(error) === 'lake_run_open_key') return 'ALREADY_RUNNING'
     throw error
   }
 }
@@ -283,9 +286,9 @@ export function createLakeRuns(input: LakeRunDeps) {
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
     const round = await opened(write, { ...row, requestedBy })
-    if (round === null) {
-      deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
-      return { kind: 'ALREADY_RUNNING' }
+    if (typeof round === 'string') {
+      deps.log.info({ ...fields, reason: round }, 'COPY_RUN_SKIPPED')
+      return { kind: round }
     }
     deps.watch.opened(at.companyId, run)
     starting.add(run)

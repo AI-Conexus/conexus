@@ -49,6 +49,7 @@ export const moveLakeTable = defineOperation({
     'LAKE_TABLE_NAME_TAKEN',
     'LAKE_TABLE_MOVE_UNREWRITABLE',
     'LAKE_TABLE_MOVE_TREATING',
+    'CONNECTION_REMOVING',
     'COPY_AWS_UNAVAILABLE',
   ],
 })

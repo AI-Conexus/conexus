@@ -35,9 +35,9 @@ import { newSlug } from './slugs.ts'
 import { connection } from './tables.ts'
 
 const NAME_KEY = 'connection_name_key'
-// The longest Desligar's transaction waits on AWS and Cloudflare under its locks: a task's stop
-// (60 s), the tables' drop and the bridge's removal (45 s).
-const UNLINK_IDLE_MS = 3 * 60_000
+// The longest Desligar's last transaction waits on the provider under its locks: a key's renewal
+// and the revoke. The bridge's removal raises it itself.
+const UNLINK_IDLE_MS = 60_000
 
 /** Every member reads the catalog and the company's connections; nothing of a credential (S41). */
 export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
@@ -182,10 +182,12 @@ export async function reconnect(
     'manageConnections',
     async (tx) => {
       const [row] = await tx
-        .select({ connector: connection.connectorId })
+        .select({ connector: connection.connectorId, state: connection.state })
         .from(connection)
         .where(ofCompany(input, input.connectionId))
+        .for('no key update')
       if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+      if (row.state === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
       const { connector, auth } = pastedLogin(row.connector)
       const pasted = pastedOf(auth, input.credential)
       const id = input.connectionId
@@ -228,21 +230,22 @@ async function sealedText(
 
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
- * What goes outside the database does not come back with a rollback, so the connection stops being
- * usable first, committed: a removal that fails leaves it untested, and Desligar repeats. The parameters the lake copy left in AWS go first, a short admitted transaction each; then one
- * transaction holds the person's role through the rest (security S8): the lake copy leaves
- * (criterion 47; AWS out is a 503), then the provider is asked to take the authorization back, and
- * its refusal never stops the removal.
+ * What goes outside the database does not come back with a rollback, so the connection is first
+ * `REMOVING`, committed: nothing starts on it from then on, and a removal that fails leaves it so,
+ * for Desligar to repeat (#2336). The lake copy empties next, each table dropped inside an admitted
+ * commit of its own, so a repeat does only what is left; then one transaction holds the person's
+ * role through the rest (security S8): the copy's last word (criterion 47; AWS out is a 503), then
+ * the provider is asked to take the authorization back, and its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
   const who = { personId: input.person.id, companyId: input.companyId }
   await deps.identity.commandAs(who, 'manageConnections', (tx) =>
     tx
       .update(connection)
-      .set({ state: 'NEW', testedAt: null, testedBy: null })
+      .set({ state: 'REMOVING', testedAt: null, testedBy: null })
       .where(ofCompany(input, input.connectionId)),
   )
-  await deps.drainCopy(input, (work) => deps.identity.commandAs(who, 'manageConnections', work))
+  await deps.emptyCopy(input, (work) => deps.identity.commandAs(who, 'manageConnections', work))
   const { removed, revocation } = await deps.identity.commandAs(
     who,
     'manageConnections',

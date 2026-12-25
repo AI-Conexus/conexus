@@ -20,6 +20,7 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { LakeArea } from '../../platform/lake-areas.ts'
 import type { CopyColumn, CopySource } from '../connectors/public.ts'
+import { refuseRemoving } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import type { LakeClock } from './lake-clock.ts'
@@ -270,6 +271,8 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               created: { at: now(), by: at.person },
             })
             born = plan.add.length > 0
+            // Last: it holds the connection's row, which a key's renewal above writes.
+            await refuseRemoving(tx, at)
             return true
           },
           already: async () => {

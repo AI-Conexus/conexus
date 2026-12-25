@@ -3,6 +3,7 @@ import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
 import type { Database } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import type { CopySource, CopyTable } from '../connectors/public.ts'
+import { isRemoving } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'
 import type { Added } from './lake-copy-rows.ts'
 import { addHubLists, copyLock } from './lake-copy-rows.ts'
@@ -52,6 +53,7 @@ async function fillCopy(deps: Deps, companyId: CompanyId, connectionId: Connecti
   if (found.kind !== 'FOUND') return
   await deps.database.command(companyScope(companyId), async (tx) => {
     await transactionLock(tx, copyLock(connectionId))
+    if (await isRemoving(tx, { companyId, connectionId })) return
     const all = await tx
       .select({
         source: lakeTable.sourceTable,

@@ -5,6 +5,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { LinkDatabase } from './database.ts'
 import { linkDatabase } from './database.ts'
 import { reachOf } from './database-reach.ts'
+import { refuseRemoving } from './removing.ts'
 import type { Deps, OfConnection } from './rows.ts'
 import { databaseSourceOf, ofCompany, viewIn, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -46,14 +47,16 @@ export async function removeBridge(deps: Deps, tx: CommandTx, input: OfConnectio
 /** Testar and Reler as tabelas of a database connection (criterion 19): one discovery round, one at a time. */
 export async function discover(deps: Deps, input: OfConnection): Promise<void> {
   if ((await databaseSourceOf(deps, input)) === undefined) throw new Failure('CONNECTOR_UNKNOWN')
-  await deps.identity.commandAs(whoOf(input), 'manageConnections', (tx) =>
-    viewIn(tx, input, input.connectionId),
-  )
+  await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
+    await viewIn(tx, input, input.connectionId)
+    await refuseRemoving(tx, input)
+  })
   const started = await deps.discovery.start({
     companyId: input.companyId,
     connectionId: input.connectionId,
   })
   if (started === 'GONE') throw new Failure('CONNECTION_NOT_FOUND')
+  if (started === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
   if (started === 'RUN_OPEN') throw new Failure('COPY_RUN_OPEN')
   if (started === 'LAKE_NOT_READY') throw new Failure('COPY_LAKE_NOT_READY')
 }

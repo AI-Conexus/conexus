@@ -10,6 +10,7 @@ import type { Speaker } from '../identity/public.ts'
 import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
+import { NOT_REMOVING } from './removing.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { whoOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -89,6 +90,7 @@ function needsReauth(deps: Deps, a: ReadRequest) {
         and(
           eq(connection.id, a.opened.id),
           eq(connection.companyId, a.ids.companyId),
+          NOT_REMOVING,
           sql`${connection.linkedAt} = ${a.opened.linkedAt}::timestamptz`,
         ),
       ),

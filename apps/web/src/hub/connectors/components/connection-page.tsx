@@ -283,10 +283,13 @@ export function ConnectionPage() {
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const [unlinking, setUnlinking] = useState(false)
   const checks = useChecks({ companyId, connectionId })
-  const { detail, connection, test, discover, gone, database } = checks
+  const { detail, connection, test, discover, gone, left, database } = checks
   const entry = connectors.find((one) => one.id === detail.connection.connector)
   const name = connectorName(connectors, detail.connection.connector)
   useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
+  // While its window is open, the window says how the disconnection ended.
+  if (left !== null && !unlinking)
+    return <ConnectionReadFailure error={left} reset={() => undefined} />
 
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
@@ -300,6 +303,7 @@ export function ConnectionPage() {
         }
       />
       {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
+      {connection.state === 'REMOVING' && <p role="status">{t('connection.removingNotice')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}

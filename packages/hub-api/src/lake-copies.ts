@@ -241,6 +241,7 @@ export const setLakeCopy = defineOperation({
     'COPY_LAKE_NOT_READY',
     'COPY_SOURCE_NOT_SERVED',
     'COPY_RUN_OPEN',
+    'CONNECTION_REMOVING',
     'COPY_NAME_TAKEN',
     'COPY_NAME_FIXED',
     'COPY_TABLE_NOT_DECLARED',
@@ -260,7 +261,7 @@ export const runLakeCopy = defineOperation({
   input: { params: OfConnection, body: RunLakeCopy },
   success: { status: 202, body: RunLakeCopyAnswer },
   alsoAnswers: [{ status: 200, body: RunLakeCopyAnswer }],
-  failures: [...READ, 'COPY_LAKE_NOT_READY'],
+  failures: [...READ, 'COPY_LAKE_NOT_READY', 'CONNECTION_REMOVING'],
 })
 
 export const stopLakeCopyRun = defineOperation({
