@@ -139,7 +139,8 @@ test('exclusão em andamento: as conversas que não saem, a recusa do Neon antes
   await hub.test.asOwner(`create trigger refuse_release before delete on projects.conversation
     for each row when (pg_trigger_depth() = 0) execute function public.refuse_write()`)
   const held = await call(hub, ana, 'DELETE', a.url, a.body)
-  assert.deepEqual([held.statusCode, codeOf(held)], [503, 'CLIENT_DELETION_PENDING'])
+  assert.equal(held.statusCode, 503, 'a exclusão não termina com as conversas presas')
+  assert.equal(codeOf(held), 'CLIENT_DELETION_PENDING')
   assert.deepEqual(Object(await call(hub, ana, 'GET', a.url).then((r) => r.json())).client.state, {
     kind: 'DELETING',
   })
