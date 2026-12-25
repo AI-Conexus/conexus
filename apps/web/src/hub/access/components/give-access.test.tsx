@@ -128,30 +128,42 @@ function rename(world: Lake, names: Record<string, string>) {
 
 const MOVED = { vendas__pedidos: 'sankhya__pedidos' }
 
-test('a tabela movida com a janela aberta: o alvo não muda, o marcado fica e nada é gravado', async () => {
-  const world = { ...vendasWorld(), bruno: true }
-  const sent = accessHub(server, 'owner', [], [], world)
-  openAccess('?tab=resource&layer=silver&table=vendas__pedidos')
-  await screen.findByRole('heading', { name: 'Quem lê Prata › vendas › Pedidos' })
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
-  const title = { name: 'Dar acesso a Prata › vendas › Pedidos' }
-  const opened = within(await screen.findByRole('dialog', title))
-  fireEvent.click(opened.getByRole('checkbox', { name: 'Bruno Reis' }))
+test.each<[string, (world: Lake) => void, string]>([
+  ['movida', (world) => rename(world, MOVED), 'Quem lê Prata › sankhya › Pedidos'],
+  [
+    'que saiu do lago',
+    (world) => {
+      world.treated = world.treated?.filter((table) => Object(table).name !== 'vendas__pedidos')
+    },
+    'Quem lê Prata',
+  ],
+])(
+  'a tabela %s com a janela aberta: o alvo não muda, o marcado fica e nada é gravado',
+  async (_, change, then) => {
+    const world = { ...vendasWorld(), bruno: true }
+    const sent = accessHub(server, 'owner', [], [], world)
+    openAccess('?tab=resource&layer=silver&table=vendas__pedidos')
+    await screen.findByRole('heading', { name: 'Quem lê Prata › vendas › Pedidos' })
+    fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+    const title = { name: 'Dar acesso a Prata › vendas › Pedidos' }
+    const opened = within(await screen.findByRole('dialog', title))
+    fireEvent.click(opened.getByRole('checkbox', { name: 'Bruno Reis' }))
 
-  rename(world, MOVED)
-  readAgain()
+    change(world)
+    readAgain()
 
-  expect((await opened.findByRole('alert')).textContent).toBe(CHANGED)
-  expect(screen.getByRole('dialog', title)).toBeTruthy()
-  const bruno = opened.getByRole('checkbox', { name: 'Bruno Reis' })
-  expect(bruno.getAttribute('aria-checked')).toBe('true')
-  expect(opened.getByRole('button', { name: 'Dar acesso' })).toHaveProperty('disabled', true)
+    expect((await opened.findByRole('alert')).textContent).toBe(CHANGED)
+    expect(screen.getByRole('dialog', title)).toBeTruthy()
+    const bruno = opened.getByRole('checkbox', { name: 'Bruno Reis' })
+    expect(bruno.getAttribute('aria-checked')).toBe('true')
+    expect(opened.getByRole('button', { name: 'Dar acesso' })).toHaveProperty('disabled', true)
 
-  fireEvent.click(opened.getByRole('button', { name: 'Ver como está agora' }))
-  await screen.findByRole('heading', { name: 'Quem lê Prata › sankhya › Pedidos' })
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(sent).toEqual([])
-})
+    fireEvent.click(opened.getByRole('button', { name: 'Ver como está agora' }))
+    await screen.findByRole('heading', { name: then })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sent).toEqual([])
+  },
+)
 
 test.each<[string, string, (world: Lake) => void]>([
   ['a tabela movida', 'table=vendas__pedidos', (world) => rename(world, MOVED)],
