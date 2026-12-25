@@ -1,10 +1,38 @@
 import type { QueryFilters } from '@tanstack/react-query'
 import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HubFailure, sentenceOf } from '../platform/hub.ts'
 import { Alert } from './ui/alert.tsx'
 import { Button } from './ui/button.tsx'
+
+function bringIntoView(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: 'nearest' })
+}
+
+/** Where the person last pressed, anywhere on the page. */
+let pressedX: number | undefined
+window.addEventListener(
+  'pointerdown',
+  (event) => {
+    pressedX = event.clientX
+  },
+  { capture: true },
+)
+
+/**
+ * Whether the button takes the far side. The notice comes into view over what was just pressed, and
+ * a second press there must not throw the choice away: the button is born in the other half.
+ */
+function useAwayFromPress() {
+  const [atEnd, setAtEnd] = useState(false)
+  const measure = useCallback((node: HTMLElement | null) => {
+    if (node === null || pressedX === undefined) return
+    const { left, width } = node.getBoundingClientRect()
+    setAtEnd(pressedX < left + width / 2)
+  }, [])
+  return { measure, atEnd }
+}
 
 /** The reads on screen whose last read again failed: they still show what was read before. */
 const BEHIND = {
@@ -47,21 +75,27 @@ export function ChangedNotice(props: { error: unknown; onSee: () => void }) {
   const { t } = useTranslation()
   const changed = props.error instanceof HubFailure && props.error.code === 'WRITE_STALE'
   const now = useSeeNow(props.onSee)
+  const away = useAwayFromPress()
   return (
-    <div className="flex flex-col items-start gap-sm">
+    <div ref={away.measure} className="flex w-full flex-col items-start gap-sm">
       <Alert tone="danger">{sentenceOf(props.error)}</Alert>
       {changed && (
-        <Button size="sm" disabled={now.reading} onClick={now.see}>
+        <Button
+          size="sm"
+          className={away.atEnd ? 'self-end' : undefined}
+          disabled={now.reading}
+          onClick={now.see}
+        >
           {t('seeNow')}
         </Button>
       )}
-      {now.failure !== null && <Alert tone="danger">{sentenceOf(now.failure)}</Alert>}
+      {now.failure !== null && (
+        <div ref={bringIntoView}>
+          <Alert tone="danger">{sentenceOf(now.failure)}</Alert>
+        </div>
+      )}
     </div>
   )
-}
-
-function bringIntoView(node: HTMLElement | null) {
-  node?.scrollIntoView({ block: 'nearest' })
 }
 
 /** Comes into view as it appears: the row or button that sent the write may sit at the edge. */

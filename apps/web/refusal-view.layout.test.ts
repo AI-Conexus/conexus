@@ -6,6 +6,7 @@ import {
   LakeTablesOfConnection,
   ListedFolder,
   listConnections,
+  listAppAccess,
   listDataGrants,
   listLakeFolders,
   listLakeTables,
@@ -20,11 +21,13 @@ import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
+import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 import { DONE, SHOP, sourceReplies } from './sweep-source-fixtures.ts'
 import { COPIED, withTreatments } from './sweep-treatment-states.ts'
 
 // A save refused because someone else changed it first, on a screen longer than the window
-// (card #2350): the sentence and its button must be in view where the person was when it appears.
+// (card #2350): the sentence and its button must be in view where the person was when it appears,
+// and the button never under the press that was refused, or a repeated press throws the choice away.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -176,7 +179,88 @@ const WRITES = [
       return atBottomEdge(page.getByRole('button', { name: 'Salvar', exact: true }))
     },
   },
+  {
+    title: 'o diálogo Dar acesso com muitos grupos',
+    path: `${ACCESS}?tab=resource&layer=silver`,
+    replies: (): Replies => ({
+      ...longAccess(),
+      [`GET ${API}/data-grants`]: ok(listDataGrants, { targets: [], apps: [] }),
+    }),
+    refused: `PATCH ${API}/data-grants/lake`,
+    async control(page: Page) {
+      await reach(page, page.getByRole('button', { name: 'Dar acesso' }))
+      const dialog = page.getByRole('dialog')
+      await reach(page, dialog.getByRole('checkbox', { name: 'Grupo 30' }))
+      return dialog.getByRole('button', { name: 'Dar acesso' })
+    },
+  },
+  {
+    title: 'o diálogo Mudar papel',
+    path: `/${COMPANY.nickname}/settings/people`,
+    replies: longAccess,
+    refused: `PUT ${API}/members/person-long`,
+    async control(page: Page) {
+      await reach(
+        page,
+        page.getByRole('button', { name: 'Mudar papel: Nome Completo Muito Comprido' }),
+      )
+      const dialog = page.getByRole('alertdialog')
+      await reach(page, dialog.getByRole('combobox'))
+      await reach(page, page.getByRole('option', { name: 'Desenvolvedor' }))
+      return dialog.getByRole('button', { name: 'Mudar papel', exact: true })
+    },
+  },
+  {
+    title: 'Dar acesso ao app, com o botão de largura toda clicado à esquerda',
+    path: `/${COMPANY.nickname}/projects/${PROJECT_ID}/access`,
+    at: 0.15,
+    replies: (): Replies => ({
+      ...OWNER,
+      ...projectsPage(COMPANY.id),
+      [`GET ${API}/projects/${PROJECT_ID}/access`]: ok(listAppAccess, {
+        roles: [{ name: 'vendedor', label: 'Vendedor' }],
+        published: true,
+        mayAddMembers: [
+          { personId: 'person-carla', name: 'Carla Souza', email: 'carla@example.test' },
+        ],
+        people: many(13, (at) => ({
+          personId: `person-${at}`,
+          name: `Pessoa ${at}`,
+          email: `p${at}@example.test`,
+          role: 'vendedor',
+          everyRole: false,
+          roleDeclared: true,
+          grantedAt: '2026-10-28T12:00:00.000Z',
+        })),
+        invitations: [],
+      }),
+    }),
+    refused: `PUT ${API}/projects/${PROJECT_ID}/access/person-carla`,
+    async control(page: Page) {
+      const person = page.getByRole('combobox', { name: 'Pessoa', exact: true })
+      await reach(page, person)
+      await reach(page, page.getByRole('option', { name: 'Carla Souza' }))
+      const form = page.locator('form', { has: person })
+      return atBottomEdge(form.getByRole('button', { name: 'Dar acesso' }))
+    },
+  },
 ]
+
+type Box = { x: number; y: number; width: number; height: number }
+
+async function boxOf(one: Locator): Promise<Box> {
+  const box = await one.boundingBox()
+  assert.ok(box !== null)
+  return box
+}
+
+/** How far a point stands from a box: 0 inside it. */
+function clearance(point: { x: number; y: number }, box: Box): number {
+  return Math.hypot(
+    Math.max(box.x - point.x, 0, point.x - box.x - box.width),
+    Math.max(box.y - point.y, 0, point.y - box.y - box.height),
+  )
+}
 
 /** Every point of its height, at its middle, is the element itself: nothing clips or covers it. */
 async function assertInView(one: Locator, said: string, viewport: Viewport) {
@@ -192,20 +276,50 @@ async function assertInView(one: Locator, said: string, viewport: Viewport) {
 
 // slow: each case opens the built screens in a real browser; jsdom has no pointer and no layout.
 for (const viewport of [DESKTOP, PHONE]) {
-  for (const { title, path, replies, refused, control } of WRITES) {
+  for (const { title, path, replies, refused, control, at = 0.5 } of WRITES) {
     test(`${title}: o aviso fica à vista, em ${viewport.width}px`, async () => {
       const page = await harness.open(path, {
         viewport,
         replies: { ...replies(), [refused]: failure('WRITE_STALE') },
       })
-      await pointAndClick(page, await control(page))
+      const target = await control(page)
+      await target.scrollIntoViewIfNeeded()
+      const pressed = await boxOf(target)
+      const press = { x: pressed.x + pressed.width * at, y: pressed.y + pressed.height / 2 }
+      if (at === 0.5) await pointAndClick(page, target)
+      else await target.click({ position: { x: pressed.width * at, y: pressed.height / 2 } })
       const notice = page.getByRole('alert')
       assert.equal(await notice.textContent({ timeout: 5_000 }), STALE)
       await assertInView(notice, 'o aviso', viewport)
       const see = page.getByRole('button', { name: 'Ver como está agora' })
       await assertInView(see, 'o botão', viewport)
+      assert.ok(clearance(press, await boxOf(see)) >= 16, 'o botão nasceu onde foi o clique')
+      await page.mouse.click(press.x, press.y)
+      await notice.waitFor({ timeout: 2_000 })
+      await see.scrollIntoViewIfNeeded()
       await pointAndClick(page, see)
       await notice.waitFor({ state: 'detached' })
+      await page.close()
+    })
+  }
+}
+
+for (const viewport of [DESKTOP, PHONE]) {
+  for (const { path, replies, refused, control } of WRITES.slice(0, 1)) {
+    test(`com a releitura falha, a frase dela também fica à vista, em ${viewport.width}px`, async () => {
+      const served: Replies = { ...replies(), [refused]: failure('WRITE_STALE') }
+      const page = await harness.open(path, { viewport, replies: served })
+      const target = await control(page)
+      // Every read from here on fails, the one that follows the refused write among them.
+      for (const key of Object.keys(served)) {
+        if (key.startsWith('GET ')) served[key] = failure('DATABASE_UNAVAILABLE')
+      }
+      await pointAndClick(page, target)
+      const see = page.getByRole('button', { name: 'Ver como está agora' })
+      await pointAndClick(page, see)
+      const unread = page.getByRole('alert').filter({ hasNotText: STALE })
+      await unread.waitFor({ timeout: 10_000 })
+      await assertInView(unread, 'a frase da leitura', viewport)
       await page.close()
     })
   }

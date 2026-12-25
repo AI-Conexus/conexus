@@ -90,7 +90,8 @@ edit's body. `useEdit` keeps what the person saw at their first change, sends on
 parts, and on a refusal keeps their choice; a control with no draft of its own sends
 `changesBetween` what it showed and what was asked. Either refusal shows in `SeenNotice`, from
 [`changed-notice.tsx`](../../apps/web/src/components/changed-notice.tsx), which scrolls it into
-view as it appears. Its button reads again, before showing what stands, any read on screen whose
+view as it appears. Its button is born in the half away from the last press, so a second press
+there does not reach it. The button reads again, before showing what stands, any read on screen whose
 last read again failed, and keeps the notice when that fails too.
 
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
