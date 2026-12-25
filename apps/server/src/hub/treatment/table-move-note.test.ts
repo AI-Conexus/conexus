@@ -70,7 +70,7 @@ test('o movimento que parou no meio termina quando a pessoa repete', async (t) =
   await on.agrees('bb__notas')
 })
 
-test('quem pede outra pasta depois de um movimento parado termina aquele e é avisado', async (t) => {
+test('quem pede uma pasta diferente depois de um movimento parado termina aquele e é avisado', async (t) => {
   const on = await interrupted(t)
   await on.stopped('bb')
 
