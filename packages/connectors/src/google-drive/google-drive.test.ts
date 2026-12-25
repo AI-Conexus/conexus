@@ -213,6 +213,7 @@ test('a tab is read page by page, each cursor giving the rows after the last', a
   do {
     const page = await called(reach, { ...tab, ...(cursor === undefined ? {} : { cursor }) })
     seen.push(page.linhas.map(({ linha }) => linha))
+    assert.ok(seen.length <= 4, 'the cursor moves to the end of the grid')
     cursor = page.temMais === true ? page.seguinte : undefined
   } while (cursor !== undefined)
   // The grid has eight rows and the last three are empty: they are asked and bring nothing.
