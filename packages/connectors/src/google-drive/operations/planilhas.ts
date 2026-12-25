@@ -2,7 +2,7 @@ import type { Rows } from '@conexus/connector-sdk'
 import { defineOperation, get } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { read } from '../answer.ts'
-import { SpreadsheetId } from '../sheet.ts'
+import { SPREADSHEET_TYPE, SpreadsheetId } from '../sheet.ts'
 
 /** developers.google.com/workspace/drive/api/reference/rest/v3/files/list: the largest page. */
 const PAGE_FILES = 1000
@@ -22,7 +22,7 @@ export const Files = z.object({
  */
 export function filesRequest(pageSize: number, pageToken: string | undefined) {
   return get('/drive/v3/files', {
-    q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+    q: `mimeType='${SPREADSHEET_TYPE}' and trashed=false`,
     fields: 'nextPageToken,files(id,name)',
     pageSize,
     pageToken,

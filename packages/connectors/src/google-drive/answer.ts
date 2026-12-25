@@ -4,39 +4,36 @@ import { nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { googleFailureOf, googleLocated } from '../google.ts'
 
-// An API the installation's project never enabled answers 403 for every file: Drive by this
-// reason, Sheets by a detail.
-const Disabled = z.union([
-  z.looseObject({
-    error: z.looseObject({
-      errors: z.array(z.looseObject({ reason: z.literal('accessNotConfigured') })).min(1),
-    }),
-  }),
-  z.looseObject({
-    error: z.looseObject({
-      details: z.array(z.looseObject({ reason: z.string().optional() })),
-    }),
-  }),
-])
+// The causes of a refusal, where Drive puts them (`errors`) and where Sheets does (`details`).
+const Causes = z.array(z.looseObject({ reason: z.string().optional() }))
+const Caused = z.looseObject({
+  error: z.looseObject({ errors: Causes.optional(), details: Causes.optional() }),
+})
 
-function isDisabled(body: unknown): boolean {
-  const found = Disabled.safeParse(body)
-  if (!found.success) return false
-  const { error } = found.data
-  return (
-    'errors' in error ||
-    ('details' in error && error.details.some(({ reason }) => reason === 'SERVICE_DISABLED'))
-  )
+function causesOf(body: unknown): ReadonlySet<string | undefined> {
+  const { errors = [], details = [] } = Caused.safeParse(body).data?.error ?? {}
+  return new Set([...errors, ...details].map(({ reason }) => reason))
 }
 
+/** The wait when Google limits and names none: it counts the reads of each minute. */
+const RATE_WAIT_MS = 60_000
+
 /**
- * Google's refusals, and one of ours: an API that is off is no refusal of a file, or a copy would
- * take every spreadsheet as gone from the source.
+ * Google's refusals, and ours of a 403 that refuses no file: an API the installation's project never
+ * enabled, or a scope the login lacks. Read as a file's refusal, either would have a copy take every
+ * spreadsheet as gone from the source.
  */
 function driveFailureOf(answer: ProviderAnswer): Failure | null {
-  if (answer.status === 403 && isDisabled(answer.body))
-    return { kind: 'UNREADABLE', native: nativeOf(answer, googleLocated) }
-  return googleFailureOf(answer)
+  if (answer.status === 403) {
+    const causes = causesOf(answer.body)
+    const native = nativeOf(answer, googleLocated)
+    if (causes.has('accessNotConfigured') || causes.has('SERVICE_DISABLED'))
+      return { kind: 'UNREADABLE', native }
+    if (causes.has('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return { kind: 'AUTH_REFUSED', native }
+  }
+  const failure = googleFailureOf(answer)
+  if (failure?.kind !== 'BUSY') return failure
+  return { ...failure, waitMs: failure.waitMs ?? RATE_WAIT_MS }
 }
 
 /** The answer of a read: its refusal, or its body as `output` reads it. */

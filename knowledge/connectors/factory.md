@@ -113,8 +113,10 @@ both outside the repository.
   refused. A table is counted by key, as the lake keeps it. With `--screen` and no `--at` it judges the
   saved counts again and calls nothing.
 - A system that does not answer, or refuses by its rate limit, costs that line `NOT PROVED`; the
-  proof does not wait and repeat. The logout ends every session the proof opened, also when it stops or the login fails; a system
-  that revokes no token by the kit, as Google, keeps the grant until the person removes it there.
+  proof does not wait and repeat. The logout ends every session the proof opened, also when it stops.
+  A revoke names the account, so after a login that failed before the account was read the grant stays
+  and the line says `NOT_REVOKED`. A system that revokes no token by the kit, as Google, keeps the
+  grant until the person removes it there.
 
 The real bodies stay in `--out`; the labels of tables are written there and never printed. Turning a
 body into a recording of invented values is not built: a person still does it, or the system's own

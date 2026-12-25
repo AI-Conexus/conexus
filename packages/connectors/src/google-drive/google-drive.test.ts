@@ -7,11 +7,13 @@ import {
   Rows,
   requestOf,
   sourceOf,
+  toRequest,
   withAccountTables,
 } from '@conexus/connector-sdk'
-import { runConformance, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import { runConformance, signIn, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import { z } from 'zod'
 import { googleDrive } from './definition.ts'
-import { googleDriveFake } from './fake.ts'
+import { type GoogleDriveFake, googleDriveFake } from './fake.ts'
 import { abas } from './operations/abas.ts'
 import { linhas } from './operations/linhas.ts'
 import { planilhas } from './operations/planilhas.ts'
@@ -58,29 +60,77 @@ test('the login opens the file picker on spreadsheets and asks drive.file alone'
   assert.equal(url.searchParams.get('mimetypes'), 'application/vnd.google-apps.spreadsheet')
   assert.equal(url.searchParams.get('prompt'), 'consent')
   assert.equal(url.searchParams.get('access_type'), 'offline')
+  // No copy takes this grant until a measurement shows a renewal ends no earlier key (0077).
+  assert.equal(googleDrive.auth.credentialClass, 'EXCLUSIVE')
+})
+
+test('the link is keyed by the person’s Drive id and named by their address', async () => {
+  const fake = googleDriveFake()
+  const signed = await signIn(googleDrive, fake)
+  assert.ok(signed !== null && googleDrive.account.kind === 'reported')
+  const { path, answer } = googleDrive.account.who
+  const asked = toRequest(
+    googleDrive,
+    { method: 'GET', path, query: {}, body: undefined },
+    signed.accessToken,
+  )
+  const who = await fake.handle(asked)
+  assert.deepEqual(answer.parse(await who.json()), {
+    ref: '10000000000000000001',
+    label: 'ana@exemplo.test',
+  })
 })
 
 test('a table is one tab with cells, of every picked spreadsheet, and its rows are standard text', async () => {
   const rows = await copied(await accountReach())
   assert.deepEqual(Object.fromEntries(rows), {
-    'Preços inventados · Tabela': [
+    'Preços inventados: Tabela': [
       { linha: '2', produto: 'Pão', preco_r: '12.5', vigencia: '2026-12-10', ativo: 'true' },
       { linha: '4', produto: 'Bolo', preco_r: '30', vigencia: '2026-12-10T14:11:00', ativo: null },
       { linha: '5', produto: 'Torta', preco_r: '#REF!', vigencia: '14:30:00', ativo: 'false' },
     ],
-    'Clientes inventados · Clientes': [
+    'Clientes inventados: Clientes': [
       { linha: '2', nome_a1: 'Ana', nome_b1: 'ana', cidade: 'Lages' },
       { linha: '3', nome_a1: 'Bia', nome_b1: null, cidade: 'Lapa' },
     ],
-    "Clientes inventados · Antigos d'ontem": [],
+    "Clientes inventados: Antigos d'ontem": [],
   })
 })
 
-test('a table keeps its id when the spreadsheet or the tab is renamed, and no two tabs share one', async () => {
-  const { connector } = await accountReach()
-  const ids = connector.tables?.declared.map(sourceOf) ?? []
+const Titled = z.object({
+  spreadsheetId: z.string(),
+  properties: z.object({ title: z.string() }),
+  sheets: z.array(z.object({ properties: z.looseObject({ title: z.string() }) })),
+})
+
+/** The double with every spreadsheet and every tab renamed in the answer that lists a spreadsheet's tabs. */
+function renamed(fake: GoogleDriveFake): GoogleDriveFake {
+  return {
+    ...fake,
+    async handle(request) {
+      const answered = await fake.handle(request)
+      const found = Titled.safeParse(await answered.clone().json().catch(() => null))
+      if (!found.success) return answered
+      const { spreadsheetId, properties, sheets } = found.data
+      return Response.json({
+        spreadsheetId,
+        properties: { title: `${properties.title} 2027` },
+        sheets: sheets.map((sheet) => ({
+          properties: { ...sheet.properties, title: `${sheet.properties.title} novo` },
+        })),
+      })
+    },
+  }
+}
+
+test('a table keeps its id when the spreadsheet and the tab are renamed, and no two tabs share one', async () => {
+  const fake = googleDriveFake()
+  const before = (await accountReach(fake)).connector.tables?.declared ?? []
+  const after = (await accountReach(renamed(fake))).connector.tables?.declared ?? []
+  const ids = before.map(sourceOf)
   assert.equal(new Set(ids).size, 3)
-  for (const id of ids) assert.match(id, /^t_[0-9a-f]{24}_\d+$/)
+  assert.deepEqual(after.map(sourceOf), ids)
+  assert.equal(after[0]?.label['pt-BR'], 'Preços inventados 2027: Tabela novo')
 })
 
 test('a spreadsheet the person took back leaves the others, and the API switched off takes none away', async () => {
@@ -104,25 +154,38 @@ test('a spreadsheet the person took back leaves the others, and the API switched
   assert.notEqual(off.code, 'COPY_SOURCE_REFUSED')
 })
 
-test('a 403 that is the rate or a missing permission takes no spreadsheet as gone', async () => {
+test('a refusal that is the rate or a missing permission takes no spreadsheet as gone', async () => {
+  const drive = (status: number, reason: string) => ({
+    error: { code: status, message: 'No.', errors: [{ reason }] },
+  })
+  const sheets = (reason: string) => ({
+    error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason }] },
+  })
   const cases = [
-    ['userRateLimitExceeded', 'COPY_SOURCE_UNREACHABLE'],
-    ['insufficientPermissions', 'COPY_SOURCE_NEEDS_REAUTH'],
+    [403, drive(403, 'userRateLimitExceeded'), 'COPY_SOURCE_UNREACHABLE', 60_000],
+    [429, { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }, 'COPY_SOURCE_UNREACHABLE', 60_000],
+    [403, drive(403, 'insufficientPermissions'), 'COPY_SOURCE_NEEDS_REAUTH', null],
+    [403, sheets('ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'COPY_SOURCE_NEEDS_REAUTH', null],
   ] as const
-  for (const [reason, code] of cases) {
+  for (const [status, refused, code, waitMs] of cases) {
     const fake = googleDriveFake()
-    const refused = { error: { code: 403, message: 'No.', errors: [{ reason }] } }
     const reach = await tableReachOf(googleDrive, {
       ...fake,
       handle: async (request) =>
         new URL(request.url).pathname === `/v4/spreadsheets/${PRECOS}`
-          ? Response.json(refused, { status: 403 })
+          ? Response.json(refused, { status })
           : fake.handle(request),
     })
     const found = await withAccountTables(reach)
-    assert.ok('kind' in found, reason)
-    assert.equal(found.code, code, reason)
+    assert.ok('kind' in found, code)
+    assert.equal(found.code, code, JSON.stringify(refused))
+    assert.equal(found.waitMs, waitMs, JSON.stringify(refused))
   }
+})
+
+test('a wait Google names is the one taken', () => {
+  const answered = linhas.answer({ status: 429, body: {}, retryAfterMs: 5000 })
+  assert.equal(answered.kind === 'BUSY' && answered.waitMs, 5000)
 })
 
 test('the Sheets API switched off is told apart by its own shape', () => {
@@ -181,6 +244,13 @@ test('a list of spreadsheets of more than one page is read whole', async () => {
   fake.switches.pageFiles = 1
   const { found } = await accountReach(fake)
   assert.equal(found?.length, 3)
+})
+
+test('a file id that carries a path is refused before anything is asked', () => {
+  for (const planilha of ['../../drive/v3/files', 'a/b?x=1', `${PRECOS}:getByDataFilter`]) {
+    assert.equal(abas.input.safeParse({ planilha }).success, false, planilha)
+    assert.equal(linhas.input.safeParse({ planilha, aba: 'Tabela' }).success, false, planilha)
+  }
 })
 
 test('each read goes to its second page and names what the next one needs', () => {
