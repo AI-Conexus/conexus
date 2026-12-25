@@ -67,6 +67,7 @@ const BORN = new Set([
   'removeNetworkDomain',
   'renewInvitation',
   'revokeAllAppAccess',
+  'refreshLakeTables',
   'revokeAppAccess',
   'revokeProjectConnection',
   'runLakeCopy',

@@ -2,6 +2,7 @@ import type { CompanyId, ConnectionId, LakeCopyRun, LakeTablesOfConnection } fro
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
+  refreshLakeTables,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
@@ -20,14 +21,18 @@ export function lakeTablesQuery(companyId: CompanyId, connectionId: ConnectionId
 }
 
 function isRunning(lake: LakeTablesOfConnection | undefined): boolean {
-  return lake?.lastRun?.outcome === 'RUNNING'
+  return lake?.lastRun?.outcome === 'RUNNING' || lake?.dictionary?.reading === true
 }
 
-const OWN_WRITES: ReadonlySet<unknown> = new Set([setLakeCopy.id, runLakeCopy.id])
+const OWN_WRITES: ReadonlySet<unknown> = new Set([
+  setLakeCopy.id,
+  runLakeCopy.id,
+  refreshLakeTables.id,
+])
 
 /**
- * The same read, read again every 5 s while a round of its copy runs, and for a bounded time after
- * a Salvar, a Rodar agora or a Ligar of this browser: the re-read the write makes can come before
+ * The same read, read again every 5 s while a round of its copy or a reading of its dictionary runs,
+ * and for a bounded time after a Salvar, a Rodar agora or a Ligar of this browser: the re-read the write makes can come before
  * the Hub opens the round (web W12).
  */
 export function useLakeTables(companyId: CompanyId, connectionId: ConnectionId) {
@@ -54,3 +59,4 @@ export function useLakeCopyRuns(companyId: CompanyId, connectionId: ConnectionId
 export const sendLakeCopy = hubMutation(setLakeCopy)
 export const sendLakeRun = hubMutation(runLakeCopy)
 export const sendLakeStop = hubMutation(stopLakeCopyRun)
+export const sendLakeRefresh = hubMutation(refreshLakeTables)

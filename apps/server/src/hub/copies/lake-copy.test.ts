@@ -16,6 +16,14 @@ import {
   wholeOf,
 } from './test-lake-copy.ts'
 
+async function columnsRead(on: Awaited<ReturnType<typeof lakeCopyOn>>, connection: string) {
+  const [read] = await on.rows(
+    `select jsonb_array_length(columns)::int as columns from copies.lake_table where connection_id = $1`,
+    [connection],
+  )
+  return read?.columns
+}
+
 test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo conjunto não muda nada', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
@@ -33,7 +41,7 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
   assert.equal(copy?.connector_id, 'sankhya')
   assert.equal(copy?.start_date, null)
   const [table] = await on.rows(
-    `select name, source_table, label, jsonb_array_length(columns)::int as columns from copies.lake_table where connection_id = $1`,
+    `select name, source_table, label from copies.lake_table where connection_id = $1`,
     [connection],
   )
   assert.equal(table?.name, 'sankhya__notas')
@@ -42,11 +50,7 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
 
   assert.ok((await nextDueOf(on, connection)) instanceof Date, 'the next round has its time')
   await on.hub.lakeRuns.idle()
-  const [read] = await on.rows(
-    `select jsonb_array_length(columns)::int as columns from copies.lake_table where connection_id = $1`,
-    [connection],
-  )
-  assert.equal(read?.columns, 450, 'the round read the columns from the dictionary')
+  assert.equal(await columnsRead(on, connection), 450, 'the round read the columns')
   const [run, ...more] = await runsOf(on, connection)
   assert.deepEqual(more, [], 'the first round started')
   assert.deepEqual(
@@ -277,13 +281,14 @@ test('nenhuma chamada ao Sankhya acontece com transação aberta, ao salvar, ao 
   const connection = await on.linked()
   const body = await on.fromSaved(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })
   const open: number[] = []
-  // Every transaction holds its virtual id's lock: one seen before and after the call spans it.
+  // A transaction the Hub holds while it waits on the source sits idle: one seen idle with the same
+  // start before and after the call spans it, whatever else is merely slow.
   async function transactions() {
     const rows = await on.rows(
-      `select l.virtualxid from pg_locks l join pg_stat_activity a on a.pid = l.pid
-       where l.locktype = 'virtualxid' and a.datname = current_database() and l.pid <> pg_backend_pid()`,
+      `select pid::text || ' ' || xact_start::text as held from pg_stat_activity
+       where datname = current_database() and state = 'idle in transaction'`,
     )
-    return new Set(rows.map((row) => row.virtualxid))
+    return new Set(rows.map((row) => row.held))
   }
   held = async () => {
     const before = await transactions()

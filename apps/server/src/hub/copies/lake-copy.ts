@@ -128,6 +128,12 @@ function readyLake(deps: LakeCopyDeps, lake: State['lake']): NonNullable<State['
   return lake
 }
 
+/** A table is not marked on a source the last reading proved the copy cannot read. */
+async function refuseNotServed(deps: LakeCopyDeps, at: Marker): Promise<void> {
+  const { read } = await deps.source.storedColumns(at)
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+}
+
 /** The lake's stack as AWS answers for it, asked before the write's transaction opens (data D22). */
 async function ensureStack(deps: LakeCopyDeps, at: Marker, found: State['lake']) {
   const lake = readyLake(deps, found)
@@ -206,7 +212,8 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
  * only it whole. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
  * rounds is left in AWS: they are deleted before that transaction. The source is never asked here:
- * the round that is born reads the new tables' columns (card #2423).
+ * the round that is born reads the new tables' columns, and a source the copy cannot read is refused
+ * by what the last reading kept (card #2423).
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
@@ -227,8 +234,10 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       // A save that leaves no table drains before its transaction, and never from a stale screen.
       const checked = await edit.check(open, looked)
       const marked = new Set(standing?.tables.map((row) => row.source))
-      if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source)))
+      if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source))) {
+        await refuseNotServed(deps, at)
         await ensureStack(deps, at, standing?.lake ?? null)
+      }
       if (!checked.already && checked.next.tables.length === 0)
         await drainForExit(deps, {
           door: open,

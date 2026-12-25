@@ -122,6 +122,11 @@ export const LakeTablesOfConnection = z.object({
   saved: LakeCopyState,
   /** A database's tables whose name the copy cannot take, listed with no box; absent otherwise. */
   uncopyable: z.array(z.string()).optional(),
+  /**
+   * What the tables' dictionary is, as kept: since when (null: never read) and whether the source is
+   * being read now. Null for a database, whose list its discovery reads.
+   */
+  dictionary: z.object({ readAt: z.iso.datetime().nullable(), reading: z.boolean() }).nullable(),
   tables: z.array(
     z.object({
       source: SourceTableId,
@@ -225,6 +230,18 @@ export const getLakeTablesOfConnection = defineOperation({
   input: { params: OfConnection },
   success: { status: 200, body: LakeTablesOfConnection },
   failures: READ,
+})
+
+export const refreshLakeTables = defineOperation({
+  id: 'refreshLakeTables',
+  summary:
+    "Starts reading a connection's tables from its source again and answers at once; the list says while it reads and when it was read.",
+  method: 'POST',
+  path: '/api/companies/{companyId}/connections/{connectionId}/lake-tables/refresh',
+  bodyLimit: 1024,
+  input: { params: OfConnection },
+  success: { status: 202, body: z.object({}) },
+  failures: [...READ, 'CONNECTION_REMOVING'],
 })
 
 export const setLakeCopy = defineOperation({

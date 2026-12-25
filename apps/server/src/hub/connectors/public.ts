@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify'
 import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import type { Config } from '../../platform/config.ts'
 import type { ConnectorApp } from '../../platform/config-connectors.ts'
-import type { Database, ReadTx } from '../../platform/database.ts'
+import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
@@ -142,7 +142,9 @@ export function createConnectors(deps: {
     databases: DATABASES,
     lookup4: deps.tuning?.lookup4 ?? lookup4,
     now,
+    discovery: startsCopy(deps.discovery, (at) => copies.refresh(at)),
   }
+  const copies = createCopySource(routeDeps)
   const appCalls = createAppCalls(routeDeps, deps.door)
   const assistant = createAssistantConnectors(routeDeps, deps.tuning?.turnsKept)
   return Object.freeze({
@@ -157,7 +159,7 @@ export function createConnectors(deps: {
       grant: (input: OfGrant) => grant(routeDeps, input),
     },
     /** The lake copy's reach of a connection: its opened fields for a round, and the dictionary's columns. */
-    copies: createCopySource(routeDeps),
+    copies,
     /** The connections a place offers, for the access door. */
     access: Object.freeze({
       systems: accessSystems(routeDeps),
@@ -168,6 +170,21 @@ export function createConnectors(deps: {
     /** The Hub's end: every live token logged out before the database closes. */
     closeAll: limits.closeAll,
   })
+}
+
+/** With no copy to run, nothing else reads the tables the person is about to pick. */
+function startsCopy(
+  rounds: Deps['discovery'],
+  read: (at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>) => void,
+): Deps['discovery'] {
+  return {
+    ...rounds,
+    async copy(at) {
+      const started = await rounds.copy(at)
+      if (started.kind === 'NO_COPY') read(at)
+      return started
+    },
+  }
 }
 
 /** The companies with a connection, read by the Hub's own login: the lake copies' clock looks at no other. */

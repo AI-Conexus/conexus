@@ -118,6 +118,7 @@ test('testar: chave recusada, fornecedor fora', async (t) => {
   await call(hub, ana, 'DELETE', `${base}/${connection.id}`)
   const linked = Object((await linkSankhya(hub, ana, base, fake.credential)).json()).connection
   const first = Object((await testOf(hub, ana, base, linked.id)).json()).connection
+  await hub.connectors.copies.idle()
   fake.switches.silent = true
   const silent = await testOf(hub, ana, base, linked.id)
   assert.equal(Object(silent.json()).result, 'UNREACHABLE')
@@ -154,6 +155,7 @@ test('testar e desligar juntos; um serviço por token', async (t) => {
   for (const each of both) {
     assert.equal(Object(each.json()).result, 'WORKING')
   }
+  await hub.connectors.copies.idle()
 
   // The check read is held at the door, so the Desligar commits while the Testar is still on it.
   const second = Object(
