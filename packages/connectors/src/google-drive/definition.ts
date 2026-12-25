@@ -33,8 +33,8 @@ export const googleDrive = defineConnector({
   },
   category: { 'pt-BR': 'Arquivos', en: 'Files' },
   summary: {
-    'pt-BR': 'As planilhas do Google que a empresa escolhe: as abas, com as colunas e as linhas.',
-    en: 'The Google spreadsheets the company picks: their tabs, with columns and rows.',
+    'pt-BR': 'As planilhas que você escolher no Google Drive da empresa, copiadas para o lago.',
+    en: "The spreadsheets you choose in the company's Google Drive, copied to the lake.",
   },
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'DOUBLE',

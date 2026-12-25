@@ -177,6 +177,9 @@ test('a refusal that is the rate or a missing permission takes no spreadsheet as
     ],
     [403, drive('insufficientPermissions'), 'COPY_SOURCE_NEEDS_REAUTH', null],
     [403, sheets('ACCESS_TOKEN_SCOPE_INSUFFICIENT'), 'COPY_SOURCE_NEEDS_REAUTH', null],
+    // A limit Google names only in `details`, and the day's limit of the whole project.
+    [403, sheets('RATE_LIMIT_EXCEEDED'), 'COPY_SOURCE_UNREACHABLE', 60_000],
+    [403, drive('dailyLimitExceeded'), 'COPY_SOURCE_UNREACHABLE', 60_000],
   ] as const
   for (const [status, refused, code, waitMs] of cases) {
     const fake = googleDriveFake()
