@@ -1,6 +1,6 @@
 import type { Capture, Region } from './parity.ts'
 import { box, desktop, inSheet, PANEL, SHEET, title } from './parity-frame.ts'
-import { FOOT_NO_TABLE, NO_ERROR_MARK, PANEL_TABS, RUN_200 } from './parity-words.ts'
+import { FOOT_NO_TABLE, NO_ERROR_MARK, oneScale, PANEL_TABS, RUN_200 } from './parity-words.ts'
 
 // The three captures of Consultas of card #2182 (U5), measured on the PNG in `conexus-notes`: the
 // frame is the r3's, the page is the query, its buttons and what the lake answered.
@@ -78,7 +78,7 @@ export const QUERIES_CAPTURES: readonly Capture[] = [
         },
       },
       sheet: ['Salva', 'Nova', RUN, 'Salvar', ...HINT],
-      accepted: [FOOT_NO_TABLE],
+      accepted: [FOOT_NO_TABLE, oneScale(['head'])],
     },
   ),
   capture('vazio', 'Consultas, a página em branco', title(372, 72, 101, 16), {

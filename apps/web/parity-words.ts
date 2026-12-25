@@ -11,6 +11,7 @@ const WORDS = {
   consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
   frame: 'https://github.com/AI-Conexus/conexus/issues/2265',
   finishing: 'https://github.com/AI-Conexus/conexus/issues/2313#issuecomment-8039461712',
+  newVisual: 'https://github.com/AI-Conexus/conexus/issues/2444#issuecomment-8077719532',
 } as const
 
 const LIGHT: Accepted = {
@@ -172,4 +173,26 @@ export const MOVE_STAYS: Accepted = {
   words: '1. a 2 A',
   link: WORDS.frame,
   keys: ['dialog'],
+}
+
+/**
+ * The shared pieces of card #2444 are drawn by its study's prototype, which these older captures are
+ * not: its new pictures come with the card's screens, and until then each capture names what moved.
+ */
+export function oneScale(keys: readonly string[]): Accepted {
+  return {
+    what: 'A escala única: linha de tabela de 40 px e linha de grade de 28, e não as alturas da captura (#2444)',
+    words: 'A. Sim, uma escala só no Hub.',
+    link: WORDS.newVisual,
+    keys,
+  }
+}
+
+export function noUnderline(keys: readonly string[]): Accepted {
+  return {
+    what: 'O link solto virou botão discreto, sem sublinhado, e não o link da captura (#2444)',
+    words: 'A. Sim, com o mesmo teste e fotos novas.',
+    link: WORDS.newVisual,
+    keys,
+  }
 }
