@@ -13,6 +13,7 @@ import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import { refuseRemoving } from '../connectors/public.ts'
 import { companyScope, lakeFolderExists, lakeOf, renameSilverTable } from '../copies/public.ts'
 import { businessModelsOf, readersOf, readsIt, same } from './business-models.ts'
 import { markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
@@ -39,7 +40,11 @@ async function tableAt(deps: MoveDeps, tx: ReadTx, at: OfTable) {
   if (at.layer === 'silver') {
     const { templates } = await markedAndTemplatesOf(deps, tx, at.companyId)
     const copied = templates.find((table) => table.silverName === at.table)
-    if (copied !== undefined) return { layer: at.layer, id: copied.id, copyName: copied.name }
+    if (copied !== undefined)
+      return {
+        ...{ layer: at.layer, id: copied.id, copyName: copied.name },
+        connectionId: copied.connectionId,
+      }
   }
   if (at.layer === 'gold') {
     const model = (await businessModelsOf(tx)).find((each) => each.name === at.table)
@@ -105,8 +110,11 @@ async function refuseWhileTreating(tx: ReadTx, companyId: CompanyId) {
 }
 
 /** Everything a move writes, or the refusal: read once before the lake is touched and again under the lock that writes it. */
-async function planOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFolder | null) {
+async function planOf(deps: MoveDeps, tx: CommandTx, at: OfTable, folder: LakeFolder | null) {
   const found = await tableAt(deps, tx, at)
+  // A copy's table leaves with its connection, so a move of one being disconnected is refused.
+  if (found.layer === 'silver')
+    await refuseRemoving(tx, { companyId: at.companyId, connectionId: found.connectionId })
   const name = await newNameOf(deps, tx, at, folder)
   if (name === at.table) return { found, name, readers: [] }
   await refuseWhileTreating(tx, at.companyId)

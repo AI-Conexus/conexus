@@ -90,7 +90,7 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   copying a link opens a different page/filter. `validateSearch` cannot choose meaningful filters
   for the product. [review]
 - **W28.** After sign-in the session entry **must** be removed from the cache, not only invalidated,
-  before `router.invalidate()`; after sign-out the cache **must** be cleared. [review, and a test per
+  before `router.invalidate()`; after sign-out the cache **must** be cleared. [review, and a case per
   flow]
 
 ## 5. Pieces and forms
@@ -110,7 +110,7 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   disclosing which credential failed; 429 has its own status-based sentence. Failure: a message
   without alert semantics gives a screen-reader user no feedback. [review]
 - **W24.** Every write that creates something **must** use the attempt key of
-  [code C37](code.md): two clicks, one request. [review, a test per form, and one on a real socket]
+  [code C37](code.md): two clicks, one request. [review, a case per form, and one on a real socket]
 - **W27.** `platform/jitless.ts` **must** set Zod's `jitless` before any schema exists, in the
   chunk that holds Zod. [`platform/cache.test.tsx`, `vite.config.test.ts`]
 - **W37.** Every visible string, accessible name and placeholder **must** come from the i18n

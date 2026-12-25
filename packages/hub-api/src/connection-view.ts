@@ -4,8 +4,11 @@ import { PersonId } from './identity.ts'
 import { LakeRunFailureCode } from './lake-runs.ts'
 import { LocalizedText } from './localized-text.ts'
 
-/** The states of a company's connection to an outside system (founder, C1). */
-export const CONNECTION_STATES = ['NEW', 'ACTIVE', 'NEEDS_REAUTH'] as const
+/**
+ * The states of a company's connection to an outside system (founder, C1). `REMOVING`: Desligar
+ * began; nothing leaves this state but the connection itself, and nothing starts on it (#2336).
+ */
+export const CONNECTION_STATES = ['NEW', 'ACTIVE', 'NEEDS_REAUTH', 'REMOVING'] as const
 export type ConnectionState = (typeof CONNECTION_STATES)[number]
 
 export const ConnectionId = z.uuid().brand('ConnectionId')

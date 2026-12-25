@@ -114,6 +114,7 @@ change.
 | `@types/node` | every workspace | follows Node | none | — | — | — |
 | `@biomejs/biome` | `biome.json`, `scripts/*.grit` | `biome explain <rule>`; `biomejs.dev` | none | — | code | A nursery rule is not stable: review each bump |
 | `knip` | `knip.jsonc` | `knip.dev` | none | — | L20 | — |
+| `jscpd` | `.jscpd.json`, `.jscpd-baseline.json` | `jscpd.dev`; `node_modules/jscpd/README.md` | none | — | C26 | A clone is known by its content, so editing a recorded clone reports it as new |
 | `dependency-cruiser` | `.dependency-cruiser.cjs` | `dependency-cruiser.js.org` | none | — | W4 | — |
 | `@stryker-mutator/core` | `scripts/quality.ts`, `apps/*/stryker.config.json` | `node_modules/@stryker-mutator/core/README.md`; `stryker-mutator.io/docs` | none | — | L20, C26 | `inPlace` with `tempDirName` on another filesystem fails to restore the files: keep it inside the repository |
 | `@stryker-mutator/vitest-runner` | `apps/web/stryker.config.json` | `node_modules/@stryker-mutator/vitest-runner/README.md` | none | — | L20 | It mutates in Node, so code that only a Vite build into a browser runs gets a verdict from the unit tests alone |

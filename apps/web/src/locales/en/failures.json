@@ -215,6 +215,7 @@
   "CONNECTION_NAME_INVALID.phrase": "Give the connection a name of up to 60 letters.",
   "CONNECTION_NAME_TAKEN.phrase": "This connector already has a connection with that name. Give it another name.",
   "CONNECTION_NOT_FOUND.phrase": "That integration was disconnected.",
+  "CONNECTION_REMOVING.phrase": "This connection is being disconnected.",
   "CONNECTOR_NOT_CONFIGURED.phrase": "That connector is not available in this Conexus yet. Tell support.",
   "CONNECTION_SIGN_IN_EXPIRED.phrase": "That authorization expired or was already used. Connect again.",
   "CONNECTION_ACCOUNT_ELSEWHERE.phrase": "That account is already connected in Conexus. Use another account, or disconnect the other connection first.",

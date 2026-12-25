@@ -50,7 +50,7 @@ type Discovery = {
   /** Starts a round after a direct link; a lake not ready leaves the connection waiting for Testar. */
   start(
     at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
-  ): Promise<'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE'>
+  ): Promise<'QUEUED' | 'RUN_OPEN' | 'LAKE_NOT_READY' | 'GONE' | 'REMOVING'>
   /** The last discovery round of each connection that has one. */
   states(
     tx: ReadTx,
@@ -83,13 +83,13 @@ export type Deps = {
   discovery: Discovery
   /** The machine's clock; a test injects its own (T20). */
   now: () => Date
-  /** What the connection's lake copy owes before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a subject does not import another's inside). */
+  /** The lake copy's last word before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a subject does not import another's inside). */
   leaveCopy: (
     at: { companyId: CompanyId; connectionId: ConnectionId },
     tx: CommandTx,
   ) => Promise<void>
-  /** What the copy owes AWS before that transaction, through the person's own door. */
-  drainCopy: (
+  /** What the copy owes AWS before that transaction, each delete committed through the person's own door. */
+  emptyCopy: (
     at: { companyId: CompanyId; connectionId: ConnectionId },
     door: <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>,
   ) => Promise<void>

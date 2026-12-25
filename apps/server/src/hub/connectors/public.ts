@@ -54,6 +54,7 @@ export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
 export { CONNECTOR_CALLS_PER_TURN } from './offered.ts'
 export { operationLabel } from './operation-facts.ts'
+export { isRemoving, refuseRemoving } from './removing.ts'
 export { TurnKey } from './scope.ts'
 export type { WriteRequest } from './write.ts'
 
@@ -86,7 +87,7 @@ export function createConnectors(deps: {
   /** The Registro's one writer, which every live read leaves its line through. */
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
-  drainCopy: Deps['drainCopy']
+  emptyCopy: Deps['emptyCopy']
   copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']

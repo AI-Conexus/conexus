@@ -236,7 +236,7 @@ test('um desligar que falha no meio não deixa "Funcionando", e repetir termina'
   const failed = await unlink(ana, id)
   assert.equal(codeOf(failed), 'BRIDGE_UNAVAILABLE', failed.body)
   assert.deepEqual(await rows('select state, tested_at from connectors.connection'), [
-    { state: 'NEW', tested_at: null },
+    { state: 'REMOVING', tested_at: null },
   ])
   assert.equal((await unlink(ana, id)).statusCode, 200)
   assert.deepEqual(cloudflare.held(), [])
