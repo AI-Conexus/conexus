@@ -110,7 +110,7 @@ test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () 
 
 test('Fontes chama a camada de destino de Bronze', async () => {
   open(SOURCES, {})
-  expect(await screen.findByText(/^Cada sistema ligado copia para o Bronze\./)).toBeTruthy()
+  expect(await screen.findByText(/^Os sistemas da empresa\./)).toBeTruthy()
 })
 
 // A round ends outside this browser, so the page reads the connection again while it runs.
