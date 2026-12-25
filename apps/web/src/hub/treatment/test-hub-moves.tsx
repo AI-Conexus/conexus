@@ -9,6 +9,7 @@ import {
   PROBLEM_MEDIA_TYPE,
   TreatedTables,
 } from '@conexus/hub-api'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 
@@ -93,4 +94,23 @@ export function moveHandlers(view: FolderView, answers: MoveAnswers, sent: Sent[
       )
     }),
   ]
+}
+
+/** The Mover opened from the row's menu, as a person opens it. */
+export async function openMove() {
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  fireEvent.click(await main.findByRole('button', { name: 'Mais ações de silver.sankhya__notas' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Mover para outra pasta' }))
+  return within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
+}
+
+type Dialog = Awaited<ReturnType<typeof openMove>>
+
+export function moveButton(dialog: Dialog) {
+  return dialog.getByRole<HTMLButtonElement>('button', { name: 'Mover' })
+}
+
+export async function choose(dialog: Dialog, name: string) {
+  fireEvent.click(await dialog.findByRole('radio', { name }))
 }

@@ -15,6 +15,8 @@ import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
+import type { MoveEndDeps } from './table-move-note.ts'
+import { endNotedMove } from './table-move-note.ts'
 import { treatmentModelRun, treatmentRun } from './tables.ts'
 import { ModelName, RunVersions, TreatTaskResult } from './treat-task.ts'
 import type { TreatmentChange } from './treatment-notice.ts'
@@ -221,11 +223,13 @@ async function joined(
 
 /** One try at opening: null when the open run closed between the insert and the join. */
 export async function openIn(
-  deps: TreatmentReads,
+  deps: MoveEndDeps,
   tx: CommandTx,
   companyId: CompanyId,
   ask: OpenAsk,
 ): Promise<OpenAnswer | null> {
+  // A run builds each table under its name, so a move left half way ends first.
+  await endNotedMove(deps, tx, companyId)
   const chosen = await runnableOf(deps, tx, companyId, ask.cause === 'NOW' ? 'ALL' : ask.changed)
   if (chosen === null) return { kind: 'LAKE_OUTDATED' }
   if (chosen.allWaiting && ask.cause === 'NOW') return { kind: 'WAITING_COPY' }

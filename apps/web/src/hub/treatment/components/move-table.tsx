@@ -3,6 +3,7 @@ import type {
   LakeFolder,
   LakeLayer,
   LakeTableName,
+  MovedTableId,
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
@@ -22,6 +23,7 @@ import {
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -51,6 +53,8 @@ type Props = {
   companyId: CompanyId
   layer: Exclude<LakeLayer, 'bronze'>
   table: LakeTableName
+  /** The table the person saw under that name: the Hub moves that one, or none. */
+  tableId: MovedTableId
   onMoved?: ((name: LakeTableName) => void) | undefined
   /** The folder "Para onde" opens on; absent, the table's own. */
   into?: LakeFolder | undefined
@@ -132,6 +136,12 @@ function Refusal(props: {
   onDone: () => void
 }) {
   const { t } = useTranslation('treatment')
+  if (props.error.code === 'WRITE_STALE')
+    return (
+      <DialogBody>
+        <ChangedNotice error={props.error} onSee={props.onDone} />
+      </DialogBody>
+    )
   const named = props.error.table
   const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
   return (
@@ -206,7 +216,7 @@ function Outcome(props: {
 }
 
 function MoveForm(props: Props & { onDone: () => void }) {
-  const { companyId, layer, table } = props
+  const { companyId, layer, table, tableId } = props
   const { t } = useTranslation('treatment')
   const notice = useNotice()
   const from = folderOf(table)
@@ -286,7 +296,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
             variant="primary"
             disabled={!ready || send.isPending}
             onClick={() =>
-              send.mutate({ params: { companyId, layer, table }, body: { folder: to } })
+              send.mutate({ params: { companyId, layer, table }, body: { folder: to, tableId } })
             }
           >
             {t('move.button')}
@@ -327,23 +337,32 @@ export function WhoMoves() {
   return <p className="text-text-2">{t('move.whoCan')}</p>
 }
 
-/** A table page's "Mover", off for who does not manage the data's access. */
-export function MoveButton(props: Props) {
+/**
+ * A table page's "Mover", off for who does not manage the data's access and until the list that
+ * names the table is read. It keeps the table the page showed when the person pressed it.
+ */
+export function MoveButton(props: Omit<Props, 'tableId'> & { tableId: MovedTableId | undefined }) {
   const { t } = useTranslation('treatment')
   const may = useMay()
   const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState<MovedTableId>()
   return (
     <>
       <Button
-        disabled={!may.manageDataGrants}
-        onClick={() => setOpen(true)}
+        disabled={!may.manageDataGrants || props.tableId === undefined}
+        onClick={() => {
+          setSeen(props.tableId)
+          setOpen(true)
+        }}
         phoneIcon
         aria-label={t('move.button')}
       >
         <FolderInputIcon className="md:hidden" aria-hidden="true" />
         <span className="max-md:hidden">{t('move.button')}</span>
       </Button>
-      <MoveTable {...props} open={open} onOpenChange={setOpen} />
+      {seen !== undefined && (
+        <MoveTable {...props} tableId={seen} open={open} onOpenChange={setOpen} />
+      )}
     </>
   )
 }
@@ -372,11 +391,18 @@ function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: (
  * already chosen. The list holds the dialog, not the row: a refusal for a table someone else moved
  * reads the list again, the row leaves, and the dialog stays to say so.
  */
-export function useRowMoves(companyId: CompanyId, layer: Props['layer']) {
-  const [asked, setAsked] = useState<{ table: LakeTableName; into?: LakeFolder } | null>(null)
+export function useRowMoves(
+  companyId: CompanyId,
+  layer: Props['layer'],
+  idOf: (table: LakeTableName) => MovedTableId | undefined,
+) {
+  type Asked = { table: LakeTableName; tableId: MovedTableId; into?: LakeFolder }
+  const [asked, setAsked] = useState<Asked | null>(null)
   const [open, setOpen] = useState(false)
   function moveInto(table: LakeTableName, into?: LakeFolder) {
-    setAsked(into === undefined ? { table } : { table, into })
+    const tableId = idOf(table)
+    if (tableId === undefined) return
+    setAsked(into === undefined ? { table, tableId } : { table, tableId, into })
     setOpen(true)
   }
   return {
@@ -386,10 +412,11 @@ export function useRowMoves(companyId: CompanyId, layer: Props['layer']) {
     ),
     dialog: asked !== null && (
       <MoveTable
-        key={`${asked.table} ${asked.into ?? ''}`}
+        key={`${asked.tableId} ${asked.into ?? ''}`}
         companyId={companyId}
         layer={layer}
         table={asked.table}
+        tableId={asked.tableId}
         into={asked.into}
         open={open}
         onOpenChange={setOpen}

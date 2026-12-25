@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { LakeTableName } from '@conexus/hub-api'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
+import { LakeTableName } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, post } from '../identity/test-hub.ts'
@@ -29,8 +30,37 @@ function readingOn(on: Awaited<ReturnType<typeof treatmentOn>>, layer: (name: st
   return { grant, mark, group, reach }
 }
 
+/** The names a move changes: the Hub's, the lake's and the identity behind one. */
+function namesOn(on: Awaited<ReturnType<typeof treatmentOn>>) {
+  /** The identity of the table a screen shows under that name. */
+  async function idOf(area: string, table: string) {
+    const sources = {
+      silver: `select id from copies.lake_table where coalesce(silver_name, name) = $1`,
+      gold: `select id from treatment.model where name = $1`,
+    }
+    const [row] = await on.rows(area === 'gold' ? sources.gold : sources.silver, [table])
+    return row === undefined ? randomUUID() : String(row.id)
+  }
+  /** The name the Hub gives the Silver table of the source's notes, moved or not. */
+  async function silverNow() {
+    const [row] = await on.rows(
+      `select coalesce(silver_name, name) as name from copies.lake_table where source_table = 'TGFCAB'`,
+    )
+    return LakeTableName.parse(row?.name)
+  }
+  function silverInLake() {
+    return on.aws
+      .tables()
+      .filter((table) => table.startsWith('silver/'))
+      .sort()
+  }
+  return { idOf, silverNow, silverInLake }
+}
+
 export async function moveOn(t: TestContext, options: Parameters<typeof treatmentOn>[1] = {}) {
   const on = await treatmentOn(t, options)
+  const names = namesOn(on)
+  const { idOf } = names
   const company = `/api/companies/${on.companyId}`
   function layer(name: string) {
     return `${company}/lake-layers/${name}`
@@ -47,8 +77,16 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function readers(area: string, table: string, who: Person = on.ana) {
     return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/readers`)
   }
-  function move(area: string, table: string, into: string | null, who: Person = on.ana) {
-    return post(on.hub, who, `${layer(area)}/tables/${table}/move`, { folder: into })
+  /** The move a screen opened now sends: it names the table it shows, or `seen` for an older one. */
+  async function move(
+    area: string,
+    table: string,
+    into: string | null,
+    who: Person = on.ana,
+    seen?: string,
+  ) {
+    const tableId = seen ?? (await idOf(area, table))
+    return post(on.hub, who, `${layer(area)}/tables/${table}/move`, { folder: into, tableId })
   }
   async function moved(area: string, table: string, into: string | null) {
     const answered = await move(area, table, into)
@@ -78,22 +116,8 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function renames() {
     return on.aws.calls().filter((called) => called === 'RenameTable').length
   }
-  /** The name the Hub gives the Silver table of the source's notes, moved or not. */
-  async function silverNow() {
-    const [row] = await on.rows(
-      `select coalesce(silver_name, name) as name from copies.lake_table where source_table = 'TGFCAB'`,
-    )
-    return LakeTableName.parse(row?.name)
-  }
-  function silverInLake() {
-    return on.aws
-      .tables()
-      .filter((table) => table.startsWith('silver/'))
-      .sort()
-  }
   return {
-    silverNow,
-    silverInLake,
+    ...names,
     ...on,
     folder,
     folders,

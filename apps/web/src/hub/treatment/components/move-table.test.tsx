@@ -4,6 +4,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { LAKE_TABLE_ID } from '../../copies/test-hub.tsx'
 import {
   LIST,
   listOf,
@@ -15,31 +16,13 @@ import {
   SANKHYA_FOLDER,
   venda,
 } from '../test-hub.tsx'
-import { reader } from '../test-hub-moves.tsx'
+import { choose, moveButton, openMove, reader } from '../test-hub-moves.tsx'
 
 // Mover: the new name, who reads after it, the treatments it rewrites and its refusals (#2145).
 const server = hubServer()
 
 const VIEW = {
   list: listOf({ tables: [notas(), notas({ name: 'vendas__pedidos' })] }),
-}
-
-async function openMove() {
-  await screen.findByRole('navigation', { name: 'Dados' })
-  const main = within(screen.getByRole('main'))
-  fireEvent.click(await main.findByRole('button', { name: 'Mais ações de silver.sankhya__notas' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Mover para outra pasta' }))
-  return within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
-}
-
-type Dialog = Awaited<ReturnType<typeof openMove>>
-
-function moveButton(dialog: Dialog) {
-  return dialog.getByRole<HTMLButtonElement>('button', { name: 'Mover' })
-}
-
-async function choose(dialog: Dialog, name: string) {
-  fireEvent.click(await dialog.findByRole('radio', { name }))
 }
 
 const WARNING = 'Cada um ganha uma versão nova, só com o nome da tabela trocado, aprovada por você.'
@@ -205,7 +188,7 @@ test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quand
         server.use(
           http.get(`*/api/companies/${COMPANY.id}/data/treated`, () => HttpResponse.json(gone)),
         )
-        return refused('NOT_FOUND')
+        return refused('WRITE_STALE')
       },
     },
   })
@@ -218,8 +201,11 @@ test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quand
       screen.queryByRole('button', { name: 'Mais ações de silver.sankhya__notas' }),
     ).toBeNull(),
   )
-  expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES.NOT_FOUND.phrase)
-  expect(screen.getByRole('dialog', { name: 'Mover tabela' })).toBeTruthy()
+  expect((await dialog.findByRole('alert')).textContent).toBe(
+    'Isto mudou depois que você abriu. Sua alteração não foi salva.',
+  )
+  fireEvent.click(dialog.getByRole('button', { name: 'Ver como está agora' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mover tabela' })).toBeNull())
 })
 
 test('depois de mover, a página segue o nome', async () => {
@@ -237,7 +223,7 @@ test('depois de mover, a página segue o nome', async () => {
   fireEvent.click(moveButton(dialog))
   await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/silver/vendas__notas`))
   expect(history.length).toBe(before)
-  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas', tableId: LAKE_TABLE_ID }])
   expect(
     await screen.findByText('Tabela movida. Agora se chama silver.vendas__notas.'),
   ).toBeTruthy()
@@ -264,7 +250,7 @@ test('a página de um tratamento tem Mover e segue o nome depois dele', async ()
   fireEvent.click(moveButton(dialog))
   expect(await screen.findByText('Tabela movida. Agora se chama gold.vendas__venda.')).toBeTruthy()
   await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/gold/vendas__venda`))
-  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas', tableId: MODEL_ID }])
 })
 
 test('as pastas não lidas: o Mover diz a falha e não oferece só a raiz como destino', async () => {
@@ -302,7 +288,7 @@ test('a pasta vazia leva uma tabela para si: escolhe, Continuar e o Mover já ne
       `${LIST}/silver/financeiro__notas`,
     ),
   )
-  expect(sent.map((one) => one.body)).toEqual([{ folder: 'financeiro' }])
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'financeiro', tableId: LAKE_TABLE_ID }])
 })
 
 test('para um membro, o botão da pasta vazia fica desligado com a frase de quem move', async () => {

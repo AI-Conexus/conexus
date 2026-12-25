@@ -124,6 +124,7 @@ ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
 ALTER TABLE treatment.moved_table OWNER TO test_owner;
 ALTER TABLE treatment.run OWNER TO test_owner;
+ALTER TABLE treatment.table_move OWNER TO test_owner;
 ALTER TABLE treatment.version OWNER TO test_owner;
 -- Step 12, founder 2026-10-19 ("1. A", decision 0010): the Hub's database lets in its own logins only,
 -- so Mastra's login is refused at the door.
@@ -539,6 +540,8 @@ GRANT UPDATE(task) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(ended_at) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(data_read_bytes) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(engine_ms) ON TABLE treatment.run TO hub_company;
+GRANT SELECT,INSERT,DELETE ON TABLE treatment.table_move TO hub_company;
+GRANT SELECT,DELETE ON TABLE treatment.table_move TO hub_operator;
 GRANT SELECT,INSERT ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_by) ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_at) ON TABLE treatment.version TO hub_company;

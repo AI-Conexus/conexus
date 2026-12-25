@@ -46,7 +46,11 @@ function LayerTable(props: {
   const may = useMay()
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
-  const moves = useRowMoves(companyId, layer === 'gold' ? 'gold' : 'silver')
+  const moves = useRowMoves(
+    companyId,
+    layer === 'gold' ? 'gold' : 'silver',
+    (name) => props.layerRows.find((row) => row.name === name)?.tableId ?? undefined,
+  )
   const movable = layer !== 'bronze' && may.proposeTreatment
   const others = props.layerRows.map((row) => row.name).filter((name) => folderOf(name) !== folder)
   // Who may not move sees the button off, whatever tables they read; who may, only with one to bring.

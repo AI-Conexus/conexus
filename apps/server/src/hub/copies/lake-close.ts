@@ -15,7 +15,7 @@ import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import { LakeId, RunParameter, runParameterName } from '../../platform/aws.ts'
 import { AwsAccount, AwsRegion } from '../../platform/config-aws.ts'
-import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
@@ -117,6 +117,8 @@ function columnsOf(end: RunEnd) {
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
   openRuns(): Promise<ReadonlyMap<string, CompanyId>>
+  /** A move left half way, ended before a table of the company is dropped or renamed (#2422). */
+  endMove(tx: CommandTx, companyId: CompanyId): Promise<unknown>
   companyOf(run: string): Promise<CompanyId | undefined>
   /** The round's task stopped: closed by the result it left, read by the treatment's own contract, or lost. */
   closeStopped(
