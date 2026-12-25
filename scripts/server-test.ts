@@ -26,14 +26,13 @@ export function runsOf(args: string[]): string[][] {
   ].filter((run) => run.length > 0)
 }
 
-function main(): void {
-  let status = 0
-  // The second call runs even after the first fails: a shard reports every red file of the run.
-  for (const args of runsOf(process.argv.slice(2))) {
-    const run = spawnSync(process.execPath, [RUN, ...args], { stdio: 'inherit' })
-    status ||= run.status ?? 1
-  }
-  process.exit(status)
+/** Every call runs, even after one fails: a shard reports every red file. The first red one decides. */
+export function statusOf(runs: string[][], run: (args: string[]) => number): number {
+  return runs.map(run).find((status) => status !== 0) ?? 0
 }
 
-if (import.meta.main) main()
+function testRun(args: string[]): number {
+  return spawnSync(process.execPath, [RUN, ...args], { stdio: 'inherit' }).status ?? 1
+}
+
+if (import.meta.main) process.exit(statusOf(runsOf(process.argv.slice(2)), testRun))

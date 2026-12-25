@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { SERVER_CONCURRENCY, SERVER_WIDE } from './server-shards.ts'
-import { runsOf } from './server-test.ts'
+import { runsOf, statusOf } from './server-test.ts'
 
 const SERVER = join(import.meta.dirname, '../apps/server')
 
@@ -28,6 +28,20 @@ test('uma fatia sem arquivo de um dos dois tipos faz uma chamada só, e sem arqu
     ['--test-concurrency=1', 'src/platform/isolation.test.ts'],
   ])
   assert.throws(() => runsOf(['--test-concurrency=3']), /no test file/)
+})
+
+test('uma chamada vermelha deixa o job vermelho, e a seguinte roda assim mesmo', () => {
+  for (const statuses of [
+    [1, 0],
+    [0, 1],
+  ]) {
+    const ran: string[] = []
+    const status = statusOf([['a'], ['b']], ([file = '']) => {
+      ran.push(file)
+      return statuses[ran.length - 1] ?? 0
+    })
+    assert.deepEqual([status, ran], [1, ['a', 'b']])
+  }
 })
 
 test('a lista dos que rodam sozinhos aponta para arquivos que existem', () => {

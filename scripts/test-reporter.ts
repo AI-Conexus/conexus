@@ -13,8 +13,8 @@
 // prints the time of each test file too: scripts/server-shards.ts reads those lines from a job's
 // log to balance the shards (test "o tempo de cada arquivo"). A test that a shared runner registers
 // (runDataConformance in packages/hub-api) reports the runner as its file, not the file that ran it;
-// with one file at a time, the time of such a runner goes to the file whose summary follows it
-// (test "o tempo de um corredor compartilhado").
+// the time of such a runner goes to the file whose summary follows it (test "o tempo de um corredor
+// compartilhado").
 // When CONEXUS_FAILURES_FILE names a file, each failed test is appended there as one JSON line, for
 // scripts/test-run.ts to decide on the second run; the second run (CONEXUS_TEST_ATTEMPT) prints no
 // file table, since its times are not the files'.
