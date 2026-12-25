@@ -11,7 +11,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -41,6 +40,7 @@ import {
   sendAppRole,
 } from '../api/queries.ts'
 import { useRefusedChanges } from '../hooks/use-refused-changes.ts'
+import { Refusal, SeenNotice } from './access-refusal.tsx'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']
@@ -111,18 +111,6 @@ function RoleSelect(props: {
         ))}
       </SelectContent>
     </Select>
-  )
-}
-
-function Refusal({ error, onSee }: { error: unknown; onSee: () => void }) {
-  const phone = useIsMobile()
-  if (error === null) return null
-  return (
-    <TableRow>
-      <TableCell colSpan={phone ? 1 : 3} className="whitespace-normal px-sm py-sm">
-        <ChangedNotice error={error} onSee={onSee} />
-      </TableCell>
-    </TableRow>
   )
 }
 
@@ -283,7 +271,7 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
   const role = picked ?? roles[0]?.name ?? null
   const personId = useId()
   const roleId = useId()
-  const refusal = send.isError && <ChangedNotice error={send.error} onSee={send.reset} />
+  const refusal = send.isError && <SeenNotice error={send.error} onSee={send.reset} />
   // Someone else may have put the last one on the app: the form goes, what it was told stays.
   if (members.length === 0) return refusal && <div className="w-full max-w-column">{refusal}</div>
   return (
@@ -357,25 +345,26 @@ export function Access(scope: Scope) {
       )}
       {list !== undefined && (
         <>
-          {refused.withoutRow.map(([personId, error]) => (
-            <ChangedNotice
-              key={personId}
-              error={error}
-              onSee={() => refused.keep(personId, null)}
-            />
-          ))}
           <FramedTable aria-label={t('whoUsesApp')} columns={COLUMNS}>
             <TableBody>
-              {list.people.map((person) => (
-                <PersonRow
-                  key={person.personId}
-                  {...scope}
-                  person={person}
-                  list={list}
-                  refused={refused.of(person.personId)}
-                  onRefused={(error) => refused.keep(person.personId, error)}
-                />
-              ))}
+              {refused.rows.map((row) =>
+                row.person === null ? (
+                  <Refusal
+                    key={row.personId}
+                    error={row.error}
+                    onSee={() => refused.keep(row.personId, null)}
+                  />
+                ) : (
+                  <PersonRow
+                    key={row.personId}
+                    {...scope}
+                    person={row.person}
+                    list={list}
+                    refused={refused.of(row.personId)}
+                    onRefused={(error) => refused.keep(row.personId, error)}
+                  />
+                ),
+              )}
               {list.invitations.map((invitation) => (
                 <InvitationRow key={invitation.id} {...scope} invitation={invitation} list={list} />
               ))}
