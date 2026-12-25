@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { Credential, Field } from './auth.ts'
 import { oneLine } from './auth.ts'
+import type { ConnectorCategory } from './category.ts'
+import { assertCategory } from './category.ts'
 import { assertFieldTexts, ConnectorId, Version } from './definition.ts'
 import type { LocalizedText } from './text.ts'
 import { assertLocalized } from './text.ts'
@@ -23,7 +25,7 @@ export type DatabaseSource = Readonly<{
   id: ConnectorId // the same brand as a connector's: a connection's `connector_id` names one or the other
   name: string
   version: `${number}.${number}.${number}`
-  category: LocalizedText
+  category: ConnectorCategory
   summary: LocalizedText
   logo: string
   dialect: DatabaseDialect
@@ -64,7 +66,7 @@ export function defineDatabaseSource(
     throw new Error(`Dialect not supported in ${source.id}: ${String(source.dialect)}`)
   if (!Port.safeParse(source.defaultPort).success)
     throw new Error(`Port out of range in ${source.id}: ${String(source.defaultPort)}`)
-  assertLocalized(source.id, 'category', source.category)
+  assertCategory(source.id, source.category)
   assertLocalized(source.id, 'summary', source.summary)
   assertFieldTexts(source.id, source.fields)
   return Object.freeze({

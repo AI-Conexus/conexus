@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { Auth } from './auth.ts'
+import type { ConnectorCategory } from './category.ts'
+import { assertCategory } from './category.ts'
 import { CredentialClass } from './credential-class.ts'
 import { Numbers } from './exact-json.ts'
 import type { AccountOf, Failure, Operation, OperationId, WriteOperation } from './operation.ts'
@@ -57,7 +59,7 @@ export type Connector = Readonly<{
   origins?: Readonly<Record<string, `https://${string}`>> // the system's other API origins, one per product (Nango's `base_url` per provider); a request names one in `to`
   auth: Auth
   account: AccountIdentity // required, no default
-  category: LocalizedText // "ERP": the catalog and the list group show it
+  category: ConnectorCategory // its one type, which the catalog filters by
   summary: LocalizedText // one line: what the system is
   logo: string // the provider's official logo, an SVG read from the connector's folder; the screen shows it as a data: image
   // How many of this connector's connections one Projeto may use (founder, 2026-10-29): a key, not code.
@@ -139,7 +141,7 @@ function assertTextsDeclared(
     'category' | 'summary' | 'subjects' | 'auth' | 'operations' | 'readDoor' | 'writes' | 'tables'
   > & { id: string },
 ): void {
-  assertLocalized(connector.id, 'category', connector.category)
+  assertCategory(connector.id, connector.category)
   assertLocalized(connector.id, 'summary', connector.summary)
   for (const [subject, label] of Object.entries(connector.subjects))
     assertLocalized(connector.id, `subjects.${subject}`, label)

@@ -10,6 +10,7 @@ export {
   readToken,
   tokenRequest,
 } from './auth.ts'
+export { CONNECTOR_CATEGORIES, type ConnectorCategory } from './category.ts'
 export { CredentialClass } from './credential-class.ts'
 export {
   DATABASE_DIALECTS,

@@ -15,6 +15,7 @@ import { recordAdmin } from '../audit/public.ts'
 import type { MemberProof } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
+import { categoryOf } from './catalog-subjects.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, usable, viewOf, whoOf } from './rows.ts'
 import { connection, projectConnection } from './tables.ts'
@@ -84,10 +85,16 @@ export function list(deps: Deps, input: Viewer & OfProject): Promise<ProjectConn
       connectors: CONNECTORS.flatMap((connector) => {
         const own = rows.filter((row) => row.connector === connector.id)
         if (own.length === 0) return []
-        const { id, name, logo, category, perProject, auth } = connector
+        const { id, name, logo, perProject, auth } = connector
         return [
           {
-            connector: { id, name, logo, category, auth: auth.kind },
+            connector: {
+              id,
+              name,
+              logo,
+              category: categoryOf(connector.category),
+              auth: auth.kind,
+            },
             perProject,
             connections: own.map((row) => {
               const view = viewOf(row)

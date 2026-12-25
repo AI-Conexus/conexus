@@ -259,7 +259,7 @@ export const armazem = defineConnector({
       })),
   }),
   account: { kind: 'none' },
-  category: { 'pt-BR': 'Gestão', en: 'Management' },
+  category: 'erp',
   summary: { 'pt-BR': 'Um sistema inventado de vendas.', en: 'An invented sales system.' },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1z"/></svg>',
   numbers: 'DOUBLE',

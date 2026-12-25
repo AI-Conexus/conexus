@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
-import { inProbeOrder } from '@conexus/connector-sdk'
+import { CONNECTOR_CATEGORIES, inProbeOrder } from '@conexus/connector-sdk'
 import { PER_PROJECT } from './calls.ts'
-import { CONNECTORS, connectorOf } from './index.ts'
+import { CONNECTORS, connectorOf, DATABASES } from './index.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { mercadoLivreReads } from './mercado-livre/operations/index.ts'
 import { sankhya } from './sankhya/definition.ts'
@@ -17,6 +17,11 @@ test('o catálogo acha cada conector pelo id, e nenhum id se repete', () => {
   assert.equal(connectorOf('sankhya'), sankhya)
   assert.equal(connectorOf('Sankhya'), undefined)
   assert.equal(connectorOf('nope'), undefined)
+})
+
+test('nenhum tipo da lista fica sem conector: um tipo entra com o primeiro que precisa dele', () => {
+  const used = new Set([...CONNECTORS, ...DATABASES].map(({ category }) => category))
+  assert.deepEqual([...used].sort(), Object.keys(CONNECTOR_CATEGORIES).sort())
 })
 
 test('o que o app lê do kit diz, de cada conector que ele lê, quantas ligações um Projeto usa', () => {

@@ -31,7 +31,7 @@ export const googleDrive = defineConnector({
     exclusive: true,
     who: { path: '/drive/v3/about?fields=user(permissionId,emailAddress)', answer: Person },
   },
-  category: { 'pt-BR': 'Arquivos', en: 'Files' },
+  category: 'files',
   summary: {
     'pt-BR': 'As planilhas do Google que a empresa escolhe: as abas, com as colunas e as linhas.',
     en: 'The Google spreadsheets the company picks: their tabs, with columns and rows.',

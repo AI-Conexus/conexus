@@ -59,6 +59,8 @@ export {
   authorizeUrl,
   type ClientCredentialsAuth,
   CONCURRENT_CALL,
+  CONNECTOR_CATEGORIES,
+  type ConnectorCategory,
   type Credential,
   childFilters,
   codeRequest,

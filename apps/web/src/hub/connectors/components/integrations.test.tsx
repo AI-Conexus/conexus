@@ -172,9 +172,9 @@ for (const [language, other, heading, region] of [
     open()
     const toLink = within(await screen.findByRole('region', { name: region }))
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeTruthy()
-    expect(toLink.getByText(SANKHYA.category[language])).toBeTruthy()
+    expect(toLink.getByText(SANKHYA.category.label[language])).toBeTruthy()
     expect(toLink.getByText(SANKHYA.summary[language])).toBeTruthy()
-    expect(toLink.queryByText(SANKHYA.category[other])).toBeNull()
+    expect(toLink.queryByText(SANKHYA.category.label[other])).toBeNull()
     expect(toLink.queryByText(SANKHYA.summary[other])).toBeNull()
     expect(
       toLink.getByRole('button', {

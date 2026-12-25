@@ -64,7 +64,8 @@ export const ConnectorEntry = z.object({
   id: z.string(),
   name: z.string(),
   version: z.string(),
-  category: LocalizedText,
+  /** Its type, by the kit's closed list; the screens keep no list of their own. */
+  category: z.object({ id: z.string(), label: LocalizedText }),
   summary: LocalizedText,
   // The kit's SVG, shown by the screen as a data: image.
   logo: z.string(),

@@ -21,7 +21,7 @@ export const googleAgenda = defineConnector({
     exclusive: true,
     who: googleWho,
   },
-  category: { 'pt-BR': 'Agenda', en: 'Calendar' },
+  category: 'productivity',
   summary: {
     'pt-BR': 'A agenda da empresa no Google: os eventos, com datas, local e situação.',
     en: 'The company calendar on Google: events, with dates, location and status.',

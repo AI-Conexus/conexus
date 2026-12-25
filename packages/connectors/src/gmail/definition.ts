@@ -21,10 +21,10 @@ export const gmail = defineConnector({
     exclusive: true,
     who: googleWho,
   },
-  category: { 'pt-BR': 'E-mail', en: 'Email' },
+  category: 'productivity',
   summary: {
-    'pt-BR': 'O e-mail da empresa no Google: as mensagens e os rótulos, copiados para o lago.',
-    en: "The company's Google mail: messages and labels, copied to the lake.",
+    'pt-BR': 'O e-mail da empresa no Google: as mensagens e os rótulos.',
+    en: "The company's Google mail: messages and labels.",
   },
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'DOUBLE',

@@ -73,7 +73,7 @@ function ConnectorHead(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
           <span className="font-medium">{entry.name}</span>
-          <Badge>{textOf(entry.category)}</Badge>
+          <Badge>{textOf(entry.category.label)}</Badge>
         </span>
         <span className="text-text-2">{props.detail}</span>
       </div>

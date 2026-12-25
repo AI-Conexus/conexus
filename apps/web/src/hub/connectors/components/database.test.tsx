@@ -22,7 +22,7 @@ const POSTGRES = ConnectorEntry.parse({
   id: 'postgresql',
   name: 'PostgreSQL',
   version: '1.0.0',
-  category: { 'pt-BR': 'Banco de dados', en: 'Database' },
+  category: { id: 'database', label: { 'pt-BR': 'Banco de dados', en: 'Database' } },
   summary: { 'pt-BR': 'O banco da empresa.', en: "The company's database." },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>',
   database: { defaultPort: 5432 },

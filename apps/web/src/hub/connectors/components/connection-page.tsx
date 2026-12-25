@@ -125,7 +125,7 @@ function Header(props: {
         path={
           <span className="text-text-2">
             {props.name}
-            {entry && ` · ${textOf(entry.category)}`}
+            {entry && ` · ${textOf(entry.category.label)}`}
           </span>
         }
         title={connection.name}

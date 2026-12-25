@@ -10,7 +10,7 @@ export const SANKHYA = ConnectorEntry.parse({
   id: 'sankhya',
   name: 'Sankhya',
   version: '1.0.0',
-  category: { 'pt-BR': 'ERP', en: 'Business system' },
+  category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
   summary: {
     'pt-BR': 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
     en: 'The management system of the company: orders, inventory, finance and master data.',
@@ -68,7 +68,7 @@ export const MERCADO_LIVRE = ConnectorEntry.parse({
   id: 'mercado-livre',
   name: 'Mercado Livre',
   version: '1.0.0',
-  category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
+  category: { id: 'online-sales', label: { 'pt-BR': 'Marketplace', en: 'Online marketplace' } },
   summary: {
     'pt-BR': 'O marketplace da loja: anúncios, vendas, envios e perguntas.',
     en: 'The marketplace of the store: listings, sales, shipments and questions.',

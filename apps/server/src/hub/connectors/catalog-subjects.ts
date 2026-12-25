@@ -1,5 +1,5 @@
-import type { Connector, Operation } from '@conexus/connectors'
-import { portugueseOf } from '@conexus/connectors'
+import type { Connector, ConnectorCategory, Operation } from '@conexus/connectors'
+import { CONNECTOR_CATEGORIES, portugueseOf } from '@conexus/connectors'
 import type { CatalogSystem, ConnectionId, ConnectorEntry } from '@conexus/hub-api'
 import { ConnectorId } from '@conexus/hub-api'
 import { unavailableFor } from './copy-source.ts'
@@ -53,13 +53,18 @@ export function systemOf(
   }
 }
 
+/** A type of the kit as the screen reads it: its key and its name. */
+export function categoryOf(id: ConnectorCategory): ConnectorEntry['category'] {
+  return { id, label: CONNECTOR_CATEGORIES[id] }
+}
+
 /** A connector as the screen offers it: its fields by their labels, help and visibility. */
 export function connectorEntryOf(connector: Connector): ConnectorEntry {
   return {
     id: connector.id,
     name: connector.name,
     version: connector.version,
-    category: connector.category,
+    category: categoryOf(connector.category),
     summary: connector.summary,
     logo: connector.logo,
     subjects: subjectsOf(connector),
