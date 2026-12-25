@@ -33,6 +33,7 @@ test('passa com um teste que roda', () => {
   assert.equal(run("import test from 'node:test'\ntest('a', () => {})\n").status, 0)
 })
 
+// slow: each of the two rows waits past the 3 s limit the case is about
 test('um teste novo acima de 3 s avisa sem reprovar, salvo se disser por quê', () => {
   const source = [
     "import test from 'node:test'",
