@@ -7,7 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
-import { businessModelsOf, readersOf } from './business-models.ts'
+import { businessModelsOf, readsIt, same } from './business-models.ts'
 import { lastBuiltOf, lastModelRunsOf, lastRunOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf, treatedColumnsOf, treatmentLakeOf } from './models.ts'
@@ -147,10 +147,30 @@ export async function catalogTableIn(
   return { ...found.row, ...found.more, treating }
 }
 
+/** Each business model, with `active` the version that last built its table; none if never built. */
+async function builtModelsOf(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
+  const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
+  const names = (await businessModelsOf(tx)).map(({ name }) => modelNameOf('gold', name))
+  const built = await lastBuiltOf(tx, lakeId, names)
+  const versions = [...built.values()].flatMap(({ versionId }) => versionId ?? [])
+  return businessModelsOf(tx, versions)
+}
+
+/**
+ * The name `source` had when the version that built the model's table was written: a move renames
+ * a table and says so on the versions after it, which this undoes, newest first.
+ */
+function nameThen(model: Awaited<ReturnType<typeof builtModelsOf>>[number], source: TableRef) {
+  const built = model.active?.number ?? 0
+  return model.versions
+    .filter(({ number }) => number > built)
+    .reduce((ref, { renamed }) => (renamed && same(ref, renamed.to) ? renamed.from : ref), source)
+}
+
 /**
  * The lake tables, as `layer.name`, that hold what came from a connection: its copies in `bronze`,
- * the `silver` table each makes and every business table that reads one of those, however far down.
- * Which versions count is `readersOf`'s: the one in use and an open proposal.
+ * the `silver` table each makes and every business table built from one of those, however far down.
+ * A proposal, or an approved version no run has built yet, put nothing in a table.
  */
 export async function tablesDerivedFrom(
   reads: TreatmentReads,
@@ -159,7 +179,7 @@ export async function tablesDerivedFrom(
   connectionId: ConnectionId,
 ): Promise<readonly string[]> {
   const { marked, templates } = await markedAndTemplatesOf(reads, tx, companyId)
-  const business = await businessModelsOf(tx)
+  const business = await builtModelsOf(reads, tx, companyId)
   const found: TableRef[] = [
     ...marked
       .filter((table) => table.connectionId === connectionId)
@@ -171,8 +191,10 @@ export async function tablesDerivedFrom(
   const derived = new Set<string>()
   // `found` grows while it is walked: a business table may read another one.
   for (const source of found) {
-    for (const model of readersOf(business, source)) {
-      if (derived.has(model.name)) continue
+    for (const model of business) {
+      const { name, active } = model
+      if (derived.has(name) || active === null || !readsIt(active, nameThen(model, source)))
+        continue
       derived.add(model.name)
       found.push({ layer: 'gold', table: model.name })
     }
