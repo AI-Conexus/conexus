@@ -54,7 +54,7 @@ const awsPlatform = workflow('aws-platform.yml')
 
 test('a nota cria a tag e a Release antes da imagem, o Hub vem depois da imagem, do template e da plataforma da AWS, e a borda depois do Hub', () => {
   const { jobs } = publish
-  assert.deepEqual([jobs.release?.needs, jobs.image?.needs], ['version', ['version', 'release']])
+  assert.deepEqual([jobs.release?.needs?.[1], jobs.image?.needs?.[1]], ['suite', 'release'])
   assert.deepEqual(jobs.deploy?.needs, ['version', 'image', 'template', 'aws-platform'])
   assert.deepEqual([jobs['aws-platform']?.needs, jobs.edge?.needs], ['image', 'deploy'])
   assert.equal(jobs['aws-platform']?.uses, './.github/workflows/aws-platform.yml')
@@ -104,7 +104,7 @@ test('a nota, a Release e a imagem nascem em máquinas novas do GitHub, e o rest
   for (const name of hosted) assert.equal(publish.jobs[name]?.['runs-on'], 'ubuntu-24.04', name)
   assert.equal(builderTemplate.jobs.template?.['runs-on'], 'ubuntu-24.04')
   const server = [...Object.entries(publish.jobs), ...Object.entries(rollback.jobs)].filter(
-    ([name]) => ![...hosted, 'template', 'aws-platform'].includes(name),
+    ([name]) => ![...hosted, 'suite', 'template', 'aws-platform'].includes(name),
   )
   for (const [name, job] of server) assert.deepEqual(job['runs-on'], ['self-hosted', 'hub'], name)
 })

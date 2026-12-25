@@ -76,13 +76,30 @@ test('o job site roda o build só quando muda o que o site lê', () => {
   }
 })
 
-test('o CI roda só no pull request e na fila de merge, e o processo congela o método numa etapa só, fora do push', () => {
-  assert.deepEqual(Object.keys(workflow.on), ['pull_request', 'merge_group'])
+test('uma base igual ao HEAD, a de quem chama a CI, liga todas as áreas e o site', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-full-'))
+  try {
+    git(dir, 'init', '-q')
+    const tip = commit(dir, { 'docs/a.md': 'a' })
+    assert.equal(
+      scope(dir, tip),
+      'code=true\nserver=true\nweb=true\nextraction=true\nimage=true\nconnectors=true',
+    )
+    assert.equal(scope(dir, tip, 'site'), 'run=true')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(`${dir}.output`, { force: true })
+  }
+})
+
+test('o CI não roda no push, e o processo congela o método numa etapa só, fora do push', () => {
+  assert.deepEqual(Object.keys(workflow.on), ['pull_request', 'merge_group', 'workflow_call'])
   assert.deepEqual(Object.keys(processo.on), ['pull_request', 'merge_group', 'push'])
   const freeze = processo.jobs.processo?.steps.filter((step) =>
     /method-freeze/.test(step.run ?? ''),
   )
   assert.equal(freeze?.length, 1)
   assert.equal(freeze?.[0]?.if, "github.event_name != 'push'")
-  assert.equal(freeze?.[0]?.env?.BASE, workflow.env?.BASE)
+  // The same base as CI's, which puts HEAD first for its callers; the process has none.
+  assert.equal(freeze?.[0]?.env?.BASE, workflow.env?.BASE?.replace("inputs.full && 'HEAD' || ", ''))
 })

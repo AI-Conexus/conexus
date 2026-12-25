@@ -1,8 +1,9 @@
 name: CI
 
 # The gates of the process run in processo.yml, apart from the code (delivery L15).
-# Pull requests and the merge queue: the queue runs `merge_group` on the tree the merge makes, so a
-# run on main would test it again. A draft is work in progress: every job asks for a pull request
+# Pull requests and the merge queue: the queue runs `merge_group` on the tree the merge makes, so no
+# push to main runs it. The whole suite also runs when nightly.yml and publish.yml call it: with no
+# base to compare with, every area is on. A draft is work in progress: every job asks for a pull request
 # that is not a draft (a `merge_group` event has none, and its null reads as false), and
 # `ready_for_review` starts the run.
 on:
@@ -10,13 +11,20 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
+  workflow_call:
+    inputs:
+      # On by default, so a caller gets the whole suite; a pull request or the queue has no inputs.
+      full:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-# A pull request's new push replaces its own old run (twenty, ci-front.yaml:13-14).
+# A pull request's new push replaces its own old run (twenty, ci-front.yaml:13-14). `github.workflow`
+# is the caller's name, so the night's run of main and the Publish's never cancel each other.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # Every test file is a new Node process that compiles the server's 1963 modules again: the cache
@@ -24,8 +32,9 @@ concurrency:
 env:
   NODE_COMPILE_CACHE: /tmp/node-compile-cache
   # What the changes are measured against: the pull request's base branch, or in the merge queue,
-  # where `github.base_ref` is empty, the parent commit of the merge group.
-  BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+  # where `github.base_ref` is empty, the parent commit of the merge group. A call of this workflow
+  # measures HEAD against itself: nothing changed, which the scope step reads as everything.
+  BASE: ${{ inputs.full && 'HEAD' || github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
 
 jobs:
   # Which areas the pull request changes; each suite asks for its own. `code` is false only when every
@@ -80,13 +89,13 @@ jobs:
           tr ' ' '\n' <<<"$areas" >> "$GITHUB_OUTPUT"
           echo "Run: $areas" >> "$GITHUB_STEP_SUMMARY"
       # A broken link in a page the documentation site publishes fails its build: `site` runs when
-      # a pull request touches what it reads, this workflow included. A range `git diff` cannot read
-      # counts as a change. Its own list: most of what the site reads is a document.
+      # a pull request touches what it reads, this workflow included. A range `git diff` cannot read,
+      # or an empty one, counts as a change. Its own list: most of what the site reads is a document.
       - name: Does this run touch what the site reads?
         id: site
         run: |
           read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
-          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
+          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && [ -n "$changed" ] && ! grep -qE "$read_by_site" <<<"$changed"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the site reads changed: the site job is skipped." >> "$GITHUB_STEP_SUMMARY"
           else
