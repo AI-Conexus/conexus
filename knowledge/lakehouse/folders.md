@@ -7,6 +7,7 @@ code:
   - apps/server/src/hub/copies/lake-folders.ts
   - apps/server/src/hub/copies/lake-catalog.ts
   - apps/server/src/hub/treatment/table-move.ts
+  - apps/server/src/hub/treatment/table-move-note.ts
   - apps/server/src/hub/treatment/moved-table.ts
   - apps/server/src/hub/access/move-reach.ts
 ---
@@ -67,14 +68,21 @@ A `silver` table of a connection that is being disconnected does not move
 A `bronze` table stays in its connector's folder, and apps read only `bronze` names, so a move
 reaches no app. A mark names a table by id, so it holds after a move.
 
-The lake and the Hub's database share no transaction: the lake is renamed first.
+The lake and the Hub's database share no transaction, so the move is noted first. The request
+commits one row in `treatment.table_move`, one per company, with the table's id, layer, old name,
+folder and new name, and only then renames the table in the lake, records it and deletes the row
+([`table-move-note.ts`](../../apps/server/src/hub/treatment/table-move-note.ts)). The request names
+the table by id, so a screen that read before another move answers `WRITE_STALE`.
+
+A row left behind is ended by whoever writes a table's name next, before its own work: another
+move, a treatment save or run, an unmark, a disconnection, and the Hub's start. It goes forward
+when the move still holds, and renames the table back when it does not.
 
 | What fails | What stays | How it ends |
 | --- | --- | --- |
-| AWS does not answer the rename | nothing changed | `COPY_AWS_UNAVAILABLE`; move again |
+| AWS does not answer the rename, or the Hub stops | the row; the lake may have either name | `COPY_AWS_UNAVAILABLE`; the next writer ends it |
 | The lake already holds a table by the new name | nothing changed | `LAKE_TABLE_NAME_TAKEN` |
-| The rename happened and the record failed | the lake has the new name, the Hub the old one | move again: AWS finds no table by the old name, which counts as renamed, and the record is written |
-| The same, and a treatment runs before the move is repeated | the run builds the old name again beside the renamed table | moving again answers `LAKE_TABLE_NAME_TAKEN`: the operator drops one of the two in the lake |
+| The move no longer holds when it is ended | the old name, in the lake and in the Hub | the refusal the move would answer now |
 | A treatment writes a column as `silver.pedidos.id` | nothing changed | `LAKE_TABLE_MOVE_UNREWRITABLE`, naming the treatment |
 | A treatment run is open | nothing changed | `LAKE_TABLE_MOVE_TREATING` |
 

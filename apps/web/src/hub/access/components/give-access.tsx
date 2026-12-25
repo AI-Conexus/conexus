@@ -108,8 +108,11 @@ function GiveForm(props: {
         </div>
       </DialogBody>
       <DialogFooter>
-        {!stands && <SeenNotice error={PLACE_GONE} onSee={props.onSee} />}
-        {stands && send.isError && <SeenNotice error={send.error} onSee={props.onSee} />}
+        {/* One notice for both: a tap reads the lake again, and the notice that was tapped has to be
+            the one that then looks at what was read. */}
+        {(!stands || send.isError) && (
+          <SeenNotice error={stands ? send.error : PLACE_GONE} onSee={props.onSee} />
+        )}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button

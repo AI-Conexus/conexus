@@ -24,6 +24,12 @@ async function twoAdministrators(t: TestContext) {
   const connectionId = await on.connect('Matriz')
   const grants = grantsOf(on.hub, on.companyId)
   const grantee = { kind: 'PERSON', personId: on.carla.id }
+  // A save adds a folder only while the lake lists it.
+  await on.hub.test.asOwner(
+    `insert into copies.lake_folder (company_id, layer, path)
+     values ($1, 'bronze', 'vendas'), ($1, 'bronze', 'compras')`,
+    [on.companyId],
+  )
 
   async function standing(): Promise<{ connection: ConnectionAccess; lake: LakeAccess }> {
     const answered = await grants.list(on.ana)
