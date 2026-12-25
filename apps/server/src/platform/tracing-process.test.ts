@@ -18,6 +18,7 @@ function recording(env: Record<string, string>, endpoint: string) {
   }
 }
 
+// slow: each test boots the real program, with its migrations, to see what `--import` records.
 test('o programa entrega ao guarda o pedido e o banco, sem o endereço pedido', async (t) => {
   const database = await createTestDatabase(t)
   const received: string[] = []
@@ -50,8 +51,15 @@ test('o programa entrega ao guarda o pedido e o banco, sem o endereço pedido', 
 
 test('com o guarda parado, o Hub atende e desliga', async (t) => {
   const database = await createTestDatabase(t)
-  // The discard port: nothing listens there.
-  const env = recording(serveEnvironment(t, database.runtimeUrl), 'http://127.0.0.1:9/v1/traces')
+  // A port that was just freed: the connection is refused at once, on every machine.
+  const gone = createServer()
+  await new Promise<void>((done) => gone.listen(0, '127.0.0.1', done))
+  const { port } = z.object({ port: z.number() }).parse(gone.address())
+  await new Promise((done) => gone.close(done))
+  const env = recording(
+    serveEnvironment(t, database.runtimeUrl),
+    `http://127.0.0.1:${port}/v1/traces`,
+  )
   const hub = await spawnHub(t, env)
   const response = await fetch(`http://127.0.0.1:${hub.port}/api/status`)
   assert.equal(response.status, 200)

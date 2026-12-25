@@ -84,9 +84,14 @@ function sending(exporter: SpanExporter): SpanExporter {
 
 let running: TracerProvider | undefined
 
-/** Sends what is left and stops; the SDK only reports a store that does not answer. */
-export async function stopTracing(): Promise<void> {
-  await running?.shutdown()
+/**
+ * Sends what is left and stops. The SDK rejects when the store does not take the last batch: that
+ * is reported and no more, for a lost trace is no failure of the Hub's shutdown.
+ */
+export async function stopTracing(
+  log: Readonly<{ warn: (fields: object, code: string) => void }>,
+): Promise<void> {
+  await running?.shutdown().catch((err: unknown) => log.warn({ err }, 'TRACES_NOT_SENT'))
 }
 
 /**

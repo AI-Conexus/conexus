@@ -286,7 +286,7 @@ async function runServer(): Promise<void> {
       release: () =>
         connectors
           .closeAll(SHUTDOWN_LOGOUT_MS)
-          .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing()]))
+          .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing(log)]))
           .then(() => undefined),
     })
     try {
