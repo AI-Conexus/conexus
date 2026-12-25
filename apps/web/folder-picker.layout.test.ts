@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 import type { Locator } from 'playwright-core'
 import { createHarness, DESKTOP, failure, PHONE } from './layout-harness.ts'
 import { TABLE_PARITY_STATES } from './parity-table-states.ts'
+import { COMPANY } from './src/platform/fixtures.ts'
 import { FOLDER_STATES, TABLE } from './sweep-folder-states.ts'
 
 // The folder picker of Mover and Nova pasta, as the approved prototype draws it (E5 A): a box
@@ -87,6 +88,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     if (viewport === PHONE)
       await page.getByRole('button', { name: 'Ver a árvore do catálogo' }).click()
     await pointer(page.getByRole('link', { name: /^regiao_com_o_nome/ }))
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
     assert.equal(page.url(), address)
     await pointer(page.getByRole('button', { name: 'Mover uma tabela para cá' }))
     await pointer(picker.getByRole('radio', { name: 'silver.sankhya__notas' }))
@@ -104,7 +106,14 @@ for (const viewport of [DESKTOP, PHONE]) {
   test(`em ${viewport.width}px o "Abrir" da recusa leva ao tratamento`, async () => {
     const state = TABLE_PARITY_STATES.find((one) => one.name === 'Paridade, mover recusado')
     assert.ok(state, 'no parity state for the refused move')
-    const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
+    // The treatment's page is another test's: here its reads only need an answer.
+    const gold = `GET /api/companies/${COMPANY.id}/lake-layers/gold/tables/vendas__vendas_do_dia`
+    const replies = {
+      ...state.replies,
+      [gold]: failure('NOT_FOUND'),
+      [`${gold}/moved-to`]: failure('NOT_FOUND'),
+    }
+    const page = await harness.open(state.path, { viewport: DESKTOP, replies })
     await state.settle(page)
     await page.setViewportSize(viewport)
     await pointer(page.getByRole('link', { name: 'Abrir gold.vendas__vendas_do_dia' }))
