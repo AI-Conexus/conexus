@@ -1,5 +1,4 @@
-import type { CompanyId, LakeFolder, LakeLayer, PersonId, ReachTarget } from '@conexus/hub-api'
-import { LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableName, PersonId, ReachTarget } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -10,15 +9,16 @@ import { containerOf } from './granted-reach.ts'
 import type { LakeNames } from './model.ts'
 import { dataGrant } from './tables.ts'
 
-type Move = Readonly<{
+export type Move = Readonly<{
   companyId: CompanyId
   layer: LakeLayer
   table: LakeTableName
-  folder: LakeFolder | null
+  /** The name the table takes, decided by the move's own rule. */
+  to: LakeTableName
 }>
 
 /** The lake's names once the table has the folder's, so a mark on the table itself goes with it. */
-function movedNames(names: LakeNames, { layer, table }: Move, to: LakeTableName): LakeNames {
+function movedNames(names: LakeNames, { layer, table, to }: Move): LakeNames {
   if (layer === 'silver') {
     const tables = [...names.tables]
     const found = tables.find(([, each]) => each.silver === table)
@@ -37,7 +37,7 @@ type Subject = Readonly<{ target: ReachTarget; holds: (row: Row) => boolean }>
 
 /**
  * The company, its groups and the people whose role does not already read every table, in the order
- * "Quem lê" lists them, each with the rows that reach it.
+ * "Quem lê" lists them, each with the rows that are its own: a person's include their groups'.
  */
 async function subjectsOf(
   tx: ReadTx,
@@ -53,14 +53,11 @@ async function subjectsOf(
       locks: false,
     }),
   )
-  function company(row: Row) {
-    return row.toKind === 'COMPANY'
-  }
   return [
-    { target: { kind: 'COMPANY' }, holds: company },
+    { target: { kind: 'COMPANY' }, holds: (row) => row.toKind === 'COMPANY' },
     ...teams.map(({ id, name }) => ({
       target: { kind: 'TEAM' as const, teamId: id, name },
-      holds: (row: Row) => company(row) || row.teamId === id,
+      holds: (row: Row) => row.teamId === id,
     })),
     ...members
       .filter(({ personId }) => !byRole.has(personId))
@@ -72,34 +69,38 @@ async function subjectsOf(
         )
         return {
           target: { kind: 'PERSON' as const, personId, name },
-          holds: (row: Row) =>
-            company(row) || row.personId === personId || own.has(row.teamId ?? ''),
+          holds: (row: Row) => row.personId === personId || own.has(row.teamId ?? ''),
         }
       }),
   ]
 }
 
 /**
- * Who stops and who starts reading the table if it moves into `folder`: each one's marks, read by the
- * server's one rule of reach before the move and after it.
+ * Who stops and who starts reading the table once it is named `to`, read by the server's one rule of
+ * reach before and after. A group or a person is named only when their own marks change it and the
+ * whole company's do not already give them the same.
  */
 export async function moveReachOf(tx: ReadTx, deps: DataGrantDeps, move: Move) {
-  const base = move.table.split('__').at(-1) ?? move.table
-  const to = LakeTableName.safeParse(move.folder === null ? base : `${move.folder}__${base}`)
-  if (!to.success) throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
   const names = await deps.sources.lakeNames(tx)
-  const after = movedNames(names, move, to.data)
+  const after = movedNames(names, move)
   const rows = await tx.select().from(dataGrant).where(eq(dataGrant.companyId, move.companyId))
   function reads(marks: readonly Row[], of: LakeNames, name: LakeTableName) {
     const reach = lakeReachOf(marks.flatMap((row) => containerOf(row, of)))
     return reachesTable(reach, move.layer, name)
+  }
+  const company = rows.filter((row) => row.toKind === 'COMPANY')
+  const companyReads = {
+    before: reads(company, names, move.table),
+    after: reads(company, after, move.to),
   }
   const loses: ReachTarget[] = []
   const gains: ReachTarget[] = []
   for (const { target, holds } of await subjectsOf(tx, deps, move.companyId)) {
     const marks = rows.filter(holds)
     const before = reads(marks, names, move.table)
-    if (before === reads(marks, after, to.data)) continue
+    if (before === reads(marks, after, move.to)) continue
+    const already = before ? companyReads.after : companyReads.before
+    if (target.kind !== 'COMPANY' && already) continue
     ;(before ? loses : gains).push(target)
   }
   return { loses, gains }

@@ -6,6 +6,7 @@ import type {
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
+import { TABLE_MOVE_REFUSALS } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -110,6 +111,20 @@ function isRefusal(error: unknown): error is HubFailure {
   return error instanceof HubFailure && !error.outcomeUnknown
 }
 
+/** A move's refusals, and the table or folder that left meanwhile. */
+const REFUSED_BEFORE: ReadonlySet<string> = new Set([...TABLE_MOVE_REFUSALS, 'NOT_FOUND'])
+
+/** The refusal the move would get, as the read before it answered; another failure is retried. */
+function refusedBefore(read: UseQueryResult<unknown>): HubFailure | null {
+  if (read.isFetching || !isRefusal(read.error)) return null
+  return REFUSED_BEFORE.has(read.error.code) ? read.error : null
+}
+
+/** The window that turns into a refusal keeps the keyboard inside it, on what closes it. */
+function focusOnShow(button: HTMLElement | null) {
+  button?.focus()
+}
+
 /** The move the Hub refused: why, and the treatment to open when one is the reason. */
 function Refusal(props: {
   error: HubFailure
@@ -149,7 +164,7 @@ function Refusal(props: {
       </DialogBody>
       <DialogFooter>
         <div className="flex justify-end">
-          <Button variant="primary" onClick={props.onDone}>
+          <Button ref={focusOnShow} variant="primary" onClick={props.onDone}>
             {t('move.understood')}
           </Button>
         </div>
@@ -211,8 +226,9 @@ function MoveForm(props: Props & { onDone: () => void }) {
       props.onMoved?.(name)
     },
   })
-  if (isRefusal(send.error))
-    return <Refusal error={send.error} readers={readers.data ?? []} onDone={props.onDone} />
+  const refusal = isRefusal(send.error) ? send.error : refusedBefore(reach)
+  if (refusal !== null)
+    return <Refusal error={refusal} readers={readers.data ?? []} onDone={props.onDone} />
   // The warning is the condition of the move: without who reads it, and by whom, there is no Mover.
   const ready =
     folders.data !== undefined &&

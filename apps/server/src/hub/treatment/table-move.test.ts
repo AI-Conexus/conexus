@@ -124,11 +124,17 @@ test('antes de mover, o Hub diz por nome quem deixa de ler e quem passa a ler', 
     ],
   })
 
+  // What the whole company loses is said once: not again for a member with no mark of their own.
+  await on.grant({ kind: 'COMPANY' }, folder('sankhya'))
+  assert.deepEqual((await on.reach('silver', 'sankhya__notas', null)).json(), {
+    loses: [{ kind: 'COMPANY' }, ...left],
+    gains: [],
+  })
+
   for (const [area, table, who] of [
     ['silver', 'sankhya__notas', caio],
     ['silver', 'sankhya__notas', dora],
     ['silver', 'sankhya__nada', on.ana],
-    ['bronze', 'sankhya__notas', on.ana],
   ] as const) {
     const refused = await on.reach(area, table, 'estoque', who)
     assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], `${area} ${table}`)
@@ -219,8 +225,9 @@ test('cada recusa com o seu código, sem renomear no lago nem gravar nada', asyn
     ['gold', 'venda', 'a'.repeat(57), 422, 'LAKE_TABLE_NAME_TOO_LONG'],
     ['gold', 'venda', 'metas', 409, 'LAKE_TABLE_NAME_TAKEN'],
   ] as const) {
-    const refused = await on.move(area, table, into)
-    assert.deepEqual([refused.statusCode, codeOf(refused)], [status, code], `${area} ${table}`)
+    // The read before the move answers what the move answers.
+    for (const refused of [await on.reach(area, table, into), await on.move(area, table, into)])
+      assert.deepEqual([refused.statusCode, codeOf(refused)], [status, code], `${area} ${table}`)
   }
   assert.equal((await on.move('silver', 'sankhya__notas', 'vendas', caio)).statusCode, 404)
   assert.equal((await on.readers('silver', 'sankhya__notas', caio)).statusCode, 404)
@@ -234,12 +241,16 @@ test('um SQL que o apelido não alcança segura a troca e diz qual tratamento é
   await on.folder('silver', 'vendas')
   const before = await on.record()
 
-  const refused = refusalOf(await on.move('silver', 'sankhya__notas', 'vendas'))
-
-  assert.deepEqual(
-    [refused.status, refused.code, refused.table],
-    [409, 'LAKE_TABLE_MOVE_UNREWRITABLE', 'gold.venda'],
-  )
+  for (const answered of [
+    await on.reach('silver', 'sankhya__notas', 'vendas'),
+    await on.move('silver', 'sankhya__notas', 'vendas'),
+  ]) {
+    const refused = refusalOf(answered)
+    assert.deepEqual(
+      [refused.status, refused.code, refused.table],
+      [409, 'LAKE_TABLE_MOVE_UNREWRITABLE', 'gold.venda'],
+    )
+  }
   assert.deepEqual(await on.record(), before)
   assert.equal(on.renames(), 0)
 })
@@ -249,9 +260,11 @@ test('um lago de receita antiga não recebe a troca', async (t) => {
   await on.folder('silver', 'vendas')
   await on.rows(`update lake.company_lake set template = repeat('0', 64)`)
 
-  const refused = await on.move('silver', 'sankhya__notas', 'vendas')
-
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_NOT_READY'])
+  for (const refused of [
+    await on.reach('silver', 'sankhya__notas', 'vendas'),
+    await on.move('silver', 'sankhya__notas', 'vendas'),
+  ])
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_NOT_READY'])
   assert.equal(on.renames(), 0)
 })
 
@@ -261,9 +274,11 @@ test('com um tratamento rodando a troca espera', async (t) => {
   await on.markCopiedWithoutRun('sankhya__notas', 'sankhya__parceiros')
   assert.equal((await on.treatNow()).statusCode, 202)
 
-  const refused = await on.move('silver', 'sankhya__notas', 'vendas')
-
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_TABLE_MOVE_TREATING'])
+  for (const refused of [
+    await on.reach('silver', 'sankhya__notas', 'vendas'),
+    await on.move('silver', 'sankhya__notas', 'vendas'),
+  ])
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_TABLE_MOVE_TREATING'])
   assert.equal(on.renames(), 0)
 })
 

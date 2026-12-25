@@ -38,6 +38,17 @@ export const ReachTarget = z.discriminatedUnion('kind', [
 ])
 export type ReachTarget = z.infer<typeof ReachTarget>
 
+/** Why the Hub will not move a table: the read before a move answers these as the move does. */
+export const TABLE_MOVE_REFUSALS = [
+  'LAKE_NOT_READY',
+  'LAKE_TABLE_MOVE_BRONZE',
+  'LAKE_TABLE_NAME_TOO_LONG',
+  'LAKE_TABLE_NAME_TAKEN',
+  'LAKE_TABLE_MOVE_UNREWRITABLE',
+  'LAKE_TABLE_MOVE_TREATING',
+  'CONNECTION_REMOVING',
+] as const
+
 export const getTableMoveReach = defineOperation({
   id: 'getTableMoveReach',
   summary:
@@ -51,7 +62,7 @@ export const getTableMoveReach = defineOperation({
     status: 200,
     body: z.object({ loses: z.array(ReachTarget), gains: z.array(ReachTarget) }),
   },
-  failures: READ,
+  failures: [...READ, ...TABLE_MOVE_REFUSALS],
 })
 
 export const moveLakeTable = defineOperation({
@@ -66,18 +77,7 @@ export const moveLakeTable = defineOperation({
     status: 200,
     body: z.object({ name: LakeTableName, rewritten: z.array(TableReader) }),
   },
-  failures: [
-    ...READ,
-    'REQUEST_MALFORMED',
-    'LAKE_NOT_READY',
-    'LAKE_TABLE_MOVE_BRONZE',
-    'LAKE_TABLE_NAME_TOO_LONG',
-    'LAKE_TABLE_NAME_TAKEN',
-    'LAKE_TABLE_MOVE_UNREWRITABLE',
-    'LAKE_TABLE_MOVE_TREATING',
-    'CONNECTION_REMOVING',
-    'COPY_AWS_UNAVAILABLE',
-  ],
+  failures: [...READ, 'REQUEST_MALFORMED', ...TABLE_MOVE_REFUSALS, 'COPY_AWS_UNAVAILABLE'],
 })
 
 export const getMovedLakeTable = defineOperation({
