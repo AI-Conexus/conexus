@@ -88,9 +88,9 @@ test('a leitura inteira: o campo mostra a próxima, e Desligada grava por Salvar
   expect(view.queryByText(/^Próxima:/)).toBeNull()
   fireEvent.click(view.getByRole('button', { name: 'Salvar' }))
   await waitFor(() => expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(1))
-  expect(sent.filter((one) => one.method === 'PUT')[0]?.body).toMatchObject({
-    fullRead: 'OFF',
-    interval: '24h',
+  expect(sent.filter((one) => one.method === 'PUT')[0]?.body).toEqual({
+    from: { fullRead: 'WEEKLY' },
+    set: { fullRead: 'OFF' },
   })
   await waitFor(() =>
     expect(view.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(true),

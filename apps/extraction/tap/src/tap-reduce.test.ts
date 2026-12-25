@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Double, TapRun } from './test-tap.ts'
+import type { Double } from './test-tap.ts'
 import {
   allLogs,
   hubspotDouble,

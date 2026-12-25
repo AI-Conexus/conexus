@@ -93,6 +93,8 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
 
 type Hub = Awaited<ReturnType<typeof hubOf>>
 
+const NEVER_SAVED = { tables: [], interval: null, startDate: null, fullRead: null }
+
 async function plantLake(hub: Hub, where: Where) {
   const real = createAws({ config: hub.config, log: silent })
   const created = await real.stacks.create(where, {
@@ -143,8 +145,16 @@ export async function lakeCopyOn(t: TestContext, options: Options = {}) {
     assert.equal(made.statusCode, 201, made.body)
     return ConnectionIdSchema.parse(Object(made.json()).connection.id)
   }
+  /** The body a screen that just read the copy sends for `wanted`: each named part as seen and as wanted. */
+  async function fromSaved(connection: string, wanted: object) {
+    const read = await call(hub, ana, 'GET', urlsOf(base, connection).list)
+    const saved =
+      read.statusCode === 200 ? LakeTablesOfConnection.parse(read.json()).saved : NEVER_SAVED
+    const from = Object.fromEntries(Object.keys(wanted).map((part) => [part, Object(saved)[part]]))
+    return { from, set: wanted }
+  }
   return {
-    ...{ hub, aws, ana, companyId, config, linked, base, where },
+    ...{ hub, aws, ana, companyId, config, linked, base, where, fromSaved },
     ...{ stack: lake?.stack, stacks: lake?.stacks },
     fake,
     served,
@@ -154,7 +164,11 @@ export async function lakeCopyOn(t: TestContext, options: Options = {}) {
       memberOn(hub, companyId, { name, email: `${name.toLowerCase()}@example.test` }, role),
     get: (connection: string, who: Person = ana) =>
       call(hub, who, 'GET', urlsOf(base, connection).list),
-    put: (connection: string, body: object, who: Person = ana) =>
+    /** Saves the parts named in `wanted`, from the copy as it stands now. */
+    put: async (connection: string, wanted: object, who: Person = ana) =>
+      call(hub, who, 'PUT', urlsOf(base, connection).copy, await fromSaved(connection, wanted)),
+    /** Sends a body as it is, for a screen that read before someone else saved. */
+    send: (connection: string, body: object, who: Person = ana) =>
       call(hub, who, 'PUT', urlsOf(base, connection).copy, body),
     run: (connection: string, body: object = {}, who: Person = ana) =>
       post(hub, who, urlsOf(base, connection).run, body),

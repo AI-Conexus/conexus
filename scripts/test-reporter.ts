@@ -1,6 +1,9 @@
 // Defect: a suite that ran zero tests reports green, a skipped test hides without saying why
 // (testing T4), and a line a test process prints outside the log format reaches nobody (code C50,
 // C54): a library that prints by itself, such as better-call's `# SERVER_ERROR`, or a Node warning.
+// And a suite gets slow one new test at a time (testing T32): a test that CONEXUS_NEW_TESTS names
+// (scripts/test-budget.ts) and that takes too long with no `// slow: <why>` is warned about, never
+// refused, and the run prints the seconds of the new tests it ran.
 // Everything else is the spec reporter's output. A spawned Hub's pipes reach no reporter, so
 // `startHub` in apps/server/src/platform/test-database.ts holds the same line rule for them, both
 // through `parseLogLine` in scripts/log-line.ts.
@@ -22,8 +25,11 @@ import { Readable } from 'node:stream'
 import type { TestEvent } from 'node:test/reporters'
 import { spec } from 'node:test/reporters'
 import { parseLogLine } from './log-line.ts'
+import type { NewTest } from './test-budget.ts'
+import { LIMITS, newTestAt } from './test-budget.ts'
 
 const SLOWEST = 10
+const ROOT = resolve(import.meta.dirname, '..')
 
 type Timed = { name: string; file: string; ms: number }
 
@@ -65,6 +71,31 @@ function moveRunners(files: Map<string, number>, queued: Set<string>, ran: strin
     files.delete(key)
     files.set(ran, (files.get(ran) ?? 0) + ms)
   }
+}
+
+/**
+ * Prints the seconds of the tests that ran among those CONEXUS_NEW_TESTS names, and warns about a
+ * slow one that does not say why. It never fails the run.
+ */
+function reportNewTests(timed: Timed[], summary: string | undefined): void {
+  const named: NewTest[] = JSON.parse(process.env.CONEXUS_NEW_TESTS || '[]')
+  const annotation = process.env.GITHUB_ACTIONS === 'true' ? '::warning::' : 'warning: '
+  const seconds: number[] = []
+  for (const ran of timed) {
+    const added = newTestAt(named, relative(ROOT, resolve(ran.file)), ran.name)
+    if (added === undefined) continue
+    seconds.push(ran.ms / 1000)
+    if (ran.ms > LIMITS.slowNewTestMs && !added.explained) {
+      process.stdout.write(
+        `${annotation}slow-new-test: ${added.file}: ${ran.name}: ${(ran.ms / 1000).toFixed(1)} s; make it faster or say why in a \`// slow: <why>\` comment above it (testing T32)\n`,
+      )
+    }
+  }
+  if (seconds.length === 0) return
+  const total = seconds.reduce((sum, each) => sum + each, 0)
+  const line = `New tests of ${process.env.npm_package_name ?? 'the run'}: ${seconds.length}, ${total.toFixed(1)} s\n\n`
+  process.stdout.write(line)
+  if (summary !== undefined) appendFileSync(summary, line)
 }
 
 type Started = Map<string, { name: string; parent: number }>
@@ -168,6 +199,7 @@ async function* watched(source: AsyncIterable<TestEvent>): AsyncGenerator<TestEv
     }
     if (event.type === 'test:summary' && event.data.file === undefined) {
       const summary = process.env.GITHUB_STEP_SUMMARY
+      reportNewTests(timed, summary)
       if (summary !== undefined && timed.length > 0) {
         appendFileSync(summary, slowestTable(timed, event.data.duration_ms))
         if (process.env.CONEXUS_TEST_ATTEMPT === undefined) {
