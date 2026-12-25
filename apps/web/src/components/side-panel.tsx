@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { quietLink } from './ui/button.tsx'
 import { Sheet, SheetContent } from './ui/sheet.tsx'
 
 const NARROW = '(max-width: 1023px)'
@@ -18,7 +19,7 @@ function narrow(): boolean {
 /** One fact of the panel's `<dl>`: its label at the left and its value at the right, both wrapping in the narrow column. */
 export function PanelFact(props: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-md border-line border-b py-sm last:border-b-0">
+    <div className="flex min-h-row-dense items-center justify-between gap-md py-xs">
       <dt className="shrink-0 text-text-2">{props.label}</dt>
       <dd className="min-w-0 text-right wrap-anywhere">{props.children}</dd>
     </div>
@@ -30,7 +31,7 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
   return (
     <button
       type="button"
-      className="cursor-pointer text-right underline-offset-2 hover:underline"
+      className={`${quietLink} cursor-pointer text-right`}
       onClick={props.onClick}
     >
       {props.children}

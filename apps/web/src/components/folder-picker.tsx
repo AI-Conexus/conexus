@@ -35,7 +35,7 @@ function Choice({ choice }: { choice: FolderChoice }) {
   return (
     <div
       className={cn(
-        'flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1 pointer-coarse:min-h-11',
+        'flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-place pointer-coarse:min-h-11',
         INDENT[choice.depth],
       )}
     >

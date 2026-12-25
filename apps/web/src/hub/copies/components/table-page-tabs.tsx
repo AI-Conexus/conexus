@@ -92,7 +92,7 @@ export function RowsTab(props: {
           from="/$company"
           to="/$company/data/queries"
           search={{ table: view.sqlName }}
-          className="inline-flex items-center underline-offset-2 hover:underline"
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
         >
           {t('table.moreInQueries')}
           <ChevronRightIcon aria-hidden="true" className="inline size-3.5" />

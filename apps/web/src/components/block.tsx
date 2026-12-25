@@ -10,7 +10,7 @@ export const listRow =
   'flex h-row w-full min-w-0 items-center gap-md px-sm text-label pointer-coarse:h-11'
 
 /** A row of a block: the list row with a hairline under it. */
-export const blockRow = `${listRow} border-b border-line`
+export const blockRow = `${listRow} rounded-control`
 
 /**
  * A block of Início (web W29): a header row of 32 with the title and its way out, then the rows the

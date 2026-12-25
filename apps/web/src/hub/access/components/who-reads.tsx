@@ -6,7 +6,7 @@ import { CornerLeftUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, quietLink } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { changesBetween } from '../../../platform/use-edit.ts'
 import { sendLakeAccess } from '../api/queries.ts'
@@ -16,7 +16,7 @@ import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
 
-const LINK = 'inline-flex items-center gap-xs underline-offset-2 hover:underline'
+const LINK = `${quietLink} inline-flex items-center gap-xs`
 
 /** Who may receive a mark, in the order "Quem lê" lists them: the whole company, each group, each person who does not already read by the role. */
 export function receivers(data: AccessData): readonly Target[] {

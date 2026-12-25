@@ -2,19 +2,27 @@ import type { ReactNode } from 'react'
 import { cn } from '../platform/cn.ts'
 
 /**
- * One labelled fact of a `<dl>`: the label above its value on a phone, beside it from `sm`; `stacked`
- * keeps it above at every width, for a value that needs the whole row (a query, a table name).
+ * One labelled fact of a `<dl>`, with no hairline: the label quiet and the value at the row's end,
+ * `row-dense` tall at least; `stacked` puts the value under its label, for one that needs the whole
+ * row (a query, a table name).
  */
 export function Fact(props: { label: string; stacked?: boolean; children: ReactNode }) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-xs border-b border-line py-sm',
-        !props.stacked && 'sm:flex-row sm:gap-lg',
+        'flex min-h-row-dense py-xs',
+        props.stacked ? 'flex-col' : 'flex-wrap items-center justify-between gap-x-lg',
       )}
     >
-      <dt className={cn('text-text-2', !props.stacked && 'sm:w-44 sm:shrink-0')}>{props.label}</dt>
-      <dd className="min-w-0 wrap-anywhere">{props.children}</dd>
+      <dt className="shrink-0 text-text-2">{props.label}</dt>
+      <dd
+        className={cn(
+          'min-w-0 font-medium wrap-anywhere tabular-nums',
+          !props.stacked && 'ml-auto text-right',
+        )}
+      >
+        {props.children}
+      </dd>
     </div>
   )
 }

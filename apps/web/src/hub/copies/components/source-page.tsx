@@ -31,7 +31,7 @@ function BackLink() {
     <Link
       from="/$company"
       to="/$company/data/sources"
-      className="w-fit text-text-2 underline underline-offset-2"
+      className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
     >
       {t('sources.title')}
     </Link>

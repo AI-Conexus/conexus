@@ -19,10 +19,11 @@ const buttonClasses = cva(
       variant: {
         primary:
           'lit hover:lit-bright disabled:bg-none disabled:bg-surface-4 disabled:text-text-2 disabled:opacity-100 disabled:shadow-none data-disabled:bg-none data-disabled:bg-surface-4 data-disabled:text-text-2 data-disabled:opacity-100 data-disabled:shadow-none',
-        default: 'bg-raised text-text shadow-1 hover:shadow-2',
+        default: 'bg-raised text-text shadow-1 hover:shadow-2 dark:in-data-raised:bg-surface-4',
         ghost: 'bg-transparent text-text-2 hover:bg-surface-3 hover:text-text',
         // A destructive action: neutral on the page, full danger only at its confirmation (V55).
-        danger: 'bg-raised text-danger-text shadow-1 hover:shadow-2',
+        danger:
+          'bg-raised text-danger-text shadow-1 hover:shadow-2 dark:in-data-raised:bg-surface-4',
         'danger-confirm': 'bg-danger text-on-ink',
       },
       size: {
@@ -41,6 +42,12 @@ const buttonClasses = cva(
     defaultVariants: { variant: 'default', size: 'default' },
   },
 )
+
+/**
+ * A link in a sentence or a list: no underline (the founder, 2026-12-25), ink at weight 500, and
+ * the fill of a row under the pointer. A link that stands alone is a ghost button instead.
+ */
+export const quietLink = 'rounded-control font-medium text-text hover:bg-surface-3'
 
 /** A button's classes, merged, also for a link drawn as a button, which no `cn` reaches. */
 export function buttonVariants(props?: VariantProps<typeof buttonClasses>): string {

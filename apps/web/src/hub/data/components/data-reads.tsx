@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Drawer, DrawerContent, DrawerTrigger } from '../../../components/ui/drawer.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Sheet, SheetContent } from '../../../components/ui/sheet.tsx'
@@ -156,7 +156,10 @@ function ClearFilters({ inRow = false }: { inRow?: boolean }) {
   const { t } = useTranslation('data')
   return (
     <Link
-      className={cn('text-label underline', inRow ? 'flex h-9 items-center' : 'self-start')}
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'sm' }),
+        inRow ? 'self-center' : 'self-start',
+      )}
       to="."
       search={(old) => ({ ...old, ...NO_FILTERS, page: undefined, read: undefined })}
     >
@@ -169,7 +172,7 @@ function ClearFilters({ inRow = false }: { inRow?: boolean }) {
 function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean; now: Date }) {
   const { read, names, phone, now } = props
   const when = (
-    <Link to="." search={(old) => ({ ...old, read: read.id })} className="underline">
+    <Link to="." search={(old) => ({ ...old, read: read.id })} className={quietLink}>
       {whenOf(read.at, now)}
     </Link>
   )

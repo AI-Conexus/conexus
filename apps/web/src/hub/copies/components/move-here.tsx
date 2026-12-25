@@ -11,7 +11,7 @@ import { useMay } from '../utils/member.ts'
 function Choice({ layer, name }: { layer: LakeLayer; name: LakeTableName }) {
   const id = useId()
   return (
-    <div className="flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1 pointer-coarse:min-h-11">
+    <div className="flex min-h-row items-center gap-sm rounded-control px-sm has-data-checked:bg-place pointer-coarse:min-h-11">
       <RadioGroupItem id={id} value={name} aria-labelledby={`${id}-name`} />
       <label id={`${id}-name`} htmlFor={id} className="min-w-0 wrap-anywhere font-mono text-fact">
         {sqlNameOf(layer, name)}

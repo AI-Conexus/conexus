@@ -6,6 +6,7 @@ import { CircleCheckIcon, CircleIcon, GitPullRequestIcon, TriangleAlertIcon } fr
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../components/states.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -64,7 +65,7 @@ function changesOf(
   runs: readonly DataRun[],
   proposals: readonly Gold[],
 ): readonly Change[] {
-  const open = 'text-label text-text-2 underline underline-offset-2'
+  const open = buttonVariants({ variant: 'ghost', size: 'sm' })
   const ofRuns = runs.map((run) => ({
     key: idOf(run),
     at: startOf(run),

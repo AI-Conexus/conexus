@@ -105,6 +105,9 @@
   --spacing-control: 32px;
   --spacing-control-sm: 28px;
   --spacing-row: 32px;
+  /* The row of a framed table, and the dense row of a grid, a tree and a fact (design V58). */
+  --spacing-row-table: 40px;
+  --spacing-row-dense: 28px;
 
   /* Widths take names the spacing scale does not use: max-w-* reads --spacing-* before
      --container-*, so max-w-sm would be --spacing-sm, 0.5rem. */
@@ -209,6 +212,24 @@
   color: transparent;
   @media (prefers-reduced-motion: no-preference) {
     animation: shimmer 1.8s linear infinite;
+  }
+}
+
+/* The light that runs along a cable the Hub is testing (DESIGN.md "Motion"); under reduced motion
+   it is not drawn. */
+@utility cable-light {
+  stroke-dasharray: 18 200;
+  stroke-dashoffset: 18;
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 1;
+    animation: cable-run 1.2s var(--ease-fit) infinite;
+  }
+}
+
+@keyframes cable-run {
+  to {
+    stroke-dashoffset: -104;
   }
 }
 
