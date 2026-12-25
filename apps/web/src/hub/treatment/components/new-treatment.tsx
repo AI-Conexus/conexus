@@ -117,31 +117,44 @@ function standingOf({ model, newest }: ChangeOf) {
   return { basedOn, sql, tests, description: model.description }
 }
 
-/** The form opens with the SQL and tests in use, or those waiting when none is in use. */
-function opening(of: ChangeOf) {
-  const from = of.model.active ?? of.newest
-  const { basedOn, description } = standingOf(of)
-  return { basedOn, description, sql: from.sql, tests: from.tests.map(draftOf) }
+/** The SQL and tests the form is filled with: those in use, or those waiting when none is in use. */
+function filledWith({ model, newest }: ChangeOf) {
+  const { sql, tests } = model.active ?? newest
+  return { sql, tests }
 }
 
 function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
   const { t } = useTranslation('treatment')
   const send = useMutation(sendVersion)
-  const form = useSchemaForm(Change, opening(props))
   const [seen, setSeen] = useState(() => standingOf(props))
+  const [filled, setFilled] = useState(() => filledWith(props))
+  const form = useSchemaForm(Change, {
+    basedOn: seen.basedOn,
+    description: seen.description,
+    sql: filled.sql,
+    tests: filled.tests.map(draftOf),
+  })
   const [stale, setStale] = useState<HubFailure | null>(null)
 
   /** "Ver como está agora": takes what someone else changed and keeps the rest of what was typed. */
   function see() {
     const now = standingOf(props)
     const typed = form.getValues()
+    // With a proposal waiting, the form's SQL and tests are not the newest version's: someone else
+    // changed one only when what stands is neither the newest one seen nor what filled the form.
+    const sqlChanged = !same(seen.sql, now.sql) && !same(filled.sql, now.sql)
+    const testsChanged = !same(seen.tests, now.tests) && !same(filled.tests, now.tests)
     form.reset({
       basedOn: now.basedOn,
-      sql: same(seen.sql, now.sql) ? typed.sql : now.sql,
+      sql: sqlChanged ? now.sql : typed.sql,
       description: same(seen.description, now.description) ? typed.description : now.description,
-      tests: same(seen.tests, now.tests) ? typed.tests : now.tests.map(draftOf),
+      tests: testsChanged ? now.tests.map(draftOf) : typed.tests,
     })
     setSeen(now)
+    setFilled({
+      sql: sqlChanged ? now.sql : filled.sql,
+      tests: testsChanged ? now.tests : filled.tests,
+    })
     setStale(null)
   }
 
