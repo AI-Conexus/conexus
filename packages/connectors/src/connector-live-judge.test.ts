@@ -95,4 +95,5 @@ test('a login, a renewal and a logout are done, refused or not offered, never eq
   assert.equal(said(step(null)), 'DONE: answered')
   assert.equal(said(step('NONE')), 'NOT PROVED: the connector declares none')
   assert.equal(said(step({ code: 'GRANT_REFUSED', status: 400 })), 'DIFFERENT: GRANT_REFUSED (400)')
+  assert.equal(said(step({ code: 'NOT_REVOKED', status: 429 })), 'NOT PROVED: NOT_REVOKED (429)')
 })
