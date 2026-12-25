@@ -14,7 +14,7 @@ import { forward, linkSankhya, testOf } from './test-connections.ts'
 
 export { shaped } from './cut.ts'
 export { readOf } from './grants.ts'
-export { CONNECTOR_CALLS_PER_TURN, described, TURNS_KEPT } from './offered.ts'
+export { CONNECTOR_CALLS_PER_TURN, createSpending, described, TURNS_KEPT } from './offered.ts'
 
 export const HOST = 'pedidos--empresa-a'
 export const READS = [{ connector: 'sankhya', operations: ['empresas'] }]

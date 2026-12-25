@@ -74,8 +74,8 @@ recording after it.
 4. **Record the shapes.** Every body the double sends ends up recorded from the real service, with
    values invented ([testing T29](../../../../docs/guides/testing.md),
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
-   Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
-   and add the system's cases beside theirs. An OAuth system needs its own
+   Mercado Livre only today: widen the `connector` it takes in `scripts/record-connector.ts`
+   and add the system's cases beside its own. An OAuth system needs its own
    recording session, added to `scripts/record-connector.ts`. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26). Before gate 2, a body may be written from the facts and the

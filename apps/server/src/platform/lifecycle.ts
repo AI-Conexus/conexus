@@ -55,7 +55,10 @@ type ShutdownSteps = {
 }
 
 /** The whole shutdown's deadline at a stop signal: the wait, then the close. */
-export const SHUTDOWN_GRACE_MS = TURN_SETTLE_MS + SHUTDOWN_DEADLINE_MS
+function graceOf(settleMs: number, closeMs: number) {
+  return settleMs + closeMs
+}
+export const SHUTDOWN_GRACE_MS = graceOf(TURN_SETTLE_MS, SHUTDOWN_DEADLINE_MS)
 
 /**
  * The shutdown's order (code C62): at a stop signal (`settleMs`), `settle` first with the listeners
@@ -89,7 +92,7 @@ export function shutDownOnSignal(
   }
   return closeWithGrace(
     {
-      delay: turnSettleMs + shutdownDeadlineMs,
+      delay: graceOf(turnSettleMs, shutdownDeadlineMs),
       logger: false,
       onSecondSignal: (signal) => app.log.error({ signal }, 'SHUTDOWN_FORCED'),
       onSecondError: unexpected,
