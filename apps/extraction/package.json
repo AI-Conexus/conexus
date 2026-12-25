@@ -1,0 +1,9 @@
+{
+  "name": "@conexus/extraction",
+  "description": "The Python copy task, in the workspace graph so the CI knows when it changed.",
+  "private": true,
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@conexus/tap": "workspace:*"
+  }
+}

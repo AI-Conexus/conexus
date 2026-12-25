@@ -10,7 +10,9 @@
     "pretest": "playwright-core install chromium-headless-shell",
     "test": "pnpm run test:unit && pnpm run test:browser && pnpm run test:sweep",
     "test:unit": "vitest run",
+    "test:unit:never": "vitest run --project never-rerun",
     "test:browser": "node ../../scripts/test-run.ts --test-concurrency=2 --test-global-setup=./layout-build.ts --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts 'src/**/*.test.ts' '!(sweep).test.ts'",
+    "test:browser:never": "node ../../scripts/test-run.ts --test-concurrency=2 --test-global-setup=./layout-build.ts --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts $(node ../../scripts/rerun-exempt.ts apps/web)",
     "test:sweep": "node ../../scripts/test-run.ts --test-concurrency=2 --test-global-setup=./layout-build.ts --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts sweep.test.ts",
     "lint:design": "oxlint --disable-nested-config --max-warnings 174 src"
   },
