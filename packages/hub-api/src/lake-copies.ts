@@ -266,7 +266,7 @@ export const runLakeCopy = defineOperation({
   input: { params: OfConnection, body: RunLakeCopy },
   success: { status: 202, body: RunLakeCopyAnswer },
   alsoAnswers: [{ status: 200, body: RunLakeCopyAnswer }],
-  failures: [...READ, 'COPY_LAKE_NOT_READY', 'CONNECTION_REMOVING'],
+  failures: [...READ, 'COPY_LAKE_NOT_READY', 'CONNECTION_REMOVING', 'COPY_AWS_UNAVAILABLE'],
 })
 
 export const stopLakeCopyRun = defineOperation({

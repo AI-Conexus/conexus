@@ -24,7 +24,7 @@ export type SweepDeps = {
 }
 
 /** What deleting a left parameter needs. */
-type DrainDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
+export type DrainDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
 
 type Sweeping = Readonly<{
   at: CompanyScope

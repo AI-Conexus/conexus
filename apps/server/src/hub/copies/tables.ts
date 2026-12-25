@@ -206,6 +206,8 @@ export const lakeTable = copies.table(
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
+    /** When a save unmarked it, while it is still to be dropped in AWS (card #2422). */
+    unmarkedAt: instant('unmarked_at'),
   },
   (table) => [
     foreignKey({

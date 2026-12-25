@@ -28,6 +28,7 @@ import { takeRetry } from './lake-retry.ts'
 import type { Started } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import { settleUnmarked, unfinishedOf } from './lake-unmark.ts'
 import type { Line } from './start-line.ts'
 import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
@@ -66,7 +67,7 @@ export type StartAnswer =
 export type LakeRunDeps = {
   database: Database
   tasks: CopyTasks
-  tables: Pick<LakeTables, 'forget'>
+  tables: LakeTables
   /** The recipes whose lakes have the areas a round writes (`AwsConfig.treatable`). */
   treatable: ReadonlySet<string>
   source: CopySource
@@ -232,6 +233,19 @@ async function opened(write: Writer, row: NewRound) {
   }
 }
 
+/** What a save unmarked and could not drop leaves before a round reads the copy's tables. */
+async function dropLeftUnmarked(
+  deps: LakeRunDeps,
+  at: CompanyScope,
+  connectionId: ConnectionId,
+  starting: ReadonlySet<string>,
+) {
+  const marked = await deps.database.read(at, unfinishedOf)
+  if (!marked.some((each) => each.connectionId === connectionId)) return
+  const of = { companyId: at.companyId, connectionId }
+  await settleUnmarked(deps, (work) => deps.database.command(at, work), of, starting)
+}
+
 /** What the discovery's starter takes of this file's line of starts. */
 function discoveryLine(
   deps: LakeRunDeps,
@@ -271,6 +285,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
+    await dropLeftUnmarked(deps, at, connection, starting)
     const copy = await readCopy(deps.database, at, connection)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
@@ -280,8 +295,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       deps.log.info({ ...fields, reason: 'LAKE_OUTDATED' }, 'COPY_RUN_SKIPPED')
       return { kind: 'LAKE_OUTDATED' }
     }
-    const where = copy.lake?.where ?? null
-    await sweepCopy(deps, { at, connection, where, starting })
+    await sweepCopy(deps, { at, connection, where: copy.lake?.where ?? null, starting })
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }

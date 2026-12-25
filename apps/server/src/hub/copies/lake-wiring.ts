@@ -1,3 +1,4 @@
+import { ConnectionId } from '@conexus/hub-api'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
@@ -14,11 +15,14 @@ import { declaringGone } from './gone-tables.ts'
 import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
+import { companyScope } from './lake-close.ts'
 import type { TreatedNames } from './lake-folders.ts'
 import { layerFoldersOf } from './lake-folders.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
+import type { WriteDoor } from './lake-sweep.ts'
 import { drainOnStart } from './lake-sweep.ts'
+import { settleUnmarked, unfinishedOf } from './lake-unmark.ts'
 
 /**
  * The lake copies of the Hub (step "A primeira cópia chega ao lago"): the rounds, with the queue's
@@ -74,8 +78,26 @@ export function lakeCopiesOf(deps: {
     treatedCatalog: deps.treatedCatalog,
     treatedTable: deps.treatedTable,
   })
+  /** What a stop left unmarked and not dropped; a connection AWS refuses keeps its note. */
+  async function finishAll() {
+    const unmarking = { tables: deps.lakeTables, tasks: deps.copyTasks, log }
+    for (const companyId of await companies()) {
+      const scope = companyScope(companyId)
+      const door: WriteDoor = (work) => database.command(scope, work)
+      for (const { connectionId } of await database.read(scope, unfinishedOf)) {
+        const at = { companyId, connectionId: ConnectionId.parse(connectionId) }
+        await settleUnmarked(
+          { ...unmarking, treatment: deps.treatment },
+          door,
+          at,
+          lakeRuns.starting,
+        ).catch((error: unknown) => logFailure(log, databaseFailure(error)))
+      }
+    }
+  }
   /** The clock's start, then the pass over the left parameters, which nothing waits for. */
   async function start() {
+    await finishAll()
     await lakeClock.start()
     void drainOnStart(
       { tasks: deps.copyTasks, log },
