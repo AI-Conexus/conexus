@@ -198,13 +198,14 @@ test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir roda
     ),
   ).toEqual(['PUT lake-copy'])
   expect(writes[0]?.body).toEqual({
-    tables: [
-      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
-      { source: 'TGFNFE', name: 'sankhya__tgfnfe' },
-    ],
-    interval: '24h',
-    startDate: '2021-11-24',
-    fullRead: 'WEEKLY',
+    from: { tables: [], startDate: null },
+    set: {
+      tables: [
+        { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+        { source: 'TGFNFE', name: 'sankhya__tgfnfe' },
+      ],
+      startDate: '2021-11-24',
+    },
   })
   const see = within(dialog).getByRole('link', { name: 'Ver em Dados' })
   expect(see.getAttribute('href')).toBe(`/${COMPANY.nickname}/data`)
@@ -224,7 +225,11 @@ test('ligado: Só manual e sem data gravam MANUAL e null', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Ligar e copiar agora' }))
   await within(dialog).findByText('A primeira carga começou.')
   const put = sent.find((one) => one.method === 'PUT')
-  expect(put?.body).toMatchObject({ interval: 'MANUAL', startDate: null })
+  // A date nobody typed is no part of the write: the Hub leaves it null.
+  expect(put?.body).toEqual({
+    from: { tables: [], interval: null },
+    set: { tables: [{ source: 'TGFCAB', name: 'sankhya__tgfcab' }], interval: 'MANUAL' },
+  })
 })
 
 test('ligado: o lago não pronto mostra a frase do código, a ligação fica feita e nenhuma cópia é gravada', async () => {

@@ -6,6 +6,7 @@ import type {
 } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -124,6 +125,8 @@ export function WhenStep(props: {
   interval: LakeInterval
   saving: boolean
   error: string | null
+  /** `error` is the refusal because someone else set this copy first; `null` otherwise. */
+  refusal: { error: unknown; onSee: () => void }
   onInterval: (interval: LakeInterval) => void
   onLink: () => void
   onBack: () => void
@@ -162,6 +165,7 @@ export function WhenStep(props: {
         </div>
       </DialogBody>
       <DialogFooter>
+        {props.refusal.error !== null && <ChangedNotice {...props.refusal} />}
         {props.error !== null && <Alert tone="danger">{props.error}</Alert>}
         <div className="flex flex-wrap gap-md">
           <Button variant="primary" disabled={props.saving} onClick={props.onLink}>

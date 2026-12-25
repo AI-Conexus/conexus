@@ -9,6 +9,7 @@ import {
 import type { FastifyInstance } from 'fastify'
 import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
+import { answering } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { refuseRemoving } from '../connectors/public.ts'
@@ -90,13 +91,13 @@ export function createLakeCopies(
     return (work) => deps.identity.commandAs(memberOf(at), 'manageCopies', (tx) => work(tx))
   }
 
-  async function set(at: Asked, body: Parameters<typeof copy.set>[1]) {
+  async function set(at: Asked, edit: Parameters<typeof copy.set>[1]) {
     const { scope, ...found } = await admitted(deps, at, 'manageCopies')
     // Before the source is asked anything; the write itself checks again.
     await writerOf(at)((tx) => refuseRemoving(tx, at))
-    await copy.set(at, body, found)
+    const done = await copy.set(at, edit, found)
     // Who manages copies reads every table.
-    return lakeTablesOf(deps, scope, at, found, { kind: 'ALL' })
+    return answering(done, () => lakeTablesOf(deps, scope, at, found, { kind: 'ALL' }))
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {
@@ -128,10 +129,12 @@ export function createLakeCopies(
       return answer(await lakeCopyRunsOf(deps, at, tables))
     })
     serveDataRuns(app, deps)
-    serve(app, setLakeCopy, async ({ person, params, body, log }) => {
-      const view = await set({ person: person.id, ...params }, body)
-      log.info({ by: person.id, ...params, tables: body.tables.length }, 'LAKE_COPY_SET')
-      return answer(view)
+    serve(app, setLakeCopy, async ({ person, params, edit, log }) => {
+      const done = await set({ person: person.id, ...params }, edit)
+      return answering(done, (view) => {
+        log.info({ by: person.id, ...params, tables: view.saved.tables.length }, 'LAKE_COPY_SET')
+        return answer(view)
+      })
     })
     serve(app, runLakeCopy, async ({ person, params, body, log }) => {
       const started = await run({ person: person.id, ...params }, body)

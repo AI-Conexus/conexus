@@ -96,6 +96,16 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     './http.ts',
     { 'apps/server/src/platform/http.ts': PUBLIC },
   ],
+  'the-edit-piece-is-opened-for-the-route': [
+    'apps/server/src/hub/a/opens.ts',
+    '../../platform/edit-open.ts',
+    { 'apps/server/src/platform/edit-open.ts': PUBLIC },
+  ],
+  'the-pieces-of-a-route-are-built-by-http': [
+    'apps/server/src/hub/a/builds.ts',
+    '../../platform/write-piece.ts',
+    { 'apps/server/src/platform/write-piece.ts': PUBLIC },
+  ],
   'driver-only-in-the-database-modules': [
     'apps/server/src/hub/a/store.ts',
     'pg',
