@@ -105,7 +105,13 @@ test('sem o lugar de uma marcada, ou sem nada marcado, a conta inteira é listad
 test('a lista devolve cada tabela achada com o nome e o lugar, para o Hub guardar', async () => {
   const { found } = await asked([{ source: 'C2_F1', place: 'C2' }])
   assert.deepEqual(found.found, [
-    { id: 'C2_F1', name: 'Metas: 2026', input: { caderno: 'C2', folha: 'F1' }, place: 'C2' },
+    {
+      id: 'C2_F1',
+      name: 'Metas: 2026',
+      input: { caderno: 'C2', folha: 'F1' },
+      place: 'C2',
+      path: ['Metas', '2026'],
+    },
   ])
 })
 
