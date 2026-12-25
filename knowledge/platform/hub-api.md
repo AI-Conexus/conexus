@@ -66,7 +66,9 @@ list, run `node scripts/not-declared.ts`.
 
 An operation that is not a `GET` declares `write`: what it does about a change someone else made
 ([`write.ts`](../../packages/hub-api/src/write.ts)). A `read` only asks. A `command` replaces
-nothing anyone read; `onlyAt` names the body field holding the version its author saw. An `edit`
+nothing anyone read; `onlyAt` names the body field holding the version its author saw; `outside`
+says what stays written before a step the database cannot undo, so a crash between the two is found
+(card #2422 lists the ones that write nothing). An `edit`
 replaces something read: its `state` are the parts a person decides together, and its body, made by
 `edit()`, is `{ from, set }` over the parts that change. `last-writer-wins` is a choice written with
 its reason. A declaration that does not hold fails at typecheck
