@@ -2,12 +2,14 @@ import type { CompanyId, LakeTableName, TreatedTable, TreatmentModel } from '@co
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ObjectColumn, ObjectPath, ObjectTabs } from '../../../components/object-page.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { levelName } from '../../../platform/lake-folders.ts'
@@ -17,6 +19,7 @@ import { useMay } from '../utils/may.ts'
 import { noticeOf } from '../utils/quality-sentences.ts'
 import { useModelHeader } from './model-header.tsx'
 import { Moved } from './moved-table.tsx'
+import type { Proposing } from './new-treatment.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { ProposalBand } from './proposal-band.tsx'
 import { Refs } from './table-refs.tsx'
@@ -53,16 +56,21 @@ const route = getRouteApi('/_app/$company/data/treatments/$name/')
 const TreatmentTab = z.enum(['sql', 'lineage', 'runs'])
 type TreatmentTab = z.infer<typeof TreatmentTab>
 
-function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }) {
+type Propose = (seen: Proposing) => void
+
+type Shown = Readonly<{ companyId: CompanyId; entry: Gold; onPropose: Propose }>
+
+function Body(props: Shown & { data: TreatmentModel }) {
   const { t } = useTranslation('treatment')
   const { companyId, entry, data } = props
   const may = useMay()
   const tab = tabOf(TreatmentTab, route.useSearch().tab) ?? 'sql'
   const navigate = route.useNavigate()
   const shown = data.active ?? data.proposal
-  const [newest] = data.versions
-  const propose = may.proposeTreatment && newest !== undefined && (
-    <ProposeChange companyId={companyId} model={data} newest={newest} />
+  const propose = may.proposeTreatment && data.versions.length > 0 && (
+    <Button onClick={() => props.onPropose({ id: entry.id, name: data.name })}>
+      {t('proposeChange')}
+    </Button>
   )
   const header = useModelHeader({ companyId, data, propose, runs: may.approveTreatment })
   const contents: Record<TreatmentTab, ReactNode> = {
@@ -109,13 +117,11 @@ function Body(props: { companyId: CompanyId; entry: Gold; data: TreatmentModel }
   )
 }
 
-function Model(props: { companyId: CompanyId; entry: Gold }) {
+function Model(props: Shown) {
   const { t } = useTranslation('treatment')
   const model = useQuery(treatmentModelQuery(props.companyId, props.entry.id))
   if (model.error instanceof HubFailure && model.error.code === 'NOT_FOUND') return <NotFound />
-  if (model.data !== undefined) {
-    return <Body companyId={props.companyId} entry={props.entry} data={model.data} />
-  }
+  if (model.data !== undefined) return <Body {...props} data={model.data} />
   return (
     <ObjectColumn path={<Path name={props.entry.name} />}>
       {model.isPending && <Skeleton className="h-24 w-full" />}
@@ -124,12 +130,8 @@ function Model(props: { companyId: CompanyId; entry: Gold }) {
   )
 }
 
-/**
- * One treatment: the band of its proposal, the SQL in use with its tests, where it reads from and
- * who reads it, its runs, and the versions beside them. A name no treatment has is not found (S10),
- * unless a move renamed it.
- */
-export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName }) {
+/** What the address shows: the treatment of that name, or why there is none. */
+function Addressed(props: { companyId: CompanyId; name: LakeTableName; onPropose: Propose }) {
   const { t } = useTranslation('treatment')
   const may = useMay()
   // The Hub reads the treatments to who may propose one (`readTreatment`).
@@ -138,7 +140,9 @@ export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName
   const entry = treated.data?.tables.find(
     (one): one is Gold => one.layer === 'gold' && one.name === props.name,
   )
-  if (allowed && entry !== undefined) return <Model companyId={props.companyId} entry={entry} />
+  if (allowed && entry !== undefined) {
+    return <Model companyId={props.companyId} entry={entry} onPropose={props.onPropose} />
+  }
   const reading = treated.isPending || treated.isFetching
   return (
     <ObjectColumn path={<Path name={props.name} />}>
@@ -157,5 +161,24 @@ export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName
         />
       )}
     </ObjectColumn>
+  )
+}
+
+/**
+ * One treatment: the band of its proposal, the SQL in use with its tests, where it reads from and
+ * who reads it, its runs, and the versions beside them. A name no treatment has is not found (S10),
+ * unless a move renamed it. A change being proposed is held here, above what the address shows.
+ */
+export function TreatmentPage(props: { companyId: CompanyId; name: LakeTableName }) {
+  const [proposing, setProposing] = useState<Proposing | null>(null)
+  return (
+    <>
+      <Addressed companyId={props.companyId} name={props.name} onPropose={setProposing} />
+      <ProposeChange
+        companyId={props.companyId}
+        seen={proposing}
+        onClose={() => setProposing(null)}
+      />
+    </>
   )
 }

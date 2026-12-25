@@ -59,6 +59,8 @@
     "apps/web/src/hub/access/components/conflict.test.tsx",
     "apps/web/src/hub/access/components/give-access.test.tsx",
     "apps/web/refusal-view.layout.test.ts",
+    "apps/web/gone-target.layout.test.ts",
+    "apps/web/src/hub/model-accounts/components/rename-refusal.test.tsx",
     "apps/web/src/hub/access/utils/marks.test.ts",
     "apps/web/src/hub/access/utils/reach.test.ts",
     "apps/web/src/hub/apps/components/app-refused.test.tsx",

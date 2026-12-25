@@ -96,6 +96,14 @@ last read again failed, and keeps the notice when that fails too. Where one refu
 row under the pointer (an account queue, the automatic switch, a client's account kinds), the notice
 stands where the person pressed (`RefusalRow` in a table) and the controls wait for that button.
 
+What is being edited can also leave the screen: the last copied table is unmarked, a person leaves
+the company, a table is moved. A screen then calls `useEdit` above its choice of what to show and
+passes `there` as `false`: a draft turns `gone` on, which says what a changed value says, and
+"Ver como está agora" lets the draft go. With nothing typed the screen only updates. A list whose
+rows each hold their own draft keeps the rows that left with
+[`use-kept.ts`](../../apps/web/src/platform/use-kept.ts); a proposal of a change, a command and not
+an edit, stands above what its page shows for the same reason.
+
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
 writes still to declare, and
 [`write-declared.test.ts`](../../apps/server/src/hub/identity/write-declared.test.ts) fails for one
