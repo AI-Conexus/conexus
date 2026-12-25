@@ -26,7 +26,7 @@ const Seconds = z.record(z.string(), z.number().positive())
 // in CI with the compile cache (run 40091617511: 1321 s of steps for 1100 s of file time, 127 files).
 const FILE_START_SECONDS = 1.7
 // The `timeout-minutes` of the `server` job in ci.yml, which server-shards.test.ts holds equal.
-export const SERVER_TIMEOUT_MINUTES = 10
+export const SERVER_TIMEOUT_MINUTES = 14
 export const SERVER_CONCURRENCY = 3
 /**
  * The files that change the roles of the whole PostgreSQL server, which no database of a test
