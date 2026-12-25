@@ -26,6 +26,7 @@
     "method-freeze": "node scripts/check-method-freeze.ts",
     "new-dependencies": "node scripts/list-new-dependencies.ts",
     "migrations": "node scripts/check-migrations.ts",
+    "test-budget": "node scripts/test-budget.ts",
     "release-note": "node scripts/release-note.ts",
     "cochange": "node scripts/cochange.ts",
     "record-provider": "node scripts/record-provider.ts",
