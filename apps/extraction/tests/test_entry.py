@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import threading
 import time
@@ -776,3 +777,28 @@ def test_a_table_the_round_did_not_apply_sends_no_size(task: Task) -> None:
     by_name = {table["name"]: table for table in result["tables"]}
     assert by_name["sankhya__notas"]["bytes"] > 0
     assert "bytes" not in by_name["sankhya__itens"]
+
+
+# Lines about the machine and the screen's progress, which say nothing about how a run went.
+UNSHOWN = {
+    "MACHINE_INVALID",
+    "MACHINE_NOT_MEASURED",
+    "MACHINE_READ_FAILED",
+    "MACHINE_READS_FAILED",
+    "PROGRESS_NOT_WRITTEN",
+    "ROWS_REMOVED",
+}
+
+
+def test_o_hub_le_todo_codigo_que_a_tarefa_grava() -> None:
+    """The Hub drops a line whose code it does not know, so a new one is listed there too."""
+    repo = Path(__file__).parents[3]
+    contract = (repo / "packages/hub-api/src/data-runs.ts").read_text()
+    listed = contract.split("export const RUN_LOG_CODES = [")[1].split("]")[0]
+    read = set(re.findall(r"'([A-Z_]+)'", listed))
+    written = {
+        code
+        for source in (repo / "apps/extraction/src").rglob("*.py")
+        for code in re.findall(r'log\(\s*"([A-Z_]+)"', source.read_text())
+    }
+    assert written - UNSHOWN - read == set()

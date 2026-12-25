@@ -601,6 +601,8 @@ def _copied(
         return _interrupted_if_closed(spec, report, still_open)
     failure = round_.tap_failure()
     if failure is None and report["failed"] is not None:
+        # Here and not in the target, whose lines Meltano wraps in its own.
+        log("WRITE_FAILED", runId=spec["runId"], **report["failed"])
         failure = {
             "kind": "ERROR",
             "code": "COPY_LAKE_WRITE_FAILED",

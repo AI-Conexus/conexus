@@ -108,7 +108,7 @@ def test_a_tabela_grande_chega_em_poucas_gravacoes(task: Task) -> None:
     ids=["inteiro", "data", "data-e-hora", "logico"],
 )
 def test_o_valor_que_nao_cabe_na_coluna_para_a_rodada_e_diz_a_tabela(
-    task: Task, column: dict[str, t.Any], value: str
+    task: Task, column: dict[str, t.Any], value: str, capfd: pytest.CaptureFixture[str]
 ) -> None:
     [row] = _rows(1, 1)
     row["record"]["valor"] = value
@@ -122,6 +122,9 @@ def test_o_valor_que_nao_cabe_na_coluna_para_a_rodada_e_diz_a_tabela(
         "system": None,
     }
     assert _raw_keys(task) == []
+    [said] = [line for line in capfd.readouterr().err.splitlines() if '"WRITE_FAILED"' in line]
+    written = json.loads(said)
+    assert (written["table"], bool(written["cause"])) == (STREAM, True)
 
 
 class Fed:
