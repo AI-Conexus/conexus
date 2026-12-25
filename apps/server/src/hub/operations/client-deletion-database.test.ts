@@ -118,14 +118,36 @@ test('exclusão em andamento: o Neon fora deixa o cliente DELETING, sem acesso, 
   assert.deepEqual(hub.neon.projects(), [])
 })
 
-test('exclusão em andamento: a recusa do Neon antes da fase 3 e a falha da fase 3 deixam a marca, e a retomada termina', async (t) => {
+test('exclusão em andamento: as conversas que não saem, a recusa do Neon antes da fase 3 e a falha da fase 3 deixam a marca, e a retomada termina', async (t) => {
   const { hub, ana, davi } = await world(t)
   const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  await hub.test.asOwner(
+    `insert into projects.conversation (id, company_id, project_id, person_id, agent, attempt_key, created_at)
+     select gen_random_uuid(), company_id, id, $2, 'builder', 'k', now()
+     from projects.project where company_id = $1`,
+    [a.companyId, davi.id],
+  )
+  function conversations() {
+    return hub.test.asOwner(
+      'select count(*)::int as left from projects.conversation where company_id = $1',
+      [a.companyId],
+    )
+  }
+  await hub.test.asOwner(`create function public.refuse_write() returns trigger
+    language plpgsql as $$ begin raise exception 'refused'; end $$`)
+  // Depth 0 is the release's own delete; the cascade from the company deletes deeper and passes.
+  await hub.test.asOwner(`create trigger refuse_release before delete on projects.conversation
+    for each row when (pg_trigger_depth() = 0) execute function public.refuse_write()`)
+  const held = await call(hub, ana, 'DELETE', a.url, a.body)
+  assert.deepEqual([held.statusCode, codeOf(held)], [503, 'CLIENT_DELETION_PENDING'])
+  assert.deepEqual(Object(await call(hub, ana, 'GET', a.url).then((r) => r.json())).client.state, {
+    kind: 'DELETING',
+  })
+  assert.deepEqual(await conversations(), [{ left: 1 }])
+  await hub.test.asOwner(`drop trigger refuse_release on projects.conversation`)
   hub.neon.script('find', 'REFUSED')
   const refused = await call(hub, ana, 'DELETE', a.url, a.body)
   assert.deepEqual([refused.statusCode, codeOf(refused)], [503, 'CLIENT_DELETION_PENDING'])
-  await hub.test.asOwner(`create function public.refuse_write() returns trigger
-    language plpgsql as $$ begin raise exception 'refused'; end $$`)
   await hub.test.asOwner(`create trigger refuse_write after delete on auth.company
     for each row execute function public.refuse_write()`)
   const failed = await call(hub, ana, 'DELETE', a.url, a.body)
@@ -137,6 +159,7 @@ test('exclusão em andamento: a recusa do Neon antes da fase 3 e a falha da fase
   await hub.test.asOwner(`drop trigger refuse_write on auth.company`)
   assert.equal((await call(hub, ana, 'DELETE', a.url, a.body)).statusCode, 204)
   assert.deepEqual(await rows(hub, a.companyId), GONE)
+  assert.deepEqual(await conversations(), [{ left: 0 }])
 })
 
 test('reserva viva: o apagar não chama o Neon; vencida, apaga pelo final -<id>', async (t) => {
