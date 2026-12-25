@@ -91,12 +91,12 @@ test('a primeira cópia recusada fica na janela, com o aviso, quando a de outra 
   view.lake = copiedLake(['TGFNFE'])
   fireEvent.click(copy)
 
-  // The page behind the window now shows their copy.
-  await screen.findByText(/sankhya__tgfnfe/)
+  // The refusal is said once every reread of the write answered, their copy's among them.
+  const alert = await within(dialog).findByRole('alert')
+  expect(alert.textContent).toContain('Isto mudou depois que você abriu.')
+  // The page behind the window shows their copy, and the window is still the same one.
+  expect(screen.getByText(/sankhya__tgfnfe/)).toBeTruthy()
   expect(screen.getByRole('dialog', { name: 'Ligar Sankhya' })).toBe(dialog)
-  expect(within(dialog).getByRole('alert').textContent).toContain(
-    'Isto mudou depois que você abriu.',
-  )
   fireEvent.click(within(dialog).getByRole('button', { name: 'Ver como está agora' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
