@@ -18,7 +18,9 @@ on:
         type: boolean
         default: true
       # The Publish's alone: a third party that does not answer (Sankhya's documentation site, the
-      # registry `pnpm audit` asks) is a warning. What either one does answer still fails the run.
+      # registry `pnpm audit` asks) is a warning, and so is a registry answer pnpm cannot read. A
+      # critical advisory pnpm reports still fails, and so does a Sankhya page that differs, is
+      # missing or is refused.
       outage-warns:
         type: boolean
         default: false
@@ -165,8 +167,8 @@ jobs:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env ZIZMOR_GITHUB_TOKEN ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --color always .github # v1.31.1
       # Only a critical advisory fails the run: the lower ones are read in the step's output. Where an
-      # outage warns, a registry that answers with an error, or not at all, ends pnpm in success with
-      # no report: that is the one empty report, and it becomes the warning.
+      # outage warns, a registry that does not answer, or answers what pnpm cannot read (an error
+      # status included), ends pnpm in success with no report: that empty report becomes the warning.
       - name: pnpm audit
         env:
           OUTAGE_FLAG: ${{ inputs.outage-warns && '--ignore-registry-errors' || '' }}
@@ -175,7 +177,7 @@ jobs:
           report="$(pnpm audit --audit-level critical ${OUTAGE_FLAG:+"$OUTAGE_FLAG"})" || status=$?
           printf '%s\n' "$report"
           if [ "$status" = 0 ] && [ -z "$report" ]; then
-            echo "::warning::pnpm audit: the registry did not answer, no dependency was checked"
+            echo "::warning::pnpm audit: the registry did not answer, or answered what pnpm could not read; see the step's log. No dependency was checked"
           fi
           exit "$status"
       # The repository's own scripts, in this job: they are short, and a job of their own waited for
