@@ -8,7 +8,7 @@ Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an a
 
 ## Measure
 
-1. List the last 10 successful pull-request runs of `ci.yml` with `gh run list --workflow ci.yml --event pull_request --status success`; CI runs on no push to `main`. Skip the runs whose summary says `server=false`: the pull request changed nothing the server suite reads, so no shard ran.
+1. List the last 10 successful pull-request runs of `ci.yml` with `gh run list --workflow ci.yml --event pull_request --status success`; CI runs on no push to `main`. Skip the runs whose summary says `server=false`: the pull request reaches no server package, so one shard ran the never-rerun files alone.
 2. For each run, open its page: GitHub shows the time of every job and step. Take the largest `server` shard (the job, not only the test step) and the sum of the `pnpm --filter @conexus/server test` step of all the shards (their count is the matrix of the `server` job in `ci.yml`).
 3. Take the median of each over the 10 runs. Put them beside the medians of the last review; the first review compares with the numbers the "Saúde do CI" line of `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/saude-do-ci.md` records.
 4. A job whose median passes 70% of its `timeout-minutes` is the first suspect. The limit is the job's own `timeout-minutes` in `.github/workflows/ci.yml`.
