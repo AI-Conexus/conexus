@@ -255,7 +255,9 @@ test('a header with a gap counts the titled columns the copy leaves out', async 
   const account = googleDrive.tables?.account
   assert.ok(account)
   const header = ['a', '', 'c', 'd'].map((formattedValue) => ({ formattedValue }))
-  const sheets = [{ properties: { gridProperties: { rowCount: 9 } }, data: [{ rowData: [{ values: header }] }] }]
+  const sheets = [
+    { properties: { gridProperties: { rowCount: 9 } }, data: [{ rowData: [{ values: header }] }] },
+  ]
   const answered = account.columns.answer({ status: 200, body: { sheets } })
   assert.ok(answered.kind === 'OK')
   assert.equal(answered.value.skipped, 2)

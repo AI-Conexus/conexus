@@ -15,15 +15,7 @@ import { completeOf, consentAt, startOf } from '../connectors/test-connections.t
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
-import {
-  DAILY,
-  EXCLUIDAS,
-  finished,
-  lakeCopyOn,
-  NOTAS,
-  runsOf,
-  specOf,
-} from './test-lake-copy.ts'
+import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, runsOf, specOf } from './test-lake-copy.ts'
 
 const PRECOS = '1PrecosInventados_planilha-000000000000001'
 const PRECOS_TAB = 'google_drive__precos_inventados__tabela'

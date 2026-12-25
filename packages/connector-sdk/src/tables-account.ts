@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { DeclarationRefused } from './refused.ts'
 import type { Connector } from './definition.ts'
+import { DeclarationRefused } from './refused.ts'
 import type { AccountTable, ConnectorTables, TableDeclaration, TableReadFailed } from './tables.ts'
 import { SourceTable, sourceOf } from './tables.ts'
 import type { TableReach } from './tables-call.ts'

@@ -49,7 +49,10 @@ const FOLDER_MAX = 22
 /** `google_drive__precos__atual`: the place as a folder of the connector's, the table in it. */
 function folderedName(prefix: string, [place, table]: readonly [string, string]): LakeTableName {
   const folder = segmentOf(place, FOLDER_MAX)
-  return lakeNameOf(prefix, `${folder}__${segmentOf(table, 60 - prefix.length - folder.length - 2)}`)
+  return lakeNameOf(
+    prefix,
+    `${folder}__${segmentOf(table, 60 - prefix.length - folder.length - 2)}`,
+  )
 }
 
 /**

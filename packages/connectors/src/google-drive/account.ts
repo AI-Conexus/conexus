@@ -19,8 +19,8 @@ import {
   gridTabs,
   ROW_COLUMN,
   rangeOf,
-  skippedOf,
   SpreadsheetId,
+  skippedOf,
   Tabs,
   TabTitle,
   tabsRequest,
@@ -122,7 +122,11 @@ const colunas = defineOperation({
   },
 })
 
-function declare({ id, name, input }: Pick<AccountTable, 'id' | 'name' | 'input'>): TableDeclaration {
+function declare({
+  id,
+  name,
+  input,
+}: Pick<AccountTable, 'id' | 'name' | 'input'>): TableDeclaration {
   const [table] = defineTables({
     declared: [
       {

@@ -130,8 +130,8 @@ export {
 } from './tables.ts'
 export {
   type AccountReach,
-  type FoundTable,
   copiedDeclarationOf,
+  type FoundTable,
   isAccountTable,
   isGone,
   type MarkedTable,
