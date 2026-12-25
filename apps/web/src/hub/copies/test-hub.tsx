@@ -9,6 +9,7 @@ import {
   ListedFolder,
   listCompanyAppTables,
   listConnections,
+  listDataRuns,
   listLakeFolders,
   ModelRunView,
   readCompanyData,
@@ -89,6 +90,20 @@ export function copiedReads(
     http.get(`${base}/lake-catalog`, () =>
       HttpResponse.json(catalogOf({ tables: tableOfEach(connections()) })),
     ),
+  ]
+}
+
+const NO_RUNS_TODAY = listDataRuns.success.body.parse({
+  day: '2026-12-09',
+  runs: [],
+  hours: Array.from({ length: 24 }, () => ({ ok: 0, failed: 0 })),
+})
+
+/** What a source's page reads beside the connection, empty: the day's runs and who read its data. */
+export function sourcePageReads(base: string) {
+  return [
+    http.get(`${base}/data-runs`, () => HttpResponse.json(NO_RUNS_TODAY)),
+    http.get(`${base}/connections/:connectionId/readers`, () => HttpResponse.json([])),
   ]
 }
 
