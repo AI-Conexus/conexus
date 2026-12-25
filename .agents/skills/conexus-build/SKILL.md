@@ -67,6 +67,9 @@ or outside the radius, is an amendment with the founder. Never decide it in the 
 
 ## Before the push
 
+Check the diff against [the rubric](../../references/rubric.md) and fix each item it breaks, or say
+in the report why it stays.
+
 `pnpm run check:local [test files]` passes on the commit (L29), in the background: your one
 typecheck, naming only tests not yet green since your last edit. A changed screen was looked at in
 its changed states (T23).

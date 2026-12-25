@@ -63,11 +63,12 @@ showed>
 base's) capture and the build's, by path, and what differs; each new control clicked and what it did>
 
 ## Sweep table e Visão
-<the checklist's table; one line per vision section>
+<the checklist's table; each rubric test the diff touches that no tool asks, with its answer; one
+line per vision section>
 
 ## Findings
 1. <Bloqueia | Fechamento | Issue futura> <symptom>. Evidence: <file:line or output>. Breaks:
-   <rule id or criterion>. Cost (Bloqueia only): L12's sentence. Fix line.
+   <rule id, rubric item and test letter, or criterion>. Cost (Bloqueia only): L12's sentence. Fix line.
 
 ## Verdict
 approve | request changes: <one line why>
