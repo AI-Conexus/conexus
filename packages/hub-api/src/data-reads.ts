@@ -164,3 +164,26 @@ export const exportDataReads = defineOperation({
   },
   failures: FAILURES,
 })
+
+/**
+ * One who read a source's data: an app by its Projeto's name, a person at the Consultas screen by
+ * theirs, and any other reader by the Registro's word for its agent alone. `name` is null for the
+ * latter and for a Projeto deleted since.
+ */
+export const SourceReader = z.object({ agent: DataReadAgent, name: z.string().nullable() })
+export type SourceReader = z.infer<typeof SourceReader>
+
+/** How far back a source's "who read" looks, the week of its title (card #2334). */
+export const SOURCE_READERS_DAYS = 7
+
+export const listSourceReaders = defineOperation({
+  id: 'listSourceReaders',
+  summary:
+    'Lists who read what came from a connection in the last seven days, each reader once, newest first, for an owner or an administrator.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/connections/{connectionId}/readers',
+  bodyLimit: 1024,
+  input: { params: InCompany.extend({ connectionId: ConnectionId }) },
+  success: { status: 200, body: z.array(SourceReader).max(PAGE_SIZE) },
+  failures: FAILURES,
+})

@@ -33,6 +33,8 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
         startDate: lakeCopy.startDate,
         fullRead: lakeCopy.fullRead,
         fullDueAt: lakeCopy.fullDueAt,
+        nextDueAt: lakeCopy.nextDueAt,
+        retryDueAt: lakeCopy.retryDueAt,
       })
       .from(lakeCopy)
       .where(eq(lakeCopy.connectionId, at.connectionId))
@@ -69,6 +71,12 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
   })
 }
 
+/** The earliest of the times the clock keeps for a copy (`lake-clock.ts`); none is set for a manual one. */
+function earliestDue(copy: Awaited<ReturnType<typeof stored>>['copy']): Date | undefined {
+  const due = [copy?.nextDueAt, copy?.fullDueAt, copy?.retryDueAt].filter((at) => at != null)
+  return due.toSorted((a, b) => a.getTime() - b.getTime())[0]
+}
+
 /**
  * What the copy was set to, and `saved`, what a save is compared against: the same reading, with only
  * the tables the viewer reads. Every part null on a connection where nobody chose.
@@ -83,6 +91,7 @@ function settingsOf(row: Awaited<ReturnType<typeof stored>>, read: TablesRead, d
   return {
     ...{ interval, startDate, fullRead },
     nextFull: interval === null ? null : (row.copy?.fullDueAt?.toISOString() ?? null),
+    next: interval === null ? null : (earliestDue(row.copy)?.toISOString() ?? null),
     saved: {
       ...{ interval, startDate, fullRead },
       tables: tables.filter((table) => readable.has(table.source)),

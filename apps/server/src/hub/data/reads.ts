@@ -1,4 +1,11 @@
-import type { CompanyId, DataReadFilters, Next, PersonId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  DataReadFilters,
+  Next,
+  PersonId,
+  SourceReader,
+} from '@conexus/hub-api'
 import {
   DATA_READS_EXPORT_MAX,
   DataReadEntry,
@@ -6,6 +13,7 @@ import {
   PAGE_SIZE,
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
+  SOURCE_READERS_DAYS,
 } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
@@ -13,9 +21,9 @@ import { Failure } from '../../platform/failure.ts'
 import { pageKey, pageOf } from '../../platform/pages.ts'
 import type { DataDeps } from './deps.ts'
 import type { StoredRead } from './record.ts'
-import { ownQueriesOf, pageOfReads, periodOfReads } from './record.ts'
+import { ownQueriesOf, pageOfReads, periodOfReads, readersOf } from './record.ts'
 
-export type ReadsDeps = Pick<DataDeps, 'database' | 'identity' | 'projects'>
+export type ReadsDeps = Pick<DataDeps, 'database' | 'identity' | 'projects' | 'lake'>
 
 type InCompany = { companyId: CompanyId; personId: PersonId }
 
@@ -72,6 +80,39 @@ export async function listDataReads(
     const rows = await pageOfReads(tx, { companyId, filters, after, limit: PAGE_SIZE + 1 })
     const page = pageOf(rows, (row) => row.id)
     return { reads: await entriesOf(deps, tx, companyId, page.rows), next: page.next }
+  })
+}
+
+/**
+ * Who read what came from the connection, the Registro cut to a source (card #2334): the lake tables
+ * that hold its data and its live reads. A record of what people did, so only an owner or an
+ * administrator reads it; anyone else gets the not-found of S10.
+ */
+export async function listSourceReaders(
+  deps: ReadsDeps,
+  input: InCompany & { connectionId: ConnectionId },
+): Promise<SourceReader[]> {
+  const { companyId, personId, connectionId } = input
+  return deps.identity.readAs({ companyId, personId }, 'readDataReads', async (tx) => {
+    const tables = await deps.lake.derivedFrom(tx, companyId, connectionId)
+    const at = { companyId, tables, connectionId }
+    const rows = await readersOf(tx, { ...at, days: SOURCE_READERS_DAYS, limit: PAGE_SIZE })
+    const people = rows.flatMap((row) =>
+      row.agent === 'EXPLORER' ? [PersonIdSchema.parse(row.personId)] : [],
+    )
+    const ids = rows.flatMap((row) =>
+      row.agent === 'APP' && row.projectId !== null ? [ProjectIdSchema.parse(row.projectId)] : [],
+    )
+    const named = await deps.identity.peopleNamed(tx, people)
+    const projects = await deps.projects.liveProjectNamesOf(tx, { companyId, ids })
+    return rows.map(({ agent, personId: by, projectId }) => {
+      if (agent === 'EXPLORER') {
+        return { agent, name: named.get(PersonIdSchema.parse(by))?.name ?? null }
+      }
+      const project = projectId === null ? undefined : ProjectIdSchema.parse(projectId)
+      const app = agent === 'APP' && project !== undefined ? projects.get(project) : undefined
+      return { agent, name: app ?? null }
+    })
   })
 }
 

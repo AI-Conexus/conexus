@@ -22,6 +22,7 @@ import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { dayReplies } from './sweep-runs-states.ts'
 import { DONE, SHOP, sourceReplies } from './sweep-source-fixtures.ts'
 import { COPIED, withTreatments } from './sweep-treatment-states.ts'
 
@@ -38,11 +39,8 @@ after(async () => {
 const API = `/api/companies/${COMPANY.id}`
 const ACCESS = `/${COMPANY.nickname}/settings/access`
 const STALE = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
-const NO_LAKE = {
-  bronze: { kind: 'NONE' },
-  silver: { kind: 'NONE' },
-  gold: { kind: 'NONE' },
-} as const
+const NONE = { kind: 'NONE' } as const
+const NO_LAKE = { bronze: NONE, silver: NONE, gold: NONE }
 
 function many<T>(count: number, of: (at: string) => T): T[] {
   return Array.from({ length: count }, (_, index) => of(String(index + 1).padStart(2, '0')))
@@ -105,6 +103,7 @@ function longCopy(): Replies {
   )
   return {
     ...withTreatments(),
+    ...dayReplies([], 0),
     ...sourceReplies(DONE),
     [`GET ${API}/connections/${SHOP.id}/lake-tables`]: ok(
       getLakeTablesOfConnection,
@@ -175,6 +174,7 @@ const WRITES = [
     replies: longCopy,
     refused: `PUT ${API}/connections/${SHOP.id}/lake-copy`,
     async control(page: Page) {
+      await pointAndClick(page, page.getByRole('tab', { name: /^Tabelas/ }))
       await choose(page, 'Intervalo', '6 h')
       return atBottomEdge(page.getByRole('button', { name: 'Salvar', exact: true }))
     },

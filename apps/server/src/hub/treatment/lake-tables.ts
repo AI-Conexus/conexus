@@ -1,7 +1,13 @@
-import type { CompanyId, LakeTableName, LocalizedText } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeTableName,
+  LocalizedText,
+  TableRef,
+} from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
-import { businessModelsOf } from './business-models.ts'
+import { businessModelsOf, readersOf } from './business-models.ts'
 import { lastBuiltOf, lastModelRunsOf, lastRunOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf, treatedColumnsOf, treatmentLakeOf } from './models.ts'
@@ -139,4 +145,37 @@ export async function catalogTableIn(
   const last = await lastRunOf(tx, lakeId)
   const treating = last?.state === 'STARTING' || last?.state === 'RUNNING'
   return { ...found.row, ...found.more, treating }
+}
+
+/**
+ * The lake tables, as `layer.name`, that hold what came from a connection: its copies in `bronze`,
+ * the `silver` table each makes and every business table that reads one of those, however far down.
+ * Which versions count is `readersOf`'s: the one in use and an open proposal.
+ */
+export async function tablesDerivedFrom(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  connectionId: ConnectionId,
+): Promise<readonly string[]> {
+  const { marked, templates } = await markedAndTemplatesOf(reads, tx, companyId)
+  const business = await businessModelsOf(tx)
+  const found: TableRef[] = [
+    ...marked
+      .filter((table) => table.connectionId === connectionId)
+      .map((table) => ({ layer: 'bronze' as const, table: table.name })),
+    ...templates
+      .filter((table) => table.connectionId === connectionId)
+      .map((table) => ({ layer: 'silver' as const, table: table.silverName })),
+  ]
+  const derived = new Set<string>()
+  // `found` grows while it is walked: a business table may read another one.
+  for (const source of found) {
+    for (const model of readersOf(business, source)) {
+      if (derived.has(model.name)) continue
+      derived.add(model.name)
+      found.push({ layer: 'gold', table: model.name })
+    }
+  }
+  return found.map(({ layer, table }) => `${layer}.${table}`)
 }
