@@ -38,7 +38,8 @@ export async function editRaces(t: TestContext, editCase: EditCase): Promise<voi
     await release()
     return Promise.all(saves)
   })
-  const statuses = answers.map(({ statusCode }) => statusCode)
+  // An edit with nothing to answer takes its write with 204.
+  const statuses = answers.map(({ statusCode }) => (statusCode === 204 ? 200 : statusCode))
   assert.deepEqual(statuses.toSorted(), [200, 412], answers.map(({ body }) => body).join('\n'))
   const winner = bodies[statuses.indexOf(200)]
   assert.ok(winner !== undefined)
@@ -47,7 +48,7 @@ export async function editRaces(t: TestContext, editCase: EditCase): Promise<voi
 
   const left = await on.count()
   const again = await on.save(winner)
-  assert.equal(again.statusCode, 200, again.body)
+  assert.ok(again.statusCode === 200 || again.statusCode === 204, again.body)
   assert.deepEqual(await on.count(), left, 'a repeat writes nothing')
 
   const unseen = await on.save({ set: winner.set })

@@ -4,16 +4,18 @@ import type {
   ConnectionAccess,
   DataGrantTarget,
   GrantTo,
+  LakeAccess,
   PersonId,
+  StateOf,
   setConnectionAccess,
-  setLakeAccess,
 } from '@conexus/hub-api'
-import { ConnectionId, LAKE_LAYERS, LakeAccess } from '@conexus/hub-api'
+import { ConnectionId, LAKE_LAYERS } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, or } from 'drizzle-orm'
-import type { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedReference } from '../../platform/database.ts'
+import type { Compared, Edit } from '../../platform/edit.ts'
+import { noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
@@ -22,11 +24,11 @@ import {
   CONNECTION_KINDS,
   connectionAccessOf,
   connectionRows,
-  inReadOrder,
   keyOf,
   LAKE_KINDS,
   lakeAccessOf,
   layerRows,
+  layersInReadOrder,
   onLayer,
   sameTarget,
   targetOf,
@@ -45,21 +47,9 @@ export type DataGrantDeps = Readonly<{
 
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 
-type ConnectionWrite = z.output<typeof setConnectionAccess.input.body>
-type LakeWrite = z.output<typeof setLakeAccess.input.body>
-
-/**
- * Whether a unit of access must be written (code C38): not when it already stands as chosen, so a
- * repeated write succeeds (RFC 9110 13.1.1), and never over one its author did not see.
- */
-function mustWrite<Access>(
-  standing: Access,
-  change: Readonly<{ from: Access; set: Access }>,
-): boolean {
-  if (JSON.stringify(standing) === JSON.stringify(change.set)) return false
-  if (JSON.stringify(standing) !== JSON.stringify(change.from)) throw new Failure('WRITE_STALE')
-  return true
-}
+type ConnectionAt = Readonly<{ to: GrantTo; connectionId: ConnectionId }>
+type LakeAt = Readonly<{ to: GrantTo }>
+type ConnectionState = StateOf<typeof setConnectionAccess>
 
 /** A foreign key that failed names what left meanwhile: the target, or the thing granted. */
 function refusedGrant(error: unknown): unknown {
@@ -77,18 +67,16 @@ function subjectOf(to: GrantTo): { subjectPersonId?: PersonId } {
 }
 
 /**
- * The rows of one target's writes, after every other writer of the same pair (code C65): under the
- * lock the standing access is the committed one, and it holds until this transaction ends.
+ * Every writer of one target's grants on one thing takes this first (code C65): under it the
+ * standing access is the committed one, and it holds until the transaction ends.
  */
-async function standingRows(
-  tx: CommandTx,
-  granted: Granted,
-  pair: string,
-  which: SQL | undefined,
-): Promise<{ rows: Row[]; where: SQL | undefined }> {
-  await transactionLock(tx, `data-grant:${granted.companyId}:${pair}`)
-  const where = and(eq(dataGrant.companyId, granted.companyId), sameTarget(granted.to), which)
-  return { rows: await tx.select().from(dataGrant).where(where), where }
+function grantLock(tx: CommandTx, companyId: CompanyId, pair: string): Promise<void> {
+  return transactionLock(tx, `data-grant:${companyId}:${pair}`)
+}
+
+/** The rows of one target of the grants `which` names. */
+function grantsOn(granted: Granted, which: SQL | undefined): SQL | undefined {
+  return and(eq(dataGrant.companyId, granted.companyId), sameTarget(granted.to), which)
 }
 
 async function replaceRows(tx: CommandTx, where: SQL | undefined, rows: Row[]): Promise<void> {
@@ -146,75 +134,78 @@ function listOf(
   })
 }
 
-async function setConnection(deps: DataGrantDeps, who: Who, body: ConnectionWrite): Promise<void> {
-  await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
+function setConnection(
+  deps: DataGrantDeps,
+  who: Who,
+  at: ConnectionAt,
+  edit: Edit<ConnectionState>,
+): Promise<Compared<void>> {
+  return deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
     const offered = await deps.sources.operationsOf(tx, {
       companyId: who.companyId,
-      connectionId: body.connectionId,
+      connectionId: at.connectionId,
     })
     if (offered === undefined) throw new Failure('DATA_GRANT_RESOURCE_GONE')
-    const wanted = body.set.access
-    const seen = body.from.access
-    // The contract takes no body without both; its types leave a part optional.
-    if (wanted === undefined || seen === undefined) throw new Failure('REQUEST_MALFORMED')
-    if (wanted.kind === 'TOOLS' && wanted.operations.some((each) => !offered.includes(each)))
+    const wanted = edit.sent.set.access
+    if (wanted?.kind === 'TOOLS' && wanted.operations.some((each) => !offered.includes(each)))
       throw new Failure('REQUEST_MALFORMED', { details: { reason: 'TOOL_NOT_IN_KIT' } })
-    const granted = { companyId: who.companyId, to: body.to, by: who.personId, at: new Date() }
-    const { rows, where } = await standingRows(
-      tx,
+    const granted = { companyId: who.companyId, to: at.to, by: who.personId, at: new Date() }
+    const where = grantsOn(
       granted,
-      `${keyOf(body.to)}:${body.connectionId}`,
       and(
         inArray(dataGrant.onKind, [...CONNECTION_KINDS]),
-        eq(dataGrant.connectionId, body.connectionId),
+        eq(dataGrant.connectionId, at.connectionId),
       ),
     )
     function inRead(access: ConnectionAccess): ConnectionAccess {
-      return connectionAccessOf(connectionRows(granted, body.connectionId, access))
+      return connectionAccessOf(connectionRows(granted, at.connectionId, access))
     }
-    const previous = connectionAccessOf(rows)
-    const access = inRead(wanted)
-    if (!mustWrite(previous, { from: inRead(seen), set: access })) return
-    await replaceRows(tx, where, connectionRows(granted, body.connectionId, access))
-    await recordGrant(tx, granted, {
-      kind: 'CONNECTION',
-      connectionId: body.connectionId,
-      access,
-      previous,
+    return edit.commit((work) => work(tx), {
+      lock: () => grantLock(tx, who.companyId, `${keyOf(at.to)}:${at.connectionId}`),
+      read: async () => ({
+        access: connectionAccessOf(await tx.select().from(dataGrant).where(where)),
+      }),
+      canonical: ({ access }) => (access === undefined ? {} : { access: inRead(access) }),
+      valid: noRule,
+      write: async (_, next, previous) => {
+        await replaceRows(tx, where, connectionRows(granted, at.connectionId, next.access))
+        await recordGrant(tx, granted, {
+          kind: 'CONNECTION',
+          connectionId: at.connectionId,
+          access: next.access,
+          previous: previous.access,
+        })
+      },
+      already: () => Promise.resolve(),
     })
   })
 }
 
-async function setLake(deps: DataGrantDeps, who: Who, body: LakeWrite): Promise<void> {
-  await deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
-    const granted = { companyId: who.companyId, to: body.to, by: who.personId, at: new Date() }
-    const { rows, where } = await standingRows(
-      tx,
-      granted,
-      `${keyOf(body.to)}:lake`,
-      inArray(dataGrant.onKind, [...LAKE_KINDS]),
-    )
-    const previous = lakeAccessOf(rows)
-    // Every layer is checked before the first is written: one that changed refuses them all.
-    const changed = LAKE_LAYERS.flatMap((layer) => {
-      const wanted = body.set[layer]
-      const seen = body.from[layer]
-      if (wanted === undefined || seen === undefined) return []
-      const access = inReadOrder(granted, layer, wanted)
-      const from = inReadOrder(granted, layer, seen)
-      return mustWrite(previous[layer], { from, set: access }) ? [{ layer, access }] : []
-    })
-    if (changed.length === 0) return
-    await replaceRows(
-      tx,
-      and(where, or(...changed.map(({ layer }) => onLayer(layer)))),
-      changed.flatMap(({ layer, access }) => layerRows(granted, layer, access)),
-    )
-    const written = Object.fromEntries(changed.map(({ layer, access }) => [layer, access]))
-    await recordGrant(tx, granted, {
-      kind: 'LAKE',
-      access: LakeAccess.parse({ ...previous, ...written }),
-      previous,
+function setLake(
+  deps: DataGrantDeps,
+  who: Who,
+  at: LakeAt,
+  edit: Edit<LakeAccess>,
+): Promise<Compared<void>> {
+  return deps.identity.commandAs(who, 'manageDataGrants', (tx) => {
+    const granted = { companyId: who.companyId, to: at.to, by: who.personId, at: new Date() }
+    const where = grantsOn(granted, inArray(dataGrant.onKind, [...LAKE_KINDS]))
+    return edit.commit((work) => work(tx), {
+      lock: () => grantLock(tx, who.companyId, `${keyOf(at.to)}:lake`),
+      read: async () => lakeAccessOf(await tx.select().from(dataGrant).where(where)),
+      canonical: (parts) => layersInReadOrder(granted, parts),
+      valid: noRule,
+      // Only the layers that changed are replaced; the other rows stay as they are.
+      write: async (_, next, previous, changed) => {
+        const layers = LAKE_LAYERS.filter((layer) => changed[layer] !== undefined)
+        await replaceRows(
+          tx,
+          and(where, or(...layers.map(onLayer))),
+          layers.flatMap((layer) => layerRows(granted, layer, next[layer])),
+        )
+        await recordGrant(tx, granted, { kind: 'LAKE', access: next, previous })
+      },
+      already: () => Promise.resolve(),
     })
   })
 }
@@ -222,8 +213,9 @@ async function setLake(deps: DataGrantDeps, who: Who, body: LakeWrite): Promise<
 /** The grants' routes' work: change a connection's, change the lake's, list them all. */
 export function dataGrantsOf(deps: DataGrantDeps) {
   return Object.freeze({
-    setConnection: (who: Who, body: ConnectionWrite) => setConnection(deps, who, body),
-    setLake: (who: Who, body: LakeWrite) => setLake(deps, who, body),
+    setConnection: (who: Who, at: ConnectionAt, edit: Edit<ConnectionState>) =>
+      setConnection(deps, who, at, edit),
+    setLake: (who: Who, at: LakeAt, edit: Edit<LakeAccess>) => setLake(deps, who, at, edit),
     list: (who: Who) => listOf(deps, who),
   })
 }

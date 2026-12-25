@@ -1,4 +1,4 @@
-import type { CompanyId, Person, PersonId } from '@conexus/hub-api'
+import type { CompanyId, changeMemberRole, Person, PersonId, StateOf } from '@conexus/hub-api'
 import {
   Email,
   LIBRARY_ID,
@@ -10,6 +10,8 @@ import {
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import type { Edit } from '../../platform/edit.ts'
+import { asSent, noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { recordAdmin } from '../audit/public.ts'
@@ -85,13 +87,21 @@ function viewerOf(admitted: CompanyProof, personId: PersonId): Viewer {
   }
 }
 
-/** The company's member the person is, as the listing's columns read them; none if they are not one. */
-async function memberRow(tx: ReadTx, input: { companyId: CompanyId; personId: PersonId }) {
-  const [found] = await tx
+/**
+ * The company's member the person is, as the listing's columns read them; none if they are not one.
+ * A caller that `holds` keeps every other writer of the row out until it commits.
+ */
+async function memberRow(
+  tx: ReadTx,
+  input: { companyId: CompanyId; personId: PersonId },
+  holds = false,
+) {
+  const query = tx
     .select(columns)
     .from(member)
     .innerJoin(user, eq(member.userId, user.id))
     .where(and(eq(member.organizationId, input.companyId), eq(member.userId, input.personId)))
+  const [found] = await (holds ? query.for('update', { of: member }) : query)
   return Listed.optional().parse(found)
 }
 
@@ -185,25 +195,6 @@ export async function peopleNamed(tx: ReadTx, personIds: readonly PersonId[]) {
 type OfMember = { person: Person; companyId: CompanyId; personId: PersonId }
 
 /**
- * The company's lock, then the admission, then the member the action names: the order of every
- * change of people. These routes are the Central's: a member takes a person out, changes a role
- * and leaves through the library's own endpoints, and here is refused as an outsider is.
- */
-async function admittedTarget(
-  tx: CommandTx,
-  input: OfMember & { action: 'removeMember' | 'changeRole' },
-) {
-  await lockCompany(tx, input.companyId)
-  const admitted = await admitOperatorOnCompany({
-    tx,
-    personId: input.person.id,
-    companyId: input.companyId,
-    action: input.action,
-  })
-  return { admitted, target: await memberRow(tx, input) }
-}
-
-/**
  * The company keeps an owner (security S11): the lock every change of people takes makes this count
  * the committed one, so two changes at once cannot each leave the other as the owner.
  */
@@ -224,9 +215,21 @@ function refused(): Failure {
   return new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
 }
 
-/** The member the removal takes out, after its checks, or nothing if they are already out. */
+/**
+ * The member the removal takes out, after its checks, or nothing if they are already out: the
+ * company's lock, then the admission, then the member, the order of every change of people. The
+ * route is the Central's: a member takes a person out and leaves through the library's own
+ * endpoints, and here is refused as an outsider is.
+ */
 async function removable(tx: CommandTx, input: OfMember) {
-  const { target } = await admittedTarget(tx, { ...input, action: 'removeMember' })
+  await lockCompany(tx, input.companyId)
+  await admitOperatorOnCompany({
+    tx,
+    personId: input.person.id,
+    companyId: input.companyId,
+    action: 'removeMember',
+  })
+  const target = await memberRow(tx, input)
   if (target === undefined) return undefined
   await keepOwner(tx, { companyId: input.companyId, leaving: target.role })
   return target
@@ -280,24 +283,64 @@ export function removeMemberCommand(deps: {
   }
 }
 
-/** Changes a member's role at the role the caller read, through the adapter, under the same lock. */
+/**
+ * Changes a member's role from the role the author saw (code C38), through the adapter, for a member
+ * who may change roles or the operator: neither touches a role they do not give. The company's lock
+ * orders it with every change of people, and the member's row is held from the read to the commit,
+ * so a change made outside this command is waited for, not overwritten. Answers the member, and the
+ * role the write replaced, none when the wanted one already stood.
+ */
 export function changeMemberRoleCommand(deps: { auth: Auth; libraryCommand: LibraryCommand }) {
-  return (input: OfMember & { role: Role; from: Role }) =>
+  return (input: OfMember, edit: Edit<StateOf<typeof changeMemberRole>>) =>
     deps.libraryCommand(companyScope(input), async (tx) => {
-      const { admitted, target } = await admittedTarget(tx, { ...input, action: 'changeRole' })
-      if (target === undefined) throw refused()
-      if (target.role !== input.from) throw new Failure('MEMBER_STALE')
-      await keepOwner(tx, { companyId: input.companyId, leaving: target.role, next: input.role })
-      const adapter = await organizationAdapter(deps.auth)
-      await adapter.updateMember(target.id, input.role)
-      if (input.role !== input.from) {
-        await recordAdmin(
-          tx,
-          input.companyId,
-          { personId: input.person.id, kind: 'OPERATOR' },
-          { kind: 'MEMBER_ROLE_CHANGED', subjectPersonId: input.personId, role: input.role },
-        )
+      const { companyId, personId } = input
+      const actorId = input.person.id
+      await lockCompany(tx, companyId)
+      const admitted = await admitCompany({
+        tx,
+        personId: actorId,
+        companyId,
+        action: 'changeRole',
+      })
+      const target = await memberRow(tx, input, true)
+      const { gives } = viewerOf(admitted, actorId)
+      const wanted = edit.sent.set.role
+      if (!target || !wanted || !gives.includes(target.role) || !gives.includes(wanted))
+        throw refused()
+      function actorKind() {
+        if (admitted.kind === 'COMPANY_OPERATOR') return 'OPERATOR'
+        return actorId === personId ? 'SELF' : 'MEMBER'
       }
-      return viewOf(viewerOf(admitted, input.person.id), { ...target, role: input.role })
+      /** The member as the actor sees them now, whose own role the write may have changed. */
+      async function answered(replaced?: Role) {
+        const viewing = await admitCompany({
+          tx,
+          personId: actorId,
+          companyId,
+          action: 'readMembers',
+        })
+        const seen = await memberViewed(tx, { admitted: viewing, viewerId: actorId, personId })
+        if (seen === undefined) throw refused()
+        return { member: seen, replaced }
+      }
+      return edit.commit((work) => work(tx), {
+        lock: () => lockCompany(tx, companyId),
+        read: () => Promise.resolve({ role: target.role }),
+        canonical: asSent,
+        valid: noRule,
+        write: async (_, next) => {
+          await keepOwner(tx, { companyId, leaving: target.role, next: next.role })
+          const adapter = await organizationAdapter(deps.auth)
+          await adapter.updateMember(target.id, next.role)
+          await recordAdmin(
+            tx,
+            companyId,
+            { personId: actorId, kind: actorKind() },
+            { kind: 'MEMBER_ROLE_CHANGED', subjectPersonId: personId, role: next.role },
+          )
+          return answered(target.role)
+        },
+        already: () => answered(),
+      })
     })
 }

@@ -6,7 +6,7 @@ import { PEDIDOS } from '../apps/test-handoff.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { BRUNO, CARLA, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
-import { appCompany, ROLES } from './test-app-company.ts'
+import { accessBody, appCompany, ROLES } from './test-app-company.ts'
 import { projectPeople } from './test-project-people.ts'
 
 const EDU = { name: 'Edu Melo', email: 'edu@example.test' }
@@ -148,7 +148,7 @@ test('trocar, tirar e cancelar: as recusas e o de novo', async (t) => {
 
   // The member gets 404 on all three, and nothing changes.
   const asMember = [
-    await call(hub, bruno, 'PUT', one, { role: 'gerente' }),
+    await call(hub, bruno, 'PUT', one, accessBody('gerente', { role: 'vendedor' })),
     await call(hub, bruno, 'DELETE', one),
     await call(hub, bruno, 'DELETE', `${access}/invitations/${pendingId}`),
   ]
@@ -159,17 +159,15 @@ test('trocar, tirar e cancelar: as recusas e o de novo', async (t) => {
     [['vendedor'], 1],
   )
 
-  const changed = await call(hub, ana, 'PUT', one, { role: 'gerente' })
+  const changed = await call(hub, ana, 'PUT', one, accessBody('gerente', { role: 'vendedor' }))
   assert.equal(changed.statusCode, 200, changed.body)
   assert.deepEqual(Object(changed.json()).person.role, 'gerente')
-  assert.deepEqual(refused(await call(hub, ana, 'PUT', one, { role: 'diretor' })), [
-    409,
-    'APP_ROLE_UNKNOWN',
-  ])
+  const director = accessBody('diretor', { role: 'gerente' })
+  assert.deepEqual(refused(await call(hub, ana, 'PUT', one, director)), [409, 'APP_ROLE_UNKNOWN'])
   // Who is outside the company enters the list by invitation only.
   const frank = await personOn(hub, { name: 'Frank Dias', email: 'frank@example.test' })
   assert.deepEqual(
-    refused(await call(hub, ana, 'PUT', `${access}/${frank.id}`, { role: 'gerente' })),
+    refused(await call(hub, ana, 'PUT', `${access}/${frank.id}`, accessBody('gerente'))),
     [404, 'NOT_FOUND'],
   )
   assert.deepEqual((await listed(c, ana)).people[0].role, 'gerente')
@@ -277,7 +275,7 @@ test('quem gerencia a lista', async (t) => {
   // Bia, a developer outside Pedidos, reads and changes nothing of its list.
   const outside = [
     await call(hub, bia, 'GET', access),
-    await call(hub, bia, 'PUT', one, { role: 'vendedor' }),
+    await call(hub, bia, 'PUT', one, accessBody('vendedor')),
     await c.invite(bia, 'frank@example.test', 'vendedor'),
     await c.invite(bia, CAIO.email, 'vendedor'),
     await call(hub, bia, 'DELETE', one),
@@ -288,11 +286,11 @@ test('quem gerencia a lista', async (t) => {
   assert.equal((await listed(c, ana)).invitations.length, 1)
 
   // Dora, in Pedidos, and Rui put and take; neither the company's list nor "from every app" is hers.
-  for (const [by, role] of [
-    [dora, 'vendedor'],
-    [rui, 'gerente'],
+  for (const [by, role, seen] of [
+    [dora, 'vendedor', undefined],
+    [rui, 'gerente', { role: 'vendedor' }],
   ] as const) {
-    const put = await call(hub, by, 'PUT', one, { role })
+    const put = await call(hub, by, 'PUT', one, accessBody(role, seen))
     assert.equal(put.statusCode, 200, put.body)
     assert.deepEqual(await hub.test.asOwner(rows), [{ person_id: caio.id, role }])
   }
@@ -305,7 +303,7 @@ test('quem gerencia a lista', async (t) => {
     204,
   )
   const unpublished = `${projects}/${await c.projectNamed('Vendas')}/access/${caio.id}`
-  assert.deepEqual(refused(await call(hub, ana, 'PUT', unpublished, { role: null })), [
+  assert.deepEqual(refused(await call(hub, ana, 'PUT', unpublished, accessBody(null))), [
     404,
     'APP_NOT_PUBLISHED',
   ])
@@ -317,7 +315,7 @@ test('pôr um membro cancela o convite de app aberto para o e-mail dele', async 
   const pending = await c.invite(ana, CAIO.email, 'vendedor')
   assert.equal(pending.statusCode, 201, pending.body)
   const caio = await memberOn(hub, companyId, CAIO, 'member')
-  const put = await call(hub, ana, 'PUT', `${access}/${caio.id}`, { role: 'gerente' })
+  const put = await call(hub, ana, 'PUT', `${access}/${caio.id}`, accessBody('gerente'))
   assert.equal(put.statusCode, 200, put.body)
   assert.deepEqual(await hub.test.asOwner('select status from projects.app_invitation'), [
     { status: 'canceled' },

@@ -19,6 +19,7 @@ import {
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { memberScope } from '../../platform/database.ts'
+import { answering } from '../../platform/edit.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { deliveredOrRefused, serveMember } from '../identity/public.ts'
@@ -48,11 +49,12 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
   serve(app, listAppAccess, async ({ person, params }) =>
     answer(await readProjectAccess(deps, { person, ...params })),
   )
-  serve(app, changeAppAccess, async ({ person, params, body, log }) => {
-    const changed = await putAccess(deps, { person, ...params, role: body.role })
+  serve(app, changeAppAccess, async ({ person, params, edit, log }) => {
+    const changed = await putAccess(deps, { person, ...params }, edit)
+    const { role } = changed.answer
     const fields = { ...params, by: person.id }
-    log.info(body.role === null ? fields : { ...fields, role: body.role }, 'APP_ACCESS_CHANGED')
-    return answer({ person: changed })
+    log.info(role === null ? fields : { ...fields, role }, 'APP_ACCESS_CHANGED')
+    return answering(changed, (listed) => answer({ person: listed }))
   })
   serve(app, revokeAppAccess, ({ person, params, log }) => revoked({ person, ...params }, log))
   serve(app, listCompanyAppAccess, async ({ person, params, query }) =>

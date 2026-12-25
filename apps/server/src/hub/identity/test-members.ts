@@ -82,7 +82,8 @@ export function remove(w: World, actor: Person, target: Person, companyId = w.co
 }
 
 export function change(w: World, actor: Person, target: Person, role: string, from: string) {
-  return act(w.hub, actor, 'PUT', `${w.base}/members/${target.id}`, { role, from })
+  const body = { from: { role: from }, set: { role } }
+  return act(w.hub, actor, 'PUT', `${w.base}/members/${target.id}`, body)
 }
 
 export async function rolesOf(w: World): Promise<Record<string, unknown>> {
@@ -92,4 +93,17 @@ export async function rolesOf(w: World): Promise<Record<string, unknown>> {
     [w.companyId],
   )
   return Object.fromEntries(rows.map((row) => [String(row.email).split('@')[0], row.role]))
+}
+
+export async function roleOf(w: World, target: Person): Promise<string> {
+  const rows = await w.hub.test.asOwner(
+    'select role from auth.member where company_id = $1 and user_id = $2',
+    [w.companyId, target.id],
+  )
+  return String(Object(rows[0]).role ?? 'member')
+}
+
+/** The change as a screen read just now sends it. */
+export async function changeSeen(w: World, actor: Person, target: Person, role: string) {
+  return change(w, actor, target, role, await roleOf(w, target))
 }

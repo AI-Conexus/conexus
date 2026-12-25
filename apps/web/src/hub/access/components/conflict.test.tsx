@@ -76,3 +76,22 @@ test('no sistema, o acesso que outro tirou não volta', async () => {
   await shows('Acesso a Matriz', 'Nada')
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+test('salvar o acesso a um sistema relê a página sem apagar o marcado nas camadas, e o visto não muda', async () => {
+  const { gil, sent } = await openGil()
+  await choose('Acesso à camada Bronze', 'Escolher tabelas')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Notas e pedidos' }))
+  gil.lake.silver = { kind: 'LAYER' }
+  await choose('Acesso a Matriz', 'Lê e escreve')
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar o acesso a Matriz' }))
+  // The list was read again: a layer nobody touched shows what stands now.
+  await shows('Acesso à camada Prata', 'A camada inteira')
+
+  await shows('Acesso à camada Bronze', 'Escolher tabelas')
+  expect(
+    screen.getByRole('checkbox', { name: 'Notas e pedidos' }).getAttribute('aria-checked'),
+  ).toBe('true')
+  saveData()
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(Object(sent[1]?.[1]).from).toEqual({ bronze: { kind: 'LAYER' } })
+})

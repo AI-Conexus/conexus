@@ -5,6 +5,7 @@ import { CompanyId, InvitationId, Next, Page } from './companies.ts'
 import { Email, PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
+import { edit } from './write.ts'
 
 /**
  * A person on the app's list, a member or not, with the role given; `roleDeclared` is false when the
@@ -107,19 +108,28 @@ export const inviteToApp = defineOperation({
   ],
 })
 
+/**
+ * A person's place on the app's list: `null` when they are not on it. The list is left by
+ * `revokeAppAccess`, so a write never wants `null`, and `everyRole` is only ever read.
+ */
+const AppAccessState = z.object({
+  access: z.object({ role: RoleName.nullable(), everyRole: z.boolean() }).nullable(),
+})
+
 export const changeAppAccess = defineOperation({
   id: 'changeAppAccess',
   summary:
-    'Puts a member on a Projeto’s app list with a role, or changes the role of a person on it.',
+    'Puts a member on a Projeto’s app list with a role, or changes the role of a person on it, from what the author saw.',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/access/{personId}',
   bodyLimit: 1024,
-  input: { params: OfPerson, body: z.object({ role: RoleName.nullable() }) },
+  ...edit(AppAccessState, { params: OfPerson }),
   success: { status: 200, body: z.object({ person: AppAccessRow }) },
   failures: [
     'NOT_FOUND',
     'APP_NOT_PUBLISHED',
     'APP_ROLE_UNKNOWN',
+    'REQUEST_MALFORMED',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

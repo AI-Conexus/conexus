@@ -11,15 +11,12 @@ import {
   memberIdOf,
   REMOVE_MEMBER,
   removeMemberOf,
-  UPDATE_MEMBER_ROLE,
 } from './test-library.ts'
 import type { World } from './test-members.ts'
-import { FULL, rolesOf, world } from './test-members.ts'
+import { changeSeen, FULL, rolesOf, world } from './test-members.ts'
 
 const ONLY_OWNER = 'YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER'
-const NO_OWNER = 'YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER'
 const PROJECT = 'p'.repeat(32)
-const NOT_ALLOWED_TO_UPDATE = 'YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER'
 
 async function remove(w: World, actor: Person, target: Person) {
   const memberIdOrEmail = await memberIdOf(w.hub, w.companyId, target.id)
@@ -27,15 +24,6 @@ async function remove(w: World, actor: Person, target: Person) {
     method: 'POST',
     url: REMOVE_MEMBER,
     body: { memberIdOrEmail, organizationId: w.companyId },
-  })
-}
-
-async function change(w: World, actor: Person, target: Person, role: string) {
-  const memberId = await memberIdOf(w.hub, w.companyId, target.id)
-  return libraryCall(w.hub, actor, {
-    method: 'POST',
-    url: UPDATE_MEMBER_ROLE,
-    body: { memberId, role, organizationId: w.companyId },
   })
 }
 
@@ -149,28 +137,26 @@ const CELLS: Cell[] = [
     { davi: 'admin' },
   ],
   ['administrador a si', 'bruno', 'bruno', 'member', 200, undefined, { bruno: 'member' }],
-  ['administrador não muda dono', 'bruno', 'ana', 'admin', 403, NOT_ALLOWED_TO_UPDATE, {}],
-  ['administrador não dá dono', 'bruno', 'davi', 'owner', 403, NOT_ALLOWED_TO_UPDATE, {}],
-  ['membro não muda ninguém', 'davi', 'edu', 'admin', 403, NOT_ALLOWED_TO_UPDATE, {}],
-  ['de fora', 'fabi', 'davi', 'admin', 400, 'MEMBER_NOT_FOUND', {}],
+  ['administrador não muda dono', 'bruno', 'ana', 'admin', 404, 'NOT_FOUND', {}],
+  ['administrador não dá dono', 'bruno', 'davi', 'owner', 404, 'NOT_FOUND', {}],
+  ['membro não muda ninguém', 'davi', 'edu', 'admin', 404, 'NOT_FOUND', {}],
+  ['de fora', 'fabi', 'davi', 'admin', 404, 'NOT_FOUND', {}],
   ['o mesmo papel não muda nada', 'ana', 'davi', 'member', 200, undefined, {}],
 ]
 
-test('papel: cada célula de quem muda o papel de quem, com a recusa da biblioteca', async (t) => {
+test('papel: cada célula de quem muda o papel de quem pelo Hub', async (t) => {
   const w = await world(t)
   for (const [label, actor, target, role, status, code, changed] of CELLS) {
     await w.seat()
-    const response = await change(w, w.people[actor], w.people[target], role)
+    const response = await changeSeen(w, w.people[actor], w.people[target], role)
     assert.equal(response.statusCode, status, `${label}: ${response.body}`)
     if (code !== undefined) assert.equal(codeOf(response), code, label)
     assert.deepEqual(await rolesOf(w), { ...rolesAt(FULL), ...changed }, label)
   }
-  const answered = await change(w, w.people.bruno, w.people.davi, 'admin')
+  const answered = await changeSeen(w, w.people.bruno, w.people.davi, 'admin')
   assert.equal(answered.statusCode, 200)
-  assert.deepEqual(
-    [Object(answered.json()).role, Object(answered.json()).userId],
-    ['admin', w.people.davi.id],
-  )
+  const { member } = Object(answered.json())
+  assert.deepEqual([member.role, member.personId], ['admin', w.people.davi.id])
 })
 
 function rolesAt(roster: typeof FULL): Record<string, string> {
@@ -190,15 +176,15 @@ test('último dono: sair, ser tirado ou se rebaixar, um pedido de cada vez, rece
   assert.deepEqual([left.statusCode, codeOf(left)], [400, ONLY_OWNER])
   const removed = await remove(w, ana, ana)
   assert.deepEqual([removed.statusCode, codeOf(removed)], [400, ONLY_OWNER])
-  const demoted = await change(w, ana, ana, 'member')
-  assert.deepEqual([demoted.statusCode, codeOf(demoted)], [400, NO_OWNER])
+  const demoted = await changeSeen(w, ana, ana, 'member')
+  assert.deepEqual([demoted.statusCode, codeOf(demoted)], [409, 'LAST_OWNER'])
   assert.deepEqual(await rolesOf(w), { ana: 'owner', davi: 'member' })
   const sent = await w.hub.test.asOwner(
     'select status from auth.invitation where inviter_id = $1',
     [ana.id],
   )
   assert.deepEqual(sent, [{ status: 'pending' }])
-  assert.equal((await change(w, ana, davi, 'owner')).statusCode, 200)
+  assert.equal((await changeSeen(w, ana, davi, 'owner')).statusCode, 200)
   assert.equal((await leave(w.hub, w.companyId, ana)).statusCode, 200)
   assert.deepEqual(await rolesOf(w), { davi: 'owner' })
 })

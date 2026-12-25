@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { CompanyId, Role } from '@conexus/hub-api'
 import {
+  changeMemberRole,
   createProject,
   deleteProject,
   Email,
@@ -233,15 +234,16 @@ async function settleMembers(room: {
   const { owner, companyId, secret, emailOf, as } = room
   const members = await membersOf(owner, companyId)
   const wanted = new Map(PEOPLE.map((person) => [emailOf(person.nick).toLowerCase(), person]))
-  for (const { id, role, user } of members) {
+  for (const { id, userId, role, user } of members) {
     const person = wanted.get(user.email.toLowerCase())
     if (!person) {
       await owner.ask('POST', `${LIBRARY}/remove-member`, {
         data: { memberIdOrEmail: id, organizationId: companyId },
       })
     } else if (person.role !== role) {
-      await owner.ask('POST', `${LIBRARY}/update-member-role`, {
-        data: { memberId: id, role: person.role, organizationId: companyId },
+      await owner.ask('PUT', changeMemberRole.path, {
+        params: { companyId, personId: userId },
+        data: { from: { role }, set: { role: person.role } },
       })
     }
   }

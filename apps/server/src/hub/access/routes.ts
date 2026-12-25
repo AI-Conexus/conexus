@@ -1,6 +1,7 @@
 import type { GrantTo } from '@conexus/hub-api'
 import { listDataGrants, setConnectionAccess, setLakeAccess } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
+import { answering } from '../../platform/edit.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
@@ -21,9 +22,15 @@ function idsOf(to: GrantTo): Record<string, string> {
 }
 
 /** A change refused because what it was made from changed or left meanwhile leaves one line with the code. */
-async function logged(log: FailureLog, fields: Record<string, string>, work: () => Promise<void>) {
+async function logged<T>(
+  log: FailureLog,
+  fields: Record<string, string>,
+  work: () => Promise<T>,
+): Promise<T> {
   try {
-    await work()
+    const done = await work()
+    log.info(fields, 'DATA_GRANT_SET')
+    return done
   } catch (error) {
     if (
       error instanceof Failure &&
@@ -32,22 +39,22 @@ async function logged(log: FailureLog, fields: Record<string, string>, work: () 
       log.info({ ...fields, code: error.code }, 'DATA_GRANT_REFUSED')
     throw error
   }
-  log.info(fields, 'DATA_GRANT_SET')
-  return answer(undefined)
 }
 
 /** Settings > Acessos: who uses which connection, tool and table (card of step C, U3). */
 export function registerDataGrantRoutes(app: FastifyInstance, deps: DataGrantDeps) {
   const grants = dataGrantsOf(deps)
-  serve(app, setConnectionAccess, ({ person, params, body, log }) => {
+  serve(app, setConnectionAccess, async ({ person, params, body, edit, log }) => {
     const who = { personId: person.id, companyId: params.companyId }
     const fields = { ...params, by: person.id, ...idsOf(body.to), connectionId: body.connectionId }
-    return logged(log, fields, () => grants.setConnection(who, body))
+    const done = await logged(log, fields, () => grants.setConnection(who, body, edit))
+    return answering(done, () => answer(undefined))
   })
-  serve(app, setLakeAccess, ({ person, params, body, log }) => {
+  serve(app, setLakeAccess, async ({ person, params, body, edit, log }) => {
     const who = { personId: person.id, companyId: params.companyId }
     const fields = { ...params, by: person.id, ...idsOf(body.to), on: 'LAKE' }
-    return logged(log, fields, () => grants.setLake(who, body))
+    const done = await logged(log, fields, () => grants.setLake(who, body, edit))
+    return answering(done, () => answer(undefined))
   })
   serve(app, listDataGrants, async ({ person, params }) =>
     answer(await grants.list({ personId: person.id, companyId: params.companyId })),

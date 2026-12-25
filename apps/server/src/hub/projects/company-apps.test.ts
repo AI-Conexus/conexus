@@ -5,7 +5,7 @@ import { TEST_APPS_DOMAIN } from '../../platform/test-database.ts'
 import { PEDIDOS } from '../apps/test-handoff.ts'
 import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import { appCompany } from './test-app-company.ts'
+import { accessBody, appCompany } from './test-app-company.ts'
 
 test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endereço', async (t) => {
   const c = await appCompany(t)
@@ -17,7 +17,7 @@ test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endere
     return Object(read.json()).apps
   }
   assert.deepEqual(await mine(), [])
-  const put = await call(hub, ana, 'PUT', `${access}/${bruno.id}`, { role: 'vendedor' })
+  const put = await call(hub, ana, 'PUT', `${access}/${bruno.id}`, accessBody('vendedor'))
   assert.equal(put.statusCode, 200, put.body)
   const address = appHostOf({ label: HostLabel.parse(PEDIDOS), appsDomain: TEST_APPS_DOMAIN })
   assert.deepEqual(await mine(), [{ projectId, projectName: 'Pedidos', address }])

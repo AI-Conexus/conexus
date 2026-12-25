@@ -179,10 +179,22 @@ export function onLayer(layer: LakeLayer): SQL | undefined {
 }
 
 /** One layer's access in the order a read gives it, so two statements of it compare. */
-export function inReadOrder<Layer extends LakeLayer>(
+function inReadOrder<Layer extends LakeLayer>(
   granted: Granted,
   layer: Layer,
   access: LakeAccess[LakeLayer],
 ): LakeAccess[Layer] {
   return lakeAccessOf(layerRows(granted, layer, access))[layer]
+}
+
+/** The layers given, each in the order a read gives it. */
+export function layersInReadOrder(
+  granted: Granted,
+  { bronze, silver, gold }: Partial<LakeAccess>,
+): Partial<LakeAccess> {
+  return {
+    ...(bronze && { bronze: inReadOrder<'bronze'>(granted, 'bronze', bronze) }),
+    ...(silver && { silver: inReadOrder<'silver'>(granted, 'silver', silver) }),
+    ...(gold && { gold: inReadOrder<'gold'>(granted, 'gold', gold) }),
+  }
 }

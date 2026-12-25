@@ -27,7 +27,6 @@ const OPEN = new Set([
   '/organization/cancel-invitation',
   '/organization/list-invitations',
   '/organization/remove-member',
-  '/organization/update-member-role',
   '/organization/leave',
   '/organization/list-members',
   '/organization/has-permission',

@@ -7,26 +7,26 @@ import type {
   ListedFolder,
   TreatmentModelId,
 } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { setLakeAccess } from '@conexus/hub-api'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
+import type { EditVariables } from '../../../platform/hub.ts'
 import { foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Choice, Target } from '../hooks/use-access-data.ts'
 import { keyOf, tablesIn } from '../hooks/use-access-data.ts'
-import { useOpened } from '../hooks/use-opened.ts'
-import { changesOf } from '../utils/marks.ts'
 import type { Place } from '../utils/reach.ts'
 import { holds, originOf, samePlace } from '../utils/reach.ts'
 import { Box, toggled } from './choices.tsx'
-import { WriteRefusal } from './refused.tsx'
 
 type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
@@ -165,6 +165,12 @@ function LayerChoice<Id extends LakeTableId | TreatmentModelId>(props: {
   const { t } = useTranslation('access')
   const { layer, value } = props
   const label = layerName(layer)
+  // The marks the person had when they chose nothing or the whole layer, to show again on return.
+  const [unmarked, setUnmarked] = useState<Marked<Id>>({ folders: [], ids: [] })
+  function choose(kind: LayerKind) {
+    if (value.kind === 'SOME') setUnmarked(value.marked)
+    props.onValue({ kind, marked: value.kind === 'SOME' ? value.marked : unmarked })
+  }
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center justify-between gap-sm">
@@ -173,7 +179,7 @@ function LayerChoice<Id extends LakeTableId | TreatmentModelId>(props: {
           label={t('accessToLayer', { layer: label })}
           value={value.kind}
           items={layerChoices(t)}
-          onValueChange={(kind) => props.onValue({ ...value, kind: layerChoiceOf(kind) })}
+          onValueChange={(kind) => choose(layerChoiceOf(kind))}
           className="w-full md:w-64"
         />
       </div>
@@ -248,46 +254,52 @@ function byId<Id>(tables: readonly Choice<Id>[], placeOf: (table: Choice<Id>) =>
   }
 }
 
-type LakeChoiceProps = Readonly<{
-  companyId: CompanyId
-  data: AccessData
-  target: Target
-  start: LakeAccess
-}>
-
-function useSaveLake() {
-  const { t } = useTranslation('access')
-  const notice = useNotice()
-  return useMutation({
-    ...sendLakeAccess,
-    onSuccess: () => notice({ title: t('saved') }),
-  })
+/** The layers as they are written: a mark inside a marked folder goes with the folder. */
+function asSaved(data: AccessData, parts: Partial<LakeAccess>): Partial<LakeAccess> {
+  const { bronze, silver, gold } = parts
+  const { lake } = data
+  return {
+    ...(bronze && {
+      bronze: tablesOf(sentOf('bronze', stateOf(bronze), byId(lake.bronze, copiedPlace('bronze')))),
+    }),
+    ...(silver && {
+      silver: tablesOf(sentOf('silver', stateOf(silver), byId(lake.silver, copiedPlace('silver')))),
+    }),
+    ...(gold && {
+      gold: modelsOf(sentOf('gold', goldStateOf(gold), byId(lake.gold, modelPlace))),
+    }),
+  }
 }
 
 /** The lake's three layers for one target: the changed ones are sent as one change. */
-export function LakeChoice(props: LakeChoiceProps) {
-  const send = useSaveLake()
-  const { opened, see } = useOpened(props.start, send)
-  return <LakeForm key={JSON.stringify(opened)} {...props} start={opened} send={send} see={see} />
-}
-
-function LakeForm(
-  props: LakeChoiceProps & { send: ReturnType<typeof useSaveLake>; see: () => void },
+export function LakeChoice(
+  props: Readonly<{ companyId: CompanyId; data: AccessData; target: Target; start: LakeAccess }>,
 ) {
   const { t } = useTranslation('access')
-  const { companyId, data, target, start, send, see } = props
+  const notice = useNotice()
+  const { companyId, data, target } = props
   const { lake } = data
-  const [bronze, setBronze] = useState(stateOf(start.bronze))
-  const [silver, setSilver] = useState(stateOf(start.silver))
-  const [gold, setGold] = useState(goldStateOf(start.gold))
-  const access: LakeAccess = {
-    bronze: tablesOf(sentOf('bronze', bronze, byId(lake.bronze, copiedPlace('bronze')))),
-    silver: tablesOf(sentOf('silver', silver, byId(lake.silver, copiedPlace('silver')))),
-    gold: modelsOf(sentOf('gold', gold, byId(lake.gold, modelPlace))),
+  function send(variables: EditVariables<typeof setLakeAccess>) {
+    const { body } = variables
+    const set = asSaved(data, body.set)
+    return sendLakeAccess.mutationFn({ ...variables, body: { ...body, set } })
   }
-  const changes = changesOf(start, access)
+  const edit = useEdit(
+    setLakeAccess,
+    { mutationKey: sendLakeAccess.mutationKey, mutationFn: send },
+    { params: { companyId }, body: { to: target.to } },
+    props.start,
+  )
+  const bronze = stateOf(edit.value.bronze)
+  const silver = stateOf(edit.value.silver)
+  const gold = goldStateOf(edit.value.gold)
   const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   const each = { data, target }
+
+  async function save() {
+    if (await edit.save()) notice({ title: t('saved') })
+  }
+
   return (
     <section aria-label={t('data')} className="flex flex-col gap-md">
       <SectionTitle>{t('data')}</SectionTitle>
@@ -298,7 +310,7 @@ function LakeForm(
         tables={lake.bronze}
         placeOf={copiedPlace('bronze')}
         value={bronze}
-        onValue={setBronze}
+        onValue={(next) => edit.set('bronze', tablesOf(next))}
       />
       <LayerChoice
         {...each}
@@ -306,7 +318,7 @@ function LakeForm(
         tables={lake.silver}
         placeOf={copiedPlace('silver')}
         value={silver}
-        onValue={setSilver}
+        onValue={(next) => edit.set('silver', tablesOf(next))}
       />
       <LayerChoice
         {...each}
@@ -314,21 +326,18 @@ function LakeForm(
         tables={lake.gold}
         placeOf={modelPlace}
         value={gold}
-        onValue={setGold}
+        onValue={(next) => edit.set('gold', modelsOf(next))}
       />
       <Button
         size="sm"
         className="self-start"
         aria-label={t('saveDataAccess')}
-        disabled={changes === undefined || [bronze, silver, gold].some(isEmpty) || send.isPending}
-        onClick={() => {
-          if (changes !== undefined)
-            send.mutate({ params: { companyId }, body: { to: target.to, ...changes } })
-        }}
+        disabled={!edit.dirty || [bronze, silver, gold].some(isEmpty) || edit.write.isPending}
+        onClick={() => void save().catch(shownOnScreen)}
       >
-        {send.isPending ? t('saving') : t('save')}
+        {edit.write.isPending ? t('saving') : t('save')}
       </Button>
-      {send.isError && <WriteRefusal error={send.error} onSee={see} />}
+      {edit.write.isError && <ChangedNotice error={edit.write.error} onSee={edit.reopen} />}
     </section>
   )
 }

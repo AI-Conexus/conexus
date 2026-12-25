@@ -8,7 +8,7 @@ import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
 import { OperationId } from './tools.ts'
 import { TreatmentModelId } from './treatment.ts'
-import { editBody } from './write.ts'
+import { edit } from './write.ts'
 
 /** Who a grant of data is to: the whole company, one of its groups, or one person. */
 export const GrantTo = z.discriminatedUnion('kind', [
@@ -92,7 +92,6 @@ const GRANT_FAILURES = [
   'DATABASE_UNAVAILABLE',
   'DATA_GRANT_TARGET_GONE',
   'DATA_GRANT_RESOURCE_GONE',
-  'WRITE_STALE',
 ] as const
 
 export const setConnectionAccess = defineOperation({
@@ -102,14 +101,10 @@ export const setConnectionAccess = defineOperation({
   method: 'PUT',
   path: '/api/companies/{companyId}/data-grants/connection',
   bodyLimit: 32 * 1024,
-  write: { kind: 'edit' },
-  input: {
+  ...edit(z.object({ access: ConnectionAccess }), {
     params: InCompany,
-    body: editBody(z.object({ access: ConnectionAccess }), {
-      to: GrantTo,
-      connectionId: ConnectionId,
-    }),
-  },
+    address: { to: GrantTo, connectionId: ConnectionId },
+  }),
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })
@@ -121,8 +116,7 @@ export const setLakeAccess = defineOperation({
   method: 'PATCH',
   path: '/api/companies/{companyId}/data-grants/lake',
   bodyLimit: 128 * 1024,
-  write: { kind: 'edit' },
-  input: { params: InCompany, body: editBody(LakeAccess, { to: GrantTo }) },
+  ...edit(LakeAccess, { params: InCompany, address: { to: GrantTo } }),
   success: { status: 204 },
   failures: GRANT_FAILURES,
 })

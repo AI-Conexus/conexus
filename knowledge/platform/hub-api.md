@@ -81,14 +81,14 @@ a writer that takes its transaction runs nowhere else. A resource imports
 [`edit.ts`](../../apps/server/src/platform/edit.ts);
 [`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
 and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
-any of this: review is. `setConnectionAccess` and `setLakeAccess` still compare in their own handler
-(`EDITS_NOT_ON_THE_PIECE`). Each edit has its case in
+any of this: review is. Each edit has its case in
 [`edit-cases.test.ts`](../../apps/server/src/hub/identity/edit-cases.test.ts): two saves from one
 reading, released together.
 
 On the screen, [`use-edit.ts`](../../apps/web/src/platform/use-edit.ts) is the only maker of an
-edit's body. It keeps what the person saw at their first change, sends only the changed parts, and
-on a refusal keeps their choice beside
+edit's body. `useEdit` keeps what the person saw at their first change, sends only the changed
+parts, and on a refusal keeps their choice; a control with no draft of its own sends
+`changesBetween` what it showed and what was asked. Either refusal shows in
 [`ChangedNotice`](../../apps/web/src/components/changed-notice.tsx).
 
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the

@@ -28,7 +28,7 @@ async function roleOf(on: Awaited<ReturnType<typeof company>>, email: string): P
   return String(Object(row).role)
 }
 
-test('o desenvolvedor: o dono e o administrador dão o papel pela biblioteca; o desenvolvedor e o membro, recusados', async (t) => {
+test('o desenvolvedor: o dono e o administrador dão o papel pelo Hub; o desenvolvedor e o membro, recusados', async (t) => {
   const on = await company(t)
   const { hub, ana, bruno, carla, davi, companyId } = on
   function change(who: typeof ana, role: string) {
@@ -42,10 +42,7 @@ test('o desenvolvedor: o dono e o administrador dão o papel pela biblioteca; o 
 
   for (const who of [carla, davi]) {
     const refused = await change(who, 'developer')
-    assert.deepEqual(
-      [refused.statusCode, codeOf(refused)],
-      [403, 'YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER'],
-    )
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
   }
   assert.equal(await roleOf(on, DAVI.email), 'member')
 })

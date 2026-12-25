@@ -50,7 +50,6 @@
   "auth.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.phrase": "A empresa já tem {{total}} pessoas.",
   "auth.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.action": "Fale com quem convidou você.",
   "auth.YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER.phrase": "Você não pode tirar essa pessoa da empresa.",
-  "auth.YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER.phrase": "Você não pode mudar o papel dessa pessoa.",
   "auth.YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER.phrase": "A empresa ficaria sem dono.",
   "auth.YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER.action": "Passe a posse de dono a outra pessoa antes.",
   "auth.YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER.phrase": "A empresa ficaria sem dono.",

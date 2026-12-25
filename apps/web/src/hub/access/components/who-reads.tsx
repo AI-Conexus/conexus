@@ -4,16 +4,17 @@ import { Link } from '@tanstack/react-router'
 import { CornerLeftUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { changesBetween } from '../../../platform/use-edit.ts'
 import { sendLakeAccess } from '../api/queries.ts'
 import type { AccessData, Target } from '../hooks/use-access-data.ts'
 import { NO_LAKE } from '../hooks/use-access-data.ts'
-import { changesOf, withoutMark } from '../utils/marks.ts'
+import { withoutMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
-import { WriteRefusal } from './refused.tsx'
 
 const LINK = 'inline-flex items-center gap-xs underline-offset-2 hover:underline'
 
@@ -113,7 +114,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                       disabled={remove.isPending}
                       onClick={() => {
                         const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
-                        const changes = changesOf(from, withoutMark(from, place))
+                        const changes = changesBetween(from, withoutMark(from, place))
                         if (changes !== undefined)
                           remove.mutate({
                             params: { companyId },
@@ -130,7 +131,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
           ))}
         </TableBody>
       </FramedTable>
-      {remove.isError && <WriteRefusal error={remove.error} onSee={remove.reset} />}
+      {remove.isError && <ChangedNotice error={remove.error} onSee={remove.reset} />}
     </div>
   )
 }

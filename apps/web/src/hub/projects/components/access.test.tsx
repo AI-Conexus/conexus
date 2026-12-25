@@ -9,7 +9,9 @@ import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/tes
 import {
   accessRead,
   accessView,
+  addedAccess,
   CARLA,
+  changedAccess,
   changedRole,
   invitedToApp,
   pickOption,
@@ -98,7 +100,7 @@ test('pôr um membro: "Pessoa" e "Papel" mandam o PUT, sem e-mail', async () => 
   expect(screen.getAllByLabelText('Papel')).toHaveLength(2)
   fireEvent.click(giveBy('Pessoa'))
   await waitFor(() =>
-    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: { role: 'vendedor' } }]),
+    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: addedAccess('vendedor') }]),
   )
 })
 
@@ -109,7 +111,7 @@ test('pôr um membro num app sem papéis: só "Pessoa", e o papel vai nulo', asy
   expect(screen.queryByLabelText('Papel')).toBeNull()
   fireEvent.click(giveBy('Pessoa'))
   await waitFor(() =>
-    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: { role: null } }]),
+    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: addedAccess(null) }]),
   )
 })
 
@@ -127,19 +129,6 @@ test('todos os membros na lista: sobra só o formulário do e-mail', async () =>
   await open()
   expect(await screen.findByRole('button', { name: 'Dar acesso' })).toBeTruthy()
   expect(screen.queryByLabelText('Pessoa')).toBeNull()
-})
-
-test('quem a migração pôs: "Todos os papéis, como antes", sem aviso de papel; escolher um papel troca', async () => {
-  const migrated = { ...CARLA, role: null, everyRole: true, roleDeclared: false }
-  const writes = hub({ list: accessView({ people: [migrated], invitations: [] }) })
-  await open()
-  const field = await screen.findByLabelText('Papel de Carla Souza')
-  expect(field.textContent).toBe('Todos os papéis, como antes')
-  expect(screen.queryByText('Papel que a versão publicada não tem mais')).toBeNull()
-  await pickOption('Papel de Carla Souza', 'Gerente')
-  await waitFor(() =>
-    expect(writes).toEqual([{ method: 'PUT', url: CARLA.personId, body: { role: 'gerente' } }]),
-  )
 })
 
 test('quem a migração pôs, num app que deixou de declarar papéis: a mesma frase', async () => {
@@ -176,7 +165,9 @@ test('trocar o papel: o Select manda o PUT e a linha mostra "Salvo"', async () =
   expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
   await pickOption('Papel de Carla Souza', 'Gerente')
   expect(await screen.findByText('Salvo')).toBeTruthy()
-  expect(writes).toEqual([{ method: 'PUT', url: CARLA.personId, body: { role: 'gerente' } }])
+  expect(writes).toEqual([
+    { method: 'PUT', url: CARLA.personId, body: changedAccess(CARLA, 'gerente') },
+  ])
 })
 
 test('a troca recusada mostra a frase do código', async () => {

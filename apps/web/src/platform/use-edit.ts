@@ -4,7 +4,7 @@ import type { MutationKey } from '@tanstack/react-query'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
-import type { EditVariables } from './hub.ts'
+import type { Changes, EditVariables } from './hub.ts'
 import { HubFailure } from './hub.ts'
 
 /** The parts a person has touched: what they saw at the first change, and what they want. */
@@ -86,6 +86,28 @@ function variablesOf<O extends EditOperation>(
   return { ...Object(place), body } as EditVariables<O>
 }
 
+/**
+ * What a screen that writes on the click sends, with no draft of its own: the parts of `wanted`
+ * that differ from `opened`, what it showed. None: nothing to send.
+ */
+export function changesBetween<S extends object>(opened: S, wanted: S): Changes<S> | undefined {
+  const from: Partial<S> = {}
+  const set: Partial<S> = {}
+  for (const part in wanted) {
+    if (same(opened[part], wanted[part])) continue
+    from[part] = opened[part]
+    set[part] = wanted[part]
+  }
+  if (Object.keys(set).length === 0) return undefined
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the mark exists only in types, and this file makes it
+  return { from, set } as Changes<S>
+}
+
+/** For a screen that shows `write.error`: a Hub failure is there already, anything else rises. */
+export function shownOnScreen(error: unknown): void {
+  if (!(error instanceof HubFailure)) throw error
+}
+
 function isStale(error: unknown): boolean {
   return error instanceof HubFailure && error.code === 'WRITE_STALE'
 }
@@ -102,6 +124,8 @@ export function useEdit<O extends EditOperation, Saved>(
   options: Readonly<{
     mutationKey: MutationKey
     mutationFn: (variables: EditVariables<O>) => Promise<Saved>
+    /** Runs before the read that follows a write, even once the screen that wrote is gone. */
+    onError?: (error: Error) => void
   }>,
   place: PlaceOf<O> | undefined,
   now: StateOf<O>,

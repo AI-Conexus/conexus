@@ -21,6 +21,7 @@ import {
 import type { FastifyInstance } from 'fastify'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
+import { answering } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { SendMail } from '../../platform/mail.ts'
@@ -195,11 +196,14 @@ function registerMemberships(app: FastifyInstance, deps: Deps): void {
     if (role !== undefined) log.info({ ...params, by: person.id, role }, 'MEMBER_REMOVED')
     return answer(undefined)
   })
-  serve(app, changeMemberRole, async ({ person, params, body, log }) => {
-    const changed = await change({ person, ...params, ...body })
-    const fields = { ...params, by: person.id, from: body.from, role: changed.role }
-    if (body.role !== body.from) log.info(fields, 'MEMBER_ROLE_CHANGED')
-    return answer({ member: changed })
+  serve(app, changeMemberRole, async ({ person, params, edit, log }) => {
+    const done = await change({ person, ...params }, edit)
+    const { member, replaced } = done.answer
+    if (replaced) {
+      const fields = { ...params, by: person.id, from: replaced, role: member.role }
+      log.info(fields, 'MEMBER_ROLE_CHANGED')
+    }
+    return answering(done, () => answer({ member }))
   })
   serve(app, setMemberProfile, async ({ person, params, body, log }) => {
     const written = await writeMemberProfile(deps.database, {

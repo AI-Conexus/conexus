@@ -1,12 +1,18 @@
-import type { AppAccessList, CompanyId, FailureCode, PersonId, ProjectId } from '@conexus/hub-api'
-import { inviteToApp } from '@conexus/hub-api'
+import type {
+  AppAccessList,
+  CompanyId,
+  FailureCode,
+  PersonId,
+  ProjectId,
+  StateOf,
+} from '@conexus/hub-api'
+import { changeAppAccess, inviteToApp } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import {
@@ -21,6 +27,7 @@ import { FramedTable, TableBody, TableCell, TableRow } from '../../../components
 import { dayAndHour, dayAndMonth } from '../../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { changesBetween, shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { InviteFields } from '../../identity/components/invite-fields.tsx'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
@@ -32,6 +39,8 @@ import {
   sendAppRevocation,
   sendAppRole,
 } from '../api/queries.ts'
+import { useRefusedChanges } from '../hooks/use-refused-changes.ts'
+import { Refusal, SeenNotice } from './access-refusal.tsx'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']
@@ -105,27 +114,25 @@ function RoleSelect(props: {
   )
 }
 
-function Refusal({ error }: { error: unknown }) {
-  const phone = useIsMobile()
-  if (error === null) return null
-  return (
-    <TableRow>
-      <TableCell colSpan={phone ? 1 : 3} className="whitespace-normal px-sm py-sm">
-        <Alert tone="danger">{sentenceOf(error)}</Alert>
-      </TableCell>
-    </TableRow>
-  )
-}
-
 function PersonRow(
-  props: Scope & { person: AppAccessList['people'][number]; list: AppAccessList },
+  props: Scope & {
+    person: AppAccessList['people'][number]
+    list: AppAccessList
+    refused: Error | null
+    onRefused: (error: Error | null) => void
+  },
 ) {
   const { t } = useTranslation('projects')
   const { person, list, companyId, projectId } = props
   const [open, setOpen] = useState(false)
-  const change = useMutation(sendAppRole)
   const revoke = useMutation(sendAppRevocation)
   const params = { companyId, projectId, personId: person.personId }
+  const change = useEdit(
+    changeAppAccess,
+    { ...sendAppRole, onError: props.onRefused },
+    { params },
+    { access: { role: person.role, everyRole: person.everyRole } },
+  )
   let role: ReactNode = person.everyRole ? EVERY_ROLE : labelOf(list.roles, person.role)
   if (list.roles.length > 0) {
     role = (
@@ -135,13 +142,17 @@ function PersonRow(
           placeholder={person.everyRole ? EVERY_ROLE : undefined}
           roles={list.roles}
           value={person.roleDeclared ? person.role : null}
-          disabled={change.isPending}
-          onPick={(next) => change.mutate({ params, body: { role: next } })}
+          disabled={change.write.isPending}
+          // A refusal shows in the row below; the choice goes back to what stands.
+          onPick={(next) => {
+            props.onRefused(null)
+            void change.pick('access', { role: next, everyRole: false }).catch(shownOnScreen)
+          }}
         />
         {!person.everyRole && !person.roleDeclared && (
           <span className="text-label text-danger-text">{t('access.staleRole')}</span>
         )}
-        {change.isSuccess && (
+        {change.write.isSuccess && (
           <span role="status" className="text-label text-fact">
             {t('access.saved')}
           </span>
@@ -185,7 +196,7 @@ function PersonRow(
           }
         />
       </TableRow>
-      <Refusal error={change.error} />
+      <Refusal error={props.refused} onSee={() => props.onRefused(null)} />
     </>
   )
 }
@@ -217,7 +228,7 @@ function InvitationRow(
           }
         />
       </TableRow>
-      <Refusal error={cancel.error} />
+      <Refusal error={cancel.error} onSee={cancel.reset} />
     </>
   )
 }
@@ -260,14 +271,23 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
   const role = picked ?? roles[0]?.name ?? null
   const personId = useId()
   const roleId = useId()
+  const refusal = send.isError && <SeenNotice error={send.error} onSee={send.reset} />
+  // Someone else may have put the last one on the app: the form goes, what it was told stays.
+  if (members.length === 0) return refusal && <div className="w-full max-w-column">{refusal}</div>
   return (
     <form
       className="flex w-full max-w-column flex-col gap-lg"
       onSubmit={(event) => {
         event.preventDefault()
         if (person === null) return
+        // A member of this list is not on the app's: that is what the form showed.
+        const changes = changesBetween<StateOf<typeof changeAppAccess>>(
+          { access: null },
+          { access: { role, everyRole: false } },
+        )
+        if (changes === undefined) return
         send.mutate(
-          { params: { companyId, projectId, personId: person }, body: { role } },
+          { params: { companyId, projectId, personId: person }, body: changes },
           { onSuccess: () => setPerson(null) },
         )
       }}
@@ -291,7 +311,7 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       <Button type="submit" disabled={person === null || send.isPending}>
         {t('access.grant')}
       </Button>
-      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+      {refusal}
     </form>
   )
 }
@@ -314,6 +334,7 @@ export function Access(scope: Scope) {
   const { t } = useTranslation('projects')
   const read = useQuery(appAccessQuery(scope.companyId, scope.projectId))
   const list = read.data
+  const refused = useRefusedChanges(list?.people)
   if (read.error instanceof HubFailure && read.error.code === 'NOT_FOUND') return <NotFound />
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
@@ -326,9 +347,24 @@ export function Access(scope: Scope) {
         <>
           <FramedTable aria-label={t('whoUsesApp')} columns={COLUMNS}>
             <TableBody>
-              {list.people.map((person) => (
-                <PersonRow key={person.personId} {...scope} person={person} list={list} />
-              ))}
+              {refused.rows.map((row) =>
+                row.person === null ? (
+                  <Refusal
+                    key={row.personId}
+                    error={row.error}
+                    onSee={() => refused.keep(row.personId, null)}
+                  />
+                ) : (
+                  <PersonRow
+                    key={row.personId}
+                    {...scope}
+                    person={row.person}
+                    list={list}
+                    refused={refused.of(row.personId)}
+                    onRefused={(error) => refused.keep(row.personId, error)}
+                  />
+                ),
+              )}
               {list.invitations.map((invitation) => (
                 <InvitationRow key={invitation.id} {...scope} invitation={invitation} list={list} />
               ))}
@@ -336,9 +372,7 @@ export function Access(scope: Scope) {
           </FramedTable>
           {list.published ? (
             <div className="flex flex-col gap-2xl lg:flex-row lg:items-start">
-              {list.mayAddMembers.length > 0 && (
-                <AddMember {...scope} roles={list.roles} members={list.mayAddMembers} />
-              )}
+              <AddMember {...scope} roles={list.roles} members={list.mayAddMembers} />
               <GiveAccess {...scope} roles={list.roles} />
             </div>
           ) : (
