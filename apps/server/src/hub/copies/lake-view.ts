@@ -8,7 +8,7 @@ import { readsTable } from '../identity/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
 import { copyStateOf } from './lake-copy-rows.ts'
-import type { ProgressDeps, ProgressOf } from './lake-run-view.ts'
+import type { ProgressDeps, ProgressOf, Reader } from './lake-run-view.ts'
 import {
   carriedTable,
   progressOf,
@@ -106,19 +106,23 @@ function sumOf(carried: readonly { read: number; written: number }[]) {
   }
 }
 
+/** What of a connection the viewer is told, before the connection's own tables are known. */
+type Viewing = Pick<Reader, 'read' | 'records'>
+
 type LastRound = Readonly<{
   row: Awaited<ReturnType<typeof stored>>
-  read: TablesRead
+  viewing: Viewing
   progress: ProgressOf
 }>
 
 /** The last round as the viewer reads it: of one marked table, or of the connection, counting only the tables they read. */
 function lastRunOf(
-  { row, read, progress }: LastRound,
+  { row, viewing, progress }: LastRound,
   table?: Readonly<{ id: string; name: string }>,
 ): LakeRun | null {
   if (row.run === undefined) return null
-  const reader = { read, copied: row.tables }
+  const reader = { ...viewing, copied: row.tables }
+  const { read } = viewing
   const own = row.carried.find((each) => each.table === table?.id)
   if (own !== undefined && table !== undefined) return tableRunViewOf(row.run, own, table, reader)
   if (table !== undefined && !carriedTable(row.run, own)) return null
@@ -182,8 +186,9 @@ export async function lakeTablesOf(
   scope: CompanyScope,
   at: OfConnection,
   found: Listed,
-  read: TablesRead,
+  viewing: Viewing,
 ): Promise<LakeTablesOfConnection> {
+  const { read } = viewing
   const { unavailable } = found
   const row = await stored(deps.database, scope, at)
   const { uncopyable } = found
@@ -206,7 +211,7 @@ export async function lakeTablesOf(
   const offered = read.kind === 'ALL' && dictionary.kind !== 'NOT_SERVED'
   const declared = offered ? found.tables : found.tables.filter((each) => marked.has(each.source))
   const taken = new Set(row.taken)
-  const last = { row, read, progress }
+  const last = { row, viewing, progress }
   const names = { deps, found, taken, marked, declared }
   const tables = declared.map((declaration) => {
     const source = SourceTableId.parse(declaration.source)

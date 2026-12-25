@@ -2,6 +2,7 @@ import type {
   CompanyId,
   DataRun,
   DataRuns,
+  DataTreatmentRun,
   DayHour,
   LakeRunId,
   PersonId,
@@ -11,7 +12,7 @@ import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/hub-ap
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
-import { personNameColumn, readsTable, requesterOf } from '../identity/public.ts'
+import { personNameColumn, readsRecords, readsTable, requesterOf } from '../identity/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
@@ -37,6 +38,12 @@ async function boundsOf(tx: ReadTx, day: string): Promise<readonly [Date, Date]>
            ((${day}::date + 1)::timestamp at time zone ${COPY_TIMEZONE}) as "to"`)
   const { from, to } = Bounds.parse(found.rows[0])
   return [from, to]
+}
+
+/** A treatment run without who asked for it or stopped it (security S49). */
+function withoutPeople(treated: DataTreatmentRun): DataTreatmentRun {
+  const run = treated.run.state === 'STOPPED' ? { ...treated.run, stoppedBy: null } : treated.run
+  return { ...treated, requestedBy: null, run }
 }
 
 function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
@@ -93,10 +100,13 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
     const manages = proof.may('manageCopies')
     return {
       read,
+      records: readsRecords(proof),
       copied,
       runs,
       carried,
-      treated: treated.filter((run) => run.models.length > 0 || manages),
+      treated: treated
+        .filter((run) => run.models.length > 0 || manages)
+        .map((run) => (readsRecords(proof) ? run : withoutPeople(run))),
     }
   })
 }
@@ -119,7 +129,7 @@ function copyRunOf(stored: Stored, run: Stored['runs'][number], found: Found) {
       found.tables.some((declared) => declared.source === table.source),
   )
   const sums = sumsOf(run, stored.carried, new Set(counted.map((table) => table.id)))
-  return runViewOf(run, sums, { read: stored.read, copied })
+  return runViewOf(run, sums, { read: stored.read, records: stored.records, copied })
 }
 
 async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Promise<DataRun[]> {
@@ -136,7 +146,7 @@ async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Prom
     if (!found) return []
     const id = ConnectionId.parse(run.connectionId)
     const connection = { id, name: found.name, connector: found.connector }
-    const requestedBy = requesterOf(run.requestedBy, run.requestedByName)
+    const requestedBy = stored.records ? requesterOf(run.requestedBy, run.requestedByName) : null
     const view = copyRunOf(stored, run, found)
     return [{ kind: 'copy', connection, interval: run.interval, requestedBy, run: view }]
   })
