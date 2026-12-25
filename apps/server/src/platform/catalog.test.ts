@@ -83,12 +83,15 @@ async function snapshotOf(test: Dumped): Promise<string> {
   function harness(line: string): boolean {
     return new RegExp(`^(CREATE|ALTER) ROLE (${owner}|${SUPERUSER})\\b`).test(line)
   }
+  // The test server also holds the logins of the companies' apps, another file's included;
+  // production keeps those on Neon, outside the Hub's cluster.
+  const appLogin = /\b(app_\w+_(run|migrate|read)|conexus_publish_\w+)\b/
   return [
     ...objects.filter((line) => OBJECT_LINES.test(line)),
     ...mastraObjects
       .filter((line) => OBJECT_LINES.test(line))
       .map((line) => named(line, mastra, MASTRA_WORD)),
-    ...roles.filter((line) => ROLE_LINES.test(line) && !harness(line)),
+    ...roles.filter((line) => ROLE_LINES.test(line) && !harness(line) && !appLogin.test(line)),
   ]
     .map((line) =>
       named(
