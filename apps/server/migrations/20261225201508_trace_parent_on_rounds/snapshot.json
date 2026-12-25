@@ -2,7 +2,7 @@
   "version": "8",
   "dialect": "postgres",
   "id": "59e385d5-39e4-41b7-b2f0-25c55c5dfde6",
-  "prevIds": ["8dc83ad1-fa52-4f06-82f0-e881648ce585"],
+  "prevIds": ["4b4539a0-f52a-4882-b6d0-c7cc1e8ea858"],
   "ddl": [
     {
       "name": "builder",
@@ -3350,6 +3350,19 @@
       "generated": null,
       "identity": null,
       "name": "path",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_folder"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
       "entityType": "columns",
       "schema": "copies",
       "table": "lake_folder"
