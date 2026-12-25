@@ -20,7 +20,12 @@ const FIELDS = [
 ]
 
 /** The column the dictionary's answer of this one row describes. */
-function answeredColumn(tipcampo: string | null, dataType: string, precision: unknown, scale: unknown) {
+function answeredColumn(
+  tipcampo: string | null,
+  dataType: string,
+  precision: unknown,
+  scale: unknown,
+) {
   const row = ['TGFCAB', 'Cabeçalho', 'CAMPO', 'Campo', tipcampo, dataType, precision, scale]
   const answered = descobrirTabelas.answer({
     status: 200,
