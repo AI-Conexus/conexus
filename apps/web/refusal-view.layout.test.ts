@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 import {
   getLakeTablesOfConnection,
   LakeTableSummary,
+  LakeTablesOfConnection,
   ListedFolder,
   listConnections,
   listDataGrants,
@@ -91,12 +92,14 @@ function longCopy(): Replies {
   const [copied] = copiedLake(['TGFCAB']).tables
   assert.ok(copied?.copy.kind === 'MARKED')
   const { copy } = copied
-  const tables = many(30, (at) => ({
-    ...copied,
-    source: `TGF${at}`,
-    label: { 'pt-BR': `Tabela ${at}`, en: `Table ${at}` },
-    copy: { ...copy, name: `sankhya__tabela_${at}` },
-  }))
+  const tables = many(30, (at) =>
+    LakeTablesOfConnection.shape.tables.element.parse({
+      ...copied,
+      source: `TGF${at}`,
+      label: { 'pt-BR': `Tabela ${at}`, en: `Table ${at}` },
+      copy: { ...copy, name: `sankhya__tabela_${at}` },
+    }),
+  )
   return {
     ...withTreatments(),
     ...sourceReplies(DONE),
