@@ -265,6 +265,9 @@ test('um push novo substitui a execução velha do CI, e uma execução do proce
   )
 })
 
+/** The jobs that run a suite with a second run. */
+const SUITES = ['check', 'server', 'web', 'web-sweep', 'web-unit', 'packages', 'e2e']
+
 test('só o job flaky escreve issues, e nenhum job de teste leva token nem permissão de escrita', () => {
   const writers = Object.entries(ci.jobs).filter(([, job]) => job.permissions?.issues === 'write')
   assert.deepEqual(
@@ -273,14 +276,8 @@ test('só o job flaky escreve issues, e nenhum job de teste leva token nem permi
   )
   const flaky = ci.jobs.flaky
   assert.deepEqual(flaky?.permissions, { contents: 'read', issues: 'write' })
-  assert.deepEqual([flaky?.needs].flat().toSorted(), [
-    'e2e',
-    'packages',
-    'scripts',
-    'server',
-    'web',
-    'web-sweep',
-  ])
+  assert.deepEqual([flaky?.needs].flat().toSorted(), SUITES.toSorted())
+  assert.match(flaky?.if ?? '', /join\(needs\.\*\.outputs\.flaky, ''\) != ''/)
   const runs = flaky?.steps.map((step) => step.run ?? '').join('\n') ?? ''
   assert.doesNotMatch(runs, /p?npm\b[^\n]*\b(test|e2e)/)
   assert.match(runs, /node scripts\/flaky-issues\.ts flaky-records/)
@@ -288,24 +285,33 @@ test('só o job flaky escreve issues, e nenhum job de teste leva token nem permi
   assert.equal(install?.with?.['ignore-scripts'], 'true')
   const download = flaky?.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'))
   assert.equal(download?.with?.['merge-multiple'], undefined)
-  for (const name of ['scripts', 'server', 'web', 'web-sweep', 'packages', 'e2e']) {
-    assert.ok(!JSON.stringify(ci.jobs[name]).includes('github.token'), name)
+  // `check` hands its read-only token to zizmor's own step, before it runs the scripts' tests; a
+  // step's environment does not reach a later one. No step from the tests on names the token.
+  for (const name of SUITES) {
+    const job = ci.jobs[name]
+    const first = job?.steps.findIndex((step) => step.env?.CONEXUS_FLAKY_FILE !== undefined) ?? -1
+    assert.ok(first >= 0, name)
+    const from = { ...job, steps: job?.steps.slice(first) }
+    assert.ok(!JSON.stringify(from).includes('github.token'), name)
   }
 })
 
 test('cada job de teste com segunda rodada sobe os registros dos instáveis, mesmo depois de falhar', () => {
-  for (const name of ['scripts', 'server', 'web', 'web-sweep', 'packages', 'e2e']) {
+  for (const name of SUITES) {
     const steps = ci.jobs[name]?.steps ?? []
     const run = steps.find((step) => step.env?.CONEXUS_FLAKY_FILE !== undefined)
     assert.ok(run, name)
     const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'))
     assert.match(String(upload?.with?.name), /^flaky-/, name)
     assert.equal(upload?.if, '${{ !cancelled() }}', name)
+    // The job's output is what starts `flaky`: without it a record never reaches its issue.
+    assert.equal(upload?.id, 'flaky', name)
+    assert.equal(ci.jobs[name]?.outputs?.flaky, '${{ steps.flaky.outputs.artifact-id }}', name)
   }
 })
 
 test('o test:unit do web roda antes do envio dos registros, com o arquivo dos instáveis', () => {
-  const steps = ci.jobs.packages?.steps ?? []
+  const steps = ci.jobs['web-unit']?.steps ?? []
   const unit = steps.findIndex((step) => step.run === 'pnpm --filter @conexus/web run test:unit')
   const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'))
   assert.ok(unit >= 0 && unit < upload)

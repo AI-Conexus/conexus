@@ -13,9 +13,9 @@ export const workflow: Workflow = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
 )
 
-/** The step with the id `scope` of one job of ci.yml, as the workflow writes it. */
-function script(job: string): string {
-  return workflow.jobs[job]?.steps.find((step) => step.id === 'scope')?.run ?? ''
+/** A step of the `scope` job of ci.yml, as the workflow writes it. */
+function script(id: 'scope' | 'site'): string {
+  return workflow.jobs.scope?.steps.find((step) => step.id === id)?.run ?? ''
 }
 
 export function git(dir: string, ...args: string[]): string {
@@ -35,11 +35,11 @@ export function commit(dir: string, files: Record<string, string>): string {
 }
 
 /** Runs a scope step on the checked-out commit of `dir`, as a pull request whose base is `base`. */
-export function scope(dir: string, base: string, job = 'scope'): string {
+export function scope(dir: string, base: string, id: 'scope' | 'site' = 'scope'): string {
   git(dir, 'update-ref', 'refs/remotes/origin/main', base)
   const output = `${dir}.output`
   writeFileSync(output, '')
-  execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script(job)], {
+  execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script(id)], {
     cwd: dir,
     encoding: 'utf8',
     stdio: 'pipe',
