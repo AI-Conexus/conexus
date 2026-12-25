@@ -333,6 +333,8 @@ export function createCopySource(deps: Deps): CopySource {
         }
         const served = await sourceServed(reach)
         if (served.kind === 'NOT_SERVED') return { columns: served }
+        if (served.kind === 'LOGIN_REFUSED')
+          return { columns: { kind: served.kind, system: served.failed.system } }
         return { columns: copyColumnsOf(await discoverTables(reach)) }
       })
       if ('kind' in done) return { kind: 'UNAVAILABLE' }

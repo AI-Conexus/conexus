@@ -69,6 +69,7 @@ export {
   DATABASE_DIALECTS,
   deniesAccess,
   discoverTables,
+  isRefusedLogin,
   type FoundTable,
   type Grant,
   type GrantAnswered,

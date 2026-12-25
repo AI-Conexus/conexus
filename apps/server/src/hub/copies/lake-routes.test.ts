@@ -3,7 +3,12 @@ import { test } from 'node:test'
 import { PersonId } from '@conexus/hub-api'
 import { withRoleLock } from '../../platform/test-database.ts'
 import { readerAt } from '../access/test-principal.ts'
-import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
+import {
+  linkMercadoLivre,
+  linkSankhya,
+  mercadoLivreOn,
+  testOf,
+} from '../connectors/test-connections.ts'
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
@@ -80,6 +85,16 @@ test('a lista da ligação com o Sankhya fora do ar: as mesmas tabelas, sem a co
     unreached.tables,
     reached.tables.map((table) => ({ ...table, dictionary: { kind: 'UNANSWERED' } })),
   )
+})
+
+test('com o login recusado, abrir a lista pede o login uma vez só', async (t) => {
+  const on = await lakeCopyOn(t)
+  const refused = { ...on.fake.credential, clientSecret: 'um-segredo-errado' }
+  const made = await linkSankhya(on.hub, on.ana, on.base, refused, undefined, 'Matriz')
+  assert.equal(made.statusCode, 201, made.body)
+  const view = on.viewOf(await on.get(String(Object(made.json()).connection.id)))
+  assert.ok(view.tables.every((table) => table.dictionary.kind === 'UNANSWERED'))
+  assert.equal(on.fake.loginAttempts(), 1)
 })
 
 test('a lista da ligação é a descoberta: cada tabela, origem, modo e coluna da lista de todos', async (t) => {

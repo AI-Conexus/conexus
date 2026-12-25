@@ -70,6 +70,8 @@ export type SankhyaFake = CredentialFake &
     /** The orders it stored, in the order they came: a repeated call is a second order here. */
     orders: () => readonly StoredOrder[]
     logins: () => number
+    /** Every login asked for, the refused ones too. */
+    loginAttempts: () => number
     /** The logouts answered so far, of live or already ended tokens. */
     logouts: () => number
     /** The tokens issued so far expire, as after their hour; a login after this gives a good one. */
@@ -87,6 +89,7 @@ type Sessions = {
   ended: Set<string> // logged out: refused with 401, as the real gateway does
   busy: Set<string>
   logins: number
+  attempts: number
   logouts: number
 }
 
@@ -103,6 +106,7 @@ async function authenticate(
   switches: SankhyaSwitches,
 ): Promise<Response> {
   const form = new URLSearchParams(await request.text())
+  sessions.attempts += 1
   const right =
     request.headers.get('x-token') === CREDENTIAL.xToken &&
     form.get('client_id') === CREDENTIAL.clientId &&
@@ -285,6 +289,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     ended: new Set(),
     busy: new Set(),
     logins: 0,
+    attempts: 0,
     logouts: 0,
   }
 
@@ -320,6 +325,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     orderSwitches: orders.switches,
     orders: orders.orders,
     logins: () => sessions.logins,
+    loginAttempts: () => sessions.attempts,
     logouts: () => sessions.logouts,
     expireTokens: () => {
       for (const token of sessions.issued) sessions.expired.add(token)
