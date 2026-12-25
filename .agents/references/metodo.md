@@ -745,6 +745,6 @@ Documents only: `add.md` and `knowledge/connectors/factory.md` say `pnpm run rec
 
 On 2026-12-25, on the observability study's board, the founder chose OpenTelemetry "Agora" instead of M10. Asked "Você aprova o Jaeger no nosso servidor, por 14 dias, com a memória livre conferida antes de instalar?", he answered: "Sim Só quero entender com o exemplo real o que é ele mesmo, como que vai funcionar, mas eu autorizo." (L20).
 
-This record states the consequence: S42 names the second exporter, to the store on our own server, and S41 adds that a span carries only allow-listed attributes and names. Decision 0097 holds the choice.
+This record states the consequence: S42 names the second exporter, to the store on our own server, and S41 adds that a span carries only allow-listed attributes and names. Decision 0097 holds the choice; 0098 holds his other three answers of the same board.
 
 Documents only: `docs/guides/security.md`, with the debt line of `docs/architecture.md` and row 21.1 of `docs/roadmap.md`.
