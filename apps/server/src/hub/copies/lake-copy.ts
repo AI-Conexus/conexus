@@ -214,8 +214,8 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
  * saw, the request checked, the dictionary read for what it marks (before anything is dropped, so a
  * refusal leaves AWS and the copy as they were), the unmarked tables dropped in AWS, then the copy,
  * its rows and, on a new interval, its next time (none under MANUAL), and, on a new interval or whole
- * read, its next whole read; after it, the clock told and, if a table was born, one round that reads
- * only it whole. Changing only the date or the interval starts nothing. A save of what already stands
+ * read, its next whole read; after it, the clock told and, if a table was born, one round of the born
+ * tables alone. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
  * rounds is left in AWS: they are deleted before that transaction.
  */
@@ -244,7 +244,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           connection: at.connectionId,
           skip: deps.runs.starting,
         })
-      let born = false
+      let born: readonly string[] = []
       const done = await refusedIfTaken(() =>
         edit.commit(open, {
           ...looked,
@@ -270,7 +270,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               connector: found.connector,
               created: { at: now(), by: at.person },
             })
-            born = plan.add.length > 0
+            born = plan.add.map((table) => table.name)
             // Last: it holds the connection's row, which a key's renewal above writes.
             await refuseRemoving(tx, at)
             return true
@@ -282,10 +282,10 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         }),
       )
       if (done.answer) void deps.clock.wake()
-      if (born)
+      if (born.length > 0)
         await deps.runs.iniciarRodada(
-          ...([companyScope(at.companyId), at.connectionId, 'NOW', undefined] as const),
-          ...([undefined, at.person] as const),
+          ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
+          ...([{ whole: false, only: born }, undefined, at.person] as const),
         )
       return done
     },

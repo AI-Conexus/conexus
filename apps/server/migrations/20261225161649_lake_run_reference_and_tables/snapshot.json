@@ -3732,6 +3732,19 @@
       "table": "lake_run"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 1,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "only_tables",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_run"
+    },
+    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,

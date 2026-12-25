@@ -29,9 +29,12 @@ POLL_SECONDS = 0.2
 FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
 # The error's name, which opens Athena's sentence: `TABLE_NOT_FOUND: line 1:15: ...`.
 NAMED = re.compile(r"[A-Z][A-Z0-9_]+(?=:)")
-# The errors whose sentence names only catalog objects, so it is logged whole. Another may quote a
-# cell (S41): Athena keeps it, under the query's id.
-NAMES_ONLY = {"TABLE_NOT_FOUND", "SCHEMA_NOT_FOUND", "CATALOG_NOT_FOUND"}
+# The errors whose sentence speaks only of names, the one the log and the person read. Another may
+# quote a cell (S41): Athena keeps it, under the query's id.
+NAMES_ONLY = {"TABLE_NOT_FOUND", "SCHEMA_NOT_FOUND", "COLUMN_NOT_FOUND"}
+# The catalog's path before a name, and the AWS account's number that path carries.
+CATALOG_PATH = re.compile(r'"[^"]*(?:catalog|\d{12})[^"]*"\.')
+ACCOUNT = re.compile(r"\d{12}")
 # A `MERGE`'s one case, and the table a statement writes.
 CASE = re.compile(r"\bTHEN (UPDATE|INSERT|DELETE)\b")
 WRITTEN = re.compile(r'^(?:MERGE INTO|DELETE FROM|INSERT INTO) "(raw|bronze)"')
@@ -178,7 +181,8 @@ def _refused(query: str, sql: str, status: Mapping[str, t.Any]) -> UpdateFailed:
         "retryable": error.get("Retryable", False),
     }
     if name in NAMES_ONLY:
-        said["message"] = sentence
+        reason = sentence.removeprefix(f"{name}:").strip()
+        said["message"] = ACCOUNT.sub("<account>", CATALOG_PATH.sub("", reason))[:1000]
     return UpdateFailed(error.get("ErrorType"), name, said)
 
 

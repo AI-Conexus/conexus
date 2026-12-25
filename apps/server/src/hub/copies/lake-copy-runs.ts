@@ -12,6 +12,7 @@ import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
 import {
+  askedFor,
   closedTableState,
   progressOf,
   RUN_COLUMNS,
@@ -126,7 +127,9 @@ export async function lakeCopyRunsOf(
     const progress = await progressOf(deps, stored.where, run)
     return {
       run: runViewOf(run, { read: 0, written: 0, whole: run.whole }, stored.reader),
-      tables: tables.map((table) => openTable(table, progress)),
+      tables: tables
+        .filter((table) => askedFor(run, table.name))
+        .map((table) => openTable(table, progress)),
     }
   })
   return LakeCopyRun.array().parse(await Promise.all(rounds))

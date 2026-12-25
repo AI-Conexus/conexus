@@ -108,6 +108,8 @@ class AthenaDouble:
     refusals: dict[str, Refusal] = field(default_factory=dict)
     # The statements Athena answers as `TABLE_NOT_FOUND`, though the catalog has the table.
     unseen: Callable[[str], bool] = lambda _sql: False
+    # The sentence a statement refused by `refuse` answers, in the recorded envelope.
+    says: str | None = None
     workgroups: set[str] = field(default_factory=set)
     dropped: list[str] = field(default_factory=list)
     refuse_rename: set[tuple[str, str]] = field(default_factory=set)
@@ -236,6 +238,9 @@ class AthenaDouble:
         for name in ("QueryExecution", "QueryExecutionDetail"):
             if name in body:
                 body[name].update(QueryExecutionId=request["QueryExecutionId"], Query=execution.sql)
+                if self.says is not None and execution.failed and "Status" in body[name]:
+                    body[name]["Status"]["StateChangeReason"] = self.says
+                    body[name]["Status"].setdefault("AthenaError", {})["ErrorMessage"] = self.says
         return found, json.dumps(body)
 
     def _results(

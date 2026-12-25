@@ -114,6 +114,8 @@ export const lakeRun = copies.table(
     changedFrom: jsonb('changed_from'),
     changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
+    /** The tables a save opened the round for; null on a round of every marked table. */
+    onlyTables: text('only_tables').array(),
     /**
      * The round's parameter, which holds the source's credential, may still be in AWS. True from the
      * insert; only `drainMarked` (`lake-sweep.ts`) clears it, after AWS confirmed the delete.

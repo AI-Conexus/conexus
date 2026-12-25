@@ -202,6 +202,14 @@ export function stoppedRunText(run: Failed, system: string, said: Said = {}): st
   return where === null ? failure : i18n.t('connectors:stoppedRun.text', { where, failure })
 }
 
+/** The lake's own sentence about a write it refused; the task sends it only where it speaks of names (S41). */
+export function lakeAnswerText(run: Failed): string | null {
+  const answer = run.code === 'COPY_LAKE_WRITE_FAILED' ? run.system : null
+  return answer?.code && answer.message
+    ? i18n.t('connectors:lakeAnswered', { message: answer.message })
+    : null
+}
+
 /**
  * A whole read's totals in words. The system keeps working during the read, so it is counted before
  * and after: a lake between the two counts is normal, and outside them it is a warning.

@@ -14,6 +14,7 @@ import {
   PARCEIROS,
   PRODUTOS,
   runsOf,
+  specOf,
 } from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf as tableRunsOf } from './test-lake-list.ts'
@@ -278,7 +279,7 @@ test('uma falha do lake guarda na rodada o nome do erro e a referência da consu
   const system = {
     status: null,
     code: 'TABLE_NOT_FOUND',
-    message: null,
+    message: "line 1:1: Table 'bronze.sankhya__notas' does not exist",
     reference: '26e2f087-5f42-4405-9fdb-7100a043dc24',
   }
   const end = { kind: 'ERROR', code: 'COPY_LAKE_WRITE_FAILED' } as const
@@ -287,4 +288,42 @@ test('uma falha do lake guarda na rodada o nome do erro e a referência da consu
   const [round] = await rounds(on, matriz)
   assert.ok(round?.run.outcome === 'ERROR')
   assert.deepEqual(round.run.system, system)
+})
+
+test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a rodada que já tinham', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  await closed(on, matriz, { kind: 'COMPLETE' }, [counted(NOTAS, 7, T1, T2, true)])
+
+  assert.equal((await on.put(matriz, { tables: [NOTAS, PARCEIROS] })).statusCode, 200)
+  await on.hub.lakeRuns.idle()
+
+  const born = await openRun(on, matriz)
+  assert.deepEqual(
+    specOf(on, born).tables.map((table) => table.name),
+    [PARCEIROS.name],
+  )
+  const [newest] = await rounds(on, matriz)
+  assert.deepEqual(
+    newest?.tables?.map((table) => table.name),
+    [PARCEIROS.name],
+  )
+  const tables = await listed(on)
+  const of = (name: string) => named(tables, name)
+  assert.deepEqual(
+    [of(NOTAS.name).lastRun?.outcome, of(PARCEIROS.name).lastRun?.outcome],
+    ['COMPLETE', 'RUNNING'],
+  )
+  const history = await tableRunsOf(on, of(NOTAS.name))
+  assert.deepEqual(
+    history.map((run) => run.outcome),
+    ['COMPLETE'],
+  )
+  const view = on.viewOf(await on.get(matriz))
+  assert.deepEqual(
+    view.tables.flatMap(({ copy }) =>
+      copy.kind === 'MARKED' && copy.lastRun !== null ? [copy.lastRun.outcome] : [],
+    ),
+    ['COMPLETE', 'RUNNING'],
+  )
 })

@@ -15,7 +15,7 @@ import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ReconnectButton } from '../../connectors/components/link-dialog.tsx'
-import { stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
+import { lakeAnswerText, stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
 import { useMay } from '../../connectors/utils/may.ts'
 import { runText, runTopText } from '../../treatment/utils/run-sentences.ts'
 import type { CopyRun } from '../utils/run-sentences.ts'
@@ -172,7 +172,8 @@ function OpenTreatment({ company, run }: { company: CompanyNickname; run: DataTr
 function failuresOf(run: DataRun): readonly RunFailure[] {
   if (run.kind === 'copy') {
     if (run.run.outcome !== 'ERROR') return []
-    const why = stoppedRunText(run.run, run.connection.name)
+    const stopped = stoppedRunText(run.run, run.connection.name)
+    const why = [stopped, lakeAnswerText(run.run)].filter((part) => part !== null).join(' ')
     const reference = run.run.system?.reference
     const text = reference ? i18n.t('runs:log.reference', { why, reference }) : why
     return [{ at: run.run.endedAt, text }]

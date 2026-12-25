@@ -242,10 +242,15 @@ test.each([
       ...FELL,
       code: 'COPY_LAKE_WRITE_FAILED',
       failedTable: 'sankhya__unidades',
-      system: { status: null, code: 'TABLE_NOT_FOUND', message: null, reference: '26e2f087' },
+      system: {
+        status: null,
+        code: 'TABLE_NOT_FOUND',
+        message: "Table 'bronze.sankhya__unidades' does not exist",
+        reference: '26e2f087',
+      },
     }),
     log: LOGGED,
-    line: '10:02:14Parou em sankhya__unidades. Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo. Referência: 26e2f087',
+    line: "10:02:14Parou em sankhya__unidades. Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo. O lake respondeu: “Table 'bronze.sankhya__unidades' does not exist”. Referência: 26e2f087",
   },
   {
     of: 'a cópia sem tarefa',

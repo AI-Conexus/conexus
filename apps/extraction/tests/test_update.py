@@ -315,11 +315,6 @@ def test_o_athena_recusa(task: Task) -> None:
     assert task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows > 100
 
 
-def _refusals(capfd: pytest.CaptureFixture[str]) -> list[dict[str, t.Any]]:
-    lines = capfd.readouterr().err.splitlines()
-    return [json.loads(line) for line in lines if '"UPDATE_FAILED"' in line]
-
-
 def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
     task: Task, capfd: pytest.CaptureFixture[str]
 ) -> None:
@@ -328,10 +323,12 @@ def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
     assert task.run(task.spec(NOTAS)) == 0
     query = next(query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql)
     [result] = task.aws.sent
+    # Athena's sentence, without its catalog's path: that path carries the AWS account's number.
+    sentence = "line 1:15: Table 'retida' does not exist"
     assert result["outcome"]["system"] == {
         "status": None,
         "code": "TABLE_NOT_FOUND",
-        "message": None,
+        "message": sentence,
         "reference": query,
     }
     logged = capfd.readouterr().err
@@ -345,8 +342,24 @@ def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
         "query": query,
         "retryable": False,
     }
-    # Athena's sentence may quote a cell (S41): it stays in Athena, under the query's id.
-    assert "does not exist" not in logged + json.dumps(result)
+    assert said["message"] == sentence
+    assert "111122223333" not in logged + json.dumps(result)
+
+
+def test_a_frase_que_pode_citar_uma_celula_nao_sai_do_athena(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """S41: a planted secret and a planted cell value are kept by Athena alone."""
+    task.athena.refuse = lambda sql: sql.startswith("MERGE")
+    task.athena.says = "INVALID_CAST_ARGUMENT: Cannot cast 'SEGREDO-plantado' to BIGINT: 'Maria'"
+    assert task.run(task.spec(NOTAS)) == 0
+    [result] = task.aws.sent
+    system = result["outcome"]["system"]
+    assert (system["code"], system["message"]) == ("INVALID_CAST_ARGUMENT", None)
+    logged = capfd.readouterr().err
+    assert '"UPDATE_FAILED"' in logged
+    for planted in ("SEGREDO", "Maria"):
+        assert planted not in logged + json.dumps(task.aws.sent)
 
 
 def test_a_inteira_nao_aplicada_nao_apaga_o_que_veio_depois(task: Task) -> None:

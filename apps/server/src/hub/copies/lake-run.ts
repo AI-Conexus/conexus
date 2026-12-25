@@ -247,6 +247,9 @@ function discoveryLine(
   }
 }
 
+/** What a round is asked; `only`, the tables a save just marked, which no route sends. */
+type Asked = RunLakeCopy & Readonly<{ only?: readonly string[] | undefined }>
+
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -266,7 +269,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     at: CompanyScope,
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
-    { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
+    { whole, mayEmpty, wholeTable, only }: Asked = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
     requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
@@ -280,12 +283,13 @@ export function createLakeRuns(input: LakeRunDeps) {
       deps.log.info({ ...fields, reason: 'LAKE_OUTDATED' }, 'COPY_RUN_SKIPPED')
       return { kind: 'LAKE_OUTDATED' }
     }
+    const tables = only ? copy.tables.filter((table) => only.includes(table.name)) : copy.tables
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
-    const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
+    const retryable = mayRetry({ mayEmpty, wholeTable }, tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const round = await opened(write, { ...row, requestedBy })
+    const round = await opened(write, { ...row, requestedBy, onlyTables: only ? [...only] : null })
     if (typeof round === 'string') {
       deps.log.info({ ...fields, reason: round }, 'COPY_RUN_SKIPPED')
       return { kind: round }
@@ -300,7 +304,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       whole: round.whole,
       mayEmpty,
       wholeTable,
-      copy,
+      copy: { ...copy, tables },
     })
       .then(() => undefined)
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
