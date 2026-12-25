@@ -211,7 +211,7 @@ test('a escala dos botões, no computador e no celular', async () => {
   }
 })
 
-test('a medida: itens de menu e linhas da barra de 32 px, campos de 36 px, a 1366 e a 390 px', async () => {
+test('a medida: itens de menu e linhas da barra de 32 px, campos de 32 px no computador e 44 no celular', async () => {
   // The member's Início lists conversations, none in the sweep; a Projeto's sidebar lists its places.
   const home = STATES.find((each) => each.name === 'Projeto, Sobre do membro')
   assert.ok(home, 'the sweep lacks the member in a Projeto')
@@ -221,7 +221,8 @@ test('a medida: itens de menu e linhas da barra de 32 px, campos de 36 px, a 136
       .getByRole('textbox', { name: 'Campo' })
       .first()
       .boundingBox()
-    assert.equal(field?.height, 36, `a field at ${viewport.width}px`)
+    const drawn = viewport === PHONE ? 44 : 32
+    assert.equal(field?.height, drawn, `a field at ${viewport.width}px`)
     await page.close()
   }
   const page = await harness.open(home.path, { viewport: DESKTOP, replies: home.replies })

@@ -26,11 +26,11 @@ export function SubjectShelf(props: {
       orientation="vertical"
       value={props.value}
       onValueChange={(value: string) => props.onValueChange(value)}
-      className="grid w-full items-start gap-lg md:grid-cols-[14rem_minmax(0,1fr)]"
+      className="flex w-full flex-col items-stretch gap-lg md:flex-row md:items-start"
     >
       <TabsPrimitive.List
         aria-label={props.label}
-        className="flex gap-0.5 max-md:overflow-x-auto md:flex-col"
+        className="flex gap-0.5 max-md:overflow-x-auto md:w-56 md:shrink-0 md:flex-col"
       >
         {props.subjects.map((subject) => (
           <TabsPrimitive.Tab
@@ -45,7 +45,7 @@ export function SubjectShelf(props: {
         ))}
       </TabsPrimitive.List>
       {props.subjects.map((subject) => (
-        <TabsPrimitive.Panel key={subject.id} value={subject.id} className="min-w-0">
+        <TabsPrimitive.Panel key={subject.id} value={subject.id} className="min-w-0 flex-1">
           {subject.content}
         </TabsPrimitive.Panel>
       ))}

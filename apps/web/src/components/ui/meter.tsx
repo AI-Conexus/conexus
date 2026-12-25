@@ -7,7 +7,7 @@ export function Meter({ className, ...props }: MeterPrimitive.Root.Props) {
   return (
     <MeterPrimitive.Root data-slot="meter" className={cn('w-full', className)} {...props}>
       <MeterPrimitive.Track className="block h-1.5 w-full overflow-hidden rounded-pill bg-surface-4">
-        <MeterPrimitive.Indicator className="rounded-pill lit transition-[width] duration-state ease-enter motion-reduce:transition-none" />
+        <MeterPrimitive.Indicator className="rounded-pill lit transition-all duration-state ease-enter motion-reduce:transition-none" />
       </MeterPrimitive.Track>
     </MeterPrimitive.Root>
   )

@@ -47,14 +47,14 @@ export function LinkStage(props: {
       data-state={props.state}
       role="img"
       aria-label={props.label}
-      className={cn('flex items-center justify-center', props.state === 'off' && 'opacity-50')}
+      className={cn('flex min-w-0 max-w-full items-center justify-center', props.state === 'off' && 'opacity-50')}
     >
       <span className={cn(plate, 'bg-logo-plate')}>{props.system}</span>
       <svg
         aria-hidden="true"
         viewBox="0 0 132 32"
         className={cn(
-          '-mx-0.5 shrink-0 overflow-visible fill-none stroke-current transition-colors duration-control',
+          '-mx-0.5 min-w-0 shrink overflow-visible fill-none stroke-current transition-colors duration-control',
           small ? 'h-4.5 w-18' : 'h-8 w-33',
           CABLE[props.state],
         )}

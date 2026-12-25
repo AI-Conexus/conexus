@@ -33,7 +33,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
       {children}
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
-        className="absolute top-0 left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-control bg-raised shadow-1 transition-[width,translate] duration-move ease-enter motion-reduce:transition-none dark:bg-surface-4"
+        className="absolute top-0 left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-control bg-raised shadow-1 transition-all duration-move ease-enter motion-reduce:transition-none dark:bg-surface-4"
       />
     </TabsPrimitive.List>
   )

@@ -19,17 +19,17 @@ export function HealthCard(props: {
       data-slot="health-card"
       role="region"
       aria-labelledby={id}
-      className="grid w-full items-center gap-x-lg gap-y-lg p-lg md:grid-cols-[auto_minmax(0,1fr)_auto]"
+      className="flex w-full flex-row flex-wrap items-center gap-lg p-lg"
     >
-      <div className="max-md:justify-self-start">{props.stage}</div>
-      <div className="min-w-0">
+      <div>{props.stage}</div>
+      <div className="min-w-0 flex-1 basis-64">
         <h2 id={id} className="text-title text-balance">
           {props.title}
         </h2>
         <p className="max-w-wide text-text-2">{props.children}</p>
       </div>
       {props.actions !== undefined && <div className="flex flex-wrap gap-sm">{props.actions}</div>}
-      {props.below !== undefined && <div className="min-w-0 md:col-span-3">{props.below}</div>}
+      {props.below !== undefined && <div className="w-full min-w-0">{props.below}</div>}
     </Card>
   )
 }
