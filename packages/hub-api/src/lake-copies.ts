@@ -238,6 +238,10 @@ export const refreshLakeTables = defineOperation({
     "Starts reading a connection's tables from its source again and answers at once; the list says while it reads and when it was read.",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-tables/refresh',
+  write: {
+    kind: 'command',
+    again: 'A repeat while a reading runs starts nothing; after it, the source is read again.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 202, body: z.object({}) },
@@ -274,6 +278,11 @@ export const runLakeCopy = defineOperation({
     "Starts a run of a connection's lake copy now, also under MANUAL; with a run open it answers `already` and writes nothing.",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run',
+  write: {
+    kind: 'command',
+    again: 'Each call is a round; with one open it answers already.',
+    outside: 'The round is written before its task is started.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection, body: RunLakeCopy },
   success: { status: 202, body: RunLakeCopyAnswer },
@@ -287,6 +296,10 @@ export const stopLakeCopyRun = defineOperation({
     "Asks the open run of a connection's lake copy to stop and answers before it ends; with no run open it writes nothing.",
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run/stop',
+  write: {
+    kind: 'command',
+    again: 'A repeat asks AWS to stop the same run again, with the same result.',
+  },
   bodyLimit: 1024,
   input: { params: OfConnection },
   success: { status: 202, body: StopLakeCopyRunAnswer },

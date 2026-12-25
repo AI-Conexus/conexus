@@ -33,7 +33,6 @@ function accountOf(id: number, owner: 'me' | 'company', label: string) {
     linkedBy: 'Ana Lima',
     linkedAt: '2026-10-19T12:00:00.000Z',
     assignees: [],
-    revision: 1,
   })
 }
 
@@ -50,7 +49,7 @@ const OWNER_WITH_ACCOUNTS = {
     kinds: [],
     defaults: { company: null, mine: null, start: null, companyStart: null },
     choices: { mine: PROVIDERS, company: PROVIDERS },
-    fallback: { enabled: true, chain: [SONNET], revision: 1 },
+    fallback: { enabled: true, chain: [SONNET] },
     usableProviders: ['anthropic'],
     mayManage: true,
   }),

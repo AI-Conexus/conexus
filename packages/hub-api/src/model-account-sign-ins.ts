@@ -38,6 +38,11 @@ export const startModelAccountSignIn = defineOperation({
     'Starts a subscription sign-in for an account of the company or of the person, and gives the address to open.',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins',
+  write: {
+    kind: 'command',
+    again: 'Each start has its own secret and expires.',
+    outside: 'Nothing: the code the vendor gives expires on its own.',
+  },
   bodyLimit: 1024,
   input: {
     params: InCompany,
@@ -81,6 +86,10 @@ export const completeModelAccountSignIn = defineOperation({
     'Completes a sign-in with the code or address the vendor showed, sealing what it returns as a new account.',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins/{signInId}',
+  write: {
+    kind: 'command',
+    outside: 'The sign-in is spent before the code is traded; a crash leaves nothing to resume.',
+  },
   bodyLimit: 16 * 1024,
   input: { params: OfSignIn, body: z.object({ code: z.string().max(ACCOUNT_KEY_MAX_LENGTH) }) },
   success: { status: 201, body: z.object({ account: ModelAccount }) },
@@ -100,6 +109,10 @@ export const pollModelAccountSignIn = defineOperation({
     'Asks once whether the person has typed the code the vendor showed, and links the account when they have.',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins/{signInId}/poll',
+  write: {
+    kind: 'command',
+    outside: 'The wait is held on the sign-in before the vendor is asked.',
+  },
   bodyLimit: 1024,
   input: { params: OfSignIn },
   success: {

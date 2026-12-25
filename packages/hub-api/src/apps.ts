@@ -48,6 +48,7 @@ export const createAppFrameHandoff = defineOperation({
     'Gives the Prévia a pass to the app on the host, for the browser whose binding hash it names.',
   method: 'POST',
   path: '/api/apps/frame-handoff',
+  write: { kind: 'command', again: 'Each opening asks for its own pass.' },
   bodyLimit: 1024,
   input: { body: FrameHandoffBody },
   success: { status: 200, body: z.object({ location: z.url() }) },
@@ -66,6 +67,7 @@ export const createAppSession = defineOperation({
   edge: true,
   method: 'POST',
   path: '/api/app-sessions',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { body: OnHost.extend({ code: DoorSecret, binding: DoorSecret }) },
   success: { status: 201, body: z.object({ session: DoorSecret }) },
@@ -150,6 +152,7 @@ export const recordAppRead = defineOperation({
   edge: true,
   method: 'POST',
   path: '/api/app-reads',
+  write: { kind: 'command' },
   bodyLimit: 16 * 1024,
   input: {
     query: OnHost,

@@ -1,4 +1,10 @@
-import type { CompanyId, LakeTableName, TreatmentModel, VersionView } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeTableName,
+  TreatmentModel,
+  TreatmentModelId,
+  VersionView,
+} from '@conexus/hub-api'
 import {
   LAKE_TABLE_NAME_MAX,
   ProposeTreatment,
@@ -7,7 +13,7 @@ import {
   TREATMENT_DESCRIPTION_MAX,
   TREATMENT_SQL_MAX,
 } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -24,8 +30,10 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
-import { sendProposal, sendVersion } from '../api/queries.ts'
+import { GONE } from '../../../platform/use-edit.ts'
+import { sendProposal, sendVersion, treatmentModelQuery } from '../api/queries.ts'
 import { refusalOf } from '../utils/proposal-refusal.ts'
 import { DraftTests, draftOf } from '../utils/tests-draft.ts'
 import { TestFields } from './tests-fields.tsx'
@@ -123,7 +131,7 @@ function filledWith({ model, newest }: ChangeOf) {
   return { sql, tests }
 }
 
-function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
+function ChangeForm(props: ChangeOf & { moved: boolean; onClose: () => void }) {
   const { t } = useTranslation('treatment')
   const send = useMutation(sendVersion)
   const [seen, setSeen] = useState(() => standingOf(props))
@@ -135,6 +143,11 @@ function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
     tests: filled.tests.map(draftOf),
   })
   const [stale, setStale] = useState<HubFailure | null>(null)
+  // Read on every render: react-hook-form tracks only what a render reads.
+  const { isDirty } = form.formState
+  // The table moved: with something typed that is a change of someone else; with nothing, the form
+  // just follows.
+  const gone = props.moved && isDirty
 
   /** "Ver como está agora": takes what someone else changed and keeps the rest of what was typed. */
   function see() {
@@ -168,7 +181,7 @@ function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
             params: { companyId: props.companyId, modelId: props.model.id },
             body: values,
           })
-          props.onSaved()
+          props.onClose()
         } catch (error) {
           if (error instanceof HubFailure && error.code === 'WRITE_STALE') return setStale(error)
           const { field, text } = refusalOf(error, form.getValues('tests'))
@@ -182,25 +195,30 @@ function ChangeForm(props: ChangeOf & { onSaved: () => void }) {
     >
       <Texts companyId={props.companyId} named={false} />
       <FormAlert />
-      {stale !== null && <SeenNotice error={stale} onSee={see} />}
-      <SubmitButton idle={t('save')} pending={t('saving')} />
+      {gone ? (
+        <SeenNotice error={GONE} onSee={props.onClose} />
+      ) : (
+        <>
+          {stale !== null && <SeenNotice error={stale} onSee={see} />}
+          <SubmitButton idle={t('save')} pending={t('saving')} />
+        </>
+      )}
     </Form>
   )
 }
 
-function Opened(props: {
+/** A form in a dialog, opened on the person's ask; the field takes the focus, but not on touch. */
+function Asked(props: {
   label: string
-  icon?: ReactNode
-  children: (close: () => void) => ReactNode
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  trigger?: ReactNode
+  children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
-        {props.icon}
-        {props.label}
-      </DialogTrigger>
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      {props.trigger}
       <DialogContent
         ref={popup}
         title={props.label}
@@ -211,7 +229,7 @@ function Opened(props: {
             : popup.current?.querySelector<HTMLElement>('input, textarea')
         }
       >
-        {props.children(() => setOpen(false))}
+        {props.children}
       </DialogContent>
     </Dialog>
   )
@@ -225,31 +243,74 @@ export function NewTreatment(props: { companyId: CompanyId; sql?: string; label?
   const { t } = useTranslation('treatment')
   const { companyId, sql = '', label = t('newTreatment') } = props
   const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
   return (
-    <Opened label={label} icon={<PlusIcon aria-hidden="true" />}>
-      {() => (
-        <NewForm
-          companyId={companyId}
-          sql={sql}
-          onSaved={(table) =>
-            void navigate({
-              from: '/$company',
-              to: '/$company/data/treatments/$name',
-              params: { name: table },
-            })
-          }
-        />
-      )}
-    </Opened>
+    <Asked
+      label={label}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <DialogTrigger render={<Button />}>
+          <PlusIcon aria-hidden="true" />
+          {label}
+        </DialogTrigger>
+      }
+    >
+      <NewForm
+        companyId={companyId}
+        sql={sql}
+        onSaved={(table) =>
+          void navigate({
+            from: '/$company',
+            to: '/$company/data/treatments/$name',
+            params: { name: table },
+          })
+        }
+      />
+    </Asked>
   )
 }
 
-/** Propor mudança: the form with the bound version's SQL, tests and the description, saved as a new proposal that leaves the bound version in place. */
-export function ProposeChange(props: ChangeOf) {
+/** The treatment a change is being proposed to, as the person saw it when they asked. */
+export type Proposing = Readonly<{ id: TreatmentModelId; name: LakeTableName }>
+
+function ChangeOfSeen(props: { companyId: CompanyId; seen: Proposing; onClose: () => void }) {
+  const read = useQuery(treatmentModelQuery(props.companyId, props.seen.id))
+  const [newest] = read.data?.versions ?? []
+  if (read.data === undefined || newest === undefined) {
+    return <Skeleton className="h-24 w-full" />
+  }
+  return (
+    <ChangeForm
+      companyId={props.companyId}
+      model={read.data}
+      newest={newest}
+      moved={read.data.name !== props.seen.name}
+      onClose={props.onClose}
+    />
+  )
+}
+
+/**
+ * Propor mudança: the form with the bound version's SQL, tests and the description, saved as a new
+ * proposal that leaves the bound version in place. The page holds it above what it shows of the
+ * treatment, so a table moved meanwhile takes nothing typed away (card #2426).
+ */
+export function ProposeChange(props: {
+  companyId: CompanyId
+  seen: Proposing | null
+  onClose: () => void
+}) {
   const { t } = useTranslation('treatment')
   return (
-    <Opened label={t('proposeChange')}>
-      {(close) => <ChangeForm {...props} onSaved={close} />}
-    </Opened>
+    <Asked
+      label={t('proposeChange')}
+      open={props.seen !== null}
+      onOpenChange={(open) => !open && props.onClose()}
+    >
+      {props.seen !== null && (
+        <ChangeOfSeen companyId={props.companyId} seen={props.seen} onClose={props.onClose} />
+      )}
+    </Asked>
   )
 }

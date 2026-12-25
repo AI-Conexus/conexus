@@ -1,12 +1,14 @@
 import type { CompanyId, ModelAccount } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { changeModelAccount } from '@conexus/hub-api'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RefusalRow } from '../../../components/changed-notice.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { sendChange } from '../api/queries.ts'
 import type { Person } from '../utils/accounts.ts'
@@ -51,9 +53,31 @@ function MoveButtons({ account, move }: { account: ModelAccount; move: Movement 
   )
 }
 
+/** The name with how it was linked and for whom; on a phone, the state under it. */
+function AccountName(props: { account: ModelAccount; people: readonly Person[]; phone: boolean }) {
+  const { account } = props
+  const reserved = account.owner === 'company' && account.assignees.length > 0
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-sm gap-y-xs">
+      <span className="wrap-anywhere font-medium">{account.label}</span>
+      <span className="wrap-anywhere font-mono text-fact text-text-2">
+        {originText(account)}
+        {reserved && ` · ${audienceText(account, props.people)}`}
+      </span>
+      {props.phone && (
+        <span className="basis-full">
+          <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
+        </span>
+      )}
+    </span>
+  )
+}
+
 type Props = {
   companyId: CompanyId
   account: ModelAccount
+  /** It left the queue after the screen showed it: only what the person holds on it stays. */
+  gone: boolean
   /** Where it stands in its provider's queue, from 1. */
   place: number
   providerName: string
@@ -75,43 +99,40 @@ export function AccountRow(props: Props) {
   const [renaming, setRenaming] = useState(false)
   const phone = useIsMobile()
   const actions = useRef<HTMLTableCellElement>(null)
-  const send = useMutation(sendChange)
-  const reserved = account.owner === 'company' && account.assignees.length > 0
+  const pause = useEdit(
+    changeModelAccount,
+    sendChange,
+    { params: { companyId: props.companyId, accountId: account.id } },
+    { label: account.label, state: account.state },
+  )
+  const failed = pause.write.isError && !pause.changed ? refusalText(pause.write.error) : undefined
 
   function closeRename() {
     setRenaming(false)
-    actions.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus()
+    if (props.gone) props.onRemoved()
+    else actions.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus()
   }
 
   return (
     <>
-      <TableRow>
+      {/* Hidden once gone, not unmounted: the menu holds the dialog a person is filling. */}
+      <TableRow hidden={props.gone}>
         <TableCell className="w-10 px-sm font-mono text-fact text-text-2">
-          {placeText(props.place)}
+          {!props.gone && placeText(props.place)}
         </TableCell>
         <TableCell className="whitespace-normal px-sm">
-          <span className="flex flex-wrap items-baseline gap-x-sm gap-y-xs">
-            <span className="wrap-anywhere font-medium">{account.label}</span>
-            <span className="wrap-anywhere font-mono text-fact text-text-2">
-              {originText(account)}
-              {reserved && ` · ${audienceText(account, props.people)}`}
-            </span>
-            {phone && (
-              <span className="basis-full">
-                <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
-              </span>
-            )}
-          </span>
+          {!props.gone && <AccountName account={account} people={props.people} phone={phone} />}
         </TableCell>
         {!phone && (
           <TableCell className="px-sm">
-            <Badge tone={stateTone(account)}>{stateText(account)}</Badge>
+            {!props.gone && <Badge tone={stateTone(account)}>{stateText(account)}</Badge>}
           </TableCell>
         )}
         <TableCell ref={actions} className="w-px px-sm text-right">
           <span className="flex items-center justify-end">
             {move && !phone && <MoveButtons account={account} move={move} />}
             <AccountMenu
+              gone={props.gone}
               companyId={props.companyId}
               account={account}
               providerName={props.providerName}
@@ -119,15 +140,11 @@ export function AccountRow(props: Props) {
               powers={props.powers}
               move={phone ? move : undefined}
               pause={{
-                busy: send.isPending,
+                busy: pause.write.isPending,
                 onPause: () =>
-                  send.mutate({
-                    params: { companyId: props.companyId, accountId: account.id },
-                    body: {
-                      revision: account.revision,
-                      state: account.state === 'ready' ? 'paused' : 'ready',
-                    },
-                  }),
+                  void pause
+                    .pick('state', account.state === 'ready' ? 'paused' : 'ready')
+                    .catch(shownOnScreen),
               }}
               onRename={() => setRenaming(true)}
               onRemoved={props.onRemoved}
@@ -135,15 +152,23 @@ export function AccountRow(props: Props) {
           </span>
         </TableCell>
       </TableRow>
-      {(renaming || send.isError) && (
-        <TableRow>
+      {(renaming || failed) && (
+        <TableRow className="has-[>td:empty]:hidden">
           <TableCell colSpan={phone ? 3 : 4} className="whitespace-normal px-sm py-sm">
             {renaming && (
-              <RenameForm companyId={props.companyId} account={account} onClose={closeRename} />
+              <RenameForm
+                companyId={props.companyId}
+                account={account}
+                gone={props.gone}
+                onClose={closeRename}
+              />
             )}
-            <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
+            <FieldError>{failed}</FieldError>
           </TableCell>
         </TableRow>
+      )}
+      {pause.changed && (
+        <RefusalRow error={pause.write.error} onSee={pause.reopen} columns={phone ? 3 : 4} />
       )}
     </>
   )

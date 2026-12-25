@@ -92,6 +92,7 @@ export const markNotificationsRead = defineOperation({
   summary: 'Marks some of the person’s own notifications read, or all of them.',
   method: 'POST',
   path: '/api/companies/{companyId}/notifications/read',
+  write: { kind: 'command' },
   bodyLimit: 8192,
   input: { params: InCompany, body: MarkRead },
   success: { status: 204 },

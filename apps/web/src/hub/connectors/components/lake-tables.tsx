@@ -8,11 +8,13 @@ import type {
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
+import { useCopyEdit } from '../hooks/use-copy-edit.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
@@ -88,11 +90,32 @@ type TabProps = Readonly<{
   entry: ConnectorEntry
 }>
 
-/** What the tab shows of a lake it read: the copy, or what a connection with none says. */
+/**
+ * What the tab shows of a lake it read: the copy, or what a connection with none says. What the
+ * person edits is held here, above that choice: someone else unmarking the last table takes the
+ * form away, and what was changed in it is said, not dropped (card #2426).
+ */
 function TablesOf(props: TabProps & { lake: Lake; readAt: number; onChoose: () => void }) {
+  const { t } = useTranslation('connectors')
   const may = useMay()
-  const { lake } = props
-  if (!lake.tables.some((one) => one.copy.kind === 'MARKED')) {
+  const { lake, companyId, entry } = props
+  const copying = lake.tables.some((one) => one.copy.kind === 'MARKED')
+  const edit = useCopyEdit({
+    companyId,
+    connectionId: props.connection.id,
+    entry,
+    lake,
+    there: copying,
+  })
+  if (edit.gone) {
+    return (
+      <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
+        <SectionTitle>{t('lake.tables')}</SectionTitle>
+        <SeenNotice error={edit.refused} onSee={edit.reopen} />
+      </section>
+    )
+  }
+  if (!copying) {
     if (lake.lake.kind === 'NOT_SERVED') return <NotServed reason={lake.lake.reason} />
     return (
       <NoCopy
@@ -109,6 +132,7 @@ function TablesOf(props: TabProps & { lake: Lake; readAt: number; onChoose: () =
       connectionId={props.connection.id}
       entry={props.entry}
       lake={lake}
+      edit={edit}
       readAt={props.readAt}
       editable={may.manageCopies}
     />

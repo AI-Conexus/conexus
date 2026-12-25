@@ -161,3 +161,27 @@ test('a primeira cópia gravada pela tela da fonte fecha a janela, mesmo após u
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await screen.findByText(/sankhya__tgfcab/)
 })
+
+test('outra pessoa tira a última tabela com a cópia editada: a tela diz que mudou no lugar do formulário', async () => {
+  const { section, view } = await openTables(server, { lake: lake() })
+  await include(section, 'Parceiros')
+  view.lake = lake([])
+  comeBack()
+
+  const see = await screen.findByRole('button', { name: 'Ver como está agora' })
+  const now = screen.getByRole('region', { name: 'Tabelas no lake' })
+  expect(within(now).getByRole('alert').textContent).toBe(
+    'Isto mudou depois que você abriu. Sua alteração não foi salva.',
+  )
+  fireEvent.click(see)
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(screen.getByRole('button', { name: 'Escolher o que copiar' })).toBeTruthy()
+})
+
+test('outra pessoa tira a última tabela sem nada editado: a tela só atualiza', async () => {
+  const { view } = await openTables(server, { lake: lake() })
+  view.lake = lake([])
+  comeBack()
+  expect(await screen.findByRole('button', { name: 'Escolher o que copiar' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

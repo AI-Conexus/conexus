@@ -10,6 +10,7 @@ import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { layerName } from '../../../platform/lake-layers.ts'
+import { useKept } from '../../../platform/use-kept.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import {
   keyOf,
@@ -33,52 +34,54 @@ const route = getRouteApi('/_app/$company/settings/access')
 function ByTarget({ companyId }: { companyId: CompanyId }) {
   const { t } = useTranslation('access')
   const data = useAccessData(companyId)
-  const { targets, systems, grantOf } = data
+  const { grantOf } = data
   const [chosen, setChosen] = useState('')
-  const target = targets.find((each) => each.key === chosen)
-  const grant = target === undefined ? undefined : grantOf.get(target.key)
-  const lakeStart = grant?.lake ?? NO_LAKE
+  // What was shown stays mounted once it leaves, so a change made on it can say so (card #2426).
+  const targets = useKept(data.targets, (each) => each.key)
+  const systems = useKept(data.systems, (each) => each.id)
+  const picked = targets.find((each) => each.item.key === chosen)
+  const standing = picked === undefined || picked.gone ? undefined : picked.item
+  const grant = picked === undefined ? undefined : grantOf.get(chosen)
   return (
     <div className="flex max-w-column flex-col gap-lg">
       <ChoiceSelect
         label={t('groupOrPerson')}
         placeholder={t('chooseGroupOrPerson')}
-        value={chosen}
-        items={targets.map((each) => ({ value: each.key, label: each.label }))}
-        onValueChange={(value) => setChosen(value ?? '')}
+        value={standing === undefined ? '' : chosen}
+        items={data.targets.map((each) => ({ value: each.key, label: each.label }))}
+        // The select lets go of a value that left its items: only a choice the person made counts.
+        onValueChange={(value) => value && setChosen(value)}
         className="w-full md:w-80"
       />
-      {target === undefined ? (
-        <Empty>{t('start')}</Empty>
-      ) : (
+      {standing === undefined && <Empty>{t('start')}</Empty>}
+      {picked !== undefined && (
         <>
           <section aria-label={t('systems')} className="flex flex-col">
-            <SectionTitle>{t('systems')}</SectionTitle>
-            {systems.length === 0 ? (
+            {standing !== undefined && <SectionTitle>{t('systems')}</SectionTitle>}
+            {standing !== undefined && data.systems.length === 0 && (
               <p className="text-text-2">{t('noSystem')}</p>
-            ) : (
-              systems.map((system) => {
-                const start =
+            )}
+            {systems.map(({ item: system, gone }) => (
+              <SystemChoice
+                key={`${chosen}:${system.id}`}
+                companyId={companyId}
+                target={picked.item}
+                system={system}
+                start={
                   grant?.connections.find((each) => each.connectionId === system.id)?.access ??
                   NO_CONNECTION
-                return (
-                  <SystemChoice
-                    key={`${target.key}:${system.id}`}
-                    companyId={companyId}
-                    target={target}
-                    system={system}
-                    start={start}
-                  />
-                )
-              })
-            )}
+                }
+                there={!picked.gone && !gone}
+              />
+            ))}
           </section>
           <LakeChoice
-            key={target.key}
+            key={chosen}
             companyId={companyId}
             data={data}
-            target={target}
-            start={lakeStart}
+            target={picked.item}
+            start={grant?.lake ?? NO_LAKE}
+            there={!picked.gone}
           />
         </>
       )}

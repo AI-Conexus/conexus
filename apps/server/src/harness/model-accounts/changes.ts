@@ -1,14 +1,19 @@
 import type {
-  ModelAccountId,
+  assignModelAccount,
+  changeModelAccount,
   ModelDefault,
-  ModelFallback,
   Owner,
-  PersonId,
+  orderModelAccounts,
   ProviderId,
+  StateOf,
+  setModelFallback,
 } from '@conexus/hub-api'
+import { ModelAccountId } from '@conexus/hub-api'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
-import { violatedReference } from '../../platform/database.ts'
+import { transactionLock, violatedReference } from '../../platform/database.ts'
+import type { Compared, Edit } from '../../platform/edit.ts'
+import { asSent, noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Deps, Viewer } from './accounts.ts'
 import {
@@ -23,10 +28,12 @@ import {
   lockQueue,
   ofCompany,
   ofQueue,
+  standingAccount,
   viewOf,
   whoOf,
 } from './accounts.ts'
 import { choicesIn } from './choices.ts'
+import { fallbackOf } from './fallback.ts'
 import { isChoosable } from './providers.ts'
 import {
   companyModel,
@@ -39,27 +46,39 @@ import { effortsOf } from './thinking.ts'
 
 const ASSIGNEE_MEMBER_KEY = 'model_account_assignee_member_fkey'
 
-export type Change = Viewer & {
-  accountId: ModelAccountId
-  revision: number
-  label?: string | undefined
-  state?: 'ready' | 'paused' | undefined
-}
+type OfAccount = Viewer & { accountId: ModelAccountId }
 
-/** Renames, pauses or resumes, at the revision read (code C38); a refused account is linked again. */
-export function change(deps: Deps, input: Change) {
-  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, proof) => {
-    const row = await heldFor(tx, proof, input, input.accountId)
-    if (row === undefined) throw new Failure('NOT_FOUND')
-    if (row.revision !== input.revision) throw new Failure('MODEL_ACCOUNT_STALE')
-    if (input.state !== undefined && row.state === 'refused')
-      throw new Failure('MODEL_ACCOUNT_LINK_AGAIN')
-    const label = input.label === undefined ? row.label : labelOf(input.label)
-    await tx
-      .update(modelAccount)
-      .set({ label, state: input.state ?? row.state, revision: row.revision + 1 })
-      .where(ofCompany(input, row.id))
-    return { account: await accountView(tx, input, row.id) }
+/** Renames, pauses or resumes over what the person saw (code C38); a refused account is linked again. */
+export function change(
+  deps: Deps,
+  input: OfAccount,
+  edit: Edit<StateOf<typeof changeModelAccount>>,
+) {
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', (tx, proof) => {
+    async function answered() {
+      return { account: await accountView(tx, input, input.accountId) }
+    }
+    return edit.commit((work) => work(tx), {
+      // A member is refused on a company account here; a removed account is a change (read).
+      lock: () => heldFor(tx, proof, input, input.accountId),
+      read: () => standingAccount(tx, input, input.accountId),
+      canonical: ({ label, state }) => ({
+        ...(label === undefined ? {} : { label: labelOf(label) }),
+        ...(state === undefined ? {} : { state }),
+      }),
+      valid: (_, changed) => {
+        if (changed.state === 'refused')
+          throw new Failure('REQUEST_MALFORMED', { details: { reason: 'REFUSED_IS_THE_SYSTEMS' } })
+      },
+      // No revision: it says which credential the account holds, and a rename changes none.
+      write: async (_, _next, previous, changed) => {
+        if (changed.state !== undefined && previous.state === 'refused')
+          throw new Failure('MODEL_ACCOUNT_LINK_AGAIN')
+        await tx.update(modelAccount).set(changed).where(ofCompany(input, input.accountId))
+        return answered()
+      },
+      already: answered,
+    })
   })
 }
 
@@ -69,32 +88,47 @@ export function change(deps: Deps, input: Change) {
  */
 export function assign(
   deps: Deps,
-  input: Viewer & { accountId: ModelAccountId; personIds: PersonId[] },
+  input: OfAccount,
+  edit: Edit<StateOf<typeof assignModelAccount>>,
 ) {
-  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
-    const row = await lockedRow(tx, input, input.accountId)
-    if (row === undefined) throw new Failure('NOT_FOUND')
-    if (row.personId !== null) throw new Failure('MODEL_ACCOUNT_PERSONAL')
-    await tx.delete(modelAccountAssignee).where(eq(modelAccountAssignee.accountId, row.id))
-    const people = [...new Set(input.personIds)]
-    if (people.length > 0) {
-      try {
-        await tx
-          .insert(modelAccountAssignee)
-          .values(
-            people.map((personId) => ({ accountId: row.id, companyId: input.companyId, personId })),
-          )
-      } catch (error) {
-        if (violatedReference(error) === ASSIGNEE_MEMBER_KEY)
-          throw new Failure('NOT_FOUND', { details: { reason: 'NOT_A_MEMBER' }, cause: error })
-        throw error
-      }
+  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', (tx) => {
+    async function answered() {
+      return { account: await accountView(tx, input, input.accountId) }
     }
-    await tx
-      .update(modelAccount)
-      .set({ revision: row.revision + 1 })
-      .where(ofCompany(input, row.id))
-    return { account: await accountView(tx, input, row.id) }
+    return edit.commit((work) => work(tx), {
+      lock: async () => {
+        const row = await lockedRow(tx, input, input.accountId)
+        if (row !== undefined && row.personId !== null) throw new Failure('MODEL_ACCOUNT_PERSONAL')
+      },
+      read: async () => {
+        const view = await standingAccount(tx, input, input.accountId)
+        return view && { personIds: view.assignees }
+      },
+      canonical: asSent,
+      valid: noRule,
+      write: async (_, next) => {
+        await tx
+          .delete(modelAccountAssignee)
+          .where(eq(modelAccountAssignee.accountId, input.accountId))
+        if (next.personIds.length > 0) {
+          try {
+            await tx.insert(modelAccountAssignee).values(
+              next.personIds.map((personId) => ({
+                accountId: input.accountId,
+                companyId: input.companyId,
+                personId,
+              })),
+            )
+          } catch (error) {
+            if (violatedReference(error) === ASSIGNEE_MEMBER_KEY)
+              throw new Failure('NOT_FOUND', { details: { reason: 'NOT_A_MEMBER' }, cause: error })
+            throw error
+          }
+        }
+        return answered()
+      },
+      already: answered,
+    })
   })
 }
 
@@ -159,44 +193,59 @@ export function clearMine(deps: Deps, input: Viewer) {
 }
 
 /**
- * Orders one queue by every one of its ids (criterion 14). The queue's lock and its rows' locks make
- * two orders, or an order and a link, meet in turn; an order that misses an id, or names one from
- * elsewhere, read an old queue. The position's unique constraint is checked at commit.
+ * Orders one queue by every one of its ids (criterion 14), over the order the person saw. The
+ * queue's lock and its rows' locks make two orders, or an order and a link, meet in turn. The
+ * position's unique constraint is checked at commit.
  */
 export function order(
   deps: Deps,
-  input: Viewer & { owner: Owner; provider: ProviderId; ids: ModelAccountId[] },
+  input: Viewer & { owner: Owner; provider: ProviderId },
+  edit: Edit<StateOf<typeof orderModelAccounts>>,
 ) {
-  return deps.identity.commandAs(whoOf(input), actionFor(input.owner), async (tx) => {
+  return deps.identity.commandAs(whoOf(input), actionFor(input.owner), (tx) => {
     const queue = {
       companyId: input.companyId,
       personId: input.owner === 'company' ? null : input.person.id,
       provider: input.provider,
     }
-    await lockQueue(tx, queue)
-    const rows = await tx
-      .select({ id: modelAccount.id })
-      .from(modelAccount)
-      .where(ofQueue(queue))
-      .for('update')
-    const held = new Set(rows.map(({ id }) => id))
-    if (
-      new Set(input.ids).size !== input.ids.length ||
-      input.ids.length !== held.size ||
-      !input.ids.every((id) => held.has(id))
-    )
-      throw new Failure('MODEL_ACCOUNT_ORDER_STALE')
-    for (const [position, id] of input.ids.entries()) {
-      await tx.update(modelAccount).set({ position }).where(ofCompany(input, id))
+    async function answered(ids: ModelAccountId[]) {
+      if (ids.length === 0) return { accounts: [] }
+      const ordered = await tx
+        .select(columns)
+        .from(modelAccount)
+        .where(and(eq(modelAccount.companyId, input.companyId), inArray(modelAccount.id, ids)))
+        .orderBy(asc(modelAccount.position))
+      const context = await contextOf(tx, input.companyId)
+      return { accounts: ordered.map((row) => viewOf(AccountRow.parse(row), context)) }
     }
-    if (input.ids.length === 0) return { accounts: [] }
-    const ordered = await tx
-      .select(columns)
-      .from(modelAccount)
-      .where(and(eq(modelAccount.companyId, input.companyId), inArray(modelAccount.id, input.ids)))
-      .orderBy(asc(modelAccount.position))
-    const context = await contextOf(tx, input.companyId)
-    return { accounts: ordered.map((row) => viewOf(AccountRow.parse(row), context)) }
+    return edit.commit((work) => work(tx), {
+      lock: () => lockQueue(tx, queue),
+      read: async () => {
+        const rows = await tx
+          .select({ id: modelAccount.id })
+          .from(modelAccount)
+          .where(ofQueue(queue))
+          .orderBy(asc(modelAccount.position))
+          .for('update')
+        return { ids: rows.map(({ id }) => ModelAccountId.parse(id)) }
+      },
+      canonical: asSent,
+      valid: noRule,
+      write: async (_, next, previous) => {
+        const held = new Set(previous.ids)
+        if (
+          new Set(next.ids).size !== next.ids.length ||
+          next.ids.length !== held.size ||
+          !next.ids.every((id) => held.has(id))
+        )
+          throw new Failure('REQUEST_MALFORMED', { details: { reason: 'NOT_THE_QUEUE' } })
+        for (const [position, id] of next.ids.entries()) {
+          await tx.update(modelAccount).set({ position }).where(ofCompany(input, id))
+        }
+        return answered(next.ids)
+      },
+      already: (_, now) => answered(now.ids),
+    })
   })
 }
 
@@ -211,32 +260,29 @@ export function remove(deps: Deps, input: Viewer & { accountId: ModelAccountId }
 }
 
 /**
- * Sets the company's automatic switch at the revision read (code C38): the first write inserts at
- * revision 1 and loses to a concurrent first write; a later one updates only the revision it read.
+ * Sets the company's automatic switch over what the person saw (code C38). The first write of a
+ * company has no row yet, so its writers meet at a lock of their own.
  */
-export function setFallback(deps: Deps, input: Viewer & ModelFallback) {
-  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
-    if (!input.chain.every(isChoosable)) throw new Failure('MODEL_UNKNOWN')
-    const { enabled, chain, revision } = input
-    const written =
-      revision === 0
-        ? await tx
-            .insert(companyModelFallback)
-            .values({ companyId: input.companyId, enabled, chain, revision: 1 })
-            .onConflictDoNothing()
-            .returning({ revision: companyModelFallback.revision })
-        : await tx
-            .update(companyModelFallback)
-            .set({ enabled, chain, revision: revision + 1 })
-            .where(
-              and(
-                eq(companyModelFallback.companyId, input.companyId),
-                eq(companyModelFallback.revision, revision),
-              ),
-            )
-            .returning({ revision: companyModelFallback.revision })
-    const [row] = written
-    if (row === undefined) throw new Failure('MODEL_FALLBACK_STALE')
-    return { enabled, chain, revision: row.revision }
-  })
+export function setFallback(
+  deps: Deps,
+  input: Viewer,
+  edit: Edit<StateOf<typeof setModelFallback>>,
+): Promise<Compared<StateOf<typeof setModelFallback>['fallback']>> {
+  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', (tx) =>
+    edit.commit((work) => work(tx), {
+      lock: () => transactionLock(tx, `conexus.model-fallback:${input.companyId}`),
+      read: async () => ({ fallback: await fallbackOf(tx, input.companyId) }),
+      canonical: asSent,
+      valid: noRule,
+      write: async (_, { fallback }) => {
+        if (!fallback.chain.every(isChoosable)) throw new Failure('MODEL_UNKNOWN')
+        await tx
+          .insert(companyModelFallback)
+          .values({ companyId: input.companyId, ...fallback, revision: 1 })
+          .onConflictDoUpdate({ target: companyModelFallback.companyId, set: fallback })
+        return fallback
+      },
+      already: (_, now) => Promise.resolve(now.fallback),
+    }),
+  )
 }

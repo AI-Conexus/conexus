@@ -33,6 +33,8 @@ export type Movement = { up: boolean; down: boolean; busy: boolean; onMove: (mov
 export function AccountMenu(props: {
   companyId: CompanyId
   account: ModelAccount
+  /** The account left: no trigger, only a dialog the person is filling. */
+  gone: boolean
   providerName: string
   people: readonly Person[]
   powers: Powers
@@ -54,57 +56,60 @@ export function AccountMenu(props: {
   if (!powers.act && !powers.assign && !move) return null
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              ref={trigger}
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('menu.more', { label: account.label })}
-            />
-          }
-        >
-          <EllipsisIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {move?.up && (
-            <DropdownMenuItem disabled={move.busy} onClick={() => move.onMove('up')}>
-              {t('menu.up')}
-            </DropdownMenuItem>
-          )}
-          {move?.down && (
-            <DropdownMenuItem disabled={move.busy} onClick={() => move.onMove('down')}>
-              {t('menu.down')}
-            </DropdownMenuItem>
-          )}
-          {powers.act && (
-            <DropdownMenuItem onClick={props.onRename}>{t('menu.rename')}</DropdownMenuItem>
-          )}
-          {powers.act && account.state !== 'refused' && (
-            <DropdownMenuItem disabled={pause.busy} onClick={pause.onPause}>
-              {account.state === 'ready' ? t('menu.pause') : t('menu.resume')}
-            </DropdownMenuItem>
-          )}
-          {powers.assign && (
-            <DropdownMenuItem onClick={() => setDialog('assign')}>
-              {t('menu.assign')}
-            </DropdownMenuItem>
-          )}
-          {powers.act && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-danger-text" onClick={() => setDialog('remove')}>
-                {t('menu.remove')}
+      {!props.gone && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                ref={trigger}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('menu.more', { label: account.label })}
+              />
+            }
+          >
+            <EllipsisIcon aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {move?.up && (
+              <DropdownMenuItem disabled={move.busy} onClick={() => move.onMove('up')}>
+                {t('menu.up')}
               </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            )}
+            {move?.down && (
+              <DropdownMenuItem disabled={move.busy} onClick={() => move.onMove('down')}>
+                {t('menu.down')}
+              </DropdownMenuItem>
+            )}
+            {powers.act && (
+              <DropdownMenuItem onClick={props.onRename}>{t('menu.rename')}</DropdownMenuItem>
+            )}
+            {powers.act && account.state !== 'refused' && (
+              <DropdownMenuItem disabled={pause.busy} onClick={pause.onPause}>
+                {account.state === 'ready' ? t('menu.pause') : t('menu.resume')}
+              </DropdownMenuItem>
+            )}
+            {powers.assign && (
+              <DropdownMenuItem onClick={() => setDialog('assign')}>
+                {t('menu.assign')}
+              </DropdownMenuItem>
+            )}
+            {powers.act && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="text-danger-text" onClick={() => setDialog('remove')}>
+                  {t('menu.remove')}
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {powers.assign && (
         <AssignAccount
           companyId={companyId}
           account={account}
+          gone={props.gone}
           people={props.people}
           finalFocus={finalFocus}
           open={dialog === 'assign'}

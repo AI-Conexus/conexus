@@ -20,11 +20,14 @@ type Props = {
   lake: LakeTablesOfConnection
 }
 
-/** What the person has edited so far: the tables, the interval, the date and the whole read, against what is saved. */
-export function useCopyEdit(props: Props) {
-  const { companyId, connectionId, entry, lake } = props
+/**
+ * What the person has edited so far: the tables, the interval, the date and the whole read, against
+ * what is saved. `there` is `false` once the connection copies no table: a draft then says so.
+ */
+export function useCopyEdit(props: Props & { there: boolean }) {
+  const { companyId, connectionId, entry, lake, there } = props
   const params = { companyId, connectionId }
-  const edit = useEdit(setLakeCopy, sendLakeCopy, { params }, lake.saved)
+  const edit = useEdit(setLakeCopy, sendLakeCopy, { params }, lake.saved, there)
   const [parts, setParts] = useState<Picks['parts']>({})
   const [reading, setReading] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -56,7 +59,11 @@ export function useCopyEdit(props: Props) {
     dirty: edit.dirty,
     save: edit.save,
     saving: edit.write.isPending,
-    refused: edit.changed ? edit.write.error : null,
-    reopen: edit.reopen,
+    gone: edit.gone,
+    refused: edit.changed ? edit.refused : null,
+    reopen: (): void => {
+      if (edit.gone) setParts({})
+      edit.reopen()
+    },
   }
 }

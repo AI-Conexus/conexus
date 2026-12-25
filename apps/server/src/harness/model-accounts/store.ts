@@ -1,5 +1,4 @@
 import type { ModelAccountId, Owner, ProviderId, ProviderOrder } from '@conexus/hub-api'
-import { ModelFallback } from '@conexus/hub-api'
 import { and, asc, eq } from 'drizzle-orm'
 import { memberScope, transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -20,7 +19,6 @@ import {
   viewOf,
   whoOf,
 } from './accounts.ts'
-import type { Change } from './changes.ts'
 import {
   assign,
   change,
@@ -33,9 +31,10 @@ import {
 } from './changes.ts'
 import { choicesOf } from './choices.ts'
 import { savedDefaults, startsOf } from './defaults.ts'
+import { fallbackOf } from './fallback.ts'
 import { keyProviderOf } from './providers.ts'
 import { keepServed } from './served.ts'
-import { companyModelFallback, modelAccount } from './tables.ts'
+import { modelAccount } from './tables.ts'
 
 /**
  * The person's order for each provider (P2): the accounts the queue would call now, their own, then
@@ -70,14 +69,6 @@ function list(deps: Deps, viewer: Viewer) {
     const context = await contextOf(tx, viewer.companyId)
     const who = whoOf(viewer)
     const { mine, company } = await savedDefaults(tx, who)
-    const [switched] = await tx
-      .select({
-        enabled: companyModelFallback.enabled,
-        chain: companyModelFallback.chain,
-        revision: companyModelFallback.revision,
-      })
-      .from(companyModelFallback)
-      .where(eq(companyModelFallback.companyId, viewer.companyId))
     return {
       company: rows.filter((row) => row.personId === null).map((row) => viewOf(row, context)),
       mine: rows.filter((row) => row.personId !== null).map((row) => viewOf(row, context)),
@@ -89,7 +80,7 @@ function list(deps: Deps, viewer: Viewer) {
         mine: choicesOf(rows, context, 'me', viewer.person.id),
         company: choicesOf(rows, context, 'company', viewer.person.id),
       },
-      fallback: ModelFallback.parse(switched ?? { enabled: false, chain: [], revision: 0 }),
+      fallback: await fallbackOf(tx, viewer.companyId),
       mayManage: admitted.may('manageModelAccounts'),
     }
   })
@@ -168,13 +159,19 @@ export function createModelAccountStore(deps: Deps) {
   return Object.freeze({
     list: (viewer: Viewer) => list(deps, viewer),
     connect: (input: Connection) => connect(deps, input),
-    change: (input: Change) => change(deps, input),
-    assign: (input: Parameters<typeof assign>[1]) => assign(deps, input),
+    change: (input: Parameters<typeof change>[1], edit: Parameters<typeof change>[2]) =>
+      change(deps, input, edit),
+    assign: (input: Parameters<typeof assign>[1], edit: Parameters<typeof assign>[2]) =>
+      assign(deps, input, edit),
     setDefault: (input: Parameters<typeof setDefault>[1]) => setDefault(deps, input),
     setMine: (input: Parameters<typeof setMine>[1]) => setMine(deps, input),
     clearMine: (input: Parameters<typeof clearMine>[1]) => clearMine(deps, input),
-    setFallback: (input: Parameters<typeof setFallback>[1]) => setFallback(deps, input),
-    order: (input: Parameters<typeof order>[1]) => order(deps, input),
+    setFallback: (
+      input: Parameters<typeof setFallback>[1],
+      edit: Parameters<typeof setFallback>[2],
+    ) => setFallback(deps, input, edit),
+    order: (input: Parameters<typeof order>[1], edit: Parameters<typeof order>[2]) =>
+      order(deps, input, edit),
     remove: (input: Parameters<typeof remove>[1]) => remove(deps, input),
   })
 }
