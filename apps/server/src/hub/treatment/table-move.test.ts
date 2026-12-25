@@ -23,6 +23,12 @@ test('mover uma tabela Silver: o lago, a listagem e o SQL de quem lê passam ao 
     rewritten: [{ id: venda.id, name: 'venda' }],
   })
 
+  const record = await on.record()
+  const renames = on.renames()
+  const again = await on.move('silver', 'sankhya__notas', 'vendas')
+  assert.equal(again.statusCode, 404, again.body)
+  assert.deepEqual([await on.record(), on.renames()], [record, renames], 'a repeat moves nothing')
+
   assert.deepEqual(on.aws.tables().sort(), ['bronze/sankhya__notas', 'silver/vendas__notas'])
   assert.deepEqual(await on.folders('silver'), [
     { path: 'sankhya', tables: ['sankhya__parceiros'] },

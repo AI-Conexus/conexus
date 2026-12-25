@@ -57,6 +57,10 @@ export const saveQuery = defineOperation({
     'Keeps a query with a name for the asking member, for them alone or shared with the company.',
   method: 'POST',
   path: '/api/companies/{companyId}/data/saved-queries',
+  write: {
+    kind: 'command',
+    again: 'Two clicks save two queries; the attempt key of C37 is not part of this card.',
+  },
   // The SQL at its longest, six bytes a character in JSON, and room for the name.
   bodyLimit: (QUERY_SQL_MAX + 1_000) * 6,
   input: { params: InCompany, body: NewSavedQuery },
@@ -70,6 +74,7 @@ export const deleteSavedQuery = defineOperation({
   summary: 'Deletes one of the asking member’s saved queries.',
   method: 'DELETE',
   path: '/api/companies/{companyId}/data/saved-queries/{savedQueryId}',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { params: InCompany.extend({ savedQueryId: SavedQueryId }) },
   success: { status: 204 },

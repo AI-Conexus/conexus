@@ -16,14 +16,6 @@ export const AGENT_FAILURES = {
     action: 'Volte aos agentes.',
     actionKind: 'INITIAL',
   },
-  AGENT_DRAFT_STALE: {
-    category: 'USER',
-    settles: true,
-    status: 409,
-    phrase: 'Outra pessoa ou o Conexus mudou este rascunho.',
-    action: 'Recarregue.',
-    actionKind: 'NONE',
-  },
   AGENT_DRAFT_INVALID: {
     category: 'USER',
     settles: true,

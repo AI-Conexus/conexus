@@ -45,6 +45,7 @@ test('lago: apagar pede o nome e leva a linha; criando ou apagando, o lago está
   assert.deepEqual([creating.statusCode, codeOf(creating)], [409, 'LAKE_BUSY'])
   const none = await deleteLake(hub, ana, a)
   assert.deepEqual([none.statusCode, lakeIn(none)], [202, { state: 'NONE' }])
+  assert.equal(removes(hub), 1, 'a repeat over a lake that is gone asks AWS nothing')
 })
 
 test('lago: o apagar cortado é retomado pela leitura', async (t) => {

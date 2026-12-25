@@ -77,6 +77,7 @@ export const grantProjectConnection = defineOperation({
   summary: 'Lets the Projeto read a connection, whole; granting it again answers the same grant.',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/connections/{connectionId}',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { params: OfGrant },
   success: { status: 200, body: z.object({ grant: Grant }) },
@@ -93,6 +94,7 @@ export const revokeProjectConnection = defineOperation({
   summary: 'Takes the Projeto’s permission to read a connection; taking it again answers the same.',
   method: 'DELETE',
   path: '/api/companies/{companyId}/projects/{projectId}/connections/{connectionId}',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { params: OfGrant },
   success: { status: 204 },
@@ -105,6 +107,7 @@ export const deleteConnectionNote = defineOperation({
     "Erases one of the Builder's notes about a connection; erasing it again answers the same.",
   method: 'DELETE',
   path: '/api/companies/{companyId}/connections/{connectionId}/notes/{concept}',
+  write: { kind: 'command' },
   bodyLimit: 1024,
   input: { params: OfConnection.extend({ concept: z.string().min(1).max(120) }) },
   success: { status: 204 },
@@ -131,6 +134,7 @@ export const callAppConnector = defineOperation({
   edge: true,
   method: 'POST',
   path: '/api/app-connector-calls',
+  write: { kind: 'read' },
   bodyLimit: 64 * 1024,
   input: {
     body: OnConnector.extend({

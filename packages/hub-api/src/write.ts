@@ -4,12 +4,14 @@ import { z } from 'zod'
  * What a write says it does about another person's change (code C38, card #2350). `read`: a POST
  * that only asks. `command`: it replaces nothing anyone read; `again` says why a repeat may act
  * again, `onlyAt` names the body field holding the version its author saw, `reason` says why a PUT
- * or PATCH with a body is not an edit. `edit`: it replaces something read; `state` are its parts and
- * the body is `edit()`'s. `last-writer-wins`: chosen, with the reason.
+ * or PATCH with a body is not an edit, `outside` what stays written before a step the database
+ * cannot undo, so a crash between the two leaves a record (card #2422). `edit`: it replaces
+ * something read; `state` are its parts and the body is `edit()`'s. `last-writer-wins`: chosen, with
+ * the reason.
  */
 export type WriteKind =
   | { kind: 'read' }
-  | { kind: 'command'; again?: string; onlyAt?: string; reason?: string }
+  | { kind: 'command'; again?: string; onlyAt?: string; reason?: string; outside?: string }
   | { kind: 'edit'; state: z.ZodObject }
   | { kind: 'last-writer-wins'; reason: string }
 
@@ -118,11 +120,13 @@ type NamesBodyField<O, W> = W extends { onlyAt: infer K }
     : Refused<'onlyAt names a field of the body'>
   : ReplacesWithReason<O, W>
 
-type CheckedCommand<O, W> = O extends { attemptKey: true }
-  ? W extends { again: string }
-    ? Refused<'a write with an attempt key never acts again'>
+type CheckedCommand<O, W> = W extends { outside: '' }
+  ? Refused<'outside says what is written first'>
+  : O extends { attemptKey: true }
+    ? W extends { again: string }
+      ? Refused<'a write with an attempt key never acts again'>
+      : NamesBodyField<O, W>
     : NamesBodyField<O, W>
-  : NamesBodyField<O, W>
 
 /** What `defineOperation` refuses at compile time; `unknown` when the declaration holds. */
 export type CheckedWrite<O> = O extends { write: infer W }

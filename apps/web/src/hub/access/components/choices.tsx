@@ -13,6 +13,7 @@ import { Separator } from '../../../components/ui/separator.tsx'
 import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { sendConnectionAccess } from '../api/queries.ts'
 import type { System, Target } from '../hooks/use-access-data.ts'
+import { LeftDraft } from './left-draft.tsx'
 
 function connectionChoices(t: TFunction<'access'>) {
   return [
@@ -65,6 +66,8 @@ type SystemChoiceProps = Readonly<{
   target: Target
   system: System
   start: ConnectionAccess
+  /** `false` once the target or the system left: the choice is gone from the page. */
+  there: boolean
 }>
 
 /** One system for one target: the choice is sent as one change from what was shown. */
@@ -77,6 +80,7 @@ export function SystemChoice(props: SystemChoiceProps) {
     sendConnectionAccess,
     { params: { companyId }, body: { to: target.to, connectionId: system.id } },
     { access: props.start },
+    props.there,
   )
   const { access } = edit.value
   const { kind } = access
@@ -99,6 +103,8 @@ export function SystemChoice(props: SystemChoiceProps) {
   async function save() {
     if (await edit.save()) notice({ title: t('saved') })
   }
+
+  if (!props.there) return <LeftDraft name={system.name} edit={edit} />
 
   return (
     <div>

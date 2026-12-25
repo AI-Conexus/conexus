@@ -1,45 +1,57 @@
 import type { CompanyId, ModelAccount } from '@conexus/hub-api'
-import { ACCOUNT_LABEL_MAX_LENGTH } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { ACCOUNT_LABEL_MAX_LENGTH, changeModelAccount } from '@conexus/hub-api'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { Label } from '../../../components/ui/label.tsx'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { sendChange } from '../api/queries.ts'
 import { refusalText } from '../utils/accounts.ts'
 
-/** The new name of an account, at the revision the person read; the field takes focus as it opens. */
+/** The new name of an account, over the name the person saw; the field takes focus as it opens. */
 export function RenameForm(props: {
   companyId: CompanyId
   account: ModelAccount
+  /** The account was removed meanwhile. */
+  gone: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation('model-accounts')
   const { companyId, account } = props
-  const [label, setLabel] = useState(account.label)
-  const send = useMutation(sendChange)
+  const edit = useEdit(
+    changeModelAccount,
+    sendChange,
+    { params: { companyId, accountId: account.id } },
+    { label: account.label, state: account.state },
+    !props.gone,
+  )
+  const label = edit.value.label
+  const send = edit.write
   const field = useRef<HTMLInputElement>(null)
   const id = useId()
   useEffect(() => field.current?.focus(), [])
 
-  function save() {
-    send.mutate(
-      {
-        params: { companyId, accountId: account.id },
-        body: { revision: account.revision, label: label.trim() },
-      },
-      { onSuccess: props.onClose },
-    )
+  async function save() {
+    if (await edit.save()) props.onClose()
   }
+
+  function see() {
+    edit.reopen()
+    if (props.gone) props.onClose()
+  }
+
+  // Removed with nothing typed: the screen only updates.
+  if (props.gone && !edit.dirty) return null
 
   return (
     <form
       className="flex basis-full flex-col gap-sm"
       onSubmit={(event) => {
         event.preventDefault()
-        save()
+        void save().catch(shownOnScreen)
       }}
       onKeyDown={(event) => event.key === 'Escape' && props.onClose()}
     >
@@ -50,10 +62,14 @@ export function RenameForm(props: {
         value={label}
         maxLength={ACCOUNT_LABEL_MAX_LENGTH}
         autoComplete="off"
-        onChange={(event) => setLabel(event.target.value)}
+        onChange={(event) => edit.set('label', event.target.value)}
       />
-      <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
-      <div className="flex flex-wrap gap-md">
+      {edit.changed ? (
+        <SeenNotice error={edit.refused} onSee={see} />
+      ) : (
+        <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
+      )}
+      <div hidden={edit.gone} className="flex flex-wrap gap-md">
         <Button
           type="submit"
           variant="primary"

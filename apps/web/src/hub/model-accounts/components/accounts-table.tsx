@@ -10,6 +10,11 @@ const COLUMNS = [
 ]
 
 /** The table of one owner's accounts: a body per provider, each its own queue (`Queue`). On a phone the state moves under the name. */
-export function AccountsTable({ children }: { children: ReactNode }) {
-  return <FramedTable columns={COLUMNS}>{children}</FramedTable>
+export function AccountsTable({ bare, children }: { bare: boolean; children: ReactNode }) {
+  // With no account left the frame goes, and what a person still holds on a removed one stays.
+  return (
+    <div className={bare ? '*:shadow-none' : undefined}>
+      <FramedTable columns={COLUMNS}>{children}</FramedTable>
+    </div>
+  )
 }

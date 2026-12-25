@@ -192,7 +192,6 @@ function setConnection(
 
 /** A change made on one place writes only that place's mark: it gives it or takes it away. */
 function onlyPlace(granted: Granted, place: LakePlace, { from, set }: Sent<LakeAccess>): boolean {
-  if (Object.keys(set).join() !== place.layer) return false
   const seen = { ...lakeAccessOf([]), ...from }
   const wanted = layersInReadOrder(granted, set)
   return [withMark(seen, place), withoutMark(seen, place)].some((next) =>
