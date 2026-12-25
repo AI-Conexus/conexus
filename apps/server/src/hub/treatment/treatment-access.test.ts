@@ -16,7 +16,7 @@ function routesOf(base: string, id: string, version: { number: number; hash: str
     ['GET', base, undefined],
     ['GET', model, undefined],
     ['POST', `${base}/models`, { name: 'nova', description: '', sql: OF_NOTAS }],
-    ['POST', `${model}/versions`, { description: '', sql: OF_NOTAS }],
+    ['POST', `${model}/versions`, { description: '', sql: OF_NOTAS, basedOn: 1 }],
     ['POST', `${model}/versions/${version.number}/approve`, { hash: version.hash }],
     ['POST', `${base}/run`, undefined],
     ['POST', `${base}/run/stop`, undefined],

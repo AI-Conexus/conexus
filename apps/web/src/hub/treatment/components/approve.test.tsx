@@ -120,7 +120,10 @@ test('a faixa de Tratamentos abre a proposta, onde se liga', async () => {
   expect(sent[0]?.path).toBe(APPROVE_PATH(2))
 })
 
-test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova e liga a nova', async () => {
+const STALE = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
+const SEE = 'Ver como está agora'
+
+test('com a proposta mudada por Bia, o cartão avisa sem trocar o que se lê; Ver como está agora mostra a nova, que se liga', async () => {
   const held = openTreatment(server, {
     ...waiting(),
     answers: {
@@ -128,7 +131,7 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
         if (held.sent.length > 1) return undefined
         held.view.list = listOf({ tables: [venda({ active: bound(), proposal: THREE })] })
         held.view.models[MODEL_ID] = modelOf({ versions: [THREE, TWO, bound()] })
-        return refused('TREATMENT_VERSION_CHANGED')
+        return refused('WRITE_STALE')
       },
     },
   })
@@ -136,12 +139,13 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
 
   fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
 
+  expect((await card.findByRole('alert')).textContent).toBe(STALE)
+  expect(card.getByText("where status <> 'C'")).toBeTruthy()
+
+  fireEvent.click(card.getByRole('button', { name: SEE }))
+
   const changed = within(await screen.findByRole('alertdialog', { name: 'Aprovar venda v3?' }))
-  expect(
-    changed.getByText(
-      'A proposta mudou enquanto você lia. Esta é a nova. A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.',
-    ),
-  ).toBeTruthy()
+  expect(changed.queryByRole('alert')).toBeNull()
   expect(changed.getByText('from silver.sankhya__notas')).toBeTruthy()
   expect(changed.getByText('Prata › sankhya__notas')).toBeTruthy()
   expect(changed.queryByText("where status <> 'C'")).toBeNull()
@@ -153,6 +157,32 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
     [APPROVE_PATH(2), { hash: 'c'.repeat(64) }],
     [APPROVE_PATH(3), { hash: 'd'.repeat(64) }],
   ])
+})
+
+test('com a proposta já aprovada por Bia, a página não sai de baixo do aviso; Ver como está agora leva ao tratamento', async () => {
+  const held = openTreatment(server, {
+    ...waiting(),
+    answers: {
+      approve: () => {
+        const approved = bound({ ...TWO, approvedBy: 'Bia', approvedAt: TWO.proposedAt })
+        held.view.list = listOf({ tables: [venda({ active: approved })] })
+        held.view.models[MODEL_ID] = modelOf({ versions: [approved, bound()] })
+        return refused('WRITE_STALE')
+      },
+    },
+  })
+  const card = await openCard()
+
+  fireEvent.click(card.getByRole('button', { name: 'Aprovar' }))
+
+  expect((await card.findByRole('alert')).textContent).toBe(STALE)
+  expect(held.history.location.pathname).toBe(`${LIST}/treatments/venda/proposal`)
+
+  fireEvent.click(card.getByRole('button', { name: SEE }))
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  await waitFor(() => expect(held.history.location.pathname).toBe(`${LIST}/treatments/venda`))
+  expect(held.sent).toHaveLength(1)
 })
 
 test('uma falha do Hub fica acima dos botões e o cartão não fecha', async () => {

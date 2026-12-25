@@ -22,7 +22,6 @@
   "form.sqlRequired": "Escreva o SELECT do tratamento.",
   "approve.approving": "Aprovando…",
   "approve.effect": "A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.",
-  "approve.proposalChanged": "A proposta mudou enquanto você lia. Esta é a nova.",
   "reads": "Tabelas que o SQL lê",
   "nothingRead": "Nenhuma",
   "noReader": "Nenhuma tabela lê esta ainda.",

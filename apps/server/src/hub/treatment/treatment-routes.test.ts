@@ -130,7 +130,7 @@ test('ligar: o hash lido liga a versão, com quem e quando; outro hash ou outra 
     await on.approve(id, 3, second.hash),
   ]
   for (const refused of refusals) {
-    assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'TREATMENT_VERSION_CHANGED'])
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [412, 'WRITE_STALE'])
   }
   assert.deepEqual(
     (await on.read(id)).versions.map((version) => version.approvedBy),
@@ -139,7 +139,7 @@ test('ligar: o hash lido liga a versão, com quem e quando; outro hash ou outra 
   const yes = await on.approved(id, second, bruno)
   assert.deepEqual([yes.number, yes.approvedBy, typeof yes.approvedAt], [2, BRUNO.name, 'string'])
   const again = await on.approve(id, 2, second.hash)
-  assert.deepEqual([again.statusCode, codeOf(again)], [409, 'TREATMENT_VERSION_CHANGED'])
+  assert.deepEqual([again.statusCode, codeOf(again)], [412, 'WRITE_STALE'])
   const [kept] = await on.rows(
     `select count(*)::int as approved from treatment.version where approved_at is not null`,
   )
@@ -191,7 +191,7 @@ test('versões: duas propostas ao mesmo tempo não dão o mesmo número', async 
       await queued(on.hub.test, 1, request)
       await release()
       const refused = await request
-      assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'TREATMENT_VERSION_CHANGED'])
+      assert.deepEqual([refused.statusCode, codeOf(refused)], [412, 'WRITE_STALE'])
     },
   )
   const view = await on.read(id)

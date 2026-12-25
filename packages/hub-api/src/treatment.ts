@@ -190,6 +190,8 @@ export const ProposedTreatment = z.object({
 export type ProposedTreatment = z.infer<typeof ProposedTreatment>
 
 export const ProposeTreatmentVersion = z.object({
+  /** The number of the newest version its author saw. */
+  basedOn: z.int().min(1),
   sql: Sql,
   description: Description,
   tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
@@ -275,9 +277,10 @@ export const proposeTreatmentVersion = defineOperation({
   path: '/api/companies/{companyId}/data/treated/models/{modelId}/versions',
   bodyLimit: PROPOSAL_BODY,
   input: { params: OfModel, body: ProposeTreatmentVersion },
+  write: { kind: 'command', onlyAt: 'basedOn' },
   namesRefusedPath: true,
   success: { status: 201, body: VersionView },
-  failures: [...PROPOSE, 'TREATMENT_VERSION_CHANGED'],
+  failures: PROPOSE,
 })
 
 export const approveTreatmentVersion = defineOperation({
@@ -291,8 +294,9 @@ export const approveTreatmentVersion = defineOperation({
     params: OfModel.extend({ number: z.coerce.number().int().min(1) }),
     body: z.object({ hash: VersionHash }),
   },
+  write: { kind: 'command', onlyAt: 'hash' },
   success: { status: 200, body: VersionView },
-  failures: [...READ, 'TREATMENT_VERSION_CHANGED'],
+  failures: READ,
 })
 
 export const runTreatmentNow = defineOperation({

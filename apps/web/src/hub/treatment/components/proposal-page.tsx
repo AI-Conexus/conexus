@@ -1,6 +1,7 @@
 import type { CompanyId, LakeTableName, TreatedTable, VersionView } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ObjectColumn, ObjectPath } from '../../../components/object-page.tsx'
@@ -96,15 +97,19 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
   const may = useMay()
   const model = useQuery(treatmentModelQuery(companyId, entry.id))
   const proposal = model.data?.proposal ?? null
+  // Someone else may approve the proposal while this person decides: the page, and the open card with
+  // the Hub's refusal, stay until the card closes.
+  const [deciding, setDeciding] = useState<VersionView | null>(null)
+  const shown = proposal ?? deciding
   const gone = model.error instanceof HubFailure && model.error.code === 'NOT_FOUND'
   return (
-    <ObjectColumn path={<Path name={entry.name} number={proposal?.number ?? null} />}>
+    <ObjectColumn path={<Path name={entry.name} number={shown?.number ?? null} />}>
       {model.isPending && <Skeleton className="h-24 w-full" />}
       {model.isError && !gone && (
         <ReadFailure text={t('readFailed')} onRetry={() => void model.refetch()} />
       )}
       {gone && <NotFound />}
-      {model.isSuccess && proposal === null && (
+      {model.isSuccess && shown === null && (
         <Navigate
           from="/$company"
           to="/$company/data/treatments/$name"
@@ -112,15 +117,15 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
           replace
         />
       )}
-      {proposal !== null && (
+      {shown !== null && (
         <>
           <PageHeader
-            title={t('proposal.title', { number: proposal.number, name: entry.name })}
+            title={t('proposal.title', { number: shown.number, name: entry.name })}
             description={
               <p className="text-text-2">
                 {t('proposal.lead', {
-                  name: proposal.proposedBy,
-                  when: dayMonthAndHour(proposal.proposedAt),
+                  name: shown.proposedBy,
+                  when: dayMonthAndHour(shown.proposedAt),
                 })}
               </p>
             }
@@ -130,7 +135,8 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
                 modelId={entry.id}
                 name={entry.name}
                 proposal={proposal}
-                label={t('proposal.approve', { number: proposal.number })}
+                label={t('proposal.approve', { number: shown.number })}
+                onDeciding={setDeciding}
                 onApproved={() => void navigate({ to: '/$company/data/treatments/$name' })}
               />
             }
@@ -140,7 +146,7 @@ function Body(props: { companyId: CompanyId; entry: Gold }) {
               {t('proposal.whoApproves')}
             </p>
           )}
-          <Difference name={entry.name} active={model.data?.active ?? null} proposal={proposal} />
+          <Difference name={entry.name} active={model.data?.active ?? null} proposal={shown} />
         </>
       )}
     </ObjectColumn>
@@ -159,7 +165,9 @@ export function ProposalPage(props: { companyId: CompanyId; name: LakeTableName 
   const entry = treated.data?.tables.find(
     (one): one is Gold => one.layer === 'gold' && one.name === props.name,
   )
-  if (reads && entry !== undefined) return <Body companyId={props.companyId} entry={entry} />
+  if (reads && entry !== undefined) {
+    return <Body key={entry.id} companyId={props.companyId} entry={entry} />
+  }
   const reading = treated.isPending || treated.isFetching
   return (
     <ObjectColumn path={<Path name={props.name} number={null} />}>

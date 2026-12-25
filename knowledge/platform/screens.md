@@ -71,7 +71,8 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 The pieces in [`components/`](../../apps/web/src/components/) are Conexus's shadcn pieces on Base UI
 and the brand tokens; only [`components/ui/`](../../apps/web/src/components/ui/) imports Base UI. `main.tsx` mounts Base UI's `CSPProvider` with `disableStyleElements`, because the server's
 policy allows no injected style. `components/states.tsx` holds the loading, empty, failure and not-found
-states.
+states. `components/changed-notice.tsx` holds the notice of a write refused because what the person
+saw changed: `ChangedNotice`, and `SeenNotice`, which also scrolls it into view as it appears.
 
 A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
 only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject
