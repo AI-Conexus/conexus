@@ -13,6 +13,8 @@ import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { readTracing } from './config-tracing.ts'
 import { TRACER_NAME } from './trace.ts'
 
+export type { ReadableSpan }
+
 /** A store that does not answer is given up on, well inside the shutdown's deadline. */
 const EXPORT_TIMEOUT_MS = 2_000
 

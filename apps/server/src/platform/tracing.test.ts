@@ -4,26 +4,13 @@ import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { after, test } from 'node:test'
 import { defineOperation, Person } from '@conexus/hub-api'
-import type { ReadableSpan } from '@opentelemetry/sdk-trace'
 import { z } from 'zod'
-import { startTracing } from './tracing-sdk.ts'
+import { exported, Failure, http, trace, tracing } from './test-tracing.ts'
 
-const exported: ReadableSpan[] = []
-const tracing = startTracing({
-  exporter: {
-    export: (spans, done) => {
-      exported.push(...spans)
-      done({ code: 0 })
-    },
-    shutdown: async () => undefined,
-  },
-})
-
-// Loaded after recording starts, as `--import` loads them in the program.
-const { createServer, answer, serve } = await import('./http.ts')
+// Loaded after recording starts, as `--import` loads them in the program: a static import of the
+// database helpers would load the driver first, and no query would leave a span.
 const { createTestDatabase, testConfig } = await import('./test-database.ts')
-const { Failure } = await import('./failure.ts')
-const trace = await import('./trace.ts')
+const { createServer, answer, serve } = http
 
 const Listening = z.object({ port: z.number() })
 const PERSON = Person.parse({ id: 'person-1', name: 'Ana Lima', email: 'ana@example.test' })

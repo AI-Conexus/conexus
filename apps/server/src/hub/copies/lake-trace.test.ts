@@ -1,24 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ReadableSpan } from '@opentelemetry/sdk-trace'
-import { startTracing } from '../../platform/tracing-sdk.ts'
-
-const exported: ReadableSpan[] = []
-const tracing = startTracing({
-  exporter: {
-    export: (spans, done) => {
-      exported.push(...spans)
-      done({ code: 0 })
-    },
-    shutdown: async () => undefined,
-  },
-})
+import { exported, trace, tracing } from '../../platform/test-tracing.ts'
 
 // Loaded after recording starts, as `--import` loads them in the program.
-const { currentTraceId, inTrace } = await import('../../platform/trace.ts')
 const { lakeCopyOn, NOTAS, runsOf } = await import('./test-lake-copy.ts')
 const { drained, leave, result, running } = await import('./test-lake-queue.ts')
 const { lakeRunOn } = await import('./test-lake-run.ts')
+
+const { currentTraceId, inTrace } = trace
 
 test('a rodada guarda o rastro do pedido que a abriu', async (t) => {
   const on = await lakeCopyOn(t)
@@ -40,6 +29,12 @@ test('a rodada guarda o rastro do pedido que a abriu', async (t) => {
         span.spanContext().traceId === traceId && span.attributes['conexus.run.id'] === run?.id,
     ),
     'the round is named on the trace of the request',
+  )
+  assert.ok(
+    exported.some(
+      (span) => span.spanContext().traceId === traceId && span.name === 'aws RunTask',
+    ),
+    'the start of the task in AWS is a span of the same trace',
   )
 })
 
