@@ -122,6 +122,7 @@
 - [0092 Connectors: a connector does not know how it is reached](/docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md): Accepted
 - [0093 Connectors: a database is a second family of source](/docs/decisions/connectors/0093-a-database-is-a-source-of-its-own.md): Accepted
 - [0094 Connectors: the factory is the whole workflow, and facts judge the code](/docs/decisions/connectors/0094-connectors-factory-is-the-whole-workflow.md): Accepted
+- [0096 Connectors: a system may have more than one fixed API origin](/docs/decisions/connectors/0096-connectors-a-system-may-have-more-than-one-fixed-origin.md): Accepted
 - [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/lakehouse/0063-copy-models-proof.md): Accepted
 - [0070 Copied company data lives in a lake on AWS](/docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
 - [0072 The lab AWS account is provisional](/docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md): Accepted
