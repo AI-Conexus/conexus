@@ -1,12 +1,15 @@
-// Defect: a pull request skips a suite that reads what it changed, runs the server suite for a screen,
-// or `ci` ends green over a job that was skipped although its area changed.
+// Defect: a pull request skips a suite whose package depends on what it changed, runs the server
+// suite for a screen, loses a never-rerun case, or `ci` ends green over a job that was skipped
+// although its area changed.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { globSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { commit, git, scope, workflow } from './ci-scope-lab.ts'
+import { commit, git, scope, workflow, workspace } from './ci-scope-lab.ts'
+import { NEVER_RERUN } from './rerun-exempt.ts'
+import { filesOf } from './server-shards.ts'
 
 const AREAS = ['code', 'server', 'web', 'extraction', 'image', 'connectors']
 
@@ -14,66 +17,121 @@ const AREAS = ['code', 'server', 'web', 'extraction', 'image', 'connectors']
 function changed(...paths: string[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-areas-'))
   try {
-    git(dir, 'init', '-q')
-    const base = commit(dir, { 'base.txt': 'base' })
+    const base = workspace(dir)
     commit(dir, Object.fromEntries(paths.map((path) => [path, path])))
-    const lines = scope(dir, base).split('\n')
-    assert.deepEqual(
-      lines.map((line) => line.split('=')[0]),
-      AREAS,
-    )
-    return lines
-      .filter((line) => line.endsWith('=true'))
-      .map((line) => line.split('=')[0])
-      .join(' ')
+    return on(scope(dir, base))
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(`${dir}.output`, { force: true })
   }
 }
 
-const ALL = 'code server web extraction image'
+function on(output: string): string {
+  const lines = output.split('\n')
+  assert.deepEqual(
+    lines.map((line) => line.split('=')[0]),
+    AREAS,
+  )
+  return lines
+    .filter((line) => line.endsWith('=true'))
+    .map((line) => line.split('=')[0])
+    .join(' ')
+}
 
-test('um pull request só de apps/web não liga o server', () => {
+const EVERY = AREAS.join(' ')
+
+test('um pull request só de um programa não liga o outro', () => {
   assert.equal(changed('apps/web/src/main.tsx'), 'code web image')
   assert.equal(changed('apps/web/AGENTS.md', 'docs/a.md'), 'code web image')
-})
-
-test('um pacote compartilhado, ou um caminho que nenhuma área conhece, liga tudo', () => {
-  assert.equal(changed('packages/hub-api/src/a.ts'), ALL)
-  assert.equal(changed('packages/connectors/src/a.ts'), `${ALL} connectors`)
-  assert.equal(changed('packages/connector-sdk/src/a.ts'), `${ALL} connectors`)
-  assert.equal(changed('.github/workflows/ci.yml'), `${ALL} connectors`)
-  for (const path of [
-    'pnpm-lock.yaml',
-    'scripts/a.ts',
-    'tests/e2e/a.test.ts',
-    'infra/hub.Dockerfile',
-    'apps/edge/src/a.ts',
-    'apps/extraction/tap/src/a.ts',
-    'releases/note.md',
-    'knowledge/a.md',
-  ])
-    assert.equal(changed(path), ALL, path)
-  assert.equal(changed('apps/web/a.ts', 'packages/client/src/a.ts'), ALL)
-})
-
-test('cada área liga também quem lê os arquivos dela', () => {
   assert.equal(changed('apps/server/src/a.ts'), 'code server image')
   assert.equal(changed('apps/extraction/src/a.py'), 'code extraction')
-  // The server reads the task schemas and scans the Python tests.
-  assert.equal(changed('apps/extraction/contract/copy-task.schema.json'), 'code server extraction')
-  assert.equal(changed('apps/extraction/tests/conftest.py'), 'code server extraction')
-  // The Python tests' double answers with the server's AWS recordings.
-  assert.equal(
-    changed('apps/server/src/platform/recordings/aws/a.json'),
-    'code server extraction image',
-  )
   assert.equal(changed('apps/server/a.ts', 'apps/web/a.ts'), 'code server web image')
 })
 
+test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () => {
+  assert.equal(changed('packages/hub-api/src/a.ts'), 'code server web image')
+  assert.equal(changed('packages/app-contract/src/a.ts'), 'code server web image')
+  assert.equal(changed('packages/client/src/a.ts'), 'code web image')
+  assert.equal(changed('packages/app-authoring/src/a.ts'), 'code server image')
+  assert.equal(changed('packages/connectors/src/a.ts'), 'code server image connectors')
+  assert.equal(changed('packages/connector-sdk/src/a.ts'), 'code server image connectors')
+  // No program depends on them: the packages job, which always runs, holds their suites.
+  assert.equal(changed('apps/edge/src/a.ts'), 'code')
+  assert.equal(changed('apps/extraction/tap/src/a.ts'), 'code')
+})
+
+test('um arquivo fora de todo pacote liga tudo', () => {
+  for (const path of [
+    'pnpm-lock.yaml',
+    'tsconfig.base.json',
+    '.github/workflows/ci.yml',
+    'scripts/a.ts',
+    'tests/e2e/a.test.ts',
+    'infra/hub.Dockerfile',
+    'releases/note.md',
+    'knowledge/a.md',
+  ])
+    assert.equal(changed(path), EVERY, path)
+  assert.equal(changed('apps/web/a.ts', 'scripts/a.ts'), EVERY)
+})
+
 test('um pull request só de documentos não liga área nenhuma', () => {
-  assert.equal(changed('docs/a.md', 'AGENTS.md'), '')
+  assert.equal(changed('docs/a.md', '.agents/a.md', 'AGENTS.md', 'README.md'), '')
+})
+
+test('fora do pull request tudo liga, mesmo com uma mudança de uma área só', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'conexus-areas-full-'))
+  try {
+    const base = workspace(dir)
+    const tip = commit(dir, { 'apps/web/a.ts': 'a' })
+    assert.equal(on(scope(dir, base, 'scope', true)), EVERY)
+    assert.equal(scope(dir, base, 'site', true), 'run=true')
+    // A call with no base compares HEAD with itself.
+    assert.equal(on(scope(dir, tip)), EVERY)
+    // A move out of a package still counts for the package it left.
+    git(dir, 'mv', 'apps/web/a.ts', 'docs.md.ts')
+    git(dir, 'mv', 'docs.md.ts', 'apps/server-a.ts')
+    commit(dir, {})
+    assert.match(on(scope(dir, tip)), /\bweb\b/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(`${dir}.output`, { force: true })
+  }
+})
+
+/** The server files of the `never` shard, from the repository root. */
+function filesOfServer(root: string): string[] {
+  const from = process.cwd()
+  process.chdir(join(root, 'apps/server'))
+  try {
+    return filesOf('never').map((file) => `apps/server/${file}`)
+  } finally {
+    process.chdir(from)
+  }
+}
+
+// Who runs a never-rerun file on a pull request that does not reach its area.
+test('todo arquivo que nunca ganha segunda rodada roda em todo pull request', () => {
+  const root = resolve(import.meta.dirname, '..')
+  const server = filesOfServer(root)
+  const runs: ((file: string) => boolean)[] = [
+    // The server job's `never` shard.
+    (file) => server.includes(file),
+    // web-unit's `test:unit:never` and web's `test:browser:never`.
+    (file) => /^apps\/web\/src\/.+\.test\.tsx$/.test(file),
+    (file) => /^apps\/web\/.+\.test\.ts$/.test(file),
+    // e2e's `e2e:never`.
+    (file) => /^tests\/e2e\/.+\.test\.ts$/.test(file),
+    // The packages job, and the check job's test:scripts, run every time.
+    (file) => /^(packages\/|apps\/edge|scripts\/)/.test(file),
+  ]
+  const listed = [...NEVER_RERUN.files, ...NEVER_RERUN.tests.map((entry) => entry.file)]
+  assert.deepEqual(
+    listed.filter((file) => !runs.some((runner) => runner(file))),
+    [],
+  )
+  assert.ok(server.length > 50, `${server.length}`)
+  assert.deepEqual(globSync(listed, { cwd: root }).length, new Set(listed).size)
 })
 
 const aggregate = workflow.jobs.ci?.steps[0]

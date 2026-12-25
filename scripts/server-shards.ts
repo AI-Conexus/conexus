@@ -2,7 +2,8 @@
 // time, so the jobs took 181 to 437 s and the slowest held every pull request. Here the files go
 // to the lightest shard longest first, by the seconds in server-test-seconds.json plus each file's
 // start; a file the record lacks weighs the average of the others. `server-shards.ts 2/6` prints the files of the second shard
-// of six, one per line and relative to apps/server, where `pnpm test` runs; `all` prints every file.
+// of six, one per line and relative to apps/server, where `pnpm test` runs; `all` prints every file
+// and `never` the files with a case that gets no second run (rerun-exempt.ts).
 // `server-shards.ts --record <log>...` rewrites the record from the "Test files" tables that
 // scripts/test-reporter.ts prints in the log of each shard's job: run it on the logs of one run of
 // all the shards, since a file's time does not depend on the shard it ran in.
@@ -18,9 +19,10 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { neverFiles } from './rerun-exempt.ts'
 
 const RECORD = join(import.meta.dirname, 'server-test-seconds.json')
-const USAGE = 'usage: server-shards.ts <index>/<total> | all | --count | --record <log>...'
+const USAGE = 'usage: server-shards.ts <index>/<total> | all | never | --count | --record <log>...'
 const Seconds = z.record(z.string(), z.number().positive())
 // The record holds a file's tests; its process start and module load come on top, about 1.7 s a file
 // in CI with the compile cache (run 40091617511: 1321 s of steps for 1100 s of file time, 127 files).
@@ -79,6 +81,11 @@ export function shardsOf(
 export function filesOf(shard: string): string[] {
   const files = globSync('src/**/*.test.ts', { cwd: process.cwd() }).toSorted()
   if (shard === 'all') return files
+  // A pull request that does not reach the server (ci.yml) runs these alone, in one shard.
+  if (shard === 'never') {
+    const never = neverFiles('apps/server')
+    return files.filter((file) => never.includes(file))
+  }
   const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard)
   const index = Number(match?.[1])
   const total = Number(match?.[2])

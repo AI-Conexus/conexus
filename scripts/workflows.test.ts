@@ -312,7 +312,7 @@ test('cada job de teste com segunda rodada sobe os registros dos instáveis, mes
 
 test('o test:unit do web roda antes do envio dos registros, com o arquivo dos instáveis', () => {
   const steps = ci.jobs['web-unit']?.steps ?? []
-  const unit = steps.findIndex((step) => step.run === 'pnpm --filter @conexus/web run test:unit')
+  const unit = steps.findIndex((step) => step.env?.SCRIPT?.includes("'test:unit'"))
   const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'))
   assert.ok(unit >= 0 && unit < upload)
   assert.ok(steps[unit]?.env?.CONEXUS_FLAKY_FILE)

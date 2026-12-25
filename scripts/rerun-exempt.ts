@@ -9,7 +9,7 @@
 // CONEXUS_RERUN_NEVER names another list, for the tests of scripts/test-run.ts.
 // Revalidate by 2027-05-14.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { z } from 'zod'
 
 const List = z.object({
@@ -32,3 +32,19 @@ export function neverRerun(failure: { file: string; names: string[] }): boolean 
     .filter((entry) => entry.file === failure.file)
     .some((entry) => failure.names.some((name) => new RegExp(entry.name).test(name)))
 }
+
+/**
+ * Every file with a never-rerun case: they also run on a pull request that does not reach their area
+ * (the `:never` scripts). `folder` and `suffix` narrow them to what one runner takes.
+ */
+export function neverFiles(folder: string, suffix = '.test.ts'): string[] {
+  const root = resolve(import.meta.dirname, '..')
+  const listed = [...NEVER_RERUN.files, ...NEVER_RERUN.tests.map((entry) => entry.file)]
+  return [...new Set(listed)]
+    .filter((file) => file.startsWith(`${folder}/`) && file.endsWith(suffix))
+    .map((file) => relative(process.cwd(), join(root, file)))
+    .toSorted()
+}
+
+// `rerun-exempt.ts <folder>` prints them, one per line, relative to where it is run.
+if (import.meta.main) console.log(neverFiles(process.argv[2] ?? '.').join('\n'))
