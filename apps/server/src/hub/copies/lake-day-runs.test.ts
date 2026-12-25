@@ -1,44 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { DataRun } from '@conexus/hub-api'
 import { DataRuns, LakeTableName } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
-import { goldVersion, ranAt, treated } from './test-lake-day.ts'
+import {
+  countedHours,
+  DAY,
+  dayOf,
+  goldVersion,
+  ranAt,
+  shapeOf,
+  treated,
+  urlOf,
+} from './test-lake-day.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read } from './test-lake-list.ts'
 import { again, counted, opened, rounds } from './test-lake-rounds.ts'
 
-const DAY = '2026-12-10'
 const FAILED_ON_PARCEIROS = {
   kind: 'ERROR',
   code: 'COPY_SOURCE_REFUSED',
   table: LakeTableName.parse(PARCEIROS.name),
   system: { status: 403, code: null, message: 'segredo da tabela' },
 } as const
-
-function urlOf(on: On, day: string) {
-  return `/api/companies/${on.companyId}/data-runs?day=${day}`
-}
-
-async function dayOf(on: On, who = on.ana, day = DAY) {
-  const answered = await read(on, urlOf(on, day), who)
-  assert.equal(answered.statusCode, 200, answered.body)
-  return { ...DataRuns.parse(answered.json()), body: answered.body }
-}
-
-function shapeOf(run: DataRun) {
-  if (run.kind === 'copy') return ['copy', run.connection.name, run.run.outcome, run.run.startedAt]
-  return ['treatment', run.run.state, run.startedAt, run.models.map((model) => model.name)]
-}
-
-function countedHours(hours: readonly { ok: number; failed: number }[]) {
-  return hours.flatMap((hour, at) =>
-    hour.ok + hour.failed > 0 ? [[at, hour.ok, hour.failed]] : [],
-  )
-}
 
 test('o dia da empresa: as cópias e os tratamentos que começaram no dia de Brasília, o mais novo primeiro, com a contagem de cada hora', async (t) => {
   const on = await lakeCopyOn(t)

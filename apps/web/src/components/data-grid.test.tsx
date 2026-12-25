@@ -111,3 +111,20 @@ test('o ícone do tipo vem depois do nome da coluna, como a captura aprovada', (
   )
   expect(drawn.slice(0, 2)).toEqual(['pagamento', 'icon'])
 })
+
+test('um número perde os zeros da escala, sem arredondar, e um texto fica como veio', () => {
+  const { table, onSelect } = grid({
+    rows: [
+      ['12.50', '3696.950000000'],
+      ['001.000', '100.000'],
+      [null, '0.100000001'],
+    ],
+  })
+  const shown = table.getAllByRole('gridcell').map((cell) => cell.textContent)
+  expect(shown).toEqual(['12.50', '3696.95', '001.000', '100', 'nulo', '0.100000001'])
+
+  fireEvent.click(table.getByRole('gridcell', { name: '3696.95' }))
+  expect(onSelect).toHaveBeenCalledWith(
+    expect.objectContaining({ value: '3696.95', record: ['12.50', '3696.95'] }),
+  )
+})

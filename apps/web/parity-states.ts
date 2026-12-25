@@ -119,9 +119,19 @@ const SILVER = [
 const SILVER_FOLDERS = ['estoque', 'financeiro', 'vendas', 'vendas__norte']
 
 function lake(tables: readonly ReturnType<typeof bronze | typeof silver>[]) {
+  // The empty "financeiro" was made on the states' own day, as its capture says.
+  const made = new Date(NOW).toISOString()
   const folders = [
-    ...['planilhas', 'sankhya', 'whatsapp'].map((path) => ({ layer: 'bronze', path })),
-    ...SILVER_FOLDERS.map((path) => ({ layer: 'silver', path })),
+    ...['planilhas', 'sankhya', 'whatsapp'].map((path) => ({
+      layer: 'bronze',
+      path,
+      createdAt: null,
+    })),
+    ...SILVER_FOLDERS.map((path) => ({
+      layer: 'silver',
+      path,
+      createdAt: path === 'financeiro' ? made : null,
+    })),
   ]
   return {
     ...withTreatments(),

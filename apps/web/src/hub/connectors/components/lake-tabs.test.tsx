@@ -21,7 +21,7 @@ test('a ligação não tem as abas Tabelas e Rodadas: tem os fatos, o Caderno e 
   mount(pageOf(MATRIZ))
   const link = await screen.findByRole('link', { name: 'Ver em Dados' })
   expect(link.getAttribute('href')).toBe(sourceOf(MATRIZ))
-  expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
+  expect(screen.queryByRole('tab', { name: /^Tabelas/ })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Rodadas' })).toBeNull()
   // Choosing what to copy stays on the connection's page, after the first mark too (criterion 12).
   const copied = within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
@@ -47,18 +47,18 @@ test('uma ligação de outro sistema não tem abas nem a seção', async () => {
   await waitFor(() => expect(reads).toBe(1))
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(screen.getByRole('region', { name: 'Caderno' })).toBeTruthy()
-  expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
+  expect(screen.queryByRole('tab', { name: /^Tabelas/ })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Visão geral' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
 })
 
-test('a fonte que a cópia não lê continua com as duas abas', async () => {
+test('a fonte que a cópia não lê continua com as abas', async () => {
   const view = viewOf({
     connections: [MATRIZ],
     lake: readyLake({ lake: NOT_SERVED, tables: [] }),
   })
   server.use(...connectionsHub(view).handlers)
   mount(sourceOf(MATRIZ))
-  expect(await screen.findByRole('tab', { name: 'Tabelas' })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Últimas cópias' })).toBeTruthy()
+  expect(await screen.findByRole('tab', { name: /^Tabelas/ })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: /^Execuções/ })).toBeTruthy()
 })
