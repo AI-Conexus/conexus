@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { chooserAt } from '../access/test-principal.ts'
 import { call } from '../identity/test-hub.ts'
 import { plantCompany, removeMemberOf } from '../identity/test-library.ts'
+import { createSpending, TURNS_KEPT } from './offered.ts'
 import { TurnKey } from './public.ts'
 import { appCalls, CONNECTOR_CALLS_PER_TURN } from './test-app-calls.ts'
 import { linkSankhya, testOf } from './test-connections.ts'
@@ -248,6 +249,18 @@ test('duas liberadas ao Projeto: o caderno e a leitura são da escolhida, não d
   }
   assert.equal((await read(filial)).kind, 'OK')
   assert.deepEqual(await read(on.matriz), { kind: 'NOT_GRANTED' })
+})
+
+test('50 por turno: sem pedido em contrário são lembrados os turnos de produção', () => {
+  const spend = createSpending()
+  const others = (from: string) => {
+    for (let n = 0; n < TURNS_KEPT - 1; n++) spend(`${from}-${n}`)
+  }
+  for (let n = 0; n < CONNECTOR_CALLS_PER_TURN; n++) spend('first')
+  others('a')
+  assert.equal(spend('first'), false, 'still remembered')
+  others('b')
+  assert.equal(spend('first'), true, 'the oldest is forgotten and starts again')
 })
 
 test('50 por turno: passado o limite de turnos lembrados o mais antigo é esquecido e começa do zero', async (t) => {
