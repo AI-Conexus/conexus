@@ -15,7 +15,7 @@ export function ObjectHero(props: {
   below?: ReactNode
 }) {
   return (
-    <Card data-slot="object-hero" className="grid w-full grid-cols-1 gap-0 overflow-hidden p-0 md:grid-cols-2">
+    <Card data-slot="object-hero" className="grid w-full grid-cols-1 items-stretch gap-0 overflow-hidden p-0 md:grid-cols-2">
       <div className="flex min-w-0 flex-col items-start gap-lg p-lg md:p-xl">
         <div>
           <h1 className="font-display text-heading">{props.title}</h1>
