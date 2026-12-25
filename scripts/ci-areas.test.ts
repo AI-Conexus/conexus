@@ -69,14 +69,13 @@ test('um arquivo fora de todo pacote liga tudo', () => {
     'tests/e2e/a.test.ts',
     'infra/hub.Dockerfile',
     'releases/note.md',
-    'knowledge/a.md',
   ])
     assert.equal(changed(path), EVERY, path)
   assert.equal(changed('apps/web/a.ts', 'scripts/a.ts'), EVERY)
 })
 
 test('um pull request só de documentos não liga área nenhuma', () => {
-  assert.equal(changed('docs/a.md', '.agents/a.md', 'AGENTS.md', 'README.md'), '')
+  assert.equal(changed('docs/a.md', 'knowledge/a.md', '.agents/a.md', 'AGENTS.md', 'README.md'), '')
 })
 
 test('fora do pull request tudo liga, mesmo com uma mudança de uma área só', () => {
