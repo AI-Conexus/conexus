@@ -1,5 +1,6 @@
-// Defect: the production Publish publishes over a red or skipped suite, the night runs something other
-// than what the Publish requires, or a red night opens a new issue every night.
+// Defect: the production Publish publishes over a red or skipped suite, its suite holds the server
+// against a rollback, the night runs something other than what the Publish requires or stops running,
+// or a red night opens a new issue every night.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,14 +9,20 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+type Concurrency = { group: string; 'cancel-in-progress': boolean }
 type Job = {
+  concurrency?: Concurrency
   uses?: string
   needs?: string | string[]
   if?: string
   permissions?: Record<string, string>
   steps?: { run?: string }[]
 }
-type Workflow = { jobs: Record<string, Job> }
+type Workflow = {
+  on: { schedule?: { cron: string }[] }
+  concurrency?: Concurrency
+  jobs: Record<string, Job>
+}
 
 function workflow(name: string): Workflow {
   return parse(readFileSync(resolve(import.meta.dirname, '../.github/workflows', name), 'utf8'))
@@ -45,6 +52,25 @@ test('o Publish só publica depois da suíte inteira, a mesma chamada da noite',
   )
 })
 
+test('a suíte do Publish não segura o servidor: só o job que o muda entra no grupo dele', () => {
+  const server = { group: 'hub-server', 'cancel-in-progress': false }
+  for (const name of ['rollback.yml', 'restart.yml'])
+    assert.deepEqual(workflow(name).concurrency, server, name)
+  assert.equal(publish.concurrency?.group, 'publish')
+  const holders = Object.keys(publish.jobs).filter((id) => publish.jobs[id]?.concurrency)
+  assert.deepEqual(holders, ['deploy'])
+  assert.deepEqual(publish.jobs.deploy?.concurrency, server)
+  // The Hub and then the edge, in the same hold of the group.
+  const runs = publish.jobs.deploy?.steps?.map((step) => step.run ?? '') ?? []
+  const hub = runs.findIndex((run) => run.startsWith('infra/deploy.sh'))
+  assert.ok(hub >= 0 && runs.indexOf('infra/publish-edge.sh') > hub, String(runs))
+})
+
+test('a noite roda todo dia, e a CI de um chamador não cancela a de outro', () => {
+  assert.deepEqual(nightly.on.schedule, [{ cron: '17 9 * * *' }])
+  assert.equal(workflow('ci.yml').concurrency?.group, 'ci-${{ github.workflow }}-${{ github.ref }}')
+})
+
 /** Runs the night's report step over a fake `gh` that answers `found`, and lists what it wrote. */
 function report(found: string): string[] {
   const run = nightly.jobs.report?.steps?.[0]?.run ?? 'exit 2'
@@ -71,7 +97,6 @@ test('uma noite vermelha abre uma issue só, e as seguintes comentam nela', () =
   assert.deepEqual(report(''), ['issue create --label'])
   assert.deepEqual(report('7 OPEN'), ['issue comment 7'])
   assert.deepEqual(report('7 CLOSED'), ['issue reopen 7', 'issue comment 7'])
-  const red =
-    "!cancelled() && github.event_name != 'pull_request' && needs.suite.result != 'success'"
+  const red = "!cancelled() && github.ref == 'refs/heads/main' && needs.suite.result != 'success'"
   assert.equal(nightly.jobs.report?.if, ['${{', red, '}}'].join(' '))
 })
