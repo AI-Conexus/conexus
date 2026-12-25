@@ -5,7 +5,7 @@ import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChangedNotice } from '../../../components/changed-notice.tsx'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
   AlertDialog,
@@ -236,7 +236,7 @@ function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>
       write={edit.write}
       onConfirm={() => void change()}
       changedNotice={
-        edit.changed ? <ChangedNotice error={edit.write.error} onSee={edit.reopen} /> : undefined
+        edit.changed ? <SeenNotice error={edit.write.error} onSee={edit.reopen} /> : undefined
       }
     >
       <Field>

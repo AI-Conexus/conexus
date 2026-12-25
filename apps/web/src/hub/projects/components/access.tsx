@@ -11,6 +11,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -40,7 +41,7 @@ import {
   sendAppRole,
 } from '../api/queries.ts'
 import { useRefusedChanges } from '../hooks/use-refused-changes.ts'
-import { Refusal, SeenNotice } from './access-refusal.tsx'
+import { Refusal } from './access-refusal.tsx'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']

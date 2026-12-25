@@ -40,8 +40,9 @@ const NO_LAKE = {
   gold: { kind: 'NONE' },
 } as const
 
-const many = <T>(count: number, of: (at: string) => T): T[] =>
-  Array.from({ length: count }, (_, index) => of(String(index + 1).padStart(2, '0')))
+function many<T>(count: number, of: (at: string) => T): T[] {
+  return Array.from({ length: count }, (_, index) => of(String(index + 1).padStart(2, '0')))
+}
 
 /** Forty copied tables, thirty systems and thirty groups: every list is longer than the window. */
 function longAccess(): Replies {

@@ -21,3 +21,16 @@ export function ChangedNotice(props: { error: unknown; onSee: () => void }) {
     </div>
   )
 }
+
+function bringIntoView(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: 'nearest' })
+}
+
+/** Comes into view as it appears: the row or button that sent the write may sit at the edge. */
+export function SeenNotice(props: { error: unknown; onSee: () => void }) {
+  return (
+    <div ref={bringIntoView}>
+      <ChangedNotice {...props} />
+    </div>
+  )
+}
