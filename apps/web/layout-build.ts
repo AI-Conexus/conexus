@@ -27,10 +27,12 @@ export async function buildScreens(root: string): Promise<string> {
 }
 
 export async function globalSetup(): Promise<void> {
+  // biome-ignore lint/style/noProcessEnv: how a test run's global setup hands its test files the build, not the app's configuration
   process.env[BUILT_FOLDER] = await buildScreens(import.meta.dirname)
 }
 
 export function globalTeardown(): void {
+  // biome-ignore lint/style/noProcessEnv: how a test run's global setup hands its test files the build, not the app's configuration
   const folder = process.env[BUILT_FOLDER]
   if (folder !== undefined) rmSync(folder, { recursive: true, force: true })
 }

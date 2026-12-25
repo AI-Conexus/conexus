@@ -230,6 +230,7 @@ export function createHarness(
     unanswered,
     open,
     async start() {
+      // biome-ignore lint/style/noProcessEnv: how a test run's global setup hands its test files the build, not the app's configuration
       const shared = process.env[BUILT_FOLDER]
       outDir = shared ?? (await buildScreens(root))
       own = shared === undefined
