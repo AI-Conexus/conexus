@@ -68,13 +68,13 @@ test('Central: o único dono não sai nem perde o papel', async (t) => {
   assert.deepEqual(await rolesOf(w), { ana: 'owner', davi: 'member' })
 })
 
-test('as rotas de pessoas do Hub são da Central: um membro, mesmo dono, recebe 404 e a pessoa fica', async (t) => {
+test('tirar pelo Hub é só da Central, e trocar o papel pede a permissão: o dono não tira, o membro não troca, e a pessoa fica', async (t) => {
   const w = await world(t)
-  const { ana, davi } = w.people
+  const { ana, davi, edu } = w.people
   const before = await rolesOf(w)
   for (const answer of [
     await remove(w, ana, davi),
-    await change(w, ana, davi, 'admin', 'member'),
+    await change(w, edu, davi, 'admin', 'member'),
   ]) {
     assert.deepEqual([answer.statusCode, codeOf(answer)], [404, 'NOT_FOUND'])
   }

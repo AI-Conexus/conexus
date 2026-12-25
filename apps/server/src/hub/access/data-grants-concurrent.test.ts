@@ -199,6 +199,29 @@ test('repetir o que já vale responde 204 sem segunda linha, mesmo de uma tela a
   assert.equal(lines.length, 1)
 })
 
+test('a ordem em que a tela marcou não conta: nem para repetir, nem no que ela viu', async (t) => {
+  const on = await twoAdministrators(t)
+  const both = LakeAccess.shape.bronze.parse({
+    kind: 'FOLDERS',
+    folders: ['vendas', 'compras'],
+    tables: [],
+  })
+  const ofAna = await on.screen(on.ana)
+  const ofBruno = await on.screen(on.bruno)
+  assert.equal((await ofAna.saveLake({ bronze: both })).statusCode, 204)
+  const repeated = await ofBruno.saveLake({ bronze: both })
+  assert.equal(repeated.statusCode, 204, repeated.body)
+
+  const base = `/api/companies/${on.companyId}/data-grants`
+  const cleared = await call(on.hub, on.ana, 'PATCH', `${base}/lake`, {
+    to: on.grantee,
+    from: { bronze: both },
+    set: { bronze: NONE },
+  })
+  assert.equal(cleared.statusCode, 204, cleared.body)
+  assert.deepEqual((await on.standing()).lake.bronze, NONE)
+})
+
 test('sem dizer o que viu, parte por parte, a gravação é recusada', async (t) => {
   const on = await twoAdministrators(t)
   const base = `/api/companies/${on.companyId}/data-grants`

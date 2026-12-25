@@ -17,7 +17,7 @@ import {
 } from '../identity/test-library.ts'
 import { act, change, remove, world } from '../identity/test-members.ts'
 import { groupsOf } from '../identity/test-teams.ts'
-import { appCompany } from '../projects/test-app-company.ts'
+import { accessBody, appCompany } from '../projects/test-app-company.ts'
 import { newSince, recorded } from './test-admin-entries.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
@@ -37,7 +37,7 @@ function by(person: { id: string }, name: string, kind = 'MEMBER') {
   return { personId: person.id, name, kind }
 }
 
-test('a mudança de papel pela rota da biblioteca deixa a linha com quem agiu', async (t) => {
+test('a mudança de papel pelo Hub deixa a linha com quem agiu', async (t) => {
   const c = await company(t)
   const changed = await changeRoleOf(c.hub, c.bruno, c.companyId, c.davi.id, 'developer')
   assert.equal(changed.statusCode, 200, changed.body)
@@ -53,7 +53,7 @@ test('a mudança de papel pela rota da biblioteca deixa a linha com quem agiu', 
   ])
   // A refused call is no act.
   const refused = await changeRoleOf(c.hub, c.carla, c.companyId, c.davi.id, 'admin')
-  assert.equal(refused.statusCode, 403, refused.body)
+  assert.equal(refused.statusCode, 404, refused.body)
   assert.equal((await recorded(c.hub, c.ana, c.companyId)).length, 1)
 })
 
@@ -220,9 +220,10 @@ test('mudar e tirar o acesso a um app deixam a linha com a pessoa', async (t) =>
   const carla = await personOn(hub, CARLA)
   await c.admit(carla, CARLA.email, 'vendedor')
   const before = (await recorded(hub, ana, companyId)).length
-  const changed = await call(hub, ana, 'PUT', `${access}/${carla.id}`, { role: 'gerente' })
+  const one = `${access}/${carla.id}`
+  const changed = await call(hub, ana, 'PUT', one, accessBody('gerente', { role: 'vendedor' }))
   assert.equal(changed.statusCode, 200, changed.body)
-  const unknown = await call(hub, ana, 'PUT', `${access}/${carla.id}`, { role: 'diretor' })
+  const unknown = await call(hub, ana, 'PUT', one, accessBody('diretor', { role: 'gerente' }))
   assert.equal(codeOf(unknown), 'APP_ROLE_UNKNOWN', unknown.body)
   const revoked = await call(hub, ana, 'DELETE', `${access}/${carla.id}`)
   assert.equal(revoked.statusCode, 204, revoked.body)

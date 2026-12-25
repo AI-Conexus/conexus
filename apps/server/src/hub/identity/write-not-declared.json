@@ -7,8 +7,6 @@
   "callAppConnector",
   "cancelAppInvitation",
   "cancelInvitation",
-  "changeAppAccess",
-  "changeMemberRole",
   "changeModelAccount",
   "clearMyModelDefault",
   "closeAllNetwork",

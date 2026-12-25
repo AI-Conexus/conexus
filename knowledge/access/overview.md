@@ -75,14 +75,17 @@ An invitation to use an app of the company belongs to [Projects](../../docs/glos
 
 ### Removing a person, changing a role, leaving
 
-Members use the library's endpoints: `remove-member`, `update-member-role` and `leave`. Around removal and leaving, the Hub's hooks
+Members use the library's endpoints to take a person out and to leave: `remove-member` and `leave`. Around removal and leaving, the Hub's hooks
 ([`member-hooks.ts`](../../apps/server/src/hub/identity/member-hooks.ts)) release the person's
 conversations, cancel the invitations they sent, take them off the lists of the company's apps and
-end their sessions there. All three get a line in the administration record (`library-record.ts`).
+end their sessions there. Both get a line in the administration record (`library-record.ts`).
 A member holds one role: the Hub refuses a list.
 
-The operator, who is no member, uses the Hub's own routes (`company-routes.ts`), whose commands in
-[`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts) write through the adapter
+A role changes through the Hub's own operation, for a member who may change roles and for the
+operator, from the role its author saw (412 when it changed since); the library's
+`update-member-role` is closed. The operator, who is no member, also takes a person out through the
+Hub's routes (`company-routes.ts`). Those commands, in
+[`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts), write through the adapter
 under a lock on the company's row.
 
 ### The last owner
@@ -97,19 +100,20 @@ around them:
   (`:417-425`).
 
 The Hub has two checks of its own: `beforeLeave` refuses the only owner before any access is
-released, because leaving runs no organization hook, and `keepOwner` covers the Central's path,
-which does not go through the endpoints.
+released, because leaving runs no organization hook, and `keepOwner` covers the Hub's own commands,
+which do not go through the endpoints.
 
-One gap is known: two requests at once can still remove both owners, because the library counts
-the owners without a lock (better-auth issue 13035). The founder accepted it on 2026-11-29, to stay
-native: [security S11](../../docs/guides/security.md). The Hub adds no lock of its own for members
-and does not test that race.
+One gap is known: two requests at once can still remove both owners, by removing or leaving,
+because the library counts the owners without a lock (better-auth issue 13035). The founder accepted
+it on 2026-11-29, to stay native: [security S11](../../docs/guides/security.md). The Hub adds no lock
+of its own to those two and does not test that race.
 
 ### The screens
 
 [`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) has sign-in, password recovery,
-invitation, the people and groups screens and the owner's welcome steps. Member actions call
-Better Auth's client; the Central's call the Hub's routes. Buttons follow fields the Hub sends,
+invitation, the people and groups screens and the owner's welcome steps. A member takes a person
+out and leaves through Better Auth's client; a role change and the Central's removal call the Hub's
+routes. Buttons follow fields the Hub sends,
 such as a member's `mayRemove` ([permissions](permissions.md)).
 
 ## Where it lives

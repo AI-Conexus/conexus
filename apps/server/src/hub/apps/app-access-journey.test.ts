@@ -9,6 +9,7 @@ import {
   plantCompany,
   removeMemberOf,
 } from '../identity/test-library.ts'
+import { accessBody } from '../projects/test-app-company.ts'
 import type { AppCompany } from './test-app-journey.ts'
 import {
   accessOf,
@@ -59,9 +60,8 @@ test('papel no app, troca, tirar, na chamada seguinte', async (t) => {
   assert.equal(member.statusCode, 404, member.body)
 
   // The role changed is the role of the next call, on the same session.
-  const changed = await call(hub, ana, 'PUT', `${projects}/${projectId}/access/${carla.id}`, {
-    role: 'gerente',
-  })
+  const carlas = `${projects}/${projectId}/access/${carla.id}`
+  const changed = await call(hub, ana, 'PUT', carlas, accessBody('gerente', { role: 'vendedor' }))
   assert.equal(changed.statusCode, 200, changed.body)
   assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'USER', role: 'gerente' })
 
@@ -168,8 +168,13 @@ test('empresa marcada e Projeto apagado', async (t) => {
 
 type Company = AppCompany
 
-function put(c: Company, person: Person, role: string | null, id = c.projectId) {
-  return call(c.hub, c.ana, 'PUT', `${c.projects}/${id}/access/${person.id}`, { role })
+/** Ana puts the person at the role from the list as it is now. */
+async function put(c: Company, person: Person, role: string | null, id = c.projectId) {
+  const url = `${c.projects}/${id}/access`
+  const people: { personId: string; role: string | null; everyRole: boolean }[] =
+    Object((await call(c.hub, c.ana, 'GET', url)).json()).people ?? []
+  const seen = people.find((each) => each.personId === person.id)
+  return call(c.hub, c.ana, 'PUT', `${url}/${person.id}`, accessBody(role, seen))
 }
 
 async function listedOn(c: Company, person: Person, role: string | null, id = c.projectId) {

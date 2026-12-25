@@ -108,8 +108,6 @@
   "OWNER_INVITATION_OPEN.action": "Cancele-o antes de convidar outro e-mail.",
   "LAST_OWNER.phrase": "A empresa precisa de pelo menos um dono.",
   "LAST_OWNER.action": "Torne outra pessoa dona antes de sair.",
-  "MEMBER_STALE.phrase": "Esta pessoa mudou de papel enquanto você olhava.",
-  "MEMBER_STALE.action": "Veja a lista de novo.",
   "APP_ACCESS_MEMBER.phrase": "Esta pessoa já é da empresa.",
   "APP_ACCESS_EXISTS.phrase": "Esta pessoa já usa o app. Troque o papel na lista.",
   "APP_ROLE_UNKNOWN.phrase": "Este papel não existe na versão publicada.",

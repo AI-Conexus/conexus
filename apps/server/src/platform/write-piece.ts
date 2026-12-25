@@ -35,7 +35,7 @@ export type Pieces = {
 
 /** Which piece the contract sends a write through, and the body its handler sees. */
 export function pieceOf({ write }: Operation, body: unknown): Pieces & { body: unknown } {
-  if (write?.kind === 'edit' && write.state !== undefined) {
+  if (write?.kind === 'edit') {
     const { from, set, ...address } = Object(body)
     return { body: address, edit: openEdit(write.state, { from, set }), seen: undefined }
   }

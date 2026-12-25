@@ -195,12 +195,13 @@ test('reposição: o que se estraga volta, com o mesmo id de empresa', async (t)
     memberIdOrEmail: memberOf('edu'),
     organizationId: org,
   })
-  await hit(owner, 'POST', `${LIBRARY}/update-member-role`, {
-    memberId: memberOf('bia'),
-    role: 'member',
-    organizationId: org,
-  })
   const home = `/api/companies/${org}`
+  const bia = members.find(({ user }) => user.email === emailOf('bia'))
+  assert.ok(bia)
+  await hit(owner, 'PUT', `${home}/members/${bia.userId}`, {
+    from: { role: bia.role },
+    set: { role: 'member' },
+  })
   const { projects } = listProjects.success.body.parse(await hit(owner, 'GET', `${home}/projects`))
   for (const { id, name } of projects)
     await hit(owner, 'DELETE', `${home}/projects/${id}`, { name })

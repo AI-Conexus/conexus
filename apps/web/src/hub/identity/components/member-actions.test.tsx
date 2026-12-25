@@ -5,7 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { ANA, COMPANY, libraryRefusal } from '../../../platform/fixtures.ts'
-import { hubServer, memberView, sessionRead } from '../../../platform/test-hub.tsx'
+import { hubServer, memberView, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 import { COMPANY_ACCESS_NONE } from '../../../platform/test-hub-access.tsx'
 import { mayOf } from '../../../platform/test-may.ts'
 
@@ -77,17 +77,12 @@ function hub(
       writes.push({ method: 'leave', url: String(body.organizationId) })
       return (answers.leave ?? (() => HttpResponse.json({ id: 'member' })))()
     }),
-    http.post('*/api/auth/organization/update-member-role', async ({ request }) => {
-      const body = Object(await request.json())
-      writes.push({
-        method: 'update-member-role',
-        url: String(body.memberId),
-        body: { role: body.role },
-      })
-      return (answers.change ?? (() => HttpResponse.json({ member: {} })))()
+    http.put(`*/api/companies/${COMPANY.id}/members/:personId`, async ({ request, params }) => {
+      writes.push({ method: 'PUT', url: String(params.personId), body: await request.json() })
+      return (answers.change ?? (() => HttpResponse.json({ member: members[1] })))()
     }),
   )
-  return { writes }
+  return { writes, members }
 }
 
 async function pickAdmin() {
@@ -144,7 +139,7 @@ test('tirar: a confirmação diz que a conta continua e quantos convites cancela
   expect(writes).toEqual([{ method: 'remove-member', url: `member-of-${DAVI.personId}` }])
 })
 
-test('mudar papel: a lista traz o atual e os que o Hub oferece, e o update-member-role leva o papel lido', async () => {
+test('mudar papel: a lista traz o atual e os que o Hub oferece, e o pedido leva o papel visto', async () => {
   const { writes } = hub()
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Mudar papel: Davi Costa' }))
@@ -154,18 +149,39 @@ test('mudar papel: a lista traz o atual e os que o Hub oferece, e o update-membe
   fireEvent.click(screen.getByRole('button', { name: 'Mudar papel' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(writes).toEqual([
-    { method: 'update-member-role', url: `member-of-${DAVI.personId}`, body: { role: 'admin' } },
+    {
+      method: 'PUT',
+      url: DAVI.personId,
+      body: { from: { role: 'member' }, set: { role: 'admin' } },
+    },
   ])
 })
 
-test('recusa nomeada: a frase da biblioteca no diálogo, que fica aberto', async () => {
-  hub({ change: () => libraryRefusal('YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER', 403) })
+test('recusa nomeada: a frase do Hub no diálogo, que fica aberto', async () => {
+  hub({ change: () => refusal('LAST_OWNER') })
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Mudar papel: Davi Costa' }))
   await pickAdmin()
   fireEvent.click(screen.getByRole('button', { name: 'Mudar papel' }))
-  expect(await screen.findByText(/Você não pode mudar o papel dessa pessoa\./)).toBeTruthy()
+  expect(await screen.findByText(/A empresa precisa de pelo menos um dono\./)).toBeTruthy()
   expect(screen.getByRole('alertdialog')).toBeTruthy()
+})
+
+test('o papel mudou depois que a tela leu: o diálogo diz, o botão mostra o atual e nada é enviado de novo', async () => {
+  const { writes, members } = hub({ change: () => refusal('WRITE_STALE') })
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Mudar papel: Davi Costa' }))
+  await pickAdmin()
+  Object.assign(Object(members[1]), { role: 'owner', mayChangeTo: ['admin', 'member'] })
+  fireEvent.click(screen.getByRole('button', { name: 'Mudar papel' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Isto mudou depois que você abriu. Sua alteração não foi salva.',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Ver como está agora' }))
+  await waitFor(() => expect(screen.getByLabelText('Papel').textContent).toBe('Dono'))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Mudar papel' })).toHaveProperty('disabled', true)
+  expect(writes).toHaveLength(1)
 })
 
 test('resposta que não se confirma: a frase de não confirmado, nunca a do Hub', async () => {

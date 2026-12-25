@@ -253,7 +253,8 @@ async function memberIdOf(companyId: CompanyId, personId: string): Promise<strin
 
 /** The Central's door: it is no member, so the library's endpoints refuse it and the Hub's own routes serve it. */
 export const removeByOperator = hubMutation(removeMember)
-export const changeByOperator = hubMutation(changeMemberRole)
+/** A role changes through the Hub for everyone who may change it, the Central included (code C38). */
+export const writeMemberRole = hubMutation(changeMemberRole)
 
 export const removePerson = {
   mutationKey: ['removeMember'],
@@ -269,17 +270,6 @@ export const leaveCompany = {
   mutationKey: ['leaveCompany'],
   mutationFn: async (input: { companyId: CompanyId }) =>
     authData(authClient.organization.leave({ organizationId: input.companyId })),
-}
-export const changePersonRole = {
-  mutationKey: ['changeMemberRole'],
-  mutationFn: async (input: { companyId: CompanyId; personId: string; role: Role }) =>
-    authData(
-      authClient.organization.updateMemberRole({
-        memberId: await memberIdOf(input.companyId, input.personId),
-        role: input.role,
-        organizationId: input.companyId,
-      }),
-    ),
 }
 export const writeMemberProfile = hubMutation(setMemberProfile)
 

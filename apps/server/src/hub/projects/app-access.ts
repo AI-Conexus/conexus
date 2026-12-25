@@ -1,10 +1,12 @@
 import type {
   AppAccessRow,
   CompanyId,
+  changeAppAccess,
   OfProject,
   Person,
   PersonId,
   ProjectId,
+  StateOf,
 } from '@conexus/hub-api'
 import {
   appHostOf,
@@ -15,6 +17,8 @@ import {
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import type { Compared, Edit } from '../../platform/edit.ts'
+import { asSent, noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts, MemberProof, ProjectApps } from '../identity/public.ts'
@@ -199,28 +203,67 @@ function changeOutsider(tx: CommandTx, input: ListChange) {
 
 /**
  * Puts a member on the app's list, or changes the role of a person on it, to one the published
- * version declares, none in an app without roles.
+ * version declares, none in an app without roles; never over a place on the list its author did
+ * not see (code C38).
  */
-export function putAccess(deps: AccessDeps, input: ListChange) {
+export function putAccess(
+  deps: AccessDeps,
+  input: OfProject & { person: Person; personId: PersonId },
+  edit: Edit<StateOf<typeof changeAppAccess>>,
+): Promise<Compared<AppAccessRow>> {
   return deps.identity.commandAs(
     whoOf(input),
     'manageAppAccess',
     async (tx, admitted) => {
+      const wanted = edit.sent.set.access
+      // Leaving the list is `revokeAppAccess`, and every role is only what a row from before holds.
+      if (!wanted || wanted.everyRole) throw new Failure('REQUEST_MALFORMED')
+      const { role } = wanted
       await liveProject(tx, input, admitted)
       const roles = await publishedRoles(deps, tx, input.projectId)
-      if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
-      const { companyId, projectId, personId, role } = input
-      const member = (await deps.identity.roleOf(tx, companyId, personId, true)) !== undefined
-      const written = await (member ? putMember(tx, deps, input) : changeOutsider(tx, input))
-      const [person] = await rowsOf(deps, tx, { rows: written, roles })
-      if (person === undefined) throw new Failure('NOT_FOUND')
-      await recordAdmin(
-        tx,
-        companyId,
-        { personId: input.person.id, kind: 'MEMBER' },
-        { kind: 'APP_ACCESS_CHANGED', subjectPersonId: personId, projectId, access: role },
-      )
-      return person
+      if (!declared(roles, role)) throw new Failure('APP_ROLE_UNKNOWN')
+      const { companyId, projectId, personId } = input
+      function standing() {
+        return tx
+          .select(listed)
+          .from(appAccess)
+          .where(
+            and(
+              eq(appAccess.projectId, projectId),
+              eq(appAccess.companyId, companyId),
+              eq(appAccess.personId, personId),
+            ),
+          )
+      }
+      async function answered(rows: Listed[]) {
+        const [person] = await rowsOf(deps, tx, { rows, roles })
+        if (person === undefined) throw new Failure('NOT_FOUND')
+        return person
+      }
+      return edit.commit((work) => work(tx), {
+        // Held since before the admission (MANAGER_ORDER): every other writer of the list takes it.
+        lock: () => deps.identity.lockCompany(tx, companyId),
+        read: async () => {
+          const [row] = await standing()
+          return { access: row ? { role: row.role, everyRole: row.everyRole } : null }
+        },
+        canonical: asSent,
+        valid: noRule,
+        write: async () => {
+          const change = { ...input, role }
+          const member = (await deps.identity.roleOf(tx, companyId, personId, true)) !== undefined
+          const written = await (member ? putMember(tx, deps, change) : changeOutsider(tx, change))
+          const person = await answered(written)
+          await recordAdmin(
+            tx,
+            companyId,
+            { personId: input.person.id, kind: 'MEMBER' },
+            { kind: 'APP_ACCESS_CHANGED', subjectPersonId: personId, projectId, access: role },
+          )
+          return person
+        },
+        already: async () => answered(await standing()),
+      })
     },
     MANAGER_ORDER,
   )

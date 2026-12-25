@@ -1,12 +1,19 @@
-import type { AppAccessList, CompanyId, FailureCode, PersonId, ProjectId } from '@conexus/hub-api'
-import { inviteToApp } from '@conexus/hub-api'
+import type {
+  AppAccessList,
+  CompanyId,
+  FailureCode,
+  PersonId,
+  ProjectId,
+  StateOf,
+} from '@conexus/hub-api'
+import { changeAppAccess, inviteToApp } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { NotFound, ReadFailure } from '../../../components/states.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import {
@@ -21,6 +28,7 @@ import { FramedTable, TableBody, TableCell, TableRow } from '../../../components
 import { dayAndHour, dayAndMonth } from '../../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { changesBetween, shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { InviteFields } from '../../identity/components/invite-fields.tsx'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
@@ -105,13 +113,13 @@ function RoleSelect(props: {
   )
 }
 
-function Refusal({ error }: { error: unknown }) {
+function Refusal({ error, onSee }: { error: unknown; onSee: () => void }) {
   const phone = useIsMobile()
   if (error === null) return null
   return (
     <TableRow>
       <TableCell colSpan={phone ? 1 : 3} className="whitespace-normal px-sm py-sm">
-        <Alert tone="danger">{sentenceOf(error)}</Alert>
+        <ChangedNotice error={error} onSee={onSee} />
       </TableCell>
     </TableRow>
   )
@@ -123,9 +131,14 @@ function PersonRow(
   const { t } = useTranslation('projects')
   const { person, list, companyId, projectId } = props
   const [open, setOpen] = useState(false)
-  const change = useMutation(sendAppRole)
   const revoke = useMutation(sendAppRevocation)
   const params = { companyId, projectId, personId: person.personId }
+  const change = useEdit(
+    changeAppAccess,
+    sendAppRole,
+    { params },
+    { access: { role: person.role, everyRole: person.everyRole } },
+  )
   let role: ReactNode = person.everyRole ? EVERY_ROLE : labelOf(list.roles, person.role)
   if (list.roles.length > 0) {
     role = (
@@ -135,13 +148,16 @@ function PersonRow(
           placeholder={person.everyRole ? EVERY_ROLE : undefined}
           roles={list.roles}
           value={person.roleDeclared ? person.role : null}
-          disabled={change.isPending}
-          onPick={(next) => change.mutate({ params, body: { role: next } })}
+          disabled={change.write.isPending}
+          // A refusal shows in the row below; the choice goes back to what stands.
+          onPick={(next) =>
+            void change.pick('access', { role: next, everyRole: false }).catch(shownOnScreen)
+          }
         />
         {!person.everyRole && !person.roleDeclared && (
           <span className="text-label text-danger-text">{t('access.staleRole')}</span>
         )}
-        {change.isSuccess && (
+        {change.write.isSuccess && (
           <span role="status" className="text-label text-fact">
             {t('access.saved')}
           </span>
@@ -185,7 +201,7 @@ function PersonRow(
           }
         />
       </TableRow>
-      <Refusal error={change.error} />
+      <Refusal error={change.write.error} onSee={change.reopen} />
     </>
   )
 }
@@ -217,7 +233,7 @@ function InvitationRow(
           }
         />
       </TableRow>
-      <Refusal error={cancel.error} />
+      <Refusal error={cancel.error} onSee={cancel.reset} />
     </>
   )
 }
@@ -266,8 +282,14 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       onSubmit={(event) => {
         event.preventDefault()
         if (person === null) return
+        // A member of this list is not on the app's: that is what the form showed.
+        const changes = changesBetween<StateOf<typeof changeAppAccess>>(
+          { access: null },
+          { access: { role, everyRole: false } },
+        )
+        if (changes === undefined) return
         send.mutate(
-          { params: { companyId, projectId, personId: person }, body: { role } },
+          { params: { companyId, projectId, personId: person }, body: changes },
           { onSuccess: () => setPerson(null) },
         )
       }}
@@ -291,7 +313,7 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       <Button type="submit" disabled={person === null || send.isPending}>
         {t('access.grant')}
       </Button>
-      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+      {send.isError && <ChangedNotice error={send.error} onSee={send.reset} />}
     </form>
   )
 }

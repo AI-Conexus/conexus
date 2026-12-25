@@ -89,7 +89,8 @@ export function hubQuery(operation: Operation, ...args: [parts?: object]) {
 
 declare const CHANGES: unique symbol
 /** The parts a person changed, each with what they saw (code C38). Only `use-edit.ts` makes one. */
-type Changes<S> = Readonly<{ from: Partial<S>; set: Partial<S> }> & Readonly<{ [CHANGES]: true }>
+export type Changes<S> = Readonly<{ from: Partial<S>; set: Partial<S> }> &
+  Readonly<{ [CHANGES]: true }>
 
 /** What a write of an edit is called with: a body that carries the mark of `Changes`. */
 export type EditVariables<O extends EditOperation> = CallVariables<O> &

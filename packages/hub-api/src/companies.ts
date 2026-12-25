@@ -5,6 +5,7 @@ import { LIBRARY_ID } from './library-ids.ts'
 import { Member } from './members.ts'
 import { defineOperation } from './operation.ts'
 import { CompanyMay, Role } from './roles.ts'
+import { edit } from './write.ts'
 
 export const CompanyId = z.string().regex(LIBRARY_ID).brand('CompanyId')
 export type CompanyId = z.infer<typeof CompanyId>
@@ -166,13 +167,14 @@ export const removeMember = defineOperation({
 
 export const changeMemberRole = defineOperation({
   id: 'changeMemberRole',
-  summary: 'Changes the role of a person of a company, read at the role it names.',
+  summary:
+    'Changes the role of a person of a company from the role the author saw, for who may change roles or the Operations Central.',
   method: 'PUT',
   path: '/api/companies/{companyId}/members/{personId}',
   bodyLimit: 1024,
-  input: { params: OfMember, body: z.object({ role: Role, from: Role }) },
+  ...edit(z.object({ role: Role }), { params: OfMember }),
   success: { status: 200, body: z.object({ member: Member }) },
-  failures: [...MEMBER_READ_FAILURES, 'LAST_OWNER', 'MEMBER_STALE'],
+  failures: [...MEMBER_READ_FAILURES, 'LAST_OWNER'],
 })
 
 export const listInvitations = defineOperation({

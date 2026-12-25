@@ -61,11 +61,10 @@ test('o Hub servido: tirar, mudar papel e sair deixam a linha no registro e nenh
     password: PASSWORD,
   })
   const organizationId = c.companyId
-  const memberId = await memberIdOf(c.hub, organizationId, c.davi.id)
-  const changed = await send('POST', '/api/auth/organization/update-member-role', ana.cookie, {
-    memberId,
-    role: 'admin',
-    organizationId,
+  const davi = `/api/companies/${organizationId}/members/${c.davi.id}`
+  const changed = await send('PUT', davi, ana.cookie, {
+    from: { role: 'member' },
+    set: { role: 'admin' },
   })
   const memberIdOrEmail = await memberIdOf(c.hub, organizationId, c.bruno.id)
   const removed = await send('POST', '/api/auth/organization/remove-member', ana.cookie, {
@@ -86,6 +85,7 @@ test('o Hub servido: tirar, mudar papel e sair deixam a linha no registro e nenh
   assert.deepEqual(
     events.map((line) => [line.msg, line.companyId, line.personId]),
     [
+      ['MEMBER_ROLE_CHANGED', c.companyId, c.davi.id],
       ['CONVERSATIONS_RELEASED', c.companyId, c.bruno.id],
       ['CONVERSATIONS_RELEASED', c.companyId, c.carla.id],
     ],
@@ -117,22 +117,21 @@ test('banco recusa a linha: o log diz o tipo e os ids, e o ato fica', async (t) 
     password: PASSWORD,
   })
   const organizationId = c.companyId
-  const memberId = await memberIdOf(c.hub, organizationId, c.davi.id)
-  const changed = await send('POST', '/api/auth/organization/update-member-role', ana.cookie, {
-    memberId,
-    role: 'developer',
+  const memberIdOrEmail = await memberIdOf(c.hub, organizationId, c.davi.id)
+  const removed = await send('POST', '/api/auth/organization/remove-member', ana.cookie, {
+    memberIdOrEmail,
     organizationId,
   })
   await stop()
-  assert.equal(changed.status, 200)
+  assert.equal(removed.status, 200)
   assert.deepEqual(
     await c.hub.test.asOwner('select role from auth.member where user_id = $1', [c.davi.id]),
-    [{ role: 'developer' }],
+    [],
   )
   const [line, ...others] = lines.filter((one) => one.msg === 'ADMIN_ENTRY_NOT_RECORDED')
   assert.deepEqual(
     [others, line?.companyId, line?.by, line?.kind, line?.subjectPersonId],
-    [[], c.companyId, c.ana.id, 'MEMBER_ROLE_CHANGED', c.davi.id],
+    [[], c.companyId, c.ana.id, 'MEMBER_REMOVED', c.davi.id],
   )
   assert.doesNotMatch(JSON.stringify(lines), new RegExp(DAVI.email))
 })

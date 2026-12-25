@@ -9,6 +9,7 @@ import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Hub } from '../identity/test-hub.ts'
 import { PASSWORD } from '../identity/test-hub.ts'
+import { accessBody } from './test-app-company.ts'
 import { BIA, DORA, projectPeople } from './test-project-people.ts'
 
 type Entry = {
@@ -34,7 +35,7 @@ const ENTRIES: Record<string, Entry> = {
   changeAppAccess: {
     reason: 'NOT_SHARED',
     params: { personId: 'ANA' },
-    body: { role: 'vendedor' },
+    body: accessBody('vendedor'),
   },
   revokeAppAccess: { reason: 'NOT_SHARED', params: { personId: 'ANA' } },
   inviteToApp: { reason: 'NOT_SHARED', body: { email: 'eva@example.test', role: 'vendedor' } },

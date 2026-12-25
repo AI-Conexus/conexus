@@ -207,29 +207,32 @@ changes, reread the line it names.
   concorrência" in `client-deletion.test.ts` deadlocks when the operator's row is locked before the
   company's.
 
-### Taking a person out and changing a role: native for members, the plugin's adapter for the Central
+### Taking a person out: native for members; changing a role: the Hub's, through the plugin's adapter
 
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-members.mjs:139` (remove),
   `:234` (update the role) and `:404` (leave). Each admits only a caller who is a member of the
   company (`:178`), which the operator is not. Each counts the owners and then writes, with no lock:
   the proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
   runs no organization hook (`:404-434`).
-- **Hand-made piece.** A member removes, changes a role and leaves through those endpoints.
+- **Hand-made piece.** A member removes and leaves through those endpoints.
   `memberHooks` in `apps/server/src/hub/identity/member-hooks.ts` adds what the Hub owes a person
   who leaves: `beforeRemoveMember`, and `beforeLeave` through the Hub's `hooks.before`, release the
   conversations, then cancel the invitations the person sent and take their app access;
   `afterRemoveMember` and the after hook end their app sessions. `oneRoleHooks` in `one-role.ts`
-  refuses a list of roles. The Central's routes use `removeMemberCommand` and
-  `changeMemberRoleCommand` in `memberships.ts`: under the company's lock they admit the operator
-  alone (`admitOperatorOnCompany`), count the owners (`keepOwner`) and write through the adapter's
-  `deleteMember` and `updateMember` (`organization/adapter.mjs:311`, `:301`).
+  refuses a list of roles. The update-role endpoint is closed (`auth-closed-paths.ts`): a role
+  changes through `changeMemberRoleCommand` in `memberships.ts`, which admits a member who may
+  change roles or the operator, holds the member's row and compares the role its author saw (code
+  C38). The Central's removal uses `removeMemberCommand`, which admits the operator alone
+  (`admitOperatorOnCompany`). Both take the company's lock, count the owners (`keepOwner`) and write
+  through the adapter's `updateMember` and `deleteMember` (`organization/adapter.mjs:301`, `:311`).
   Three places refuse the only owner: the library, in its remove, role and leave endpoints
   (`crud-members.mjs:194-198`, `:284-298`, `:417-425`); `beforeLeave`, which refuses the only owner
   before it releases any access, because leaving runs no organization hook (`:404-434`) and the
-  Hub's `hooks.before` runs before the endpoint; and `keepOwner`, on the Central's path.
+  Hub's `hooks.before` runs before the endpoint; and `keepOwner`, on the Hub's commands.
   `beforeLeave` and `keepOwner` read `ORGANIZATION.creatorRole`, as the library does.
-- **Why.** The Central acts on a company's people without being a member. The native last-owner
-  count stays unlocked for members, a library defect (better-auth#13035) the founder accepted on
+- **Why.** The Central acts on a company's people without being a member, and a role is not
+  overwritten from a stale screen, which the library's endpoint cannot tell. The native last-owner
+  count stays unlocked for members who remove or leave, a library defect (better-auth#13035) the founder accepted on
   2026-11-29 ([security S11](../guides/security.md)). Tests: "quem tira quem", "papel: cada célula",
   "último dono", "sair: o membro sai pelo leave nativo", "tirar: quem é tirado" and "tirar: se o
   gancho que solta o acesso falha" in `memberships.test.ts`; "Central: sem virar membro", "as rotas

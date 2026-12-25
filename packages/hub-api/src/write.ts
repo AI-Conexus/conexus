@@ -10,12 +10,8 @@ import { z } from 'zod'
 export type WriteKind =
   | { kind: 'read' }
   | { kind: 'command'; again?: string; onlyAt?: string; reason?: string }
-  | { kind: 'edit'; state?: z.ZodObject }
+  | { kind: 'edit'; state: z.ZodObject }
   | { kind: 'last-writer-wins'; reason: string }
-
-/** Edits that still compare in their own handler, with no `state`, until U2 moves them (card #2350). */
-export const EDITS_NOT_ON_THE_PIECE = ['setConnectionAccess', 'setLakeAccess'] as const
-export type EditNotOnThePiece = (typeof EDITS_NOT_ON_THE_PIECE)[number]
 
 declare const EDIT_BODY: unique symbol
 type MadeByEdit = { readonly [EDIT_BODY]: true }
@@ -58,7 +54,7 @@ function sameParts(body: object): boolean {
  * The body of a write made from what its author saw (code C38): `from` and `set` name the same parts
  * of `state`, and only the parts this write changes. `address` says what is written.
  */
-export function editBody<Shape extends z.ZodRawShape, Address extends z.ZodRawShape>(
+function editBody<Shape extends z.ZodRawShape, Address extends z.ZodRawShape>(
   state: z.ZodObject<Shape>,
   address: Address,
 ) {
@@ -102,13 +98,9 @@ type Refused<Why extends string> = { readonly refused: Why }
 
 type CheckedEdit<O> = O extends { attemptKey: true }
   ? Refused<'an edit repeats safely, so it takes no attempt key'>
-  : O extends { id: EditNotOnThePiece }
+  : O extends { input: { body: MadeByEdit } }
     ? unknown
-    : O extends { input: { body: MadeByEdit } }
-      ? O extends { write: { state: z.ZodObject } }
-        ? unknown
-        : Refused<'an edit declares its state'>
-      : Refused<'the body of an edit is the one edit() makes'>
+    : Refused<'the body of an edit is the one edit() makes'>
 
 type ReplacesWithReason<O, W> = O extends { method: 'PUT' | 'PATCH'; input: { body: z.ZodType } }
   ? W extends { reason: infer R }

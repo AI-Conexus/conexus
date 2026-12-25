@@ -46,11 +46,6 @@ function actsOf(born: Set<string>): Record<string, z.ZodType<Act>> {
   const removed = ofMember((row) => ({ kind: 'MEMBER_REMOVED', subjectPersonId: row.userId }))
   return {
     '/organization/remove-member': z.object({ member: removed }).transform((one) => one.member),
-    '/organization/update-member-role': ofMember((row) => ({
-      kind: 'MEMBER_ROLE_CHANGED',
-      subjectPersonId: row.userId,
-      role: row.role,
-    })),
     [LEAVE_PATH]: ofMember((row) => ({ kind: 'MEMBER_LEFT', subjectPersonId: row.userId })),
     // The same endpoint invites and resends; only a new invitation runs `afterCreateInvitation`.
     '/organization/invite-member': ofInvitation(({ id, role, teamId }) => {

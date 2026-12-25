@@ -7,6 +7,8 @@
 // has-permission); a path a new plugin adds is refused by `library-isolation.test.ts` until it is listed here
 // or opened on purpose.
 export const CLOSED_PATHS = [
+  // A role changes through the Hub's operation, which compares what the author saw (code C38).
+  '/organization/update-member-role',
   // The screens read the groups through the Hub (one source), and no screen has an active group.
   '/organization/list-teams',
   '/organization/set-active-team',

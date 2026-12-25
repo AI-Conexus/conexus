@@ -1,18 +1,18 @@
 import type { CompanyId, ConnectionAccess, OperationId } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { setConnectionAccess } from '@conexus/hub-api'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { sendConnectionAccess } from '../api/queries.ts'
 import type { System, Target } from '../hooks/use-access-data.ts'
-import { useOpened } from '../hooks/use-opened.ts'
-import { WriteRefusal } from './refused.tsx'
 
 function connectionChoices(t: TFunction<'access'>) {
   return [
@@ -67,36 +67,39 @@ type SystemChoiceProps = Readonly<{
   start: ConnectionAccess
 }>
 
-function useSaveConnection() {
-  const { t } = useTranslation('access')
-  const notice = useNotice()
-  // On the write itself: the choice starts again once the Hub's list comes back.
-  return useMutation({
-    ...sendConnectionAccess,
-    onSuccess: () => notice({ title: t('saved') }),
-  })
-}
-
 /** One system for one target: the choice is sent as one change from what was shown. */
 export function SystemChoice(props: SystemChoiceProps) {
-  const send = useSaveConnection()
-  const { opened, see } = useOpened(props.start, send)
-  return <SystemForm key={JSON.stringify(opened)} {...props} start={opened} send={send} see={see} />
-}
-
-function SystemForm(
-  props: SystemChoiceProps & { send: ReturnType<typeof useSaveConnection>; see: () => void },
-) {
   const { t } = useTranslation('access')
-  const { companyId, target, system, start, send, see } = props
-  const [kind, setKind] = useState(start.kind)
-  const [chosen, setChosen] = useState<readonly OperationId[]>(
-    start.kind === 'TOOLS' ? start.operations : [],
+  const notice = useNotice()
+  const { companyId, target, system } = props
+  const edit = useEdit(
+    setConnectionAccess,
+    sendConnectionAccess,
+    { params: { companyId }, body: { to: target.to, connectionId: system.id } },
+    { access: props.start },
   )
+  const { access } = edit.value
+  const { kind } = access
+  // The tools the person had ticked when they chose another level, to tick them again if they return.
+  const [untickedTools, setUntickedTools] = useState<readonly OperationId[]>([])
+  const chosen = access.kind === 'TOOLS' ? access.operations : untickedTools
   const kit = new Set(system.subjects.flatMap((subject) => subject.tools.map((tool) => tool.id)))
   const gone = chosen.filter((operation) => !kit.has(operation))
-  const access: ConnectionAccess = kind === 'TOOLS' ? { kind, operations: [...chosen] } : { kind }
-  const unchanged = JSON.stringify(access) === JSON.stringify(start)
+
+  function chooseTools(operations: OperationId[]) {
+    edit.set('access', { kind: 'TOOLS', operations })
+  }
+
+  function chooseKind(next: ConnectionAccess['kind']) {
+    if (access.kind === 'TOOLS') setUntickedTools(access.operations)
+    if (next === 'TOOLS') chooseTools([...chosen])
+    else edit.set('access', { kind: next })
+  }
+
+  async function save() {
+    if (await edit.save()) notice({ title: t('saved') })
+  }
+
   return (
     <div>
       <section aria-label={system.name} className="flex flex-col gap-sm py-md">
@@ -106,7 +109,7 @@ function SystemForm(
             label={t('accessTo', { name: system.name })}
             value={kind}
             items={connectionChoices(t)}
-            onValueChange={(value) => setKind(connectionKindOf(value))}
+            onValueChange={(value) => chooseKind(connectionKindOf(value))}
             className="w-full md:w-64"
           />
         </div>
@@ -120,7 +123,7 @@ function SystemForm(
                     key={tool.id}
                     label={tool.label}
                     checked={chosen.includes(tool.id)}
-                    onChange={(on) => setChosen(toggled(chosen, tool.id, on))}
+                    onChange={(on) => chooseTools(toggled(chosen, tool.id, on))}
                   />
                 ))}
               </fieldset>
@@ -132,7 +135,7 @@ function SystemForm(
                   size="sm"
                   variant="ghost"
                   aria-label={t('removeTool', { operation })}
-                  onClick={() => setChosen(toggled(chosen, operation, false))}
+                  onClick={() => chooseTools(toggled(chosen, operation, false))}
                 >
                   {t('remove')}
                 </Button>
@@ -144,22 +147,14 @@ function SystemForm(
           size="sm"
           className="self-start"
           aria-label={t('saveAccessTo', { name: system.name })}
-          disabled={unchanged || (kind === 'TOOLS' && chosen.length === 0) || send.isPending}
-          onClick={() =>
-            send.mutate({
-              params: { companyId },
-              body: {
-                to: target.to,
-                connectionId: system.id,
-                from: { access: start },
-                set: { access },
-              },
-            })
+          disabled={
+            !edit.dirty || (kind === 'TOOLS' && chosen.length === 0) || edit.write.isPending
           }
+          onClick={() => void save().catch(shownOnScreen)}
         >
-          {send.isPending ? t('saving') : t('save')}
+          {edit.write.isPending ? t('saving') : t('save')}
         </Button>
-        {send.isError && <WriteRefusal error={send.error} onSee={see} />}
+        {edit.write.isError && <ChangedNotice error={edit.write.error} onSee={edit.reopen} />}
       </section>
       <Separator />
     </div>

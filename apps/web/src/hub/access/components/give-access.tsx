@@ -5,16 +5,17 @@ import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { changesBetween } from '../../../platform/use-edit.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
-import { changesOf, withMark } from '../utils/marks.ts'
+import { withMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
-import { WriteRefusal } from './refused.tsx'
 import { receivers, teamName } from './who-reads.tsx'
 
 /** Why a target already reads the place, beside its box. */
@@ -54,7 +55,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
     setGiving(true)
     for (const { target } of rows.filter((row) => chosen.includes(row.target.key))) {
       const from = data.grantOf.get(target.key)?.lake ?? NO_LAKE
-      const changes = changesOf(from, withMark(from, place))
+      const changes = changesBetween(from, withMark(from, place))
       try {
         // Nothing to send when another administrator gave it since this dialog opened.
         if (changes !== undefined)
@@ -98,7 +99,7 @@ function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => voi
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && <WriteRefusal error={send.error} onSee={props.onDone} />}
+        {send.isError && <ChangedNotice error={send.error} onSee={props.onDone} />}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('identity:cancel')}</Button>
           <Button

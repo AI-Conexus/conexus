@@ -1,10 +1,11 @@
 import type { CompanyId, Member } from '@conexus/hub-api'
-import { FIXED_ROLES, Role } from '@conexus/hub-api'
+import { changeMemberRole, FIXED_ROLES, Role } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
   AlertDialog,
@@ -23,13 +24,13 @@ import {
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { roleLabel } from '../../../platform/role-label.ts'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import {
-  changeByOperator,
-  changePersonRole,
   forgetCompany,
   leaveCompany,
   removeByOperator,
   removePerson,
+  writeMemberRole,
 } from '../api/queries.ts'
 
 const UNCONFIRMED = unconfirmedText(
@@ -67,6 +68,8 @@ export function ActionDialog(props: {
   children?: ReactNode
   /** A refusal the dialog says in its own words, where the table's would name a tool. */
   ownRefusal?: (error: unknown) => string | undefined
+  /** Said in place of the refusal, when the write was made over another person's change. */
+  changedNotice?: ReactNode
 }) {
   const { t } = useTranslation('identity')
   const { write, trigger } = props
@@ -89,9 +92,12 @@ export function ActionDialog(props: {
       </AlertDialogTrigger>
       <AlertDialogContent title={props.title} description={props.description}>
         {props.children}
-        {write.isError && !isGone(write.error) && (
-          <Alert tone="danger">{props.ownRefusal?.(write.error) ?? refusalText(write.error)}</Alert>
-        )}
+        {props.changedNotice ??
+          (write.isError && !isGone(write.error) && (
+            <Alert tone="danger">
+              {props.ownRefusal?.(write.error) ?? refusalText(write.error)}
+            </Alert>
+          ))}
         <div className="flex flex-wrap gap-md">
           <Button
             variant={trigger.danger ? 'danger-confirm' : 'primary'}
@@ -183,34 +189,38 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
   )
 }
 
-function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'member' | 'door'>) {
+function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>) {
   const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState<Role>(member.role)
-  const library = useMutation(changePersonRole)
-  const operator = useMutation(changeByOperator)
-  const send = door === 'OPERATOR' ? operator : library
+  const edit = useEdit(
+    changeMemberRole,
+    writeMemberRole,
+    { params: { companyId, personId: member.personId } },
+    { role: member.role },
+  )
   const id = useId()
   // The current role is on offer so it shows marked; the Hub's list says which others.
   // From the most to the least privileged, the order of `FIXED_ROLES`.
   const roles = FIXED_ROLES.filter((one) => one === member.role || member.mayChangeTo.includes(one))
-  const role = roles.includes(picked) ? picked : member.role
+  const role = roles.includes(edit.value.role) ? edit.value.role : member.role
 
-  function change() {
-    const options = {
-      onSuccess: () => setOpen(false),
-      onError: (error: unknown) => isGone(error) && setOpen(false),
+  async function change() {
+    try {
+      if (await edit.save()) setOpen(false)
+    } catch (error) {
+      // Any other refusal the dialog shows.
+      shownOnScreen(error)
+      if (isGone(error)) setOpen(false)
     }
-    if (door === 'OPERATOR') {
-      const body = { role, from: member.role }
-      operator.mutate({ params: { companyId, personId: member.personId }, body }, options)
-    } else library.mutate({ companyId, personId: member.personId, role }, options)
   }
 
   return (
     <ActionDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (next) edit.clear()
+        setOpen(next)
+      }}
       trigger={{
         label: t('members.changeRole'),
         name: t('members.changeRoleOf', { name: member.name }),
@@ -221,17 +231,20 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
       confirm={{
         label: t('members.changeRole'),
         pending: t('saving'),
-        disabled: role === member.role,
+        disabled: !edit.dirty,
       }}
-      write={send}
-      onConfirm={change}
+      write={edit.write}
+      onConfirm={() => void change()}
+      changedNotice={
+        edit.changed ? <ChangedNotice error={edit.write.error} onSee={edit.reopen} /> : undefined
+      }
     >
       <Field>
         <FieldLabel htmlFor={id}>{t('role')}</FieldLabel>
         <Select
           id={id}
           value={role}
-          onValueChange={(next) => setPicked(Role.parse(next))}
+          onValueChange={(next) => edit.set('role', Role.parse(next))}
           items={roles.map((one) => ({ value: one, label: roleLabel(one) }))}
         >
           <SelectTrigger>

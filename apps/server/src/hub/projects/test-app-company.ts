@@ -11,6 +11,17 @@ export const ROLES = [
   { name: 'vendedor', label: 'Vendedor' },
   { name: 'gerente', label: 'Gerente' },
 ]
+/** What the screen sends to put a person at `role`, from their row as it showed it; none: not listed. */
+export function accessBody(
+  role: string | null,
+  seen?: { role: string | null; everyRole?: boolean },
+) {
+  return {
+    from: { access: seen ? { role: seen.role, everyRole: seen.everyRole ?? false } : null },
+    set: { access: { role, everyRole: false } },
+  }
+}
+
 /**
  * Empresa A with Ana its owner and Bruno a member, mail going to a fake, and the Projeto Pedidos
  * with a published version that declares ROLES; `release` publishes another version of a Projeto.

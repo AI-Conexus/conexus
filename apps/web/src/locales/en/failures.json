@@ -108,8 +108,6 @@
   "OWNER_INVITATION_OPEN.action": "Cancel it before inviting another email.",
   "LAST_OWNER.phrase": "The company needs at least one owner.",
   "LAST_OWNER.action": "Make someone else an owner before leaving.",
-  "MEMBER_STALE.phrase": "This person's role changed while you were looking.",
-  "MEMBER_STALE.action": "Check the list again.",
   "APP_ACCESS_MEMBER.phrase": "This person already belongs to the company.",
   "APP_ACCESS_EXISTS.phrase": "This person already uses the app. Change their role in the list.",
   "APP_ROLE_UNKNOWN.phrase": "This role does not exist in the published version.",

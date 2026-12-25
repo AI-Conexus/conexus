@@ -10,14 +10,6 @@ export const PEOPLE_FAILURES = {
     action: 'Torne outra pessoa dona antes de sair.',
     actionKind: 'NONE',
   },
-  MEMBER_STALE: {
-    category: 'USER',
-    settles: true,
-    status: 412,
-    phrase: 'Esta pessoa mudou de papel enquanto você olhava.',
-    action: 'Veja a lista de novo.',
-    actionKind: 'NONE',
-  },
   APP_ACCESS_MEMBER: {
     category: 'USER',
     settles: true,

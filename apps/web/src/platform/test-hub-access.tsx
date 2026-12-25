@@ -73,6 +73,17 @@ export function invitedToApp(email: string, role: string | null) {
   )
 }
 
+/** The body of putting on the list someone who was not on it, at `role`. */
+export function addedAccess(role: string | null) {
+  return { from: { access: null }, set: { access: { role, everyRole: false } } }
+}
+
+/** The body of changing to `role` a row that showed `seen`. */
+export function changedAccess(seen: { role: string | null; everyRole: boolean }, role: string) {
+  const access = { role: seen.role, everyRole: seen.everyRole }
+  return { from: { access }, set: { access: { role, everyRole: false } } }
+}
+
 /** The Hub's 200 for changing a person's role. */
 export function changedRole(role: string) {
   return HttpResponse.json(changeAppAccess.success.body.parse({ person: { ...CARLA, role } }))
