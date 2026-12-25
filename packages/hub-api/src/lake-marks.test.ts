@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LakeAccess } from '@conexus/hub-api'
-import { LakeFolder, LakeTableId, LakeTableName, TreatmentModelId } from '@conexus/hub-api'
-import { withMark, withoutMark } from './marks.ts'
-import type { Place } from './reach.ts'
+import type { LakeAccess, LakePlace as Place } from './index.ts'
+import { LakeFolder, LakeTableId, LakeTableName, TreatmentModelId } from './index.ts'
+import { withMark, withoutMark } from './lake-marks.ts'
 
 const T1 = LakeTableId.parse('11111111-1111-4111-8111-111111111111')
 const M1 = TreatmentModelId.parse('44444444-4444-4444-8444-444444444444')

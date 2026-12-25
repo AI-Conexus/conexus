@@ -189,6 +189,7 @@ test('Tirar só no marcado aqui', async () => {
     'lake',
     {
       to: gil,
+      place: { kind: 'FOLDER', layer: 'silver', folder: 'vendas' },
       from: { silver: { kind: 'FOLDERS', folders: ['vendas'], tables: [] } },
       set: { silver: { kind: 'NONE' } },
     },

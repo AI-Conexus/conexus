@@ -5,16 +5,19 @@ import type {
   DataGrantTarget,
   GrantTo,
   LakeAccess,
+  LakePlace,
   PersonId,
   StateOf,
   setConnectionAccess,
+  setLakeAccess,
 } from '@conexus/hub-api'
-import { ConnectionId, LAKE_LAYERS } from '@conexus/hub-api'
+import { ConnectionId, LAKE_LAYERS, same, withMark, withoutMark } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, or } from 'drizzle-orm'
+import type { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedReference } from '../../platform/database.ts'
-import type { Compared, Edit } from '../../platform/edit.ts'
+import type { Compared, Edit, Sent } from '../../platform/edit.ts'
 import { noRule } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
@@ -42,13 +45,19 @@ export type DataGrantDeps = Readonly<{
     IdentityPorts,
     'commandAs' | 'readAs' | 'teamIdsOf' | 'teamsOf' | 'companyMembersOf' | 'membersAllowed'
   >
-  sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading' | 'lakeNames'>
+  sources: Pick<
+    AccessSources,
+    'effectOf' | 'operationsOf' | 'appsReading' | 'lakeNames' | 'lakeFolders'
+  >
 }>
 
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 
 type ConnectionAt = Readonly<{ to: GrantTo; connectionId: ConnectionId }>
-type LakeAt = Readonly<{ to: GrantTo }>
+type LakeAt = Readonly<{
+  to: GrantTo
+  place: z.output<typeof setLakeAccess.input.body>['place']
+}>
 type ConnectionState = StateOf<typeof setConnectionAccess>
 
 /** A foreign key that failed names what left meanwhile: the target, or the thing granted. */
@@ -181,15 +190,60 @@ function setConnection(
   })
 }
 
+/** A change made on one place writes only that place's mark: it gives it or takes it away. */
+function onlyPlace(granted: Granted, place: LakePlace, { from, set }: Sent<LakeAccess>): boolean {
+  if (Object.keys(set).join() !== place.layer) return false
+  const seen = { ...lakeAccessOf([]), ...from }
+  const wanted = layersInReadOrder(granted, set)
+  return [withMark(seen, place), withoutMark(seen, place)].some((next) =>
+    same(layersInReadOrder(granted, { [place.layer]: next[place.layer] }), wanted),
+  )
+}
+
+/** Whether the place the author opened still is that one: its folder listed, its table under the same name. */
+async function placeStands(
+  tx: CommandTx,
+  deps: DataGrantDeps,
+  companyId: CompanyId,
+  place: LakePlace,
+): Promise<boolean> {
+  switch (place.kind) {
+    case 'LAYER':
+      return true
+    case 'FOLDER': {
+      const folders = await deps.sources.lakeFolders(tx, companyId, place.layer)
+      return folders.includes(place.folder)
+    }
+    case 'TABLE': {
+      const names = await deps.sources.lakeNames(tx)
+      const name =
+        place.layer === 'gold'
+          ? names.models.get(place.id)
+          : names.tables.get(place.id)?.[place.layer]
+      return name === place.name
+    }
+    default:
+      return place satisfies never
+  }
+}
+
 function setLake(
   deps: DataGrantDeps,
   who: Who,
   at: LakeAt,
   edit: Edit<LakeAccess>,
 ): Promise<Compared<void>> {
-  return deps.identity.commandAs(who, 'manageDataGrants', (tx) => {
+  return deps.identity.commandAs(who, 'manageDataGrants', async (tx) => {
     const granted = { companyId: who.companyId, to: at.to, by: who.personId, at: new Date() }
     const where = grantsOn(granted, inArray(dataGrant.onKind, [...LAKE_KINDS]))
+    const { place } = at
+    // A grant names tables by id and places by name, so the place is checked here, before anything
+    // is compared: a repeat on a place that is gone is refused too.
+    if (place.kind !== 'LAKE') {
+      if (!onlyPlace(granted, place, edit.sent))
+        throw new Failure('REQUEST_MALFORMED', { details: { reason: 'OUTSIDE_PLACE' } })
+      if (!(await placeStands(tx, deps, who.companyId, place))) throw new Failure('WRITE_STALE')
+    }
     return edit.commit((work) => work(tx), {
       lock: () => grantLock(tx, who.companyId, `${keyOf(at.to)}:lake`),
       read: async () => lakeAccessOf(await tx.select().from(dataGrant).where(where)),

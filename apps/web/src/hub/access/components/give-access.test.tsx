@@ -11,6 +11,7 @@ const server = hubServer()
 const VENDAS_TEAM = 'v'.repeat(32)
 const BRUNO_TO = { kind: 'PERSON', personId: BRUNO.personId }
 const VENDAS_FOLDER = { kind: 'FOLDERS', folders: ['vendas'], tables: [] }
+const VENDAS_PLACE = { kind: 'FOLDER', layer: 'silver', folder: 'vendas' }
 
 function vendasHub(writes: (() => Response)[] = []) {
   const grants = [
@@ -62,11 +63,20 @@ test('Dar acesso a vendas', async () => {
       'lake',
       {
         to: { kind: 'COMPANY' },
+        place: VENDAS_PLACE,
         from: { silver: NO_LAKE.silver },
         set: { silver: VENDAS_FOLDER },
       },
     ],
-    ['lake', { to: BRUNO_TO, from: { silver: NO_LAKE.silver }, set: { silver: VENDAS_FOLDER } }],
+    [
+      'lake',
+      {
+        to: BRUNO_TO,
+        place: VENDAS_PLACE,
+        from: { silver: NO_LAKE.silver },
+        set: { silver: VENDAS_FOLDER },
+      },
+    ],
   ])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(rowTexts()).toContain('Bruno ReisLêMarcado aquiTirar'))

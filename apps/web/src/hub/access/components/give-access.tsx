@@ -1,4 +1,5 @@
 import type { CompanyId } from '@conexus/hub-api'
+import { withMark } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { PlusIcon } from 'lucide-react'
@@ -13,7 +14,6 @@ import { changesBetween } from '../../../platform/use-edit.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, PLACE_GONE, useAccessData } from '../hooks/use-access-data.ts'
-import { withMark } from '../utils/marks.ts'
 import type { Origin, Place } from '../utils/reach.ts'
 import { originOf } from '../utils/reach.ts'
 import { receivers, teamName } from './who-reads.tsx'
@@ -65,7 +65,10 @@ function GiveForm(props: {
       try {
         // Nothing to send when another administrator gave it since this dialog opened.
         if (changes !== undefined)
-          await send.mutateAsync({ params: { companyId }, body: { to: target.to, ...changes } })
+          await send.mutateAsync({
+            params: { companyId },
+            body: { to: target.to, place, ...changes },
+          })
         setChosen((before) => before.filter((key) => key !== target.key))
       } catch {
         // Every write, refused or not, has the grants read again (platform/cache.ts): who was given shows given.
