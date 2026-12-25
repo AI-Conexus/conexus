@@ -181,6 +181,21 @@ test('a queda que nada cobriu diz que ainda está parado', async () => {
   expect(arrived?.textContent).toContain('Chegou 1 linha do Sankhya')
 })
 
+test('no dia, a queda de uma tabela ainda caída continua parada depois da rodada de uma tabela nova', async () => {
+  const fall = copyAt('10', CRASHED)
+  today.runs = [copyAt('12', { written: 3 }), fall]
+  const lake = copiedLake(['TGFCAB'], { lastRun: NEW_TABLE_ROUND })
+  const tables = lake.tables.map((table) =>
+    table.copy.kind === 'MARKED' && fall.kind === 'copy'
+      ? { ...table, copy: { ...table.copy, lastRun: fall.run } }
+      : table,
+  )
+  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
+  const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
+  const [, fell] = await day.findAllByRole('listitem')
+  await waitFor(() => expect(fell?.textContent).toContain('Caiu · ainda parado'))
+})
+
 test('a ficha diz quem ligou, para onde copia, de quanto em quanto, a última e a próxima vez', async () => {
   const connection = { ...MATRIZ, linkedBy: { id: PersonId.parse('ana'), name: 'Ana Souza' } }
   const lake = copiedLake(['TGFCAB'], { next: '2026-11-03T13:00:00.000Z' })

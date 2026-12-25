@@ -136,7 +136,12 @@ export function SourcePage(props: {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="day" className="mt-sm">
-            <SourceDay companyId={companyId} connectionId={connectionId} entry={entry} />
+            <SourceDay
+              companyId={companyId}
+              connectionId={connectionId}
+              entry={entry}
+              tables={lake.data?.tables ?? []}
+            />
           </TabsContent>
           {/* Kept mounted: marks chosen and not saved yet stay while the person looks elsewhere. */}
           <TabsContent value="tables" keepMounted className="mt-sm">
