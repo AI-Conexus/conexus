@@ -59,8 +59,9 @@ async function held(tx: CommandTx, at: ConnectionAt, used: KeyUsed) {
 }
 
 /**
- * The provider refused the key: NEEDS_REAUTH, dated when it was first refused. A person's Testar
- * (`tester`) dates it again. Answers the fall when the connection worked until now.
+ * The provider refused the key: NEEDS_REAUTH. `refused_at` keeps when it was first refused; a
+ * person's Testar (`tester`) dates the test again, never that. A row refused before the column has
+ * no date to keep. Answers the fall when the connection worked until now.
  */
 export async function refuseKeyIn(
   tx: CommandTx,
@@ -70,9 +71,15 @@ export async function refuseKeyIn(
 ): Promise<Fall | null> {
   const row = await held(tx, at, used)
   if (row === undefined || (row.state === 'NEEDS_REAUTH' && tester === null)) return null
+  const first = row.state === 'NEEDS_REAUTH' ? {} : { refusedAt: sql`statement_timestamp()` }
   const [written] = await tx
     .update(connection)
-    .set({ state: 'NEEDS_REAUTH', testedAt: sql`statement_timestamp()`, testedBy: tester })
+    .set({
+      state: 'NEEDS_REAUTH',
+      testedAt: sql`statement_timestamp()`,
+      testedBy: tester,
+      ...first,
+    })
     .where(ofKey(at, used))
     .returning({ at: connection.testedAt })
   if (row.state !== 'ACTIVE' || written?.at == null) return null
@@ -94,7 +101,10 @@ export async function acceptKeyIn(
   if (row === undefined) return false
   await tx
     .update(connection)
-    .set({ state: 'ACTIVE', testedAt: sql`statement_timestamp()`, testedBy: tester })
+    .set({
+      ...{ state: 'ACTIVE', refusedAt: null },
+      ...{ testedAt: sql`statement_timestamp()`, testedBy: tester },
+    })
     .where(ofKey(at, used))
   return row.state !== 'ACTIVE'
 }

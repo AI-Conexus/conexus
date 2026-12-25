@@ -22,6 +22,13 @@ async function stateOf(on: LakeCopyOn, connection: string) {
   return row?.state
 }
 
+/** The two dates the screen is sent of the company's one connection. */
+async function datesOf(on: LakeCopyOn) {
+  const listed = await call(on.hub, on.ana, 'GET', on.base)
+  const [{ testedAt, refusedAt }] = Object(listed.json()).connections
+  return { testedAt, refusedAt }
+}
+
 function noticesOf(on: LakeCopyOn) {
   return on.rows(
     'select person_id, kind, connection_id from notifications.notification order by created_at',
@@ -178,4 +185,41 @@ test('reconectou com uma rodada aberta na chave antiga: quando ela acaba recusad
   await on.hub.lakeRuns.idle()
   assert.equal((await runsOf(on, connection)).length, 2)
   assert.equal(await stateOf(on, connection), 'ACTIVE')
+})
+
+test('testar de novo uma chave recusada não muda a data da primeira recusa', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await working(on)
+  assert.equal((await datesOf(on)).refusedAt, null)
+  on.fake.switches.keyRevoked = true
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.notEqual((await datesOf(on)).refusedAt, null)
+  const first = '2026-12-22T10:00:00.000Z'
+  await on.rows('update connectors.connection set refused_at = $2 where id = $1', [
+    connection,
+    first,
+  ])
+
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  const again = await datesOf(on)
+  assert.equal(again.refusedAt, first)
+  assert.ok(again.testedAt > first, 'the test itself is dated again')
+
+  on.fake.switches.keyRevoked = false
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal((await datesOf(on)).refusedAt, null, 'a working key forgets the refusal')
+})
+
+test('uma ligação recusada antes de a data ser guardada fica sem data', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await working(on)
+  // As the earlier Hub left it: refused, and dated with its last good test.
+  await on.rows(
+    `update connectors.connection set state = 'NEEDS_REAUTH', tested_at = $2 where id = $1`,
+    [connection, '2026-12-07T10:00:00.000Z'],
+  )
+  assert.equal((await datesOf(on)).refusedAt, null)
+  on.fake.switches.keyRevoked = true
+  await post(on.hub, on.ana, `${on.base}/${connection}/test`, {})
+  assert.equal((await datesOf(on)).refusedAt, null, 'the first refusal is not this one')
 })

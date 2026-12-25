@@ -25,7 +25,7 @@ test('ligar: quem pode, e as recusas', async (t) => {
     state: 'NEW',
     linkedBy: { id: bruno.id, name: 'Bruno Reis' },
     linkedAt: connection.linkedAt,
-    testedAt: null,
+    ...{ testedAt: null, refusedAt: null },
     testedBy: null,
     account: null,
     database: null,

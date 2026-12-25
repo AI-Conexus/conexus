@@ -136,6 +136,7 @@ export const columns = {
   linkedByName: personNameColumn(connection.linkedBy),
   linkedAt: connection.linkedAt,
   testedAt: connection.testedAt,
+  refusedAt: connection.refusedAt,
   testedById: connection.testedBy,
   testedByName: personNameColumn(connection.testedBy),
   accountLabel: connection.accountLabel,
@@ -152,6 +153,7 @@ const Row = z.object({
   linkedByName: z.string().nullable(),
   linkedAt: z.date(),
   testedAt: z.date().nullable(),
+  refusedAt: z.date().nullable(),
   testedById: PersonId.nullable(),
   testedByName: z.string().nullable(),
   accountLabel: z.string().nullable(),
@@ -169,6 +171,7 @@ export function viewOf(found: unknown): Connection {
     linkedBy: row.linkedByName === null ? null : { id: row.linkedById, name: row.linkedByName },
     linkedAt: row.linkedAt.toISOString(),
     testedAt: row.testedAt?.toISOString() ?? null,
+    refusedAt: row.refusedAt?.toISOString() ?? null,
     testedBy:
       row.testedById === null || row.testedByName === null
         ? null

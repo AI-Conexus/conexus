@@ -24,11 +24,11 @@ export type CopyFacts = Readonly<{
 }>
 
 export function standingOf(
-  connection: Pick<Connection, 'state' | 'testedAt'>,
+  connection: Pick<Connection, 'state' | 'refusedAt'>,
   lastRun: LakeRun | null | undefined,
 ): Standing {
   if (connection.state === 'REMOVING') return { kind: 'REMOVING' }
-  if (connection.state === 'NEEDS_REAUTH') return { kind: 'REFUSED', since: connection.testedAt }
+  if (connection.state === 'NEEDS_REAUTH') return { kind: 'REFUSED', since: connection.refusedAt }
   if (lastRun?.outcome === 'ERROR') return { kind: 'COPY_FAILED', at: lastRun.endedAt }
   return { kind: 'FINE' }
 }
