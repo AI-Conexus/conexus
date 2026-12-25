@@ -8,6 +8,7 @@ code:
   - apps/server/src/hub/copies/lake-catalog.ts
   - apps/server/src/hub/treatment/table-move.ts
   - apps/server/src/hub/treatment/moved-table.ts
+  - apps/server/src/hub/access/move-reach.ts
 ---
 
 # Folders, and moving a table
@@ -31,7 +32,16 @@ A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{tabl
 ([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists
 first the Gold treatments that read it, the same ones the table's `readBy` names: the version in
 use or a waiting one, as an input or as a `RELATIONSHIP` test
-([`business-models.ts`](../../apps/server/src/hub/treatment/business-models.ts)). A move renames the table:
+([`business-models.ts`](../../apps/server/src/hub/treatment/business-models.ts)).
+
+Before the move, `GET .../tables/{table}/move-reach?folder=` answers an owner or an administrator
+who stops and who starts reading the table, by name: the whole company, each group and each person
+whose role does not already read every table. It applies the reach rule to each one's marks with the
+table's name before and after the move, so a mark on the table itself goes with it and names nobody
+([`move-reach.ts`](../../apps/server/src/hub/access/move-reach.ts)). An empty folder offers the move
+of one of the layer's other tables into itself.
+
+A move renames the table:
 
 - in the lake, with `S3 Tables` `RenameTable`;
 - where it is written: the model's name for `gold`, `copies.lake_table.silver_name` for `silver`,
