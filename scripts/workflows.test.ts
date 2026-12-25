@@ -289,7 +289,7 @@ test('só o job flaky escreve issues, e nenhum job de teste leva token nem permi
   // another. No other step of a job that runs tests names the token, before the tests or after.
   for (const name of SUITES) {
     const job = ci.jobs[name]
-    const from = { ...job, steps: job?.steps.filter((step) => !step.env?.ZIZMOR_GITHUB_TOKEN) }
+    const from = { ...job, steps: job?.steps.filter((step) => step.name !== 'zizmor') }
     assert.ok(!JSON.stringify(from).includes('github.token'), name)
   }
 })
