@@ -3,6 +3,7 @@ import type { TestContext } from 'node:test'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, post } from '../identity/test-hub.ts'
+import { groupsOf } from '../identity/test-teams.ts'
 import { treatmentOn } from './test-treatment.ts'
 
 export async function moveOn(t: TestContext, options: Parameters<typeof treatmentOn>[1] = {}) {
@@ -34,10 +35,22 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function movedTo(area: string, table: string, who: Person = on.ana) {
     return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/moved-to`)
   }
-  async function mark(who: Person, lake: object) {
-    const to = { kind: 'PERSON', personId: who.id }
+  async function grant(to: object, lake: object) {
     const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, to, { ...NO_LAKE, ...lake })
     assert.equal(answered.statusCode, 204, answered.body)
+  }
+  function mark(who: Person, lake: object) {
+    return grant({ kind: 'PERSON', personId: who.id }, lake)
+  }
+  async function group(name: string, ...people: readonly Person[]) {
+    const groups = groupsOf(on.hub, on.companyId)
+    const teamId = await groups.made(on.ana, name)
+    for (const person of people) await groups.add(on.ana, teamId, person.id)
+    return teamId
+  }
+  function reach(area: string, table: string, into: string | null, who: Person = on.ana) {
+    const query = into === null ? '' : `?folder=${into}`
+    return call(on.hub, who, 'GET', `${layer(area)}/tables/${table}/move-reach${query}`)
   }
   async function silverId() {
     const [row] = await on.rows(`select id from copies.lake_table where name = 'sankhya__notas'`)
@@ -59,5 +72,5 @@ export async function moveOn(t: TestContext, options: Parameters<typeof treatmen
   function renames() {
     return on.aws.calls().filter((called) => called === 'RenameTable').length
   }
-  return { ...on, folder, folders, readers, move, moved, movedTo, mark, silverId, record, renames }
+  return { ...on, folder, folders, readers, move, moved, movedTo, grant, group, mark, reach, silverId, record, renames }
 }

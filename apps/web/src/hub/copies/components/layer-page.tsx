@@ -28,6 +28,7 @@ import type { LayerFolders } from './layer-folders.tsx'
 import { FolderHeadPlate, useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
 import { columnsOf, isFailed, useLayerRows } from './layer-rows.tsx'
+import { MoveHere } from './move-here.tsx'
 import { NewFolder } from './new-folder.tsx'
 import { TreeButton } from './tree-button.tsx'
 
@@ -37,14 +38,26 @@ function LayerTable(props: {
   folder: LakeFolder | null
   folders: readonly LayerFolder[]
   rows: readonly CatalogRow[]
-  empty: ReactNode
+  /** Every table of the layer, one of which an empty folder takes. */
+  layerRows: readonly CatalogRow[]
+  empty: (action: ReactNode) => ReactNode
 }) {
-  const { companyId, layer, rows } = props
+  const { companyId, layer, folder, rows } = props
   const may = useMay()
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const moves = useRowMoves(companyId, layer === 'gold' ? 'gold' : 'silver')
   const movable = layer !== 'bronze' && may.proposeTreatment
+  const others = props.layerRows.map((row) => row.name).filter((name) => folderOf(name) !== folder)
+  // Who may not move sees the button off, whatever tables they read; who may, only with one to bring.
+  const offered = !may.manageDataGrants || others.length > 0
+  const moveHere = layer !== 'bronze' && folder !== null && offered && (
+    <MoveHere
+      layer={layer}
+      tables={others}
+      onPick={(table) => moves.moveInto(table, folder)}
+    />
+  )
   return (
     <>
       {movable && moves.dialog}
@@ -60,18 +73,23 @@ function LayerTable(props: {
             params: { company, layer, table: row.name },
           }).href
         }
-        empty={props.empty}
+        empty={props.empty(moveHere)}
       />
     </>
   )
 }
 
 /** What an empty list of the layer says: a folder, a layer with nothing yet, or no system to copy from. */
-function EmptyLayer(props: { layer: LakeLayer; folder: LakeFolder | null; folders: LayerFolders }) {
+function EmptyLayer(props: {
+  layer: LakeLayer
+  folder: LakeFolder | null
+  folders: LayerFolders
+  action: ReactNode
+}) {
   const { t } = useTranslation('copies')
-  const { layer, folder, folders } = props
+  const { layer, folder, folders, action } = props
   const may = useMay()
-  if (folder !== null) return <EmptyFolder layer={layer} folder={folder} />
+  if (folder !== null) return <EmptyFolder layer={layer} folder={folder} action={action} />
   if (layer !== 'bronze' && !may.proposeTreatment)
     return <p className="font-medium">{t('noTableOfRole')}</p>
   if (layer === 'gold') return <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
@@ -159,7 +177,10 @@ function LakeList(props: {
         folder={folder}
         folders={folderRows}
         rows={here}
-        empty={<EmptyLayer layer={layer} folder={folder} folders={folders} />}
+        layerRows={rows}
+        empty={(action) => (
+          <EmptyLayer layer={layer} folder={folder} folders={folders} action={action} />
+        )}
       />
       {(here.length > 0 || folderRows.length > 0) && (
         <p className="text-label text-text-2">

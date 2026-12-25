@@ -1,8 +1,22 @@
-import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, TableReader } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeFolder,
+  LakeLayer,
+  LakeTableName,
+  ReachTarget,
+  TableReader,
+} from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { FolderInputIcon, MoreHorizontalIcon } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CircleAlertIcon,
+  CornerDownRightIcon,
+  FolderInputIcon,
+  InfoIcon,
+  MoreHorizontalIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -20,16 +34,15 @@ import {
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import {
-  folderOf,
-  levelName,
-  moveReach,
-  nameIn,
-  sqlNameOf,
-  stepsOf,
-} from '../../../platform/lake-folders.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { folderOf, levelName, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { sendTableMove, tableFoldersQuery, tableReadersQuery } from '../api/queries.ts'
+import {
+  sendTableMove,
+  tableFoldersQuery,
+  tableMoveReachQuery,
+  tableReadersQuery,
+} from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 
 type Props = {
@@ -37,21 +50,23 @@ type Props = {
   layer: Exclude<LakeLayer, 'bronze'>
   table: LakeTableName
   onMoved?: ((name: LakeTableName) => void) | undefined
+  /** The folder "Para onde" opens on; absent, the table's own. */
+  into?: LakeFolder | undefined
 }
 
-/** Who starts and who stops reading the table, by folder, never by person. */
+/** Who stops and who starts reading the table with the move, by name, as the Hub works it out. */
 function reachText(
   t: TFunction<'treatment'>,
-  from: LakeFolder | null,
-  to: LakeFolder | null,
+  reach: Readonly<{ loses: readonly ReachTarget[]; gains: readonly ReachTarget[] }>,
 ): string {
-  const { gains, loses } = moveReach(from, to)
-  function named(folders: readonly LakeFolder[]) {
-    return folders.map((folder) => stepsOf(folder).map(levelName).join(' › ')).join(t('move.or'))
+  function named(targets: readonly ReachTarget[]) {
+    return targets
+      .map((target) => (target.kind === 'COMPANY' ? i18n.t('access:wholeCompany') : target.name))
+      .join(', ')
   }
   return [
-    gains.length > 0 && t('move.gains', { folders: named(gains) }),
-    loses.length > 0 && t('move.loses', { folders: named(loses) }),
+    reach.loses.length > 0 && t('move.loses', { names: named(reach.loses) }),
+    reach.gains.length > 0 && t('move.gains', { names: named(reach.gains) }),
     t('move.marksGo'),
   ]
     .filter(Boolean)
@@ -89,30 +104,41 @@ function Readers({ readers }: { readers: readonly TableReader[] }) {
   )
 }
 
-/** The Hub's refusal in words; a treatment it cannot rewrite is named and linked. */
-function Refusal(props: { error: unknown; readers: readonly TableReader[] }) {
+/** Whether the Hub answered that it will not move; a call with no answer is not a refusal. */
+function isRefusal(error: unknown): error is HubFailure {
+  return error instanceof HubFailure && !error.outcomeUnknown
+}
+
+/** The move the Hub refused: why, and the treatment to open when one is the reason. */
+function Refusal(props: { error: HubFailure; readers: readonly TableReader[] }) {
   const { t } = useTranslation('treatment')
-  const { error } = props
-  const named = error instanceof HubFailure ? error.table : undefined
+  const named = props.error.table
   const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
   return (
-    <Alert tone="danger">
-      {named !== undefined && (
-        <span className="mr-xs">
-          {reader === undefined ? (
-            <span className="font-mono text-fact">{named}</span>
-          ) : (
-            <ReaderLink reader={reader} />
-          )}
-        </span>
-      )}
-      {error instanceof HubFailure && !error.outcomeUnknown
-        ? sentenceOf(error)
-        : writeFailureText(
-            error,
-            unconfirmedText(t('move.unconfirmedWhat'), t('move.unconfirmedNext')),
-          )}
-    </Alert>
+    <div role="alert" className="flex gap-md rounded-control bg-surface-3 p-md">
+      <CircleAlertIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-danger-text" />
+      <div className="flex min-w-0 flex-col gap-sm">
+        <p className="font-medium">{t('move.refused')}</p>
+        <p>{sentenceOf(props.error)}</p>
+        {named !== undefined && (
+          <p className="flex flex-wrap items-center gap-sm">
+            <CornerDownRightIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+            <span className="break-all font-mono text-fact">{named}</span>
+            {reader !== undefined && (
+              <Link
+                from="/$company"
+                to="/$company/data/$layer/$table"
+                params={{ layer: 'gold', table: reader.name }}
+                aria-label={t('move.openNamed', { table: named })}
+                className="text-text-2 underline underline-offset-2"
+              >
+                {t('move.open')}
+              </Link>
+            )}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -121,9 +147,13 @@ function MoveForm(props: Props & { onDone: () => void }) {
   const { t } = useTranslation('treatment')
   const notice = useNotice()
   const from = folderOf(table)
-  const [to, setTo] = useState(from)
+  const [to, setTo] = useState(props.into ?? from)
   const folders = useQuery(tableFoldersQuery(companyId, layer))
   const readers = useQuery(tableReadersQuery(companyId, layer, table))
+  const reach = useQuery({
+    ...tableMoveReachQuery(companyId, layer, table, to),
+    enabled: to !== from,
+  })
   // Told here, not after the call: the row or the page that opened the dialog leaves with the old name.
   const send = useMutation({
     ...sendTableMove,
@@ -134,10 +164,31 @@ function MoveForm(props: Props & { onDone: () => void }) {
     },
   })
   const moved = nameIn(to, levelName(table))
-  // The warning is the condition of the move: without the list of who reads, there is no Mover.
+  if (isRefusal(send.error)) {
+    return (
+      <>
+        <DialogBody>
+          <Refusal error={send.error} readers={readers.data ?? []} />
+        </DialogBody>
+        <DialogFooter>
+          <div className="flex justify-end">
+            <Button variant="primary" onClick={props.onDone}>
+              {t('move.understood')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </>
+    )
+  }
+  // The warning is the condition of the move: without who reads it, and by whom, there is no Mover.
   const ready =
-    folders.data !== undefined && readers.isSuccess && !readers.isFetching && to !== from
-  const failed = folders.isError ? folders : readers.isError ? readers : null
+    folders.data !== undefined &&
+    readers.isSuccess &&
+    !readers.isFetching &&
+    reach.isSuccess &&
+    !reach.isFetching &&
+    to !== from
+  const failed = [folders, readers, reach].find((read) => read.isError)
   return (
     <>
       <DialogBody>
@@ -159,26 +210,42 @@ function MoveForm(props: Props & { onDone: () => void }) {
           )}
           {to !== from && (
             <div className="flex flex-col gap-sm">
-              <p>
-                <Trans
-                  t={t}
-                  i18nKey="move.rename"
-                  values={{ from: sqlNameOf(layer, table), to: sqlNameOf(layer, moved) }}
-                  components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
-                />
+              <p className="flex gap-sm">
+                <ArrowRightIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-text-2" />
+                <span className="min-w-0">
+                  <Trans
+                    t={t}
+                    i18nKey="move.rename"
+                    values={{ from: sqlNameOf(layer, table), to: sqlNameOf(layer, moved) }}
+                    components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
+                  />
+                </span>
               </p>
-              <p className="text-text-2">{reachText(t, from, to)}</p>
+              {reach.isLoading && <Skeleton className="h-6 w-full" />}
+              {reach.isSuccess && (
+                <p className="flex gap-sm text-text-2">
+                  <InfoIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
+                  <span className="wrap-break-word min-w-0">{reachText(t, reach.data)}</span>
+                </p>
+              )}
             </div>
           )}
           {readers.isPending && <Skeleton className="h-6 w-48" />}
           {readers.isSuccess && <Readers readers={readers.data} />}
-          {failed !== null && (
+          {failed !== undefined && (
             <ReadFailure text={sentenceOf(failed.error)} onRetry={() => void failed.refetch()} />
           )}
         </div>
       </DialogBody>
       <DialogFooter>
-        {send.isError && <Refusal error={send.error} readers={readers.data ?? []} />}
+        {send.isError && (
+          <Alert tone="danger">
+            {writeFailureText(
+              send.error,
+              unconfirmedText(t('move.unconfirmedWhat'), t('move.unconfirmedNext')),
+            )}
+          </Alert>
+        )}
         <div className="flex justify-end gap-md">
           <Button onClick={props.onDone}>{t('cancel')}</Button>
           <Button
@@ -267,29 +334,29 @@ function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: (
 }
 
 /**
- * The rows' menus of a list and the one Mover they open. The list holds the dialog, not the row: a
- * refusal for a table someone else moved reads the list again, the row leaves, and the dialog stays to say so.
+ * The rows' menus of a list and the one Mover they open, which `moveInto` opens with "Para onde"
+ * already chosen. The list holds the dialog, not the row: a refusal for a table someone else moved
+ * reads the list again, the row leaves, and the dialog stays to say so.
  */
 export function useRowMoves(companyId: CompanyId, layer: Props['layer']) {
-  const [table, setTable] = useState<LakeTableName | null>(null)
+  const [asked, setAsked] = useState<{ table: LakeTableName; into?: LakeFolder } | null>(null)
   const [open, setOpen] = useState(false)
+  function moveInto(table: LakeTableName, into?: LakeFolder) {
+    setAsked(into === undefined ? { table } : { table, into })
+    setOpen(true)
+  }
   return {
+    moveInto,
     menu: (name: LakeTableName) => (
-      <RowMenu
-        layer={layer}
-        table={name}
-        onMove={() => {
-          setTable(name)
-          setOpen(true)
-        }}
-      />
+      <RowMenu layer={layer} table={name} onMove={() => moveInto(name)} />
     ),
-    dialog: table !== null && (
+    dialog: asked !== null && (
       <MoveTable
-        key={table}
+        key={`${asked.table} ${asked.into ?? ''}`}
         companyId={companyId}
         layer={layer}
-        table={table}
+        table={asked.table}
+        into={asked.into}
         open={open}
         onOpenChange={setOpen}
       />

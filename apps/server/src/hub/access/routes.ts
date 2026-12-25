@@ -1,11 +1,18 @@
 import type { GrantTo } from '@conexus/hub-api'
-import { listDataGrants, setConnectionAccess, setLakeAccess } from '@conexus/hub-api'
+import {
+  getTableMoveReach,
+  listDataGrants,
+  setConnectionAccess,
+  setLakeAccess,
+} from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
+import { serveMember } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'
 import { dataGrantsOf } from './data-grants.ts'
+import { moveReachOf } from './move-reach.ts'
 
 function idsOf(to: GrantTo): Record<string, string> {
   switch (to.kind) {
@@ -49,6 +56,11 @@ export function registerDataGrantRoutes(app: FastifyInstance, deps: DataGrantDep
     const fields = { ...params, by: person.id, ...idsOf(body.to), on: 'LAKE' }
     return logged(log, fields, () => grants.setLake(who, body))
   })
+  serveMember(app, deps.identity, getTableMoveReach, async ({ door, params, query }) =>
+    answer(
+      await door.read((tx) => moveReachOf(tx, deps, { ...params, folder: query.folder ?? null })),
+    ),
+  )
   serve(app, listDataGrants, async ({ person, params }) =>
     answer(await grants.list({ personId: person.id, companyId: params.companyId })),
   )

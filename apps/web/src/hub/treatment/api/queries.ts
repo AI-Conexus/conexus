@@ -1,5 +1,6 @@
 import type {
   CompanyId,
+  LakeFolder,
   LakeLayer,
   LakeTableName,
   TreatedTables,
@@ -8,6 +9,7 @@ import type {
 import {
   approveTreatmentVersion,
   getMovedLakeTable,
+  getTableMoveReach,
   getTreatmentModel,
   listLakeFolders,
   listLakeTables,
@@ -71,6 +73,21 @@ export function tableFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
 /** The treatments a move of the table rewrites. */
 export function tableReadersQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
   return queryOptions(hubQuery(listTableReaders, { params: { companyId, layer, table } }))
+}
+
+/** Who stops and who starts reading the table if it moves into `folder` (null: the layer's top). */
+export function tableMoveReachQuery(
+  companyId: CompanyId,
+  layer: LakeLayer,
+  table: LakeTableName,
+  folder: LakeFolder | null,
+) {
+  return queryOptions(
+    hubQuery(getTableMoveReach, {
+      params: { companyId, layer, table },
+      query: folder === null ? {} : { folder },
+    }),
+  )
 }
 
 /** The name a Prata or Ouro table has now, when a move renamed the one an old address names (#2136). */

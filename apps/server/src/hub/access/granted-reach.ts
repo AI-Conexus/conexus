@@ -8,7 +8,7 @@ import type { DataGrantDeps } from './data-grants.ts'
 import type { LakeNames } from './model.ts'
 import { dataGrant } from './tables.ts'
 
-type Row = typeof dataGrant.$inferSelect
+export type Row = typeof dataGrant.$inferSelect
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 
 /**
@@ -70,7 +70,7 @@ function copiedContainerOf({ layer, lakeTableId }: Row, names: LakeNames): LakeC
 }
 
 /** The container a mark covers; a table or model gone meanwhile covers nothing. */
-function containerOf(row: Row, names: LakeNames): LakeContainer[] {
+export function containerOf(row: Row, names: LakeNames): LakeContainer[] {
   const { layer } = row
   switch (row.onKind) {
     case 'LAYER':

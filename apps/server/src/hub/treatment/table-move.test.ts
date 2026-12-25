@@ -75,6 +75,66 @@ test('uma proposta aberta é reescrita e continua sendo a mais nova, ainda sem a
   )
 })
 
+test('antes de mover, o Hub diz por nome quem deixa de ler e quem passa a ler', async (t) => {
+  const on = await moveOn(t)
+  const [bruna, caio, dora] = [
+    await on.member('Bruna', 'member'),
+    await on.member('Caio', 'member'),
+    await on.member('Dora', 'developer'),
+  ]
+  await on.folder('silver', 'estoque')
+  const sales = await on.group('Vendas', caio, dora)
+  const stock = await on.group('Estoque')
+  function folder(path: string, tables: readonly string[] = []) {
+    return { silver: { kind: 'FOLDERS', folders: [path], tables } }
+  }
+  await on.grant({ kind: 'TEAM', teamId: sales }, folder('sankhya'))
+  await on.grant({ kind: 'TEAM', teamId: stock }, folder('estoque'))
+  await on.mark(bruna, folder('estoque'))
+  // A mark on the table itself goes with it, under a folder mark too.
+  await on.mark(dora, folder('sankhya', [await on.silverId()]))
+
+  const left = [
+    { kind: 'TEAM', teamId: sales, name: 'Vendas' },
+    { kind: 'PERSON', personId: caio.id, name: 'Caio' },
+  ]
+  for (const [into, gains] of [
+    [
+      'estoque',
+      [
+        { kind: 'TEAM', teamId: stock, name: 'Estoque' },
+        { kind: 'PERSON', personId: bruna.id, name: 'Bruna' },
+      ],
+    ],
+    [null, []],
+  ] as const) {
+    const answered = await on.reach('silver', 'sankhya__notas', into)
+    assert.deepEqual([answered.statusCode, answered.json()], [200, { loses: left, gains }])
+  }
+
+  // Who already reads by the old folder and will by the company's new one neither gains nor loses.
+  await on.grant({ kind: 'COMPANY' }, folder('estoque'))
+  const all = (await on.reach('silver', 'sankhya__notas', 'estoque')).json()
+  assert.deepEqual(all, {
+    loses: [],
+    gains: [
+      { kind: 'COMPANY' },
+      { kind: 'TEAM', teamId: stock, name: 'Estoque' },
+      { kind: 'PERSON', personId: bruna.id, name: 'Bruna' },
+    ],
+  })
+
+  for (const [area, table, who] of [
+    ['silver', 'sankhya__notas', caio],
+    ['silver', 'sankhya__notas', dora],
+    ['silver', 'sankhya__nada', on.ana],
+    ['bronze', 'sankhya__notas', on.ana],
+  ] as const) {
+    const refused = await on.reach(area, table, 'estoque', who)
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], `${area} ${table}`)
+  }
+})
+
 test('uma marca na tabela continua valendo depois da troca, e a Bronze fica onde está', async (t) => {
   const on = await moveOn(t)
   const caio = await on.member('Caio', 'member')
