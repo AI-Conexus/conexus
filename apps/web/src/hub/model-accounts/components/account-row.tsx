@@ -1,12 +1,14 @@
 import type { CompanyId, ModelAccount } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { changeModelAccount } from '@conexus/hub-api'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RefusalRow } from '../../../components/changed-notice.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { sendChange } from '../api/queries.ts'
 import type { Person } from '../utils/accounts.ts'
@@ -75,8 +77,15 @@ export function AccountRow(props: Props) {
   const [renaming, setRenaming] = useState(false)
   const phone = useIsMobile()
   const actions = useRef<HTMLTableCellElement>(null)
-  const send = useMutation(sendChange)
+  const pause = useEdit(
+    changeModelAccount,
+    sendChange,
+    { params: { companyId: props.companyId, accountId: account.id } },
+    { label: account.label, state: account.state },
+  )
   const reserved = account.owner === 'company' && account.assignees.length > 0
+
+  const failed = pause.write.isError && !pause.changed ? refusalText(pause.write.error) : undefined
 
   function closeRename() {
     setRenaming(false)
@@ -119,15 +128,11 @@ export function AccountRow(props: Props) {
               powers={props.powers}
               move={phone ? move : undefined}
               pause={{
-                busy: send.isPending,
+                busy: pause.write.isPending,
                 onPause: () =>
-                  send.mutate({
-                    params: { companyId: props.companyId, accountId: account.id },
-                    body: {
-                      revision: account.revision,
-                      state: account.state === 'ready' ? 'paused' : 'ready',
-                    },
-                  }),
+                  void pause
+                    .pick('state', account.state === 'ready' ? 'paused' : 'ready')
+                    .catch(shownOnScreen),
               }}
               onRename={() => setRenaming(true)}
               onRemoved={props.onRemoved}
@@ -135,15 +140,18 @@ export function AccountRow(props: Props) {
           </span>
         </TableCell>
       </TableRow>
-      {(renaming || send.isError) && (
+      {(renaming || failed) && (
         <TableRow>
           <TableCell colSpan={phone ? 3 : 4} className="whitespace-normal px-sm py-sm">
             {renaming && (
               <RenameForm companyId={props.companyId} account={account} onClose={closeRename} />
             )}
-            <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
+            <FieldError>{failed}</FieldError>
           </TableCell>
         </TableRow>
+      )}
+      {pause.changed && (
+        <RefusalRow error={pause.write.error} onSee={pause.reopen} columns={phone ? 3 : 4} />
       )}
     </>
   )

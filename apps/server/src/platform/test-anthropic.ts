@@ -70,10 +70,12 @@ export type Anthropic = {
   /** The calls made to a second provider, Groq's Chat Completions, and how the double answers them. */
   chats: Sent[]
   chat: (sent: Sent) => Reply
-  refresh: (refreshToken: string) => {
-    status: number
-    tokens?: { access: string; refresh: string; expiresIn?: number }
-  }
+  refresh: (refreshToken: string) => Refreshed | Promise<Refreshed>
+}
+
+type Refreshed = {
+  status: number
+  tokens?: { access: string; refresh: string; expiresIn?: number }
 }
 
 const ChatBody = z.object({
@@ -304,7 +306,7 @@ export function plantAnthropic(t: Lifetime, answer: Anthropic['answer']): Anthro
     if (url.startsWith(TOKEN_URL)) {
       const refreshToken = String(Object(JSON.parse(String(init?.body))).refresh_token)
       anthropic.refreshed.push(refreshToken)
-      const { status, tokens } = anthropic.refresh(refreshToken)
+      const { status, tokens } = await anthropic.refresh(refreshToken)
       if (tokens === undefined) return Response.json({ error: 'invalid_grant' }, { status })
       const body = {
         access_token: tokens.access,

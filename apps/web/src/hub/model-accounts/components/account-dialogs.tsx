@@ -1,10 +1,13 @@
 import type { CompanyId, ModelAccount, PersonId } from '@conexus/hub-api'
+import { assignModelAccount } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SeenNotice } from '../../../components/changed-notice.tsx'
 import type { AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { sendAssignees, sendRemoval } from '../api/queries.ts'
 import type { Person } from '../utils/accounts.ts'
 import { AccountDialog } from './account-dialog.tsx'
@@ -59,27 +62,30 @@ export function RemoveAccount(props: Subject & { providerName: string; onRemoved
 export function AssignAccount(props: Subject & { people: readonly Person[] }) {
   const { t } = useTranslation('model-accounts')
   const { companyId, account, people } = props
-  const [picked, setPicked] = useState<readonly PersonId[]>(account.assignees)
-  const send = useMutation(sendAssignees)
+  const edit = useEdit(
+    assignModelAccount,
+    sendAssignees,
+    { params: { companyId, accountId: account.id } },
+    { personIds: account.assignees },
+  )
+  const picked = edit.value.personIds
 
   const id = useId()
 
   function toggle(person: PersonId) {
-    setPicked((now) =>
-      now.includes(person) ? now.filter((one) => one !== person) : [...now, person],
+    edit.set(
+      'personIds',
+      picked.includes(person) ? picked.filter((one) => one !== person) : [...picked, person],
     )
   }
 
   function changeOpen(next: boolean) {
-    if (next) setPicked(account.assignees)
+    if (next) edit.clear()
     props.onOpenChange(next)
   }
 
-  function assign() {
-    send.mutate(
-      { params: { companyId, accountId: account.id }, body: { personIds: [...picked] } },
-      { onSuccess: () => props.onOpenChange(false) },
-    )
+  async function assign() {
+    if (await edit.save()) props.onOpenChange(false)
   }
 
   return (
@@ -90,9 +96,12 @@ export function AssignAccount(props: Subject & { people: readonly Person[] }) {
       finalFocus={props.finalFocus}
       title={t('assign.title', { label: account.label })}
       description={t('assign.text')}
-      confirm={{ label: t('save'), pending: t('saving') }}
-      write={send}
-      onConfirm={assign}
+      confirm={{ label: t('save'), pending: t('saving'), disabled: !edit.dirty }}
+      write={edit.write}
+      onConfirm={() => void assign().catch(shownOnScreen)}
+      changedNotice={
+        edit.changed ? <SeenNotice error={edit.write.error} onSee={edit.reopen} /> : undefined
+      }
     >
       <ul aria-label={t('assign.people')} className="flex flex-col gap-xs">
         {people.map((person) => (

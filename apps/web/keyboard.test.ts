@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { listModelAccounts, ModelFallback, orderModelAccounts } from '@conexus/hub-api'
+import {
+  listModelAccounts,
+  ModelFallback,
+  orderModelAccounts,
+  setModelFallback,
+} from '@conexus/hub-api'
 import type { Locator } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies } from './layout-harness.ts'
@@ -144,7 +149,6 @@ test('as filas, pelo teclado: depois de Subir ou Descer o foco fica na seta ou n
     fallback: ModelFallback.parse({
       enabled: true,
       chain: ['anthropic/claude-sonnet-4', 'openai/gpt-5'],
-      revision: 0,
     }),
   }
   const page = await harness.open(`/${COMPANY.nickname}/settings/model-accounts`, {
@@ -153,12 +157,13 @@ test('as filas, pelo teclado: depois de Subir ou Descer o foco fica na seta ou n
   })
   await page.route(`**${accountsPath}`, (route) => route.fulfill({ json: state }))
   await page.route('**/model-fallback', async (route) => {
-    const body = ModelFallback.parse(route.request().postDataJSON())
-    state.fallback = { ...body, revision: body.revision + 1 }
+    const { set } = setModelFallback.input.body.parse(route.request().postDataJSON())
+    state.fallback = ModelFallback.parse(set.fallback)
     await route.fulfill({ json: state.fallback })
   })
   await page.route('**/model-account-orders/**', async (route) => {
-    const { ids } = orderModelAccounts.input.body.parse(route.request().postDataJSON())
+    const { set } = orderModelAccounts.input.body.parse(route.request().postDataJSON())
+    const ids = set.ids ?? []
     state.company = state.company.map((one) =>
       ids.includes(one.id) ? { ...one, position: ids.indexOf(one.id) } : one,
     )

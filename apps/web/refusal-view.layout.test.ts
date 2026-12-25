@@ -17,6 +17,9 @@ import type { Locator, Page } from 'playwright-core'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
+import type { Write } from './refusal-kit.ts'
+import { atBottomEdge, many, reach } from './refusal-kit.ts'
+import { MODEL_ACCOUNT_WRITES } from './refusal-model-accounts.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -43,10 +46,6 @@ const NO_LAKE = {
   silver: { kind: 'NONE' },
   gold: { kind: 'NONE' },
 } as const
-
-function many<T>(count: number, of: (at: string) => T): T[] {
-  return Array.from({ length: count }, (_, index) => of(String(index + 1).padStart(2, '0')))
-}
 
 /** Forty copied tables, thirty systems and thirty groups: every list is longer than the window. */
 function longAccess(): Replies {
@@ -113,11 +112,6 @@ function longCopy(): Replies {
   }
 }
 
-async function reach(page: Page, control: Locator) {
-  await control.scrollIntoViewIfNeeded()
-  await pointAndClick(page, control)
-}
-
 async function choose(page: Page, label: string, option: string) {
   await reach(page, page.getByRole('combobox', { name: label, exact: true }))
   await reach(page, page.getByRole('option', { name: option, exact: true }))
@@ -127,14 +121,8 @@ async function forCompany(page: Page) {
   await choose(page, 'Grupo ou pessoa', 'Empresa toda')
 }
 
-/** The control at the bottom edge, as one who scrolled just far enough to reach it. */
-async function atBottomEdge(control: Locator) {
-  await control.waitFor()
-  await control.evaluate((one) => one.scrollIntoView({ block: 'end' }))
-  return control
-}
-
-const WRITES = [
+const WRITES: Write[] = [
+  ...MODEL_ACCOUNT_WRITES,
   {
     title: 'o acesso aos dados com muitas tabelas',
     path: ACCESS,
@@ -296,13 +284,24 @@ for (const viewport of [DESKTOP, PHONE]) {
       assert.ok(clearance(press, await boxOf(see)) >= 16, 'o botão nasceu onde foi o clique')
       await page.mouse.click(press.x, press.y)
       await notice.waitFor({ timeout: 2_000 })
+      // The same control may send the same thing again; another one would send something else.
+      const sent = page.seen.filter((one) => `${one.method} ${one.path}` === refused)
+      assert.equal(
+        new Set(sent.map((one) => one.body)).size,
+        1,
+        'o segundo clique gravou outra coisa',
+      )
+      // A menu the second click opened closes before the notice's button.
+      if (await page.getByRole('menu').isVisible()) await page.keyboard.press('Escape')
       await see.scrollIntoViewIfNeeded()
       await pointAndClick(page, see)
       await notice.waitFor({ state: 'detached' })
       await page.close()
     })
   }
-  for (const { path, replies, refused, control } of WRITES.slice(0, 1)) {
+  for (const { path, replies, refused, control } of WRITES.filter(
+    (one) => one.replies === longAccess,
+  ).slice(0, 1)) {
     test(`com a releitura falha, a frase dela também fica à vista, em ${viewport.width}px`, async () => {
       const served: Replies = { ...replies(), [refused]: failure('WRITE_STALE') }
       const page = await harness.open(path, { viewport, replies: served })

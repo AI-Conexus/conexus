@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { CAPACITY } from './capacity.ts'
-import { CompanyId, Revision } from './companies.ts'
+import { CompanyId } from './companies.ts'
 import { Effort, ModelId } from './conversations.ts'
 import { PersonId } from './identity.ts'
 import { Defaults } from './model-defaults.ts'
 import { defineOperation } from './operation.ts'
+import { edit, setOf } from './write.ts'
 
 export const ModelAccountId = z.uuid().brand('ModelAccountId')
 export type ModelAccountId = z.infer<typeof ModelAccountId>
@@ -86,7 +87,6 @@ export const ModelAccount = z.object({
   linkedBy: z.string().nullable(),
   linkedAt: z.iso.datetime(),
   assignees: z.array(PersonId),
-  revision: z.number().int().nonnegative(),
 })
 export type ModelAccount = z.infer<typeof ModelAccount>
 
@@ -105,11 +105,10 @@ const OfQueue = InCompany.extend({ owner: Owner, provider: ProviderId })
 /** The most models the company's automatic switch tries, in order. */
 export const MODEL_FALLBACK_MAX_LENGTH = 50
 
-/** The company's automatic switch: off with no models and revision 0 until someone sets it. */
+/** The company's automatic switch: off with no models until someone sets it. */
 export const ModelFallback = z.object({
   enabled: z.boolean(),
   chain: z.array(ModelId).max(MODEL_FALLBACK_MAX_LENGTH),
-  revision: z.number().int().nonnegative(),
 })
 export type ModelFallback = z.infer<typeof ModelFallback>
 
@@ -144,12 +143,13 @@ const Connection = z.object({
   label: z.string().max(ACCOUNT_LABEL_MAX_LENGTH * 4),
   key: z.string().max(ACCOUNT_KEY_MAX_LENGTH),
 })
-const Change = Revision.extend({
-  label: z
-    .string()
-    .max(ACCOUNT_LABEL_MAX_LENGTH * 4)
-    .optional(),
-  state: z.enum(['ready', 'paused']).optional(),
+/**
+ * What a person edits of an account. `refused` is what the system writes, so it is read and seen,
+ * and never wanted: the Hub refuses it.
+ */
+const AccountParts = z.object({
+  label: z.string().max(ACCOUNT_LABEL_MAX_LENGTH * 4),
+  state: AccountState,
 })
 
 export const READ_FAILURES = ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'] as const
@@ -197,56 +197,53 @@ export const connectModelAccount = defineOperation({
 
 export const changeModelAccount = defineOperation({
   id: 'changeModelAccount',
-  summary: 'Renames, pauses or resumes an account, at the revision the person read.',
+  summary: 'Renames, pauses or resumes an account, over what the person saw.',
   method: 'PATCH',
   path: '/api/companies/{companyId}/model-accounts/{accountId}',
-  bodyLimit: 1024,
-  input: { params: OfAccount, body: Change },
+  bodyLimit: 2048,
+  ...edit(AccountParts, { params: OfAccount }),
   success: { status: 200, body: z.object({ account: ModelAccount }) },
-  failures: [
-    ...READ_FAILURES,
-    'MODEL_ACCOUNT_LABEL_INVALID',
-    'MODEL_ACCOUNT_STALE',
-    'MODEL_ACCOUNT_LINK_AGAIN',
-  ],
+  failures: [...READ_FAILURES, 'MODEL_ACCOUNT_LABEL_INVALID', 'MODEL_ACCOUNT_LINK_AGAIN'],
 })
 
 export const assignModelAccount = defineOperation({
   id: 'assignModelAccount',
   summary:
-    'Gives a company account to these people, or to everyone with none; the list sent is the final one.',
+    'Gives a company account to these people, or to everyone with none, over the list the person saw.',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-accounts/{accountId}/assignees',
-  bodyLimit: 16 * 1024,
-  input: {
+  // Both lists, what was seen and what is wanted.
+  bodyLimit: 32 * 1024,
+  ...edit(z.object({ personIds: setOf(PersonId, (id) => id).max(CAPACITY.members) }), {
     params: OfAccount,
-    body: z.object({ personIds: z.array(PersonId).max(CAPACITY.members) }),
-  },
+  }),
   success: { status: 200, body: z.object({ account: ModelAccount }) },
   failures: [...READ_FAILURES, 'MODEL_ACCOUNT_PERSONAL'],
 })
 
 export const orderModelAccounts = defineOperation({
   id: 'orderModelAccounts',
-  summary: 'Orders one queue, one owner and one provider, by every one of its account ids.',
+  summary:
+    'Orders one queue, one owner and one provider, by every one of its account ids, over the order the person saw.',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-account-orders/{owner}/{provider}',
-  bodyLimit: 16 * 1024,
-  input: { params: OfQueue, body: z.object({ ids: z.array(ModelAccountId) }) },
+  bodyLimit: 32 * 1024,
+  ...edit(z.object({ ids: z.array(ModelAccountId) }), { params: OfQueue }),
   success: { status: 200, body: z.object({ accounts: z.array(ModelAccount) }) },
-  failures: [...READ_FAILURES, 'MODEL_ACCOUNT_ORDER_STALE'],
+  failures: READ_FAILURES,
 })
 
 export const setModelFallback = defineOperation({
   id: 'setModelFallback',
   summary:
-    'Turns the company’s automatic model switch on or off and sets its chain, at the revision the person read.',
+    'Turns the company’s automatic model switch on or off and sets its chain, over what the person saw.',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-fallback',
-  bodyLimit: 16 * 1024,
-  input: { params: InCompany, body: ModelFallback },
+  bodyLimit: 32 * 1024,
+  // The switch and its chain are one part: the person decides them together.
+  ...edit(z.object({ fallback: ModelFallback }), { params: InCompany }),
   success: { status: 200, body: ModelFallback },
-  failures: [...READ_FAILURES, 'MODEL_UNKNOWN', 'MODEL_FALLBACK_STALE'],
+  failures: [...READ_FAILURES, 'MODEL_UNKNOWN'],
 })
 
 export const removeModelAccount = defineOperation({
@@ -277,11 +274,11 @@ export const getAccountKinds = defineOperation({
 export const setAccountKinds = defineOperation({
   id: 'setAccountKinds',
   summary:
-    'Sets which sign-in kinds a client’s company may link, for the operator; the list sent is the final one.',
+    'Sets which sign-in kinds a client’s company may link, for the operator, over the list they saw.',
   method: 'PUT',
   path: '/api/clients/{companyId}/account-kinds',
   bodyLimit: 1024,
-  input: { params: OfClient, body: Kinds },
+  ...edit(z.object({ kinds: setOf(SignInKind, (kind) => kind) }), { params: OfClient }),
   success: { status: 200, body: Kinds },
   failures: READ_FAILURES,
 })

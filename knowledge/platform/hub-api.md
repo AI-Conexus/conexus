@@ -92,7 +92,9 @@ parts, and on a refusal keeps their choice; a control with no draft of its own s
 [`changed-notice.tsx`](../../apps/web/src/components/changed-notice.tsx), which scrolls it into
 view as it appears. Its button is born in the half away from the last press, so a second press
 there does not reach it. The button reads again, before showing what stands, any read on screen whose
-last read again failed, and keeps the notice when that fails too.
+last read again failed, and keeps the notice when that fails too. Where one refusal can leave another
+row under the pointer (an account queue, the automatic switch, a client's account kinds), the notice
+stands where the person pressed (`RefusalRow` in a table) and the controls wait for that button.
 
 [`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
 writes still to declare, and

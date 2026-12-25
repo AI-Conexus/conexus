@@ -18,13 +18,22 @@ test('dar uma conta da empresa a pessoas a tira da fila geral e cada uma tem a s
   }
   const [a, b, c] = [await link('A'), await link('B'), await link('C')]
   const carlas = await link('Da Carla', 'me', carla)
-  const given = await call(hub, bruno, 'PUT', `${accounts}/${c}/assignees`, {
-    personIds: [carla.id, davi.id, carla.id],
-  })
+  function give(who: typeof ana, account: string, from: string[], to: string[]) {
+    return call(hub, who, 'PUT', `${accounts}/${account}/assignees`, {
+      from: { personIds: from },
+      set: { personIds: to },
+    })
+  }
+  const given = await give(bruno, c, [], [carla.id, davi.id])
   assert.equal(given.statusCode, 200)
   assert.deepEqual(Object(given.json()).account.assignees, [carla.id, davi.id].sort())
-  assert.equal(Object(given.json()).account.revision, 2)
-  await call(hub, ana, 'PUT', `${accounts}/${a}/assignees`, { personIds: [davi.id] })
+  // Ana's screen is from before Bruno's gift: saving it would give the account back to everyone.
+  const stale = await give(ana, c, [], [ana.id])
+  assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'WRITE_STALE'])
+  assert.equal((await give(ana, c, [], [carla.id, davi.id])).statusCode, 200, 'it already is')
+  const repeated = await give(bruno, c, [carla.id, davi.id], [carla.id, carla.id])
+  assert.equal(repeated.statusCode, 400)
+  await give(ana, a, [], [davi.id])
   async function orderOf(who: typeof ana) {
     const listed = Object((await call(hub, who, 'GET', accounts)).json())
     return listed.order.find(({ provider }: { provider: string }) => provider === 'anthropic')
@@ -34,22 +43,19 @@ test('dar uma conta da empresa a pessoas a tira da fila geral e cada uma tem a s
   assert.deepEqual(await orderOf(davi), [a, c, b])
   assert.deepEqual(await orderOf(bruno), [b])
   for (const answer of [
-    await call(hub, carla, 'PUT', `${accounts}/${b}/assignees`, { personIds: [carla.id] }),
-    await call(hub, ana, 'PUT', `${accounts}/${b}/assignees`, { personIds: [id()] }),
-    await call(hub, ana, 'PUT', `${accounts}/${carlas}/assignees`, { personIds: [] }),
+    await give(carla, b, [], [carla.id]),
+    await give(ana, b, [], [id()]),
+    await give(ana, carlas, [], []),
   ])
     assert.equal(answer.statusCode, 404)
   const own = await link('Da Ana', 'me')
-  const personal = await call(hub, ana, 'PUT', `${accounts}/${own}/assignees`, {
-    personIds: [bruno.id],
-  })
+  const personal = await give(ana, own, [], [bruno.id])
   assert.deepEqual([personal.statusCode, codeOf(personal)], [422, 'MODEL_ACCOUNT_PERSONAL'])
   // With no one left it is for everyone again (founder, C1).
   await hub.test.asOwner(`delete from auth.member where user_id = $1`, [davi.id])
   assert.deepEqual(await orderOf(bruno), [a, b])
-  assert.equal(
-    (await call(hub, ana, 'PUT', `${accounts}/${c}/assignees`, { personIds: [] })).statusCode,
-    200,
-  )
+  // Davi left the company and the list with him: what Ana saw before that is stale.
+  assert.equal((await give(ana, c, [carla.id, davi.id], [])).statusCode, 412)
+  assert.equal((await give(ana, c, [carla.id], [])).statusCode, 200)
   assert.deepEqual(await orderOf(bruno), [a, b, c])
 })

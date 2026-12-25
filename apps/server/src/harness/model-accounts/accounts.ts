@@ -173,6 +173,7 @@ export function viewOf(row: AccountRow, context: Context): ModelAccount {
     personId: _personId,
     served: _served,
     limitReason: _limitReason,
+    revision: _revision,
     ...shown
   } = row
   return {

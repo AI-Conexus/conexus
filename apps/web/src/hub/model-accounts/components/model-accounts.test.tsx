@@ -203,7 +203,11 @@ test('as setas ficam nas pontas desabilitadas, mandam a ordem inteira e o foco f
   up.focus()
   fireEvent.click(up)
   await waitFor(() => expect(labelsInOrder()).toEqual(['A', 'C', 'B', 'D']))
-  expect(sent[0]).toMatchObject({ method: 'PUT', path: ORDER, body: { ids: [a, c, b, d] } })
+  expect(sent[0]).toMatchObject({
+    method: 'PUT',
+    path: ORDER,
+    body: { from: { ids: [a, b, c, d] }, set: { ids: [a, c, b, d] } },
+  })
   await waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Subir C' })),
   )
@@ -263,20 +267,28 @@ test('no celular as setas saem da linha e Subir e Descer ficam no …', async ()
   }
 })
 
-test('409: a frase da falha, e a fila é lida de novo na ordem que ficou', async () => {
+test('412: a fila é lida de novo, o aviso fica sob a linha clicada e as setas esperam "Ver como está agora"', async () => {
   const accounts = queue()
   const shown = view({ company: accounts })
-  open(shown, {
+  const { sent } = open(shown, {
     order: () => {
       shown.company = accounts.map((one, position) => ({ ...one, position: 3 - position }))
-      return refusal('MODEL_ACCOUNT_ORDER_STALE')
+      return refusal('WRITE_STALE')
     },
   })
   fireEvent.click(await screen.findByRole('button', { name: 'Subir B' }))
-  expect((await screen.findByText(/A fila mudou enquanto você a ordenava/)).textContent).toBe(
-    'A fila mudou enquanto você a ordenava. Recarregue a página.',
-  )
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Isto mudou depois que você abriu. Sua alteração não foi salva.')
   await waitFor(() => expect(labelsInOrder()).toEqual(['D', 'C', 'B', 'A']))
+  // Pressed on the second row: the notice stands under the second row, whoever holds it now.
+  expect(alert.closest('tr')?.previousElementSibling?.textContent).toContain('C')
+  expect(screen.getByRole('button', { name: 'Subir C' })).toHaveProperty('disabled', true)
+  // Nothing is announced as moved.
+  expect(screen.getAllByRole('status').map((one) => one.textContent).join('')).toBe('')
+  expect(sent).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver como está agora' }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(screen.getByRole('button', { name: 'Subir C' })).toHaveProperty('disabled', false)
 })
 
 test('a leitura das contas falha: a frase e Tentar de novo, e o clique lê de novo', async () => {

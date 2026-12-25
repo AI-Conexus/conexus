@@ -1,8 +1,11 @@
 import type { CompanyId, ModelAccount, Owner, ProviderId } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { orderModelAccounts } from '@conexus/hub-api'
+import { useState } from 'react'
+import { RefusalRow } from '../../../components/changed-notice.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { i18n } from '../../../platform/i18n.ts'
+import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { sendOrder } from '../api/queries.ts'
 import type { Move } from '../hooks/use-move-feedback.ts'
@@ -26,13 +29,21 @@ type Props = {
 
 /**
  * One provider's queue of one owner, in the order the Hub holds. "Subir" and "Descer" send every id
- * of the queue in its new order; a queue that changed meanwhile answers 409 and the page reads again.
+ * of the queue in its new order, over the order on screen. A queue that changed meanwhile is read
+ * again and said under the row that was pressed, and the arrows wait for "Ver como está agora".
  */
 export function Queue(props: Props) {
   const { accounts, providerName } = props
-  const send = useMutation(sendOrder)
+  const edit = useEdit(
+    orderModelAccounts,
+    sendOrder,
+    { params: { companyId: props.companyId, owner: props.owner, provider: props.provider } },
+    { ids: accounts.map((one) => one.id) },
+  )
   const phone = useIsMobile()
-  const feedback = useMoveFeedback(accounts, providerName, send.isPending)
+  const held = edit.write.isPending || edit.changed
+  const feedback = useMoveFeedback(accounts, providerName, edit.write.isPending)
+  const [pressedAt, setPressedAt] = useState(0)
 
   function move(index: number, direction: Move) {
     const ids = accounts.map((one) => one.id)
@@ -42,12 +53,13 @@ export function Queue(props: Props) {
     ids[index] = neighbour
     ids[other] = id
     feedback.expect(id, direction)
-    send.mutate(
-      {
-        params: { companyId: props.companyId, owner: props.owner, provider: props.provider },
-        body: { ids },
+    setPressedAt(index)
+    void edit.pick('ids', ids).then(
+      (saved) => saved || feedback.forget(),
+      (error: unknown) => {
+        feedback.forget()
+        shownOnScreen(error)
       },
-      { onError: feedback.forget },
     )
   }
 
@@ -64,10 +76,13 @@ export function Queue(props: Props) {
           <p role="status" className="sr-only">
             {feedback.said}
           </p>
-          <FieldError>{send.isError ? refusalText(send.error) : undefined}</FieldError>
+          <FieldError>
+            {edit.write.isError && !edit.changed ? refusalText(edit.write.error) : undefined}
+          </FieldError>
         </TableCell>
       </TableRow>
-      {accounts.map((account, index) => (
+      {/* One list, the refusal under the pressed place: its own key keeps it when rows reorder. */}
+      {accounts.flatMap((account, index) => [
         <AccountRow
           key={account.id}
           companyId={props.companyId}
@@ -81,14 +96,22 @@ export function Queue(props: Props) {
               ? {
                   up: index > 0,
                   down: index < accounts.length - 1,
-                  busy: send.isPending,
+                  busy: held,
                   onMove: (direction) => move(index, direction),
                 }
               : undefined
           }
           onRemoved={props.onRemoved}
-        />
-      ))}
+        />,
+        edit.changed && index === Math.min(pressedAt, accounts.length - 1) && (
+          <RefusalRow
+            key="refusal"
+            error={edit.write.error}
+            onSee={edit.reopen}
+            columns={phone ? 3 : 4}
+          />
+        ),
+      ])}
     </TableBody>
   )
 }

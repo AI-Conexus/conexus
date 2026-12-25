@@ -19,10 +19,12 @@ export function AccountDialog(props: {
   finalFocus: ComponentProps<typeof AlertDialogContent>['finalFocus']
   title: string
   description: string
-  confirm: { label: string; pending: string }
+  confirm: { label: string; pending: string; disabled?: boolean }
   write: Write
   onConfirm: () => void
   children?: ReactNode
+  /** Said in place of the refusal, when the write was made over another person's change. */
+  changedNotice?: ReactNode
 }) {
   const { t } = useTranslation('model-accounts')
   const { write } = props
@@ -38,11 +40,13 @@ export function AccountDialog(props: {
         finalFocus={props.finalFocus}
       >
         {props.children}
-        <FieldError>{write.isError ? refusalText(write.error) : undefined}</FieldError>
+        {props.changedNotice ?? (
+          <FieldError>{write.isError ? refusalText(write.error) : undefined}</FieldError>
+        )}
         <div className="flex flex-wrap gap-md">
           <Button
             variant={props.danger ? 'danger-confirm' : 'primary'}
-            disabled={write.isPending}
+            disabled={write.isPending || props.confirm.disabled}
             onClick={props.onConfirm}
           >
             {write.isPending ? props.confirm.pending : props.confirm.label}

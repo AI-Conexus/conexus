@@ -5,7 +5,7 @@ import { CompanyId, ModelId, PersonId } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'
 import { RequestContext } from '@mastra/core/request-context'
-import { ANA_OWNER, hubWithLog, personOn, post } from '../../hub/identity/test-hub.ts'
+import { ANA_OWNER, call, hubWithLog, personOn, post } from '../../hub/identity/test-hub.ts'
 import { plantCompany } from '../../hub/identity/test-library.ts'
 import type { Reply, Sent } from '../../platform/test-anthropic.ts'
 import { plantAnthropic } from '../../platform/test-anthropic.ts'
@@ -215,4 +215,19 @@ test('nenhuma chave aparece no contexto da requisição, na resposta, no erro ne
     ok.hub.lines,
   ])
   assert.equal(everything.includes(KEY_A), false)
+})
+
+test('renomear a assinatura durante a renovação não joga fora o token renovado', async (t) => {
+  const { hub, ana, owner, subscription, turn, anthropic } = await setup(t, () => TEXT_B)
+  const account = await subscription('S', { expiresIn: 1 })
+  const url = `/api/companies/${owner.companyId}/model-accounts/${account}`
+  anthropic.refresh = async () => {
+    const body = { from: { label: 'S' }, set: { label: 'Outro nome' } }
+    assert.equal((await call(hub, ana, 'PATCH', url, body)).statusCode, 200)
+    return { status: 200, tokens: { access: 'sk-ant-oat-2', refresh: 'sk-ant-ort-2' } }
+  }
+  const before = anthropic.refreshed.length
+  await turn()
+  await turn()
+  assert.equal(anthropic.refreshed.length, before + 1, 'the renewed token was not stored')
 })
