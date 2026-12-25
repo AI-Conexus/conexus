@@ -3,7 +3,6 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { SANKHYA_ONE_TABLE } from '../connectors/test-copy-source.ts'
-import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { counts, DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf } from './test-lake-copy.ts'
 import { ran } from './test-lake-missing.ts'
@@ -55,20 +54,18 @@ test('num Sankhya em SQL Server a lista diz por quê, nos dois idiomas, e não o
   assert.deepEqual(view.tables, [])
 })
 
-test('marcar é recusado antes de tocar o banco ou a AWS, mesmo com uma desmarcação no pedido', async (t) => {
-  const { on, dropped, connection } = await copiedBefore(t)
-  const before = await counts(on)
-  const refused = await on.put(connection, { tables: [PARCEIROS], ...DAILY })
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'COPY_SOURCE_NOT_SERVED'])
+test('marcar não pergunta nada à fonte: a rodada que nasce fecha COPY_SOURCE_NOT_SERVED, sem tarefa', async (t) => {
+  const { on } = await copyOn(t)
+  const connection = await on.linked()
+  await database(on, 'SQL_SERVER')
+  const saved = await on.put(connection, { tables: [NOTAS], ...DAILY })
+  assert.equal(saved.statusCode, 200, saved.body)
   await on.hub.lakeRuns.idle()
-  assert.deepEqual(await counts(on), before)
-  assert.deepEqual(dropped, [])
-
-  const first = await on.linked('Filial')
-  const own = { source: NOTAS.source, name: 'sankhya__filial_notas' }
-  const never = await on.put(first, { tables: [own], ...DAILY })
-  assert.deepEqual([never.statusCode, codeOf(never)], [409, 'COPY_SOURCE_NOT_SERVED'])
-  assert.deepEqual(await counts(on), before)
+  const [round] = await on.rows(`select code from copies.lake_run where connection_id = $1`, [
+    connection,
+  ])
+  assert.equal(round?.code, 'COPY_SOURCE_NOT_SERVED')
+  assert.equal(on.aws.tasks().length, 0)
 })
 
 test('a cópia marcada antes fica à mostra, a rodada fecha sem nova tentativa e sem tarefa, e desmarcar tudo a apaga', async (t) => {

@@ -1,6 +1,7 @@
 import type { LakeCopyRunTable, LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
 import { count, lengthText } from '../../../platform/dates.ts'
+import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { isoDayText } from './lake-run-sentences.ts'
 
@@ -8,6 +9,17 @@ import { isoDayText } from './lake-run-sentences.ts'
 export const NO_VALUE = '—'
 
 /** The steps of the window "Ligar", in order. */
+/** A save whose end the browser did not see is never said as failed (code C37): the screen reads again and shows what stands. */
+export function saveFailureText(error: unknown): string {
+  return writeFailureText(
+    error,
+    unconfirmedText(
+      i18n.t('connectors:unconfirmed.save'),
+      i18n.t('connectors:unconfirmed.seeStored'),
+    ),
+  )
+}
+
 export function stepNames(): string[] {
   return [
     i18n.t('connectors:steps.access'),

@@ -295,6 +295,8 @@
   "unconfirmed.retry": "Try again.",
   "unconfirmed.unlink": "the disconnection",
   "unconfirmed.seeList": "Check the list.",
+  "unconfirmed.save": "whether it saved",
+  "unconfirmed.seeStored": "The screen shows what is stored.",
   "connection.testing": "Testing…",
   "connection.test": "Test",
   "connection.more": "More actions",

@@ -24,7 +24,7 @@ import { useCopyEdit } from '../hooks/use-copy-edit.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import { groupsOf } from '../utils/lake-pick.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
-import { dateEffectText } from '../utils/lake-sentences.ts'
+import { dateEffectText, saveFailureText } from '../utils/lake-sentences.ts'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
 import type { TableAsks } from './lake-copied-row.tsx'
 import { CopiedRow } from './lake-copied-row.tsx'
@@ -65,7 +65,7 @@ function useCopyWrites(props: Props, edit: Edit) {
       if (error instanceof HubFailure && NAME_REFUSALS.has(error.code) && hasTypedName) {
         setNameRefusal(sentenceOf(error))
       } else {
-        setFailure(sentenceOf(error))
+        setFailure(saveFailureText(error))
       }
       return
     }

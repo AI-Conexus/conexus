@@ -20,6 +20,7 @@ import { NAME, schemaOf, suggestedName } from '../components/link-fields.tsx'
 import type { Refusal } from '../components/said.tsx'
 import type { Picks } from './lake-pick.ts'
 import { chosenOf, markedOf, NOTHING_SAVED, prefixOf, tablesOf } from './lake-pick.ts'
+import { saveFailureText } from './lake-sentences.ts'
 import { useMay } from './may.ts'
 
 type Lake = LakeTablesOfConnection
@@ -225,7 +226,7 @@ function useFinish(props: Props, state: State) {
         setStage({ step: 'CHOOSE', lake })
         return
       }
-      setError(sentenceOf(failure))
+      setError(saveFailureText(failure))
       return
     }
     // Opened from the source's own page, the copy shows there: the window is done.
