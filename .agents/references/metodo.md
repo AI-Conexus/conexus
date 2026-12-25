@@ -720,3 +720,11 @@ On 2026-11-28 pull request #1534 took out the clone gate and jscpd and left C26 
 This record states the consequence: the check reverts the decision of 2026-11-28 and supersedes it. It fails only on a clone outside a committed baseline. It landed in its own pull request, #2374: `pnpm run duplication` refuses a textual clone that `.jscpd-baseline.json` does not record.
 
 Documents only: C26 in `docs/guides/code.md` is tagged `[CI, review]`. CI sees textual copies only; one owner per fact otherwise stays with the review. CI also fails when `.jscpd-baseline.json` keeps an entry whose clone is gone (`scripts/duplication.test.ts`); the reviewer reads the entries a diff adds, since `jscpd --update-baseline` can add to it.
+
+## Method change: text the CI simplification makes wrong
+
+The founder approved the measured study of the CI and the test layer on 2026-12-24. He was asked "Você aprova as cinco recomendações do estudo e o card para os três buracos, para eu despachar a construção começando pelos blocos A e B?", with item 1 worded "Blocos A e B: menos jobs, nenhuma proteção a menos [...] Recomendação: sim" and item 5 worded "Apagar os gravadores de uso único do Gmail e da Agenda, com os testes deles [...] Recomendação: sim", and he answered "1. Sim" and "5. Sim" (L20).
+
+This record states the consequence: texts of the method that those changes make wrong are corrected, with no new rule.
+
+Documents only: testing T25 and design V18 name `sweep.test.ts`, which checks the phone fields once the sweep opens each state once per width (#2401), and `.agents/skills/conexus-connector/references/add.md` no longer cites `scripts/record-google-agenda.ts`, which the recorders' deletion removes. This pull request merges after #2401 and before the pull request that deletes the recorders.

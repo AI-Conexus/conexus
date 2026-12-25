@@ -72,7 +72,7 @@ inline/good class cases on upgrade before accepting changed diagnostics. The ris
 churn, not runtime style enforcement; do not extend this check to vendor-generated styles.
 - **V18.** A screen reflows at 390px wide and at 200% zoom with no sideways scroll; [testing
   T23](testing.md) lists the widths looked at. Under `md` a text field's text is 16px, so a phone
-  does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `fields.layout.test.ts`, review]
+  does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `sweep.test.ts`, review]
 - **V56.** Narrow navigation **should** retain every destination and the account, with the approved
   top-bar drawer ("Abrir navegação"), mark and current place; the drawer, 352px wide, holds the
   whole sidebar, its places and groups, and closes with "Fechar navegação" (decisão 2). Failure: a frame overflows at 320px
