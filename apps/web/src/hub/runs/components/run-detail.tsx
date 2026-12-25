@@ -183,10 +183,9 @@ function failuresOf(run: DataRun): readonly RunFailure[] {
         ]
       : [],
   )
-  const top = run.run.state === 'FAILED' ? runTopText(run.run) : null
-  return run.run.state === 'FAILED' && top !== null
-    ? [{ at: run.run.at, text: top }, ...models]
-    : models
+  if (run.run.state !== 'FAILED') return models
+  const top = runTopText(run.run)
+  return top === null ? models : [{ at: run.run.at, text: top }, ...models]
 }
 
 /** What the box at the top says: why the run fell, and who stopped a treatment's. */

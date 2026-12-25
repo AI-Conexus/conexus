@@ -167,10 +167,13 @@ def _refused(query: str, sql: str, status: Mapping[str, t.Any]) -> UpdateFailed:
     named = NAMED.match(sentence)
     name = named[0] if named else None
     case, written = CASE.search(sql), WRITTEN.match(sql)
-    verb = sql.split(maxsplit=1)[0]
-    statement = [verb, case[1] if case and verb == "MERGE" else None]
+    words = [sql.split(maxsplit=1)[0]]
+    if words == ["MERGE"] and case:
+        words.append(case[1])
+    if written:
+        words.append(written[1])
     said: dict[str, str | bool] = {
-        "statement": ".".join(filter(None, [*statement, written[1] if written else None])),
+        "statement": ".".join(words),
         "query": query,
         "retryable": error.get("Retryable", False),
     }
