@@ -57,6 +57,8 @@ export const connection = connectors.table(
     testedAt: instant('tested_at'),
     // No foreign key, as linked_by.
     testedBy: text('tested_by'),
+    // The login's first refusal of this key; null for one refused before this column.
+    refusedAt: instant('refused_at'),
     // Written and read by nothing since Testar became one check (founder, 2026-10-30): a later
     // migration drops it, once no running image reads it (data D6).
     lastTest: jsonb('last_test'),
