@@ -219,7 +219,8 @@ changes, reread the line it names.
   who leaves: `beforeRemoveMember`, and `beforeLeave` through the Hub's `hooks.before`, release the
   conversations, then cancel the invitations the person sent and take their app access;
   `afterRemoveMember` and the after hook end their app sessions. `oneRoleHooks` in `one-role.ts`
-  refuses a list of roles. The update-role endpoint is closed (`auth-closed-paths.ts`): a role
+  refuses a list of roles. The update-role endpoint is closed (`auth-closed-paths.ts`), so that hook
+  is a second barrier that only a server-side `auth.api.updateMemberRole` call reaches: a role
   changes through `changeMemberRoleCommand` in `memberships.ts`, which admits a member who may
   change roles or the operator, holds the member's row and compares the role its author saw (code
   C38). The Central's removal uses `removeMemberCommand`, which admits the operator alone

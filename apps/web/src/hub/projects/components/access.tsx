@@ -40,6 +40,7 @@ import {
   sendAppRevocation,
   sendAppRole,
 } from '../api/queries.ts'
+import { useRefusedChanges } from '../hooks/use-refused-changes.ts'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 type Roles = AppAccessList['roles']
@@ -126,7 +127,12 @@ function Refusal({ error, onSee }: { error: unknown; onSee: () => void }) {
 }
 
 function PersonRow(
-  props: Scope & { person: AppAccessList['people'][number]; list: AppAccessList },
+  props: Scope & {
+    person: AppAccessList['people'][number]
+    list: AppAccessList
+    refused: Error | null
+    onRefused: (error: Error | null) => void
+  },
 ) {
   const { t } = useTranslation('projects')
   const { person, list, companyId, projectId } = props
@@ -135,7 +141,7 @@ function PersonRow(
   const params = { companyId, projectId, personId: person.personId }
   const change = useEdit(
     changeAppAccess,
-    sendAppRole,
+    { ...sendAppRole, onError: props.onRefused },
     { params },
     { access: { role: person.role, everyRole: person.everyRole } },
   )
@@ -150,9 +156,10 @@ function PersonRow(
           value={person.roleDeclared ? person.role : null}
           disabled={change.write.isPending}
           // A refusal shows in the row below; the choice goes back to what stands.
-          onPick={(next) =>
+          onPick={(next) => {
+            props.onRefused(null)
             void change.pick('access', { role: next, everyRole: false }).catch(shownOnScreen)
-          }
+          }}
         />
         {!person.everyRole && !person.roleDeclared && (
           <span className="text-label text-danger-text">{t('access.staleRole')}</span>
@@ -201,7 +208,7 @@ function PersonRow(
           }
         />
       </TableRow>
-      <Refusal error={change.write.error} onSee={change.reopen} />
+      <Refusal error={props.refused} onSee={() => props.onRefused(null)} />
     </>
   )
 }
@@ -276,6 +283,9 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
   const role = picked ?? roles[0]?.name ?? null
   const personId = useId()
   const roleId = useId()
+  const refusal = send.isError && <ChangedNotice error={send.error} onSee={send.reset} />
+  // Someone else may have put the last one on the app: the form goes, what it was told stays.
+  if (members.length === 0) return refusal && <div className="w-full max-w-column">{refusal}</div>
   return (
     <form
       className="flex w-full max-w-column flex-col gap-lg"
@@ -313,7 +323,7 @@ function AddMember(props: Scope & { roles: Roles; members: AppAccessList['mayAdd
       <Button type="submit" disabled={person === null || send.isPending}>
         {t('access.grant')}
       </Button>
-      {send.isError && <ChangedNotice error={send.error} onSee={send.reset} />}
+      {refusal}
     </form>
   )
 }
@@ -336,6 +346,7 @@ export function Access(scope: Scope) {
   const { t } = useTranslation('projects')
   const read = useQuery(appAccessQuery(scope.companyId, scope.projectId))
   const list = read.data
+  const refused = useRefusedChanges(list?.people)
   if (read.error instanceof HubFailure && read.error.code === 'NOT_FOUND') return <NotFound />
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
@@ -346,10 +357,24 @@ export function Access(scope: Scope) {
       )}
       {list !== undefined && (
         <>
+          {refused.withoutRow.map(([personId, error]) => (
+            <ChangedNotice
+              key={personId}
+              error={error}
+              onSee={() => refused.keep(personId, null)}
+            />
+          ))}
           <FramedTable aria-label={t('whoUsesApp')} columns={COLUMNS}>
             <TableBody>
               {list.people.map((person) => (
-                <PersonRow key={person.personId} {...scope} person={person} list={list} />
+                <PersonRow
+                  key={person.personId}
+                  {...scope}
+                  person={person}
+                  list={list}
+                  refused={refused.of(person.personId)}
+                  onRefused={(error) => refused.keep(person.personId, error)}
+                />
               ))}
               {list.invitations.map((invitation) => (
                 <InvitationRow key={invitation.id} {...scope} invitation={invitation} list={list} />
@@ -358,9 +383,7 @@ export function Access(scope: Scope) {
           </FramedTable>
           {list.published ? (
             <div className="flex flex-col gap-2xl lg:flex-row lg:items-start">
-              {list.mayAddMembers.length > 0 && (
-                <AddMember {...scope} roles={list.roles} members={list.mayAddMembers} />
-              )}
+              <AddMember {...scope} roles={list.roles} members={list.mayAddMembers} />
               <GiveAccess {...scope} roles={list.roles} />
             </div>
           ) : (

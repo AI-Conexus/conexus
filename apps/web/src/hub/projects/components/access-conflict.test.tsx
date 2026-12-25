@@ -45,9 +45,11 @@ test('quem a migração pôs: "Todos os papéis, como antes", sem aviso de papel
   await waitFor(() => expect(bodies).toEqual([changedAccess(MIGRATED, 'gerente')]))
 })
 
-test('o papel mudou depois que a tela leu: a linha diz, e "Ver como está agora" mostra o atual', async () => {
+test('o papel mudou depois que a tela leu: a linha diz, "Ver como está agora" mostra o atual, e uma nova escolha salva tira o aviso', async () => {
   const view = { list: accessView() }
+  let refuses = true
   const bodies = await open(view, () => {
+    if (!refuses) return changedRole('gerente')
     view.list = accessView({ people: [{ ...CARLA, role: null, everyRole: true }] })
     return refusal('WRITE_STALE')
   })
@@ -61,4 +63,10 @@ test('o papel mudou depois que a tela leu: a linha diz, e "Ver como está agora"
     'Todos os papéis, como antes',
   )
   expect(bodies).toHaveLength(1)
+  await pickOption('Papel de Carla Souza', 'Gerente')
+  await screen.findByRole('alert')
+  refuses = false
+  await pickOption('Papel de Carla Souza', 'Vendedor')
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(bodies).toHaveLength(3)
 })

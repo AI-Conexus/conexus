@@ -124,6 +124,8 @@ export function useEdit<O extends EditOperation, Saved>(
   options: Readonly<{
     mutationKey: MutationKey
     mutationFn: (variables: EditVariables<O>) => Promise<Saved>
+    /** Runs before the read that follows a write, even once the screen that wrote is gone. */
+    onError?: (error: Error) => void
   }>,
   place: PlaceOf<O> | undefined,
   now: StateOf<O>,

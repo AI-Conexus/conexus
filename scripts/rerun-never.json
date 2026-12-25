@@ -50,6 +50,7 @@
     "apps/server/src/platform/isolation.test.ts",
     "apps/server/src/platform/secret.test.ts",
     "apps/web/access.layout.test.ts",
+    "apps/web/app-access-gone.layout.test.ts",
     "apps/web/src/hub/access/components/access-places.test.tsx",
     "apps/web/src/hub/access/components/access.test.tsx",
     "apps/web/src/hub/access/components/choices.test.tsx",
