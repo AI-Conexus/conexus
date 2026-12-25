@@ -1,7 +1,7 @@
 // The two Google hosts' shapes of a spreadsheet: the requests for its tabs and cells, and how a
 // cell of the Sheets API becomes the lake's text, by the kit's one step for every spreadsheet.
 import type { GridCell, ProviderRequest, Rows } from '@conexus/connector-sdk'
-import { columnNamesOf, get, post, textOfCell } from '@conexus/connector-sdk'
+import { columnNamesOf, columnsAfterGap, get, post, textOfCell } from '@conexus/connector-sdk'
 import { z } from 'zod'
 
 /** The one kind of file the person picks, and the one the list asks for. */
@@ -126,14 +126,20 @@ function gridCell({ formattedValue, effectiveValue, effectiveFormat }: Cell): Gr
   return formattedValue === undefined ? null : { type: 'text', value: formattedValue }
 }
 
+/** The titles of the header row, as the sheet shows them. */
+function headerOf(sheet: Sheet): string[] {
+  const header = sheet.data?.find(({ startRow }) => (startRow ?? 0) === 0)
+  return (header?.rowData?.[0]?.values ?? []).map((cell) => cell.formattedValue ?? '')
+}
+
 /** The columns the header row names, after the row column. */
 export function columnsOf(sheet: Sheet): string[] {
-  const header = sheet.data?.find(({ startRow }) => (startRow ?? 0) === 0)
-  const cells = header?.rowData?.[0]?.values ?? []
-  return columnNamesOf(
-    cells.map((cell) => cell.formattedValue ?? ''),
-    [ROW_COLUMN],
-  )
+  return columnNamesOf(headerOf(sheet), [ROW_COLUMN])
+}
+
+/** The titled columns after an empty title, which the copy leaves out. */
+export function skippedOf(sheet: Sheet): number {
+  return columnsAfterGap(headerOf(sheet))
 }
 
 /** One page of a tab's rows, each with its row number; a row with no value is left out. */

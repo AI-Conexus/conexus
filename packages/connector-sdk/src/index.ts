@@ -31,7 +31,7 @@ export {
   toolNameOf,
 } from './definition.ts'
 export { ExactNumber, Numbers, parseExact, parseJson } from './exact-json.ts'
-export { columnNamesOf, type GridCell, textOfCell } from './grid.ts'
+export { columnNamesOf, columnsAfterGap, type GridCell, textOfCell } from './grid.ts'
 export { continued, nextLinkOf, responseHeaders } from './link.ts'
 export {
   type AppKeys,
@@ -131,6 +131,7 @@ export {
 export {
   type AccountReach,
   type FoundTable,
+  copiedDeclarationOf,
   isAccountTable,
   isGone,
   type MarkedTable,

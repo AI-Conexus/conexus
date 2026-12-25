@@ -34,6 +34,7 @@ const Sheets = z.object({
     z.object({
       id: SourceTable,
       name: z.string(),
+      path: z.tuple([z.string(), z.string()]),
       input: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
     }),
   ),
@@ -55,7 +56,7 @@ const folhas = defineOperation({
 
 const Sheet = z.object({ caderno: z.string(), folha: z.string() })
 
-const Columns = z.object({ columns: z.array(TableColumn) })
+const Columns = z.object({ columns: z.array(TableColumn), skipped: z.int().optional() })
 
 const colunas = defineOperation({
   id: 'colunas',
@@ -89,7 +90,7 @@ const linhas = defineOperation({
   answer: reading(Listed),
 })
 
-function declarationOf(found: AccountTable) {
+function declarationOf(found: Pick<AccountTable, 'id' | 'name' | 'input'>) {
   return {
     name: found.id.toLowerCase(),
     label: { 'pt-BR': found.name, en: found.name },

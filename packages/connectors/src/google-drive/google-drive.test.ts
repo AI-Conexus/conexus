@@ -63,6 +63,8 @@ test('the login opens the file picker on spreadsheets and asks drive.file alone'
   assert.equal(url.searchParams.get('access_type'), 'offline')
   // No copy takes this grant until a measurement shows a renewal ends no earlier key (0077).
   assert.equal(googleDrive.auth.credentialClass, 'EXCLUSIVE')
+  // The screens name the act and the empty state in the connector's words.
+  assert.equal(googleDrive.auth.filePick?.choose['pt-BR'], 'Escolher planilhas')
 })
 
 test('the link is keyed by the person’s Drive id and named by their address', async () => {
@@ -137,6 +139,8 @@ test('a table keeps its id when the spreadsheet and the tab are renamed, and no 
   assert.equal(new Set(ids).size, 3)
   assert.deepEqual(after.map(sourceOf), ids)
   assert.equal(after[0]?.label['pt-BR'], 'Preços inventados 2027: Tabela novo')
+  const [first] = (await accountReach(fake)).found ?? []
+  assert.deepEqual(first?.path, ['Preços inventados', 'Tabela'])
 })
 
 test('a spreadsheet the person took back leaves the others, and the API switched off takes none away', async () => {
@@ -245,6 +249,16 @@ test('a header that says linha does not take the row column', () => {
   const body = { sheets: [{ properties, data }] }
   const answered = linhas.answer({ status: 200, body })
   assert.deepEqual(answered.kind === 'OK' && answered.value.linhas, [{ linha: 2, linha_a1: 'A' }])
+})
+
+test('a header with a gap counts the titled columns the copy leaves out', async () => {
+  const account = googleDrive.tables?.account
+  assert.ok(account)
+  const header = ['a', '', 'c', 'd'].map((formattedValue) => ({ formattedValue }))
+  const sheets = [{ properties: { gridProperties: { rowCount: 9 } }, data: [{ rowData: [{ values: header }] }] }]
+  const answered = account.columns.answer({ status: 200, body: { sheets } })
+  assert.ok(answered.kind === 'OK')
+  assert.equal(answered.value.skipped, 2)
 })
 
 test('the list asks for spreadsheets out of the trash, those of shared drives too', () => {

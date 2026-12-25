@@ -56,6 +56,8 @@ type Listed = Readonly<{
   declaration: TableDeclaration
   columns: readonly TableColumn[] | null
   failed?: TableReadFailed
+  /** Titled columns of an account table that the read leaves out. */
+  skipped?: number
 }>
 
 /** A table found in the account asks its own columns of the account, read by the input that reads its rows (Airbyte's `DynamicSchemaLoader`). */
@@ -85,7 +87,8 @@ async function accountColumnsOf(
   const apart = new Set(kept.map(({ name }) => name.toLowerCase())).size === kept.length
   if (!apart || !namedOf(declaration).every((name) => names.has(name)))
     return { declaration, columns: null, failed: UNREADABLE }
-  return { declaration, columns: kept }
+  const { skipped } = read.value
+  return { declaration, columns: kept, ...(skipped ? { skipped } : {}) }
 }
 
 function columnsOf(

@@ -24,7 +24,11 @@ export const googleDrive = defineConnector({
   auth: googleLogin({
     scopes: ['https://www.googleapis.com/auth/drive.file'],
     credentialClass: 'EXCLUSIVE',
-    picker: { mimeType: SPREADSHEET_TYPE },
+    picker: {
+      mimeType: SPREADSHEET_TYPE,
+      choose: { 'pt-BR': 'Escolher planilhas', en: 'Choose spreadsheets' },
+      none: { 'pt-BR': 'Nenhuma planilha escolhida', en: 'No spreadsheet chosen' },
+    },
   }),
   account: {
     kind: 'reported',

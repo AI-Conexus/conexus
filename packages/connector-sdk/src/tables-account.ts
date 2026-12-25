@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { DeclarationRefused } from './refused.ts'
+import type { Connector } from './definition.ts'
 import type { AccountTable, ConnectorTables, TableDeclaration, TableReadFailed } from './tables.ts'
-import { sourceOf } from './tables.ts'
+import { SourceTable, sourceOf } from './tables.ts'
 import type { TableReach } from './tables-call.ts'
 import { called, UNREADABLE } from './tables-call.ts'
 import { assertTablesDeclared } from './tables-declared.ts'
@@ -38,6 +39,23 @@ export function isGone(failed: TableReadFailed): boolean {
 /** Whether the table was found in an account: its source names it by the id the connector gave it. */
 export function isAccountTable({ source }: TableDeclaration): boolean {
   return source.kind === 'OPERATION' && source.id !== undefined
+}
+
+/**
+ * What the connector says of a copied table: its declared one, or, for a table of the account,
+ * declared again from the source and label kept when it was marked.
+ */
+export function copiedDeclarationOf(
+  connector: Connector,
+  source: string,
+  label: string,
+): TableDeclaration | undefined {
+  const own = connector.tables?.declared.find((each) => sourceOf(each) === source)
+  if (own !== undefined) return own
+  const id = SourceTable.safeParse(source)
+  return id.success
+    ? connector.tables?.account?.declare({ id: id.data, name: label, input: {} })
+    : undefined
 }
 
 /** A list of more pages than the connector declares: a source that never ends its pages. */
