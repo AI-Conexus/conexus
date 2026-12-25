@@ -77,7 +77,7 @@ the whole CI suite, tags the merge commit, builds the image and [the Builder's
 template](builder-template.md), keeps ten images (Admin in the package's Actions access) and deploys
 the Hub, then [the edge](apps-edge.md). A red suite, used version or failed template leaves the
 Hub unchanged; **Re-run failed jobs** retries. Restart and Voltar atrás wait while a Publish runs
-(about 26 minutes, 10 of them the suite); cancel it to go sooner.
+(about 26 minutes, suite 10); cancel it to go sooner. Warned steps checked nothing.
 
 `deploy.sh` first runs `migrate` (120 seconds, 3 attempts) when the image is labelled
 `conexus.migrate=1`; a failed one leaves the live Hub and ends red: rerun once fixed.
