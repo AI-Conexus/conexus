@@ -323,15 +323,15 @@ def _refusals(capfd: pytest.CaptureFixture[str]) -> list[dict[str, t.Any]]:
 def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
     task: Task, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """As in the round of 2026-12-25: the first `MERGE` runs, the next one does not find the table."""
+    """As in the round of 2026-12-25: the first `MERGE` runs, the next does not find the table."""
     task.athena.unseen = lambda sql: sql.startswith("MERGE") and "THEN INSERT" in sql
     assert task.run(task.spec(NOTAS)) == 0
     assert task.aws.sent[-1]["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
     [said] = _refusals(capfd)
-    query = next(
-        query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql
-    )
-    assert {name: said[name] for name in ("athena", "cause", "statement", "query", "retryable")} == {
+    query = next(query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql)
+    assert {
+        name: said[name] for name in ("athena", "cause", "statement", "query", "retryable")
+    } == {
         "athena": 1301,
         "cause": "TABLE_NOT_FOUND",
         "statement": "MERGE.INSERT.bronze",
