@@ -146,6 +146,7 @@ export {
 export { childFilters } from './tables-child.ts'
 export { listedOf, TableDeletes } from './tables-deletes.ts'
 export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
+export { pageInput, placeAfter } from './tables-operation.ts'
 export {
   discoverTables,
   readTablePage,
