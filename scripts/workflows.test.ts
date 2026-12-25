@@ -56,7 +56,7 @@ test('a nota cria a tag e a Release antes da imagem, o Hub vem depois da imagem,
   const { jobs } = publish
   assert.equal(String([jobs.release?.needs, jobs.image?.needs]), 'version,suite,version,release')
   assert.deepEqual(jobs.deploy?.needs, ['version', 'image', 'template', 'aws-platform'])
-  assert.equal(jobs['aws-platform']?.needs, 'image')
+  assert.deepEqual([jobs['aws-platform']?.needs, jobs.edge?.needs], ['image', 'deploy'])
   assert.equal(jobs['aws-platform']?.uses, './.github/workflows/aws-platform.yml')
   const note = jobs.version?.steps.find((step) => step.id === 'note')
   assert.match(note?.run ?? '', /^node scripts\/release-note\.ts publish .+ >> "\$GITHUB_OUTPUT"$/)
@@ -114,7 +114,7 @@ test('cada trabalho do Publish e da publicação do teste usa o commit que o gan
     .flatMap((file) => Object.values(file.jobs))
     .flatMap((job) => job.steps ?? [])
     .filter((step) => step.uses?.startsWith('actions/checkout@'))
-  assert.equal(checkouts.length, 8)
+  assert.equal(checkouts.length, 9)
   for (const step of checkouts) assert.equal(step.with?.ref, SHA)
 })
 

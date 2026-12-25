@@ -76,8 +76,8 @@ Merging a release note publishes ([delivery L17](../../.agents/references/delive
 the whole CI suite, tags the merge commit, builds the image and [the Builder's
 template](builder-template.md), keeps ten images (Admin in the package's Actions access) and deploys
 the Hub, then [the edge](apps-edge.md). A red suite, used version or failed template ends red, the
-Hub unchanged; **Re-run failed jobs** retries. Restart and Voltar atrás wait only for the deploy job,
-which deploys over them unless cancelled.
+Hub unchanged; **Re-run failed jobs** retries. Restart and Voltar atrás wait for the whole Publish,
+suite included, unless you cancel it.
 
 `deploy.sh` first runs `migrate` (120 seconds, 3 attempts) when the image is labelled
 `conexus.migrate=1`; a failed one leaves the live Hub and ends red: rerun once fixed.
