@@ -10,6 +10,10 @@ code:
   - packages/client/
   - apps/server/src/platform/operation-route.ts
   - apps/server/src/platform/http.ts
+  - apps/server/src/platform/edit.ts
+  - apps/server/src/platform/edit-open.ts
+  - apps/server/src/platform/write-piece.ts
+  - apps/web/src/platform/use-edit.ts
   - scripts/emit-openapi.ts
 ---
 
@@ -56,7 +60,41 @@ The other operations still check access in their subject.
 [`access-not-declared.json`](../../apps/server/src/hub/identity/access-not-declared.json) lists
 them, and [`access-declared.test.ts`](../../apps/server/src/hub/identity/access-declared.test.ts)
 fails for an operation that is neither declared nor listed. To take a migrated operation off the
-list, run `node scripts/access-not-declared.ts`.
+list, run `node scripts/not-declared.ts`.
+
+### Declared write
+
+An operation that is not a `GET` declares `write`: what it does about a change someone else made
+([`write.ts`](../../packages/hub-api/src/write.ts)). A `read` only asks. A `command` replaces
+nothing anyone read; `onlyAt` names the body field holding the version its author saw. An `edit`
+replaces something read: its `state` are the parts a person decides together, and its body, made by
+`edit()`, is `{ from, set }` over the parts that change. `last-writer-wins` is a choice written with
+its reason. A declaration that does not hold fails at typecheck
+([`write.check.ts`](../../packages/hub-api/src/write.check.ts)).
+
+The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/edit-open.ts): in
+the command's transaction it takes the lock, reads what stands, compares it with `from` in one
+canonical form, checks the summed state and calls the resource's write. The canonical form may leave
+out only what stands as sent. A part that already stands is not written again, so a repeat succeeds;
+a part that changed since `from` answers 412 `WRITE_STALE`. A handler cannot answer without it, and
+a writer that takes its transaction runs nowhere else. A resource imports
+[`edit.ts`](../../apps/server/src/platform/edit.ts);
+[`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
+and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
+any of this: review is. `setConnectionAccess` and `setLakeAccess` still compare in their own handler
+(`EDITS_NOT_ON_THE_PIECE`). Each edit has its case in
+[`edit-cases.test.ts`](../../apps/server/src/hub/identity/edit-cases.test.ts): two saves from one
+reading, released together.
+
+On the screen, [`use-edit.ts`](../../apps/web/src/platform/use-edit.ts) is the only maker of an
+edit's body. It keeps what the person saw at their first change, sends only the changed parts, and
+on a refusal keeps their choice beside
+[`ChangedNotice`](../../apps/web/src/components/changed-notice.tsx).
+
+[`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
+writes still to declare, and
+[`write-declared.test.ts`](../../apps/server/src/hub/identity/write-declared.test.ts) fails for one
+neither declared nor listed. The list only shrinks: `node scripts/not-declared.ts`.
 
 ### Failures
 

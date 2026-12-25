@@ -23,7 +23,10 @@ test('a data inicial: mostra a data da cópia e, salva uma mais nova, diz que va
       'A data nova vale a partir da próxima rodada. Na próxima leitura inteira, as linhas de antes dela saem do lake; nas tabelas lidas por mês, elas ficam.',
     ),
   ).toBeTruthy()
-  expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ startDate: '2022-01-01' })
+  expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
+    from: { startDate: '2021-11-24' },
+    set: { startDate: '2022-01-01' },
+  })
   expect(within(section).getAllByText('· desde 01/01/2022')).toHaveLength(2)
 })
 
@@ -44,9 +47,9 @@ test('a data inicial: uma mais antiga, ou vazia, diz que as próximas rodadas se
       'As próximas rodadas continuam de onde pararam. As linhas desde o começo entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
     ),
   ).toBeTruthy()
-  expect(sent.filter((one) => one.method === 'PUT').map((one) => one.body)).toMatchObject([
-    { startDate: '2020-01-01' },
-    { startDate: null },
+  expect(sent.filter((one) => one.method === 'PUT').map((one) => one.body)).toEqual([
+    { from: { startDate: '2021-11-24' }, set: { startDate: '2020-01-01' } },
+    { from: { startDate: '2020-01-01' }, set: { startDate: null } },
   ])
 })
 

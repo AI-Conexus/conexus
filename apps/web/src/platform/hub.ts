@@ -1,6 +1,6 @@
 import type { CallVariables, Output, RequestParts } from '@conexus/client'
 import { createHubClient, failureOfProblem, HubFailure } from '@conexus/client'
-import type { FailureCode, Operation } from '@conexus/hub-api'
+import type { EditOperation, FailureCode, Operation, StateOf } from '@conexus/hub-api'
 import { Problem } from '@conexus/hub-api'
 import type { MutationKey, QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
@@ -87,9 +87,21 @@ export function hubQuery(operation: Operation, ...args: [parts?: object]) {
   }
 }
 
+declare const CHANGES: unique symbol
+/** The parts a person changed, each with what they saw (code C38). Only `use-edit.ts` makes one. */
+type Changes<S> = Readonly<{ from: Partial<S>; set: Partial<S> }> & Readonly<{ [CHANGES]: true }>
+
+/** What a write of an edit is called with: a body that carries the mark of `Changes`. */
+export type EditVariables<O extends EditOperation> = CallVariables<O> &
+  Readonly<{ body: Changes<StateOf<O>> }>
+
+/** An edit's body is made only from what a person changed; any other write takes the contract's. */
+type Variables<O extends Operation> = CallVariables<O> &
+  (O extends EditOperation ? EditVariables<O> : unknown)
+
 type WriteOptions<O extends Operation> = {
   mutationKey: MutationKey
-  mutationFn: (variables: CallVariables<O>) => Promise<Output<O>>
+  mutationFn: (variables: Variables<O>) => Promise<Output<O>>
 }
 
 /** A write's deadline is the Hub's default unless its operation names a longer answer. */

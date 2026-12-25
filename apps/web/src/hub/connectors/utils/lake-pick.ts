@@ -1,10 +1,8 @@
 import type {
   ConnectorEntry,
-  LakeFullRead,
-  LakeInterval,
+  LakeCopyState,
   LakeTableMissing,
   LakeTablesOfConnection,
-  SetLakeCopy,
 } from '@conexus/hub-api'
 import { textOf } from '../../../platform/i18n.ts'
 
@@ -21,8 +19,6 @@ export type Picks = {
   marked: ReadonlySet<string>
   parts: Readonly<Record<string, string>>
 }
-
-export const NO_PICKS: Picks = { marked: new Set(), parts: {} }
 
 /** The connector's prefix of every lake name: its id with `-` as `_` (`mercado-livre` gives `mercado_livre__`). */
 export function prefixOf(connector: string): string {
@@ -93,14 +89,6 @@ export function typed(picks: Picks, source: string, part: string): Picks {
   return { ...picks, parts: { ...picks.parts, [source]: part } }
 }
 
-/** The picks a connection that is already copied starts from: its copied tables, marked. */
-export function picksOfCopied(tables: readonly Table[]): Picks {
-  return {
-    marked: new Set(tables.filter((one) => one.copy.kind === 'MARKED').map((one) => one.source)),
-    parts: {},
-  }
-}
-
 /** The tables under their subject, in the kit's order; the subject is named by the connector's own list. */
 export function groupsOf(
   tables: readonly Table[],
@@ -133,21 +121,42 @@ export function isFuture(since: string): boolean {
   return since !== '' && since > todayIso()
 }
 
-/** The one `PUT` that sets the copy: every marked table by source and name, the interval, the date and the whole read. */
-export function copyBody(args: {
-  prefix: string
-  tables: readonly Table[]
-  picks: Picks
-  interval: LakeInterval
-  since: string
-  fullRead: LakeFullRead
-}): SetLakeCopy {
-  return {
-    tables: args.tables
-      .filter((one) => args.picks.marked.has(one.source))
-      .map((one) => ({ source: one.source, name: nameOf(args.prefix, one, args.picks) })),
-    interval: args.interval,
-    startDate: args.since === '' ? null : args.since,
-    fullRead: args.fullRead,
-  }
+type Chosen = LakeCopyState['tables']
+
+/** The copy of a connection where nobody chose anything yet. */
+export const NOTHING_SAVED: LakeCopyState = {
+  ...{ tables: [], interval: null, startDate: null, fullRead: null },
+}
+
+export function sourcesOf(tables: Chosen): ReadonlySet<string> {
+  return new Set(tables.map((one) => one.source))
+}
+
+/** The boxes on: the chosen tables, and those someone else saved since the person began to choose. */
+export function markedOf(chosen: Chosen, now: Chosen, seen: Chosen): ReadonlySet<string> {
+  const before = sourcesOf(seen)
+  const added = now.filter((one) => !before.has(one.source))
+  return sourcesOf([...chosen, ...added])
+}
+
+/**
+ * The part `tables` as the picks leave it: every marked table by source and name, and as they were
+ * those `held` marks that this screen does not list, such as one the connector no longer declares.
+ */
+export function tablesOf(prefix: string, tables: readonly Table[], picks: Picks, held: Chosen) {
+  const listed = new Set<string>(tables.map((one) => one.source))
+  return [
+    ...held.filter((one) => !listed.has(one.source)),
+    ...tables
+      .filter((one) => picks.marked.has(one.source))
+      .map((one) => ({ source: one.source, name: nameOf(prefix, one, picks) })),
+  ]
+}
+
+/**
+ * What a control gives back as its part: picking what the screen already shows where nobody chose
+ * (`fallback`) leaves the part unchosen, not changed.
+ */
+export function chosenOf<T>(picked: T, saved: T | null, fallback: T): T | null {
+  return picked === (saved ?? fallback) ? saved : picked
 }

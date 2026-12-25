@@ -8,6 +8,7 @@ import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
 import { OperationId } from './tools.ts'
 import { TreatmentModelId } from './treatment.ts'
+import { editBody } from './write.ts'
 
 /** Who a grant of data is to: the whole company, one of its groups, or one person. */
 export const GrantTo = z.discriminatedUnion('kind', [
@@ -84,27 +85,6 @@ export type AppReading = z.infer<typeof AppReading>
 
 const InCompany = z.object({ companyId: CompanyId })
 
-function sameParts(body: object): boolean {
-  const { from, set }: { from: object; set: object } = Object(body)
-  const parts = Object.keys(set)
-  return (
-    parts.length > 0 &&
-    parts.length === Object.keys(from).length &&
-    parts.every((part) => part in from)
-  )
-}
-
-/**
- * The body of a write made from what its author saw (code C38): `from` and `set` name the same parts
- * of `state`, and only the parts this write changes. `address` says what is written.
- */
-function editBody<State extends z.ZodRawShape, Address extends z.ZodRawShape>(
-  state: z.ZodObject<State>,
-  address: Address,
-) {
-  const parts = state.partial().strict()
-  return z.strictObject({ ...address, from: parts, set: parts }).refine(sameParts)
-}
 const GRANT_FAILURES = [
   'NOT_FOUND',
   'SESSION_REQUIRED',

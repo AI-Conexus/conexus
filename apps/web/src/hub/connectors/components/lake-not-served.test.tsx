@@ -73,7 +73,7 @@ test('com tabelas marcadas: cada uma com a caixa para desmarcar, e Salvar sem el
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(1))
-  expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ tables: [] })
+  expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ set: { tables: [] } })
 })
 
 test('com tabelas marcadas, em inglês', async () => {

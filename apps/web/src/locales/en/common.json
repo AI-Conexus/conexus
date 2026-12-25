@@ -148,5 +148,6 @@
   "grid.total_one": "{{total}} row",
   "grid.total_other": "{{total}} rows",
   "grid.shown": "showing {{count}}",
-  "grid.written": "written at {{clock}}"
+  "grid.written": "written at {{clock}}",
+  "seeNow": "See how it is now"
 }
