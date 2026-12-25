@@ -11,6 +11,7 @@ export const refusals = [
   refused('recusa-chave-errada', 'TOKEN_EXPIRED'),
   // A login without the Drive box ticked.
   refused('recusa-sem-escopo', 'AUTH_REFUSED'),
+  refused('recusa-sem-escopo-sheets', 'AUTH_REFUSED'),
   // The Drive API off in the installation's project: no file is gone.
   refused('recusa-api-desligada', 'UNREADABLE'),
 ]

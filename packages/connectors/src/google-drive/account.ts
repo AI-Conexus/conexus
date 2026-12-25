@@ -64,7 +64,7 @@ function idOf(spreadsheet: string, tab: number): string {
 const Found = Tabs.transform((tabs) => ({
   tables: gridTabs(tabs).map(({ sheetId, title }) => ({
     id: SourceTable.parse(idOf(tabs.spreadsheetId, sheetId)),
-    name: `${tabs.properties.title} · ${title}`,
+    name: `${tabs.properties.title}: ${title}`,
     input: { planilha: tabs.spreadsheetId, aba: title },
   })),
 }))

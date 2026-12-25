@@ -59,7 +59,11 @@ test('a network that drops stops its line, not the proof, and still logs out', a
   assert.ok(readFileSync(join(out, 'observed.json'), 'utf8').includes('UNREACHABLE'))
 })
 
-test('the tables of the account are walked, one a tab of each picked file', async (t) => {
+/** The Drive proof against its double; `answer` answers some requests in its place. */
+async function driveProof(
+  t: TestContext,
+  answer: (url: URL) => Response | undefined = () => undefined,
+) {
   const fake = googleDriveFake({ redirectUri: 'http://localhost:8765/integrations/return' })
   const folder = mkdtempSync(join(tmpdir(), 'live-'))
   const facts = join(folder, 'facts.json')
@@ -87,8 +91,20 @@ test('the tables of the account are walked, one a tab of each picked file', asyn
         return new URL(back.headers.get('location') ?? '').searchParams.get('code') ?? assert.fail()
       },
     },
-    fetch: (request) => fake.handle(request),
+    fetch: async (request) => answer(new URL(request.url)) ?? fake.handle(request),
   })
-  const report = printed.join('\n')
+  return printed.join('\n')
+}
+
+test('the tables of the account are walked, one a tab of each picked file', async (t) => {
+  const report = await driveProof(t)
   assert.match(report, /\n {2}NOT PROVED table t_[0-9a-f]+_\d+: \d+ read, no count/, report)
+})
+
+test('a 403 that is the rate when the account is read is not proved, not different', async (t) => {
+  const refused = { error: { code: 403, errors: [{ reason: 'userRateLimitExceeded' }] } }
+  const report = await driveProof(t, (url) =>
+    url.pathname === '/drive/v3/about' ? Response.json(refused, { status: 403 }) : undefined,
+  )
+  assert.ok(report.includes('NOT PROVED login google-drive: BUSY (403)'), report)
 })

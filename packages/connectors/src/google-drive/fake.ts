@@ -79,6 +79,49 @@ function recorded(name: Parameters<typeof recording>[0]): Response {
   return Response.json(body, { status })
 }
 
+/** The host each route the Hub calls lives on. */
+function hostOf(path: string): string {
+  if (path === '/token') return 'oauth2.googleapis.com'
+  return path.startsWith('/v4/') ? 'sheets.googleapis.com' : 'www.googleapis.com'
+}
+
+/** A `fields` mask of a request, `a,b.c(d,e)`: what Google leaves in its answer. */
+type Mask = { [name: string]: Mask }
+
+function maskOf(fields: string): Mask {
+  const root: Mask = {}
+  const open = [root]
+  let at = root
+  for (const [token] of fields.matchAll(/\w+|[(),]/g)) {
+    if (token === '(') open.push(at)
+    else if (token === ')') open.pop()
+    else if (token === ',') at = open.at(-1) ?? root
+    else {
+      const under = at[token] ?? {}
+      at[token] = under
+      at = under
+    }
+  }
+  return root
+}
+
+function only(value: unknown, mask: Mask): unknown {
+  if (Object.keys(mask).length === 0 || typeof value !== 'object' || value === null) return value
+  if (Array.isArray(value)) return value.map((each) => only(each, mask))
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, held]) => {
+      const under = mask[name]
+      return under === undefined ? [] : [[name, only(held, under)]]
+    }),
+  )
+}
+
+/** An answer as Google sends it: the fields the request asked, and no other. */
+function answered(url: URL, body: unknown): Response {
+  const fields = url.searchParams.get('fields')
+  return Response.json(fields === null ? body : only(body, maskOf(fields)))
+}
+
 /** A new access key in the recorded token answer, with the renewal key only where Google sends one. */
 function issued(world: World, name: 'troca' | 'renovacao'): Response {
   const { body } = recording(name)
@@ -109,7 +152,7 @@ function listed({ switches }: World, url: URL): Response {
   const from = Number(url.searchParams.get('pageToken')?.replace('pagina-', '') ?? 0)
   const asked = Number(url.searchParams.get('pageSize') ?? 100)
   const end = from + Math.min(asked, switches.pageFiles ?? asked)
-  return Response.json({
+  return answered(url, {
     ...(end < files.length ? { nextPageToken: `pagina-${end}` } : {}),
     files: files.slice(from, end),
   })
@@ -129,7 +172,7 @@ function cells(grid: z.infer<typeof Grid>, from: number, to: number) {
   }
 }
 
-async function ranged(grids: Book['grids'], request: Request) {
+async function ranged(grids: Book['grids'], request: Request, url: URL) {
   const ranges = Asked.parse(await request.json()).dataFilters.map(({ a1Range }) => {
     const [, quoted = '', from, to] = /^'(.*)'!(\d+):(\d+)$/.exec(a1Range) ?? []
     return { tab: quoted.replaceAll("''", "'"), from: Number(from), to: Number(to) }
@@ -139,23 +182,33 @@ async function ranged(grids: Book['grids'], request: Request) {
   const grid = Grid.parse(recording(name).body)
   const [sheet] = grid.sheets
   const data = ranges.flatMap(({ from, to }) => cells(grid, from, to) ?? [])
-  return Response.json({ sheets: [{ properties: sheet.properties, data }] })
+  return answered(url, { sheets: [{ properties: sheet.properties, data }] })
 }
 
 async function api(world: World, request: Request, url: URL): Promise<Response> {
   if (world.switches.apiOff) return recorded('recusa-api-desligada')
-  if (url.pathname === '/drive/v3/about') return recorded('conta')
+  if (url.pathname === '/drive/v3/about')
+    // Drive answers `about` to no request that names no field.
+    return url.searchParams.has('fields')
+      ? answered(url, recording('conta').body)
+      : new Response(null, { status: 400 })
   if (url.pathname === '/drive/v3/files') return listed(world, url)
   const [, id = '', action] =
     /^\/v4\/spreadsheets\/([^/:]+)(:getByDataFilter)?$/.exec(url.pathname) ?? []
   const book = BOOKS.get(id)
   if (book === undefined || world.switches.gone.has(id)) return recorded('recusa-arquivo')
-  return action === undefined ? recorded(book.tabs) : ranged(book.grids, request)
+  return action === undefined
+    ? answered(url, recording(book.tabs).body)
+    : ranged(book.grids, request, url)
 }
 
 async function handle(world: World, request: Request): Promise<Response> {
   const url = new URL(request.url)
+  // The login page is the person's browser, which a test may send to any origin.
   if (url.pathname === '/o/oauth2/v2/auth') return consentPage(world, url)
+  // On this machine every route comes to one origin, 127.0.0.1.
+  if (url.hostname !== '127.0.0.1' && url.hostname !== hostOf(url.pathname))
+    return new Response(null, { status: 400 })
   if (url.pathname === '/token') return token(world, request)
   const key = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
   return world.access.has(key) ? api(world, request, url) : recorded('recusa-chave-errada')

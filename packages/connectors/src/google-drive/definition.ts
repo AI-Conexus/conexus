@@ -6,6 +6,7 @@ import { tables } from './account.ts'
 import { googleDriveOperations, googleDriveSubjects } from './operations/index.ts'
 import { planilhas } from './operations/planilhas.ts'
 import { refusals } from './refusals.ts'
+import { SPREADSHEET_TYPE } from './sheet.ts'
 
 // developers.google.com/workspace/drive/api/reference/rest/v3/about/get: `fields` must be set.
 // The permission id is the person's own in Drive; the address is the link's name.
@@ -23,7 +24,7 @@ export const googleDrive = defineConnector({
   auth: googleLogin({
     scopes: ['https://www.googleapis.com/auth/drive.file'],
     credentialClass: 'EXCLUSIVE',
-    picker: { mimeType: 'application/vnd.google-apps.spreadsheet' },
+    picker: { mimeType: SPREADSHEET_TYPE },
   }),
   account: {
     kind: 'reported',

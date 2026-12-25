@@ -14,6 +14,7 @@ type Case =
   | 'grade-antigos'
   | 'recusa-chave-errada'
   | 'recusa-sem-escopo'
+  | 'recusa-sem-escopo-sheets'
   | 'recusa-api-desligada'
   | 'recusa-arquivo'
   | 'recusa-codigo'

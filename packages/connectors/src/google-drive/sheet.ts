@@ -4,6 +4,9 @@ import type { GridCell, ProviderRequest, Rows } from '@conexus/connector-sdk'
 import { columnNamesOf, get, post, textOfCell } from '@conexus/connector-sdk'
 import { z } from 'zod'
 
+/** The one kind of file the person picks, and the one the list asks for. */
+export const SPREADSHEET_TYPE = 'application/vnd.google-apps.spreadsheet'
+
 /** The id Drive gives a file: what a spreadsheet's address carries. */
 export const SpreadsheetId = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/)
 

@@ -291,22 +291,32 @@ test('the bodies and the keys never sit inside the repository, and a bad keys fi
   )
 })
 
-test('a login that fails after the token revokes it, and says it did', async (t) => {
-  const revocable: Connector = {
-    ...meuSistema,
-    auth: { ...meuSistema.auth, revoke: { method: 'POST', path: '/revoke' } },
-  }
+const revocable: Connector = {
+  ...meuSistema,
+  auth: { ...meuSistema.auth, revoke: { method: 'POST', path: '/users/{account}/revoke' } },
+}
+
+test('the logout takes the grant back where the connector can name it', async (t) => {
+  const run = await live(t, {
+    connector: revocable,
+    session: (url) =>
+      url.pathname.endsWith('/revoke') ? new Response(null, { status: 200 }) : undefined,
+  })
+  assert.ok(linesOf(run).includes('  DONE disconnect meu-sistema: answered'), run.printed)
+  assert.equal(run.asked.filter(({ pathname }) => pathname.endsWith('/revoke')).length, 1)
+})
+
+test('a login that fails after the token names no account to revoke, and says the grant stays', async (t) => {
   const run = await live(t, {
     connector: revocable,
     args: ['--at', 'reviewed', '--keep-login'],
     session(url) {
-      if (url.pathname === '/me') return new Response(null, { status: 403 })
-      return url.pathname === '/revoke' ? new Response(null, { status: 200 }) : undefined
+      return url.pathname === '/me' ? new Response(null, { status: 403 }) : undefined
     },
   })
   assert.deepEqual(linesOf(run), [
     '  DIFFERENT login meu-sistema: NO_ACCOUNT (403)',
-    '  DONE disconnect meu-sistema: answered',
+    '  DIFFERENT disconnect meu-sistema: NOT_REVOKED',
   ])
-  assert.equal(run.asked.filter(({ pathname }) => pathname === '/revoke').length, 1)
+  assert.ok(!run.asked.some(({ pathname }) => pathname.endsWith('/revoke')))
 })

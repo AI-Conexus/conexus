@@ -160,9 +160,11 @@ export async function signIn(connector: Connector, deps: LiveDeps): Promise<Sign
         signed.token,
       )
       const reported = account.who.answer.safeParse(who.body)
-      return isOk(who.status) && reported.success
-        ? { ...signed, ref: AccountRef.parse(reported.data.ref) }
-        : { code: 'NO_ACCOUNT', status: who.status, open }
+      if (isOk(who.status) && reported.success)
+        return { ...signed, ref: AccountRef.parse(reported.data.ref) }
+      // A provider may say its rate limit as a 403, which only the connector's own reading tells.
+      const limited = !isOk(who.status) && connector.check.answer(who).kind === 'BUSY'
+      return { code: limited ? 'BUSY' : 'NO_ACCOUNT', status: who.status, open }
     },
     (stop) => ({ ...stop, open }),
   )
@@ -248,11 +250,11 @@ export async function disconnect(
   const { auth } = connector
   if (auth.kind === 'client_credentials') return await loggedOut(auth, connector, deps, held)
   if (deps.login.kind !== 'oauth' || auth.revoke === undefined) return 'NONE'
-  // A login that failed before the account was read cannot name it: the grant stays, and is said.
-  if (signed.ref === null && auth.revoke.path.includes('{account}'))
-    return { code: 'NOT_REVOKED', status: null }
+  // A revoke path always names the account, so a login that failed before reading it cannot revoke:
+  // the grant stays, and is said.
+  if (signed.ref === null) return { code: 'NOT_REVOKED', status: null }
   const request = revokeRequest(auth, {
-    accountRef: signed.ref ?? '',
+    accountRef: signed.ref,
     clientId: deps.login.app.clientId,
   })
   if (request === null) return 'NONE'
