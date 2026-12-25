@@ -181,6 +181,7 @@ export const listSourceReaders = defineOperation({
   summary:
     'Lists who read what came from a connection in the last seven days, each reader once, newest first, for an owner or an administrator.',
   method: 'GET',
+  access: 'readDataReads',
   path: '/api/companies/{companyId}/connections/{connectionId}/readers',
   bodyLimit: 1024,
   input: { params: InCompany.extend({ connectionId: ConnectionId }) },

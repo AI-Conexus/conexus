@@ -19,6 +19,7 @@ import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { pageKey, pageOf } from '../../platform/pages.ts'
+import type { Door } from '../identity/public.ts'
 import type { DataDeps } from './deps.ts'
 import type { StoredRead } from './record.ts'
 import { ownQueriesOf, pageOfReads, periodOfReads, readersOf } from './record.ts'
@@ -90,10 +91,11 @@ export async function listDataReads(
  */
 export async function listSourceReaders(
   deps: ReadsDeps,
-  input: InCompany & { connectionId: ConnectionId },
+  read: Door<'readDataReads'>['read'],
+  input: { companyId: CompanyId; connectionId: ConnectionId },
 ): Promise<SourceReader[]> {
-  const { companyId, personId, connectionId } = input
-  return deps.identity.readAs({ companyId, personId }, 'readDataReads', async (tx) => {
+  const { companyId, connectionId } = input
+  return read(async (tx) => {
     const tables = await deps.lake.derivedFrom(tx, companyId, connectionId)
     const at = { companyId, tables, connectionId }
     const rows = await readersOf(tx, { ...at, days: SOURCE_READERS_DAYS, limit: PAGE_SIZE })

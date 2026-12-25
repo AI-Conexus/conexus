@@ -11,6 +11,7 @@ import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { Principal } from '../access/public.ts'
 import { principalFor } from '../access/public.ts'
+import { serveMember } from '../identity/public.ts'
 import type { ReadsDeps } from './reads.ts'
 import {
   exportDataReads as exportReads,
@@ -47,8 +48,8 @@ export function registerDataReadRoutes(
   serve(app, listOwnQueries, async ({ person, params }) =>
     answer(await listQueries(deps, { ...params, personId: person.id })),
   )
-  serve(app, listSourceReaders, async ({ person, params }) =>
-    answer(await listReaders(deps, { ...params, personId: person.id })),
+  serveMember(app, deps.identity, listSourceReaders, async ({ door, params }) =>
+    answer(await listReaders(deps, door.read, params)),
   )
   serve(app, exportDataReads, async ({ person, params, query }) => {
     const { from, to, ...filters } = query
