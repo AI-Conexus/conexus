@@ -912,7 +912,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
 - **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
   column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
-  where the page scrolls), a row of `spacing.row-dense` (44 on touch), every other one tinted: the header and the narrow row-number column stay while it scrolls both
+  where the page scrolls), a row of `spacing.row-dense` (44 on touch), every other one tinted, with a hairline between
+  columns and the row numbers on `surface-3`: the header and the narrow row-number column stay while it scrolls both
   ways, a column's type shows as its icon after the name, a number sits at
   the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
   WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
