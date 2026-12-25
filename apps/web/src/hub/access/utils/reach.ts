@@ -4,6 +4,7 @@ import type {
   LakeAccess,
   LakeFolder,
   LakeLayer,
+  LakePlace,
   LakeTableId,
   LakeTableName,
   TeamView,
@@ -14,12 +15,8 @@ import { folderOf, stepsOf } from '../../../platform/lake-folders.ts'
 // The web's copy of the server's rule of what a mark holds (`apps/server/src/hub/identity/lake-reach.ts`,
 // `holds`), which `apps/web` may not import; reach.test.ts runs the server's own cases against it.
 
-/** A place of the lake: a layer, a folder of it, or a table by its id and its name in the layer. */
-export type Place =
-  | Readonly<{ kind: 'LAYER'; layer: LakeLayer }>
-  | Readonly<{ kind: 'FOLDER'; layer: LakeLayer; folder: LakeFolder }>
-  | Readonly<{ kind: 'TABLE'; layer: 'bronze' | 'silver'; id: LakeTableId; name: LakeTableName }>
-  | Readonly<{ kind: 'TABLE'; layer: 'gold'; id: TreatmentModelId; name: LakeTableName }>
+/** A place of the lake, as the contract names it. */
+export type Place = LakePlace
 
 /** Why a target reads a place, as "De onde vem" says it. */
 export type Origin =

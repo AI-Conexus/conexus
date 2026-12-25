@@ -63,6 +63,7 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
       'lake',
       {
         to,
+        place: { kind: 'LAKE' },
         // Prata was not touched, so it is not sent.
         from: { bronze: NO_LAKE.bronze, gold: NO_LAKE.gold },
         set: { bronze: { kind: 'TABLES', tables: [NOTAS.id] }, gold: { kind: 'LAYER' } },
