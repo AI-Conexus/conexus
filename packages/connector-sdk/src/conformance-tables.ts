@@ -18,8 +18,10 @@ import type {
   TablePosition,
   TableSendFailure,
 } from './tables.ts'
-import { defineTables } from './tables.ts'
+import { defineTables, sourceOf } from './tables.ts'
+import { withAccountTables } from './tables-account.ts'
 import type { TableReach } from './tables-call.ts'
+import { assertTablesDeclared } from './tables-declared.ts'
 import { discoverTables, readTablePage } from './tables-read.ts'
 import { moldTests } from './tables-treated.ts'
 import { portugueseOf } from './text.ts'
@@ -244,4 +246,33 @@ export async function assertListsWalk(connector: Connector, fake: Fake): Promise
         first: Rows.parse(value),
       })
   })
+}
+
+/**
+ * The account's own tables of the double: listed whole, each declaration one `defineConnector` would
+ * take, named by the id it was found by, its columns asked of the account and every page walked.
+ */
+export async function assertAccountTables(connector: Connector, fake: Fake): Promise<void> {
+  const fixed = connector.tables
+  if (fixed?.account === undefined) return
+  const reach = await withAccountTables(await tableReachOf(connector, fake))
+  if (!('connector' in reach)) return assert.fail(`${connector.id} lists its tables: ${reach.code}`)
+  assertTablesDeclared(reach.connector)
+  const own = reach.connector.tables?.declared.slice(fixed.declared.length) ?? []
+  assert.ok(own.length > 0, `${connector.id}'s double has a table of the account`)
+  const discovered = await discoverTables(reach)
+  for (const table of own) {
+    const { source } = table
+    assert.ok(
+      source.kind === 'OPERATION' && source.id !== undefined,
+      `${table.name} names the table it was found by`,
+    )
+    assert.equal(
+      own.filter((each) => sourceOf(each) === sourceOf(table)).length,
+      1,
+      `${sourceOf(table)} is found once`,
+    )
+    const columns = discovered.find(({ declaration }) => declaration === table)?.columns
+    await walkTable(reach, table, { kind: 'ALL' }, columns ?? assert.fail(`${table.name} columns`))
+  }
 }

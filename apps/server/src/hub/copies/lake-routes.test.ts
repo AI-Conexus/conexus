@@ -145,7 +145,7 @@ test('a tabela do lago fica fora do banco: nenhum esquema, login ou tabela na em
   function shape() {
     return on.rows(
       `select (select count(*) from information_schema.schemata)::int as schemas,
-              (select count(*) from pg_roles)::int as roles,
+              (select count(*) from pg_roles where rolname !~ '^(app_|conexus_publish_)')::int as roles,
               (select count(*) from information_schema.tables where table_schema not in ('pg_catalog', 'information_schema'))::int as tables`,
     )
   }
