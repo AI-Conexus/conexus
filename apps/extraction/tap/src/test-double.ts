@@ -1,5 +1,6 @@
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { connectorOf } from '@conexus/connectors'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { REQUEST_TIMEOUT_MS, runTap, writeLine } from './tap.ts'
 
@@ -31,6 +32,7 @@ process.exitCode =
     ? await served()
     : await runTap(rest, {
         fetch: (input, init) => toDouble(origin, input, init),
+        connectorOf,
         now: Date.now,
         sleep: (ms) => sleep(ms),
         random: Math.random,

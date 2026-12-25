@@ -2,6 +2,7 @@ import type { Connector } from './definition.ts'
 import { continuationOf } from './link.ts'
 import type { Account, Answered, Native, Operation, ProviderRequest } from './operation.ts'
 import { requestOf } from './operation.ts'
+import { apiOrigin } from './request.ts'
 import type { ProviderSend, Session } from './session.ts'
 import type {
   TableColumn,
@@ -68,7 +69,7 @@ export async function called<I, O>(
 ): Promise<Readonly<{ kind: 'READ'; value: O }> | TableReadFailed> {
   const request: ProviderRequest = requestOf(operation, input, reach.account, new Date())
   if (
-    continuationOf(reach.connector.origin, request) === null &&
+    continuationOf(apiOrigin(reach.connector, request.to), request) === null &&
     request.continuation !== undefined
   )
     return LINK_REFUSED

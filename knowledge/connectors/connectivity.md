@@ -17,8 +17,8 @@ code:
 
 ## How it works
 
-A [connector](../../docs/glossary.md#connector) says what to read from a system, and it knows one
-`https` origin. Two things reach that origin. A live call leaves the Hub's server
+A [connector](../../docs/glossary.md#connector) says what to read from a system, and it declares its
+`https` origins. Two things reach them. A live call leaves the Hub's server
 (`sendRead` in `apps/server/src/hub/connectors/send.ts`, over `fetch`). A [copy](../../docs/glossary.md#copy)
 runs as one Fargate task per round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md))
 and reaches the system from AWS over the internet.
@@ -29,8 +29,8 @@ and reaches the system from AWS over the internet.
   group that lets traffic out only on ports 443 and 5432.
 - `apps/server/src/platform/aws-copy.ts`, `runTaskInput`: each round's task gets a public address
   (`assignPublicIp: 'ENABLED'`) that is not the same from one round to the next.
-- `packages/connector-sdk/src/definition.ts`, `Connector.origin`: one `https` origin, the same for
-  every company.
+- `packages/connector-sdk/src/definition.ts`, `Connector.origin` and `origins`: the `https` origins
+  of the system's API, the same for every company.
 
 ## What exists today
 

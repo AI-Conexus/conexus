@@ -29,7 +29,7 @@ through the [lake](../../docs/glossary.md#lake) studies, not at the source. NK i
 ### The definition
 
 `definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connector) in one place:
-id, name, version, the one `https` origin, login, account kind, catalog fields, `perProject`,
+id, name, version, its `https` origins, login, account kind, catalog fields, `perProject`,
 `callLimit`, subjects, operations, `readDoor`, `writes`, `tables`, `refusals`, `check`, `numbers`
 and written [skill](../../docs/glossary.md#skill). It throws at import on duplicate ids, subjects with no
 operation or table, `from` dependencies that are not earlier, checks with dependencies, uncapped
@@ -70,7 +70,7 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
 
 ### The request
 
-`request.ts`, `toRequest`. The one place a URL is built: the connector's origin (or `token.origin`), no redirect, and a
+`request.ts`, `toRequest`. The one place a URL is built: a declared origin (or `token.origin`), no redirect, and a
 path with `..`, `@` or `\` refused. Nango builds the URL from the [connection](../../docs/glossary.md#connection)'s base
 (packages/shared/lib/services/proxy/utils.ts:440-490) and follows redirects up to a policy's
 `maxRedirects` (packages/shared/lib/utils/http.ts:18, :67;
@@ -158,7 +158,7 @@ Each recording says its `writtenFrom` (T29).
 
 ### Tables for the copy
 
-Each connector declares the tables a copy reads; `tables.ts` and the `tables-*` files give the declaration's shape, check it and read it ([lakehouse](../lakehouse/overview.md)).
+Each connector declares the tables a copy reads; `tables.ts` and the `tables-*` files give the declaration's shape, check it and read it ([lakehouse](../lakehouse/overview.md), [spreadsheets](spreadsheets.md)).
 
 ### Small pieces
 
