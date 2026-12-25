@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PersonId } from '@conexus/hub-api'
+import { withRoleLock } from '../../platform/test-database.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
@@ -149,11 +150,18 @@ test('a tabela do lago fica fora do banco: nenhum esquema, login ou tabela na em
               (select count(*) from information_schema.tables where table_schema not in ('pg_catalog', 'information_schema'))::int as tables`,
     )
   }
-  const [hubBefore] = await shape()
   const neonBefore = on.hub.neon.calls.length
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await on.hub.lakeRuns.idle()
-  const [hubAfter] = await shape()
+  // Other files plant a role for a moment under this lock, and both counts read the whole server's.
+  const [hubBefore, hubAfter] = await withRoleLock(async () => {
+    const [before] = await shape()
+    assert.equal(
+      (await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode,
+      200,
+    )
+    await on.hub.lakeRuns.idle()
+    const [after] = await shape()
+    return [before, after]
+  })
   assert.deepEqual(hubAfter, hubBefore, 'no schema, role or table appeared')
   assert.equal(on.hub.neon.calls.length, neonBefore, 'the companies databases were not asked for')
 

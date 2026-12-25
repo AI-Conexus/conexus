@@ -164,8 +164,8 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.server != 'false' }}
     runs-on: ubuntu-24.04
-    # Twice a shard's usual time: a test that hangs answers in 14 min, not the default 360. The matrix keeps the
-    # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
+    # A test that hangs answers in 14 min, not the default 360. The matrix aims each shard's test seconds at
+    # half of this (the job takes longer), and server-shards.test.ts holds it at or above the count.
     timeout-minutes: 14
     strategy:
       fail-fast: false
