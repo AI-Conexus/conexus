@@ -114,7 +114,7 @@ reference lines (`package@version` or `repo@commit`, `file:line`) and the skill 
 
 ### O teste, como comportamento
 
-Per criterion: the test file and case, the recording it touches (T26), the refusal it shows, and
+Per criterion: the test file and case (an existing one first, T32), the recording it touches (T26), the refusal it shows, and
 what fails today. Who writes the test and when is in [`conexus-build`](../../conexus-build/SKILL.md). Hand mutations (T27): the line, the mutation,
 the test that goes red; one per configuration line added. When the order of the work is not
 obvious, a numbered list of steps, each naming its criteria, files, reference to follow and the
