@@ -226,6 +226,7 @@ export {
   bodyOfStatus,
   type DeclaredOperation,
   defineOperation,
+  type EditOperation,
   failuresOf,
   isDeclaredOperation,
   type Operation,
@@ -280,3 +281,4 @@ export * from './tools.ts'
 export * from './treatment.ts'
 export { ProblemPosition } from './treatment-failures.ts'
 export * from './treatment-tests.ts'
+export * from './write.ts'

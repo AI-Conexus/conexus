@@ -4,12 +4,12 @@ import { FAILURES } from './failures.ts'
 import {
   getLakeTablesOfConnection,
   LAKE_RUN_FAILURE_CODES,
+  LakeCopyState,
   LakeRun,
   listLakeTableRuns,
   listLakeTables,
   RunLakeCopy,
   runLakeCopy,
-  SetLakeCopy,
   setLakeCopy,
 } from './lake-copies.ts'
 import { failuresOf } from './operation.ts'
@@ -68,20 +68,38 @@ test('a rodada fechada leva a máquina medida ou null; a parada do ECS diz a fra
   )
 })
 
-test('gravar a cópia aceita até 60 tabelas e uma data só em dia; rodar agora lê inteiro só se pedido', () => {
+test('gravar a cópia leva o visto e o querido das partes mudadas; rodar agora lê inteiro só se pedido', () => {
   const table = { source: 'TGFCAB', name: 'sankhya__notas' }
-  const set = { tables: [table], interval: '24h', startDate: null }
-  assert.ok(SetLakeCopy.safeParse(set).success)
-  assert.ok(SetLakeCopy.safeParse({ ...set, startDate: '2026-01-31' }).success)
-  assert.equal(SetLakeCopy.safeParse({ ...set, startDate: '31/01/2026' }).success, false)
-  assert.equal(SetLakeCopy.safeParse({ ...set, tables: Array(61).fill(table) }).success, false)
+  const other = { source: 'TGFAAA', name: 'sankhya__a' }
+  const body = setLakeCopy.input.body
+  function changes(tables: unknown) {
+    return { from: { tables: [] }, set: { tables } }
+  }
+  assert.deepEqual(body.parse(changes([table, other])).set.tables, [other, table])
+  assert.equal(body.safeParse(changes([table, table])).success, false, 'a repeat is refused')
+  assert.equal(body.safeParse(changes([{ ...table, name: 'n'.repeat(121) }])).success, false)
   assert.ok(
-    SetLakeCopy.safeParse({ ...set, tables: [{ ...table, name: 'Notas' }] }).success,
+    body.safeParse(changes([{ ...table, name: 'Notas' }])).success,
     'a name off the pattern reaches the Hub, which answers COPY_NAME_INVALID',
   )
   assert.equal(
-    SetLakeCopy.safeParse({ ...set, tables: [{ ...table, name: 'n'.repeat(121) }] }).success,
+    body.safeParse({ from: { startDate: null }, set: { startDate: '31/01/2026' } }).success,
     false,
+  )
+  assert.equal(
+    body.safeParse({ from: { interval: '24h' }, set: { startDate: null } }).success,
+    false,
+    'the seen and the wanted name the same parts',
+  )
+  assert.equal(body.safeParse({ from: {}, set: {} }).success, false)
+  assert.ok(
+    LakeCopyState.safeParse({
+      tables: Array.from({ length: 61 }, (_, at) => ({ source: `T${at}`, name: `n${at}` })),
+      interval: null,
+      startDate: null,
+      fullRead: null,
+    }).success,
+    'a stored copy above the limit is still read',
   )
   assert.deepEqual(RunLakeCopy.parse({}), { whole: false })
 })
@@ -97,6 +115,7 @@ test('as rotas de Dados e da ligação são declaradas, e cada falha delas tem a
     'COPY_NAME_INVALID',
     'COPY_START_DATE_INVALID',
     'COPY_AWS_UNAVAILABLE',
+    'WRITE_STALE',
   ] as const) {
     assert.ok(marked.includes(code), code)
     assert.ok(FAILURES[code].phrase.length > 0, code)

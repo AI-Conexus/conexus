@@ -8,7 +8,7 @@ import * as api from '@conexus/hub-api'
 import { isDeclaredOperation } from '@conexus/hub-api'
 import { z } from 'zod'
 
-/** The operations still to declare. `scripts/access-not-declared.ts` writes it and only shrinks it. */
+/** The operations still to declare. `scripts/not-declared.ts` writes it and only shrinks it. */
 const NOT_DECLARED = z
   .array(z.string())
   .parse(JSON.parse(readFileSync(join(import.meta.dirname, 'access-not-declared.json'), 'utf8')))
@@ -30,6 +30,6 @@ test('a lista das que faltam só diminui: nela não fica operação declarada ne
   assert.deepEqual(
     NOT_DECLARED.filter((id) => !bare.includes(id)),
     [],
-    'rode node scripts/access-not-declared.ts',
+    'rode node scripts/not-declared.ts',
   )
 })

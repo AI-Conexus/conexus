@@ -12,6 +12,7 @@ import {
   lakeCopyOn,
   NOTAS,
   nextDueOf,
+  PARCEIROS,
   runsOf,
 } from '../copies/test-lake-copy.ts'
 import { call } from '../identity/test-hub.ts'
@@ -149,6 +150,8 @@ test('em "Desligando", Testar, Conectar de novo, Rodar agora e Salvar cópia rec
   const connection = await copied(on, 3)
   await halfway(on, drops, connection)
   const tasks = on.aws.tasks().length
+  // The body a screen holds, built before the switch: building it reads the source.
+  const body = await on.fromSaved(connection, { tables: [NOTAS], ...DAILY })
   // Counted down by the first read that reaches the provider.
   on.fake.switches.busyReads = 1
 
@@ -158,7 +161,7 @@ test('em "Desligando", Testar, Conectar de novo, Rodar agora e Salvar cópia rec
       credential: on.fake.credential,
     }),
     await on.run(connection),
-    await on.put(connection, { tables: [NOTAS], ...DAILY }),
+    await on.send(connection, body),
   ]
   assert.deepEqual(
     refused.map((each) => [each.statusCode, codeOf(each)]),
@@ -166,6 +169,34 @@ test('em "Desligando", Testar, Conectar de novo, Rodar agora e Salvar cópia rec
   )
   assert.equal(on.fake.switches.busyReads, 1, 'nothing reached the provider')
   assert.equal(on.aws.tasks().length, tasks)
+  assert.equal(await stateOf(on, connection), 'REMOVING')
+  assert.equal(await tableRows(on, connection), 3)
+})
+
+test('um salvar que já tinha entrado quando Desligar começa não marca tabela', async (t) => {
+  const drops = failingDrop()
+  const between: { desligar?: (() => Promise<void>) | undefined } = {}
+  // The save asks for the stack inside its write, when it was already let in.
+  const on = await lakeCopyOn(t, {
+    tables: drops.wrap,
+    stacks: (real) => ({
+      ...real,
+      status: async (where, stack) => {
+        const desligar = between.desligar
+        between.desligar = undefined
+        await desligar?.()
+        return real.status(where, stack)
+      },
+    }),
+  })
+  const connection = await copied(on, 3)
+  const { saved } = on.viewOf(await on.get(connection))
+  const body = await on.fromSaved(connection, { tables: [...saved.tables, PARCEIROS] })
+  between.desligar = () => halfway(on, drops, connection)
+
+  const refused = await on.send(connection, body)
+
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'CONNECTION_REMOVING'])
   assert.equal(await stateOf(on, connection), 'REMOVING')
   assert.equal(await tableRows(on, connection), 3)
 })

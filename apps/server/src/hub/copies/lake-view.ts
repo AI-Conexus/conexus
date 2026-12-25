@@ -7,6 +7,7 @@ import type { TablesRead } from '../identity/public.ts'
 import { readsTable } from '../identity/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
+import { copyStateOf } from './lake-copy-rows.ts'
 import type { ProgressDeps, ProgressOf } from './lake-run-view.ts'
 import {
   carriedTable,
@@ -68,13 +69,24 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
   })
 }
 
-/** What the copy was set to; every field null on a connection with no copy. */
-function settingsOf(copy: Awaited<ReturnType<typeof stored>>['copy']) {
+/**
+ * What the copy was set to, and `saved`, what a save is compared against: the same reading, with only
+ * the tables the viewer reads. Every part null on a connection where nobody chose.
+ */
+function settingsOf(row: Awaited<ReturnType<typeof stored>>, read: TablesRead, database: boolean) {
+  const { interval, startDate, fullRead, tables } = copyStateOf(row.copy, row.tables, database)
+  const readable = new Set(
+    row.tables
+      .filter((table) => readsTable(read, LakeTableId.parse(table.id)))
+      .map((table) => table.source),
+  )
   return {
-    interval: copy?.interval ?? null,
-    startDate: copy?.startDate ?? null,
-    fullRead: copy?.fullRead ?? null,
-    nextFull: copy?.fullDueAt?.toISOString() ?? null,
+    ...{ interval, startDate, fullRead },
+    nextFull: interval === null ? null : (row.copy?.fullDueAt?.toISOString() ?? null),
+    saved: {
+      ...{ interval, startDate, fullRead },
+      tables: tables.filter((table) => readable.has(table.source)),
+    },
   }
 }
 
@@ -166,9 +178,7 @@ export async function lakeTablesOf(
   const { unavailable } = found
   const row = await stored(deps.database, scope, at)
   const { uncopyable } = found
-  // A database's copy is made by its discovery, before anyone chose an interval.
-  const chosen = uncopyable !== undefined && row.tables.length === 0 ? undefined : row.copy
-  const empty = { ...settingsOf(chosen), lastRun: null }
+  const empty = { ...settingsOf(row, read, uncopyable !== undefined), lastRun: null }
   if (unavailable) {
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
     return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
