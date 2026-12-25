@@ -20,9 +20,8 @@ choice of test tools.
   green unmarked: the job summary shows it and a `flaky` issue takes each occurrence. No second run
   goes to a test on `scripts/rerun-never.json`, the one list of the classes above: the files of
   isolation, refusal, secrets and access, and the tests listed by name, among them those whose name,
-  or its suite's, says another company, another Project, isolation or leak. A new such file or name
-  fails its check until it is listed. A file or suite that failed whole gets none either. [CI,
-  review]
+  or its suite's, says another company, another Project, isolation or leak. A new one fails its
+  check until listed. A file or suite that failed whole gets none either. [CI, review]
 
 ## 2. What a test asserts
 
@@ -35,8 +34,8 @@ choice of test tools.
   status and body; fake replies follow the contract. Generated artifacts are parsed or run, with
   expected output refreshed by their generator, not hand-edited. Browser checks of the built app
   live at its root; end-to-end scripts in `tests/e2e` exercise a real Hub. Failure:
-  `assert.ok(result)` passes for `{ ok: false }`. Auxiliary existence assertions are allowed.
-  [review]
+  `assert.ok(result)` passes for `{ ok: false }`, or a text match approves an unusable artifact.
+  Auxiliary existence assertions are allowed. [review]
 - **T7.** A test **should** observe behavior, using roles and visible text on screens rather than
   implementation classes or production-source spelling. Failure: searching for `timeout` passes
   even when the command ignores it. A lint tool may plant source because source is its real input.
@@ -49,19 +48,20 @@ choice of test tools.
   `force`. Older screens wait for a sweep card. Failure: `fireEvent.click` passed on a covered
   arrow. [review]
 
-- **T32.** A change **must** start from the test that exists: extend a table or assertion before
-  writing a new test. A new test **must** say which defect only it catches; a variation of data is a
-  table row. One level owns a behaviour; others prove only their own. A new test over 3 s says why
-  in `// slow: <why>`. Failure: 14 of 30 pull requests added ten or more tests. Founder, 2026-12-24:
-  "4.sim". [review; the test meter in `check`]
+- **T32.** A change **must** start from the test that exists: extend a table or assertion before a
+  new one. A new test's name **must** say which defect only it catches; a variation of data is a
+  table row. One level owns a behaviour; others prove only their own. None of this drops an
+  isolation, refusal, secret or access case; those stay listed in `scripts/rerun-never.json`. Over 3
+  s, a new test **should** say why in `// slow: <why>`; the meter only warns. Founder, 2026-12-24:
+  "4.sim". [review; the test meter]
 
 ## 3. Refusals
 
 - **T10.** Refusals **should** exercise unauthorized as well as authorized consumers: another
   company/Project, expired or revoked session, missing or foreign Origin, and foreign ids. A
-  replaced test keeps its negative cases until their protection or an equivalent proof goes.
-  Failure: a return-address guard has no case attempting a foreign origin, so its removal goes
-  unnoticed. [review]
+  negative case stays until its protection goes or an equivalent proof exists. Failure: a
+  return-address guard has no case attempting a foreign origin, so its removal goes unnoticed.
+  [review]
 - **T13.** Isolation boundaries **should** be proved by a direct attack on the real Worker, build
   machine or data path with other layers disabled, when authorized. Failure: an outer layer
   refuses first and the test never reaches the wall it claims to prove. [review]
@@ -75,9 +75,9 @@ choice of test tools.
   and E2B machine; a generated-app gate needs a Portuguese request, generated source, check,
   Preview, browser use and negative case. Failure: a test plants a file's mode and then claims setup
   produced it, or a scripted model is presented as a Builder proof. A simulation does not close the
-  real use of [delivery L17](delivery.md), and this guide grants no service access. No test reaches
-  a third-party service: a double stands in, or the host is blocked (the leaked-password service).
-  One exception: the CI job `sankhya-docs` downloads Sankhya's public documentation at run time and
+  real use of [delivery L17](delivery.md), and grants no service access. No test reaches a
+  third-party service: a double stands in, or the host is blocked (the leaked-password service). One
+  exception: the CI job `sankhya-docs` downloads Sankhya's public documentation at run time and
   checks the kit's operations against it, with no login or company data. It runs on pull requests
   that change a connector package or the workflow, and never stores the page. Founder, 2026-10-29:
   "Pode seguir, não guardar e baixar na hora". [review]
@@ -85,9 +85,9 @@ choice of test tools.
   from the real service: recorded wire bodies (server-sent events, JSON) entering through a fake
   `fetch`, so the installed SDK and Mastra build the parts. Each recording names its provider, API,
   SDK version and date, and carries invented content only (security S40). A part typed to suit a
-  screen is no provider double. Any turn the screen draws from a stream is read back after it ends,
-  and the test asserts the two are equal. A double plays every tool the model is offered, not only
-  those a card names, and the tests and QA read each tool's row on the screen. [review]
+  screen is no provider double. Any turn the screen draws from a stream is read back after it ends
+  and asserted equal. A double plays every tool the model is offered, not only those a card names,
+  and the tests and QA read each tool's row on the screen. [review]
 - **T29.** A double of a connector **must** answer with bodies recorded from the real service,
   refusals included, values invented (security S40), beside the connector, imported by its double
   and conformance. Vendor documentation is no recording; only before the connector's gate 2 may a
@@ -117,8 +117,8 @@ choice of test tools.
   a timestamp carries the offset the server writes. Failure: the screen parsed only `Z` and dropped
   a live source sent with an offset, while every test, fed `Z`, passed. [review]
 - **T17.** Tests **should not** change authority to pass. Failure: a test-only header still accepted
-  in production bypasses the session. [code C67](code.md) restricts `NODE_ENV`, not every possible
-  bypass spelling. [review]
+  in production bypasses the session. [code C67](code.md) restricts `NODE_ENV`, not every bypass
+  spelling. [review]
 
 ## 5. Services, time and files
 
@@ -132,19 +132,19 @@ choice of test tools.
   (founder, 2026-10-16: "2. a"). Failure: without `finally`, a test leaves a role without its
   password. A test **must not** wait on a production clock or deadline that the code lets it inject
   (a schedule's next run, a lease, a pool's idle time, a read deadline); a fixed wait of one second
-  or more says why in a comment. Founder, 2026-11-04: "D A". Failure: a test waits the production 15
-  s that a 1 s value proves as well. [GritQL `scripts/test-waits.grit`, which refuses
-  `waitForTimeout(` and a `setTimeout` of a literal 1000 ms or more; the comment is `// biome-ignore
-  lint/plugin: <why>`; today's waits are a shrinking `!` list in `biome.json`; review]
+  or more says why in a comment. Founder, 2026-11-04: "D A". Failure: a test waits 15 s that 1 s
+  proves. [GritQL `scripts/test-waits.grit`, which refuses `waitForTimeout(` and a `setTimeout` of a
+  literal 1000 ms or more; the comment is `// biome-ignore lint/plugin: <why>`; today's waits are a
+  shrinking `!` list in `biome.json`; review]
 - **T21.** Test files **must** obey the same size limits as code. [Biome]
 - **T23.** Screen changes and their transitions **should** be looked at in a real browser, including
   narrow widths, both themes and a keyboard pass through focus stops. Captures are at 1366 and 390
-  px; 320 px is the automated overflow check's. Observe submit, redirect and refresh transitions;
-  record a trace when a still image misses the state. Stable measurements become tests in the
-  browser check. Failure: text and console inspection approve a login column only 8 px wide. The
-  full capture matrix belongs to T25's QA report; a builder looks at its changed states, the review
-  as [delivery L9](../../.agents/references/delivery.md) says. An expected refusal shown by the
-  screen is not an uncaught error. [review]
+  px; 320 px is the automated overflow check's. Look at captures and observe submit, redirect and
+  refresh transitions; record a trace when a still image misses the state. Stable measurements
+  become tests in the browser check. Failure: text and console inspection approve a login column
+  only 8 px wide. The full capture matrix belongs to T25's QA report; a builder looks at its changed
+  states, the review as [delivery L9](../../.agents/references/delivery.md) says. An expected
+  refusal shown by the screen is not an uncaught error. [review]
 - **T25.** A full-risk step that changes a screen **must** have a QA report at its candidate commit
   by an agent that did not build the step, following
   [`conexus-qa`](../../.agents/skills/conexus-qa/SKILL.md). The browser checks own horizontal
