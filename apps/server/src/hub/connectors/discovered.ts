@@ -21,7 +21,8 @@ const INSERT_CHUNK = 1_000
 /**
  * A discovery round's end on the connection (criteria 19 to 21): a good one replaces the tables and
  * makes it work, a refused one keeps them and leaves it not working. One whose round began before
- * the connection was linked again says nothing about the new login.
+ * the connection was linked again says nothing about the new login, and one that ends on a
+ * connection being disconnected says nothing at all.
  */
 export async function saveDiscovery(
   tx: CommandTx,
@@ -29,11 +30,11 @@ export async function saveDiscovery(
   end: DiscoveryEnd,
 ): Promise<'SAVED' | 'STALE'> {
   const [row] = await tx
-    .select({ linkedAt: connection.linkedAt })
+    .select({ linkedAt: connection.linkedAt, state: connection.state })
     .from(connection)
     .where(and(eq(connection.id, at.connectionId), eq(connection.companyId, at.companyId)))
     .for('update')
-  if (row === undefined || row.linkedAt > at.startedAt) return 'STALE'
+  if (row === undefined || row.state === 'REMOVING' || row.linkedAt > at.startedAt) return 'STALE'
   if (end.kind === 'COMPLETE') {
     await tx.delete(discoveredTable).where(eq(discoveredTable.connectionId, at.connectionId))
     for (let from = 0; from < end.tables.length; from += INSERT_CHUNK)

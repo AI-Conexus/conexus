@@ -48,7 +48,9 @@ or {
         `true`,
         `false`,
         JsStringLiteralExpression(),
-        JsNumberLiteralExpression()
+        JsNumberLiteralExpression(),
+        `[]`,
+        `{}`
       }
     },
     register_diagnostic(span=$only, message="C53: a catch that only returns a literal hides the failure; rethrow, log it, or return a typed result that names it.")
@@ -70,7 +72,8 @@ or {
       `true`,
       `false`,
       JsStringLiteralExpression(),
-      JsNumberLiteralExpression()
+      JsNumberLiteralExpression(),
+      `[]`
     },
     register_diagnostic(span=$call, message="C53: a .catch that only returns a literal hides the failure; log it or return a typed result that names it.")
   },

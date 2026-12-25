@@ -11,7 +11,7 @@ import { Failure } from '../../../platform/failure.ts'
 import { Credential } from '../../../platform/seal.ts'
 import type { SignInFlow } from '../sign-ins.ts'
 import type { SubscriptionTokens } from '../subscription-store.ts'
-import { SubscriptionRefusal } from '../subscription-store.ts'
+import { SubscriptionRefusal, vendorRefused } from '../subscription-store.ts'
 
 const CLIENT_ID = '9d1c250a-e61b-44d9-88ed-5944d1962f5e'
 const AUTHORIZE_URL = 'https://claude.ai/oauth/authorize'
@@ -116,14 +116,15 @@ async function completeAnthropicLogin(input: string, verifier: string) {
   return tokensOf(response)
 }
 
-// A wrong, used or late code is the person's to fix; a 5xx, no answer or a malformed reply is the
-// vendor down (502).
+// A wrong, used or late code is the person's to fix; a 408, a 429, a 5xx, no answer or a malformed
+// reply is the vendor down (502).
 // How long the Hub keeps a started Claude sign-in's verifier for its code (decision 0049).
 const CODE_SECONDS = 600
 
 function failureOf(error: unknown): Failure {
   const refused =
-    error instanceof SubscriptionRefusal && (error.status === undefined || error.status < 500)
+    error instanceof SubscriptionRefusal &&
+    (error.status === undefined || vendorRefused(error.status))
   const details = { provider: 'anthropic' }
   return refused
     ? new Failure('MODEL_ACCOUNT_REFUSED', { details, cause: error })

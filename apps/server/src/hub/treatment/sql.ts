@@ -120,6 +120,7 @@ export function tablesNamedIn(sql: string): TableRef[] {
     const once = new Map(named.map((ref) => [`${ref.layer}.${ref.table}`, ref]))
     return [...once].sort(([a], [b]) => a.localeCompare(b)).map(([, ref]) => ref)
   } catch {
+    // biome-ignore lint/plugin: C53 ceiling; an unreadable query names no table by design, and telling a parser defect from it changes behaviour (audit LK-8)
     return []
   }
 }

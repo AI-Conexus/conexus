@@ -11,10 +11,7 @@
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
       // stryker.config.json names the command-runner.
-      "ignoreDependencies": ["@stryker-mutator/command-runner"],
-      "ignoreIssues": {
-        "src/harness/model-accounts/**": ["exports", "types"]
-      }
+      "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "apps/web": {
       "entry": ["src/components/showcase/pieces-fixture.tsx"]

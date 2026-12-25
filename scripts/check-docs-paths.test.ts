@@ -101,3 +101,29 @@ test('não lê caminho dentro de um bloco de código, de um glob nem de um marca
   })
   assert.equal(run.status, 0, run.stderr)
 })
+
+test('recusa path-missing: uma pasta que nenhum arquivo tem, com ou sem barra final', () => {
+  const gone = 'apps/server/src/hub/model-accounts'
+  refused({ 'AGENTS.md': `See \`${gone}/\`.\n` }, `${gone}/`, 'AGENTS.md')
+  refused({ 'AGENTS.md': `See \`${gone}\`.\n` }, gone, 'AGENTS.md')
+})
+
+test('recusa path-missing: no documento de um pacote, a pasta de outro pacote não responde', () => {
+  refused(
+    {
+      'apps/server/AGENTS.md': 'See `hub/model-accounts/`.\n',
+      'apps/web/src/hub/model-accounts/a.ts': '',
+    },
+    'hub/model-accounts/',
+    'apps/server/AGENTS.md',
+  )
+})
+
+test('aceita a pasta que existe, a rota, o pacote e a construção', () => {
+  const run = check({
+    'AGENTS.md':
+      'See `hub/copies/`, `apps/server/src`, `/apps/open`, `@conexus/hub-api`, `apps/web/dist` and `origin/main`.\n',
+    'apps/server/AGENTS.md': 'See `hub/copies/` and `apps/server/src/hub/`.\n',
+  })
+  assert.equal(run.status, 0, run.stderr)
+})

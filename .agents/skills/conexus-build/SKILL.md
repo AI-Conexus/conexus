@@ -36,11 +36,14 @@ test that fails without the change, every reference row used as its verdict says
 
 - Delete before adding: what the card removes leaves with every caller; no shim or parallel path.
 - A screen starts from `components/` and the showcase ([design V62](../../../docs/guides/design.md)).
-- Write each test first, from the unit's stated behaviour, through the public door (T5) with
-  negative cases (T10) and recorded doubles (T24, T29); show it red for the reason its
+- Start from the test that exists: extend its table or assertion before adding a test
+  ([testing T32](../../../docs/guides/testing.md)). Write each test or case first, from the unit's
+  stated behaviour, through the public door (T5) with negative cases (T10) and recorded doubles
+  (T24, T29); show it red for the reason its
   criterion names. Do not special-case code to pass a test; a reviewer will read it.
 - For each guard or branch the unit adds, break it once and watch its test go red (T27). A
-  survivor gets a test, or leaves as dead code.
+  survivor goes into the owning test or a table row, a new test only if none fits (T32), or leaves
+  as dead code.
 - Comment only a reason the code cannot show (C70). Update the `knowledge/` page whose `code` the
   diff touches, in this pull request or the next one
   ([delivery L21](../../../docs/guides/delivery.md)).
@@ -63,6 +66,9 @@ answers: a technical decision inside the radius is recorded on the card; anythin
 or outside the radius, is an amendment with the founder. Never decide it in the code.
 
 ## Before the push
+
+Check the diff against [the rubric](../../references/rubric.md) and fix each item it breaks, or say
+in the report why it stays.
 
 `pnpm run check:local [test files]` passes on the commit (L29), in the background: your one
 typecheck, naming only tests not yet green since your last edit. A changed screen was looked at in

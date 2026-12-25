@@ -47,6 +47,9 @@ use or a waiting one, as an input or as a `RELATIONSHIP` test
   more moves. It answers 404 for a name no move left, a name some table holds today, a table that
   is gone and `bronze`.
 
+A `silver` table of a connection that is being disconnected does not move
+(`CONNECTION_REMOVING`, [connectors](../connectors/overview.md#disconnecting)).
+
 A `bronze` table stays in its connector's folder, and apps read only `bronze` names, so a move
 reaches no app. A mark names a table by id, so it holds after a move.
 

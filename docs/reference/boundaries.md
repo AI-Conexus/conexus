@@ -719,8 +719,8 @@ changes, reread the line it names.
   take a `Scope`; the transaction first switches to the scope's role, a constant of
   the program, and sets `conexus.company_id`, `conexus.person_id` and `conexus.invitation_id` as
   bound values, which the row policies of decision 0039 read through `scoped`. A failure there
-  ends the transaction as `DATABASE_UNAVAILABLE` before the work runs. `installation` stays in the
-  Hub's login, for the installation's own rows, the boot's checks
+  ends the transaction before the work runs, mapped by `databaseFailure` as a failure of any of its
+  queries. `installation` stays in the Hub's login, for the installation's own rows, the boot's checks
   and the first administrator. `installation` and `installationRead` also read the
   apps' handoffs and sessions, found by hash before the company is known, and call
   `projects.project_of_host` for a Projeto's host: `hub_runtime` holds USAGE on `projects` and no

@@ -12,6 +12,7 @@ export const Api = z.looseObject({
   openapi: z.string().regex(/^3\./),
   paths: Node,
   servers: z.array(z.looseObject({ url: z.string() })).optional(),
+  security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
 })
 export type Api = z.infer<typeof Api>
 
@@ -31,6 +32,7 @@ const Schema = z.looseObject({
   items: z.unknown().optional(),
   properties: Node.optional(),
   required: z.union([z.array(z.string()), z.boolean()]).optional(),
+  description: z.string().optional(),
   allOf: z.array(z.unknown()).optional(),
   anyOf: z.array(z.unknown()).optional(),
   oneOf: z.array(z.unknown()).optional(),
@@ -39,7 +41,7 @@ type Schema = z.infer<typeof Schema>
 
 /** Keywords that limit nothing. One in neither list is a limit this reader does not know: it is named. */
 const NOTES = new Set(
-  `title description example examples deprecated readOnly writeOnly nullable xml externalDocs
+  `title example examples deprecated readOnly writeOnly nullable xml externalDocs
   discriminator format $comment $schema $id $defs`.split(/\s+/),
 )
 function isRead(key: string): boolean {
@@ -133,6 +135,13 @@ export type Shape = Limits & {
   unread: string[]
   /** What a list holds. */
   items?: Shape
+  /** A description of it speaks of a default. */
+  prose?: true
+}
+
+/** Prose about a default is not read: the check can only say it is there. */
+export function speaksOfDefault(text: string | undefined): boolean {
+  return /\bdefault/i.test(text ?? '')
 }
 
 function defined<T>(values: readonly (T | undefined)[]): T[] {
@@ -211,6 +220,9 @@ export function shapeOf(api: Api, placed: Placed, where: string): Shape {
   ])
   const type = typeOf(parts) ?? choices.find((choice) => choice.type)?.type
   const alternatives = options.length > 1 && chosen === undefined ? ['its alternatives'] : []
+  const prose =
+    parts.some(({ schema }) => speaksOfDefault(schema.description)) ||
+    choices.some((choice) => choice.prose)
   return {
     ...own,
     ...(type === undefined ? {} : { type }),
@@ -218,6 +230,7 @@ export function shapeOf(api: Api, placed: Placed, where: string): Shape {
     inside,
     unread: [...new Set([...others, ...alternatives])],
     ...(items === undefined ? {} : { items }),
+    ...(prose ? { prose: true as const } : {}),
   }
 }
 

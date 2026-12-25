@@ -11,7 +11,7 @@ import type { StartClock } from '../runs/public.ts'
 import { launch, tried } from '../runs/public.ts'
 import { treatModelsOf } from './models.ts'
 import { treatmentRun } from './tables.ts'
-import { TreatTaskSpec } from './treat-task.ts'
+import { RunVersions, TreatTaskSpec } from './treat-task.ts'
 import type { NotifyTreatment } from './treatment-notice.ts'
 import type { TreatmentClosing, TreatmentEnd } from './treatment-rows.ts'
 
@@ -58,13 +58,18 @@ async function startFailed(
 async function specOf(deps: TreatmentRunDeps, at: CompanyScope, run: TreatmentRunId) {
   return deps.database.read(at, async (tx) => {
     const [row] = await tx
-      .select({ select: treatmentRun.select, attempt: treatmentRun.attempt })
+      .select({
+        select: treatmentRun.select,
+        versions: treatmentRun.versions,
+        attempt: treatmentRun.attempt,
+      })
       .from(treatmentRun)
       .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
     if (row === undefined) return 'CLOSED'
     const lake = await lakeOf(tx, at.companyId)
     if (lake === null) return null
-    const models = await treatModelsOf(deps, tx, at.companyId)
+    const pinned = Object.values(RunVersions.parse(row.versions))
+    const models = await treatModelsOf(deps, tx, at.companyId, pinned)
     const names = new Set<string>(models.map((model) => model.name))
     const select = z.array(z.string()).parse(row.select)
     const { region, account } = lake.where

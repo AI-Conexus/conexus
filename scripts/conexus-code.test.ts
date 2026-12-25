@@ -38,6 +38,18 @@ const BAD: Record<string, [string, string]> = {
     `${SERVER}/c53d.ts`,
     'export function f(p: Promise<number>) {\n  return p.catch(() => undefined)\n}\n',
   ],
+  'C53 empty list return': [
+    `${SERVER}/c53e.ts`,
+    'export function f() {\n  try {\n    return g()\n  } catch {\n    return []\n  }\n}\nfunction g() {\n  return 1\n}\n',
+  ],
+  'C53 empty object return': [
+    `${SERVER}/c53f.ts`,
+    'export function f() {\n  try {\n    return g()\n  } catch {\n    return {}\n  }\n}\nfunction g() {\n  return 1\n}\n',
+  ],
+  'C53 .catch empty list': [
+    `${SERVER}/c53g.ts`,
+    'export function f(p: Promise<number>) {\n  return p.catch(() => [])\n}\n',
+  ],
   'C23 id string': [
     `${SERVER}/c23a.ts`,
     'export function f(companyId: string) {\n  return companyId\n}\n',
@@ -65,6 +77,10 @@ const BAD: Record<string, [string, string]> = {
   useExhaustiveSwitchCases: [
     `${SERVER}/s.ts`,
     "export function f(k: 'a' | 'b') {\n  switch (k) {\n    case 'a':\n      return 1\n  }\n  return 0\n}\n",
+  ],
+  noExcessiveCognitiveComplexity: [
+    `${SERVER}/cc.ts`,
+    'export function f(a: number[]) {\n  for (const x of a) {\n    for (const y of a) {\n      for (const z of a) {\n        for (const w of a) {\n          if (x > y) {\n            if (z > w) return 1\n          }\n        }\n      }\n    }\n  }\n  return 0\n}\n',
   ],
   noFloatingPromises: [
     `${SERVER}/p.ts`,
@@ -129,6 +145,7 @@ before(() => {
     'neon-names.grit',
     'library-shapes.grit',
     'test-waits.grit',
+    'test-css-classes.grit',
   ]) {
     cpSync(join(ROOT, 'scripts', grit), join(dir, 'scripts', grit))
   }

@@ -52,8 +52,10 @@ imports them, and neither calls a provider's API.
   schema parses the input, and a table's request is the one its copy sends first.
   - **Every rule answers** (`verdict.ts`): a rule returns `OK` with what it compared, `PROBLEM`, or
     `NO_FACT` with the fact that is missing. One that returns nothing does not compile. The report is
-    derived from the verdicts, and says green only when every one is `OK`. `request-rules.ts` holds
-    the rules a read's request and a table's share; `read-rules.ts` and `table-rules.ts` add theirs.
+    derived from the verdicts, and says green only when every one is `OK`. It lists every red and
+    question first, then what is not checked, saying once a line several places share.
+    `request-rules.ts` holds the rules a read's request and a table's share; `read-rules.ts` and
+    `table-rules.ts` add theirs.
   - **Red:** a route the source does not have, or a parameter a route the tool read does not list; a
     part of the route unfilled; a required parameter or body the probe or the table does not send; a
     value over the source's limit or outside its list; a paged list read with no paging; a page its
@@ -64,7 +66,10 @@ imports them, and neither calls a provider's API.
   - **Not checked:** a limit, a default or a list of values the source does not state; a list with no
     recognised paging parameter, whatever its name; an object's fields and a limit the tool does not
     read; the answer (rows, total, errors), which the connector's own code reads; the agent's word
-    alone; a required header or cookie; a value only an input fills; facts read over 35 days ago; the
+    alone; a required header or cookie; a value only an input fills, another value of a parameter the
+    probe sends among them; what the source says outside a schema (a deprecation, the login scopes, a
+    body only as a form, a list written as a repeated name, a style) and a default it writes only in
+    a description; facts read over 35 days ago; the
     second and later requests of a copy; a `TABLE` source, writes, the read door and the login.
 
   It exits 1 on a red or an unanswered question, and never counts "not checked" as passed. Because

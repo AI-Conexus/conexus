@@ -8,6 +8,7 @@ import type { Sent } from './parameters.ts'
 import { parametersOf, sentBy } from './parameters.ts'
 import { READ_RULES } from './read-rules.ts'
 import type { Requests } from './request-rules.ts'
+import { numberOf } from './request-rules.ts'
 import type { Kit, Read, Table } from './requests.ts'
 import { KIT, largestPage, pagingSent, probeOf, samplesOf, tableRequest } from './requests.ts'
 import { inputSchema, listedValues } from './samples.ts'
@@ -55,14 +56,15 @@ type OnRoute = { from: Built['from']; hasBody: boolean; sent: Sent[] }
 
 /** The requests of one route, by what each can prove: a value, a value it could send, or a name. */
 function askedOn(requests: readonly OnRoute[], operation: Read) {
-  // A value the read's own schema lists is one a caller can send; any other is invented.
+  // A number an accepted input sends, or a value the read's own schema lists, is one a caller can
+  // send; any other text may be the check's own invention.
   const listed = new Set(listedValues(inputSchema(operation)))
   return {
     real: requests.filter(({ from }) => from === 'PROBE'),
     choices: requests
       .filter(({ from }) => from === 'TAKEN')
       .flatMap(({ sent }) => sent)
-      .filter(({ value }) => listed.has(String(value))),
+      .filter(({ value }) => listed.has(String(value)) || Number.isFinite(numberOf(value))),
     named: requests.flatMap(({ sent }) => sent),
   }
 }

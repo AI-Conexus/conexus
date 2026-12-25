@@ -1,15 +1,16 @@
-import type { CompanyId, Connection, Revocation } from '@conexus/hub-api'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import type { CompanyId, Connection, ConnectionDetail, Revocation } from '@conexus/hub-api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
-import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { HubFailure, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { lakeTablesQuery } from '../api/lake-queries.ts'
-import { sendUnlink } from '../api/queries.ts'
+import { connectionQuery, sendUnlink } from '../api/queries.ts'
 import { unlinkText } from '../utils/lake-sentences.ts'
+import { isGone } from './database-connection.tsx'
 
 // The connection is gone either way; these say that the provider still lists the Conexus as authorized.
 const NOT_REVOKED = {
@@ -33,6 +34,7 @@ export function UnlinkDialog(props: {
   const send = useMutation(sendUnlink)
   const lake = useQuery(lakeTablesQuery(companyId, connection.id))
   const navigate = useNavigate()
+  const client = useQueryClient()
   const [kept, setKept] = useState<string | undefined>()
 
   function changeOpen(next: boolean) {
@@ -45,6 +47,20 @@ export function UnlinkDialog(props: {
     await navigate({ from: '/$company', to: '/$company/integrations' })
   }
 
+  /**
+   * No answer within the browser's deadline: the Hub goes on, so the window gives way to what the
+   * Hub says of the connection, read again after the write (the cache's rule, web W12).
+   */
+  async function unanswered(error: unknown) {
+    if (error instanceof HubFailure && !error.outcomeUnknown) return
+    const now = client.getQueryState(connectionQuery(companyId, connection.id).queryKey)
+    const data = client.getQueryData<ConnectionDetail>(
+      connectionQuery(companyId, connection.id).queryKey,
+    )
+    if (isGone(now?.error)) await leave()
+    else if (data?.connection.state === 'REMOVING') changeOpen(false)
+  }
+
   function unlink() {
     send.mutate(
       { params: { companyId, connectionId: connection.id } },
@@ -53,6 +69,7 @@ export function UnlinkDialog(props: {
           if (isNotRevoked(revocation)) setKept(t(NOT_REVOKED[revocation]))
           else await leave()
         },
+        onError: unanswered,
       },
     )
   }
