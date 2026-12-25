@@ -42,9 +42,10 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   else await deps.identity.commandAs(who, action, async () => undefined)
   const found = await deps.source.connection(at)
   if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
-  const { connector, name, unavailable, tables, uncopyable } = found
+  const { connector, name, unavailable, tables, uncopyable, account } = found
   const listed = uncopyable === undefined ? {} : { uncopyable }
-  return { scope: memberScope(who), connector, name, unavailable, tables, ...listed }
+  const own = account === undefined ? {} : { account }
+  return { scope: memberScope(who), connector, name, unavailable, tables, ...listed, ...own }
 }
 
 /** The connection's tables as the person reads them. */

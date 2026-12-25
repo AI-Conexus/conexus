@@ -31,6 +31,14 @@ export const LAKE_COPY_FAILURES = {
     action: 'Tente de novo em alguns minutos.',
     actionKind: 'RETRY',
   },
+  COPY_SOURCE_UNANSWERED: {
+    category: 'THIRD_PARTY',
+    settles: false,
+    status: 503,
+    phrase: 'O sistema não respondeu com a lista de tabelas.',
+    action: 'Tente de novo em alguns minutos.',
+    actionKind: 'RETRY',
+  },
   COPY_TABLE_NOT_DECLARED: {
     ...USER_422,
     phrase: 'Este sistema não oferece essa tabela para copiar.',

@@ -206,6 +206,10 @@ export const lakeTable = copies.table(
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
+    /** Where the source keeps a table of an account (its spreadsheet): a round asks that place alone. */
+    place: text('place'),
+    /** The last change of an account table's header a round saw (`ColumnsChanged`). */
+    headerChange: jsonb('header_change'),
   },
   (table) => [
     foreignKey({
@@ -241,6 +245,7 @@ export const lakeTable = copies.table(
     check('lake_table_bytes', sql`${table.bytes} IS NULL OR ${table.bytes} >= 0`),
     check('lake_table_created', sql`${table.createdBy} IS NULL OR ${table.createdAt} IS NOT NULL`),
     check('lake_table_source_state', sql`${table.sourceState} IN (${SOURCE_STATES})`),
+    check('lake_table_header_change', sql`jsonb_typeof(${table.headerChange}) = 'object'`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

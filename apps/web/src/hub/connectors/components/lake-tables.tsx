@@ -6,6 +6,7 @@ import type {
   LocalizedText,
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
@@ -13,15 +14,19 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
+import { connectionsQuery } from '../api/queries.ts'
 import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
+import { ChooseFilesButton } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
 
 type Lake = LakeTablesOfConnection
 
 /** A connection with no copy: what it says, and the way into the window at "O que copiar" (T.33). */
 function NoCopy(props: {
+  companyId: CompanyId
   connection: Connection
   entry: ConnectorEntry
   lake: Lake
@@ -33,12 +38,15 @@ function NoCopy(props: {
   // A database with no table has nothing to choose from: it has not been read, or the read failed.
   const discovery = props.connection.database?.discovery
   const unread = props.lake.tables.length === 0 ? discovery : undefined
+  const own = props.lake.tables.length === 0 ? props.lake.account : undefined
   return (
     <section aria-label={t('lake.tables')} className="flex flex-col gap-md">
       <SectionTitle>{t('lake.tables')}</SectionTitle>
       <p className="font-medium">{t('lake.nothingCopied')}</p>
       {notReady ? (
         <p className="max-w-message text-text-2">{sentenceOfCode('COPY_LAKE_NOT_READY')}</p>
+      ) : own !== undefined ? (
+        <NoneOfTheAccount {...props} listed={own === 'LISTED'} />
       ) : (
         <p className="max-w-message text-text-2">
           {may.manageCopies
@@ -46,7 +54,7 @@ function NoCopy(props: {
             : t('lake.rowsStay')}
         </p>
       )}
-      {!notReady && (
+      {!notReady && own === undefined && (
         <div className="flex flex-col items-start gap-sm">
           <Button
             variant="primary"
@@ -65,6 +73,43 @@ function NoCopy(props: {
         </div>
       )}
     </section>
+  )
+}
+
+/**
+ * An account with tables of its own and none listed: nothing was picked, so the way is the picker,
+ * or the source did not answer.
+ */
+function NoneOfTheAccount(props: {
+  companyId: CompanyId
+  connection: Connection
+  entry: ConnectorEntry
+  listed: boolean
+}) {
+  const { t } = useTranslation('connectors')
+  const { mayManage } = useSuspenseQuery(connectionsQuery(props.companyId)).data
+  const { entry } = props
+  if (!props.listed) {
+    return (
+      <div className="max-w-message">
+        <Notice>{t('lake.accountUnanswered', { name: entry.name })}</Notice>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col items-start gap-sm">
+      <p className="max-w-message text-text-2">
+        {entry.filePick ? textOf(entry.filePick.none) : t('pick.noneFound')}
+      </p>
+      {mayManage && (
+        <ChooseFilesButton
+          companyId={props.companyId}
+          entry={entry}
+          connection={props.connection}
+          variant="primary"
+        />
+      )}
+    </div>
   )
 }
 
@@ -95,6 +140,7 @@ function TablesOf(props: TabProps & { lake: Lake; readAt: number; onChoose: () =
     if (lake.lake.kind === 'NOT_SERVED') return <NotServed reason={lake.lake.reason} />
     return (
       <NoCopy
+        companyId={props.companyId}
         connection={props.connection}
         entry={props.entry}
         lake={lake}

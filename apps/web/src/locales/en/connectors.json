@@ -361,5 +361,14 @@
   "database.failure.refused": "The database refused the connection.",
   "pick.keyless": "No primary key: each copy replaces the whole table in the lake.",
   "pick.uncopyable": "Cannot be copied",
-  "pick.uncopyableHelp": "The name has capitals, spaces or accents. Ask IT for a view with a plain name."
+  "pick.uncopyableHelp": "The name has capitals, spaces or accents. Ask IT for a view with a plain name.",
+  "filePick.shared": "What you choose is visible to whoever can access the company's Data, even if the file belongs to someone else.",
+  "lake.accountUnanswered": "{{name}} did not answer with its list of tables. Try again in a moment.",
+  "lake.columnsChanged": "The columns changed in the run of {{when}}.",
+  "lake.columnsAdded": "Added: {{names}}.",
+  "lake.columnsRemoved": "Removed: {{names}}. They stay empty in new rows.",
+  "pick.columnNames": "Columns: {{names}}",
+  "pick.skipped_one": "{{count}} column after an empty title is left out. Give the empty column a title to copy it.",
+  "pick.skipped_other": "{{count}} columns after an empty title are left out. Give the empty column a title to copy them.",
+  "pick.skipped_zero": "{{count}} columns after an empty title are left out."
 }

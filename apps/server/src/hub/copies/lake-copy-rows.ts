@@ -33,6 +33,7 @@ async function insertRows(
       name: table.name,
       label: portugueseOf(table.declaration.label),
       columns: columns.get(table.source) ?? [],
+      place: table.declaration.place ?? null,
       createdAt: created.at,
       createdBy: created.by,
     })

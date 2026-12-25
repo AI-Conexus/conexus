@@ -193,6 +193,26 @@ async function written(
   )
 }
 
+/**
+ * A save that marks a table of the account asks the source for the account's tables, which the
+ * connection does not list until marked; null when the save marks none of them.
+ */
+async function accountListing(
+  deps: LakeCopyDeps,
+  at: Marker,
+  found: Declared,
+  wanted: Wanted['tables'],
+) {
+  if (found.account !== true) return null
+  const known = new Set(found.tables.map(({ source }) => source))
+  if (wanted.every(({ source }) => known.has(source))) return null
+  const read = await deps.source.columns(at, { marked: [], onlyMarked: false })
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+  if (read.kind !== 'READ') throw new Failure('COPY_SOURCE_UNANSWERED')
+  const tables = (read.tables ?? []).filter(({ source }) => !known.has(source))
+  return { columns: read.columns, found: { ...found, tables: [...found.tables, ...tables] } }
+}
+
 /** The columns of the tables the plan marks; a source the copy cannot read takes none. */
 async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
   const none = new Map<string, readonly CopyColumn[]>()
@@ -260,10 +280,12 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               startDate: next.startDate,
               fullRead: next.fullRead ?? LAKE_FULL_READ_DEFAULT,
             }
-            const plan = planOf(deps.source, standing, found, wanted, todayOf(now()))
+            const listing = await accountListing(deps, at, found, wanted.tables)
+            const offered = listing?.found ?? found
+            const plan = planOf(deps.source, standing, offered, wanted, todayOf(now()))
             refuseListAlone(lists, edit.sent)
             if (plan.add.length > 0) await ensureReady(deps, at, standing.lake)
-            const columns = await dictionaryOf(deps, at, plan)
+            const columns = listing?.columns ?? (await dictionaryOf(deps, at, plan))
             await dropUnmarked(deps, at, standing, plan)
             await written(tx, at, plan, standing, {
               columns,

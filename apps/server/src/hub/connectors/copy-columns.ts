@@ -1,5 +1,6 @@
 import type { discoverTables, SourceServed } from '@conexus/connectors'
 import { sourceOf } from '@conexus/connectors'
+import type { CopyTable } from './copy-table.ts'
 
 /** A column of the dictionary, as the lake keeps it. */
 export type CopyColumn = Readonly<{ name: string; type: string; description: string | null }>
@@ -17,6 +18,10 @@ export type CopyColumns =
       missing: ReadonlySet<string>
       /** `columns` lists every table the source has, so a table not in it is gone. */
       complete?: true
+      /** The account's own tables the source listed; absent for a connector with none. */
+      tables?: readonly CopyTable[]
+      /** By source, the titled columns a table of the account leaves out. */
+      skipped?: ReadonlyMap<string, number>
     }>
   | Readonly<{ kind: 'UNAVAILABLE' }>
 

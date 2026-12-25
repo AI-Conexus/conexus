@@ -8,7 +8,6 @@ import type {
   TreatedTest,
 } from '@conexus/connectors'
 import {
-  discoverTables,
   LakeTableName as KitLakeTableName,
   moldTests,
   sourceOf,
@@ -32,7 +31,8 @@ import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns } from './copy-columns.ts'
-import { copyColumnsOf } from './copy-columns.ts'
+import type { CopyAsk } from './copy-dictionary.ts'
+import { copiedIn, dictionaryIn, readsFor, tablesOf } from './copy-dictionary.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
 import {
   databaseColumns,
@@ -41,7 +41,7 @@ import {
   scopeOf,
 } from './copy-source-database.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
-import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { columnDescriptionOf } from './copy-table.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
@@ -81,6 +81,8 @@ export type CopyConnection =
       tables: readonly CopyTable[]
       /** A database's tables whose name the copy cannot take; absent for the kit's. */
       uncopyable?: readonly string[]
+      /** The account has tables of its own, which `tables` holds only once marked (`columns` lists them). */
+      account?: true
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -106,10 +108,15 @@ export type CopySource = {
     companyId: CompanyId,
   ): Promise<(table: CopiedRef) => TreatedTemplate | null>
   connection(at: Where): Promise<CopyConnection>
+  /** A marked table of an account, from what the copy kept of it; null for a connector with none. */
+  copied(
+    connector: ConnectorId,
+    table: Readonly<{ source: string; label: string }>,
+  ): CopyTable | null
   open(at: Where): Promise<CopyOpened>
   /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
   openDatabase(at: Where): Promise<DatabaseOpened>
-  columns(at: Where): Promise<CopyColumns>
+  columns(at: Where, ask?: CopyAsk): Promise<CopyColumns>
   /** A name is the connector's prefix and a part after it, inside the contract's pattern (T.16). */
   nameIsValid(connector: ConnectorId, name: string): boolean
   /** The kit's suggestion for a table, with the connection's name when the plain one is taken (T.16). */
@@ -123,17 +130,11 @@ export type CopySource = {
   ): string
 }
 
-function readsFor(tables: NonNullable<Connector['tables']>): number {
-  const login = 1
-  const probes = tables.served?.probes.length ?? 0
-  const batches = Math.ceil(tables.declared.length / (tables.discover?.tables ?? 1))
-  return login + probes + batches
-}
-
 /** Why the lake is not offered for a connector, or null: the one rule, read by the catalog and by the copy. */
 export function unavailableFor(connector: Connector): LakeUnavailable | null {
   if (connector.auth.credentialClass === 'EXCLUSIVE') return 'EXCLUSIVE_CREDENTIAL'
-  if ((connector.tables?.declared ?? []).length === 0) return 'NO_TABLES'
+  const { tables } = connector
+  if ((tables?.declared ?? []).length === 0 && tables?.account === undefined) return 'NO_TABLES'
   return null
 }
 
@@ -207,6 +208,7 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
     name: row.name,
     unavailable: unavailableFor(connector),
     tables: tablesOf(connector.tables?.declared ?? []),
+    ...(connector.tables?.account === undefined ? {} : { account: true }),
   }
 }
 
@@ -259,10 +261,6 @@ async function accessLogin(
   }
 }
 
-function tablesOf(declared: readonly TableDeclaration[]): readonly CopyTable[] {
-  return declared.map((table) => tableOf(table, declared))
-}
-
 /** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
 async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
   const { connector } = opened
@@ -290,13 +288,18 @@ export function createCopySource(deps: Deps): CopySource {
     labelLookup: (tx, companyId) => labelLookupIn(deps, tx, companyId),
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
-      const database = await databaseConnection(deps, at)
-      if (database !== null) return database
-      return kitConnection(deps, at)
+      return (await databaseConnection(deps, at)) ?? kitConnection(deps, at)
     },
     nameIsValid,
+    copied: (connector, table) => copiedIn(connectorIn(deps, connector), table),
     suggestedName: ({ connector, table, connectionName, taken }) =>
-      suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
+      suggestedLakeName({
+        connector,
+        table: TableName.parse(table.name),
+        connectionName,
+        taken,
+        path: table.path,
+      }),
     async open(at) {
       // A database first: it has no connector of the kit to open.
       const database = await openDatabase(deps, at)
@@ -314,7 +317,7 @@ export function createCopySource(deps: Deps): CopySource {
       }
     },
     openDatabase: (at) => openDatabase(deps, at),
-    async columns(at) {
+    async columns(at, ask) {
       const database = await databaseColumns(deps, at)
       if (database !== null) return database
       const found = await opened(at)
@@ -333,7 +336,7 @@ export function createCopySource(deps: Deps): CopySource {
         }
         const served = await sourceServed(reach)
         if (served.kind === 'NOT_SERVED') return { columns: served }
-        return { columns: copyColumnsOf(await discoverTables(reach)) }
+        return { columns: await dictionaryIn(reach, tables, ask) }
       })
       if ('kind' in done) return { kind: 'UNAVAILABLE' }
       return done.columns

@@ -18,6 +18,8 @@ type Switches = {
   apiOff: boolean
   /** The most files a page of the list brings, under what was asked; null: what was asked. */
   pageFiles: number | null
+  /** Header cells the person retitled, by their recorded text; '' clears one. */
+  retitled: Map<string, string>
 }
 
 export type GoogleDriveFake = OAuthFake & Readonly<{ switches: Switches }>
@@ -58,7 +60,7 @@ const BOOKS: ReadonlyMap<string, Book> = new Map<string, Book>([
 
 /** Nothing changed: the double answers as the recordings say. */
 function switchedOff(): Switches {
-  return { gone: new Set(), apiOff: false, pageFiles: null }
+  return { gone: new Set(), apiOff: false, pageFiles: null, retitled: new Map() }
 }
 
 function worldOf(redirectUri: string) {
@@ -172,7 +174,23 @@ function cells(grid: z.infer<typeof Grid>, from: number, to: number) {
   }
 }
 
-async function ranged(grids: Book['grids'], request: Request, url: URL) {
+const HeaderCell = z.looseObject({ formattedValue: z.string().optional() })
+
+/** The header row as the person retitled it; every other row as recorded. */
+function headed(
+  row: z.infer<typeof Grid>['sheets'][number]['data'][number]['rowData'][number],
+  retitled: Switches['retitled'],
+) {
+  return {
+    values: (row.values ?? []).map((cell) => {
+      const held = HeaderCell.parse(cell)
+      const said = retitled.get(held.formattedValue ?? '')
+      return said === undefined ? held : { ...held, formattedValue: said }
+    }),
+  }
+}
+
+async function ranged(world: World, grids: Book['grids'], request: Request, url: URL) {
   const ranges = Asked.parse(await request.json()).dataFilters.map(({ a1Range }) => {
     const [, quoted = '', from, to] = /^'(.*)'!(\d+):(\d+)$/.exec(a1Range) ?? []
     return { tab: quoted.replaceAll("''", "'"), from: Number(from), to: Number(to) }
@@ -181,7 +199,13 @@ async function ranged(grids: Book['grids'], request: Request, url: URL) {
   if (name === undefined) return new Response(null, { status: 400 })
   const grid = Grid.parse(recording(name).body)
   const [sheet] = grid.sheets
-  const data = ranges.flatMap(({ from, to }) => cells(grid, from, to) ?? [])
+  const data = ranges.flatMap(({ from, to }) => {
+    const found = cells(grid, from, to)
+    if (found === null || from !== 1) return found ?? []
+    const [header, ...rows] = found.rowData
+    if (header === undefined) return found
+    return { ...found, rowData: [headed(header, world.switches.retitled), ...rows] }
+  })
   return answered(url, { sheets: [{ properties: sheet.properties, data }] })
 }
 
@@ -199,7 +223,7 @@ async function api(world: World, request: Request, url: URL): Promise<Response> 
   if (book === undefined || world.switches.gone.has(id)) return recorded('recusa-arquivo')
   return action === undefined
     ? answered(url, recording(book.tabs).body)
-    : ranged(book.grids, request, url)
+    : ranged(world, book.grids, request, url)
 }
 
 async function handle(world: World, request: Request): Promise<Response> {
