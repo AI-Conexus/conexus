@@ -157,6 +157,12 @@ export type SourceServed =
   | Readonly<{ kind: 'UNKNOWN' }>
   | Readonly<{ kind: 'LOGIN_REFUSED'; failed: TableReadFailed }>
 
+/** What a failed probe ends the asking with, or null to try the next one. */
+function endedBy(failed: TableReadFailed): SourceServed | null {
+  if (failed.code === 'COPY_SOURCE_REFUSED' || failed.code === 'COPY_SOURCE_UNREADABLE') return null
+  return isRefusedLogin(failed) ? { kind: 'LOGIN_REFUSED', failed } : { kind: 'UNKNOWN' }
+}
+
 /**
  * Whether the copy can read this source. Only an answer a probe reads as proof decides: a probe the
  * source refused, or whose answer nothing reads, passes to the next one, and a source out of reach
@@ -169,9 +175,9 @@ export async function sourceServed(reach: TableReach): Promise<SourceServed> {
   for (const probe of served.probes) {
     const read = await called(reach, probe.operation, {})
     if (read.kind === 'FAILED') {
-      if (read.code === 'COPY_SOURCE_REFUSED' || read.code === 'COPY_SOURCE_UNREADABLE') continue
-      if (isRefusedLogin(read)) return { kind: 'LOGIN_REFUSED', failed: read }
-      break
+      const ended = endedBy(read)
+      if (ended === null) continue
+      return ended
     }
     const verdict = probe.proves(read.value)
     if (verdict === null) continue
