@@ -10,8 +10,10 @@ import {
   nextDueOf,
   PARCEIROS,
   runsOf,
+  specOf,
 } from './test-lake-copy.ts'
-import { listed, named } from './test-lake-list.ts'
+import { listed, named, runsOf as tableRunsOf } from './test-lake-list.ts'
+import { closed, counted, opened, openRun, rounds, T1, T2 } from './test-lake-rounds.ts'
 
 type On = Awaited<ReturnType<typeof lakeCopyOn>>
 
@@ -135,4 +137,41 @@ test('gravar outra data inicial não move o domingo nem uma leitura inteira que 
     await saved(on, connection, { ...daily, startDate: null })
     assert.equal(await due(), planted, away)
   }
+})
+
+test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a rodada que já tinham', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  await closed(on, matriz, { kind: 'COMPLETE' }, [counted(NOTAS, 7, T1, T2, true)])
+
+  assert.equal((await on.put(matriz, { tables: [NOTAS, PARCEIROS] })).statusCode, 200)
+  await on.hub.lakeRuns.idle()
+
+  const born = await openRun(on, matriz)
+  assert.deepEqual(
+    specOf(on, born).tables.map((table) => table.name),
+    [PARCEIROS.name],
+  )
+  const [newest] = await rounds(on, matriz)
+  assert.deepEqual(
+    newest?.tables?.map((table) => table.name),
+    [PARCEIROS.name],
+  )
+  const tables = await listed(on)
+  function lastOf(name: string) {
+    return named(tables, name).lastRun?.outcome
+  }
+  assert.deepEqual([lastOf(NOTAS.name), lastOf(PARCEIROS.name)], ['COMPLETE', 'RUNNING'])
+  const history = await tableRunsOf(on, named(tables, NOTAS.name))
+  assert.deepEqual(
+    history.map((run) => run.outcome),
+    ['COMPLETE'],
+  )
+  const view = on.viewOf(await on.get(matriz))
+  assert.deepEqual(
+    view.tables.flatMap(({ copy }) =>
+      copy.kind === 'MARKED' && copy.lastRun !== null ? [copy.lastRun.outcome] : [],
+    ),
+    ['COMPLETE', 'RUNNING'],
+  )
 })

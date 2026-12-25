@@ -250,6 +250,15 @@ function discoveryLine(
 /** What a round is asked; `only`, the tables a save just marked, which no route sends. */
 type Asked = RunLakeCopy & Readonly<{ only?: readonly string[] | undefined }>
 
+/** The copy as a round reads it: every marked table, or only the ones asked. */
+function askedOf<
+  T extends Readonly<{ name: string }>,
+  C extends Readonly<{ tables: readonly T[] }>,
+>(copy: C | null, only: Asked['only']) {
+  if (copy === null || only === undefined) return copy
+  return { ...copy, tables: copy.tables.filter((table) => only.includes(table.name)) }
+}
+
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -274,7 +283,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
-    const copy = await readCopy(deps.database, at, connection)
+    const copy = askedOf(await readCopy(deps.database, at, connection), only)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
       return { kind: 'NO_COPY' }
@@ -283,11 +292,10 @@ export function createLakeRuns(input: LakeRunDeps) {
       deps.log.info({ ...fields, reason: 'LAKE_OUTDATED' }, 'COPY_RUN_SKIPPED')
       return { kind: 'LAKE_OUTDATED' }
     }
-    const tables = only ? copy.tables.filter((table) => only.includes(table.name)) : copy.tables
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
-    const retryable = mayRetry({ mayEmpty, wholeTable }, tables)
+    const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
     const round = await opened(write, { ...row, requestedBy, onlyTables: only ? [...only] : null })
     if (typeof round === 'string') {
@@ -304,7 +312,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       whole: round.whole,
       mayEmpty,
       wholeTable,
-      copy: { ...copy, tables },
+      copy,
     })
       .then(() => undefined)
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))

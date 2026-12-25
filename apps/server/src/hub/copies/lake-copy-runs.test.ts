@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LakeCopyRun, LakeRun, LakeTableSummary } from '@conexus/hub-api'
-import { LakeRunId, LakeTableName } from '@conexus/hub-api'
-import { z } from 'zod'
+import { LakeTableName } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import {
-  DAILY,
-  EXCLUIDAS,
-  lakeCopyOn,
-  NOTAS,
-  PARCEIROS,
-  PRODUTOS,
-  runsOf,
-  specOf,
-} from './test-lake-copy.ts'
+import { DAILY, EXCLUIDAS, lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf as tableRunsOf } from './test-lake-list.ts'
 import { written } from './test-lake-progress.ts'
@@ -288,42 +278,4 @@ test('uma falha do lake guarda na rodada o nome do erro e a referência da consu
   const [round] = await rounds(on, matriz)
   assert.ok(round?.run.outcome === 'ERROR')
   assert.deepEqual(round.run.system, system)
-})
-
-test('salvar uma tabela a mais abre uma rodada só dela, e as outras ficam com a rodada que já tinham', async (t) => {
-  const on = await lakeCopyOn(t)
-  const matriz = await opened(on, 'Matriz', [NOTAS])
-  await closed(on, matriz, { kind: 'COMPLETE' }, [counted(NOTAS, 7, T1, T2, true)])
-
-  assert.equal((await on.put(matriz, { tables: [NOTAS, PARCEIROS] })).statusCode, 200)
-  await on.hub.lakeRuns.idle()
-
-  const born = await openRun(on, matriz)
-  assert.deepEqual(
-    specOf(on, born).tables.map((table) => table.name),
-    [PARCEIROS.name],
-  )
-  const [newest] = await rounds(on, matriz)
-  assert.deepEqual(
-    newest?.tables?.map((table) => table.name),
-    [PARCEIROS.name],
-  )
-  const tables = await listed(on)
-  const of = (name: string) => named(tables, name)
-  assert.deepEqual(
-    [of(NOTAS.name).lastRun?.outcome, of(PARCEIROS.name).lastRun?.outcome],
-    ['COMPLETE', 'RUNNING'],
-  )
-  const history = await tableRunsOf(on, of(NOTAS.name))
-  assert.deepEqual(
-    history.map((run) => run.outcome),
-    ['COMPLETE'],
-  )
-  const view = on.viewOf(await on.get(matriz))
-  assert.deepEqual(
-    view.tables.flatMap(({ copy }) =>
-      copy.kind === 'MARKED' && copy.lastRun !== null ? [copy.lastRun.outcome] : [],
-    ),
-    ['COMPLETE', 'RUNNING'],
-  )
 })
