@@ -281,14 +281,15 @@ test('nenhuma chamada ao Sankhya acontece com transação aberta, ao salvar, ao 
   const connection = await on.linked()
   const body = await on.fromSaved(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })
   const open: number[] = []
-  // A transaction the Hub holds while it waits on the source sits idle: one seen idle with the same
-  // start before and after the call spans it, whatever else is merely slow.
+  // Every transaction holds its virtual id's lock: one seen before and after the call spans it.
+  // The sessions of a user only: an autovacuum of the server holds one too.
   async function transactions() {
     const rows = await on.rows(
-      `select pid::text || ' ' || xact_start::text as held from pg_stat_activity
-       where datname = current_database() and state = 'idle in transaction'`,
+      `select l.virtualxid from pg_locks l join pg_stat_activity a on a.pid = l.pid
+       where l.locktype = 'virtualxid' and a.datname = current_database() and a.usename is not null
+         and l.pid <> pg_backend_pid()`,
     )
-    return new Set(rows.map((row) => row.held))
+    return new Set(rows.map((row) => row.virtualxid))
   }
   held = async () => {
     const before = await transactions()
