@@ -12,6 +12,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
@@ -40,6 +41,8 @@ export function ForgotPasswordForm() {
   const send = useMutation(requestRecovery)
   const form = useSchemaForm(RECOVERY, { email: '' })
   const [sent, setSent] = useState(false)
+
+  useEntryArt('support', sent ? 'ok' : form.formState.isSubmitting ? 'work' : 'base')
 
   async function submit(values: { email: string }) {
     try {

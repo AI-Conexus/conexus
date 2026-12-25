@@ -15,12 +15,15 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import type { EntryState } from '../../../components/layouts/entry/entry-scene.ts'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { NotFound } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { dayAndHour } from '../../../platform/dates.ts'
+import { failureAction } from '../../../platform/failure-sentence.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { roleLabel } from '../../../platform/role-label.ts'
@@ -80,7 +83,6 @@ function InvitationPassword(props: {
   const router = useRouter()
   const viaHub = useMutation(createReceivedPassword)
   const viaLibrary = useMutation(createCompanyPassword)
-  const [visible, setVisible] = useState(false)
   const form = useSchemaForm(PasswordForm, { name: '', password: '', confirm: '' }, 'onBlur')
   async function submit(values: z.output<typeof PasswordForm>) {
     try {
@@ -114,20 +116,19 @@ function InvitationPassword(props: {
       <TextField
         name="password"
         label={t('password')}
-        type={visible ? 'text' : 'password'}
+        type="password"
         autoComplete="new-password"
         invalid={t('invitation.passwordLength')}
+        reveal
       />
       <p className="text-text-2">{t('invitation.passwordHint')}</p>
-      <Button type="button" aria-pressed={visible} onClick={() => setVisible((value) => !value)}>
-        {visible ? t('invitation.hidePassword') : t('invitation.showPassword')}
-      </Button>
       <TextField
         name="confirm"
         label={t('invitation.confirmPassword')}
-        type={visible ? 'text' : 'password'}
+        type="password"
         autoComplete="new-password"
         invalid={t('passwordsDiffer')}
+        reveal
       />
       <FormAlert />
       <SubmitButton idle={t('invitation.createPassword')} pending={t('creating')} />
@@ -135,7 +136,13 @@ function InvitationPassword(props: {
   )
 }
 
-function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
+function InvitationActions({
+  invitation,
+  onAccepting,
+}: {
+  invitation: OpenInvitation
+  onAccepting: (accepting: boolean) => void
+}) {
   const { t } = useTranslation('identity')
   const { invitationId } = entryRoute.useParams()
   const router = useRouter()
@@ -163,6 +170,7 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
   })
   const form = useForm()
   async function submit(kind: 'ACCEPT' | 'DECLINE') {
+    onAccepting(kind === 'ACCEPT')
     try {
       if ('revision' in invitation) {
         const input = { params: { invitationId }, body: { revision: invitation.revision } }
@@ -171,6 +179,7 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
       } else if (kind === 'ACCEPT') await acceptOwn.mutateAsync({ invitationId })
       else await declineOwn.mutateAsync({ invitationId })
     } catch (error) {
+      onAccepting(false)
       setServerError(form, error)
     }
   }
@@ -227,6 +236,31 @@ const CLOSED = {
   CANCELED: i18n.t('identity:invitation.canceled'),
 }
 
+/** A link that no longer works says who to ask for another, and leads back to sign-in. */
+function Closed({ state }: { state: keyof typeof CLOSED }) {
+  const { t } = useTranslation('identity')
+  return (
+    <>
+      <PageHeader
+        title={CLOSED[state]}
+        {...(state !== 'ACCEPTED' && {
+          description: <p className="text-text-2">{failureAction('INVITATION_CLOSED')}</p>,
+        })}
+      />
+      <Link to="/login" className={buttonVariants()}>
+        {t('forgot.backToSignIn')}
+      </Link>
+    </>
+  )
+}
+
+/** The two pieces: apart while there is something to do, joined once it is done, dark when dead. */
+function inviteArt(kind: Shown['kind'] | 'JOINED', accepting: boolean): EntryState {
+  if (kind === 'CLOSED') return 'off'
+  if (kind === 'JOINED' || accepting) return 'joined'
+  return kind === 'INVITED' ? 'near' : 'base'
+}
+
 /** What a link whose reader already has it shows: the company's, or the app's. */
 function Joined(props: {
   invitation: Extract<InvitationView | AppInvitationView, { kind: 'JOINED' }>
@@ -264,12 +298,14 @@ export function InvitationEntry() {
   const { invitationId } = entryRoute.useParams()
   const { invitation } = entryRoute.useLoaderData()
   const [createdFor, setCreatedFor] = useState<string>()
+  const [accepting, setAccepting] = useState(false)
   const created =
     createdFor === invitationId && (invitation.kind === 'NEW' || invitation.kind === 'INVITED')
+  useEntryArt('invite', inviteArt(invitation.kind, accepting))
   let content: ReactNode
   switch (invitation.kind) {
     case 'CLOSED':
-      content = <PageHeader title={CLOSED[invitation.state]} />
+      content = <Closed state={invitation.state} />
       break
     case 'OTHER':
       content = <OtherSession signedInAs={invitation.signedInAs} />
@@ -301,7 +337,7 @@ export function InvitationEntry() {
               {t('signIn')}
             </Link>
           )}
-          <InvitationActions invitation={invitation} />
+          <InvitationActions invitation={invitation} onAccepting={setAccepting} />
         </>
       )
       break
@@ -318,5 +354,6 @@ export function InvitationEntry() {
 
 export function InvitationNotFound() {
   const { t } = useTranslation('identity')
+  useEntryArt('support', 'off')
   return <NotFound hint={t('invitation.checkAddress')} />
 }

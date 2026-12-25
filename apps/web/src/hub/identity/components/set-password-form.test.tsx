@@ -1,6 +1,6 @@
 import { FAILURES } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -12,6 +12,15 @@ function open(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
   render(<Conexus conexus={conexus} />)
   return conexus.router
+}
+
+/** A link that cannot be used says so as a title and how to get another, announced together. */
+async function expectDeadLink() {
+  const alert = await screen.findByRole('alert')
+  const title = within(alert).getByRole('heading', { name: 'Este link já foi usado ou venceu.' })
+  expect(title).toBeTruthy()
+  expect(within(alert).getByText('Peça um link novo.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Pedir outro link' })).toBeTruthy()
 }
 
 async function choose(password: string, confirmation = password) {
@@ -39,11 +48,9 @@ test('o token vem do fragmento do link; 200 leva a /login com "Senha criada. Ent
   expect(sent).toEqual([{ token: 'tok-123', newPassword: 'senha-nova-1' }])
 })
 
-test('um token na consulta, e não no fragmento, não vale: só a frase do link, sem título nem campo', async () => {
+test('um token na consulta, e não no fragmento, não vale: só a frase do link, sem campo', async () => {
   open('/set-password?token=tok-123')
-  expect((await screen.findByRole('alert')).textContent).toBe(
-    'Este link já foi usado ou venceu. Peça um link novo.',
-  )
+  await expectDeadLink()
   expect(screen.queryByRole('heading', { name: 'Criar sua senha' })).toBeNull()
   expect(screen.queryByLabelText('Senha')).toBeNull()
 })
@@ -70,9 +77,7 @@ test('400 INVALID_TOKEN: "Este link já foi usado ou venceu."', async () => {
   server.use(http.post('*/api/auth/reset-password', () => authRefusal('INVALID_TOKEN', 400)))
   const router = open('/set-password#token=tok-usado')
   await choose('senha-nova-1')
-  expect((await screen.findByRole('alert')).textContent).toBe(
-    'Este link já foi usado ou venceu. Peça um link novo.',
-  )
+  await expectDeadLink()
   expect(router.state.location.pathname).toBe('/set-password')
 })
 
@@ -201,3 +206,17 @@ for (const [name, answer, text] of PASSWORD_REFUSALS) {
     expect(field).toHaveProperty('value', '123456789')
   })
 }
+
+test('o olho fica dentro de cada campo de senha e mostra o que foi escrito', async () => {
+  open('/set-password#token=tok-123')
+  const field = await screen.findByLabelText('Senha')
+  const [first] = screen.getAllByRole('button', { name: 'Mostrar senha' })
+  expect(field.getAttribute('type')).toBe('password')
+  if (!first) throw new Error('the password field has no eye')
+  fireEvent.click(first)
+  expect(field.getAttribute('type')).toBe('text')
+  expect(screen.getByRole('button', { name: 'Ocultar senha' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+  expect(screen.getByLabelText('Repita a senha').getAttribute('type')).toBe('password')
+})

@@ -51,11 +51,11 @@ function open() {
   return conexus.router
 }
 
-for (const [state, text] of [
-  ['EXPIRED', 'Este convite venceu.'],
-  ['ACCEPTED', 'Este convite já foi usado.'],
-  ['DECLINED', 'Este convite foi recusado.'],
-  ['CANCELED', 'Este convite foi cancelado.'],
+for (const [state, text, askAgain] of [
+  ['EXPIRED', 'Este convite venceu.', true],
+  ['ACCEPTED', 'Este convite já foi usado.', false],
+  ['DECLINED', 'Este convite foi recusado.', true],
+  ['CANCELED', 'Este convite foi cancelado.', true],
 ] as const) {
   test(`closed ${state} discloses no company or form`, async () => {
     hub({ kind: 'CLOSED', state })
@@ -63,6 +63,8 @@ for (const [state, text] of [
     expect(await screen.findByRole('heading', { name: text })).toBeTruthy()
     expect(screen.queryByText(/Empresa Teste/)).toBeNull()
     expect(screen.queryByRole('button', { name: /convite|senha/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Voltar para entrar' })).toBeTruthy()
+    expect(!!screen.queryByText('Peça um novo a quem convidou você.')).toBe(askAgain)
   })
 }
 

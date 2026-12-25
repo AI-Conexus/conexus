@@ -12,8 +12,8 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { Alert } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { AUTH_FAILURES } from '../../../platform/auth-failures.ts'
 import { HubFailure } from '../../../platform/hub.ts'
@@ -29,7 +29,6 @@ const PASSWORD = z
 const DIFFERENT = i18n.t('identity:passwordsDiffer')
 const CHOOSE = i18n.t('identity:setPassword.choose', { min: PASSWORD_LENGTH.min })
 const TOO_SHORT = i18n.t('identity:setPassword.needs', { min: PASSWORD_LENGTH.min })
-const LINK_INVALID = `${AUTH_FAILURES.INVALID_TOKEN.phrase} ${AUTH_FAILURES.INVALID_TOKEN.action}`
 
 /** The first person's link and a recovery's differ only in the words and in where the person goes next. */
 export type PasswordLinkKind = 'first' | 'recovery'
@@ -45,9 +44,15 @@ function AskAgain({ variant }: { variant: 'primary' | 'default' }) {
 
 /** A link that cannot be used again: nothing to fill in, only the way to a new one. */
 function DeadLink() {
+  useEntryArt('support', 'off')
   return (
     <section className="flex w-full flex-col gap-lg">
-      <Alert tone="danger">{LINK_INVALID}</Alert>
+      <div role="alert">
+        <PageHeader
+          title={AUTH_FAILURES.INVALID_TOKEN.phrase}
+          description={<p className="text-text-2">{AUTH_FAILURES.INVALID_TOKEN.action}</p>}
+        />
+      </div>
       <AskAgain variant="primary" />
     </section>
   )
@@ -89,6 +94,8 @@ function ChoosePassword(props: {
   const form = useSchemaForm(PASSWORD, { password: '', confirmation: '' })
   const [linkLost, setLinkLost] = useState(false)
 
+  useEntryArt('support', linkLost ? 'off' : form.formState.isSubmitting ? 'work' : 'base')
+
   async function submit({ password }: { password: string }) {
     try {
       await send.mutateAsync({ token: props.token, newPassword: password })
@@ -112,6 +119,7 @@ function ChoosePassword(props: {
           type="password"
           autoComplete="new-password"
           invalid={TOO_SHORT}
+          reveal
         />
         <TextField
           name="confirmation"
@@ -119,6 +127,7 @@ function ChoosePassword(props: {
           type="password"
           autoComplete="new-password"
           invalid={DIFFERENT}
+          reveal
         />
         <FormAlert />
         <SubmitButton idle={t('setPassword.create')} pending={t('creating')} />

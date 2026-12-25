@@ -1,4 +1,6 @@
 {
+  "password.hide": "Ocultar senha",
+  "password.show": "Mostrar senha",
   "brand.name": "Conexus",
   "brand.wordStart": "Co",
   "brand.wordEnd": "nexus",

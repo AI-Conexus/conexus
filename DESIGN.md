@@ -641,6 +641,17 @@ What moves, and how:
   text shimmers in 1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`); the mark arrives
   in 0.9s (`ease-enter`).
 
+**Entry screens.** The pages outside the frame (sign-in, password, invitation, connection link, an app
+refused, no company) are the one exception to the rules above, and to the 2% of ipê (founder,
+2026-12-25). They carry one piece of art, the mark's two blocks with the ipê light between them, seen
+from three distances: the whole mark on sign-in, its pieces apart on an invitation, a slit of its
+light on the others (`components/layouts/entry/`). The art starts after the form, comes to rest by
+itself and never loops except while work runs. It shows the screen's state, which the words say too,
+and it answers the pointer, touch and typing without ever holding a keystroke. Their buttons and
+fields rise under the pointer, and a field's focus halo gathers in. Under reduced motion, and on the
+sign-in of a session that ended, the art is drawn once and nothing moves. With no video card a ready
+picture stands in for it, and with no picture the form stands alone.
+
 Under `prefers-reduced-motion` nothing animates, not even a fade: every duration is zero and every
 loop stops, with the final state readable. What confirms an action stays visible without motion:
 the switch changes colour, the window appears.

@@ -8,6 +8,7 @@ import { cn } from '../platform/cn.ts'
 import { failureAction, failurePhrase } from '../platform/failure-sentence.ts'
 import { sentenceOf } from '../platform/hub.ts'
 import { useInitialAction } from '../platform/initial.ts'
+import { useInEntry } from './layouts/entry/entry-scene.ts'
 import { useInFrame, useMissingMargin } from './layouts/hub-layout.tsx'
 import { PageHeader } from './page-header.tsx'
 import { Alert } from './ui/alert.tsx'
@@ -19,7 +20,10 @@ function Centred({ children }: { children: ReactNode }) {
   const inner = (
     <div className="flex max-w-message flex-col items-center gap-lg text-center">{children}</div>
   )
-  if (useInFrame()) return <div className="grid flex-1 place-items-center">{inner}</div>
+  const inFrame = useInFrame()
+  // The entry layout has its own `main` and its column.
+  if (useInEntry()) return <div className="flex flex-col items-start gap-lg">{children}</div>
+  if (inFrame) return <div className="grid flex-1 place-items-center">{inner}</div>
   return (
     <main className="grid min-h-dvh place-items-center bg-canvas p-lg pt-[max(1rem,env(safe-area-inset-top))]">
       {inner}
@@ -34,6 +38,7 @@ function Centred({ children }: { children: ReactNode }) {
 export function Loading() {
   const { t } = useTranslation('common')
   const margin = useMissingMargin()
+  const inEntry = useInEntry()
   if (useInFrame()) {
     return (
       <div
@@ -49,7 +54,7 @@ export function Loading() {
   }
   return (
     <Centred>
-      <ConexusWordmark arrive />
+      {!inEntry && <ConexusWordmark arrive />}
       <p role="status" className="text-text-2">
         {t('states.opening')}
       </p>
@@ -62,9 +67,10 @@ export function Failure({ code, onRetry }: { code: FailureCode; onRetry: () => v
   const { t } = useTranslation('common')
   const row = FAILURES[code]
   const inFrame = useInFrame()
+  const inEntry = useInEntry()
   return (
     <Centred>
-      {!inFrame && <ConexusWordmark />}
+      {!inFrame && !inEntry && <ConexusWordmark />}
       <PageHeader title={inFrame ? t('states.pageFailed') : t('states.hubFailed')} />
       <p role="alert">
         {failurePhrase(code)} {failureAction(code)}
@@ -117,9 +123,10 @@ function InitialLink() {
 export function NotFound({ hint }: { hint?: string }) {
   const { t } = useTranslation('common')
   const inFrame = useInFrame()
+  const inEntry = useInEntry()
   return (
     <Centred>
-      {!inFrame && <ConexusWordmark />}
+      {!inFrame && !inEntry && <ConexusWordmark />}
       <PageHeader title={failurePhrase('NOT_FOUND')} />
       <p className="text-text-2">{failureAction('NOT_FOUND')}</p>
       {hint !== undefined && <p className="text-text-2">{hint}</p>}
