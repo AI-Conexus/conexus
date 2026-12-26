@@ -111,8 +111,5 @@ test('quem clica Testar e a varredura encerra a rodada velha vê a leitura em an
   const asked = await on.discover()
   assert.equal(asked.statusCode, 202, asked.body)
   const made = await readingsAfter(on, before)
-  assert.deepEqual(
-    made.filter((round) => round.discovery).length,
-    1,
-  )
+  assert.deepEqual(made.filter((round) => round.discovery).length, 1)
 })

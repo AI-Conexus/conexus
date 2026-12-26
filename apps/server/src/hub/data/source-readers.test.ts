@@ -133,7 +133,7 @@ test('dois agentes salvos, que a tela chama pelo mesmo nome, são uma linha só'
 
 test('duas pessoas de mesmo nome são dois leitores', async (t) => {
   const on = await sourceOn(t)
-  await on.hub.test.asOwner(`update auth."user" set name = 'Bruno Reis' where id = $1`, [on.dora.id])
+  await on.hub.test.asOwner(`update auth.user set name = 'Bruno Reis' where id = $1`, [on.dora.id])
   await read(on, on.bruno, 'gold.venda')
   await read(on, on.dora, 'gold.venda')
   assert.deepEqual(await listedBy(on, on.ana), [

@@ -182,7 +182,11 @@ function queued(
 }
 
 /** Whether a reading other than `before` holds the connection's open place. */
-async function readingSince(tx: ReadTx, connection: ConnectionId, before: string): Promise<boolean> {
+async function readingSince(
+  tx: ReadTx,
+  connection: ConnectionId,
+  before: string,
+): Promise<boolean> {
   const [open] = await tx
     .select({ id: lakeRun.id })
     .from(lakeRun)
