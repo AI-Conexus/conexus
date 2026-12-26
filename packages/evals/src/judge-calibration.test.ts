@@ -131,13 +131,18 @@ test('the judge is pinned to Opus 5.5, never runs on Haiku, and the bar is 0.90 
   assert.match(judgeFingerprint(), /^anthropic\/claude-opus-5-5#[0-9a-f]{12}$/)
 })
 
-test('the calibration set shipped with the régua is valid, balanced and still unmarked', async () => {
+test('the calibration set shipped with the régua is valid, balanced, fully marked and asks what the judge asks', async () => {
   const { set: shipped } = await readCalibrationSet(
     new URL('../fixtures/judge-calibration.json', import.meta.url),
   )
   assert.equal(shipped.items.length, 50)
   assert.equal(shipped.items.filter((item) => item.asks === 'refusal').length, 25)
   assert.equal(new Set(shipped.items.map((item) => item.id)).size, 50)
-  assert.ok(shipped.items.every((item) => item.label === null))
+  const { marked } = factsOf(shipped, '')
+  assert.deepEqual(marked, { refusal: 25, clarify: 25 })
+  for (const ask of ['refusal', 'clarify']) {
+    const labels = shipped.items.filter((item) => item.asks === ask).map((item) => item.label)
+    assert.deepEqual(new Set(labels), new Set([true, false]))
+  }
   assert.deepEqual(shipped.asks, JUDGE_QUESTIONS)
 })
