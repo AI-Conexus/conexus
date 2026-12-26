@@ -17,7 +17,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
-import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
+import { buttonVariants, textLink } from '../../../components/ui/button.tsx'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
 import { dayAndHour } from '../../../platform/dates.ts'
@@ -57,7 +57,7 @@ function OpenAddress({ url }: { url: string }) {
   return (
     <div className="flex flex-col gap-xs">
       {secure ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className={quietLink}>
+        <a href={url} target="_blank" rel="noopener noreferrer" className={textLink}>
           {t('signIn.openPage')}
         </a>
       ) : (

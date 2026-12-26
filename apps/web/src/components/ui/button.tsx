@@ -43,11 +43,11 @@ const buttonClasses = cva(
   },
 )
 
-/**
- * A link in a sentence or a list: no underline (the founder, 2026-12-25), ink at weight 500, and
- * the fill of a row under the pointer. A link that stands alone is a ghost button instead.
- */
-export const quietLink = 'rounded-control font-medium text-text hover:bg-surface-3'
+// No link is underlined (the founder, 2026-12-25). A link that stands alone is a ghost button.
+/** A value or a name that opens something: its own weight and ink, the fill of a row under the pointer. */
+export const quietLink = 'rounded-control hover:bg-surface-3 hover:text-text'
+/** A link inside a sentence, told from the words around it by ink at weight 500. */
+export const textLink = `${quietLink} font-medium text-text`
 
 /** A button's classes, merged, also for a link drawn as a button, which no `cn` reaches. */
 export function buttonVariants(props?: VariantProps<typeof buttonClasses>): string {
