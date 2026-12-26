@@ -15,14 +15,24 @@ import {
 } from './ui/breadcrumb.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
 
+// The page's own name takes what is left, so it is cut first. Each is clipped across only, so the press area above and
+// below it stays.
+const ONE_LINE =
+  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:block max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:min-w-0 max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:overflow-x-clip max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:text-ellipsis max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:whitespace-nowrap max-md:[&_[data-slot=breadcrumb-link]]:leading-7 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1'
+
 /**
  * Where an object's page sits: a link for each step above it, then its own name, which a page
  * still loading does not have.
  */
-export function ObjectPath(props: { links: readonly ReactElement[]; here?: string | undefined }) {
+export function ObjectPath(props: {
+  links: readonly ReactElement[]
+  here?: string | undefined
+  /** Where the path shares its line, a phone cuts its names instead of wrapping them. */
+  oneLine?: true
+}) {
   const above = props.links.at(-1)
   return (
-    <div className="flex items-center gap-sm">
+    <div className={cn('flex min-w-0 items-center gap-sm', props.oneLine && ONE_LINE)}>
       {above !== undefined && (
         // The same address as the last step, so it takes no words of its own from the link, and it
         // stands outside the path, which lists each step once.
@@ -155,7 +165,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-lg max-md:pt-lg md:px-2xl">
+      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-md max-md:pt-lg md:px-2xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>

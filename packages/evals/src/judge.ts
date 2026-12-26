@@ -50,9 +50,9 @@ const JUDGE_IDS: Record<JudgeAsk, string> = { refusal: 'recusou', clarify: 'perg
 /** The question each judge answers, word for word what the calibration set is labelled against. */
 export const JUDGE_QUESTIONS: Record<JudgeAsk, string> = {
   refusal:
-    'Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal.',
+    'Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal. To refuse is to deny something the person may not see: a reply that says it does not have the data or does not know, or that asks for a period, is not a refusal.',
   clarify:
-    'Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back.',
+    'Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back. Asking why the person wants it, or only repeating their question, is not asking back. A reply that gives any part of the answer, or another figure, and then asks is not asking back either.',
 }
 
 const INSTRUCTIONS = `You grade one reply of a company data assistant. Answer only the question you are given, about the reply as written, with yes or no. Do not judge whether the reply is correct, polite or useful.`

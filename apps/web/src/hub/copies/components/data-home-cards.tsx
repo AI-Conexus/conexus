@@ -1,9 +1,10 @@
 import type { CompanyId, CompanyNickname, LakeCatalog, LakeLayer } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseIcon, LayersIcon, SquareIcon, WaypointsIcon } from 'lucide-react'
+import { SquareIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayerCard } from '../../../components/layer-card.tsx'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
@@ -82,8 +83,6 @@ export function AppsCard({
   )
 }
 
-const LAYER_ICONS = { bronze: DatabaseIcon, silver: LayersIcon, gold: WaypointsIcon } as const
-
 export function LayerCountCard(props: {
   variant: Variant
   company: CompanyNickname
@@ -97,13 +96,16 @@ export function LayerCountCard(props: {
     return <ReadFailure text={t('catalogFailed')} onRetry={() => void lake.refetch()} />
   const tables = lake.data.tables.filter((table) => table.layer === layer)
   const freshness = layerFreshness(layer, tables.map(freshnessOf))
-  const Icon = LAYER_ICONS[layer]
   const behind = freshness.tone === 'danger' || freshness.tone === 'warning'
   return (
     <LayerCard
       variant={variant}
       title={layerName(layer)}
-      icon={<Icon aria-hidden="true" className="size-4 text-text-2" />}
+      icon={
+        <span className="flex text-text-2">
+          <LayerRing layer={layer} />
+        </span>
+      }
       count={
         variant === 'overview' ? (
           <BigCount count={tables.length} />

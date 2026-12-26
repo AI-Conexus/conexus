@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ObjectPath } from '../../../components/object-page.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -24,7 +25,7 @@ import { summaryOfLake } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
 import { SourceDay } from './source-day.tsx'
 import { SourceFacts } from './source-facts.tsx'
-import { SourceReconnect } from './source-reconnect.tsx'
+import { SourceFailure } from './source-failure.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 
@@ -55,7 +56,7 @@ export function SourceReadFailure(props: { error: unknown; reset: () => void }) 
 }
 
 /**
- * One source: its state, Religar when it fell, its day, its tables and its copies, and beside them
+ * One source: its state, the strip of a fall with its remedy, its day, its tables and its copies, and beside them
  * the facts of it. `readers` is who read its data, given only to who may know it (security S49).
  */
 export function SourcePage(props: {
@@ -91,7 +92,14 @@ export function SourcePage(props: {
   const copied = lake.data?.tables.filter((table) => table.copy.kind === 'MARKED').length
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <BackLink />
+      <ObjectPath
+        links={[
+          <Link key="sources" from="/$company" to="/$company/data/sources">
+            {t('sources.title')}
+          </Link>,
+        ]}
+        here={connection.name}
+      />
       <div className="flex items-start gap-lg">
         <ConnectorLogo entry={entry} large />
         <PageHeader
@@ -119,7 +127,7 @@ export function SourcePage(props: {
           }
         />
       </div>
-      <SourceReconnect companyId={companyId} source={source} />
+      <SourceFailure companyId={companyId} source={source} lake={lake.data} />
       <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
         <Tabs defaultValue="day" className="min-w-0 flex-1">
           <TabsList>

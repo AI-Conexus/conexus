@@ -72,7 +72,9 @@ The pieces in [`components/`](../../apps/web/src/components/) are Conexus's shad
 and the brand tokens; only [`components/ui/`](../../apps/web/src/components/ui/) imports Base UI. `main.tsx` mounts Base UI's `CSPProvider` with `disableStyleElements`, because the server's
 policy allows no injected style. `components/states.tsx` holds the loading, empty, failure and not-found
 states. `components/changed-notice.tsx` holds the notice of a write refused because what the person
-saw changed: `ChangedNotice`, and `SeenNotice`, which also scrolls it into view as it appears.
+saw changed: `ChangedNotice`, and `SeenNotice`, which also scrolls it into view as it appears. Its button
+reads again what is behind first. A "not there" answer counts as what stands only for the reads the
+screen names in `left`, those of a table that moved or left; any other holds the screen and says so.
 
 A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
 only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject
@@ -85,6 +87,13 @@ line: the main one with its words, the others as their icon (the button's `phone
 come first. `components/side-panel.tsx` docks the panel beside a page, or draws it as a
 sheet below 1024 px; Escape closes either one, and the docked one gives focus back to where it was
 outside the panel.
+
+The entry screens (sign-in, password, invitation, connection link, no company) sit in
+`components/layouts/auth-layout.tsx`, which holds one piece of art behind the form
+(`components/layouts/entry/`). A screen tells it what to show with `useEntryArt`; the column's title
+and the states of `components/states.tsx` then draw no `main` or wordmark of their own. The art is
+loaded after the first paint and drawn with WebGL2; without a video card, or when frames fall behind,
+a ready image of the same state stands in.
 
 ### Data
 
@@ -107,6 +116,9 @@ The open table page of a Prata or Ouro table repeats while its read says a treat
 [`platform/i18n.ts`](../../apps/web/src/platform/i18n.ts) exports `textOf` for connector texts
 that already arrive in both languages. It picks `en` in an English screen and `pt-BR` otherwise.
 The surrounding interface copy still comes from the translation catalogs via `t`.
+A Portuguese sentence that puts an article before a source's name asks for it as a format
+(`{{system, de}}`), so it agrees with the name; the words and the feminine names are in
+[`locales/articles.ts`](../../apps/web/src/locales/articles.ts).
 
 ### Build
 

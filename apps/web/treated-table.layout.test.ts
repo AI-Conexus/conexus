@@ -243,3 +243,25 @@ test('um nome que abre outra página leva o sinal "›", fora do nome acessível
   assert.equal(await name.textContent(), 'venda')
   await page.close()
 })
+
+test(`no celular, voltar, caminho e árvore cabem numa linha em ${PHONE.width}px`, async () => {
+  const state = TREATMENT_STATES.find((one) => one.name === 'Dados, a tabela tratada')
+  assert.ok(state, 'no sweep state of the treated table')
+  const page = await harness.open(state.path, { viewport: PHONE, replies: state.replies })
+  const back = page.getByRole('link', { name: 'Voltar', exact: true })
+  const tree = page.getByRole('button', { name: 'Ver a árvore do catálogo' })
+  await back.waitFor()
+  const path = page.getByRole('navigation', { name: 'breadcrumb' })
+  const [backBox, treeBox, pathBox] = await Promise.all(
+    [back, tree, path].map((one) => one.boundingBox()),
+  )
+  assert.ok(backBox && treeBox && pathBox, 'the three are drawn')
+  function middle(box: { y: number; height: number }) {
+    return box.y + box.height / 2
+  }
+  assert.ok(Math.abs(middle(backBox) - middle(treeBox)) <= 1, 'the way back is beside the tree')
+  assert.ok(Math.abs(middle(pathBox) - middle(treeBox)) <= 1, 'the path is beside the tree')
+  assert.ok(pathBox.height <= 28, `the path is one line, not ${pathBox.height}px`)
+  assert.ok(pathBox.x + pathBox.width <= PHONE.width, 'the path ends inside the screen')
+  await page.close()
+})

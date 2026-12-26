@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bodyOfStatus, runLakeCopy } from '@conexus/hub-api'
 import { codeOf } from '../identity/test-library.ts'
-import { fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
+import { bornAtNoon, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import {
   counts,
   EXCLUIDAS,
@@ -117,6 +117,7 @@ test('a data de hoje é a de São Paulo, não a do relógio da máquina', async 
 
 test('ler tudo de novo: toda tabela marcada vai inteira, com a data na tarefa, e a próxima leitura inteira é no domingo; com rodada aberta, já está rodando', async (t) => {
   const on = await lakeCopyOn(t)
+  await bornAtNoon(on)
   const connection = await on.linked()
   const marks = { tables: [NOTAS, EXCLUIDAS, PARCEIROS], interval: '24h' }
   assert.equal((await on.put(connection, { ...marks, startDate: '2024-03-01' })).statusCode, 200)

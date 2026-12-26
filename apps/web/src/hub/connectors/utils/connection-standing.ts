@@ -1,4 +1,12 @@
-import type { Connection, ConnectionId, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type {
+  Connection,
+  ConnectionId,
+  ConnectorEntry,
+  LakeCatalog,
+  LakeCatalogTable,
+  LakeRun,
+} from '@conexus/hub-api'
+import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
 import { whenOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
@@ -31,6 +39,44 @@ export function standingOf(
   if (connection.state === 'NEEDS_REAUTH') return { kind: 'REFUSED', since: connection.refusedAt }
   if (lastRun?.outcome === 'ERROR') return { kind: 'COPY_FAILED', at: lastRun.endedAt }
   return { kind: 'FINE' }
+}
+
+/**
+ * A refused connection's copy that fell on the login, dated by the refusal: a later round that only
+ * recorded it made nothing fall again (card #2424).
+ */
+export function datedRun<R extends LakeRun | null | undefined>(
+  run: R,
+  connection: Pick<Connection, 'state' | 'refusedAt'> | undefined,
+): R {
+  if (connection?.state !== 'NEEDS_REAUTH' || connection.refusedAt === null) return run
+  if (run?.outcome !== 'ERROR' || !LAKE_REFUSED_LOGIN_CODES.some((code) => code === run.code))
+    return run
+  return { ...run, endedAt: connection.refusedAt }
+}
+
+/** A table of the catalog, with its copy's round dated as `datedRun` dates it. */
+export function datedTable<T extends Pick<LakeCatalogTable, 'freshness'>>(
+  table: T,
+  connection: Pick<Connection, 'state' | 'refusedAt'> | undefined,
+): T {
+  const { freshness } = table
+  if (freshness.kind !== 'COPY') return table
+  return { ...table, freshness: { ...freshness, run: datedRun(freshness.run, connection) } }
+}
+
+/** The catalog with each table's copy dated as `datedTable` dates it. */
+export function datedByRefusal(
+  catalog: LakeCatalog,
+  connections: readonly Pick<Connection, 'id' | 'state' | 'refusedAt'>[],
+): LakeCatalog {
+  const byId = new Map(connections.map((one) => [one.id, one]))
+  return {
+    ...catalog,
+    tables: catalog.tables.map((table) =>
+      datedTable(table, table.connection === null ? undefined : byId.get(table.connection.id)),
+    ),
+  }
 }
 
 export function remedyOf(standing: Standing): Remedy | null {

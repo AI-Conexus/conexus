@@ -63,6 +63,16 @@ test('a tabela do log vira o registro; a tabela dos mais lentos não entra', () 
   assert.deepEqual(secondsIn([log]), { 'src/hub/a.test.ts': 12.3, 'src/hub/b.test.ts': 0.1 })
 })
 
+test('com os logs de várias rodadas, cada arquivo fica com a mediana dos seus tempos', () => {
+  const logs = [
+    '| 10.0 | src/a.test.ts |\n| 4.0 | src/b.test.ts |',
+    '| 90.0 | src/a.test.ts |\n| 5.0 | src/b.test.ts |',
+    '| 12.0 | src/a.test.ts |',
+  ]
+  // Uma rodada lenta (90 s) não manda no registro; de duas, a média das duas.
+  assert.deepEqual(secondsIn(logs), { 'src/a.test.ts': 12, 'src/b.test.ts': 4.5 })
+})
+
 test('a contagem de fatias mantém cada uma em metade do tempo limite, arredondando para cima', () => {
   // Três ao mesmo tempo, uma fatia de 10 min leva 900 s de arquivos (3 vezes 300 s).
   // Dois arquivos de 440 s mais 1,7 s de partida somam 883,4 s: uma fatia basta.

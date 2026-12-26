@@ -1,44 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeRunId, LakeTableName, SourceTableId } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { call, post } from '../identity/test-hub.ts'
-import { discovering } from './test-lake-database.ts'
+import {
+  copying,
+  discovered,
+  discovering,
+  LOG,
+  TABLES,
+  table,
+  VENDAS,
+} from './test-lake-database.ts'
 import { sentOf, specOf } from './test-lake-run.ts'
-
-function table(name: string, key: readonly string[], source = `public__${name}`) {
-  return { schema: 'public', table: name, source: SourceTableId.parse(source), key }
-}
-const VENDAS = table('vendas', ['id'])
-const LOG = table('log', [])
-const TABLES = [VENDAS, LOG, { schema: 'public', table: 'Itens Pedido', source: null, key: [] }]
-
-async function discovered(t: Parameters<typeof discovering>[0]) {
-  const on = await discovering(t)
-  await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
-  const lake = `${on.base}/${on.id}/lake-tables`
-  async function read() {
-    return Object((await call(on.hub, on.ana, 'GET', lake)).json())
-  }
-  async function mark(sources: readonly string[]) {
-    const { saved } = await read()
-    const set = {
-      tables: sources.map((source) => ({
-        source,
-        name: `postgresql__${source.replace('__', '_')}`,
-      })),
-      interval: '24h',
-      startDate: null,
-      fullRead: 'WEEKLY',
-    }
-    return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, { from: saved, set })
-  }
-  async function finish() {
-    await on.rows(
-      `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE', parameter_left = false where ended_at is null`,
-    )
-  }
-  return { ...on, read, mark, finish }
-}
 
 test('a aba de um banco lista as descobertas, com o nome sugerido, a sem chave dita e a fora do padrão à parte', async (t) => {
   const on = await discovered(t)
@@ -169,4 +142,74 @@ test('marcar mais tabelas do que o spec leva recusa a rodada sem pedir tarefa', 
   const round = Object((await on.rounds()).at(-1))
   assert.equal(round.outcome, 'ERROR', JSON.stringify(round))
   assert.equal(sentOf(on, round.id).length, 0)
+})
+
+async function stateAndNotices(on: Awaited<ReturnType<typeof discovered>>) {
+  const notices = await on.rows('select kind from notifications.notification')
+  return { state: (await on.detail()).state, notices: notices.length }
+}
+
+/** A database that works, with one table marked and its first round running. */
+// Card #2424: the tap says a refused database login with its own code.
+test('a cópia ou a releitura do banco com o login recusado marca a ligação e avisa uma vez', async (t) => {
+  const on = await copying(t)
+  await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
+  assert.deepEqual(await stateAndNotices(on), { state: 'NEEDS_REAUTH', notices: 1 })
+
+  const tasks = on.aws.tasks().length
+  const again = await post(on.hub, on.ana, `${on.base}/${on.id}/lake-copy/run`, {})
+  assert.equal(again.statusCode, 202, again.body)
+  await on.hub.lakeRuns.idle()
+  assert.equal(Object((await on.rounds()).at(-1)).code, 'COPY_SOURCE_NEEDS_REAUTH')
+  assert.equal(on.aws.tasks().length, tasks, 'a refused connection starts no task')
+
+  await on.ended(await on.started(), { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
+  assert.deepEqual(await stateAndNotices(on), { state: 'NEEDS_REAUTH', notices: 1 })
+})
+
+test('no banco, a recusa da senha antiga e a queda de rede não mudam a ligação', async (t) => {
+  const on = await copying(t)
+  await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_CONNECTION_DROPPED' })
+  assert.deepEqual(await stateAndNotices(on), { state: 'ACTIVE', notices: 0 })
+
+  const old = await on.started()
+  const relinked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/credential`, {
+    credential: {
+      host: '10.0.0.5',
+      port: '5432',
+      database: 'vendas',
+      user: 'leitor',
+      password: 'outra',
+    },
+  })
+  assert.equal(relinked.statusCode, 200, relinked.body)
+  await on.ended(old, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
+  assert.deepEqual(await stateAndNotices(on), { state: 'NEW', notices: 0 })
+})
+
+// Card #2424: through the bridge too, the new login is proved and the copy comes back by itself.
+test('religar pela ponte começa a leitura que prova o login, e a cópia volta sozinha', async (t) => {
+  const on = await copying(t)
+  await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
+  const before = (await on.rounds()).length
+
+  const relinked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/credential`, {
+    credential: {
+      host: '10.0.0.5',
+      port: '5432',
+      database: 'vendas',
+      user: 'leitor',
+      password: 'outra',
+    },
+  })
+  assert.equal(relinked.statusCode, 200, relinked.body)
+  await on.hub.lakeRuns.idle()
+  const proof = Object((await on.rounds()).at(-1))
+  assert.deepEqual([(await on.rounds()).length, proof.discovery], [before + 1, true])
+
+  await on.ended(LakeRunId.parse(proof.id), { kind: 'COMPLETE', tables: TABLES })
+  await on.hub.lakeRuns.idle()
+  const copy = Object((await on.rounds()).at(-1))
+  assert.deepEqual([(await on.detail()).state, copy.discovery], ['ACTIVE', false])
+  assert.equal((await on.rounds()).length, before + 2)
 })

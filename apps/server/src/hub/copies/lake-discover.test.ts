@@ -129,5 +129,6 @@ test('depois de "Conectar de novo", o erro do login antigo não aparece', async 
     },
   })
   assert.equal(sent.statusCode, 200, sent.body)
-  assert.deepEqual((await on.detail()).database.discovery, { kind: 'IDLE' })
+  // The reading of the new login, started by the save itself (card #2424).
+  assert.deepEqual((await on.detail()).database.discovery, { kind: 'RUNNING' })
 })

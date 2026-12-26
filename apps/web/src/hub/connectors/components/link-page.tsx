@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { Form, FormAlert, setServerError, useSchemaForm } from '../../../components/form.tsx'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
@@ -22,6 +23,7 @@ type Stage = { step: 'ASK'; refusal: Refusal | null } | { step: 'DONE' } | { ste
 /** The page of a link that no longer opens: spent, past its 30 minutes, or a secret that is not one. */
 export function LinkGone() {
   const { t } = useTranslation('connectors')
+  useEntryArt('support', 'off')
   return (
     <div className="flex flex-col gap-md">
       <PageHeader
@@ -34,6 +36,7 @@ export function LinkGone() {
 
 function Done({ page }: { page: ConnectionLinkPage }) {
   const { t } = useTranslation('connectors')
+  useEntryArt('support', 'ok')
   return (
     <div role="status" className="flex flex-col gap-md">
       <PageHeader
@@ -67,6 +70,8 @@ function AskForm(props: {
     z.object(fieldsShape(page.fields)),
     Object.fromEntries(page.fields.map((field) => [field.name, ''])),
   )
+
+  useEntryArt('support', form.formState.isSubmitting ? 'work' : 'base')
 
   async function submit(fields: Record<string, string>) {
     props.onStage({ step: 'ASK', refusal: null })
