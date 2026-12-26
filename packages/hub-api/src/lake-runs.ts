@@ -31,6 +31,12 @@ export const LAKE_RUN_FAILURE_CODES = [
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
 
+/** The failures that say the source refused the login: the connection's state hears each one. */
+export const LAKE_REFUSED_LOGIN_CODES = [
+  'COPY_SOURCE_NEEDS_REAUTH',
+  'COPY_SOURCE_LOGIN_REFUSED',
+] as const satisfies readonly LakeRunFailureCode[]
+
 /** The failures that may pass by themselves: a round ended by one of them is tried again. */
 export const LAKE_RETRIED_CODES = [
   'COPY_SOURCE_UNREACHABLE',

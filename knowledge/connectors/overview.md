@@ -76,8 +76,8 @@ tool sees it. The Hub discovers its tables and the copy reads them with a tap of
 [`key-state.ts`](../../apps/server/src/hub/connectors/key-state.ts) alone writes what a login said
 about the key. A refused login makes the connection `NEEDS_REAUTH`; Testar and a database discovery
 that works make it `ACTIVE`. Testar, a live read, a write, the dictionary reading, an OAuth renewal
-and a round whose task answers `COPY_SOURCE_NEEDS_REAUTH` all tell it, each naming the key it used,
-so the refusal of an old key says nothing about one connected since. A network failure, a 5xx, a rate
+and a round whose task answers that the login was refused (`COPY_SOURCE_NEEDS_REAUTH`, or a
+database's `COPY_SOURCE_LOGIN_REFUSED`) all tell it, each naming the key it used, so the refusal of an old key says nothing about one connected since. A network failure, a 5xx, a rate
 limit and an ended token say nothing either, and a task's refusal is ignored for an OAuth connection,
 whose task holds an access key of one hour.
 
