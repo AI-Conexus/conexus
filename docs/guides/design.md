@@ -196,8 +196,7 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
   [`layout.test.ts`, review]
 - **V35.** Status **should** have words, not only a color or icon, and decorative icons stay out of
   the accessible name. Failure: a green circle without a word is undecipherable to someone who
-  cannot distinguish its color. A step ring draws its tick, cross or mark beside the word, never
-  instead of it. The filled Stop remains a detail of its piece. [review]
+  cannot distinguish its color. The filled Stop remains a detail of its piece. [review]
 
 ## Voice
 
