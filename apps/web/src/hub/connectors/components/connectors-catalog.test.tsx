@@ -61,8 +61,9 @@ test('a página que chega de Ligar e testar mostra "Testando a ligação…" enq
 })
 
 async function linkedRow(name: RegExp) {
-  const table = await screen.findByRole('table', { name: 'Fontes' })
-  return within(await within(table).findByRole('row', { name }))
+  const list = await screen.findByRole('list', { name: 'Fontes' })
+  const link = await within(list).findByRole('link', { name })
+  return within(link.closest('li') ?? document.body)
 }
 
 test('Ligadas: cada ligação tem a sua linha, que leva à sua página, com o seu estado', async () => {

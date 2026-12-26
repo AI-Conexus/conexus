@@ -38,8 +38,9 @@ function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable
 }
 
 async function row() {
-  const table = await screen.findByRole('table', { name: 'Fontes' })
-  return within(await within(table).findByRole('row', { name: /Matriz/ }))
+  const list = await screen.findByRole('list', { name: 'Fontes' })
+  const name = await within(list).findByRole('link', { name: 'Matriz' })
+  return within(name.closest('li') ?? document.body)
 }
 
 test('uma fonte em dia diz o estado, as tabelas e de quanto em quanto, sem Religar', async () => {

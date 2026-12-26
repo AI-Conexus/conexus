@@ -1,26 +1,19 @@
-import type { CompanyId, CompanyNickname, DataRun, LakeTableSummary } from '@conexus/hub-api'
+import type { CompanyId, DataRun } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ListPage } from '../../../components/object-page.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { count } from '../../../platform/dates.ts'
-import { textOf } from '../../../platform/i18n.ts'
 import { ConnectorsCatalog } from '../../connectors/components/connectors-catalog.tsx'
-import { ConnectorLogo } from '../../connectors/components/logo.tsx'
-import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
+import { standingOf } from '../../connectors/utils/connection-standing.ts'
 import { dataRunsQuery } from '../../runs/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { ListedSource } from '../api/sources.ts'
 import { useSources } from '../api/sources.ts'
-import { isFallen, sourceStateText } from '../utils/source-state.ts'
-import { SourceReconnect } from './source-reconnect.tsx'
-
-const companyRoute = getRouteApi('/_app/$company')
+import { SourceCard } from './source-card.tsx'
+import { SourceHealth } from './source-health.tsx'
 
 /** The rows today's copies of a connection wrote. */
 function writtenToday(runs: readonly DataRun[], connectionId: string): number {
@@ -33,68 +26,12 @@ function writtenToday(runs: readonly DataRun[], connectionId: string): number {
   )
 }
 
-function SourceRow(props: {
-  companyId: CompanyId
-  company: CompanyNickname
-  source: ListedSource
-  written: number | undefined
-  interval: LakeTableSummary['interval'] | undefined
-}) {
-  const { t } = useTranslation('copies')
-  const { source } = props
-  const { connection, entry } = source
-  const tables = source.tables?.length
-  const { interval } = props
-  // A system the lake cannot copy is read when an app or an agent asks.
-  const live = entry.lakeUnavailable !== null
-  return (
-    <TableRow className="relative">
-      <TableCell className="whitespace-normal">
-        <span className="flex items-center gap-md">
-          <ConnectorLogo entry={entry} small />
-          <span className="flex min-w-0 flex-col">
-            <Link
-              from="/$company"
-              to="/$company/data/sources/$connection"
-              params={{ company: props.company, connection: connection.slug ?? connection.id }}
-              className="after:absolute after:inset-0"
-            >
-              {connection.name}
-            </Link>
-            <span className="text-label text-text-2">{textOf(entry.summary)}</span>
-          </span>
-        </span>
-      </TableCell>
-      <TableCell className="whitespace-normal">
-        <span className="relative z-10 flex flex-col items-start gap-xs">
-          <span className={cn('text-label', isFallen(source) && 'text-danger-text')}>
-            {live ? (sourceStateText(source) ?? t('sources.readLive')) : sourceStateText(source)}
-          </span>
-          <SourceReconnect companyId={props.companyId} source={source} />
-        </span>
-      </TableCell>
-      <TableCell className="max-md:hidden">
-        {tables === undefined ? null : t('sources.tables', { count: tables })}
-      </TableCell>
-      <TableCell className="max-md:hidden">
-        {interval === undefined ? null : intervalText(interval)}
-      </TableCell>
-      <TableCell className="text-right max-md:hidden">
-        {props.written === undefined
-          ? null
-          : t('sources.rows', { count: props.written, rows: count(props.written) })}
-      </TableCell>
-    </TableRow>
-  )
-}
-
 /** Every connection, those the lake copies first: a system the copy cannot read is a source too. */
-function LinkedSources({ companyId }: { companyId: CompanyId }) {
+function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: () => void }) {
   const { t } = useTranslation('copies')
-  const { company } = companyRoute.useParams()
   const { listed, copied, sources } = useSources(companyId)
   const day = useQuery(dataRunsQuery(companyId))
-  // The catalog carries no interval; this column alone reads it, and follows no run.
+  // The catalog carries no interval; this line alone reads it, and follows no run.
   const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
   const live: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
     const entry = listed.data?.connectors.find((one) => one.id === connection.connector)
@@ -102,8 +39,11 @@ function LinkedSources({ companyId }: { companyId: CompanyId }) {
     return [{ connection, entry, tables: undefined, lastRun: null }]
   })
   const every = [...sources, ...live]
+  const broken = every.find(
+    ({ connection, lastRun }) => standingOf(connection, lastRun).kind === 'REFUSED',
+  )
   return (
-    <>
+    <div className="flex flex-col gap-md">
       {listed.isPending && <Skeleton className="h-40 w-full" />}
       {listed.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void listed.refetch()} />
@@ -114,24 +54,13 @@ function LinkedSources({ companyId }: { companyId: CompanyId }) {
       {listed.isSuccess && copied.isSuccess && every.length === 0 && (
         <Empty>{t('sources.none')}</Empty>
       )}
+      {broken && <SourceHealth source={broken} />}
       {every.length > 0 && (
-        <FramedTable
-          aria-label={t('sources.title')}
-          columns={[
-            { name: t('sources.columns.system') },
-            { name: t('sources.columns.state'), width: 'w-40 lg:w-56' },
-            { name: t('sources.columns.tables'), leavesOnPhone: true, width: 'lg:w-28' },
-            { name: t('sources.columns.interval'), leavesOnPhone: true, width: 'lg:w-52' },
-            { name: t('sources.columns.today'), leavesOnPhone: true, width: 'lg:w-32' },
-          ]}
-          showHeader
-        >
-          <TableBody>
-            {every.map((source) => (
-              <SourceRow
-                key={source.connection.id}
+        <ul aria-label={t('sources.title')} className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
+          {every.map((source) => (
+            <li key={source.connection.id} className="flex">
+              <SourceCard
                 companyId={companyId}
-                company={company}
                 source={source}
                 written={
                   source.entry.lakeUnavailable === null && day.data
@@ -143,11 +72,16 @@ function LinkedSources({ companyId }: { companyId: CompanyId }) {
                     ?.interval
                 }
               />
-            ))}
-          </TableBody>
-        </FramedTable>
+            </li>
+          ))}
+        </ul>
       )}
-    </>
+      {every.length > 0 && (
+        <Button variant="ghost" className="self-start" onClick={onLink}>
+          {t('sources.linkOther')}
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -174,7 +108,7 @@ export function Sources(props: {
           <TabsTrigger value="connectors">{t('sources.views.connectors')}</TabsTrigger>
         </TabsList>
         <TabsContent value="linked" className="pt-md">
-          <LinkedSources companyId={companyId} />
+          <LinkedSources companyId={companyId} onLink={() => props.onView('connectors')} />
         </TabsContent>
         <TabsContent value="connectors" className="pt-md">
           <ConnectorsCatalog companyId={companyId} />

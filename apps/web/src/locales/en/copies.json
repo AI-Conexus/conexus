@@ -218,11 +218,6 @@
   "sources.views.connectors": "Connectors",
   "sources.readLive": "Read on demand",
   "sources.none": "No connected system copies data yet.",
-  "sources.columns.system": "System",
-  "sources.columns.state": "State",
-  "sources.columns.tables": "Tables",
-  "sources.columns.interval": "How often",
-  "sources.columns.today": "Today",
   "sources.tables_one": "{{count}} table",
   "sources.tables_other": "{{count}} tables",
   "sources.rows_one": "{{rows}} row",
@@ -232,5 +227,10 @@
   "sources.tabs.tables": "Tables",
   "sources.tabs.runs": "Last copies",
   "sources.rows_zero": "0 rows",
-  "sources.tables_zero": "0 tables"
+  "sources.tables_zero": "0 tables",
+  "sources.health.title": "{{name}} needs to reconnect",
+  "sources.health.copies": "Nothing new is copied until it reconnects. What was copied stays in Data.",
+  "sources.health.live": "Apps and agents cannot read this system until it reconnects.",
+  "sources.health.open": "Open the connection",
+  "sources.linkOther": "Connect another system"
 }
