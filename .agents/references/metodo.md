@@ -759,7 +759,7 @@ Documents only: `.agents/skills/conexus-connector/SKILL.md` drops `category` fro
 
 ## Method change: the guides name Fontes where the company links its systems (card #2445)
 
-Pull request #2456 moves linking from Configurações' Integrações to Dados, Fontes. The web guide's rule W32 and the connector guide still sent the reader to Integrações. Asked to allow this correction, the founder answered on ____: "____"
+Pull request #2456 moves linking from Configurações' Integrações to Dados, Fontes. The web guide's rule W32 and the connector guide still sent the reader to Integrações. Asked whether he approves the text of the Execuções screen and authorizes the correction of these two guides, to merge after #2456, the founder answered on 2026-12-26: "Sim".
 
 This record states the consequence, with no new rule. The Projeto's own Integrações and the provider's return address `/integrations/return` stay.
 
