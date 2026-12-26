@@ -103,7 +103,10 @@ export function FramedTable({
       data-raised=""
       className="overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
     >
-      <Table {...props} className={cn('lg:table-fixed [--cell-x:var(--spacing-sm)]', props.className)}>
+      <Table
+        {...props}
+        className={cn('lg:table-fixed [--cell-x:var(--spacing-sm)]', props.className)}
+      >
         <colgroup>
           {shown.map((column) => (
             <col key={column.name} className={column.width} />
