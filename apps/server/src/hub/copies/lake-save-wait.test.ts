@@ -149,3 +149,37 @@ test('ao marcar uma tabela, a pilha do lago é perguntada enquanto o resto ainda
   on.viewOf(sent)
   assert.equal(asked, 1, 'asked once for the save')
 })
+
+test('a AWS recusa o descarte: o salvar responde o erro, a tabela fica por descartar, e um salvar recusado depois ainda a descarta', async (t) => {
+  let refusing = false
+  function tables(real: LakeTables): LakeTables {
+    return {
+      ...real,
+      drop: async (...args) =>
+        refusing ? { kind: 'REFUSED', code: 'AccessDeniedException' } : real.drop(...args),
+    }
+  }
+  const on = await lakeCopyOn(t, { tables })
+  const connection = await on.linked()
+  on.viewOf(await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PRODUTOS], ...DAILY }))
+  await on.hub.lakeRuns.idle()
+  await on.rows(
+    `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE', parameter_left = false
+     where ended_at is null`,
+  )
+  async function pending() {
+    const rows = await on.rows(`select 1 from copies.lake_table where unmarked_at is not null`)
+    return rows.length
+  }
+  refusing = true
+  const refused = await on.put(connection, { tables: [NOTAS, EXCLUIDAS] })
+  assert.deepEqual(
+    [refused.statusCode, Object(refused.json()).code, await pending()],
+    [503, 'COPY_AWS_UNAVAILABLE', 1],
+  )
+
+  refusing = false
+  const moved = { from: { interval: '1h' }, set: { interval: '6h' } }
+  assert.equal((await on.send(connection, moved)).statusCode, 412)
+  assert.equal(await pending(), 0, 'the refused save still dropped it')
+})

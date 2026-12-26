@@ -239,7 +239,8 @@ async function startBorn(
     ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
     ...([{ whole: false, only: born }, undefined, at.person] as const),
   )
-  if (openRound) deps.runs.afterAnswer(start)
+  if (openRound)
+    deps.runs.afterAnswer(start, { companyId: at.companyId, connectionId: at.connectionId })
   else await start
 }
 
@@ -340,7 +341,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           },
         }),
       )
-      if (wrote.unmarked || (standing?.dropping.length ?? 0) > 0) await dropCommitted(deps, at)
+      if (wrote.unmarked) await dropCommitted(deps, at)
       if (done.answer) void deps.clock.wake()
       await startBorn(deps, at, wrote.born, standing?.runOpen === true)
       return done

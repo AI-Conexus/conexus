@@ -166,7 +166,7 @@ function TableBody(props: {
   return (
     <Page
       companyId={companyId}
-      view={{ ...(listed.view ?? factsView(table)), writtenAt: table.writtenAt }}
+      view={{ ...(listed.view ?? factsView(listed.table)), writtenAt: table.writtenAt }}
       tab={tab}
       panel={panel}
       onPanel={setPanel}

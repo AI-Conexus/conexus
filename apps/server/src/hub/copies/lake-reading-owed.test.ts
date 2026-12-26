@@ -84,3 +84,32 @@ test('uma chave recusada antes de a rodada aberta terminar não é lida de novo'
   await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
   assert.deepEqual(await readingsAfter(on, before), [])
 })
+
+// The read of what is owed runs after the close committed: its failure stops nothing else.
+test('a leitura devida que falha não deixa o resto do fechamento por fazer', async (t) => {
+  const on = await copying(t)
+  await on.rows('alter table connectors.database_reach rename to database_reach_gone')
+  const closed = await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_CONNECTION_DROPPED' })
+  await on.rows('alter table connectors.database_reach_gone rename to database_reach')
+  assert.deepEqual(closed, { kind: 'CLOSED', parameter: 'DELETED' })
+})
+
+test('quem clica Testar e a varredura encerra a rodada velha vê a leitura em andamento', async (t) => {
+  const on = await copying(t)
+  const before = (await on.rounds()).length
+  assert.equal((await connectAgain(on, 'outra')).statusCode, 200)
+  // The open round as one a dead Hub left: started before the key, with no task anywhere.
+  await on.rows(
+    `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE', parameter_left = false
+     where ended_at is null`,
+  )
+  await on.rows(
+    `insert into copies.lake_run (id, company_id, connection_id, started_at, whole, attempt)
+     values (gen_random_uuid(), $1, $2, now() - interval '1 day', false, 1)`,
+    [on.companyId, on.id],
+  )
+  const asked = await on.discover()
+  assert.equal(asked.statusCode, 202, asked.body)
+  const made = await readingsAfter(on, before)
+  assert.deepEqual(made.filter((round) => round.discovery).length, 1)
+})
