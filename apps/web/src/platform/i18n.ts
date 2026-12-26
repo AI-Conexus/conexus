@@ -47,6 +47,27 @@ pluralRules.getRule = (code: string, options?: unknown) =>
   ruleOf(code === FALLBACK ? 'pt-PT' : code, options)
 pluralRules.clearCache()
 
+/**
+ * A source's name with the preposition that agrees with it, "da Agenda Google" and "do Sankhya"
+ * (card #2472): `{{system, de}}` in a Portuguese sentence, a capital where it opens one. A feminine
+ * connector name goes on this list; every other takes the masculine.
+ */
+const FEMININE_SOURCES: ReadonlySet<string> = new Set(['Agenda Google'])
+const ARTICLES = {
+  o: ['o', 'a'],
+  O: ['O', 'A'],
+  de: ['do', 'da'],
+  em: ['no', 'na'],
+  Em: ['No', 'Na'],
+  a: ['ao', 'à'],
+  por: ['pelo', 'pela'],
+} as const
+for (const [format, [masculine, feminine]] of Object.entries(ARTICLES)) {
+  i18n.services.formatter?.add(format, (name: string) => {
+    return `${FEMININE_SOURCES.has(name) ? feminine : masculine} ${name}`
+  })
+}
+
 /** A text a server declaration carries in both languages, shown in the language of the screen. */
 export function textOf(text: LocalizedText): string {
   return text[i18n.language === 'en' ? 'en' : FALLBACK]

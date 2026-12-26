@@ -50,3 +50,15 @@ test('zero se conta no plural em português e em inglês, e um no singular', asy
   await i18n.changeLanguage('en')
   expect(counted(0).slice(1)).toEqual(['0 rows', '0 tables'])
 })
+
+test('o nome de uma fonte leva o artigo que concorda com ele', async () => {
+  const { i18n } = await openedBy(['pt-BR'])
+  function arrived(system: string) {
+    return i18n.t('copies:sources.day.arrived', { count: 12, rows: '12', system })
+  }
+  expect(arrived('Agenda Google')).toBe('Chegaram 12 linhas da Agenda Google')
+  expect(arrived('Sankhya')).toBe('Chegaram 12 linhas do Sankhya')
+  expect(i18n.t('connectors:signIn.window', { name: 'Agenda Google' })).toContain(
+    'Você vai à Agenda Google',
+  )
+})

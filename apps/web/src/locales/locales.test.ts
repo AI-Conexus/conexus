@@ -14,8 +14,9 @@ function catalog(language: string, file: string): Record<string, string> {
   return Catalog.parse(JSON.parse(readFileSync(join(import.meta.dirname, language, file), 'utf8')))
 }
 
+// A format after the name (`{{system, de}}`) is the language's own grammar, not another value.
 function placeholders(text: string): string[] {
-  return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? '').sort()
+  return [...text.matchAll(/\{\{(\w+)(?:, \w+)?\}\}/g)].map((match) => match[1] ?? '').sort()
 }
 
 test('os dois idiomas têm os mesmos namespaces', () => {
