@@ -5,7 +5,7 @@ import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
-import { quietLink } from '../../../components/ui/button.tsx'
+import { textLink } from '../../../components/ui/button.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 
@@ -92,7 +92,7 @@ export function BeforePasting({ entry }: { entry: ConnectorEntry }) {
               aria-label={t('fields.whereToFindOf', {
                 fields: help.labels.join(', '),
               })}
-              className={cn(quietLink, 'inline-flex items-center gap-xs')}
+              className={cn(textLink, 'inline-flex items-center gap-xs')}
             >
               {t('fields.whereToFind')}
               <ExternalLinkIcon aria-hidden="true" className="size-3.5" />

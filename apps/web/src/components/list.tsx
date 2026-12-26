@@ -47,7 +47,7 @@ export function Row({ children }: { children: ReactNode }) {
 
 /** The line inside a `Row`: a `div` that wraps when it must, or a link that never does. */
 export const rowBody = cva(
-  'flex min-h-row-table items-center justify-between rounded-control px-md py-xs',
+  'flex min-h-row-table items-center justify-between rounded-control px-md py-2.5',
   {
     variants: {
       kind: {

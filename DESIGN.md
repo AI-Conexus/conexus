@@ -834,7 +834,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `duration-move`; nothing is underlined. Below `md` the triggers share the width and are 36 tall,
   and a `compact` rail scrolls sideways when six do not fit.
 - **Table.** A header band on `surface-3` with `control` ends, 32 tall, in `label`, `text-2`; rows of
-  `spacing.row-table` with the `table-row` padding and no hairline, the row under the pointer on the
+  `spacing.row-table` with no hairline, a row with two lines of text keeping 10px above and below, the row under the pointer on the
   tile's fill, the row an address names marked (`aria-current`) on `surface-4`, which
   reads against the `raised` frame in both themes; its rows keep the table display at every width. A settings table sits in
   a `raised` frame with shadow `1`. A markdown table in a message has a header on the tile's fill
@@ -874,8 +874,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   the first entry `display`.
 - **Path** (`ObjectPath`, `components/ui/breadcrumb.tsx`). A round `surface-3` back button to the
   step above, then each step as a quiet pill, the page's own name last; none underlined. A link
-  anywhere has no underline: alone it is a ghost button, in a sentence or a list it is ink at 500
-  with a row's hover fill (`quietLink`).
+  anywhere has no underline: alone it is a ghost button, a value or a name that opens
+  something keeps its own weight and ink (`quietLink`), and in a sentence it is ink at 500
+  (`textLink`), each with a row's hover fill.
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.

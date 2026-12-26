@@ -64,7 +64,12 @@ export function TableCell({ className, ...props }: ComponentProps<'td'>) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('h-row-table whitespace-nowrap px-md py-xs align-middle', className)}
+      // Room above and below a two-line cell keeps each row one group; a cell of buttons takes less,
+      // so a one-line row stays `row-table`.
+      className={cn(
+        'h-row-table whitespace-nowrap px-md py-2.5 align-middle has-[button]:py-xs',
+        className,
+      )}
       {...props}
     />
   )

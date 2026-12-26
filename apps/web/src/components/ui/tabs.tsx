@@ -24,7 +24,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:gap-0 group-data-[compact]/tabs:max-md:overflow-x-auto group-data-[compact]/tabs:max-md:px-0 group-data-[compact]/tabs:max-md:py-1.5 group-data-[compact]/tabs:max-md:[scrollbar-width:none]',
+        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:gap-0 group-data-[compact]/tabs:max-md:overflow-x-auto group-data-[compact]/tabs:max-md:px-0 group-data-[compact]/tabs:max-md:bg-clip-content group-data-[compact]/tabs:max-md:py-1 group-data-[compact]/tabs:max-md:[scrollbar-width:none]',
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
       {children}
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
-        className="absolute top-0 left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-control bg-raised shadow-1 transition-all duration-move ease-enter motion-reduce:transition-none dark:bg-surface-4"
+        className="absolute top-0 left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-control bg-raised shadow-1 transition-all duration-move ease-enter motion-reduce:transition-none group-data-[compact]/tabs:max-md:my-0.5 group-data-[compact]/tabs:max-md:h-[calc(var(--active-tab-height)-4px)] dark:bg-surface-4"
       />
     </TabsPrimitive.List>
   )
@@ -45,7 +45,7 @@ export function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
       className={cn(
         // The reach grows up and down only: a wider one would give the rail something to scroll.
         'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2',
-        'inline-flex h-control-sm items-center justify-center gap-sm whitespace-nowrap rounded-control px-md text-label hover:text-text data-active:text-text disabled:pointer-events-none disabled:opacity-50 max-md:h-9 max-md:flex-1 max-md:px-sm group-data-[compact]/tabs:max-md:h-control group-data-[compact]/tabs:max-md:px-xs [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+        'inline-flex h-control-sm items-center justify-center gap-sm whitespace-nowrap rounded-control px-md text-label hover:text-text data-active:text-text disabled:pointer-events-none disabled:opacity-50 max-md:h-9 max-md:flex-1 max-md:px-sm group-data-[compact]/tabs:max-md:h-9 group-data-[compact]/tabs:max-md:px-xs [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}
       {...props}
