@@ -1,6 +1,6 @@
 import type { Accepted, Capture } from './parity.ts'
 import { box, desktop, inSheet, PLACES, title } from './parity-frame.ts'
-import { SEGMENTED_FILTER, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
+import { COPY_AGAIN, SEGMENTED_FILTER, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
 
 // The three captures of Execuções of card #2183, measured on the PNG in `conexus-notes`: the frame
 // is the r3's with its narrow panel, the page is the hour strip, the filters, the list and the detail.
@@ -59,6 +59,7 @@ export const RUNS_CAPTURES: readonly Capture[] = [
       return place === 'Execuções' ? [place, '1 falhou'] : [place]
     }),
     sheet: [...FILTERS, 'Precisa de você', 'O resto de hoje', ...COLUMNS, 'Religar', ...FACTS],
+    accepted: [COPY_AGAIN],
   }),
   capture('normal', 'Dados, as execuções que deram certo', {
     accepted: [TREATMENT_WITHOUT_PEAKS],

@@ -86,15 +86,15 @@ test('uma fonte em dia diz o estado, as tabelas e de quanto em quanto, sem Relig
   open(SOURCES, {})
   const line = await row()
   expect(await line.findByText('1 tabela')).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
   expect(screen.queryByText('1 caiu')).toBeNull()
 })
 
 test('uma fonte caída diz "Caiu às", tem Religar e o item Fontes diz "1 caiu"', async () => {
   open(SOURCES, {}, FELL)
   const line = await row()
-  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
-  expect(line.getByRole('button', { name: 'Religar' })).toBeTruthy()
+  expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  expect(line.getByRole('button', { name: 'Copiar de novo' })).toBeTruthy()
   expect(await screen.findByText('1 caiu')).toBeTruthy()
 })
 
@@ -116,7 +116,7 @@ test('uma tabela caída deixa a fonte caída em Fontes, mesmo com a rodada de um
     }),
   ])
   const line = await row()
-  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
+  expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(await screen.findByText('1 caiu')).toBeTruthy()
 })
 
@@ -128,20 +128,20 @@ test('a página da fonte diz a queda de uma tabela, mesmo com a última rodada d
       : table,
   )
   open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
-  expect(await screen.findByText(/^Caiu às /, { selector: 'p span' })).toBeTruthy()
+  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /, { selector: 'p span' })).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {
   open(SOURCES, { mayManage: false, role: 'member' }, FELL)
   const line = await row()
-  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
 })
 
 test('a fonte abre no dia, com o estado, as três abas e o caminho para Integrações', async () => {
   open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
-  expect(await screen.findByText(/^Caiu às /)).toBeTruthy()
+  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'O dia' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('tab', { name: 'Tabelas · 1' })).toBeTruthy()
   expect(await screen.findByRole('tab', { name: 'Execuções · 1' })).toBeTruthy()

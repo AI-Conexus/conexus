@@ -15,6 +15,11 @@ export function clockOf(instant: string): string {
   return HOUR.format(new Date(instant))
 }
 
+/** The day and the hour a sentence says together: a failure's hour alone hides that it is days old. */
+export function whenOf(instant: string): { day: string; clock: string } {
+  return { day: dayAndMonth(instant), clock: clockOf(instant) }
+}
+
 /** The hour, as "09h30". */
 export function hourOf(instant: string): string {
   return clockOf(instant).replace(':', 'h')

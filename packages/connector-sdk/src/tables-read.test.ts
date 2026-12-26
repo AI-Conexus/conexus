@@ -3,8 +3,10 @@ import { test } from 'node:test'
 import type { Connector, TableDeclaration } from '@conexus/connector-sdk'
 import {
   defineConnector,
+  defineTables,
   discoverTables,
   readTablePage,
+  sessionOf,
   startDateLimits,
   TableName,
 } from '@conexus/connector-sdk'
@@ -119,6 +121,35 @@ test('a descoberta recusada diz por quê: a tabela sem colunas leva o código da
     ({ declaration }) => declaration.name === 'financeiro',
   )
   assert.deepEqual(absent, { declaration: tableOf(armazem, 'financeiro'), columns: null })
+})
+
+test('o login recusado encerra a leitura do dicionário: um login só, e cada tabela leva a recusa', async () => {
+  const tables = armazem.tables ?? assert.fail()
+  const discover = tables.discover ?? assert.fail()
+  // One table a call, so a reading is several calls.
+  const connector = defineConnector({
+    ...armazem,
+    tables: defineTables({ ...tables, discover: { ...discover, tables: 1 } }),
+  })
+  const reach = await tableReachOf(connector, armazemFake())
+  let logins = 0
+  const session = sessionOf<Readonly<{ kind: 'AUTH_REFUSED' }>>(
+    {
+      held: null,
+      open: async () => {
+        logins += 1
+        return { kind: 'AUTH_REFUSED' }
+      },
+      end: async () => undefined,
+    },
+    Date.now,
+  )
+  const found = await discoverTables({ ...reach, session })
+  assert.equal(logins, 1)
+  const read = found.filter(({ declaration }) => declaration.columns.kind === 'DISCOVERED')
+  assert.ok(read.length > 1, 'more than one table is read from the dictionary')
+  for (const table of read)
+    assert.equal(table.failed?.code, 'COPY_SOURCE_NEEDS_REAUTH', table.declaration.name)
 })
 
 test('a timestamp whose offset has no colon is read with one; an offset of other than four digits is unreadable', async () => {

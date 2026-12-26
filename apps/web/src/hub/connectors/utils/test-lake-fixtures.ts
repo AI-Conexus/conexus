@@ -11,6 +11,7 @@ export const NO_LAKE = LakeTablesOfConnection.parse({
   nextFull: null,
   next: null,
   saved: { tables: [], interval: null, startDate: null, fullRead: null },
+  dictionary: null,
   tables: [],
   lastRun: null,
 })
@@ -117,12 +118,16 @@ export function readyLake(fields: Partial<LakeTablesOfConnection> = {}): LakeTab
     startDate: null,
     fullRead: null,
     nextFull: null,
+    dictionary: { readAt: DICTIONARY_READ, reading: false },
     next: null,
     tables: TABLES,
     lastRun: null,
     ...fields,
   })
 }
+
+/** A Saturday, 09:30 in São Paulo. */
+const DICTIONARY_READ = '2026-11-07T12:30:00.000Z'
 
 /** A Sunday, 03:07 in São Paulo. */
 const NEXT_FULL = '2026-12-13T06:07:00.000Z'

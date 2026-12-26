@@ -22,7 +22,7 @@ const WORKING = connectionOf({
   testedAt: TESTED,
   testedBy: { id: 'person-ana', name: 'Ana Lima' },
 })
-const SECOND = connectionOf({ name: 'Financeiro', state: 'NEEDS_REAUTH', testedAt: TESTED })
+const SECOND = connectionOf({ name: 'Financeiro', state: 'NEEDS_REAUTH', refusedAt: TESTED })
 const NEW = connectionOf({ name: 'Matriz' })
 const GONE = connectionOf({ name: 'Antiga' })
 function pageOf(connection: { id: string }) {

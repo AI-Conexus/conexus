@@ -167,12 +167,12 @@ const MOVES: readonly State[] = [
 
 export const TABLE_PARITY_STATES: readonly State[] = [
   state('Paridade, uma tabela do Bronze', TABLE_PAGE, UP_TO_DATE, 'Ver mais em Consultas'),
-  state('Paridade, uma tabela do Bronze caída', TABLE_PAGE, FALLEN, 'Religar'),
+  state('Paridade, uma tabela do Bronze caída', TABLE_PAGE, FALLEN, 'Copiar de novo'),
   state(
     'Paridade, a Qualidade de uma tabela do Bronze caída',
     `${TABLE_PAGE}?tab=quality`,
     FALLEN,
-    'Religar',
+    'Copiar de novo',
   ),
   ...MOVES,
 ]

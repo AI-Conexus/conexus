@@ -24,7 +24,7 @@ import { dayLines } from '../utils/source-day.ts'
 
 const companyRoute = getRouteApi('/_app/$company')
 
-/** Beside a fall that still stands, toward "Religar" above; only drawn, never read aloud. */
+/** Beside a fall that still stands, toward the remedy above; only drawn, never read aloud. */
 const POINTS_UP = ' ↑'
 
 function copiesOf(runs: readonly DataRun[], connectionId: ConnectionId): CopyRun[] {
