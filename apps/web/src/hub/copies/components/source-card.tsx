@@ -6,7 +6,7 @@ import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
-import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
+import { everyText } from '../../connectors/utils/lake-run-sentences.ts'
 import type { ListedSource } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
 import { SourceReconnect } from './source-reconnect.tsx'
@@ -27,7 +27,7 @@ export function SourceCard(props: {
   const state = sourceStateText(source)
   const copy = [
     tables === undefined ? null : t('sources.tables', { count: tables }),
-    interval === undefined ? null : intervalText(interval),
+    interval === undefined ? null : everyText(interval),
     written === undefined ? null : t('sources.rows', { count: written, rows: count(written) }),
   ].filter((part) => part !== null)
   return (

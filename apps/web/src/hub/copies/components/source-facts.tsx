@@ -13,20 +13,13 @@ import {
   lengthText,
 } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
-import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
+import { everyText } from '../../connectors/utils/lake-run-sentences.ts'
 
 /** The hour of a time today, and the day with it for any other. */
 function when(instant: string): string {
   return dayOf(instant) === dayOf(new Date().toISOString())
     ? clockOf(instant)
     : dayMonthAndHour(instant)
-}
-
-/** How often the copy runs: "a cada 15 min", or the word for a copy only a person starts. */
-function intervalLine(interval: NonNullable<LakeTablesOfConnection['interval']>): string {
-  return interval === 'MANUAL'
-    ? intervalText(interval)
-    : i18n.t('copies:sources.facts.every', { interval: intervalText(interval) })
 }
 
 function lastLine(lastRun: LakeTablesOfConnection['lastRun']): string | undefined {
@@ -67,7 +60,7 @@ export function SourceFacts(props: {
           <LayerGlyph layer="bronze" />
         </Fact>
         {interval !== null && (
-          <Fact label={t('sources.facts.interval')}>{intervalLine(interval)}</Fact>
+          <Fact label={t('sources.facts.interval')}>{everyText(interval)}</Fact>
         )}
         {last !== undefined && <Fact label={t('sources.facts.last')}>{last}</Fact>}
         {next !== undefined && <Fact label={t('sources.facts.next')}>{next}</Fact>}

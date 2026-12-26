@@ -14,7 +14,7 @@ import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { accountText, linkedText, stateBadge } from '../utils/connection-sentences.ts'
 import { standingOf, standingText } from '../utils/connection-standing.ts'
-import { intervalText } from '../utils/lake-run-sentences.ts'
+import { everyText } from '../utils/lake-run-sentences.ts'
 import { ConnectorLogo } from './logo.tsx'
 
 export function ConnectionActions(props: {
@@ -62,7 +62,7 @@ export function ConnectionHeader(props: {
 }) {
   const { entry, connection } = props
   const lake = useLakeTables(props.companyId, connection.id)
-  const interval = lake.data?.interval ? intervalText(lake.data.interval) : null
+  const interval = lake.data?.interval ? everyText(lake.data.interval) : null
   const auth = entry?.auth ?? 'client_credentials'
   const standing = standingOf(connection, props.lastRun)
   const asked = standing.kind === 'REMOVING' ? null : standingText(standing, auth)
