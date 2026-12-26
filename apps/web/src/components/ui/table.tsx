@@ -67,7 +67,7 @@ export function TableCell({ className, ...props }: ComponentProps<'td'>) {
       // Room above and below a two-line cell keeps each row one group; a cell of buttons takes less,
       // so a one-line row stays `row-table`.
       className={cn(
-        'h-row-table whitespace-nowrap px-(--cell-x,var(--spacing-md)) py-2.5 align-middle has-[button]:py-xs *:align-top',
+        'h-row-table whitespace-nowrap px-(--cell-x,var(--spacing-md)) py-2.5 align-middle has-[button]:py-xs *:data-[slot=badge]:align-top',
         className,
       )}
       {...props}
