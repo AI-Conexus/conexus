@@ -82,4 +82,5 @@ USER node
 EXPOSE 8080
 # 4096 MiB of heap: half the 8 GB host, beside the kernel, Docker and cloudflared. V8's
 # default there is about 2 GB, which a long Builder turn reached (2026-10-31).
-CMD ["node", "--max-old-space-size=4096", "apps/server/src/main.ts"]
+# --import: recording starts before the libraries it watches are loaded (decision 0097).
+CMD ["node", "--max-old-space-size=4096", "--import", "./apps/server/src/tracing-register.ts", "apps/server/src/main.ts"]

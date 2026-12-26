@@ -15,6 +15,7 @@
   "states.opening": "Opening Conexus",
   "states.pageFailed": "Couldn't open this page",
   "states.hubFailed": "Couldn't open Conexus",
+  "states.supportCode": "Support code: {{code}}",
   "actions.retry": "Try again",
   "actions.backHome": "Back to home",
   "breadcrumb.label": "breadcrumb",

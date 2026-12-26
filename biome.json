@@ -185,7 +185,11 @@
       }
     },
     {
-      "includes": ["scripts/**", "apps/server/src/platform/config.ts"],
+      "includes": [
+        "scripts/**",
+        "apps/server/src/platform/config.ts",
+        "apps/server/src/platform/config-tracing.ts"
+      ],
       "linter": {
         "rules": {
           "style": {

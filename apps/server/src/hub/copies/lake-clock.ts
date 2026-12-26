@@ -5,6 +5,7 @@ import type { CompanyScope, Database, Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { inTrace, outsideRequest } from '../../platform/trace.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'
 import { NEXT_DUE, NEXT_FULL, NOW } from './lake-due.ts'
@@ -168,21 +169,24 @@ export function createLakeClock(deps: Deps) {
         return waits.length === 0 ? undefined : Math.ceil(Math.min(...waits))
       }
       for (const copy of due) tried.add(copy.connection)
-      await inTens(due, (copy) => fire(deps, copy))
+      await inTens(due, (copy) => inTrace(null, 'copy.clock', () => fire(deps, copy)))
     }
     return undefined
   }
 
   /** Reads the copies again, as after a save; resolves when what was due is started. */
   function wake(): Promise<void> {
-    lap = lap.then(async () => {
-      clearTimeout(timer)
-      const wait = await turn().catch((error: unknown) => {
-        logFailure(deps.log, databaseFailure(error))
-        return RETRY_MS
-      })
-      if (wait !== undefined) timer = setTimeout(wake, wait).unref()
-    })
+    // A save wakes the clock from a request; its passes and its timer belong to no request.
+    lap = outsideRequest(() =>
+      lap.then(async () => {
+        clearTimeout(timer)
+        const wait = await turn().catch((error: unknown) => {
+          logFailure(deps.log, databaseFailure(error))
+          return RETRY_MS
+        })
+        if (wait !== undefined) timer = setTimeout(wake, wait).unref()
+      }),
+    )
     return lap
   }
 

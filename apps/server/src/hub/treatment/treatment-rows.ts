@@ -5,6 +5,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import { currentTraceParent } from '../../platform/trace.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
@@ -103,7 +104,14 @@ async function inserted(
   const run = TreatmentRunId.parse(randomUUID())
   const [opened] = await tx
     .insert(treatmentRun)
-    .values({ ...row, id: run, state: 'STARTING', attempt: 1, startedAt: sql`now()` })
+    .values({
+      ...row,
+      id: run,
+      state: 'STARTING',
+      attempt: 1,
+      traceParent: currentTraceParent(),
+      startedAt: sql`now()`,
+    })
     .onConflictDoNothing({ target: treatmentRun.companyId, where: sql.raw('ended_at is null') })
     .returning({ id: treatmentRun.id })
   return opened === undefined ? null : run
@@ -302,13 +310,16 @@ export async function closedIn(
 }
 
 /** Every open run, by company: the queue consumer's round on the Hub's start. */
-export async function openRunsOf(database: Database): Promise<ReadonlyMap<string, CompanyId>> {
-  const found = new Map<string, CompanyId>()
+export async function openRunsOf(database: Database) {
+  const found = new Map<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>()
   for (const companyId of await companiesWithConnections(database)) {
     const rows = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
+      tx
+        .select({ id: treatmentRun.id, traceParent: treatmentRun.traceParent })
+        .from(treatmentRun)
+        .where(isNull(treatmentRun.endedAt)),
     )
-    for (const row of rows) found.set(row.id, companyId)
+    for (const row of rows) found.set(row.id, { companyId, traceParent: row.traceParent })
   }
   return found
 }
