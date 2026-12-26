@@ -150,3 +150,29 @@ test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um
   expect(runs.parentElement).toBe(sources.parentElement)
   expect(sources.querySelector('svg.lucide-chevron-right')).toBeTruthy()
 })
+
+test('com um sistema caído, mesmo com outra tabela dele em dia, ele não conta como em dia', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__itens',
+    system: null,
+  })
+  open({ tables: [lakeTable(), lakeTable({ id: OTHER_ID, name: 'sankhya__itens', lastRun })] })
+  expect(await (await page()).findByText('1 sistema · 0 em dia')).toBeTruthy()
+})
+
+// Card #2425: a refused "Testar" leaves no failed copy, and the state is the connection's.
+test('uma ligação recusada sem cópia caída diz o estado de Fontes e oferece Conectar de novo', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  open({
+    connections: [connection({ state: 'NEEDS_REAUTH', refusedAt: '2026-11-02T13:00:00.000Z' })],
+    tables: [lakeTable()],
+  })
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde/)).toBeTruthy()
+  expect(attention.getByRole('link', { name: 'Conectar de novo' })).toBeTruthy()
+  expect(await main.findByText('1 sistema · 0 em dia')).toBeTruthy()
+})

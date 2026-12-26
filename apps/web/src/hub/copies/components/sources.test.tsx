@@ -140,8 +140,9 @@ test('quem não gere cópias vê a queda sem o Religar', async () => {
 
 test('a fonte abre no dia, com o estado, as três abas e o caminho para Integrações', async () => {
   open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
-  expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
-  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  const heading = await screen.findByRole('heading', { name: 'Matriz', level: 1 })
+  const header = within(around(heading, 'div'))
+  expect(await header.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'O dia' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('tab', { name: 'Tabelas · 1' })).toBeTruthy()
   expect(await screen.findByRole('tab', { name: 'Execuções · 1' })).toBeTruthy()

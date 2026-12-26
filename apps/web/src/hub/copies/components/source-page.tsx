@@ -25,7 +25,7 @@ import { summaryOfLake } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
 import { SourceDay } from './source-day.tsx'
 import { SourceFacts } from './source-facts.tsx'
-import { SourceReconnect } from './source-reconnect.tsx'
+import { SourceFailure } from './source-failure.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 
@@ -56,7 +56,7 @@ export function SourceReadFailure(props: { error: unknown; reset: () => void }) 
 }
 
 /**
- * One source: its state, Religar when it fell, its day, its tables and its copies, and beside them
+ * One source: its state, the strip of a fall with its remedy, its day, its tables and its copies, and beside them
  * the facts of it. `readers` is who read its data, given only to who may know it (security S49).
  */
 export function SourcePage(props: {
@@ -127,7 +127,7 @@ export function SourcePage(props: {
           }
         />
       </div>
-      <SourceReconnect companyId={companyId} source={source} />
+      <SourceFailure companyId={companyId} source={source} lake={lake.data} />
       <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
         <Tabs defaultValue="day" className="min-w-0 flex-1">
           <TabsList>

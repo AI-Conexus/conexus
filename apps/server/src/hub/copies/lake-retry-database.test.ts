@@ -40,10 +40,11 @@ test('the refusals of the database and the bridge are not tried again', async (t
   const connection = await on.copied([NOTAS, LISTA])
   for (const code of [
     'COPY_SOURCE_ADDRESS_REFUSED',
-    'COPY_SOURCE_LOGIN_REFUSED',
     'COPY_SOURCE_TLS_REFUSED',
     'COPY_SOURCE_NOTHING_READABLE',
     'COPY_SOURCE_BRIDGE_REFUSED',
+    // Last: it marks the connection, and a later round would end by itself.
+    'COPY_SOURCE_LOGIN_REFUSED',
   ] as const)
     assert.equal(await endedWith(on, connection, code), false, code)
 })

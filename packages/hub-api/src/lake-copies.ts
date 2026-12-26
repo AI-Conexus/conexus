@@ -12,6 +12,7 @@ import { edit, setOf } from './write.ts'
 export type { LakeRetriedCode } from './lake-runs.ts'
 export {
   LAKE_ATTEMPTS,
+  LAKE_REFUSED_LOGIN_CODES,
   LAKE_RETRIED_CODES,
   LAKE_RUN_FAILURE_CODES,
   LakeRun,

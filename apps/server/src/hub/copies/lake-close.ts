@@ -9,7 +9,7 @@ import type {
   LakeTableName,
   SystemMessage,
 } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
+import { ConnectionId as ConnectionIdSchema, LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
@@ -230,7 +230,7 @@ async function toldConnection(
 ): Promise<void> {
   const { connectionId, end, startedAt } = won
   const at = { companyId, connectionId }
-  const refused = end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH'
+  const refused = end.kind === 'ERROR' && LAKE_REFUSED_LOGIN_CODES.some((code) => code === end.code)
   if (cause === 'RESULT' && refused) await deps.source.taskRefused(at, startedAt)
   // A working key that replaced the round's while it ran has had no round yet.
   const replaced = refused && (await deps.source.replacedKeyWorks(at, startedAt))
