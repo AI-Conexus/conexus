@@ -51,7 +51,7 @@ function Apps({ person }: { person: Person }) {
           from="/$company"
           to="/$company/projects/$project/access"
           params={{ project: app.projectAddressName ?? app.projectId }}
-          className={`${textLink} wrap-anywhere`}
+          className={`${textLink} page-mark wrap-anywhere`}
         >
           {app.projectName}
           {app.role !== null &&

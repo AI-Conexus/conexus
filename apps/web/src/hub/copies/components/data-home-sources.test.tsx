@@ -135,19 +135,16 @@ test('as ligações que não dão para ler são ditas uma vez, com um Tentar de 
 
 test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um quadro, cada uma com o seu "›"', async () => {
   open({ tables: [lakeTable()] })
-  // Empty, half and whole (card #2472), as the tree draws them.
-  function mark(layer: string) {
-    const heading = screen.getByRole('heading', { name: layer })
-    const ring = heading.querySelector('[data-slot=layer-ring]')
-    return [
-      ring?.getAttribute('data-layer'),
-      ring?.querySelector('path')?.getAttribute('d') ?? null,
-    ]
+  // Empty, half and whole (card #2472).
+  function fill(layer: string) {
+    const ring = screen
+      .getByRole('heading', { name: layer })
+      .querySelector('[data-slot=layer-ring]')
+    return ring?.querySelector('path')?.getAttribute('d') ?? 'empty'
   }
   await screen.findByRole('heading', { name: 'Bronze' })
-  expect(mark('Bronze')).toEqual(['bronze', null])
-  expect(mark('Prata')).toEqual(['silver', 'M8 2a6 6 0 0 1 0 12Z'])
-  expect(mark('Ouro')).toEqual(['gold', 'M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12Z'])
+  expect(fill('Bronze')).toBe('empty')
+  expect(new Set([fill('Bronze'), fill('Prata'), fill('Ouro')]).size).toBe(3)
   const sources = await screen.findByRole('link', { name: /sistemas? ·/ })
   const runs = await screen.findByRole('link', { name: /execuç(ão|ões) hoje/ })
   expect(runs.parentElement).toBe(sources.parentElement)

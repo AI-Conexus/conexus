@@ -52,7 +52,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'h-control whitespace-nowrap px-sm text-left align-middle font-medium text-label text-text-2',
+        'h-control whitespace-nowrap px-(--cell-x,var(--spacing-md)) text-left align-middle font-medium text-label text-text-2',
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ export function TableCell({ className, ...props }: ComponentProps<'td'>) {
       // Room above and below a two-line cell keeps each row one group; a cell of buttons takes less,
       // so a one-line row stays `row-table`.
       className={cn(
-        'h-row-table whitespace-nowrap px-sm py-2.5 align-middle has-[button]:py-xs',
+        'h-row-table whitespace-nowrap px-(--cell-x,var(--spacing-md)) py-2.5 align-middle has-[button]:py-xs *:data-[slot=badge]:align-top',
         className,
       )}
       {...props}
@@ -86,7 +86,9 @@ export type FramedColumn = {
   align?: 'right'
 }
 
-// Inside the frame's `p-xs` the cells' `px-sm` puts the text 12px from the edge.
+// Inside the frame's `p-xs` the cells take `spacing.sm`, so the text stands 12px from the edge,
+// where a bare table's `spacing.md` puts it under its title. A variable, so a screen's own cell
+// padding still wins.
 /** A settings table in its frame: white, its edge a shadow, a header read by screen readers alone unless `showHeader`, and the columns that leave on a phone. */
 export function FramedTable({
   columns,
@@ -101,7 +103,10 @@ export function FramedTable({
       data-raised=""
       className="overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
     >
-      <Table {...props} className={cn('lg:table-fixed', props.className)}>
+      <Table
+        {...props}
+        className={cn('lg:table-fixed [--cell-x:var(--spacing-sm)]', props.className)}
+      >
         <colgroup>
           {shown.map((column) => (
             <col key={column.name} className={column.width} />
