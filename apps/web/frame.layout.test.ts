@@ -86,7 +86,7 @@ test('o lugar atual é um só: em Fontes o trilho marca Dados e o painel de Dado
   if (state === undefined) throw new Error('the empty Fontes state is gone')
   const page = await open(state.path, DESKTOP, { ...owner(), ...state.replies })
   const nav = page.getByRole('navigation', { name: 'Navegação' })
-  await page.getByText('Nenhum sistema ligado copia dados ainda.').waitFor()
+  await state.settle(page)
   const current = await nav
     .locator('[aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))

@@ -90,7 +90,8 @@ export const INTEGRATIONS_STATES: State[] = [
     name: 'Fontes vazia do dono',
     path: PAGE,
     replies: owner([]),
-    settle: (p) => waitFor(p, 'Nenhum sistema ligado copia dados ainda.'),
+    // With nothing linked, Fontes shows the systems to link.
+    settle: (p) => p.getByRole('searchbox').waitFor(),
   },
   {
     name: 'Fontes com duas ligações do Sankhya',
