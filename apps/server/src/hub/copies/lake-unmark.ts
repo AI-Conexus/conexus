@@ -7,7 +7,7 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { allowIdle, transactionLock } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { TreatmentHooks } from './lake-close.ts'
@@ -100,4 +100,20 @@ export async function settleUnmarked(
     })
   }
   await door((tx) => finishUnmarked(deps, tx, at))
+}
+
+/**
+ * What a save unmarked and could not drop leaves before a round reads the copy's tables. With
+ * nothing pending it only reads: the round's own write stays its first one.
+ */
+export async function settleBeforeRound(
+  deps: UnmarkDeps & DrainDeps & Readonly<{ database: Database }>,
+  at: CompanyScope,
+  connectionId: ConnectionId,
+  skip: ReadonlySet<string>,
+): Promise<void> {
+  const marked = await deps.database.read(at, unfinishedOf)
+  if (!marked.some((each) => each.connectionId === connectionId)) return
+  const of = { companyId: at.companyId, connectionId }
+  await settleUnmarked(deps, (work) => deps.database.command(at, work), of, skip)
 }

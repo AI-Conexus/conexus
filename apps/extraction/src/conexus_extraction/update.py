@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import typing as t
 from collections.abc import Callable, Mapping, Sequence
@@ -26,6 +27,17 @@ APPLIED = "conexus.rodada.aplicada"
 VERSION = "_sdc_table_version"
 POLL_SECONDS = 0.2
 FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
+# The error's name, which opens Athena's sentence: `TABLE_NOT_FOUND: line 1:15: ...`.
+NAMED = re.compile(r"[A-Z][A-Z0-9_]+(?=:)")
+# The errors whose sentence speaks only of names, the one the log and the person read. Another may
+# quote a cell (S41): Athena keeps it, under the query's id.
+NAMES_ONLY = {"TABLE_NOT_FOUND", "SCHEMA_NOT_FOUND", "COLUMN_NOT_FOUND"}
+# The catalog's path before a name, and the AWS account's number that path carries.
+CATALOG_PATH = re.compile(r'"[^"]*(?:catalog|\d{12})[^"]*"\.')
+ACCOUNT = re.compile(r"\d{12}")
+# A `MERGE`'s one case, and the table a statement writes.
+CASE = re.compile(r"\bTHEN (UPDATE|INSERT|DELETE)\b")
+WRITTEN = re.compile(r'^(?:MERGE INTO|DELETE FROM|INSERT INTO) "(raw|bronze)"')
 
 Log = Callable[..., None]
 
@@ -77,12 +89,19 @@ class Leaving(t.NamedTuple):
 
 
 class UpdateFailed(Exception):
-    """`code` is Athena's error type, never its sentence; `cause` names any other failure."""
+    """`code` is Athena's error type and `cause` its error's name; `said` is what else the log
+    keeps of a statement Athena refused. Of any other failure, `cause` is the exception's name."""
 
-    def __init__(self, code: int | None, cause: str | None = None) -> None:
+    def __init__(
+        self,
+        code: int | None,
+        cause: str | None = None,
+        said: Mapping[str, str | bool] | None = None,
+    ) -> None:
         super().__init__(code, cause)
         self.code = code
         self.cause = cause
+        self.said = dict(said or {})
 
 
 class ColumnTypeChanged(Exception):
@@ -118,7 +137,7 @@ class Athena:
             WorkGroup=self._workgroup,
             QueryExecutionContext={"Catalog": self._catalog, "Database": database},
         )["QueryExecutionId"]
-        self._finished(query)
+        self._finished(query, sql)
         return query
 
     def text(self, sql: str) -> str | None:
@@ -131,7 +150,7 @@ class Athena:
         cell = self.text(sql)
         return 0 if cell is None else int(cell)
 
-    def _finished(self, query: str) -> None:
+    def _finished(self, query: str, sql: str) -> None:
         while True:
             execution = self._client.get_query_execution(QueryExecutionId=query)["QueryExecution"]
             status = execution["Status"]
@@ -142,7 +161,29 @@ class Athena:
                 break
             self._sleep(POLL_SECONDS)
         if status["State"] != "SUCCEEDED":
-            raise UpdateFailed(status.get("AthenaError", {}).get("ErrorType"))
+            raise _refused(query, sql, status)
+
+
+def _refused(query: str, sql: str, status: Mapping[str, t.Any]) -> UpdateFailed:
+    error = status.get("AthenaError", {})
+    sentence: str = status.get("StateChangeReason", "")
+    named = NAMED.match(sentence)
+    name = named[0] if named else None
+    case, written = CASE.search(sql), WRITTEN.match(sql)
+    words = [sql.split(maxsplit=1)[0]]
+    if words == ["MERGE"] and case:
+        words.append(case[1])
+    if written:
+        words.append(written[1])
+    said: dict[str, str | bool] = {
+        "statement": ".".join(words),
+        "query": query,
+        "retryable": error.get("Retryable", False),
+    }
+    if name in NAMES_ONLY:
+        reason = sentence.removeprefix(f"{name}:").strip()
+        said["message"] = ACCOUNT.sub("<account>", CATALOG_PATH.sub("", reason))[:1000]
+    return UpdateFailed(error.get("ErrorType"), name, said)
 
 
 def _name(name: str) -> str:

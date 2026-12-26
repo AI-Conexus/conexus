@@ -46,7 +46,7 @@ test('Bronze caída: a faixa é uma caixa com o ícone, sob as abas, com Religar
   expect(alert.closest('[data-slot="page-header"]')).toBeNull()
   const failure = box(alert)
   expect(failure.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
-  expect(within(failure).getByRole('link', { name: 'Religar' })).toBeTruthy()
+  expect(within(failure).getByRole('link', { name: 'Copiar de novo' })).toBeTruthy()
   const strip = page.getByRole('tablist')
   expect(strip.compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })

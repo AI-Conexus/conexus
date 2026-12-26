@@ -121,23 +121,30 @@ export function mayRetry(
   return !ofOneTable && !tables.some((table) => table.firstLoad)
 }
 
+/** What the dictionary reading says when the round cannot go on. */
+export type Unread = Extract<
+  Awaited<ReturnType<CopySource['columns']>>,
+  { kind: 'NOT_SERVED' | 'LOGIN_REFUSED' }
+>
+
 /**
  * The start's read of the dictionary, written in one transaction: the columns for the screen (the
  * kept ones stay when it does not answer), each table's `source_state`, and whether the round is
- * tried again, by the tables it carries. Answers the round's plan, or `NOT_SERVED`, nothing
- * written, when the copy cannot read the source.
+ * tried again, by the tables it carries. Answers the round's plan, or why it cannot go on, nothing
+ * written: the copy cannot read the source, or the source refused the login.
  */
 export async function writeColumns(
   deps: { database: Database; source: CopySource; log: FailureLog },
   started: Started,
-): Promise<RoundPlan | 'NOT_SERVED'> {
+): Promise<(RoundPlan & { kind?: never }) | Unread> {
   const { at, connection, copy } = started
   const read = await deps.source.columns({ companyId: at.companyId, connectionId: connection })
   if (read.kind === 'NOT_SERVED') {
     const said = { companyId: at.companyId, connectionId: connection, reason: read.reason }
     deps.log.info(said, 'COPY_SOURCE_NOT_SERVED')
-    return 'NOT_SERVED'
+    return read
   }
+  if (read.kind === 'LOGIN_REFUSED') return read
   const said = copy.tables.map((table) => ({
     table,
     answer: dictionaryAnswer(read, table.source),

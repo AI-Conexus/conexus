@@ -12,7 +12,7 @@ import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { refuseRemoving } from '../connectors/public.ts'
-import { lakeFolderExists, renameSilverTable } from '../copies/public.ts'
+import { heldSilverNames, lakeFolderExists, renameSilverTable } from '../copies/public.ts'
 import { businessModelsOf, readersOf, readsIt, same } from './business-models.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf } from './models.ts'
@@ -92,7 +92,7 @@ export function targetOf(table: LakeTableName, folder: LakeFolder | null): strin
 async function newNameOf(deps: TreatmentReads, tx: ReadTx, at: OfTable, folder: LakeFolder | null) {
   const name = LakeTableName.safeParse(targetOf(at.table, folder))
   if (!name.success) throw new Failure('LAKE_TABLE_NAME_TOO_LONG')
-  const { marked, templates } = await markedAndTemplatesOf(deps, tx, at.companyId)
+  const { templates } = await markedAndTemplatesOf(deps, tx, at.companyId)
   const business = await businessModelsOf(tx)
   if (folder !== null) {
     const names =
@@ -104,9 +104,9 @@ async function newNameOf(deps: TreatmentReads, tx: ReadTx, at: OfTable, folder: 
   }
   const held =
     at.layer === 'silver'
-      ? marked.map((table) => table.silverName)
-      : business.map((model) => model.name)
-  if (name.data !== at.table && held.includes(name.data)) throw new Failure('LAKE_TABLE_NAME_TAKEN')
+      ? await heldSilverNames(tx)
+      : new Set<string>(business.map((model) => model.name))
+  if (name.data !== at.table && held.has(name.data)) throw new Failure('LAKE_TABLE_NAME_TAKEN')
   return name.data
 }
 

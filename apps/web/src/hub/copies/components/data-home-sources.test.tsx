@@ -42,8 +42,8 @@ test('um sistema com várias tabelas caídas tem uma linha e um Religar só', as
   })
   const main = await page()
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
-  expect(await attention.findByRole('link', { name: 'Religar' })).toBeTruthy()
-  expect(attention.getAllByRole('link', { name: 'Religar' })).toHaveLength(1)
+  expect(await attention.findByRole('link', { name: 'Copiar de novo' })).toBeTruthy()
+  expect(attention.getAllByRole('link', { name: 'Copiar de novo' })).toHaveLength(1)
   expect(attention.getByText('2 tabelas caíram com ele. Nada se perdeu.')).toBeTruthy()
   expect(attention.getByRole('link', { name: /^Matriz/ }).getAttribute('href')).toBe(
     `${HOME}/sources/matriz`,
@@ -76,9 +76,11 @@ test('o Religar que não dá para mostrar é dito, com tentar de novo', async ()
     answer: () => HttpResponse.json({}, { status: 500 }),
   })
   expect(
-    await screen.findByText(/Não deu para ler as ligações, por isso o Religar não aparece/),
+    await screen.findByText(
+      /Não deu para ler as ligações, por isso o botão para resolver a queda não aparece/,
+    ),
   ).toBeTruthy()
-  expect(screen.queryByRole('link', { name: 'Religar' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Copiar de novo' })).toBeNull()
 })
 
 const SECOND = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
@@ -126,7 +128,7 @@ test('as ligações que não dão para ler são ditas uma vez, com um Tentar de 
     tables: [lakeTable({ lastRun })],
     answer: () => HttpResponse.json({}, { status: 500 }),
   })
-  await screen.findByText(/por isso o Religar não aparece/)
+  await screen.findByText(/por isso o botão para resolver a queda não aparece/)
   expect(screen.getAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(1)
   expect(screen.queryByText('Não deu para ler as ligações agora.')).toBeNull()
 })

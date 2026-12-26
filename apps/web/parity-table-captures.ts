@@ -17,6 +17,7 @@ import {
   title,
 } from './parity-frame.ts'
 import {
+  COPY_AGAIN,
   MOVE_REFUSES_LESS,
   MOVE_REWRITES,
   MOVE_STAYS,
@@ -123,7 +124,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       ...grid(box(352, 310, 1006, 545), box(352, 348, 1006, 34)),
     },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
-    accepted: [P1_ROOT, P1_TITLE_INSET],
+    accepted: [P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
     waiting: {},
   }),
   desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {
@@ -141,7 +142,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       panel: TREE_R3,
       regions: { title: title(372, 134, 184, 16) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
-      accepted: [P1_ROOT, P1_TITLE_INSET],
+      accepted: [P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
       waiting: {},
     },
   ),

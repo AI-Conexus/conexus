@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { DAILY, PARCEIROS } from '../copies/test-lake-copy.ts'
+import { DAILY, finished, PARCEIROS } from '../copies/test-lake-copy.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { moveOn } from './test-table-move.ts'
 
@@ -170,4 +170,38 @@ test('uma tela antiga não move outra tabela que ganhou o mesmo nome', async (t)
     [(await on.read(old.id)).name, (await on.read(fresh.id)).name],
     ['metas__venda', 'venda'],
   )
+})
+
+test('o nome de uma tabela que espera remoção segue ocupado: mover para ele é recusado e nada trava', async (t) => {
+  const aws = { silent: false }
+  const on = await moveOn(t, {
+    tables: (real) => ({
+      ...real,
+      forget: async (...asked) => (aws.silent ? { kind: 'NO_ANSWER' } : real.forget(...asked)),
+    }),
+  })
+  await on.folder('silver', 'aa')
+  on.aws.seedTables('silver/sankhya__notas')
+  const filial = await on.linked('Filial')
+  const notas = { source: 'TGFCAB', name: 'sankhya__filial__notas' }
+  const parceiros = { source: 'TGFPAR', name: 'sankhya__filial__parceiros' }
+  on.viewOf(await on.put(filial, { tables: [notas, parceiros], ...DAILY }))
+  await finished(on, filial, [
+    'sankhya__filial__notas',
+    'sankhya__filial__notas_excluidas',
+    'sankhya__filial__parceiros',
+  ])
+  await on.rows(`update treatment.run set ended_at = now(), state = 'DONE' where ended_at is null`)
+  await on.moved('silver', 'sankhya__filial__notas', 'aa')
+  aws.silent = true
+  assert.equal(codeOf(await on.put(filial, { tables: [parceiros] })), 'COPY_AWS_UNAVAILABLE')
+
+  const refused = await on.move('silver', 'sankhya__notas', 'aa')
+
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_TABLE_NAME_TAKEN'])
+  assert.deepEqual(await on.rows('select * from treatment.table_move'), [])
+  assert.equal(await on.silverNow(), 'sankhya__notas')
+  aws.silent = false
+  on.viewOf(await on.put(filial, { tables: [parceiros] }))
+  await on.moved('silver', 'sankhya__notas', 'aa')
 })

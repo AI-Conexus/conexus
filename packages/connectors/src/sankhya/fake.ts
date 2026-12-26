@@ -36,6 +36,8 @@ type SankhyaSwitches = PageSwitches &
     refuseMessage: string | null
     /** The HTTP status a refused door service answers with a body that has a message and no code, instead of the envelope; null keeps the envelope. */
     refuseStatus: number | null
+    /** The provider revoked the key: every login is refused and every token it gave is ended. */
+    keyRevoked: boolean
     /** Every call on a token answers 403 `GTW3403`, as an expired one does. */
     expireToken: boolean
     /** Answers 200 with a body no schema reads. */
@@ -70,6 +72,8 @@ export type SankhyaFake = CredentialFake &
     /** The orders it stored, in the order they came: a repeated call is a second order here. */
     orders: () => readonly StoredOrder[]
     logins: () => number
+    /** Every login asked for, the refused ones too. */
+    loginAttempts: () => number
     /** The logouts answered so far, of live or already ended tokens. */
     logouts: () => number
     /** The tokens issued so far expire, as after their hour; a login after this gives a good one. */
@@ -87,6 +91,7 @@ type Sessions = {
   ended: Set<string> // logged out: refused with 401, as the real gateway does
   busy: Set<string>
   logins: number
+  attempts: number
   logouts: number
 }
 
@@ -103,7 +108,9 @@ async function authenticate(
   switches: SankhyaSwitches,
 ): Promise<Response> {
   const form = new URLSearchParams(await request.text())
+  sessions.attempts += 1
   const right =
+    !switches.keyRevoked &&
     request.headers.get('x-token') === CREDENTIAL.xToken &&
     form.get('client_id') === CREDENTIAL.clientId &&
     form.get('client_secret') === CREDENTIAL.clientSecret &&
@@ -205,7 +212,7 @@ function misbehaviour(url: URL, switches: SankhyaSwitches): Response | Promise<R
     target.searchParams.set(REDIRECTED, '1')
     return empty(307, { location: `${target.pathname}${target.search}` })
   }
-  if (!switches.expireToken) return null
+  if (!switches.expireToken && !switches.keyRevoked) return null
   return tokenExpired(url)
 }
 
@@ -239,6 +246,31 @@ function sessionAnswer(url: URL, token: string, sessions: Sessions): Response | 
   return refused === null && isLogout(url) ? logout(sessions, token) : refused
 }
 
+/** A gateway that behaves: what `sankhyaFake` starts with and a test turns. */
+function untouched(): SankhyaSwitches {
+  return {
+    refuse: new Set(),
+    refuseDictionaryOf: new Set(),
+    refuseMessage: null,
+    refuseStatus: null,
+    keyRevoked: false,
+    expireToken: false,
+    malformed: false,
+    notJson: false,
+    nothingFound: false,
+    ...WHOLE_PAGES,
+    ...ORACLE_19,
+    oversize: false,
+    redirect: false,
+    silent: false,
+    busyReads: 0,
+    busyWait: null,
+    delayMilliseconds: 0,
+    loginDelayMilliseconds: 0,
+    expiresInSeconds: 300,
+  }
+}
+
 /**
  * A Sankhya that answers in the shapes the real gateway sent, with invented rows. One token is one session: a
  * second call on a token while the first is unanswered gets the gateway's envelope "4" (409 on REST).
@@ -259,32 +291,14 @@ function busyAnswer(switches: SankhyaSwitches): Response | null {
 export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = {}): SankhyaFake {
   const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ, options.now)
   const orders = orderBook()
-  const switches: SankhyaSwitches = {
-    refuse: new Set(),
-    refuseDictionaryOf: new Set(),
-    refuseMessage: null,
-    refuseStatus: null,
-    expireToken: false,
-    malformed: false,
-    notJson: false,
-    nothingFound: false,
-    ...WHOLE_PAGES,
-    ...ORACLE_19,
-    oversize: false,
-    redirect: false,
-    silent: false,
-    busyReads: 0,
-    busyWait: null,
-    delayMilliseconds: 0,
-    loginDelayMilliseconds: 0,
-    expiresInSeconds: 300,
-  }
+  const switches = untouched()
   const sessions: Sessions = {
     issued: new Set(),
     expired: new Set(),
     ended: new Set(),
     busy: new Set(),
     logins: 0,
+    attempts: 0,
     logouts: 0,
   }
 
@@ -320,6 +334,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     orderSwitches: orders.switches,
     orders: orders.orders,
     logins: () => sessions.logins,
+    loginAttempts: () => sessions.attempts,
     logouts: () => sessions.logouts,
     expireTokens: () => {
       for (const token of sessions.issued) sessions.expired.add(token)

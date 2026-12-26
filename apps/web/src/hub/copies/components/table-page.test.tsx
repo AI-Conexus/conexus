@@ -187,7 +187,7 @@ test('ações: tabela caída tem faixa vermelha e Religar como único botão ace
   const page = await main()
   await page.findByRole('grid')
   expect(page.getByRole('alert')).toBeTruthy()
-  const religar = page.getByRole('link', { name: 'Religar' })
+  const religar = page.getByRole('link', { name: 'Copiar de novo' })
   expect(religar.className).toContain('lit')
   expect(page.getByRole('link', { name: 'Consultar' }).className).not.toContain('lit')
 })

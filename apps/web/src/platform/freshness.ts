@@ -1,5 +1,5 @@
 import type { LakeCatalogTable, LakeLayer, LakeRun, ModelRunView } from '@conexus/hub-api'
-import { clockOf, lengthText } from './dates.ts'
+import { clockOf, lengthText, whenOf } from './dates.ts'
 import { i18n } from './i18n.ts'
 
 export type TableFreshness =
@@ -79,7 +79,7 @@ export function freshnessText(table: TableFreshness, now = Date.now()): string {
     case 'current':
       return currentText(state.at, now)
     case 'failed': {
-      const failed = i18n.t('copies:freshness.failed', { clock: clockOf(state.at) })
+      const failed = i18n.t('copies:freshness.failed', whenOf(state.at))
       return state.retryAt === null
         ? failed
         : `${failed}${i18n.t('copies:freshness.retry', { clock: clockOf(state.retryAt) })}`
@@ -168,7 +168,7 @@ export function layerFreshness(
     return {
       state: i18n.t('copies:freshness.layerFailed', {
         count: states.filter((state) => state.kind === 'failed').length,
-        clock: clockOf(failed.at),
+        ...whenOf(failed.at),
       }),
       write,
       tone: 'danger',

@@ -39,12 +39,12 @@ test('faixa: a falha fica em "Precisa de você" e abre no detalhe, o resto de ho
   expect(main.getByRole('img', { name: /^3 execuções hoje\. 1 falha às/ })).toBeTruthy()
   expect(main.getByText('1 falhou.')).toBeTruthy()
   const needs = within(main.getByRole('table', { name: 'Precisa de você' }))
-  expect(needs.getByText(/^Caiu às/)).toBeTruthy()
+  expect(needs.getByText(/^Caiu em \d\d\/\d\d às/)).toBeTruthy()
   expect(
     within(main.getByRole('table', { name: 'O resto de hoje' })).getAllByRole('row'),
   ).toHaveLength(3)
   expect(detail().getByText(/^Cópia de hoje, às/)).toBeTruthy()
-  expect(detail().getByRole('button', { name: 'Religar' })).toBeTruthy()
+  expect(detail().getByRole('button', { name: 'Copiar de novo' })).toBeTruthy()
 })
 
 test('sem falha, abre na mais nova', async () => {
@@ -80,7 +80,7 @@ test('filtros: estado, tipo e busca mudam a lista e o endereço, e a contagem ba
 
 test.each([
   ['cópia que deu certo', ran(), 'Deu certo', 'ok'],
-  ['cópia que caiu', ran(FELL), 'Caiu às 10:02', 'failed'],
+  ['cópia que caiu', ran(FELL), 'Caiu em 02/11 às 10:02', 'failed'],
   ['cópia rodando', ran({ outcome: 'RUNNING' }), 'Rodando', null],
   ['cópia parando', ran({ outcome: 'RUNNING', stopping: true }), 'Parando', null],
   ['cópia parada', ran({ outcome: 'INTERRUPTED' }), 'Parada', null],
@@ -143,7 +143,7 @@ test('sem medida: uma cópia sem medida diz "Não medida", nunca zero', async ()
   expect(detail().getAllByText('Não medida')).toHaveLength(2)
 })
 
-test('ligação recusada: Religar religa, em vez de pedir outra rodada', async () => {
+test('ligação recusada: a ação é conectar de novo, em vez de pedir outra cópia', async () => {
   let asked = 0
   open(dayOfRuns([ran(FELL)]))
   const refused = connectionOf({
@@ -165,18 +165,18 @@ test('ligação recusada: Religar religa, em vez de pedir outra rodada', async (
   await page()
 
   const reconnect = await detail().findByRole('button', { name: 'Conectar de novo' })
-  expect(detail().queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(detail().queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
   fireEvent.click(reconnect)
 
   expect(await screen.findByRole('dialog')).toBeTruthy()
   expect(asked).toBe(0)
 })
 
-test('quem não gere cópias não vê Religar', async () => {
+test('quem não gere cópias não vê Copiar de novo', async () => {
   open(dayOfRuns([ran(FELL)]), PAGE, 'member')
   await page()
 
-  expect(detail().queryByRole('button', { name: 'Religar' })).toBeNull()
+  expect(detail().queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
 })
 
 test('nada rodou: a tela diz e leva a Integrações', async () => {
@@ -226,6 +226,63 @@ test('registro: a frase de cada código na hora de Brasília, a falha marcada', 
   expect(fell?.hasAttribute('data-failed')).toBe(true)
   const unpublished = detail().getByText('Não foi possível publicar a tabela (nota)').closest('li')
   expect(unpublished?.hasAttribute('data-failed')).toBe(true)
+})
+
+const UNAVAILABLE = { kind: 'UNAVAILABLE' }
+const LOGGED = {
+  kind: 'LINES',
+  lines: [{ at: '2026-11-02T13:01:00.000Z', code: 'RESULT_WRITTEN', fields: { outcome: 'ERROR' } }],
+}
+
+// A rodada que o Hub encerra sem tarefa não tem registro da tarefa: o motivo vem da rodada.
+test.each([
+  {
+    of: 'a cópia',
+    run: ran({
+      ...FELL,
+      code: 'COPY_LAKE_WRITE_FAILED',
+      failedTable: 'sankhya__unidades',
+      system: {
+        status: null,
+        code: 'TABLE_NOT_FOUND',
+        message: "Table 'bronze.sankhya__unidades' does not exist",
+        reference: '26e2f087',
+      },
+    }),
+    log: LOGGED,
+    line: "10:02:14Parou em sankhya__unidades. Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo. O lake respondeu: “Table 'bronze.sankhya__unidades' does not exist”. Referência: 26e2f087",
+  },
+  {
+    of: 'a cópia sem tarefa',
+    run: ran({ ...FELL, code: 'COPY_LAKE_UNAVAILABLE' }),
+    log: UNAVAILABLE,
+    line: /^10:02:14.*A próxima rodada tenta de novo\.$/,
+  },
+  {
+    of: 'o tratamento, pela tabela',
+    run: treated({ result: 'FAILED' }),
+    log: UNAVAILABLE,
+    line: '10:05:00gold.venda: A última rodada falhou: o motor de tratamento falhou',
+  },
+  {
+    of: 'o tratamento que não chegou a tabela',
+    run: treated({ state: 'FAILED' }),
+    log: LOGGED,
+    line: '10:05:00A última rodada não terminou: a rodada não conseguiu começar',
+  },
+])('registro: $of que caiu fecha com o motivo, destacado', async ({ run, log, line }) => {
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data-runs/:kind/:runId/log`, () =>
+      HttpResponse.json(log),
+    ),
+  )
+  open(dayOfRuns([run]))
+  await page()
+
+  const region = within(await detail().findByRole('region', { name: 'Registro' }))
+  const last = region.getAllByRole('listitem').at(-1)
+  expect(last?.textContent).toMatch(line)
+  expect(last?.hasAttribute('data-failed')).toBe(true)
 })
 
 test('registro indisponível: o resto do detalhe continua', async () => {

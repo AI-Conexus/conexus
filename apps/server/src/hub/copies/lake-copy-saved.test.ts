@@ -138,6 +138,7 @@ test('mais de 60 tabelas no pedido: 400; uma cópia guardada acima do limite con
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   on.viewOf(await on.put(connection, { tables: [NOTAS], ...DAILY }))
+  await on.hub.lakeRuns.idle()
   const many = Array.from({ length: LAKE_COPY_TABLES_MAX + 1 }, (_, at) => ({
     source: `T${at}`,
     name: `sankhya__t${at}`,

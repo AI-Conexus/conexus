@@ -26,7 +26,7 @@ AWS confirms the delete, so a delete AWS did not answer is tried again:
 An unmarked table is noted on its row (`copies.lake_table.unmarked_at`) in the save's commit, and
 dropped from AWS after it ([`lake-unmark.ts`](../../apps/server/src/hub/copies/lake-unmark.ts)). A
 drop AWS did not answer, or one a round holds back, is finished by the next save, the next round or
-the Hub's start. Meanwhile the table is not marked, and marking it again answers `COPY_RUN_OPEN` or
+the Hub's start. Meanwhile the table is not marked, and marking it again answers `COPY_MARK_AGAIN_RUN_OPEN` or
 drops it first, so it is read whole.
 
 A copy leaves only when none of its rounds is still marked. Otherwise a disconnection or an unmark

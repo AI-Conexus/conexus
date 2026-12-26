@@ -33,6 +33,7 @@ from conexus_extraction.contract import (
     Result,
     Spec,
     SpecInvalid,
+    SystemMessage,
     TableSize,
     TreatResult,
     checked,
@@ -85,6 +86,17 @@ class Plan(t.TypedDict):
 
 def log(event: str, **fields: str | int | None) -> None:
     print(json.dumps({"event": event, **fields}), file=sys.stderr, flush=True)
+
+
+def _lake_answer(name: str | None, said: Mapping[str, str | bool]) -> SystemMessage:
+    """What the lake answered, for the round's record: its error's name, the sentence only where
+    `update.py` kept it, and where to look the whole answer up."""
+    return {
+        "status": None,
+        "code": name and name[:64],
+        "message": t.cast("str | None", said.get("message")),
+        "reference": t.cast("str | None", said.get("query")),
+    }
 
 
 def s3_tables_catalog(lake: Lake) -> dict[str, str]:
@@ -453,12 +465,13 @@ def _update_unless_interrupted(
                 table=asked["name"],
                 athena=failed.code,
                 cause=failed.cause,
+                **failed.said,
             )
             return counts, {
                 "kind": "ERROR",
                 "code": "COPY_LAKE_WRITE_FAILED",
                 "table": asked["name"],
-                "system": None,
+                "system": _lake_answer(failed.cause, failed.said),
             }
         removes = plan["removes"]
         if removes is not None:
@@ -601,11 +614,13 @@ def _copied(
         return _interrupted_if_closed(spec, report, still_open)
     failure = round_.tap_failure()
     if failure is None and report["failed"] is not None:
+        # Here and not in the target, whose lines Meltano wraps in its own.
+        log("WRITE_FAILED", runId=spec["runId"], **report["failed"])
         failure = {
             "kind": "ERROR",
             "code": "COPY_LAKE_WRITE_FAILED",
             "table": report["failed"]["table"],
-            "system": None,
+            "system": _lake_answer(report["failed"].get("cause"), {}),
         }
     if failure is None and code != 0:
         log("RUN_UNEXPLAINED", runId=spec["runId"], meltano=code)

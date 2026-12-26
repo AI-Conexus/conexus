@@ -1,0 +1,6 @@
+-- contract: the notice's kind and automation checks are dropped and added again, wider by CONNECTION_REFUSED; every row the released image writes still passes (data D6).
+ALTER TABLE "notifications"."notification" ADD COLUMN "connection_id" uuid;--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ADD CONSTRAINT "notification_connection_fkey" FOREIGN KEY ("company_id","connection_id") REFERENCES "connectors"."connection"("company_id","id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ADD CONSTRAINT "notification_connection" CHECK (("kind" like 'CONNECTION_%') = ("connection_id" is not null));--> statement-breakpoint
+ALTER TABLE "notifications"."notification" DROP CONSTRAINT "notification_kind", ADD CONSTRAINT "notification_kind" CHECK ("kind" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK', 'CONNECTION_REFUSED'));--> statement-breakpoint
+ALTER TABLE "notifications"."notification" DROP CONSTRAINT "notification_automation", ADD CONSTRAINT "notification_automation" CHECK ((kind like 'AUTOMATION_%') = ("automation_id" is not null and "automation_name" is not null) and (kind like 'AUTOMATION_%' or ("automation_id" is null and "automation_name" is null)));

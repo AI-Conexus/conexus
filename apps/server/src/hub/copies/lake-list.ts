@@ -6,16 +6,33 @@ import {
   listLakeTableRuns,
   listLakeTables,
 } from '@conexus/hub-api'
-import { and, desc, eq, getTableColumns, gte, inArray, isNull, or } from 'drizzle-orm'
+import {
+  and,
+  arrayContains,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  isNull,
+  or,
+} from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { readsRecords, readsTable } from '../identity/public.ts'
-import { lakeOf } from './lake-close.ts'
+import { besideRounds, lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CREATED_COLUMNS, createdOf, StoredColumns } from './lake-marked.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { carriedTable, progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
+import {
+  askedFor,
+  carriedTable,
+  progressOf,
+  RUN_COLUMNS,
+  readerOf,
+  tableRunViewOf,
+} from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
@@ -64,23 +81,15 @@ function storedOf(deps: Deps, viewer: Viewer) {
       .from(lakeRun)
       .where(eq(lakeRun.discovery, false))
       .orderBy(desc(lakeRun.startedAt))
-    const runs = [...new Map(all.reverse().map((run) => [run.connectionId, run])).values()]
-    const carried =
-      runs.length === 0
-        ? []
-        : await tx
-            .select()
-            .from(lakeTableRun)
-            .where(
-              inArray(
-                lakeTableRun.runId,
-                runs.map((run) => run.id),
-              ),
-            )
-    const open = runs.some((run) => run.endedAt === null)
-    const lake = open ? await lakeOf(tx, viewer.companyId) : null
+    const latest = new Set(
+      marked.map((row) =>
+        all.find((run) => run.connectionId === row.connectionId && askedFor(run, row.name)),
+      ),
+    )
+    const runs = all.filter((run) => latest.has(run))
+    const beside = await besideRounds(tx, viewer.companyId, runs)
     const reader = { read, records: readsRecords(proof), copied }
-    return { reader, marked, runs, carried, where: lake?.where ?? null }
+    return { reader, marked, runs, ...beside }
   })
 }
 
@@ -115,7 +124,9 @@ function summaryOf(
 ) {
   const declaration = found.tables.find((each) => each.source === row.source)
   if (declaration === undefined) return undefined
-  const run = stored.runs.find((each) => each.connectionId === row.connectionId)
+  const run = stored.runs.find(
+    (each) => each.connectionId === row.connectionId && askedFor(each, row.name),
+  )
   const own = stored.carried.find((each) => each.runId === run?.id && each.tableId === row.id)
   const copied = stored.reader.copied.filter((each) => each.connectionId === row.connectionId)
   return LakeTableSummary.parse({
@@ -137,7 +148,7 @@ function summaryOf(
     })),
     missing: missingOf(row, declaration, found),
     lastRun:
-      run === undefined || !carriedTable(run, own)
+      run === undefined || !carriedTable(run, own, row.name)
         ? null
         : tableRunViewOf(
             run,
@@ -194,6 +205,7 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
           or(isNull(lakeRun.outcome), inArray(lakeRun.outcome, ['ERROR', 'INTERRUPTED'])),
           gte(lakeRun.startedAt, table.since),
           or(isNull(lakeRun.failedTable), eq(lakeRun.failedTable, table.name)),
+          or(isNull(lakeRun.onlyTables), arrayContains(lakeRun.onlyTables, [table.name])),
         ),
       )
     const own = new Set(carried.map(({ run }) => run.id))

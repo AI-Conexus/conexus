@@ -105,6 +105,17 @@ export async function renameSilverTable(
   await tx.update(lakeTable).set({ silverName: name }).where(eq(lakeTable.id, id))
 }
 
+/**
+ * Every `silver` name a row holds, marked or waiting to be dropped: the database keeps a name until
+ * the row goes, so a table cannot take it before.
+ */
+export async function heldSilverNames(tx: ReadTx): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ name: lakeTable.name, silverName: lakeTable.silverName })
+    .from(lakeTable)
+  return new Set(rows.map((row) => row.silverName ?? row.name))
+}
+
 export async function markedTablesOf(tx: ReadTx) {
   const rows = await tx
     .select({
