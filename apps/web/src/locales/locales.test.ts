@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
+import { ARTICLES } from './articles.ts'
 
 const Catalog = z.record(z.string(), z.string())
 
@@ -14,9 +15,15 @@ function catalog(language: string, file: string): Record<string, string> {
   return Catalog.parse(JSON.parse(readFileSync(join(import.meta.dirname, language, file), 'utf8')))
 }
 
-// A format after the name (`{{system, de}}`) is the language's own grammar, not another value.
+// A known format after the name (`{{system, de}}`) is the language's own grammar, not another value;
+// any other leaves the placeholder unmatched.
+const PLACEHOLDER = new RegExp(
+  `\\{\\{(\\w+)(?:, (?:${Object.keys(ARTICLES).join('|')}))?\\}\\}`,
+  'g',
+)
+
 function placeholders(text: string): string[] {
-  return [...text.matchAll(/\{\{(\w+)(?:, \w+)?\}\}/g)].map((match) => match[1] ?? '').sort()
+  return [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '').sort()
 }
 
 test('os dois idiomas têm os mesmos namespaces', () => {

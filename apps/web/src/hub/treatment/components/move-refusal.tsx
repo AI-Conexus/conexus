@@ -1,6 +1,6 @@
 import type { TableReader } from '@conexus/hub-api'
 import { TABLE_MOVE_REFUSALS } from '@conexus/hub-api'
-import type { UseQueryResult } from '@tanstack/react-query'
+import type { QueryKey, UseQueryResult } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleAlertIcon, CornerDownRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -77,13 +77,15 @@ export function Refusal(props: {
   readers: readonly TableReader[]
   onDone: () => void
   onSee: () => void
+  /** The reads of the table under its old name, which answer "not there" once it moved. */
+  left: readonly QueryKey[]
 }) {
   const { t } = useTranslation('treatment')
   // Someone else moved it first: not a rule to explain, only what stands to look at.
   if (props.error.code === 'WRITE_STALE')
     return (
       <DialogBody>
-        <ChangedNotice error={props.error} onSee={props.onSee} />
+        <ChangedNotice error={props.error} onSee={props.onSee} left={props.left} />
       </DialogBody>
     )
   return (

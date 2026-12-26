@@ -7,6 +7,7 @@ import type {
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
+import { getTableMoveReach } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -28,7 +29,13 @@ import {
 } from '../../../components/ui/dropdown-menu.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { isNotFound, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import {
+  hubQueryPrefix,
+  isNotFound,
+  sentenceOf,
+  unconfirmedText,
+  writeFailureText,
+} from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, levelName, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -193,6 +200,10 @@ function MoveForm(props: Props & { onDone: () => void }) {
   if (refusal !== null && ofTheFolder === null) {
     return (
       <Refusal
+        left={[
+          tableReadersQuery(companyId, layer, table).queryKey,
+          hubQueryPrefix(getTableMoveReach, { companyId, layer, table }),
+        ]}
         error={refusal}
         readers={readers.data ?? []}
         onDone={props.onDone}

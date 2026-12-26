@@ -974,11 +974,11 @@
       "name": "entrada: uma mensagem de outra origem, de outra janela ou que não é a entrada é ignorada"
     },
     {
-      "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
+      "file": "apps/web/src/hub/treatment/components/move-table-moved.test.tsx",
       "name": "a tabela que outra pessoa já moveu, "
     },
     {
-      "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
+      "file": "apps/web/src/hub/treatment/components/move-table-moved.test.tsx",
       "name": "a página que já releu a mudança de outra pessoa mantém a janela, que a diz"
     },
     {

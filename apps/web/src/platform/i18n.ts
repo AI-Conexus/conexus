@@ -3,6 +3,7 @@ import type { i18n as I18nInstance } from 'i18next'
 import { createInstance } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
+import { ARTICLES, FEMININE_SOURCES } from '../locales/articles.ts'
 import { resources } from '../locales/resources.ts'
 
 export const LANGUAGES = ['pt-BR', 'en'] as const
@@ -47,21 +48,6 @@ pluralRules.getRule = (code: string, options?: unknown) =>
   ruleOf(code === FALLBACK ? 'pt-PT' : code, options)
 pluralRules.clearCache()
 
-/**
- * A source's name with the preposition that agrees with it, "da Agenda Google" and "do Sankhya"
- * (card #2472): `{{system, de}}` in a Portuguese sentence, a capital where it opens one. A feminine
- * connector name goes on this list; every other takes the masculine.
- */
-const FEMININE_SOURCES: ReadonlySet<string> = new Set(['Agenda Google'])
-const ARTICLES = {
-  o: ['o', 'a'],
-  O: ['O', 'A'],
-  de: ['do', 'da'],
-  em: ['no', 'na'],
-  Em: ['No', 'Na'],
-  a: ['ao', 'à'],
-  por: ['pelo', 'pela'],
-} as const
 for (const [format, [masculine, feminine]] of Object.entries(ARTICLES)) {
   i18n.services.formatter?.add(format, (name: string) => {
     return `${FEMININE_SOURCES.has(name) ? feminine : masculine} ${name}`

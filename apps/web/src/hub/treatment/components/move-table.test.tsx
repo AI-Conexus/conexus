@@ -1,7 +1,6 @@
-import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { LAKE_TABLE_ID } from '../../copies/test-hub.tsx'
@@ -20,11 +19,6 @@ import { choose, moveButton, openMove, reader } from '../test-hub-moves.tsx'
 
 // Mover: the new name, who reads after it, the treatments it rewrites and its refusals (#2145).
 const server = hubServer()
-
-afterEach(() => {
-  focusManager.setFocused(undefined)
-  vi.useRealTimers()
-})
 
 const VIEW = {
   list: listOf({ tables: [notas(), notas({ name: 'vendas__pedidos' })] }),
@@ -133,93 +127,6 @@ test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica 
   fail = false
   fireEvent.click(retry)
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-})
-
-/**
- * Another person moves the table, as the Hub then answers for its old name: nothing to read there,
- * and where it went.
- */
-function movedByAnother() {
-  let gone = false
-  function ofTheOldName() {
-    return gone ? refusal('NOT_FOUND') : undefined
-  }
-  return {
-    view: { ...VIEW, list: listOf({ tables: [notas(), notas({ name: 'vendas__pedidos' })] }) },
-    move(hub: ReturnType<typeof openTreatment>['view']) {
-      gone = true
-      hub.moved = { 'silver.sankhya__notas': 'vendas__notas' }
-      hub.list = listOf({ tables: [notas({ name: 'vendas__notas' })] })
-    },
-    answers: { readers: ofTheOldName, reach: ofTheOldName },
-  }
-}
-
-const CHANGED = 'Isto mudou depois que você abriu. Sua alteração não foi salva.'
-
-/** Opens "Mover tabela" from the head of `silver.sankhya__notas`'s page. */
-async function openMoveOfPage() {
-  await screen.findByRole('navigation', { name: 'Dados' })
-  const main = within(screen.getByRole('main'))
-  await waitFor(() =>
-    expect(main.getByRole<HTMLButtonElement>('button', { name: 'Mover' }).disabled).toBe(false),
-  )
-  fireEvent.click(main.getByRole('button', { name: 'Mover' }))
-  return within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
-}
-
-/** The person comes back to the tab, after what the screen read is no longer fresh. */
-function comeBack() {
-  vi.setSystemTime(Date.now() + 60_000)
-  focusManager.setFocused(false)
-  focusManager.setFocused(true)
-}
-
-test.each([
-  ['da lista', SANKHYA_FOLDER],
-  ['da página da tabela', `${LIST}/silver/sankhya__notas`],
-])(
-  'a tabela que outra pessoa já moveu, %s: a janela diz, e Ver como está agora mostra onde ela está',
-  async (_from, path) => {
-    const other = movedByAnother()
-    const { history, view } = openTreatment(server, {
-      path,
-      view: other.view,
-      answers: {
-        ...other.answers,
-        move: () => {
-          other.move(view)
-          return refused('WRITE_STALE')
-        },
-      },
-    })
-    const dialog = path === SANKHYA_FOLDER ? await openMove() : await openMoveOfPage()
-    await choose(dialog, 'vendas')
-    await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-    fireEvent.click(moveButton(dialog))
-    const see = await screen.findByRole('button', { name: 'Ver como está agora' })
-    expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe(CHANGED)
-    fireEvent.click(see)
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mover tabela' })).toBeNull())
-    await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/silver/vendas__notas`))
-  },
-)
-
-test('a página que já releu a mudança de outra pessoa mantém a janela, que a diz', async () => {
-  const other = movedByAnother()
-  const { view } = openTreatment(server, {
-    path: `${LIST}/silver/sankhya__notas`,
-    view: other.view,
-    answers: other.answers,
-  })
-  const dialog = await openMoveOfPage()
-  await choose(dialog, 'vendas')
-  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-  other.move(view)
-  comeBack()
-  await waitFor(() =>
-    expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe(CHANGED),
-  )
 })
 
 test('depois de mover, a página segue o nome', async () => {
