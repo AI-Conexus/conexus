@@ -221,3 +221,30 @@ test('no banco, a recusa da senha antiga e a queda de rede não mudam a ligaçã
   await on.ended(old, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
   assert.deepEqual(await stateAndNotices(on), { state: 'NEW', notices: 0 })
 })
+
+// Card #2424: through the bridge too, the new login is proved and the copy comes back by itself.
+test('religar pela ponte começa a leitura que prova o login, e a cópia volta sozinha', async (t) => {
+  const on = await copying(t)
+  await on.ended(on.run, { kind: 'ERROR', code: 'COPY_SOURCE_LOGIN_REFUSED' })
+  const before = (await on.rounds()).length
+
+  const relinked = await call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/credential`, {
+    credential: {
+      host: '10.0.0.5',
+      port: '5432',
+      database: 'vendas',
+      user: 'leitor',
+      password: 'outra',
+    },
+  })
+  assert.equal(relinked.statusCode, 200, relinked.body)
+  await on.hub.lakeRuns.idle()
+  const proof = Object((await on.rounds()).at(-1))
+  assert.deepEqual([(await on.rounds()).length, proof.discovery], [before + 1, true])
+
+  await on.ended(LakeRunId.parse(proof.id), { kind: 'COMPLETE', tables: TABLES })
+  await on.hub.lakeRuns.idle()
+  const copy = Object((await on.rounds()).at(-1))
+  assert.deepEqual([(await on.detail()).state, copy.discovery], ['ACTIVE', false])
+  assert.equal((await on.rounds()).length, before + 2)
+})

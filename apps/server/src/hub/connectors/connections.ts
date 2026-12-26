@@ -173,8 +173,8 @@ export async function reconnect(
   const source = await databaseSourceOf(deps, input)
   if (source !== undefined) {
     const view = await relinkDatabase(deps, source, input)
-    if (view.database?.reach === 'DIRECT')
-      await deps.discovery.start({ companyId: input.companyId, connectionId: input.connectionId })
+    // Through a bridge too: it already runs, and the discovery is what proves the new login.
+    await deps.discovery.start({ companyId: input.companyId, connectionId: input.connectionId })
     return view
   }
   const reconnected = await deps.identity.commandAs(

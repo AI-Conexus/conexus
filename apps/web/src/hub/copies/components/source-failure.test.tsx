@@ -50,3 +50,23 @@ test('numa ligação recusada sem cópia caída, a faixa diz o estado e pede Con
   expect(said.getByText(/^As chaves foram recusadas pelo Sankhya\./)).toBeTruthy()
   expect(said.getByRole('button', { name: 'Conectar de novo' })).toBeTruthy()
 })
+
+test('num banco recusado com a cópia caída no login, a faixa diz o motivo do banco', async () => {
+  const fell = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_LOGIN_REFUSED',
+    failedTable: null,
+    system: null,
+  })
+  const tables = copiedLake(['TGFCAB']).tables.map((table) =>
+    table.copy.kind === 'MARKED' ? { ...table, copy: { ...table.copy, lastRun: fell } } : table,
+  )
+  const refused = {
+    ...MATRIZ,
+    state: 'NEEDS_REAUTH',
+    refusedAt: '2026-11-02T13:00:00.000Z',
+  } as const
+  const said = await strip({ connections: [refused], lake: copiedLake(['TGFCAB'], { tables }) })
+  expect(await said.findByText('O banco recusou o usuário ou a senha.')).toBeTruthy()
+  expect(said.queryByText(/^As chaves foram recusadas/)).toBeNull()
+})
