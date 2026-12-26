@@ -33,6 +33,7 @@ import {
 } from './table-page-tabs.tsx'
 import type { TableView } from './table-page-view.ts'
 import { factsView } from './table-page-view.ts'
+import { TreeButton } from './tree-button.tsx'
 
 const route = getRouteApi('/_app/$company/data/$layer/$table')
 
@@ -50,14 +51,17 @@ function TablePath(props: { companyId: CompanyId; view: TableView }) {
       ? folders.faceOf(system).name
       : view.system
   return (
-    <ObjectPath
-      links={folderLinks({
-        layer: view.layer,
-        folder,
-        ...(source !== null && { source }),
-      })}
-      here={view.label ?? undefined}
-    />
+    <div className="flex items-center gap-sm">
+      <TreeButton icon />
+      <ObjectPath
+        links={folderLinks({
+          layer: view.layer,
+          folder,
+          ...(source !== null && { source }),
+        })}
+        here={view.label ?? undefined}
+      />
+    </div>
   )
 }
 
