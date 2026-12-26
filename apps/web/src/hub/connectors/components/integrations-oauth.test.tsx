@@ -148,7 +148,7 @@ test('Ligar e testar recusado, depois Conectar de novo com chaves boas: a janela
   await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
-test('o membro lê a frase e "Peça ao dono ou a um administrador.", sem botão', async () => {
+test('o membro lê a frase e "Peça ao dono ou a um administrador.", com o botão desligado', async () => {
   const refused = connectionOf({ connector: 'mercado-livre', state: 'NEEDS_REAUTH' })
   const hub = connectionsHub(
     viewOf({ connectors: [MERCADO_LIVRE], connections: [refused], mayManage: false }),
@@ -160,7 +160,9 @@ test('o membro lê a frase e "Peça ao dono ou a um administrador.", sem botão'
       'O Mercado Livre pediu para conectar de novo. Peça ao dono ou a um administrador.',
     ),
   ).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Conectar de novo' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Conectar de novo' }).hasAttribute('disabled')).toBe(
+    true,
+  )
 })
 
 test('a página da ligação mostra a conta do fornecedor', async () => {

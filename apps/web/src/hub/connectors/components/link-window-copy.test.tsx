@@ -208,7 +208,7 @@ test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir roda
     },
   })
   const see = within(dialog).getByRole('link', { name: 'Ver em Dados' })
-  expect(see.getAttribute('href')).toBe(`/${COMPANY.nickname}/data`)
+  expect(see.getAttribute('href')).toMatch(new RegExp(`^/${COMPANY.nickname}/data/sources/.+`))
   expect(
     within(screen.getByRole('list', { name: 'Passos' }))
       .getAllByRole('listitem')

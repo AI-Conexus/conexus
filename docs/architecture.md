@@ -176,7 +176,7 @@ the G0b (the `copies` schema with its nine tables, `notifications.copy_follower`
 and `copy_notice`), or the releases without the company's own roles (`auth.organization_role`),
 the record of writes (`connectors.connector_write`) or the request to publish (`requests.request`,
 `notifications.request_notice`): each drops what older images use. No earlier image runs the bell
-over `TREATMENT_*` rows or Integrações over `REMOVING` `connectors.connection` rows: first delete
+over `TREATMENT_*` rows or Fontes over `REMOVING` `connectors.connection` rows: first delete
 those, Desligar these. The edge goes back first. Past v0.24.53, rerun `20261108033751_e245_active_by`'s `UPDATE`.
 
 **Restore.** Neon restores a branch to a moment: 6 hours on the free plan, 7 days on the

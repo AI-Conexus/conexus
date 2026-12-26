@@ -104,14 +104,13 @@ function NoneOfTheAccount(props: {
       <p className="max-w-message text-text-2">
         {entry.filePick ? textOf(entry.filePick.none) : t('pick.noneFound')}
       </p>
-      {mayManage && (
-        <ChooseFilesButton
-          companyId={props.companyId}
-          entry={entry}
-          connection={props.connection}
-          variant="primary"
-        />
-      )}
+      <ChooseFilesButton
+        companyId={props.companyId}
+        entry={entry}
+        connection={props.connection}
+        variant="primary"
+        allowed={mayManage}
+      />
     </div>
   )
 }
@@ -123,10 +122,15 @@ function ChooseMore(props: TabProps & { lake: Lake }) {
   const offeredBelow = lake.tables.length === 0 && lake.account === 'LISTED'
   // A refused login already offers "Conectar de novo", which goes to the picker too.
   const closed = connection.state === 'NEEDS_REAUTH' || connection.state === 'REMOVING'
-  if (!mayManage || offeredBelow || closed || props.entry.filePick === undefined) return null
+  if (offeredBelow || closed || props.entry.filePick === undefined) return null
   return (
     <div className="flex justify-end">
-      <ChooseFilesButton companyId={props.companyId} entry={props.entry} connection={connection} />
+      <ChooseFilesButton
+        companyId={props.companyId}
+        entry={props.entry}
+        connection={connection}
+        allowed={mayManage}
+      />
     </div>
   )
 }

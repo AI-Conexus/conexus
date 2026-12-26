@@ -138,7 +138,8 @@ test('quem não gere cópias vê a queda sem o Religar', async () => {
   open(SOURCES, { mayManage: false, role: 'member' }, FELL)
   const line = await row()
   expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
+  expect(line.getByRole('button', { name: 'Copiar de novo' }).hasAttribute('disabled')).toBe(true)
+  expect(line.getByText('Só quem gerencia as cópias muda o que se copia.')).toBeTruthy()
 })
 
 test('a fonte abre no dia, com o estado, as abas e o caminho de volta', async () => {
@@ -238,7 +239,7 @@ test('dono e administrador veem quem leu nesta semana; o membro nem pergunta', a
   ])
   cleanup()
   today.asked = 0
-  open(pageOf(MATRIZ), MEMBER)
+  open(pageOf(MATRIZ), { ...MEMBER, lake: copiedLake(['TGFCAB']) })
   expect(await screen.findByText('Ligado por')).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Nada rodou hoje.')).toBeTruthy())
   expect(screen.queryByText('Quem leu o que vem daqui, nesta semana')).toBeNull()
@@ -253,16 +254,21 @@ test('o endereço de uma ligação que a pessoa não acha diz isso e leva de vol
 
 const MEMBER = { mayManage: false, role: 'member' } as const
 
-test('quem não lê nenhuma tabela da ligação não vê a fonte na lista', async () => {
-  open(SOURCES, MEMBER, lakeRun(), false)
-  expect(await screen.findByText('Nenhum sistema ligado copia dados ainda.')).toBeTruthy()
-  expect(screen.queryByText('Matriz')).toBeNull()
+test('quem não lê nenhuma tabela vê a ligação na lista, sem fato nenhum da cópia', async () => {
+  open(SOURCES, MEMBER, FELL, false)
+  const line = await row()
+  expect(line.getByText('Funcionando')).toBeTruthy()
+  expect(line.queryByText(/Caiu em|tabela|linha|a cada/)).toBeNull()
 })
 
-test('o membro abre toda ligação, mesmo sem ler nenhuma tabela dela', async () => {
-  open(pageOf(MATRIZ), MEMBER, lakeRun(), false)
+test('o membro abre toda ligação sem as execuções nem os fatos da cópia, e as ações ficam desligadas', async () => {
+  open(pageOf(MATRIZ), MEMBER, FELL, false)
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
+  expect(await screen.findByText('Ligado por')).toBeTruthy()
+  expect(screen.queryByRole('tab', { name: /^Execuções/ })).toBeNull()
+  expect(screen.queryByText(/Caiu em|a cada|Copia para/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Testar' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Mais ações' }).hasAttribute('disabled')).toBe(true)
 })
 
 test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () => {

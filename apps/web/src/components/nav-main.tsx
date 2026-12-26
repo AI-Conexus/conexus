@@ -7,7 +7,7 @@ import { CURRENT, RailButton, RailLink, RailPlanned, TileFace } from './ui/rail-
 import { SidebarMenuButton, SidebarMenuItem } from './ui/sidebar.tsx'
 
 /** A place reached by its link, in the rail or on its own line of a panel. */
-export type NavMainLink = {
+type NavMainLink = {
   id: string
   label: string
   icon: LucideIcon

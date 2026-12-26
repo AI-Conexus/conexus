@@ -100,7 +100,9 @@ test('o membro lê o catálogo sem Ligar; a leitura que falha diz a frase e lê 
   const sent = open(viewOf({ mayManage: false }))
   expect(await screen.findByText(MEMBER_SENTENCE)).toBeTruthy()
   await sankhyaCard()
-  expect(screen.queryByRole('button', { name: /^Ligar/ })).toBeNull()
+  for (const link of screen.getAllByRole('button', { name: /^Ligar/ })) {
+    expect(link.hasAttribute('disabled')).toBe(true)
+  }
   expect(sent).toHaveLength(0)
   cleanup()
   let failing = true
@@ -146,13 +148,13 @@ test('uma ligação ainda não testada diz que não foi testada, e o menu da don
   expect(await screen.findByRole('menuitem', { name: 'Desligar' })).toBeTruthy()
 })
 
-test('o membro lê a página com quem testou, sem Testar nem Desligar', async () => {
+test('o membro lê a página com quem testou, com Testar e Desligar desligados', async () => {
   const connection = connectionOf({ state: 'ACTIVE', testedAt: TESTED })
   const sent = open(viewOf({ mayManage: false, connections: [connection] }), {}, pageOf(connection))
   expect(await screen.findByText(MEMBER_SENTENCE)).toBeTruthy()
   expect(screen.getByText(/^testada em \d\d\/\d\d, \d\d:\d\d$/)).toBeTruthy()
-  for (const name of ['Testar', 'Mais ações', 'Ligar']) {
-    expect(screen.queryByRole('button', { name })).toBeNull()
+  for (const name of ['Testar', 'Mais ações']) {
+    expect(screen.getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
   }
   expect(sent).toHaveLength(0)
 })
@@ -178,3 +180,11 @@ for (const [language, other] of [
     }
   })
 }
+
+test('um conector que não existe diz que não achou, sem derrubar a tela', async () => {
+  open(viewOf({}), {}, `/${COMPANY.nickname}/data/connectors/nada`)
+  expect(
+    await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
+  ).toBeTruthy()
+  expect(screen.queryByText('Something went wrong!')).toBeNull()
+})

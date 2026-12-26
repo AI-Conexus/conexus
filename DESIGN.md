@@ -546,7 +546,7 @@ the rail's icons do not move. Below 768px the sheet takes the whole screen, with
   on touch; while the Catálogo is open its tree takes the list, and while Consultas is open its own
   panel takes it: "← Lugares de Dados", the tabs Consultas (Salvas, the person's own and the company's apart only while both exist, the open one lit as the list's current row) and Tabelas (the Catálogo's tree, whose tables write their name in the query). Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
   os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
-  Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
+  then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's
   ground, bottom hairline, the safe-area inset: menu, mark, place title. While a notification is unread the menu

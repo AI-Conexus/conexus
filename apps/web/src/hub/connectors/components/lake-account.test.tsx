@@ -41,7 +41,7 @@ function open(lake: LakeTablesOfConnection, view: Partial<View> = {}, path = pag
 }
 
 async function section() {
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   return screen.findByRole('region', { name: 'Tabelas no lake' })
 }
 
@@ -65,11 +65,11 @@ test('sem planilha escolhida: o aviso antes do seletor, e o botão leva de volta
   expect(sent[0]).toMatchObject({ method: 'POST', body: { connectionId: DRIVE.id } })
 })
 
-test('quem não gerencia a ligação lê que nada foi escolhido, sem o botão', async () => {
-  open(asSaved({ ...readyLake(), tables: [], account: 'LISTED' }), { mayManage: false })
-  const view = within(await section())
-  expect(view.getByText('Nenhuma planilha escolhida')).toBeTruthy()
-  expect(view.queryByRole('button', { name: 'Escolher planilhas' })).toBeNull()
+test('com planilhas já escolhidas, quem não gerencia a ligação vê o botão desligado', async () => {
+  open(asSaved(readyLake()), { mayManage: false })
+  await section()
+  const choose = screen.getByRole('button', { name: 'Escolher planilhas' })
+  expect(choose.hasAttribute('disabled')).toBe(true)
 })
 
 test('a fonte sem responder diz isso, e não que nada foi escolhido', async () => {

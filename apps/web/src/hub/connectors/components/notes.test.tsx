@@ -22,8 +22,8 @@ async function open(fields: { mayManage: boolean; notes: ConnectionNote[] }) {
   const view = viewOf({ connections: [connection], ...fields })
   server.use(...connectionsHub(view).handlers)
   mount(pageOf(connection))
-  // The Caderno is under the page's Acesso.
-  fireEvent.click(await screen.findByRole('tab', { name: 'Acesso' }))
+  // The Caderno is under the page's Acesso; who reads no table of it gets the access alone, no tabs.
+  if (fields.mayManage) fireEvent.click(await screen.findByRole('tab', { name: 'Acesso' }))
   return { connection, view }
 }
 

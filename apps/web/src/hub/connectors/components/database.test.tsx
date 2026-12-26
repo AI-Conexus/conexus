@@ -108,7 +108,7 @@ test('um membro lê os passos e não vê botão', async () => {
   open([databaseOf('CLOUDFLARE')], false)
   expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Testar' }).hasAttribute('disabled')).toBe(true)
 })
 
 test('quando a descoberta termina, o assistente lista as tabelas sem recarregar', async () => {

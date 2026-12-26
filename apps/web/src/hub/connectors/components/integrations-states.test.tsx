@@ -177,7 +177,8 @@ test('Desligar confirma pelo nome e volta à lista; Cancelar não manda nada', a
   dialog = await screen.findByRole('alertdialog')
   await confirmUnlink(dialog)
   expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
-  expect(await screen.findByText('Nenhum sistema ligado copia dados ainda.')).toBeTruthy()
+  // Nothing is linked any more: Fontes shows the systems to link.
+  expect(await screen.findByRole('searchbox')).toBeTruthy()
   expect(sent.map((one) => one.method)).toEqual(['DELETE'])
 })
 

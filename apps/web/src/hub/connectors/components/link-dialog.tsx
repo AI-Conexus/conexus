@@ -108,6 +108,8 @@ export function ChooseFilesButton(props: {
   entry: ConnectorEntry
   connection: Connection
   variant?: 'primary'
+  /** False for who may not: the button stays, disabled. */
+  allowed: boolean
 }) {
   const [asking, setAsking] = useState(false)
   const { filePick } = props.entry
@@ -115,7 +117,7 @@ export function ChooseFilesButton(props: {
   const label = textOf(filePick.choose)
   return (
     <>
-      <Button variant={props.variant} onClick={() => setAsking(true)}>
+      <Button variant={props.variant} disabled={!props.allowed} onClick={() => setAsking(true)}>
         {label}
       </Button>
       {asking && <ChooseDialog {...props} title={label} onClose={() => setAsking(false)} />}
