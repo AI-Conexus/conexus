@@ -15,16 +15,16 @@ function catalog(language: string, file: string): Record<string, string> {
   return Catalog.parse(JSON.parse(readFileSync(join(import.meta.dirname, language, file), 'utf8')))
 }
 
-// A known format after the name (`{{system, de}}`) is the language's own grammar, not another value;
-// any other leaves the placeholder unmatched.
-const PLACEHOLDER = new RegExp(
-  `\\{\\{(\\w+)(?:, (?:${Object.keys({ ...ARTICLES, ...PRONOUNS }).join('|')}))?\\}\\}`,
-  'g',
-)
+// A known format after the name (`{{system, de}}`) is the language's own grammar, not another value,
+// so only that is dropped: any other stays in the placeholder, which then matches none.
+const FORMAT = new RegExp(`, (?:${Object.keys({ ...ARTICLES, ...PRONOUNS }).join('|')})$`)
 
 function placeholders(text: string): string[] {
+  const all = [...text.matchAll(/\{\{(.*?)\}\}/g)].map((match) =>
+    (match[1] ?? '').replace(FORMAT, ''),
+  )
   // A value a sentence says twice, as a name and its pronoun, is one value to fill.
-  return [...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? ''))].sort()
+  return [...new Set(all)].sort()
 }
 
 test('os dois idiomas têm os mesmos namespaces', () => {
