@@ -257,8 +257,8 @@ export const lakeTable = copies.table(
 
 /**
  * A table the copy still marks. A save that unmarks one leaves its row until AWS drops it
- * (`lake-unmark.ts`): whoever compares or shows marked tables reads through this. Only that drop and
- * the disconnection see every row.
+ * (`lake-unmark.ts`): whoever compares or shows marked tables reads through this. The row still holds
+ * its source and names, so whoever asks what is free reads every row, as the drop does.
  */
 export const stillMarked = isNull(lakeTable.unmarkedAt)
 
