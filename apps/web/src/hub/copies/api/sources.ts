@@ -1,4 +1,11 @@
-import type { CompanyId, Connection, ConnectorEntry, LakeCatalog, LakeRun } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  Connection,
+  ConnectorEntry,
+  LakeCatalog,
+  LakeRun,
+  LakeTablesOfConnection,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { copyingEntry } from '../utils/data-systems.ts'
@@ -17,10 +24,23 @@ type CatalogTable = LakeCatalog['tables'][number]
 
 export type ListedSource = Source & { tables: readonly CatalogTable[] | undefined }
 
-/** The latest round that reached any of the tables. */
-function latestRun(tables: readonly CatalogTable[]): LakeRun | null {
-  const runs = tables.flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
-  return runs.toSorted((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0] ?? null
+/**
+ * What the source says of these rounds: the latest that fell, else the latest. A round of new tables
+ * alone does not speak for a table it left out.
+ */
+function summaryRun(runs: readonly LakeRun[]): LakeRun | null {
+  const latest = runs.toSorted((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+  return latest.find((run) => run.outcome === 'ERROR') ?? latest[0] ?? null
+}
+
+/** The source page's summary: its tables' rounds, and the connection's, which may fall after the lake took every table. */
+export function summaryOfLake({ tables, lastRun }: LakeTablesOfConnection): LakeRun | null {
+  const runs = tables.flatMap(({ copy }) => (copy.kind === 'MARKED' ? [copy.lastRun] : []))
+  return summaryRun([...runs, lastRun].filter((run) => run !== null))
+}
+
+function runsOf(tables: readonly CatalogTable[]): LakeRun[] {
+  return tables.flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
 }
 
 /**
@@ -37,7 +57,7 @@ export function useSources(companyId: CompanyId, asked = true) {
     const tables = copied.data?.tables.filter((table) => table.connection?.id === connection.id)
     // Who reads none of its tables does not see the source; who manages copies sees every one.
     if (!may.manageCopies && (tables === undefined || tables.length === 0)) return []
-    return [{ connection, entry, tables, lastRun: tables && latestRun(tables) }]
+    return [{ connection, entry, tables, lastRun: tables && summaryRun(runsOf(tables)) }]
   })
   return { listed, copied, sources }
 }

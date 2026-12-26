@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
-import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
 import type { CompanyScope, Database, Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -20,6 +20,12 @@ const RETRY_MS = 60_000
 const DUE = sql`least(${lakeCopy.nextDueAt}, ${lakeCopy.fullDueAt}, ${lakeCopy.retryDueAt})`
 const IS_DUE = sql`${DUE} <= ${NOW}`
 const WHOLE_DUE = sql`coalesce(${lakeCopy.fullDueAt} <= ${NOW}, false)`
+/** Such a round reads no other table, so the copy's times wait for it to close. */
+// Spelled out: drizzle leaves a one-table select's columns bare, which the subquery would take as its own.
+const NEW_TABLES_ROUND_OPEN = sql<boolean>`exists (
+  select from copies.lake_run r
+  where r.connection_id = copies.lake_copy.connection_id
+    and r.ended_at is null and r.only_tables is not null)`
 
 /** Ten at a time, and none of a ten is left running when one of them fails. */
 async function inTens<T, R>(all: readonly T[], work: (one: T) => Promise<R>): Promise<R[]> {
@@ -39,6 +45,8 @@ type Copy = Readonly<{
   wait: number
   /** Its whole read is due. */
   whole: boolean
+  /** A round of new tables alone is open. */
+  held: boolean
 }>
 type Deps = Readonly<{
   database: Database
@@ -81,6 +89,7 @@ async function copiesOf(deps: Deps, companyId: CompanyId): Promise<Copy[]> {
         connection: lakeCopy.connectionId,
         wait: sql`extract(epoch from ${DUE} - ${NOW}) * 1000`.mapWith(Number),
         whole: sql<boolean>`${WHOLE_DUE}`,
+        held: NEW_TABLES_ROUND_OPEN,
       })
       .from(lakeCopy)
       .where(isNotNull(DUE)),
@@ -90,8 +99,8 @@ async function copiesOf(deps: Deps, companyId: CompanyId): Promise<Copy[]> {
 
 /**
  * Opens the due copy's round in the transaction that moves its times; another Hub's claim ends it,
- * and so does a whole read that came due since the copy was read, which the next lap serves. A whole
- * read that was due waits for the next regular time, until a start clears the saved places
+ * and so does a whole read that came due since the copy was read, which the next lap serves. A round of
+ * new tables alone ends it too, after the start swept a lost one. A whole read that was due waits for the next regular time, until a start clears the saved places
  * (`lake-run.ts`).
  */
 async function fire(deps: Deps, { at, connection, whole }: Copy): Promise<void> {
@@ -104,7 +113,14 @@ async function fire(deps: Deps, { at, connection, whole }: Copy): Promise<void> 
           nextDueAt: NEXT_DUE,
           fullDueAt: sql`case when ${WHOLE_DUE} then ${NEXT_DUE} else ${lakeCopy.fullDueAt} end`,
         })
-        .where(and(eq(lakeCopy.connectionId, connection), IS_DUE, sql`${WHOLE_DUE} = ${whole}`))
+        .where(
+          and(
+            eq(lakeCopy.connectionId, connection),
+            IS_DUE,
+            sql`${WHOLE_DUE} = ${whole}`,
+            not(NEW_TABLES_ROUND_OPEN),
+          ),
+        )
         .returning({ connection: lakeCopy.connectionId })
       taken = moved.length === 0
       if (taken) throw new Error('the due time is taken')
@@ -140,11 +156,18 @@ export function createLakeClock(deps: Deps) {
 
   /** Starts what is due until nothing is, and answers how long until the next, if any. */
   async function turn(): Promise<number | undefined> {
+    const tried = new Set<ConnectionId>()
     while (started) {
       const copies = (await inTens(await deps.companies(), (id) => copiesOf(deps, id))).flat()
-      const due = copies.filter((copy) => copy.wait <= 0)
-      if (due.length === 0)
-        return copies.length === 0 ? undefined : Math.ceil(Math.min(...copies.map((c) => c.wait)))
+      // A held copy stays due: one try a turn, then another after `RETRY_MS`.
+      const due = copies.filter(
+        (copy) => copy.wait <= 0 && !(copy.held && tried.has(copy.connection)),
+      )
+      if (due.length === 0) {
+        const waits = copies.map((copy) => (copy.wait > 0 ? copy.wait : RETRY_MS))
+        return waits.length === 0 ? undefined : Math.ceil(Math.min(...waits))
+      }
+      for (const copy of due) tried.add(copy.connection)
       await inTens(due, (copy) => fire(deps, copy))
     }
     return undefined

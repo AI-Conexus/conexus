@@ -59,6 +59,33 @@ test('registro: só as linhas JSON de código conhecido, sem frase nem valor que
   assert.deepEqual(on.aws.logFromHead(), [false])
 })
 
+test('registro: a causa de uma gravação que falhou chega, por códigos e nomes', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  const run = await ranWith(on, matriz, TASK)
+  const table = NOTAS.name
+  on.aws.putLog(
+    TASK,
+    AT,
+    { event: 'WRITE_FAILED', table, cause: 'CommitFailedException' },
+    { event: 'UPDATE_FAILED', table, athena: 2, cause: null },
+    { event: 'PUBLISH_FAILED', table, reason: 'UniqueViolation', sqlstate: '23505' },
+  )
+
+  assert.deepEqual(await linesOf(on, run), {
+    kind: 'LINES',
+    lines: [
+      { at: AT, code: 'WRITE_FAILED', fields: { table, cause: 'CommitFailedException' } },
+      { at: AT, code: 'UPDATE_FAILED', fields: { table, athena: 2 } },
+      {
+        at: AT,
+        code: 'PUBLISH_FAILED',
+        fields: { table, reason: 'UniqueViolation', sqlstate: '23505' },
+      },
+    ],
+  })
+})
+
 test('registro: sem fluxo no CloudWatch ou sem tarefa, está indisponível', async (t) => {
   const on = await lakeCopyOn(t)
   const matriz = await opened(on, 'Matriz', [NOTAS])
