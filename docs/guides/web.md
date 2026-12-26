@@ -159,7 +159,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 - **W32.** Configurações **should** keep the rail, Configurações current, with no "← Voltar". Its panel
   holds a search; the company's group, under its name and by task: Geral, Pessoas e acesso, Modelos
   (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and
-  Avisos; then Integrações on its own line, which opens there; then Você (Minha conta, Suas contas
+  Avisos; then Você (Minha conta, Suas contas
   de modelo, Meus padrões). Owner and administrator change the company's group; a developer or a
   member reads Pessoas. Registro de dados: owner and administrator only, after Papéis. Atividade
   and Uso appear only when a card asks. [review]

@@ -47,7 +47,7 @@ order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
 2. Add it to `CONNECTORS` (step 9). Restart a Hub you already run
-   ([run](../../../knowledge/start/run.md)) and open Integrações; without one, the
+   ([run](../../../knowledge/start/run.md)) and open Dados, Fontes; without one, the
    conformance is the check.
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
