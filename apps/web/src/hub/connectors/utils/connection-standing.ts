@@ -1,4 +1,11 @@
-import type { Connection, ConnectionId, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type {
+  Connection,
+  ConnectionId,
+  ConnectorEntry,
+  LakeCatalog,
+  LakeRun,
+} from '@conexus/hub-api'
+import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
 import { whenOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
@@ -31,6 +38,33 @@ export function standingOf(
   if (connection.state === 'NEEDS_REAUTH') return { kind: 'REFUSED', since: connection.refusedAt }
   if (lastRun?.outcome === 'ERROR') return { kind: 'COPY_FAILED', at: lastRun.endedAt }
   return { kind: 'FINE' }
+}
+
+/**
+ * The catalog with a refused connection's copies that fell on the login dated by the refusal: a
+ * later round that only recorded it made nothing fall again (card #2424).
+ */
+export function datedByRefusal(
+  catalog: LakeCatalog,
+  connections: readonly Pick<Connection, 'id' | 'state' | 'refusedAt'>[],
+): LakeCatalog {
+  const refused = new Map(
+    connections.flatMap(({ id, state, refusedAt }) =>
+      state === 'NEEDS_REAUTH' && refusedAt !== null ? [[id, refusedAt] as const] : [],
+    ),
+  )
+  return {
+    ...catalog,
+    tables: catalog.tables.map((table) => {
+      const { freshness, connection } = table
+      const since = connection === null ? undefined : refused.get(connection.id)
+      if (since === undefined || freshness.kind !== 'COPY') return table
+      const { run } = freshness
+      if (run.outcome !== 'ERROR' || !LAKE_REFUSED_LOGIN_CODES.some((code) => code === run.code))
+        return table
+      return { ...table, freshness: { ...freshness, run: { ...run, endedAt: since } } }
+    }),
+  }
 }
 
 export function remedyOf(standing: Standing): Remedy | null {

@@ -41,6 +41,8 @@ export function SourceFailure(props: {
   const failed = tables.flatMap((table) =>
     table.lastRun?.outcome === 'ERROR' ? [table.lastRun.endedAt] : [],
   )
+  // A refused source fell when it was refused, not when a later round recorded it (card #2424).
+  const since = standing.kind === 'REFUSED' ? standing.since : null
   const endedAt = failed.toSorted().at(-1)
   const said =
     endedAt === undefined
@@ -48,7 +50,7 @@ export function SourceFailure(props: {
       : t('overview.systemFailed', {
           count: failed.length,
           system: connection.name,
-          ...whenOf(endedAt),
+          ...whenOf(since ?? endedAt),
         })
   const fell = lastRun?.outcome === 'ERROR' ? lastRun : null
   // A refused connection whose last copy did not fall on the login says what its own page says.

@@ -208,3 +208,27 @@ test('um membro vê a queda e a recusa na Visão geral, sem Conectar de novo nem
   expect(attention.getByText(/^Caiu em/)).toBeTruthy()
   expect(attention.queryByRole('link', { name: /de novo$/ })).toBeNull()
 })
+
+// Card #2424: a scheduled round after the refusal only records it.
+test('a Visão geral diz a hora da recusa, não a da rodada que só a registrou', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_NEEDS_REAUTH',
+    failedTable: null,
+    system: null,
+  })
+  openData(
+    server,
+    {
+      connections: [connection({ state: 'NEEDS_REAUTH', refusedAt: '2026-10-30T13:00:00.000Z' })],
+      tables: [lakeTable({ lastRun })],
+    },
+    HOME,
+    'member',
+  )
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde 30\/10/)).toBeTruthy()
+  expect(await card('Bronze').findByText(/caiu em 30\/10/)).toBeTruthy()
+  expect(main.queryByText(/02\/11/)).toBeNull()
+})
