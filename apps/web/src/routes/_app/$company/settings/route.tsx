@@ -35,7 +35,7 @@ function SettingsPage() {
     return (
       <>
         <PageHeader className="mb-lg" title={t('nav.settings')} />
-        <SettingsIndex sections={sections} groupName={company.name} loose={[]} />
+        <SettingsIndex sections={sections} groupName={company.name} />
       </>
     )
   }

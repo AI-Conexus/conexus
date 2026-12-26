@@ -17,7 +17,7 @@ after(async () => {
 })
 
 const LEAVING = connectionOf({ state: 'REMOVING', testedAt: null, testedBy: null })
-const LIST = `/${COMPANY.nickname}/integrations`
+const LIST = `/${COMPANY.nickname}/data/sources`
 const REPLIES = {
   ...OWNER,
   ...connectionsPage(COMPANY.id, true, [LEAVING]),

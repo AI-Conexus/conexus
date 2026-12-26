@@ -13,7 +13,7 @@ const Search = z.object({
 })
 
 export const Route = createFileRoute('/_app/integrations/return')({
-  staticData: { place: i18n.t('connectors:page.title') },
+  staticData: { place: i18n.t('common:nav.sources') },
   validateSearch: Search,
   component: SignInReturn,
 })

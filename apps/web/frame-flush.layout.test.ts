@@ -81,18 +81,19 @@ function channelsOf(locator: Locator, property: 'backgroundColor' | 'color'): Pr
 
 // The frame is the canvas in the light theme, with the current place in `surface-4` and its icon in
 // `accent-text`, and graphite in the dark one, as before (design V19).
+// `current` is the soft ipê of `place`, which marks where the person is (design V5); the rest is graphite.
 const GRAPHITE = {
   light: {
     frame: [241, 241, 241],
     sheet: [252, 252, 252],
-    current: [230, 230, 230],
+    current: [248, 232, 189],
     text2: [88, 88, 88],
     icon: [138, 96, 6],
   },
   dark: {
     frame: [16, 16, 16],
     sheet: [25, 25, 25],
-    current: [43, 43, 43],
+    current: [43, 42, 28],
     text2: [177, 177, 177],
     icon: [255, 215, 102],
   },
@@ -229,7 +230,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 // A place in a list with an icon, such as a section of Configurações, in the panel beside the rail
 // where Configurações is the current section.
-test('em Configurações a seção aberta acende o ícone no painel, e Integrações não é o lugar atual', async () => {
+test('em Configurações a seção aberta acende o ícone no painel, e Acessos não é o lugar atual', async () => {
   const state = DEFAULT_STATES.find((one) => one.name.endsWith('padrões da empresa do dono'))
   assert.ok(state, 'the sweep lacks the owner at Padrões da empresa')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
@@ -240,7 +241,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
   assert.equal(await current.count(), 1, 'the panel marks more than one current place')
   assert.deepEqual(await channelsOf(current, 'backgroundColor'), GRAPHITE.light.current)
   assert.deepEqual(await channelsOf(current.locator('svg'), 'color'), GRAPHITE.light.icon)
-  const other = bar.getByRole('link', { name: 'Integrações' })
+  const other = bar.getByRole('link', { name: 'Acessos' })
   assert.equal(await other.getAttribute('aria-current'), null)
   assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE.light.text2)
   const rail = page.getByRole('navigation', { name: 'Navegação' })

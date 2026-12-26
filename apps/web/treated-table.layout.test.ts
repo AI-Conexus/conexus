@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { readCompanyData } from '@conexus/hub-api'
 import type { Locator } from 'playwright-core'
+import { atRest } from './at-rest.ts'
 import {
   createHarness,
   DESKTOP,
@@ -26,12 +27,14 @@ const PAGES = ['Dados, a tabela tratada', 'Dados, a tabela do Ouro']
 
 for (const name of PAGES) {
   for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {
-    test(`${name}: a faixa de abas não rola na vertical e mostra a linha da aba ativa em ${viewport.width}px`, async () => {
+    test(`${name}: a faixa de abas não rola na vertical e mostra a marca da aba ativa em ${viewport.width}px`, async () => {
       const state = TREATMENT_STATES.find((one) => one.name === name)
       assert.ok(state, `no sweep state named ${name}`)
       const page = await harness.open(state.path, { viewport, replies: state.replies })
       const tabs = page.getByRole('tablist')
       await tabs.waitFor()
+      // The thumb is placed and slides after the tabs are drawn.
+      await atRest(page)
       const drawn = await tabs.evaluate((list) => {
         const strip: Element[] = []
         for (
@@ -47,15 +50,17 @@ for (const name of PAGES) {
         const last = [...list.querySelectorAll('[role=tab]')].at(-1)
         if (!active || !last) throw new Error('the strip has no tabs')
         const box = active.getBoundingClientRect()
-        const hitOnUnderline = document.elementFromPoint(box.left + box.width / 2, box.bottom + 0.5)
+        const thumb = list.querySelector('[data-slot=tabs-indicator]')?.getBoundingClientRect()
         const upAndDown = scrollers.filter((one) => one.scrollHeight > one.clientHeight).length
         const sideways = scrollers.filter((one) => one.scrollWidth > one.clientWidth).length
         last.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         return {
           upAndDown,
           sideways,
-          lineShown: hitOnUnderline === active,
-          ruleAcross: list.getBoundingClientRect().width >= (list.parentElement?.clientWidth ?? 0),
+          thumbUnderActive:
+            thumb !== undefined &&
+            Math.abs(thumb.left - box.left) <= 1 &&
+            Math.abs(thumb.width - box.width) <= 1,
           lastReached: last.getBoundingClientRect().right <= window.innerWidth + 0.5,
           pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }
@@ -63,8 +68,7 @@ for (const name of PAGES) {
       assert.deepEqual(drawn, {
         upAndDown: 0,
         sideways: viewport === SMALL_PHONE ? 1 : 0,
-        lineShown: true,
-        ruleAcross: true,
+        thumbUnderActive: true,
         lastReached: true,
         pageOverflow: 0,
       })

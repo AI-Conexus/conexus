@@ -4,6 +4,7 @@ import { ChevronRightIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
+import { touchArea } from './button.tsx'
 
 // Copied from shadcn's base-nova `breadcrumb` (`shadcn add breadcrumb`), painted with brand tokens;
 // the ellipsis is left out.
@@ -16,7 +17,10 @@ export function BreadcrumbList({ className, ...props }: ComponentProps<'ol'>) {
   return (
     <ol
       data-slot="breadcrumb-list"
-      className={cn('flex flex-wrap items-center gap-xs text-label text-text-2', className)}
+      className={cn(
+        'flex flex-wrap items-center gap-xs text-label text-text-2 max-md:gap-0.5',
+        className,
+      )}
       {...props}
     />
   )
@@ -26,7 +30,7 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<'li'>) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn('inline-flex min-w-0 items-center gap-xs', className)}
+      className={cn('inline-flex min-w-0 items-center gap-xs max-md:gap-0.5', className)}
       {...props}
     />
   )
@@ -36,11 +40,37 @@ export function BreadcrumbLink({ className, render, ...props }: useRender.Compon
   return useRender({
     defaultTagName: 'a',
     props: mergeProps<'a'>(
-      { className: cn('underline-offset-2 hover:text-text hover:underline', className) },
+      {
+        className: cn(
+          touchArea,
+          'inline-flex h-control-sm items-center rounded-control px-sm font-medium transition-colors duration-row hover:bg-surface-3 hover:text-text max-md:px-xs',
+          className,
+        ),
+      },
       props,
     ),
     render,
     state: { slot: 'breadcrumb-link' },
+  })
+}
+
+/** The round way back to the step above, before the steps. */
+export function BreadcrumbBack({
+  render,
+  ...props
+}: Omit<useRender.ComponentProps<'a'>, 'children'>) {
+  const { t } = useTranslation('common')
+  return useRender({
+    defaultTagName: 'a',
+    props: mergeProps<'a'>(
+      {
+        'aria-label': t('actions.back'),
+        className: `${touchArea} grid size-control shrink-0 place-items-center rounded-pill bg-surface-3 transition-colors duration-row hover:bg-surface-4 hover:text-text`,
+      },
+      props,
+    ),
+    render,
+    state: { slot: 'breadcrumb-back' },
   })
 }
 

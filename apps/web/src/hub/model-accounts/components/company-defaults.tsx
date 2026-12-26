@@ -2,6 +2,7 @@ import type { Defaults, Provider } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
+import { textLink } from '../../../components/ui/button.tsx'
 import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
@@ -21,7 +22,7 @@ function StartLine({ start, defaults, providers }: Line) {
     return (
       <p>
         {t('company.noStart')}
-        <Link from="/$company" to="/$company/settings/model-accounts" className="underline">
+        <Link from="/$company" to="/$company/settings/model-accounts" className={textLink}>
           {t('modelAccounts')}
         </Link>
       </p>

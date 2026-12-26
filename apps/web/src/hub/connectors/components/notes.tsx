@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
 import { sendNoteDeletion } from '../api/queries.ts'
 import { approvedText, provedText } from '../utils/connection-sentences.ts'
@@ -26,6 +27,11 @@ function Entry(props: {
         <span className="text-label text-text-2">{provedText(note)}</span>
         <span className="text-label text-text-2">{approvedText(note)}</span>
       </span>
+      {!props.mayManage && (
+        <Button variant="ghost" disabled aria-label={`${t('notebook.erase')}: ${note.concept}`}>
+          {t('notebook.erase')}
+        </Button>
+      )}
       {props.mayManage && (
         <ActionDialog
           open={open}

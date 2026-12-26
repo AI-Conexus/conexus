@@ -1,6 +1,6 @@
 import { CompanyNickname } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
-import { BellIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
+import { BellIcon, HomeIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
@@ -332,19 +332,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
     'O índice de Configurações, com busca, no painel de Configurações.',
     () => (
       <Shell>
-        <SettingsIndex
-          sections={SECTIONS}
-          groupName="Padaria Silva"
-          loose={[
-            {
-              id: 'integrations',
-              label: 'Integrações',
-              icon: PlugIcon,
-              link: <Link to="/" />,
-              current: false,
-            },
-          ]}
-        />
+        <SettingsIndex sections={SECTIONS} groupName="Padaria Silva" />
       </Shell>
     ),
   ),

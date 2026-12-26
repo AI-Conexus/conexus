@@ -17,16 +17,18 @@ const NOTE: ConnectionNote = {
   approval: { kind: 'PERSON', name: 'Ana' },
 }
 
-function open(fields: { mayManage: boolean; notes: ConnectionNote[] }) {
+async function open(fields: { mayManage: boolean; notes: ConnectionNote[] }) {
   const connection = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
   const view = viewOf({ connections: [connection], ...fields })
   server.use(...connectionsHub(view).handlers)
   mount(pageOf(connection))
+  // The Caderno is under the page's Acesso; who reads no table of it gets the access alone, no tabs.
+  if (fields.mayManage) fireEvent.click(await screen.findByRole('tab', { name: 'Acesso' }))
   return { connection, view }
 }
 
 test('o Caderno mostra conceito, mapa, quando, quantas linhas e quem, e a dona apaga com confirmação', async () => {
-  const { connection, view } = open({ mayManage: true, notes: [NOTE] })
+  const { connection, view } = await open({ mayManage: true, notes: [NOTE] })
   const notebook = within(await screen.findByRole('region', { name: 'Caderno' }))
   expect(notebook.getByText('Vendedor do pedido')).toBeTruthy()
   expect(notebook.getByText('TGFCAB.AD_CODVEND → TGFVEN.CODVEND')).toBeTruthy()
@@ -56,19 +58,20 @@ test('o Caderno mostra conceito, mapa, quando, quantas linhas e quem, e a dona a
 })
 
 test('o caderno vazio não nomeia quem anota', async () => {
-  open({ mayManage: true, notes: [] })
+  await open({ mayManage: true, notes: [] })
   expect(await screen.findByText('Nada anotado nesta ligação ainda.')).toBeTruthy()
 })
 
 test('o membro lê o Caderno sem Apagar', async () => {
-  open({ mayManage: false, notes: [NOTE] })
+  await open({ mayManage: false, notes: [NOTE] })
   const notebook = within(await screen.findByRole('region', { name: 'Caderno' }))
   expect(notebook.getByText('Vendedor do pedido')).toBeTruthy()
-  expect(notebook.queryByRole('button')).toBeNull()
+  const erase = notebook.getByRole('button', { name: 'Apagar: Vendedor do pedido' })
+  expect(erase.hasAttribute('disabled')).toBe(true)
 })
 
 test('quem aprovou: cada anotação diz "Aprovada por <nome>", a de antes desta etapa diz "Gravada sem aprovação" e quem saiu continua nomeado', async () => {
-  open({
+  await open({
     mayManage: false,
     notes: [
       NOTE,

@@ -6,16 +6,14 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { connectionsHub, mount, openIntegrations, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, openSources, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 
 /** The page's way back to the list: the sidebar has a link of the same name. */
 function back() {
-  const link = screen
-    .getAllByRole('link', { name: 'Integrações' })
-    .find((one) => !one.closest('nav'))
+  const link = screen.getAllByRole('link', { name: 'Fontes' }).at(-1)
   if (!link) throw new Error('no link back to the list')
   return link
 }
@@ -25,7 +23,7 @@ afterEach(() => vi.restoreAllMocks())
 
 function open(view: View, answers?: Answers, connection = view.connections[0]) {
   if (!connection) throw new Error('a page needs a connection')
-  return openIntegrations(server, view, answers, pageOf(connection))
+  return openSources(server, view, answers, pageOf(connection))
 }
 
 async function confirmUnlink(dialog: HTMLElement) {
@@ -78,7 +76,7 @@ test('uma ligação desligada por outra pessoa: o Testar leva à página relida,
   fireEvent.click(await screen.findByRole('button', { name: 'Testar' }))
   expect((await screen.findByRole('alert')).textContent).toBe('Essa integração foi desligada.')
   await screen.findByRole('alert')
-  expect(back().getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations`)
+  expect(back().getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources`)
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull())
 })
 
@@ -89,7 +87,7 @@ test('a página de uma ligação que não existe (desligada ou de outra empresa)
 })
 
 test('o endereço que não é nome nem id de uma ligação não é uma página', async () => {
-  openIntegrations(server, viewOf(), {}, `/${COMPANY.nickname}/integrations/Nao_E_Um_Nome`)
+  openSources(server, viewOf(), {}, `/${COMPANY.nickname}/integrations/Nao_E_Um_Nome`)
   expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
 })
 
@@ -111,8 +109,8 @@ test('uma ligação não mexe na outra: o "Testando…" fica na página que test
   expect(await screen.findByRole('button', { name: 'Testando…' })).toBeTruthy()
   fireEvent.click(back())
   fireEvent.click(await screen.findByRole('link', { name: /Financeiro/ }))
-  expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Testar' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Financeiro', level: 1 })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Testar' })).toBeTruthy()
   expect(screen.queryByText('Testando a ligação…')).toBeNull()
   held.resolve(undefined)
 })
@@ -178,8 +176,9 @@ test('Desligar confirma pelo nome e volta à lista; Cancelar não manda nada', a
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Desligar' }))
   dialog = await screen.findByRole('alertdialog')
   await confirmUnlink(dialog)
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
-  expect(await screen.findByText('Nenhuma integração ligada ainda.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
+  // Nothing is linked any more: Fontes shows the systems to link.
+  expect(await screen.findByRole('searchbox')).toBeTruthy()
   expect(sent.map((one) => one.method)).toEqual(['DELETE'])
 })
 
@@ -195,7 +194,7 @@ test('Desligar que o fornecedor não desfez: a frase diz, e Fechar leva à lista
   expect(
     await within(dialog).findByText(/o fornecedor não aceitou retirar a autorização do Conexus/),
   ).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Integrações' })).toBeNull()
+  expect(screen.queryByRole('heading', { level: 1, name: 'Fontes' })).toBeNull()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }))
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
 })

@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../../connectors/test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../../connectors/test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../../connectors/test-hub.tsx'
 import { MATRIZ } from '../../connectors/test-lake.tsx'
 import { copiedLake } from '../../connectors/utils/test-lake-fixtures.ts'
 import { FELL as CRASHED, dayOfRuns, ran } from '../../runs/test-runs.ts'
@@ -78,8 +78,9 @@ function around(element: HTMLElement, selector: string): HTMLElement {
 }
 
 async function row() {
-  const table = await screen.findByRole('table', { name: 'Fontes' })
-  return within(await within(table).findByRole('row', { name: /Matriz/ }))
+  const list = await screen.findByRole('list', { name: 'Fontes' })
+  const name = await within(list).findByRole('link', { name: 'Matriz' })
+  return within(name.closest('li') ?? document.body)
 }
 
 test('uma fonte em dia diz o estado, as tabelas e de quanto em quanto, sem Religar', async () => {
@@ -127,25 +128,29 @@ test('a página da fonte diz a queda de uma tabela, mesmo com a última rodada d
       ? { ...table, copy: { ...table.copy, lastRun: FELL } }
       : table,
   )
-  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
-  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /, { selector: 'p span' })).toBeTruthy()
+  open(pageOf(MATRIZ), { lake: { ...lake, tables } })
+  expect(
+    await screen.findByText(/^Caiu em \d\d\/\d\d às /, { selector: '[data-slot="badge"]' }),
+  ).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {
   open(SOURCES, { mayManage: false, role: 'member' }, FELL)
   const line = await row()
   expect(await line.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
-  expect(line.queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
+  expect(line.getByRole('button', { name: 'Copiar de novo' }).hasAttribute('disabled')).toBe(true)
+  expect(line.getByText('Só quem gerencia as cópias muda o que se copia.')).toBeTruthy()
 })
 
-test('a fonte abre no dia, com o estado, as três abas e o caminho para Integrações', async () => {
-  open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
+test('a fonte abre no dia, com o estado, as abas e o caminho de volta', async () => {
+  open(pageOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
   expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'O dia' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('tab', { name: 'Tabelas · 1' })).toBeTruthy()
   expect(await screen.findByRole('tab', { name: 'Execuções · 1' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Abrir em Integrações' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Acesso' })).toBeTruthy()
+  expect(screen.getAllByRole('link', { name: 'Fontes' }).length).toBeGreaterThan(0)
   expect(await screen.findByText('Nada rodou hoje.')).toBeTruthy()
 })
 
@@ -154,7 +159,7 @@ test('o dia junta as cópias seguidas numa linha, separa a queda e Abrir leva à
   const before = copyAt('11', { written: 5 })
   const fall = copyAt('10', CRASHED)
   today.runs = [newest, before, fall]
-  open(sourceOf(MATRIZ), {})
+  open(pageOf(MATRIZ), {})
   const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
 
   const [arrived, fell, ...rest] = await day.findAllByRole('listitem')
@@ -172,7 +177,7 @@ test('o dia junta as cópias seguidas numa linha, separa a queda e Abrir leva à
 
 test('a queda que nada cobriu diz que ainda está parado', async () => {
   today.runs = [copyAt('12', CRASHED), copyAt('11', CRASHED), copyAt('10', { written: 1 })]
-  open(sourceOf(MATRIZ), {})
+  open(pageOf(MATRIZ), {})
   const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
   const [fell, arrived] = await day.findAllByRole('listitem')
   expect(fell?.textContent).toContain('Caiu · ainda parado')
@@ -190,7 +195,7 @@ test('no dia, a queda de uma tabela ainda caída continua parada depois da rodad
       ? { ...table, copy: { ...table.copy, lastRun: fall.run } }
       : table,
   )
-  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
+  open(pageOf(MATRIZ), { lake: { ...lake, tables } })
   const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
   const [, fell] = await day.findAllByRole('listitem')
   await waitFor(() => expect(fell?.textContent).toContain('Caiu · ainda parado'))
@@ -199,7 +204,7 @@ test('no dia, a queda de uma tabela ainda caída continua parada depois da rodad
 test('a ficha diz quem ligou, para onde copia, de quanto em quanto, a última e a próxima vez', async () => {
   const connection = { ...MATRIZ, linkedBy: { id: PersonId.parse('ana'), name: 'Ana Souza' } }
   const lake = copiedLake(['TGFCAB'], { next: '2026-11-03T13:00:00.000Z' })
-  open(sourceOf(MATRIZ), { connections: [connection], lake })
+  open(pageOf(MATRIZ), { connections: [connection], lake })
   const facts = await screen.findByText('Ligado por')
   const card = within(around(facts, '[data-slot="card"]'))
   expect(card.getByText(/^Ana Souza, em \d\d\/\d\d$/)).toBeTruthy()
@@ -211,7 +216,7 @@ test('a ficha diz quem ligou, para onde copia, de quanto em quanto, a última e 
 
 test('ligação recusada: a próxima é ao religar', async () => {
   const connection = { ...MATRIZ, state: 'NEEDS_REAUTH' as const }
-  open(sourceOf(MATRIZ), { connections: [connection], lake: copiedLake(['TGFCAB']) })
+  open(pageOf(MATRIZ), { connections: [connection], lake: copiedLake(['TGFCAB']) })
   const term = await screen.findByText('Próxima')
   expect(term.nextElementSibling?.textContent).toBe('ao religar')
 })
@@ -222,7 +227,7 @@ test('dono e administrador veem quem leu nesta semana; o membro nem pergunta', a
     { agent: 'ASSISTANT', name: null },
     { agent: 'EXPLORER', name: 'Ana Souza' },
   ]
-  open(sourceOf(MATRIZ), { role: 'admin' })
+  open(pageOf(MATRIZ), { role: 'admin' })
   const title = await screen.findByRole('heading', {
     name: 'Quem leu o que vem daqui, nesta semana',
   })
@@ -234,7 +239,7 @@ test('dono e administrador veem quem leu nesta semana; o membro nem pergunta', a
   ])
   cleanup()
   today.asked = 0
-  open(sourceOf(MATRIZ), MEMBER)
+  open(pageOf(MATRIZ), { ...MEMBER, lake: copiedLake(['TGFCAB']) })
   expect(await screen.findByText('Ligado por')).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Nada rodou hoje.')).toBeTruthy())
   expect(screen.queryByText('Quem leu o que vem daqui, nesta semana')).toBeNull()
@@ -249,21 +254,21 @@ test('o endereço de uma ligação que a pessoa não acha diz isso e leva de vol
 
 const MEMBER = { mayManage: false, role: 'member' } as const
 
-test('quem não lê nenhuma tabela da ligação não vê a fonte na lista', async () => {
-  open(SOURCES, MEMBER, lakeRun(), false)
-  expect(await screen.findByText('Nenhum sistema ligado copia dados ainda.')).toBeTruthy()
-  expect(screen.queryByText('Matriz')).toBeNull()
+test('quem não lê nenhuma tabela vê a ligação na lista, sem fato nenhum da cópia', async () => {
+  open(SOURCES, MEMBER, FELL, false)
+  const line = await row()
+  expect(line.getByText('Funcionando')).toBeTruthy()
+  expect(line.queryByText(/Caiu em|tabela|linha|a cada/)).toBeNull()
 })
 
-test('quem não lê nenhuma tabela da ligação não acha a página da fonte', async () => {
-  open(sourceOf(MATRIZ), MEMBER, lakeRun(), false)
-  expect(await screen.findByText('Não encontramos o que você procurou.')).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Matriz' })).toBeNull()
-})
-
-test('o membro que lê uma tabela da ligação abre a fonte', async () => {
-  open(sourceOf(MATRIZ), MEMBER)
+test('o membro abre toda ligação sem as execuções nem os fatos da cópia, e as ações ficam desligadas', async () => {
+  open(pageOf(MATRIZ), MEMBER, FELL, false)
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
+  expect(await screen.findByText('Ligado por')).toBeTruthy()
+  expect(screen.queryByRole('tab', { name: /^Execuções/ })).toBeNull()
+  expect(screen.queryByText(/Caiu em|a cada|Copia para/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Testar' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Mais ações' }).hasAttribute('disabled')).toBe(true)
 })
 
 test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () => {
@@ -281,7 +286,7 @@ test('a falha ao ler as tabelas copiadas é dita, com tentar de novo', async () 
 
 test('Fontes chama a camada de destino de Bronze', async () => {
   open(SOURCES, {})
-  expect(await screen.findByText(/^Cada sistema ligado copia para o Bronze\./)).toBeTruthy()
+  expect(await screen.findByText(/^Os sistemas da empresa\./)).toBeTruthy()
 })
 
 // A round ends outside this browser, so the page reads the connection again while it runs.
@@ -290,7 +295,7 @@ test('a página da fonte acompanha a leitura do banco e diz o motivo quando ela 
   function reading(discovery: NonNullable<typeof MATRIZ.database>['discovery']) {
     return { ...MATRIZ, database: { reach: 'DIRECT' as const, discovery } }
   }
-  const view = open(sourceOf(MATRIZ), {
+  const view = open(pageOf(MATRIZ), {
     connections: [reading({ kind: 'RUNNING' })],
     lake: copiedLake([], { tables: [] }),
   })
@@ -305,7 +310,7 @@ test('a página da fonte acompanha a leitura do banco e diz o motivo quando ela 
 })
 
 test('a tabela marcada e não salva continua marcada depois de olhar outra aba', async () => {
-  open(sourceOf(MATRIZ), { lake: copiedLake(['TGFCAB']) })
+  open(pageOf(MATRIZ), { lake: copiedLake(['TGFCAB']) })
   fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   function panel() {
     return within(screen.getByRole('tabpanel', { name: /^Tabelas/ }))

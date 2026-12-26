@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { fill, mark, next, openForm, openIntegrations, toChoose, viewOf } from '../test-hub.tsx'
+import { fill, mark, next, openForm, openSources, toChoose, viewOf } from '../test-hub.tsx'
 import { NOT_SERVED, NOT_SERVED_EN, NOT_SERVED_PT, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
@@ -13,7 +13,7 @@ afterEach(async () => {
 })
 
 function open(view: View = viewOf({ lake: readyLake() }), answers: Answers = {}) {
-  return openIntegrations(server, view, answers)
+  return openSources(server, view, answers)
 }
 
 function today() {

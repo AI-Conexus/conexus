@@ -3,7 +3,7 @@ import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
@@ -28,7 +28,7 @@ async function openSection(fields: Partial<View>, answers: Answers = {}) {
   server.events.on('request:start', ({ request }) => {
     if (request.method === 'GET' && request.url.endsWith('/lake-tables')) reads.count += 1
   })
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   const section = await screen.findByRole('region', { name: 'Tabelas no lake' })
   return { view, reads, section: within(section) }

@@ -43,7 +43,7 @@ for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true }
 
 console.log(`Made packages/connectors/src/${id}/, a connector of an invented system that passes the conformance.
 
-1. See it in Integrações: in packages/connectors/src/index.ts, add ${variable} to CONNECTORS and
+1. See it in Dados, Fontes, Conectores: in packages/connectors/src/index.ts, add ${variable} to CONNECTORS and
    import { ${variable} } from './${id}/definition.ts'
 2. Make it real: node --test packages/connectors/src/catalog.test.ts lists each line that still
    holds a value of the template. The guide is .agents/skills/conexus-connector/references/add.md`)

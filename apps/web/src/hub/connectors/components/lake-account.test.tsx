@@ -3,15 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../test-hub.tsx'
-import {
-  AUTHORIZE_URL,
-  connectionsHub,
-  mount,
-  openIntegrations,
-  pageOf,
-  sourceOf,
-  viewOf,
-} from '../test-hub.tsx'
+import { AUTHORIZE_URL, connectionsHub, mount, openSources, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf, GOOGLE_DRIVE } from '../utils/test-fixtures.ts'
 import { asSaved, copiedLake, readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
 
@@ -39,7 +31,7 @@ function tabOf(fields: Record<string, unknown> = {}) {
   })
 }
 
-function open(lake: LakeTablesOfConnection, view: Partial<View> = {}, path = sourceOf(DRIVE)) {
+function open(lake: LakeTablesOfConnection, view: Partial<View> = {}, path = pageOf(DRIVE)) {
   const hub = connectionsHub(
     viewOf({ connectors: [GOOGLE_DRIVE], connections: [DRIVE], lake, ...view }),
   )
@@ -49,7 +41,7 @@ function open(lake: LakeTablesOfConnection, view: Partial<View> = {}, path = sou
 }
 
 async function section() {
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   return screen.findByRole('region', { name: 'Tabelas no lake' })
 }
 
@@ -73,11 +65,11 @@ test('sem planilha escolhida: o aviso antes do seletor, e o botão leva de volta
   expect(sent[0]).toMatchObject({ method: 'POST', body: { connectionId: DRIVE.id } })
 })
 
-test('quem não gerencia a ligação lê que nada foi escolhido, sem o botão', async () => {
-  open(asSaved({ ...readyLake(), tables: [], account: 'LISTED' }), { mayManage: false })
-  const view = within(await section())
-  expect(view.getByText('Nenhuma planilha escolhida')).toBeTruthy()
-  expect(view.queryByRole('button', { name: 'Escolher planilhas' })).toBeNull()
+test('com planilhas já escolhidas, quem não gerencia a ligação vê o botão desligado', async () => {
+  open(asSaved(readyLake()), { mayManage: false })
+  await section()
+  const choose = screen.getByRole('button', { name: 'Escolher planilhas' })
+  expect(choose.hasAttribute('disabled')).toBe(true)
 })
 
 test('a fonte sem responder diz isso, e não que nada foi escolhido', async () => {
@@ -123,16 +115,16 @@ test('a tabela copiada diz o que mudou no cabeçalho e quantas ficam de fora', a
 })
 
 test('a primeira ligação avisa na janela antes de ir ao seletor', async () => {
-  openIntegrations(server, viewOf({ connectors: [GOOGLE_DRIVE] }))
+  openSources(server, viewOf({ connectors: [GOOGLE_DRIVE] }))
   fireEvent.click(await screen.findByRole('button', { name: 'Ligar Google Drive' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Google Drive' })
   expect(within(dialog).getByText(SHARED)).toBeTruthy()
 })
 
-test('a página da ligação oferece escolher mais, ao lado de Testar', async () => {
+test('com planilhas já escolhidas, escolher mais fica junto das tabelas, uma vez só', async () => {
   open(asSaved(readyLake()), {}, pageOf(DRIVE))
-  expect(await screen.findByRole('button', { name: 'Escolher planilhas' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Testar' })).toBeTruthy()
+  await section()
+  expect(screen.getAllByRole('button', { name: 'Escolher planilhas' })).toHaveLength(1)
 })
 
 test('com o login recusado, o caminho ao seletor é só o "Conectar de novo"', async () => {

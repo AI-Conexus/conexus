@@ -267,5 +267,5 @@ test('o aviso de uma ligação que caiu diz qual e abre a ligação', async () =
   const link = await screen.findByRole('link', {
     name: /A ligação Sankhya caiu: o login foi recusado/,
   })
-  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/sankhya`)
+  expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources/sankhya`)
 })

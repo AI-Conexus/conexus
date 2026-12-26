@@ -15,6 +15,7 @@ import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
+import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { whenOf } from '../../../platform/dates.ts'
@@ -160,7 +161,7 @@ function FailureBanner(props: {
                 from="/$company"
                 to="/$company/data/$layer/$table"
                 params={{ company: props.company, layer: 'bronze', table: table.name }}
-                className="wrap-anywhere font-mono text-fact underline-offset-2 hover:underline"
+                className={`${quietLink} wrap-anywhere font-mono text-fact`}
               >
                 {sqlNameOf('bronze', table.name)}
               </Link>
@@ -287,7 +288,7 @@ function OverviewLayers(props: {
   if (props.noSystem) return <NoSystem />
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <div className="flex items-center justify-between gap-md">
+      <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
         <h2 id="data-layers" className="text-label font-semibold">
           {t('overview.layers')}
         </h2>
@@ -295,7 +296,7 @@ function OverviewLayers(props: {
           from="/$company"
           to="/$company/data/catalog"
           params={{ company: props.company }}
-          className="text-label text-text-2 underline underline-offset-2"
+          className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
         >
           {t('overview.openCatalog')}
         </Link>

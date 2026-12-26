@@ -7,7 +7,7 @@ import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { appTablesQuery } from '../../apps/api/queries.ts'
@@ -36,7 +36,7 @@ function GroupHead(props: { project: AppProject; title: string }) {
         from="/$company"
         to="/$company/projects/$project/data"
         params={{ project: project.addressName ?? project.id }}
-        className="text-text-2 underline underline-offset-2"
+        className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
       >
         {t('apps.openProject')}
       </Link>

@@ -1,10 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { EDGE_CUT_MS } from '../api/queries.ts'
 import type { View } from '../test-hub.tsx'
-import { connectionsHub, mount, openIntegrations, pageOf, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, openSources, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
@@ -30,7 +31,7 @@ async function openUnlink() {
 test('a página de uma ligação "Desligando" diz o estado e o aviso, e relê até ela sumir', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const view = viewOf({ connections: [LEAVING] })
-  openIntegrations(server, view, undefined, pageOf(LEAVING))
+  openSources(server, view, undefined, pageOf(LEAVING))
   expect(await screen.findByText(NOTICE)).toBeTruthy()
   expect(screen.getByText('Desligando')).toBeTruthy()
 
@@ -44,7 +45,7 @@ test('a página de uma ligação "Desligando" diz o estado e o aviso, e relê at
 test('a lista relê sozinha até a ligação "Desligando" sumir', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const view = viewOf({ connections: [LEAVING] })
-  openIntegrations(server, view)
+  openSources(server, view, undefined, `/${COMPANY.nickname}/data/sources`)
   expect(await screen.findByText('Desligando')).toBeTruthy()
 
   view.connections = []
@@ -56,7 +57,7 @@ test('a lista relê sozinha até a ligação "Desligando" sumir', async () => {
 test('a página da fonte em Dados diz "Desligando" e relê até a ligação sumir', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const view = viewOf({ connections: [LEAVING] })
-  openIntegrations(server, view, undefined, sourceOf(LEAVING))
+  openSources(server, view, undefined, pageOf(LEAVING))
   expect(await screen.findByText('Desligando')).toBeTruthy()
 
   view.connections = []
@@ -115,7 +116,7 @@ test('passado o prazo do navegador, a página mostra "Desligando", não "Não co
 test('um Testar feito antes não esconde o "Desligando" que veio depois', async () => {
   const connection = connectionOf()
   const view = viewOf({ connections: [connection] })
-  openIntegrations(server, view, undefined, pageOf(connection))
+  openSources(server, view, undefined, pageOf(connection))
   // After the Hub's own handlers, so this one answers the Desligar.
   server.use(
     http.delete('*/api/companies/:companyId/connections/:connectionId', () => {

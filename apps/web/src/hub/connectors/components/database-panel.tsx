@@ -17,13 +17,13 @@ import { discoveryFailureText } from '../utils/lake-run-sentences.ts'
 /** The machine requirement comes first: the Conexus cannot check it, the IT must (criterion 42). */
 const STEPS = ['machine', 'port', 'service', 'user', 'test'] as const
 
-function Command(props: { companyId: CompanyId; connection: Connection }) {
+function Command(props: { companyId: CompanyId; connection: Connection; allowed: boolean }) {
   const { t } = useTranslation('connectors')
   const read = useMutation(sendBridgeCommand)
   return (
     <div className="flex flex-col items-start gap-md">
       <Button
-        disabled={read.isPending}
+        disabled={read.isPending || !props.allowed}
         onClick={() =>
           read.mutate({
             params: { companyId: props.companyId, connectionId: props.connection.id },
@@ -66,7 +66,11 @@ export function BridgePanel(props: {
           <li key={step}>{t(`database.bridge.steps.${step}`)}</li>
         ))}
       </ol>
-      {props.mayManage && <Command companyId={props.companyId} connection={props.connection} />}
+      <Command
+        companyId={props.companyId}
+        connection={props.connection}
+        allowed={props.mayManage}
+      />
     </section>
   )
 }

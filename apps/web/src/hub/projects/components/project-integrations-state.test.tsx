@@ -29,7 +29,7 @@ test('uma ligação ainda não testada não tem Liberar: a linha diz para testar
   const item = await row('Loja 1')
   expect(item.queryByRole('button', { name: /Liberar/ })).toBeNull()
   const way = item.getByRole('link', { name: 'Teste a ligação antes de liberar' })
-  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${nova.slug}`)
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources/${nova.slug}`)
 })
 
 test('uma ligação que pede para conectar de novo, ainda não liberada, também não tem Liberar', async () => {
@@ -81,8 +81,8 @@ test('uma ligação liberada que deixou de funcionar diz que não lê, leva a te
   const item = await row('Matriz')
   expect(item.getByText('liberado, mas não lê até a ligação funcionar')).toBeTruthy()
   expect(item.queryByText('lê')).toBeNull()
-  const way = item.getByRole('link', { name: 'Testar em Integrações da empresa' })
-  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/integrations/${matriz.slug}`)
+  const way = item.getByRole('link', { name: 'Testar em Dados > Fontes' })
+  expect(way.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/sources/${matriz.slug}`)
   expect(item.getByRole('button', { name: 'Tirar: Matriz' })).toBeTruthy()
   expect(item.queryByRole('button', { name: /Liberar/ })).toBeNull()
 })
@@ -95,10 +95,8 @@ test('uma ligação liberada que pede para conectar de novo leva a conectar de n
   })
   const item = await row('Matriz')
   expect(item.getByText('liberado, mas não lê até a ligação funcionar')).toBeTruthy()
-  expect(
-    item.getByRole('link', { name: 'Conectar de novo em Integrações da empresa' }),
-  ).toBeTruthy()
-  expect(item.queryByRole('link', { name: 'Testar em Integrações da empresa' })).toBeNull()
+  expect(item.getByRole('link', { name: 'Conectar de novo em Dados > Fontes' })).toBeTruthy()
+  expect(item.queryByRole('link', { name: 'Testar em Dados > Fontes' })).toBeNull()
 })
 
 test('num conector de uma ligação por Projeto, a liberada que não funciona ainda ocupa o lugar', async () => {

@@ -48,7 +48,10 @@ export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
       .where(eq(connection.companyId, viewer.companyId))
       .orderBy(asc(connection.connectorId), asc(connection.linkedAt))
     return {
-      connectors: [...CONNECTORS.map(connectorEntryOf), ...deps.databases.map(databaseEntryOf)],
+      connectors: [
+        ...CONNECTORS.map((connector) => connectorEntryOf(connector, deps.apps)),
+        ...deps.databases.map(databaseEntryOf),
+      ],
       connections: await withDatabase(deps, tx, viewer.companyId, rows.map(viewOf)),
       mayManage: member.may('manageConnections'),
     }

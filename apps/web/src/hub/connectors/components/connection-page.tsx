@@ -8,60 +8,41 @@ import type {
 } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
-import { PageHeader } from '../../../components/page-header.tsx'
+import { ObjectColumn, ObjectPath } from '../../../components/object-page.tsx'
 import { RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
-import { Button, buttonVariants } from '../../../components/ui/button.tsx'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../../components/ui/dropdown-menu.tsx'
-import { cn } from '../../../platform/cn.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
-import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionsQuery } from '../api/queries.ts'
-import {
-  accountText,
-  connectorName,
-  linkedText,
-  reauthText,
-  stateBadge,
-  testedText,
-} from '../utils/connection-sentences.ts'
+import { connectorName, reauthText, testedText } from '../utils/connection-sentences.ts'
 import type { CopyFacts } from '../utils/connection-standing.ts'
-import { standingOf, standingText } from '../utils/connection-standing.ts'
+import { standingOf } from '../utils/connection-standing.ts'
+import { ConnectionActions, ConnectionHeader } from './connection-header.tsx'
 import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
 import { DiscoveryState } from './database-panel.tsx'
-import { LakeTables } from './lake-tables.tsx'
-import { ChooseFilesButton, ReconnectButton } from './link-dialog.tsx'
-import { ConnectorLogo } from './logo.tsx'
+import { ReconnectButton } from './link-dialog.tsx'
 import { Notebook } from './notes.tsx'
 import { RemedyButton } from './remedy-button.tsx'
 import { TestRefusal } from './said.tsx'
 import { UnlinkDialog } from './unlink-dialog.tsx'
 
-const route = getRouteApi('/_app/$company/integrations/$connection')
+const route = getRouteApi('/_app/$company/data/sources/$connection')
 
-function BackLink() {
-  const { t } = useTranslation('connectors')
+function Path({ here }: { here?: string }) {
+  const { t } = useTranslation('copies')
   return (
-    <Link
-      from="/$company"
-      to="/$company/integrations"
-      className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-      {t('page.title')}
-    </Link>
+    <ObjectPath
+      links={[
+        <Link key="sources" from="/$company" to="/$company/data/sources">
+          {t('sources.title')}
+        </Link>,
+      ]}
+      here={here}
+    />
   )
 }
 
@@ -71,101 +52,11 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
     return (
       <div className="flex flex-col items-start gap-md">
         <Alert tone="danger">{sentenceOf(props.error)}</Alert>
-        <BackLink />
+        <Path />
       </div>
     )
   }
   return <RouteReadFailure error={props.error} reset={props.reset} />
-}
-
-function Actions(props: {
-  busy: boolean
-  companyId: CompanyId
-  connection: Connection
-  label?: string
-  onTest: () => void
-  onUnlink: () => void
-  onReconnect?: (() => void) | undefined
-}) {
-  const { t } = useTranslation('connectors')
-  const { companyId, connection } = props
-  const { connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const entry = connectors.find((one) => one.id === connection.connector)
-  return (
-    <div className="flex flex-wrap justify-end gap-sm">
-      {/* A refused login already offers "Conectar de novo", which goes to the picker too. */}
-      {entry && connection.state !== 'NEEDS_REAUTH' && (
-        <ChooseFilesButton companyId={companyId} entry={entry} connection={connection} />
-      )}
-      <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label={t('connection.more')} />}
-        >
-          <MoreHorizontalIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {props.onReconnect && (
-            <DropdownMenuItem onClick={props.onReconnect}>
-              {t('database.reconnect')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
-            {t('connection.unlink')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  )
-}
-
-function Header(props: {
-  entry: ConnectorEntry | undefined
-  name: string
-  connection: Connection
-  /** Its copy's last round; a copy that failed is the state the header says. */
-  lastRun: LakeRun | null | undefined
-  actions: React.ReactNode
-}) {
-  const { entry, connection } = props
-  const auth = entry?.auth ?? 'client_credentials'
-  const standing = standingOf(connection, props.lastRun)
-  const asked = standing.kind === 'REMOVING' ? null : standingText(standing, auth)
-  const badge =
-    asked === null ? stateBadge(connection, auth) : { text: asked, tone: 'danger' as const }
-  const account = accountText(connection)
-  return (
-    <div className="flex items-start gap-lg">
-      {entry && <ConnectorLogo entry={entry} large />}
-      <PageHeader
-        className="min-w-0 flex-1"
-        path={
-          <span className="text-text-2">
-            {props.name}
-            {entry && ` · ${textOf(entry.category.label)}`}
-          </span>
-        }
-        title={connection.name}
-        description={
-          <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            {/* The state with its date does not fit one line at 320 px. */}
-            {badge && (
-              <Badge tone={badge.tone} className="h-auto min-w-0 shrink whitespace-normal">
-                {badge.text}
-              </Badge>
-            )}
-            <span className="text-text-2">
-              {linkedText(connection)}
-              {account !== null && ` · ${account}`}
-            </span>
-          </span>
-        }
-        actions={props.actions}
-      />
-    </div>
-  )
 }
 
 /** Who tested last and when, and what a Testar run on this page answered; nothing of it is kept. */
@@ -263,95 +154,73 @@ function Reauth(props: {
       <Alert tone="danger">
         {reauthText(props.name, entry?.auth ?? 'client_credentials', props.mayManage)}
       </Alert>
-      {props.mayManage && entry && (
-        <ReconnectButton companyId={props.companyId} entry={entry} connection={connection} />
-      )}
-    </div>
-  )
-}
-
-/** What the connection copies, where it is chosen, and the way to its source in Dados. */
-function Copy(props: {
-  companyId: CompanyId
-  connection: Connection
-  entry: ConnectorEntry
-  copies: CopyFacts
-}) {
-  const { t } = useTranslation('copies')
-  const { company } = route.useParams()
-  const { connection, entry } = props
-  const lake = useLakeTables(props.companyId, connection.id)
-  if (lake.data?.lake.kind === 'UNAVAILABLE') return null
-  const copies = lake.data?.tables.some((one) => one.copy.kind === 'MARKED') ?? false
-  const standing = standingOf(connection, props.copies.lastCopies.get(connection.id))
-  return (
-    <div className="flex flex-col items-start gap-md">
-      {props.copies.mayCopy && standing.kind === 'COPY_FAILED' && (
-        <RemedyButton
+      {entry && (
+        <ReconnectButton
           companyId={props.companyId}
           entry={entry}
           connection={connection}
-          remedy="COPY_AGAIN"
+          allowed={props.mayManage}
         />
       )}
-      {copies && (
-        <Link
-          from="/$company"
-          to="/$company/data/sources/$connection"
-          params={{ company, connection: connection.slug ?? connection.id }}
-          className={cn(buttonVariants(), 'w-fit')}
-        >
-          {t('sources.seeInData')}
-        </Link>
-      )}
-      <LakeTables companyId={props.companyId} connection={connection} entry={entry} read={lake} />
     </div>
   )
 }
 
-/**
- * One connection: who linked it, its state, who tested it last and, for an owner or an
- * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
- * connection of the same connector has its own.
- */
-export function ConnectionPage(props: CopyFacts) {
+/** What the connection asks of the person, said once above what it holds. */
+function Notices(props: {
+  companyId: CompanyId
+  entry: ConnectorEntry | undefined
+  connection: Connection
+  name: string
+  lastRun: LakeRun | null | undefined
+  may: { manage: boolean; act: boolean; copy: boolean }
+  memberOnly: string
+}) {
   const { t } = useTranslation('connectors')
-  const { companyId, connectionId } = route.useRouteContext()
-  const { testar } = route.useSearch()
-  const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
-  const [unlinking, setUnlinking] = useState(false)
-  const checks = useChecks({ companyId, connectionId })
-  const { detail, connection, test, discover, gone, left, database } = checks
-  const entry = connectors.find((one) => one.id === detail.connection.connector)
-  const name = connectorName(connectors, detail.connection.connector)
-  useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
-  // While its window is open, the window says how the disconnection ended.
-  if (left !== null && !unlinking)
-    return <ConnectionReadFailure error={left} reset={() => undefined} />
-
+  const { companyId, entry, connection, may } = props
+  const copyFailed = standingOf(connection, props.lastRun).kind === 'COPY_FAILED'
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <BackLink />
-      <Header
-        entry={entry}
-        name={name}
-        connection={connection}
-        lastRun={props.lastCopies.get(connection.id)}
-        actions={
-          mayManage && !gone && <Actions {...checks.actions} onUnlink={() => setUnlinking(true)} />
-        }
-      />
-      {!mayManage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
+    <>
+      {!may.manage && (
+        <p id={props.memberOnly} className="text-text-2">
+          {t('integrations.memberOnly')}
+        </p>
+      )}
       {connection.state === 'REMOVING' && <p role="status">{t('connection.removingNotice')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}
           entry={entry}
           connection={connection}
-          name={name}
-          mayManage={mayManage && !gone}
+          name={props.name}
+          mayManage={may.act}
         />
       )}
+      {entry && copyFailed && (
+        <RemedyButton
+          companyId={companyId}
+          entry={entry}
+          connection={connection}
+          remedy="COPY_AGAIN"
+          allowed={may.copy}
+        />
+      )}
+    </>
+  )
+}
+
+/** Whether the connection works: its last test, or the reading of its database and the bridge it goes through. */
+function Checking(props: {
+  companyId: CompanyId
+  name: string
+  entry: ConnectorEntry | undefined
+  mayManage: boolean
+  checks: ReturnType<typeof useChecks>
+}) {
+  const { companyId, name, entry, mayManage, checks } = props
+  const { connection, test, discover, gone, database } = checks
+  return (
+    <>
       {database === null ? (
         <Test
           name={name}
@@ -371,14 +240,112 @@ export function ConnectionPage(props: CopyFacts) {
         relinking={checks.relinking}
         onClose={() => checks.setRelinking(false)}
       />
-      {entry && <Copy {...{ companyId, connection, entry }} copies={props} />}
-      <Facts name={name} connection={connection} />
+    </>
+  )
+}
+
+/** Who linked it and what it has learned. */
+function Access(props: {
+  companyId: CompanyId
+  name: string
+  detail: ReturnType<typeof useChecks>['detail']
+  mayManage: boolean
+}) {
+  const { detail } = props
+  return (
+    <div className="flex flex-col gap-xl">
+      <Facts name={props.name} connection={detail.connection} />
       <Notebook
-        companyId={companyId}
-        connectionId={connection.id}
+        companyId={props.companyId}
+        connectionId={detail.connection.id}
         notes={detail.notes}
-        mayManage={mayManage}
+        mayManage={props.mayManage}
       />
+    </div>
+  )
+}
+
+/**
+ * One connection: who linked it, its state, who tested it last and, for an owner or an
+ * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
+ * connection of the same connector has its own.
+ */
+export function ConnectionPage(
+  props: CopyFacts & {
+    /** What a system the lake copies shows, which the copies' subject draws around its access. */
+    renderCopies: (of: {
+      connection: Connection
+      entry: ConnectorEntry
+      access: ReactNode
+      /** The provider just sent the person back: what to copy is what comes next. */
+      arrived: boolean
+      /** That arrival's test worked, so the choice of tables may open. */
+      choose: boolean
+    }) => ReactNode
+  },
+) {
+  const { companyId, connectionId } = route.useRouteContext()
+  const { testar, copiar } = route.useSearch()
+  // Kept here: the address is cleared as soon as the test starts.
+  const [arrived] = useState(copiar === true)
+  const memberOnly = useId()
+  const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
+  const [unlinking, setUnlinking] = useState(false)
+  const checks = useChecks({ companyId, connectionId })
+  const { detail, connection, test, gone, left } = checks
+  const entry = connectors.find((one) => one.id === detail.connection.connector)
+  const name = connectorName(connectors, detail.connection.connector)
+  useFirstTest(test.mutate, { companyId, connectionId, testar, mayManage })
+  // While its window is open, the window says how the disconnection ended.
+  if (left !== null && !unlinking)
+    return <ConnectionReadFailure error={left} reset={() => undefined} />
+
+  const lastRun = props.lastCopies.get(connection.id)
+  // A system the lake cannot copy has no tables and no copies: only its access.
+  const access = <Access name={name} detail={detail} companyId={companyId} mayManage={mayManage} />
+  return (
+    <ObjectColumn path={<Path here={connection.name} />}>
+      <ConnectionHeader
+        companyId={companyId}
+        entry={entry}
+        name={name}
+        connection={connection}
+        lastRun={lastRun}
+        actions={
+          !gone && (
+            <ConnectionActions
+              {...checks.actions}
+              refusedBy={mayManage ? undefined : memberOnly}
+              onUnlink={() => setUnlinking(true)}
+            />
+          )
+        }
+      />
+      <Notices
+        companyId={companyId}
+        entry={entry}
+        connection={connection}
+        name={name}
+        lastRun={lastRun}
+        may={{ manage: mayManage, act: mayManage && !gone, copy: props.mayCopy }}
+        memberOnly={memberOnly}
+      />
+      <Checking
+        companyId={companyId}
+        name={name}
+        entry={entry}
+        mayManage={mayManage}
+        checks={checks}
+      />
+      {entry !== undefined && entry.lakeUnavailable === null
+        ? props.renderCopies({
+            connection,
+            entry,
+            access,
+            arrived,
+            choose: arrived && test.data?.result === 'WORKING',
+          })
+        : access}
       {mayManage && (
         <UnlinkDialog
           companyId={companyId}
@@ -387,6 +354,6 @@ export function ConnectionPage(props: CopyFacts) {
           onOpenChange={setUnlinking}
         />
       )}
-    </div>
+    </ObjectColumn>
   )
 }

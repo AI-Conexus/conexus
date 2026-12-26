@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Conexus Hub, Noite e ipê
-description: A frame on the canvas in light and graphite in dark, with one sheet flush against it behind a hairline. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
+description: A frame on the canvas in light and graphite in dark, with one sheet flush against it behind a hairline. Graphite has no hue; ipê is the only colour, on what is on, where the person is and how far the data has come, and an edge is a shadow.
 colors:
   frame: "#f1f1f1"
   canvas: "#F1F1F1"
@@ -9,6 +9,7 @@ colors:
   surface-3: "#F1F1F1"
   surface-4: "#E6E6E6"
   raised: "#FFFFFF"
+  zebra: "#F8F8F8"
   line: "#E2E2E2"
   line-strong: "#808080"
   text: "#1D1D1D"
@@ -25,6 +26,10 @@ colors:
   notice: "#191919"
   on-notice: "#F2F2F2"
   mark: "#C08A12"
+  layer-rim: "#B07A0C"
+  layer-from: "#F5AB0E"
+  layer-to: "#FFD445"
+  place: "#F8E8BD"
   memory: "#903BDB"
   success: "#1F9D5C"
   warning: "#D97A06"
@@ -48,6 +53,7 @@ colors:
   dark-surface-3: "#222222"
   dark-surface-4: "#2F2F2F"
   dark-raised: "#282828"
+  dark-zebra: "#252525"
   dark-line: "#303030"
   dark-line-strong: "#7A7A7A"
   dark-text: "#F0F0F0"
@@ -64,6 +70,10 @@ colors:
   dark-notice: "#F2F2F2"
   dark-on-notice: "#191919"
   dark-mark: "#F2B53A"
+  dark-layer-rim: "#FFD766"
+  dark-layer-from: "#FFD766"
+  dark-layer-to: "#FFD766"
+  dark-place: "#2B2A1C"
   dark-memory: "#B979FF"
   dark-success: "#55D394"
   dark-warning: "#F5A742"
@@ -151,6 +161,8 @@ spacing:
   control: "32px"
   control-sm: "28px"
   row: "32px"
+  row-table: "40px"
+  row-dense: "28px"
 containers:
   drawer: "22rem"
   column: "24rem"
@@ -226,7 +238,7 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     padding: "0 12px"
-    height: "36px"
+    height: "{spacing.control}"
   label:
     textColor: "{colors.text}"
     typography: "{typography.label}"
@@ -276,7 +288,7 @@ components:
     rounded: "{rounded.control}"
     size: "40px"
   rail-tile-current:
-    backgroundColor: "{colors.surface-4}"
+    backgroundColor: "{colors.place}"
     textColor: "{colors.accent-text}"
   list-row:
     backgroundColor: "transparent"
@@ -288,7 +300,7 @@ components:
   list-row-hover:
     backgroundColor: "{colors.surface-3}"
   list-row-current:
-    backgroundColor: "{colors.surface-4}"
+    backgroundColor: "{colors.place}"
     textColor: "{colors.text}"
   new-conversation:
     backgroundColor: "{colors.raised}"
@@ -323,7 +335,7 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0 12px"
-    height: "36px"
+    height: "{spacing.control}"
   bubble-person:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.text}"
@@ -357,7 +369,8 @@ components:
   table-row:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
-    padding: "{spacing.md} {spacing.sm}"
+    padding: "{spacing.xs} {spacing.md}"
+    height: "{spacing.row-table}"
   table-row-selected:
     backgroundColor: "{colors.surface-4}"
     textColor: "{colors.text}"
@@ -417,14 +430,20 @@ frame, and the one warm colour on it is the ipê.
 Two regions (V19). The frame (the sidebar) is the canvas in the light theme and graphite in the dark one;
 the sheet meets it flush, with one hairline between them, square corners and no gap (the founder's choice
 "B", 2026-12-24), near white in the light theme and one step above the frame in the dark one. Graphite has no hue, so ipê is the only colour of the screen;
-green, orange and red are held for state, and violet for the memory budget. Ipê is a lit fill with
-dark ink on it, and only on what is on: the primary button, a switch and a checkbox that are on,
-progress and send (V5). An edge is a shadow, not a hairline: what is white draws no border, and in
+green, orange and red are held for state, and violet for the memory budget. Ipê marks three things:
+what is on (the lit fill with dark ink: the primary button, a switch and a checkbox that are on,
+progress and send), where the person is (the soft ipê of the current place and of the choice in a
+tree or a window), and how far the data has come (a layer's circle and the cable between two
+pieces) (V5). It never tints a surface, a title, a chart, an ornament or an empty state, and it
+never tells a state: fell, held and late keep their own colour and always carry a sign or a word.
+At rest a desktop screen carries at most 2% of ipê, soft ipê included, with one lit button per
+region. An edge is a shadow, not a hairline: what is white draws no border, and in
 the dark theme each layer takes a thread of light along its top.
 
 - One 4px base unit: every height, line height, gap and inset is a multiple of 4 (V16).
 - One row pitch (V58): 32px on a pointer and 44px on touch, for every list, so lists side by side
-  line up.
+  line up. A framed table's row is `row-table` (40px) and the dense row of a grid, a tree and a fact
+  is `row-dense` (28px).
 - One axis (V59): the greeting, composer, Continuar and the Projetos | Ligações pair share one centre
   line and one width.
 - One family, Hanken Grotesk, for display and UI; JetBrains Mono only for facts (V11, V23).
@@ -438,12 +457,12 @@ inside the frame takes its dark value in both themes.
 
 | Role | Token | Use |
 | --- | --- | --- |
-| Frame | `frame` | the sidebar: the canvas in the light theme, graphite in the dark; the current place's fill is `surface-4` in the light theme and the frame with 14% of white in the dark |
+| Frame | `frame` | the sidebar: the canvas in the light theme, graphite in the dark; the current place's fill is `place` |
 | Desk | `canvas` | the ground outside the sheet where no frame is: the public screens, the phone top bar, the overlays' backdrop |
 | Sheet | `surface` | the work sheet |
 | Tile | `surface-3` | recessed areas, hover of rows and tiles, the person's bubble, table header |
 | What floats | `raised` | button, field, card, badge, the composer, menus, popovers, dialogs and drawers |
-| Stronger fill | `surface-4` | an open trigger, the switch's off track, the checkbox's off box, a meter's track, a skeleton, a disabled primary button |
+| Stronger fill | `surface-4` | an open trigger, the switch's off track, the checkbox's off box, a skeleton, a disabled primary button, a button or field on a raised piece in the dark theme |
 | Hairline | `line` | a rule between two rows or blocks of the same piece; never the edge of a white piece (V19) |
 | Hairline strong | `line-strong` | control boundaries that must be seen, the scrollbar thumb |
 | Ink | `text`, `ink` | text; the tooltip's fill |
@@ -451,9 +470,11 @@ inside the frame takes its dark value in both themes.
 | On ink | `on-ink` | text on the tooltip and on the danger fill |
 | Lit ipê | `accent-from`, `accent-to` | the fill of what is on, from one to the other at 135 degrees (V5); `accent-to` is the icon of the sidebar's current place in the dark theme, `accent-text` in the light |
 | On ipê | `on-accent` | the one ink on the lit ipê, the same in both themes |
-| Ipê | `accent` | a field's focus edge and halo, the caret, a busy composer's arc (V28), the active tab's underline; never text |
+| Ipê | `accent` | a field's focus edge and halo, the caret, a busy composer's arc (V28), the current step's ring, the light that runs along a cable being tested; never text |
 | Ipê text | `accent-text` | the only ipê that carries glyphs: the mark of the item the person chose, such as a toggle's icon and the check of the chosen Projeto (V57) |
 | Ipê soft | `accent-soft` | text selection, with the caret (V5) |
+| Place | `place` | the current place in the rail, a panel or a tree, and the choice in a window's tree or radios; never a list of states, where the chosen row stays grey |
+| Layer | `layer-rim`, `layer-from`, `layer-to` | the edge of a layer's circle and the cable between two pieces; what fills the circle |
 | Focus | `focus` | the 2px focus outline: ink in the light theme, ipê in the dark one (V28) |
 | Notice | `notice`, `on-notice` | the toast, inverted against the theme |
 | Mark | `mark` | the Conexus mark on the rail, and beside "Conexus" at the head of an answer and on the working line in the platform's three conversations (Construir, Agentes, Conversas); nothing else. A company's agent signs with its own name and the agent icon in `text-2`, and its working line carries that icon; founder, 2026-11-25 |
@@ -514,7 +535,7 @@ the rail's icons do not move. Below 768px the sheet takes the whole screen, with
   `eyebrow`, the whole tile, as wide as the rail (72px), the target. The tile is the one owner of the name's type: the font is never squeezed horizontally, and a name that does not fit in 72px (Estado do Hub) wraps to a second line, centred. At the foot, Buscar, Avisos (the bell, its count on the
   icon's corner), Ajustes on one line, which opens Configurações, in that order and the same tile, and the account (`avatar`, 40px, no
   name). The sections and their places are declared once, in `config/places.ts` (web W36). One marker
-  in `surface-4` (light) or the frame with 14% of white (dark) stands under the current icon box and
+  in `place` stands under the current icon box and
   slides to the next by its top and bottom on the two springs; the current icon is `accent-text` in
   the light theme and the ipê in the dark; no tick (V5).
 - **Panel.** The section's own list, under its title: Início has none; Dados is drawn from its
@@ -525,7 +546,7 @@ the rail's icons do not move. Below 768px the sheet takes the whole screen, with
   on touch; while the Catálogo is open its tree takes the list, and while Consultas is open its own
   panel takes it: "← Lugares de Dados", the tabs Consultas (Salvas, the person's own and the company's apart only while both exist, the open one lit as the list's current row) and Tabelas (the Catálogo's tree, whose tables write their name in the query). Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
   os projetos" and its groups; Configurações' panel is its index: the search, the company's group,
-  Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
+  then Você. The current row takes the same fill, its text in `text` and
   its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's
   ground, bottom hairline, the safe-area inset: menu, mark, place title. While a notification is unread the menu
@@ -578,8 +599,9 @@ and motion is there to make it clearer, not to decorate it. It does three things
 3. **Shows that work is running** on the server: the Encaixe mark, the composer's ring, the shimmer
    of the working line.
 
-The one movement with an author is the third, the mark's pieces parting and fitting back while the
-agent works, and there is no second one. What repeats a lot moves little: the mouse changes only
+Two movements have an author: the mark's pieces parting and fitting back while the agent works, and
+the cable of a connection (`LinkStage`), whose plug seats when the system answers, with a light
+running along it while the Hub tests it. There is no third. What repeats a lot moves little: the mouse changes only
 colour and shadow, and nothing in navigation takes more than 200ms. The two springs, which are
 longer, stay on what a person presses or switches.
 
@@ -616,6 +638,9 @@ What moves, and how:
   opens the second with no transition.
 - **Dialog**: opacity only, of the window and its veil. **Drawer and side panel**: a short slide
   in on `ease-enter` and out on `ease-exit`; no transition while a finger drags.
+- **Tabs**: the thumb slides in `duration-move` on `ease-enter`.
+- **The cable**: the plug moves in `duration-state` on `ease-spring-state`; while testing, the light
+  runs every 1.2s (`ease-fit`) and the mark's pieces part and fit.
 - **A change of screen**, every change of the address's path, from the sidebar or after an action,
   fades only the sheet; the sidebar does not blink. With a drawer or a window open the screen changes
   at once, and they leave in their own time. A page's load, a change of the address's search alone
@@ -631,15 +656,15 @@ What moves, and how:
   icon at once too; a folding panel (tool line, reasoning, group); a new message and arriving text
   (only the scroll to the end is smooth); a row entering or leaving a list; a page turning ready on
   the first-entry panel, whose word and dot change when the server saves, with nothing lighting up
-  in sequence. Tab pill, rolling number, drawn tick and a button's "doing" and "done" stay at once
-  until their pieces are born, and then move by `transform` and opacity only.
+  in sequence. A button's "doing" and "done" stay at once until their pieces are born, and then move
+  by `transform` and opacity only.
 - **Never**: errors and validation, a notice written in the page included (what a person has to
   read waits for no entrance, and an error never goes away by itself); focus; width, height, margin
   or layout position; a page's load, where nothing enters in sequence; and a loop that is not work
   in progress. Beyond colour and shadow, only opacity, scale and a `transform` translation move.
 - **Ambient**, only while the server says work runs: a busy composer's ring turns in 2.8s, working
-  text shimmers in 1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`); the mark arrives
-  in 0.9s (`ease-enter`).
+  text shimmers in 1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`), a cable being
+  tested carries its light every 1.2s; the mark arrives in 0.9s (`ease-enter`).
 
 Under `prefers-reduced-motion` nothing animates, not even a fade: every duration is zero and every
 loop stops, with the final state readable. What confirms an action stays visible without motion:
@@ -674,9 +699,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
   button that cannot act is not lit (V5). Default is `raised` with shadow `1`, and `2` under the
   mouse; ghost is `text-2`. `button-danger` is the default with `danger-text`; `button-danger-confirm`
   is the danger fill, only at the final confirmation (V55).
-- **Input.** `input.height`, `body`, 16px under `md` (V18), `raised` with shadow `1` and no border.
+- **Input.** `spacing.control` tall (44px below `md`), `body`, 16px under `md` (V18), `raised` with shadow `1` and no border.
   Focus is an ipê edge with a 3px halo at 22%, not an outline (V28). Menu search is `spacing.control`
   tall. The textarea, the select's trigger and the input group are the same.
+  On a raised piece (a card, a window) in the dark theme a button and a field take `surface-4`, so
+  they do not vanish into it.
   **Hint** (`hint` of `components/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
   tied to the input by `aria-describedby`, ahead of the error. **Code field** (`CodeField`, same
   file): a textarea in the mono face on a gutter of line numbers (a hairline at its right, at least six,
@@ -715,7 +742,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Layout.
 - **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
   `SidebarMenuAction`, the `Collapsible` of block `sidebar-11`). The branches under a line of a
-  panel's list: indented by `md`, with no line, each a row of `spacing.row` (44 on touch), current
+  panel's list: indented by `md`, with no line, each a row of `spacing.row-dense` (44 on touch), current
   as the list's own; a line that holds more has its arrow before its name (`SidebarMenuArrow`), the
   `Collapsible`'s trigger, which opens and closes only that branch and keeps the address. The
   Catálogo's tree: "← Lugares de Dados", the search, "Camadas" with each layer's circle, name and
@@ -770,7 +797,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   with a ring when off and the lit ipê with a dot when on (V5); disabled it is dimmed.
 - **Folder picker** (`components/folder-picker.tsx`). One folder of a layer, or its top, in a radio
   group inside a `surface-3` box that scrolls past 16rem: a row of 32 each (44 on touch), indented by depth, with
-  the folder icon, the chosen one `raised` with shadow `1`; one that cannot be chosen is disabled and
+  the folder icon, the chosen one on `place`; one that cannot be chosen is disabled and
   says why at the row's end.
 - **Menus, select.** `menu`: `raised`, `rounded.object`, shadow `float`, its padding; `menu-item`
   items, highlighted on the tile's fill. A menu item that goes to an address, Base UI's `Menu.LinkItem`, is the same
@@ -800,16 +827,22 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Step bar.** The wizard's steps in a row above the body of a window, numbered, `label` size in
   `text-2`: a step done has a check in its 20px pill, the current one a ring in `accent`, the name in
   `text` at 500 and `aria-current="step"`, the later ones their number. It is a list to read, never a
-  control. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
-- **Tabs.** 32px triggers; the active one is ink with a 2px ipê underline, a current-place mark (V5).
-- **Table.** Header 40 in `label`, `text-2`, cells with the `table-row` padding, row hairline,
-  hover on the tile's fill, the row an address names marked (`aria-current`) on `surface-4`, which
+  control; `vertical` stacks the steps in a window's side column, and a done step is lit. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
+- **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
+  and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
+  `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in
+  `duration-move`; nothing is underlined. Below `md` the triggers share the width and are 36 tall,
+  and a `compact` rail scrolls sideways when six do not fit.
+- **Table.** A header band on `surface-3` with `control` ends, 32 tall, in `label`, `text-2`; rows of
+  `spacing.row-table` with no hairline, a row with two lines of text keeping 10px above and below, the row under the pointer on the
+  tile's fill, the row an address names marked (`aria-current`) on `surface-4`, which
   reads against the `raised` frame in both themes; its rows keep the table display at every width. A settings table sits in
   a `raised` frame with shadow `1`. A markdown table in a message has a header on the tile's fill
   and a full hairline grid. **Columns table** (`components/columns-table.tsx`): a table's columns in a framed
   table, the name in mono, then the type and the description; under 768px those two go under the
-  name. **Fact** (`components/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` above its
-  value on a phone and beside it, 176px wide, from `sm`, over a row hairline.
+  name. **Fact** (`components/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` and the
+  value at the row's end in 500, at least `spacing.row-dense` tall (44 on touch), with no hairline; `stacked` puts
+  the value under its label, for a query or a table name.
 - **Chart** (`components/ui/chart.tsx`). Bars in `accent-text`, lying down so a long name reads,
   axis text in `text-2`, hairline axes, a tooltip on `raised`; one series, in a `raised` frame.
 - **Chat messages.** The person's bubble: the tile's fill, `rounded.object`, right, 80% at most, the time as
@@ -839,6 +872,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
   (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
   the first entry `display`.
+- **Path** (`ObjectPath`, `components/ui/breadcrumb.tsx`). A round `surface-3` back button to the
+  step above, then each step as a quiet pill, the page's own name last; none underlined. A link
+  anywhere has no underline: alone it is a ghost button, a value or a name that opens
+  something keeps its own weight and ink (`quietLink`), and in a sentence it is ink at 500
+  (`textLink`), each with a row's hover fill.
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
@@ -869,22 +907,42 @@ which shadcn file it was copied from; the front matter holds their values. Their
   worst table decides). `overview` (Visão geral): the name, the count under it, the state, the hour of
   the last successful write and the SQL schema in mono. `catalog` (the Catálogo's root): the count
   beside the name, the state and the layer's sentence.
-- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px, in the
-  text's colour: empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
+- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px: edged in `layer-rim` and filled from `layer-from`
+  to `layer-to`, empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
 - **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
   column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
-  where the page scrolls), a row of 32 (44 on touch): the header and the narrow row-number column stay while it scrolls both
+  where the page scrolls), a row of `spacing.row-dense` (44 on touch), every other one on `zebra`, with a hairline between
+  columns and the row numbers on `surface-3`: the header and the narrow row-number column stay while it scrolls both
   ways, a column's type shows as its icon after the name, a number sits at
   the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
   WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
-  the chosen cell takes `surface-3`. Its foot, under a hairline at the column's bottom, spreads the
+  the chosen cell takes `surface-3` inside a 1px ring of `accent`. Its foot, under a hairline at the column's bottom, spreads the
   size (the total only when known), the freshness and the link to read more.
 - **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: on a wide
   screen a column of 21rem docked at the page's right edge under a hairline, with no title, which
   the button that opened it closes (`aria-expanded`); a sheet from the right with **Fechar** below
   1024px. Each fact is a label and a value on one row, the value at the right, wrapping before it
   runs past the panel.
+- **Segmented and filter pills** (`components/ui/toggle-group.tsx`). The track is the tabs' rail on
+  `surface-3`, the pressed item `raised`. `variant="pills"` with `size="pill"` is a filter by type:
+  each value a pill on `raised`, the chosen one in `ink`, its count after the name; one line that
+  scrolls on a phone.
+- **Link stage** (`components/link-stage.tsx`). The system's mark on the logo plate, the cable, and
+  Conexus's mark on `ink`: apart and grey before it is linked, a light running while the Hub tests
+  it, seated in `layer-rim` when linked, apart and `danger` when refused, faded when not on offer;
+  `small` in a card's row. It reads the state it is given, which is always written beside it.
+- **Object hero** (`components/object-hero.tsx`). The head of one system's page, a card in two
+  halves: title, lead and actions; its picture on `surface-3`, first on a phone; what runs across
+  under a hairline.
+- **Health card** (`components/health-card.tsx`). A system that needs the person: the stage, what
+  happened and what it means, the way out, and what runs across under them.
+- **System card** (`components/system-card.tsx`). One system in a grid: logo plate, name and type,
+  what it brings as soft pills, and at the foot its state and one action; the whole card opens it
+  through the name's link; `dimmed` on `surface-3` when not on offer.
+- **Subject shelf** (`components/ui/subject-shelf.tsx`, Base UI's vertical `Tabs`). The subjects of a
+  system on the left with their counts, the chosen one's content on the right; one scrolling row on
+  a phone.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).
@@ -905,5 +963,5 @@ which shadcn file it was copied from; the front matter holds their values. Their
   focus (F6 goes to it) and at most three show. An error never goes to a toast: it stays
   beside what failed (V26). First use: "Padrão salvo", in Configurações › Modelos.
 
-The signature is the lit ipê on the frame: the one fill with colour marks what is on, and in the
-sidebar the current place is a marked tile whose icon is lit, with `aria-current="page"`.
+The signature is the ipê on the frame: the lit fill marks what is on, and in the sidebar the current
+place is a tile on `place` whose icon is lit, with `aria-current="page"`.

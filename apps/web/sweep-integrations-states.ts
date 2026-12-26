@@ -1,5 +1,7 @@
 import {
   getLakeTablesOfConnection,
+  listLakeCopyRuns,
+  listLakeTables,
   TestResult,
   testConnection,
   unlinkConnection,
@@ -15,7 +17,9 @@ import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER } from './sweep-replies.ts'
 
 const NEVER = new Promise<never>(() => undefined)
-const PAGE = `/${COMPANY.nickname}/integrations`
+const PAGE = `/${COMPANY.nickname}/data/sources`
+/** The catalog, where a system is linked. */
+const CATALOG = `${PAGE}?view=connectors`
 const TESTED = '2026-10-29T14:02:00.000Z'
 const WORKING = connectionOf({
   state: 'ACTIVE',
@@ -47,6 +51,7 @@ function testOf(connection: { id: string }) {
 function listOf(mayManage: boolean, connections: ReturnType<typeof connectionOf>[]) {
   return {
     ...connectionsPage(COMPANY.id, mayManage, connections),
+    [`GET /api/companies/${COMPANY.id}/lake-tables`]: ok(listLakeTables, []),
     ...Object.assign({}, ...connections.map((one) => connectionPage(COMPANY.id, one))),
   }
 }
@@ -57,7 +62,10 @@ function owner(connections: ReturnType<typeof connectionOf>[]) {
 
 /** The connection's page as its owner reads it, the list behind it included. */
 function ownerPage(connection: ReturnType<typeof connectionOf>) {
-  return { ...owner([connection]), ...connectionPage(COMPANY.id, connection) }
+  return {
+    ...owner([connection]),
+    ...connectionPage(COMPANY.id, connection),
+  }
 }
 
 /** The owner's page whose Testar answers `answer`, clicked and settled on `sentence`. */
@@ -76,23 +84,24 @@ function testedPage(name: string, answer: Record<string, unknown>, sentence: str
   }
 }
 
-// The screens step 19 brings: Integrações, its window to link, the page of a connection and its Desligar.
+// Fontes, the window to link, the page of a connection and its Desligar.
 export const INTEGRATIONS_STATES: State[] = [
   {
-    name: 'Integrações vazia do dono',
+    name: 'Fontes vazia do dono',
     path: PAGE,
     replies: owner([]),
-    settle: (p) => waitFor(p, 'Nenhuma integração ligada ainda.'),
+    // With nothing linked, Fontes shows the systems to link.
+    settle: (p) => p.getByRole('searchbox').waitFor(),
   },
   {
-    name: 'Integrações com duas ligações do Sankhya',
+    name: 'Fontes com duas ligações do Sankhya',
     path: PAGE,
     replies: owner([WORKING, SECOND, NEW]),
-    settle: (p) => waitFor(p, '3 ligações'),
+    settle: (p) => waitFor(p, 'Financeiro'),
   },
   {
-    name: 'Integrações com a janela de Ligar',
-    path: PAGE,
+    name: 'Fontes com a janela de Ligar',
+    path: CATALOG,
     replies: owner([]),
     settle: async (p) => {
       await p.getByRole('button', { name: 'Ligar Sankhya' }).click()
@@ -103,7 +112,7 @@ export const INTEGRATIONS_STATES: State[] = [
     },
   },
   {
-    name: 'Integrações do membro',
+    name: 'Fontes do membro',
     path: PAGE,
     replies: { ...MEMBER, ...listOf(false, [WORKING]) },
     settle: (p) => waitFor(p, 'Só o dono ou um administrador liga, testa e desliga.'),
@@ -185,8 +194,7 @@ export const INTEGRATIONS_STATES: State[] = [
     path: pageOf(WORKING),
     replies: {
       ...MEMBER,
-      ...connectionsPage(COMPANY.id, false, [WORKING]),
-      ...connectionPage(COMPANY.id, WORKING),
+      ...listOf(false, [WORKING]),
     },
     settle: (p) => waitFor(p, 'Só o dono ou um administrador liga, testa e desliga.'),
   },
@@ -234,6 +242,10 @@ export const INTEGRATIONS_STATES: State[] = [
     path: pageOf(GONE),
     replies: {
       ...owner([]),
+      [`GET /api/companies/${COMPANY.id}/connections/${GONE.id}/lake-copy/runs`]: ok(
+        listLakeCopyRuns,
+        [],
+      ),
       [`GET /api/companies/${COMPANY.id}/connections/${GONE.id}`]: failure('CONNECTION_NOT_FOUND'),
     },
     settle: (p) => waitFor(p, 'Essa integração foi desligada.'),

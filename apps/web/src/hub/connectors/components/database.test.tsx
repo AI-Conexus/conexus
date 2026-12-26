@@ -27,6 +27,8 @@ const POSTGRES = ConnectorEntry.parse({
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>',
   database: { defaultPort: 5432 },
   auth: 'client_credentials',
+  tables: [],
+  available: true,
   lakeUnavailable: null,
   subjects: [],
   fields: [
@@ -105,8 +107,9 @@ test.each([
 test('um membro lê os passos e não vê botão', async () => {
   open([databaseOf('CLOUDFLARE')], false)
   expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Testar' })).toBeNull()
+  const command = screen.getByRole('button', { name: 'Mostrar o comando' })
+  expect(command.hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Testar' }).hasAttribute('disabled')).toBe(true)
 })
 
 test('quando a descoberta termina, o assistente lista as tabelas sem recarregar', async () => {
@@ -121,6 +124,7 @@ test('quando a descoberta termina, o assistente lista as tabelas sem recarregar'
     server.use(...connectionsHub(view).handlers)
     mount(pageOf(connection))
     await screen.findByText(/Lendo as tabelas do banco/)
+    fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
     function choose() {
       return screen.getByRole('button', { name: 'Escolher o que copiar' })
     }

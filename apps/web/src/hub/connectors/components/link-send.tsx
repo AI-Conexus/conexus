@@ -1,9 +1,9 @@
 import type { CompanyId, Connection, ConnectionLink, ConnectorEntry } from '@conexus/hub-api'
 import { ConnectionName } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { CopyIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -14,7 +14,7 @@ import { Input } from '../../../components/ui/input.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
-import { sendConnectionLink } from '../api/queries.ts'
+import { connectionsQuery, sendConnectionLink } from '../api/queries.ts'
 import { linkNextText, linkValidText } from '../utils/lake-sentences.ts'
 import { useMay } from '../utils/may.ts'
 
@@ -51,6 +51,35 @@ function refusalOfName(
   return taken ? sentenceOfCode('CONNECTION_NAME_TAKEN') : ''
 }
 
+/** How long the window waits between two looks for the connection a sent link makes. */
+const WHILE_WAITING = 5_000
+
+/** Looks for the connection of `name` while its link waits, and says it once. */
+function useArrival(
+  props: {
+    companyId: CompanyId
+    entry: ConnectorEntry
+    onArrived: (connection: Connection) => void
+  },
+  name: string | undefined,
+) {
+  const { data } = useQuery({
+    ...connectionsQuery(props.companyId),
+    enabled: name !== undefined,
+    refetchInterval: name === undefined ? false : WHILE_WAITING,
+  })
+  const arrived = data?.connections.find(
+    (one) => one.connector === props.entry.id && one.name === name?.trim(),
+  )
+  const said = useRef(false)
+  const { onArrived } = props
+  useEffect(() => {
+    if (arrived === undefined || said.current) return
+    said.current = true
+    onArrived(arrived)
+  }, [arrived, onArrived])
+}
+
 /**
  * "Enviar link": the person marks the fields the other one fills, the rest being what was typed in
  * the window; the Hub answers with the address, given once. Nothing here is a connection yet.
@@ -62,6 +91,8 @@ export function SendPanel(props: {
   name: string
   filled: Readonly<Record<string, string>>
   onBack: (name: string) => void
+  /** The connection the link made, once the other person sent the keys. */
+  onArrived: (connection: Connection) => void
 }) {
   const { t } = useTranslation('connectors')
   const { entry } = props
@@ -70,6 +101,7 @@ export function SendPanel(props: {
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set())
   const make = useMutation(sendConnectionLink)
   const link = make.data
+  useArrival(props, link === undefined ? undefined : make.variables?.body.name)
 
   function toggle(name: string, on: boolean) {
     const next = new Set(asked)

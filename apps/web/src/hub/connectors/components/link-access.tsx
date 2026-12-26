@@ -43,6 +43,7 @@ export function AccessStep(props: {
   since: string
   onSince: (since: string) => void
   onSubmit: (values: Values) => Promise<void>
+  onArrived: (connection: Connection) => void
 }) {
   const { t } = useTranslation('connectors')
   const { entry, form } = props
@@ -54,6 +55,7 @@ export function AccessStep(props: {
     return (
       <DialogBody>
         <SendPanel
+          onArrived={props.onArrived}
           companyId={props.companyId}
           entry={entry}
           connections={props.connections}

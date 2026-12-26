@@ -8,7 +8,7 @@
   "failed": "Não foi possível ler as execuções de hoje.",
   "empty.title": "Nada rodou ainda",
   "empty.text": "Cada cópia de uma fonte e cada tratamento aparecem aqui quando rodarem, com o estado, a duração e o que escreveram.",
-  "empty.action": "Ir para Integrações",
+  "empty.action": "Ir para Fontes",
   "needsYou": "Precisa de você",
   "rest": "O resto de hoje",
   "noneFound": "Nenhuma execução com esse filtro.",

@@ -109,6 +109,16 @@ function settingsOf(row: Awaited<ReturnType<typeof stored>>, read: TablesRead, d
   }
 }
 
+/**
+ * The rows the viewer is told of: who reads none of the connection's tables is told no fact of its
+ * copy, neither what it was set to nor its rounds.
+ */
+function toldTo(row: Awaited<ReturnType<typeof stored>>, read: TablesRead) {
+  const reads = row.tables.some((table) => readsTable(read, LakeTableId.parse(table.id)))
+  if (read.kind === 'ALL' || reads) return row
+  return { ...row, copy: undefined, run: undefined, lastOf: new Map<string, undefined>() }
+}
+
 function sumOf(carried: readonly { read: number; written: number }[]) {
   return {
     read: carried.reduce((sum, each) => sum + each.read, 0),
@@ -238,7 +248,7 @@ export async function lakeTablesOf(
 ): Promise<LakeTablesOfConnection> {
   const { read } = viewing
   const { unavailable } = found
-  const row = await stored(deps.database, scope, at)
+  const row = toldTo(await stored(deps.database, scope, at), read)
   const { uncopyable } = found
   const empty = { ...settingsOf(row, read, uncopyable !== undefined), lastRun: null }
   const unread = { ...empty, dictionary: null }

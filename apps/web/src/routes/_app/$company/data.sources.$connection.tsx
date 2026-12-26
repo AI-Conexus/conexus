@@ -1,42 +1,72 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
+import { useLakeTables } from '../../../hub/connectors/api/lake-queries.ts'
 import { connectionQuery, connectionsQuery } from '../../../hub/connectors/api/queries.ts'
+import {
+  ConnectionPage,
+  ConnectionReadFailure,
+} from '../../../hub/connectors/components/connection-page.tsx'
 import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
-import { lakeCatalogQuery } from '../../../hub/copies/api/lake-queries.ts'
-import { SourcePage, SourceReadFailure } from '../../../hub/copies/components/source-page.tsx'
+import { summaryOfLake, useLastCopies } from '../../../hub/copies/api/sources.ts'
+import { SourceCopies } from '../../../hub/copies/components/source-copies.tsx'
 import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
+// `testar` is how "Ligar e testar" hands the new connection to its page, and `copiar` how the
+// provider's return asks for what to copy next; the page clears both.
+const Search = z.object({
+  testar: z.literal(true).optional().catch(undefined),
+  copiar: z.literal(true).optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/_app/$company/data/sources/$connection')({
   staticData: { place: i18n.t('common:nav.sources') },
   ...connectionEntry,
-  loader: async ({ context }) => {
-    const [, , copied] = await readOrNotFound(
+  validateSearch: Search,
+  loader: ({ context }) =>
+    readOrNotFound(
       Promise.all([
         context.queryClient.query(connectionsQuery(context.companyId)),
         context.queryClient.query(connectionQuery(context.companyId, context.connectionId)),
-        context.queryClient.query(lakeCatalogQuery(context.companyId)),
       ]),
-    )
-    // Who reads none of the connection's tables does not find its source.
-    const reads = copied.tables.some((table) => table.connection?.id === context.connectionId)
-    if (!context.may.manageCopies && !reads) throw notFound()
-  },
-  errorComponent: SourceReadFailure,
+    ),
+  errorComponent: ConnectionReadFailure,
   component: SourceRoute,
 })
 
+/** The last copies, with this connection's read table by table: one table's fall shows on its page even after a later round closed. */
+function useLastCopiesWith(companyId: CompanyId, connectionId: ConnectionId) {
+  const listed = useLastCopies(companyId)
+  const lake = useLakeTables(companyId, connectionId)
+  const own = lake.data && summaryOfLake(lake.data)
+  if (!own || (own.outcome !== 'ERROR' && listed.get(connectionId))) return listed
+  return new Map(listed).set(connectionId, own)
+}
+
+// The route composes the subjects: a connection's state, its copy and who read its data.
 function SourceRoute() {
   const { companyId, connectionId, may } = Route.useRouteContext()
   return (
-    <SourcePage
-      companyId={companyId}
-      connectionId={connectionId}
-      readers={
-        may.readDataReads ? (
-          <SourceReaders companyId={companyId} connectionId={connectionId} />
-        ) : null
-      }
+    <ConnectionPage
+      lastCopies={useLastCopiesWith(companyId, connectionId)}
+      mayCopy={may.manageCopies}
+      renderCopies={({ connection, entry, access, arrived, choose }) => (
+        <SourceCopies
+          arrived={arrived}
+          choose={choose}
+          companyId={companyId}
+          connection={connection}
+          entry={entry}
+          access={access}
+          readers={
+            may.readDataReads ? (
+              <SourceReaders companyId={companyId} connectionId={connectionId} />
+            ) : null
+          }
+        />
+      )}
     />
   )
 }

@@ -1,4 +1,4 @@
-import type { Accepted, Capture } from './parity.ts'
+import type { Capture } from './parity.ts'
 import { box, desktop, inSheet, PLACES, title } from './parity-frame.ts'
 import { COPY_AGAIN, SEGMENTED_FILTER, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
 
@@ -29,7 +29,12 @@ const FACTS = [
 function capture(
   name: string,
   state: string,
-  page: { panel?: readonly string[]; sheet: readonly string[]; accepted?: readonly Accepted[] },
+  page: {
+    panel?: readonly string[]
+    sheet: readonly string[]
+    waiting?: Capture['waiting']
+    accepted?: Capture['accepted']
+  },
 ): Capture {
   return desktop(`r3-execucoes-${name}-claro-1366x900`, state, 'r3-narrow', {
     panel: page.panel ?? PLACES,
@@ -48,6 +53,7 @@ function capture(
     },
     sheet: page.sheet,
     accepted: [...(name === 'vazio' ? [] : [SEGMENTED_FILTER]), ...(page.accepted ?? [])],
+    waiting: page.waiting ?? {},
   })
 }
 
@@ -66,6 +72,6 @@ export const RUNS_CAPTURES: readonly Capture[] = [
     sheet: [...FILTERS, ...COLUMNS, 'Abrir o tratamento', ...FACTS],
   }),
   capture('vazio', 'Dados, nenhuma execução hoje', {
-    sheet: ['Execuções', 'Nada rodou ainda', 'Ir para Integrações'],
+    sheet: ['Execuções', 'Nada rodou ainda', 'Ir para Fontes'],
   }),
 ]

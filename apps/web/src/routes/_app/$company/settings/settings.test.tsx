@@ -67,26 +67,18 @@ function groupOf(nav: Nav, name: string) {
   return group
 }
 
-/** The index's sections, without Integrações on its own line. */
 function sections(nav: Nav) {
-  return nav
-    .queryAllByRole('link')
-    .map((link) => link.textContent)
-    .filter((text) => text !== 'Integrações')
+  return nav.queryAllByRole('link').map((link) => link.textContent)
 }
 
-test('Configurações no mesmo trilho: a busca, a empresa, Integrações na sua linha, depois Você, sem Voltar (critério 11)', async () => {
+test('Configurações no mesmo trilho: a busca, a empresa, depois Você, sem Integrações nem Voltar (critério 11)', async () => {
   open()
   const nav = await index()
   expect(nav.queryByRole('link', { name: 'Voltar' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Voltar' })).toBeNull()
   const order = nav.getAllByRole('link').map((link) => link.textContent)
   expect(order.indexOf('Geral')).toBe(0)
-  expect(order.indexOf('Integrações')).toBe(order.indexOf('Internet') + 1)
-  expect(order.indexOf('Minha conta')).toBe(order.indexOf('Integrações') + 1)
-  expect(nav.getByRole('link', { name: 'Integrações' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations`,
-  )
+  expect(order).not.toContain('Integrações')
   expect(linksOf(groupOf(nav, 'Você'))).toEqual(['Minha conta', 'Contas de modelo', 'Meus padrões'])
   expect(linksOf(groupOf(nav, COMPANY.name))).toEqual([
     'Geral',
@@ -217,7 +209,7 @@ test('cada seção com o seu ícone: um svg dentro do link', async () => {
   open()
   const nav = await index()
   const links = nav.getAllByRole('link')
-  expect(links).toHaveLength(12)
+  expect(links).toHaveLength(11)
   for (const link of links) expect(link.querySelector('svg'), link.textContent ?? '').toBeTruthy()
 })
 

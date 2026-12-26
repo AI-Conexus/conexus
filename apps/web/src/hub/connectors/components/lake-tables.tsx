@@ -7,7 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
@@ -104,14 +104,33 @@ function NoneOfTheAccount(props: {
       <p className="max-w-message text-text-2">
         {entry.filePick ? textOf(entry.filePick.none) : t('pick.noneFound')}
       </p>
-      {mayManage && (
-        <ChooseFilesButton
-          companyId={props.companyId}
-          entry={entry}
-          connection={props.connection}
-          variant="primary"
-        />
-      )}
+      <ChooseFilesButton
+        companyId={props.companyId}
+        entry={entry}
+        connection={props.connection}
+        variant="primary"
+        allowed={mayManage}
+      />
+    </div>
+  )
+}
+
+/** Choosing more of an account's files, beside the tables it changes; with none chosen, the empty state offers it. */
+function ChooseMore(props: TabProps & { lake: Lake }) {
+  const { mayManage } = useSuspenseQuery(connectionsQuery(props.companyId)).data
+  const { connection, lake } = props
+  const offeredBelow = lake.tables.length === 0 && lake.account === 'LISTED'
+  // A refused login already offers "Conectar de novo", which goes to the picker too.
+  const closed = connection.state === 'NEEDS_REAUTH' || connection.state === 'REMOVING'
+  if (offeredBelow || closed || props.entry.filePick === undefined) return null
+  return (
+    <div className="flex justify-end">
+      <ChooseFilesButton
+        companyId={props.companyId}
+        entry={props.entry}
+        connection={connection}
+        allowed={mayManage}
+      />
     </div>
   )
 }
@@ -185,16 +204,35 @@ function TablesOf(props: TabProps & { lake: Lake; readAt: number; onChoose: () =
   )
 }
 
+/** Opens the choice once, when the arrival asks and the system's tables are read with none copied. */
+function useOpenOnArrival(choose: boolean, lake: Lake | undefined, open: () => void) {
+  const may = useMay()
+  const opened = useRef(false)
+  const ready =
+    may.manageCopies &&
+    lake?.lake.kind === 'READY' &&
+    lake.dictionary?.reading !== true &&
+    lake.dictionary?.readAt !== null &&
+    lake.tables.length > 0 &&
+    lake.tables.every((table) => table.copy.kind === 'UNMARKED')
+  useEffect(() => {
+    if (!choose || !ready || opened.current) return
+    opened.current = true
+    open()
+  }, [choose, ready, open])
+}
+
 /**
  * The Tables tab of a connection that copies into the lake. It reads the tables the kit
  * declares with the lake's marks, and shows what a connection with no copy, a copy and a lake not
  * ready each say. The window of the first copy is held here, beside what the tab shows: the reread
  * after a refused save brings someone else's copy, and the window keeps the choice and the notice.
  */
-export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
+export function LakeTables(props: TabProps & { read: UseQueryResult<Lake>; choose: boolean }) {
   const { t } = useTranslation('connectors')
   const [choosing, setChoosing] = useState(false)
   const { read } = props
+  useOpenOnArrival(props.choose, read.data, () => setChoosing(true))
   const failure = read.isError && (
     <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
   )
@@ -211,6 +249,12 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
   return (
     <div className="flex flex-col gap-lg">
       {failure}
+      <ChooseMore
+        companyId={props.companyId}
+        connection={props.connection}
+        entry={props.entry}
+        lake={read.data}
+      />
       <TablesOf
         companyId={props.companyId}
         connection={props.connection}

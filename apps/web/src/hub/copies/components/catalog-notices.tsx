@@ -21,7 +21,7 @@ export function FolderNotFound({ layer }: { layer: LakeLayer }) {
         from="/$company"
         to="/$company/data/catalog"
         search={dataSearchOf(layer)}
-        className="text-text-2 underline underline-offset-2"
+        className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
       >
         {t('backToLayer', { layer: layerName(layer) })}
       </Link>
@@ -66,7 +66,8 @@ export function NoSystem() {
       <Empty>{t('noSystemHint')}</Empty>
       <Link
         from="/$company"
-        to="/$company/integrations"
+        to="/$company/data/sources"
+        search={{ view: 'connectors' }}
         className={buttonVariants({ variant: 'primary' })}
       >
         {t('linkSystem')}

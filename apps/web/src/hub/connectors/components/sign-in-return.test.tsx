@@ -37,7 +37,7 @@ test('state faltando ou estragado: a frase e nenhuma chamada ao Hub', async () =
     const sent = hubOf()
     const { history } = open(search)
     expect(await screen.findByText('Esse endereço não é de uma ligação.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Voltar a Integrações' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Voltar a Fontes' })).toBeTruthy()
     expect(sent).toEqual([])
     expect(history.location.search).toBe('')
     cleanup()
@@ -56,8 +56,8 @@ test('error=access_denied manda { refused: true } e mostra a frase com o nome do
     path: `/api/companies/${COMPANY.id}/connection-sign-ins/${SIGN_IN}`,
     body: { refused: true },
   })
-  const back = screen.getByRole('link', { name: 'Voltar a Integrações' })
-  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/integrations`)
+  const back = screen.getByRole('link', { name: 'Voltar a Fontes' })
+  expect(back.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/sources`)
 })
 
 test('outro error: manda o error e a descrição ao Hub e mostra o que ele respondeu', async () => {
@@ -148,7 +148,7 @@ test.each([
     open(`?code=abc&state=${STATE}`)
     expect(await screen.findByText(sentence)).toBeTruthy()
     if (said) expect(screen.getByText(said)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Voltar a Integrações' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Voltar a Fontes' })).toBeTruthy()
   },
 )
 
@@ -158,7 +158,7 @@ test.each([['CONNECTION_SIGN_IN_EXPIRED'], ['CONNECTION_ACCOUNT_ELSEWHERE']] as 
     hubOf({ end: () => refusal(code) })
     open(`?code=abc&state=${STATE}`)
     expect((await screen.findByRole('alert')).textContent).toBe(sentenceOfCode(code))
-    expect(screen.getByRole('link', { name: 'Voltar a Integrações' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Voltar a Fontes' })).toBeTruthy()
   },
 )
 

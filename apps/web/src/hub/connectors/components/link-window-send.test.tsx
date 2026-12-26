@@ -2,19 +2,19 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
-import { fill, openForm, openIntegrations, viewOf } from '../test-hub.tsx'
+import { fill, linkAnother, openForm, openSources, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const NEXT_STEPS =
-  'Quando a outra pessoa enviar, a ligação nova aparece em Integrações. Abra-a e clique em Escolher o que copiar.'
+  'Deixe esta janela aberta: quando a outra pessoa enviar, ela segue para o que copiar. Se fechar, abra a ligação em Fontes e escolha na aba Tabelas.'
 
 const ASK_MANAGER =
-  'Quando a outra pessoa enviar, a ligação nova aparece em Integrações. Peça a quem gerencia as cópias para escolher o que copiar.'
+  'Quando a outra pessoa enviar, a ligação nova aparece em Fontes. Peça a quem gerencia as cópias para escolher o que copiar.'
 
 async function toSend(answers: Answers = {}, role: View['role'] = 'owner') {
-  const sent = openIntegrations(server, viewOf({ lake: readyLake(), role }), answers)
+  const sent = openSources(server, viewOf({ lake: readyLake(), role }), answers)
   const dialog = await openForm()
   fill('Comercial')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))
@@ -74,11 +74,11 @@ test('enviar link: a recusa do Hub aparece com a frase e o botão segue, sem end
 })
 
 async function toSendWithNameTaken() {
-  const sent = openIntegrations(
+  const sent = openSources(
     server,
     viewOf({ lake: readyLake(), connections: [connectionOf({ name: 'Sankhya' })] }),
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar outra ligação do Sankhya' }))
+  await linkAnother()
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
   fill()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))
