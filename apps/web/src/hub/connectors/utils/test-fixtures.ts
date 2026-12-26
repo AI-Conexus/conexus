@@ -118,6 +118,7 @@ export function connectionOf(fields: Partial<ConnectionOf> = {}): ConnectionOf {
     linkedBy: { id: ANA.id, name: 'Ana' },
     linkedAt: '2026-10-29T12:00:00.000Z',
     testedAt: null,
+    refusedAt: null,
     testedBy: null,
     account: null,
     database: null,

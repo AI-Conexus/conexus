@@ -79,6 +79,7 @@ export {
   isAccountTable,
   isGone,
   isOk,
+  isRefusedLogin,
   LAKE_NAME_PATTERN,
   LakeTableName,
   type LoggedOut,

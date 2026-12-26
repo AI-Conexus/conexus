@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { connection } from '../connectors/public-tables.ts'
 import { policy } from '../identity/public.ts'
 import { company, member } from '../identity/public-tables.ts'
 
@@ -25,13 +26,17 @@ export const notifications = pgSchema('notifications')
 // The database still holds the automations' rows and columns (data D6): every read keeps to these
 // kinds, and no statement names those columns, until a later migration drops them.
 export const TREATMENT_KINDS = sql`kind like 'TREATMENT_%'`
+/** The notices the bell reads. */
+export const BELL_KINDS = sql`(kind like 'TREATMENT_%' or kind = 'CONNECTION_REFUSED')`
 // A notification is its person's alone: the company's routes reach only their own rows.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
 
 /**
- * What the Hub tells a person: a treated table held or came back (#1673, U7). A treatment run tells
- * each person once per model, so a repeated step tells nothing twice. The row leaves with its person
- * or its company by the foreign keys' cascade (data D17), so no release deletes it.
+ * What the Hub tells a person: a treated table held or came back (#1673, U7), or a connection
+ * stopped working (#2424). A treatment run tells each person once per model, so a repeated step
+ * tells nothing twice; a connection's notice is written only by the refusal that stopped it. The row
+ * leaves with its person, its company or its connection by the foreign keys' cascade (data D17), so
+ * no release deletes it.
  */
 export const notification = notifications.table(
   'notification',
@@ -40,7 +45,10 @@ export const notification = notifications.table(
     companyId: text('company_id').notNull(),
     personId: text('person_id').notNull(),
     kind: text('kind').notNull(),
-    modelName: text('model_name').notNull(),
+    /** A treatment notice's; null on any other. */
+    modelName: text('model_name'),
+    /** A connection notice's; null on any other. */
+    connectionId: uuid('connection_id'),
     runId: text('run_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),
@@ -56,7 +64,19 @@ export const notification = notifications.table(
       columns: [table.companyId, table.personId],
       foreignColumns: [member.organizationId, member.userId],
     }).onDelete('cascade'),
-    check('notification_kind', sql`${table.kind} in ('TREATMENT_HELD', 'TREATMENT_BACK')`),
+    foreignKey({
+      name: 'notification_connection_fkey',
+      columns: [table.companyId, table.connectionId],
+      foreignColumns: [connection.companyId, connection.id],
+    }).onDelete('cascade'),
+    check(
+      'notification_kind',
+      sql`${table.kind} in ('TREATMENT_HELD', 'TREATMENT_BACK', 'CONNECTION_REFUSED')`,
+    ),
+    check(
+      'notification_connection',
+      sql`(${table.kind} like 'CONNECTION_%') = (${table.connectionId} is not null)`,
+    ),
     check(
       'notification_treatment',
       sql`${table.modelName} ~ ${sql.raw(`'${MODEL_NAME_PATTERN.source}'`)}`,

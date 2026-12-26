@@ -182,6 +182,8 @@ export async function appCalls(
     const linked = await linkSankhya(hub, ana, routes.connections, fake.credential, undefined, name)
     const id = String(Object(linked.json()).connection.id)
     assert.equal(Object((await testOf(hub, ana, routes.connections, id)).json()).result, 'WORKING')
+    // The working test starts a reading of the dictionary; the double outlives it.
+    await hub.connectors.copies.idle()
     if (granted) assert.equal((await call(hub, ana, 'PUT', routes.grant(id))).statusCode, 200)
     return id
   }

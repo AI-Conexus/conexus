@@ -47,6 +47,8 @@ export const Connection = z.object({
   linkedBy: Person.nullable(),
   linkedAt: z.iso.datetime(),
   testedAt: z.iso.datetime().nullable(),
+  // When this key was first refused; null while it works, and for a refusal older than the column.
+  refusedAt: z.iso.datetime().nullable(),
   // null: nobody has tested it.
   testedBy: Person.nullable(),
   // The provider's account as it names it ("PADARIASOL"); null for a connector that reports none.

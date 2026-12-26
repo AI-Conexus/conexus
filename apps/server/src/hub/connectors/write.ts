@@ -11,6 +11,7 @@ import type { Declared } from '../identity/public.ts'
 import { roleOfSpeaker, speakerOf, withinVersion } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
+import { keyRefused } from './key-state.ts'
 import { offeredIn } from './offered.ts'
 import { issuesOf } from './read.ts'
 import type { Deps } from './rows.ts'
@@ -210,6 +211,10 @@ export async function writeThrough(deps: Deps, a: WriteRequest): Promise<Written
     a.signal,
   )
   const written = writtenOf(turn)
+  if (written.kind === 'AUTH_REFUSED') {
+    const at = { companyId: a.scope.companyId, connectionId: a.connectionId }
+    await keyRefused(deps, memberScope(a.scope), at, { linkedAt: opened.linkedAt })
+  }
   logSent(deps, a, connector, operation, written)
   return written
 }

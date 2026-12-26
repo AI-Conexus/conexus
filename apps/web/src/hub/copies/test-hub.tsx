@@ -41,6 +41,7 @@ export function connection(fields: Partial<Connection> = {}): Connection {
     linkedBy: null,
     linkedAt: '2026-11-01T12:00:00.000Z',
     testedAt: null,
+    refusedAt: null,
     testedBy: null,
     account: null,
     database: null,

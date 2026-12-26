@@ -128,6 +128,8 @@ test('o status 4: UNREADABLE com o que veio, a linha de erro CONNECTOR_CONCURREN
     },
   })
   await on.connect('Matriz')
+  // The reading of the dictionary that followed the Testar is over; only the app's call counts.
+  calls = 0
   const read = await on.read({ operation: 'consultar', input: { sql: 'SELECT 1 FROM TSIEMP' } })
   const answer = Object(read.json())
   assert.equal(answer.kind, 'UNREADABLE')
