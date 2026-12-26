@@ -45,8 +45,8 @@ async function widthOf(locator: Locator): Promise<number> {
 }
 
 for (const [viewport, field] of [
-  [DESKTOP, 384],
-  [PHONE, 358],
+  [DESKTOP, 352],
+  [PHONE, 350],
 ] as const) {
   test(`o formulário de entrada tem ${field}px de largura numa tela de ${viewport.width}px, sem barra e com a marca`, async () => {
     const page = await open('/login', viewport, SIGNED_OUT)

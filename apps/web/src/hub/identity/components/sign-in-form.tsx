@@ -11,6 +11,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
@@ -86,6 +87,14 @@ export function SignInForm(props: {
   const router = useRouter()
   const send = useMutation(signIn)
   const form = useSchemaForm(SIGN_IN, { email: props.email ?? '', password: '' })
+
+  const { isSubmitting, errors } = form.formState
+  useEntryArt(
+    'mark',
+    isSubmitting ? 'work' : errors.root?.server ? 'error' : 'base',
+    // A session that ended brings the person back in the middle of work: nothing moves.
+    props.reason === 'session-ended',
+  )
 
   async function submit(values: z.output<typeof SIGN_IN>) {
     try {

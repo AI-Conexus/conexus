@@ -1,0 +1,185 @@
+/* The entry screens (DESIGN.md "Entry screens"): one column of form and, behind it, one piece of
+   art. From 1200px the art stands beside the form; below it, above. */
+[data-entry] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100dvh;
+  align-content: start;
+  justify-content: center;
+  padding: var(--art-room) 20px max(24px, env(safe-area-inset-bottom));
+  --art-room: max(190px, 24svh);
+}
+[data-entry][data-scene="mark"] {
+  --art-room: min(41svh, 335px);
+}
+[data-entry][data-scene="invite"] {
+  --art-room: 218px;
+}
+
+[data-slot="entry-art"] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-slot="entry-art"] > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+[data-slot="entry-art"] > img {
+  object-fit: cover;
+  object-position: top;
+}
+[data-slot="entry-art"] > [data-lit] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="entry-art"] > canvas {
+    transition: opacity 500ms ease-out;
+  }
+}
+@media (max-width: 1199px) {
+  [data-slot="entry-art"] > img {
+    height: auto;
+  }
+}
+
+[data-slot="entry-column"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  width: min(440px, 100vw - 40px);
+}
+[data-slot="entry-column"] > * {
+  max-width: 100%;
+}
+[data-slot="entry-column"] > :not([role="img"]) {
+  width: 100%;
+}
+[data-slot="entry-column"] h1:focus {
+  outline: none;
+}
+
+@media (min-width: 1200px) {
+  [data-entry] {
+    --art-room: 32px;
+    align-content: center;
+    padding-block: 32px;
+  }
+  [data-entry][data-scene] {
+    --art-room: 32px;
+  }
+  [data-slot="entry-column"] {
+    width: 352px;
+    gap: 40px;
+  }
+  [data-entry][data-scene="mark"] {
+    justify-content: start;
+    padding-inline: clamp(48px, 8.5vw, 132px);
+  }
+  [data-entry][data-scene="invite"] {
+    justify-content: end;
+    padding-inline: clamp(48px, 9.5vw, 150px);
+  }
+  [data-entry][data-scene="support"] [data-slot="entry-column"] {
+    gap: 32px;
+  }
+}
+
+/* The approved prototype's type and widths: a 20px title, a 26px wordmark (24px below 1200) and
+   buttons as wide as the column, the eyes inside a field apart. */
+[data-entry] [data-slot="entry-column"] h1 {
+  font-size: var(--text-heading, 1.25rem);
+  line-height: var(--text-heading--line-height, 1.75rem);
+  letter-spacing: var(--text-heading--letter-spacing, -0.01em);
+}
+[data-entry] [data-slot="entry-column"] > [role="img"] {
+  font-size: 1.625rem;
+}
+@media (max-width: 1199px) {
+  [data-entry] [data-slot="entry-column"] > [role="img"] {
+    font-size: 1.5rem;
+  }
+}
+[data-entry] [data-slot="entry-column"] :is(a, button):not([data-slot="input-group"] *) {
+  width: 100%;
+}
+
+/* From 1200px the ready picture is scaled whole, as the live art frames itself (entry-values.ts),
+   and held against the edges its art runs off, so no straight cut or empty strip shows. */
+@media (min-width: 1200px) {
+  [data-slot="entry-art"] > img {
+    object-fit: contain;
+    object-position: right bottom;
+  }
+  [data-entry][data-scene="invite"] [data-slot="entry-art"] > img {
+    object-position: left bottom;
+  }
+  [data-entry][data-scene="support"] [data-slot="entry-art"] > img {
+    object-position: right top;
+  }
+}
+
+/* Touch: every control is 44px (design V32). */
+@media (max-width: 767px) {
+  [data-entry] :is([data-slot="input"], [data-slot="input-group"], [data-slot="button"], a) {
+    min-height: 44px;
+  }
+  [data-entry] [data-slot="input-group-control"] {
+    min-height: 44px;
+    margin-block: -1px;
+  }
+  [data-entry] [data-slot="input-group"] [data-slot="button"] {
+    min-width: 44px;
+  }
+}
+
+/* Buttons and fields answer the pointer and focus with movement too, on these screens only. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-entry] :is([data-slot="button"], a) {
+    transition-property: color, background-color, box-shadow, scale, translate;
+    transition-duration:
+      var(--duration-control), var(--duration-control), var(--duration-control),
+      var(--duration-press), var(--duration-press);
+    transition-timing-function:
+      var(--default-transition-timing-function), var(--default-transition-timing-function),
+      var(--default-transition-timing-function), var(--ease-spring-press), var(--ease-spring-press);
+  }
+  [data-entry]
+    :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]) {
+    transition:
+      box-shadow var(--duration-control),
+      translate var(--duration-press) var(--ease-spring-press);
+  }
+  [data-entry]
+    :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]):is(
+      :hover,
+      :focus-within
+    ) {
+    translate: 0 -1px;
+  }
+  [data-entry]
+    :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]):hover:not(
+      :focus-within
+    ) {
+    box-shadow: var(--shadow-2);
+  }
+  /* The focus halo shows at once: only the rise moves. */
+  [data-entry]
+  :is(
+    [data-slot="input"]:not([data-slot="input-group"] *),
+    [data-slot="input-group"]
+  ):focus-within {
+    transition: translate var(--duration-press) var(--ease-spring-press);
+  }
+  [data-entry] :is([data-slot="button"], a):not(:disabled):is(:hover, :focus-visible) {
+    translate: 0 -2px;
+  }
+}

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from '../../../components/layouts/auth-layout.tsx'
+import { EntryArtOf } from '../../../components/layouts/entry/entry-scene.ts'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { myAppsQuery } from '../api/queries.ts'
@@ -15,11 +16,12 @@ export function NoCompany() {
   const { apps } = useSuspenseQuery(myAppsQuery).data
   return (
     <AuthLayout>
+      <EntryArtOf scene="support" state={apps.length === 0 ? 'base' : 'ok'} />
       {apps.length === 0 ? (
-        <PageHeader className="text-center" title={t('noCompany.title')} />
+        <PageHeader title={t('noCompany.title')} />
       ) : (
         <>
-          <PageHeader className="text-center" title={t('noCompany.yourApps')} />
+          <PageHeader title={t('noCompany.yourApps')} />
           <div className="w-full">
             <List>
               {apps.map((app) => (

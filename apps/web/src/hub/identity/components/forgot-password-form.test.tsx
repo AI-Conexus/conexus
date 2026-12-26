@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
@@ -33,6 +33,9 @@ test('vazio: o campo de e-mail e o botão; 200 mostra "Se houver uma conta…" e
   expect((await screen.findByRole('status')).textContent).toBe(SENT)
   expect(screen.getByRole('link', { name: 'Voltar para entrar' })).toBeTruthy()
   expect(screen.queryByLabelText('E-mail')).toBeNull()
+  // The screen that took the form's place takes the focus on its title.
+  const title = screen.getByRole('heading', { name: 'Veja o seu e-mail' })
+  await waitFor(() => expect(document.activeElement).toBe(title))
   expect(sent).toEqual([{ email: 'ana@example.test' }])
 })
 
