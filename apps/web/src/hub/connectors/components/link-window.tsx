@@ -106,7 +106,7 @@ export function LinkWindow(props: Props) {
       <DialogContent
         title={t('link.system', { name: props.entry.name })}
         size="fields"
-        className="sm:max-w-[56rem]"
+        className="sm:max-w-page"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-md md:flex-row md:gap-lg">
           <LinkSide entry={props.entry} stage={flow.stage} />

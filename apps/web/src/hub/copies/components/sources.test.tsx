@@ -129,7 +129,9 @@ test('a página da fonte diz a queda de uma tabela, mesmo com a última rodada d
       : table,
   )
   open(pageOf(MATRIZ), { lake: { ...lake, tables } })
-  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /, { selector: '[data-slot="badge"]' })).toBeTruthy()
+  expect(
+    await screen.findByText(/^Caiu em \d\d\/\d\d às /, { selector: '[data-slot="badge"]' }),
+  ).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {

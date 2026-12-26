@@ -95,9 +95,7 @@ test('uma ligação liberada que pede para conectar de novo leva a conectar de n
   })
   const item = await row('Matriz')
   expect(item.getByText('liberado, mas não lê até a ligação funcionar')).toBeTruthy()
-  expect(
-    item.getByRole('link', { name: 'Conectar de novo em Dados > Fontes' }),
-  ).toBeTruthy()
+  expect(item.getByRole('link', { name: 'Conectar de novo em Dados > Fontes' })).toBeTruthy()
   expect(item.queryByRole('link', { name: 'Testar em Dados > Fontes' })).toBeNull()
 })
 
