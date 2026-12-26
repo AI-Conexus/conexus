@@ -50,3 +50,35 @@ test('zero se conta no plural em português e em inglês, e um no singular', asy
   await i18n.changeLanguage('en')
   expect(counted(0).slice(1)).toEqual(['0 rows', '0 tables'])
 })
+
+// One sentence per format: the name the library keeps in lower case once made two of them one.
+for (const [format, key, masculine, feminine] of [
+  ['o', 'connectors:pick.reading', 'o que o Sankhya', 'o que a Agenda Google'],
+  ['oStart', 'connectors:refusal.unreachable', 'O Sankhya não', 'A Agenda Google não'],
+  ['de', 'connectors:linkPage.title', 'Acesso do Sankhya', 'Acesso da Agenda Google'],
+  ['em', 'connectors:signIn.cancelled', 'Conexus no Sankhya', 'Conexus na Agenda Google'],
+  ['emStart', 'connectors:totals.same', 'No Sankhya', 'Na Agenda Google'],
+  ['a', 'connectors:signIn.window', 'vai ao Sankhya', 'vai à Agenda Google'],
+  ['por', 'connectors:refusal.keysBy', 'recusadas pelo Sankhya', 'recusadas pela Agenda Google'],
+  ['este', 'connectors:runNotServed', 'a este Sankhya', 'a esta Agenda Google'],
+  ['neste', 'connectors:missingTable', 'neste Sankhya', 'nesta Agenda Google'],
+] as const) {
+  test(`o artigo do formato ${format} concorda com o nome da fonte`, async () => {
+    const { i18n } = await openedBy(['pt-BR'])
+    function said(name: string) {
+      return i18n.t(key, { name, system: name })
+    }
+    expect(said('Sankhya')).toContain(masculine)
+    expect(said('Agenda Google')).toContain(feminine)
+  })
+}
+
+test('a confirmação do Projeto não volta a uma fonte feminina com pronome masculino', async () => {
+  const { i18n } = await openedBy(['pt-BR'])
+  const name = 'Agenda Google'
+  expect(i18n.t('connectors:project.grantConfirm', { name: 'Sankhya' })).toContain(
+    'faz nele depende',
+  )
+  expect(i18n.t('connectors:project.grantConfirm', { name })).toContain('faz nela depende')
+  expect(i18n.t('connectors:project.revokeConfirm', { name })).toContain('dependia dela para')
+})

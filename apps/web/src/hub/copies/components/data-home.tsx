@@ -262,7 +262,7 @@ function Systems(props: {
       from="/$company"
       to="/$company/data/sources"
       params={{ company: props.company }}
-      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
+      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-control px-md py-sm hover:bg-surface-3"
     >
       <span className="text-label">
         {t('overview.systems', {
@@ -270,7 +270,10 @@ function Systems(props: {
           current: systemsCurrent(sources.flatMap((source) => source.tables ?? [])),
         })}
       </span>
-      <span className="text-label text-text-2">{t('sources.title')}</span>
+      <span className="flex items-center gap-xs text-label text-text-2">
+        {t('sources.title')}
+        <ChevronRightIcon aria-hidden="true" className="size-4" />
+      </span>
     </Link>
   )
 }
@@ -368,7 +371,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         onRetryConnections={connections.isError ? () => void connections.refetch() : undefined}
       />
       {!noSystem && !noReadableTables && (
-        <div className="flex min-w-0 flex-col gap-sm">
+        <div className="flex min-w-0 flex-col divide-y divide-line rounded-object bg-raised p-xs shadow-1">
           <Systems companyId={companyId} company={company} unreadSaid={failures.length > 0} />
           <RunsToday companyId={companyId} company={company} />
         </div>

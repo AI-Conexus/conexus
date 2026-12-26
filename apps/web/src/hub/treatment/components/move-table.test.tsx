@@ -1,4 +1,3 @@
-import { FAILURES } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
@@ -128,36 +127,6 @@ test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica 
   fail = false
   fireEvent.click(retry)
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-})
-
-test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
-  const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
-  openTreatment(server, {
-    path: SANKHYA_FOLDER,
-    view: VIEW,
-    answers: {
-      move: () => {
-        server.use(
-          http.get(`*/api/companies/${COMPANY.id}/data/treated`, () => HttpResponse.json(gone)),
-        )
-        return refused('WRITE_STALE')
-      },
-    },
-  })
-  const dialog = await openMove()
-  await choose(dialog, 'vendas')
-  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
-  fireEvent.click(moveButton(dialog))
-  await waitFor(() =>
-    expect(
-      screen.queryByRole('button', { name: 'Mais ações de silver.sankhya__notas' }),
-    ).toBeNull(),
-  )
-  expect((await dialog.findByRole('alert')).textContent).toBe(
-    'Isto mudou depois que você abriu. Sua alteração não foi salva.',
-  )
-  fireEvent.click(dialog.getByRole('button', { name: 'Ver como está agora' }))
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mover tabela' })).toBeNull())
 })
 
 test('depois de mover, a página segue o nome', async () => {

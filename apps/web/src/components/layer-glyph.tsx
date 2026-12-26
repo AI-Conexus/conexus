@@ -11,11 +11,16 @@ const GLYPH: Record<LakeLayer, (className: string) => ReactNode> = {
   gold: (className) => <CircleIcon aria-hidden="true" className={cn(className, 'fill-current')} />,
 }
 
+/** A layer's circle alone, where the name is already said beside it. */
+export function LayerMark({ layer }: { layer: LakeLayer }) {
+  return GLYPH[layer]('size-3 shrink-0')
+}
+
 /** A layer's circle before its name, as the title of a list or the state line of a table names it. */
 export function LayerGlyph(props: { layer: LakeLayer; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-xs', props.className)}>
-      {GLYPH[props.layer]('size-3 shrink-0')}
+      <LayerMark layer={props.layer} />
       {layerName(props.layer)}
     </span>
   )
