@@ -2,11 +2,12 @@ import { CompanyNickname } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { BellIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
 import { PANELS, PLACES } from '../../config/places.ts'
 import { AppSidebar } from '../app-sidebar.tsx'
 import { AuthLayout } from '../layouts/auth-layout.tsx'
+import { EntryArt } from '../layouts/entry/entry-art.tsx'
 import { HubLayout } from '../layouts/hub-layout.tsx'
 import { SettingsIndex } from '../layouts/settings-index.tsx'
 import { WelcomeLayout } from '../layouts/welcome-layout.tsx'
@@ -117,6 +118,16 @@ function OpenBranch() {
         </Collapsible>
       </SidebarMenuSub>
     </SidebarMenu>
+  )
+}
+
+/** The art of an entry screen at rest, in a frame of its own. */
+function RestingArt() {
+  const stage = useRef<HTMLDivElement>(null)
+  return (
+    <div ref={stage} className="relative h-full overflow-hidden">
+      <EntryArt shown={{ scene: 'support', state: 'base', still: true }} stage={stage} />
+    </div>
   )
 }
 
@@ -311,6 +322,16 @@ export const SHELL: readonly ShowcaseEntry[] = [
         <AuthLayout>
           <PageHeader className="text-center" title="Entrar" />
         </AuthLayout>
+      </Boxed>
+    ),
+  ),
+  entry(
+    'entry-art.tsx',
+    'Navegação',
+    'A arte das telas de entrada, atrás do formulário; sem placa de vídeo, uma imagem pronta.',
+    () => (
+      <Boxed tall>
+        <RestingArt />
       </Boxed>
     ),
   ),

@@ -11,6 +11,7 @@ const PICTURES = import.meta.glob<string>('./ready/*.webp', {
 })
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
+const DECORATIVE = ''
 
 function follows(query: string, change: () => void) {
   const list = window.matchMedia?.(query)
@@ -134,13 +135,13 @@ export function EntryArt(props: {
       : undefined
 
   return (
-    <div className="entry-art" aria-hidden="true">
+    <div data-slot="entry-art" aria-hidden="true">
       {mode !== 'ready' && <canvas ref={canvas} data-lit={lit || undefined} />}
       {picture !== undefined && (
         <img
           key={picture}
           src={picture}
-          alt=""
+          alt={DECORATIVE}
           onLoad={(event) => event.currentTarget.setAttribute('data-lit', '')}
           onError={(event) => event.currentTarget.remove()}
         />

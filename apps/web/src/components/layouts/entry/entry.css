@@ -1,6 +1,6 @@
 /* The entry screens (DESIGN.md "Entry screens"): one column of form and, behind it, one piece of
    art. From 1200px the art stands beside the form; below it, above. */
-.entry {
+[data-entry] {
   position: relative;
   isolation: isolate;
   display: grid;
@@ -10,14 +10,14 @@
   padding: var(--art-room) 20px max(24px, env(safe-area-inset-bottom));
   --art-room: max(190px, 24svh);
 }
-.entry[data-scene="mark"] {
+[data-entry][data-scene="mark"] {
   --art-room: min(41svh, 335px);
 }
-.entry[data-scene="invite"] {
+[data-entry][data-scene="invite"] {
   --art-room: 218px;
 }
 
-.entry-art {
+[data-slot="entry-art"] {
   position: absolute;
   inset: 0 0 auto;
   height: 100lvh;
@@ -25,90 +25,90 @@
   overflow: hidden;
   pointer-events: none;
 }
-.entry-art > * {
+[data-slot="entry-art"] > * {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
 }
-.entry-art > img {
+[data-slot="entry-art"] > img {
   object-fit: cover;
   object-position: top;
 }
-.entry-art > [data-lit] {
+[data-slot="entry-art"] > [data-lit] {
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .entry-art > canvas {
+  [data-slot="entry-art"] > canvas {
     transition: opacity 500ms ease-out;
   }
 }
 @media (max-width: 1199px) {
-  .entry-art > img {
+  [data-slot="entry-art"] > img {
     height: auto;
   }
 }
 
-.entry-column {
+[data-slot="entry-column"] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
   width: min(440px, 100vw - 40px);
 }
-.entry-column > * {
+[data-slot="entry-column"] > * {
   max-width: 100%;
 }
-.entry-column > :not([role="img"]) {
+[data-slot="entry-column"] > :not([role="img"]) {
   width: 100%;
 }
-.entry-column h1:focus {
+[data-slot="entry-column"] h1:focus {
   outline: none;
 }
 
 @media (min-width: 1200px) {
-  .entry {
+  [data-entry] {
     --art-room: 32px;
     align-content: center;
     padding-block: 32px;
   }
-  .entry[data-scene] {
+  [data-entry][data-scene] {
     --art-room: 32px;
   }
-  .entry-column {
+  [data-slot="entry-column"] {
     width: 352px;
     gap: 40px;
   }
-  .entry[data-scene="mark"] {
+  [data-entry][data-scene="mark"] {
     justify-content: start;
     padding-inline: clamp(48px, 8.5vw, 132px);
   }
-  .entry[data-scene="invite"] {
+  [data-entry][data-scene="invite"] {
     justify-content: end;
     padding-inline: clamp(48px, 9.5vw, 150px);
   }
-  .entry[data-scene="support"] .entry-column {
+  [data-entry][data-scene="support"] [data-slot="entry-column"] {
     gap: 32px;
   }
 }
 
 /* Touch: every control is 44px (design V32). */
 @media (max-width: 767px) {
-  .entry :is([data-slot="input"], [data-slot="input-group"], [data-slot="button"], a) {
+  [data-entry] :is([data-slot="input"], [data-slot="input-group"], [data-slot="button"], a) {
     min-height: 44px;
   }
-  .entry [data-slot="input-group"] [data-slot="input"] {
+  [data-entry] [data-slot="input-group"] [data-slot="input"] {
     min-height: 42px;
   }
-  .entry [data-slot="input-group"] [data-slot="button"] {
+  [data-entry] [data-slot="input-group"] [data-slot="button"] {
     min-width: 44px;
   }
 }
 
 /* Buttons and fields answer the pointer and focus with movement too, on these screens only. */
 @media (prefers-reduced-motion: no-preference) {
-  .entry :is([data-slot="button"], a) {
+  [data-entry] :is([data-slot="button"], a) {
     transition-property: color, background-color, box-shadow, scale, translate;
     transition-duration:
       var(--duration-control), var(--duration-control), var(--duration-control),
@@ -117,39 +117,34 @@
       var(--default-transition-timing-function), var(--default-transition-timing-function),
       var(--default-transition-timing-function), var(--ease-spring-press), var(--ease-spring-press);
   }
-  .entry :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]) {
+  [data-entry]
+    :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]) {
     transition:
       box-shadow var(--duration-control),
       translate var(--duration-press) var(--ease-spring-press);
   }
-  .entry
+  [data-entry]
     :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]):is(
       :hover,
       :focus-within
     ) {
     translate: 0 -1px;
   }
-  .entry
+  [data-entry]
     :is([data-slot="input"]:not([data-slot="input-group"] *), [data-slot="input-group"]):hover:not(
       :focus-within
     ) {
     box-shadow: var(--shadow-2);
   }
-  .entry [data-slot="input"]:not([data-slot="input-group"] *):focus-visible,
-  .entry [data-slot="input-group"]:focus-within {
-    animation: entry-halo var(--duration-press) var(--ease-enter);
+  /* The focus halo shows at once: only the rise moves. */
+  [data-entry]
+  :is(
+    [data-slot="input"]:not([data-slot="input-group"] *),
+    [data-slot="input-group"]
+  ):focus-within {
+    transition: translate var(--duration-press) var(--ease-spring-press);
   }
-  .entry :is([data-slot="button"], a):not(:disabled):hover {
+  [data-entry] :is([data-slot="button"], a):not(:disabled):hover {
     translate: 0 -2px;
-  }
-}
-
-/* The focus halo gathers in from outside; the edge itself shows at once. */
-@keyframes entry-halo {
-  from {
-    outline: 8px solid color-mix(in srgb, var(--color-accent-from) 30%, transparent);
-  }
-  to {
-    outline: 0 solid transparent;
   }
 }

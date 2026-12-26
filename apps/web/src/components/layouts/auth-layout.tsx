@@ -19,9 +19,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   useTitleFocus(column)
   return (
     <EntryArtContext value={setShown}>
-      <main ref={stage} className="entry bg-canvas" data-entry="" data-scene={shown?.scene}>
+      <main ref={stage} className="bg-canvas" data-entry="" data-scene={shown?.scene}>
         <EntryArt shown={shown} stage={stage} />
-        <div ref={column} className="entry-column">
+        <div ref={column} data-slot="entry-column">
           <ConexusWordmark arrive />
           {children}
         </div>

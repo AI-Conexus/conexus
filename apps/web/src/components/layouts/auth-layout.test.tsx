@@ -15,7 +15,7 @@ function open(path: string) {
 
 // There is no video card here, so the ready picture stands in: its name says which state it shows.
 function picture() {
-  return document.querySelector('.entry-art img')?.getAttribute('src')
+  return document.querySelector('[data-slot=entry-art] img')?.getAttribute('src')
 }
 
 test('sem placa de vídeo o convite vencido mostra a imagem pronta apagada', async () => {

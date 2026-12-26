@@ -1,4 +1,4 @@
-import type { EntryMotor, MotorHost } from './entry-motor.ts'
+import type { EntryMotor, MotorHost, MotorValues } from './entry-motor.ts'
 import { createEntryMotor } from './entry-motor.ts'
 import type { EntryArtShown } from './entry-scene.ts'
 import { artValues, framing } from './entry-values.ts'
@@ -60,7 +60,11 @@ class Screen {
   shown: EntryArtShown | null = null
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
 
-  constructor(readonly motor: EntryMotor) {}
+  readonly motor: EntryMotor
+
+  constructor(motor: EntryMotor) {
+    this.motor = motor
+  }
 
   show(next: EntryArtShown): void {
     const before = this.shown

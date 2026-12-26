@@ -143,11 +143,14 @@ class Loop implements EntryMotor {
     this.giveUp()
   }
 
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private readonly host: MotorHost,
-    private readonly draw: ReturnType<typeof painter>,
-  ) {
+  private readonly canvas: HTMLCanvasElement
+  private readonly host: MotorHost
+  private readonly draw: ReturnType<typeof painter>
+
+  constructor(canvas: HTMLCanvasElement, host: MotorHost, draw: ReturnType<typeof painter>) {
+    this.canvas = canvas
+    this.host = host
+    this.draw = draw
     canvas.addEventListener('webglcontextlost', this.lost)
   }
 

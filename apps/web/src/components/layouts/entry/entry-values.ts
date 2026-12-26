@@ -41,7 +41,7 @@ export type Framing = Readonly<{
   azimuth: number
 }>
 
-export const WIDE = 1200
+const WIDE = 1200
 const TABLET = 768
 
 export function framing(scene: EntryScene, width: number, height: number): Framing {
