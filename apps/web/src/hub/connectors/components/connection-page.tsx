@@ -295,13 +295,7 @@ export function ConnectionPage(
         lastRun={lastRun}
         actions={
           mayManage &&
-          !gone && (
-            <ConnectionActions
-              {...checks.actions}
-              entry={entry}
-              onUnlink={() => setUnlinking(true)}
-            />
-          )
+          !gone && <ConnectionActions {...checks.actions} onUnlink={() => setUnlinking(true)} />
         }
       />
       <Notices

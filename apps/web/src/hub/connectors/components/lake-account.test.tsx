@@ -121,10 +121,10 @@ test('a primeira ligação avisa na janela antes de ir ao seletor', async () => 
   expect(within(dialog).getByText(SHARED)).toBeTruthy()
 })
 
-test('a página da ligação oferece escolher mais, ao lado de Testar', async () => {
+test('com planilhas já escolhidas, escolher mais fica junto das tabelas, uma vez só', async () => {
   open(asSaved(readyLake()), {}, pageOf(DRIVE))
-  expect(await screen.findByRole('button', { name: 'Escolher planilhas' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Testar' })).toBeTruthy()
+  await section()
+  expect(screen.getAllByRole('button', { name: 'Escolher planilhas' })).toHaveLength(1)
 })
 
 test('com o login recusado, o caminho ao seletor é só o "Conectar de novo"', async () => {

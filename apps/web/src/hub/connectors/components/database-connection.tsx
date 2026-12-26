@@ -68,7 +68,7 @@ export function useChecks(at: { companyId: CompanyId; connectionId: ConnectionId
   const { left } = detail
   return {
     ...{ detail, connection, database, test, discover, gone, left },
-    actions: { ...actions, companyId: at.companyId, connection },
+    actions,
     ...{ relinking, setRelinking },
   }
 }

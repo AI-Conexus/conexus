@@ -116,6 +116,21 @@ function NoneOfTheAccount(props: {
   )
 }
 
+/** Choosing more of an account's files, beside the tables it changes; with none chosen, the empty state offers it. */
+function ChooseMore(props: TabProps & { lake: Lake }) {
+  const { mayManage } = useSuspenseQuery(connectionsQuery(props.companyId)).data
+  const { connection, lake } = props
+  const offeredBelow = lake.tables.length === 0 && lake.account === 'LISTED'
+  // A refused login already offers "Conectar de novo", which goes to the picker too.
+  const closed = connection.state === 'NEEDS_REAUTH' || connection.state === 'REMOVING'
+  if (!mayManage || offeredBelow || closed || props.entry.filePick === undefined) return null
+  return (
+    <div className="flex justify-end">
+      <ChooseFilesButton companyId={props.companyId} entry={props.entry} connection={connection} />
+    </div>
+  )
+}
+
 /** A source the copy cannot read, with no copy: the notice, and nothing to choose or run. */
 function NotServed(props: { reason: LocalizedText }) {
   const { t } = useTranslation('connectors')
@@ -211,6 +226,12 @@ export function LakeTables(props: TabProps & { read: UseQueryResult<Lake> }) {
   return (
     <div className="flex flex-col gap-lg">
       {failure}
+      <ChooseMore
+        companyId={props.companyId}
+        connection={props.connection}
+        entry={props.entry}
+        lake={read.data}
+      />
       <TablesOf
         companyId={props.companyId}
         connection={props.connection}

@@ -141,12 +141,8 @@ for (const viewport of [DESKTOP, PHONE]) {
     await page.close()
   })
 
-  test(`a página da ligação oferece escolher mais, ao lado de Testar ${at}`, async () => {
-    const page = await open(
-      `/${COMPANY.nickname}/data/sources/${DRIVE.slug}`,
-      viewport,
-      replies(asSaved(readyLake())),
-    )
+  test(`a página da ligação oferece escolher mais, junto das tabelas ${at}`, async () => {
+    const page = await openTables(viewport, replies(asSaved(readyLake())))
     const choose = page.getByRole('button', { name: 'Escolher planilhas' })
     await choose.waitFor()
     await pointAndClick(page, choose)
