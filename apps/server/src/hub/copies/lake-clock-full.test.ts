@@ -4,18 +4,23 @@ import { LakeRunId } from '@conexus/hub-api'
 import {
   AT_REGULAR,
   arrive,
+  bornAtNoon,
   clockOn,
   dueIn,
   dueOf,
+  failedBeforeClearing,
   fullDueIn,
   fullOf,
   NEXT_STEP,
   NEXT_SUNDAY,
+  waitsAtNextSunday,
 } from './test-lake-clock.ts'
 import { completed, lakeRunOn, queued, runsWith, sentOf, specOf } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas', done: true }
 const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros', done: true }
+/** The removal list of `NOTAS`, read once too: a table never read makes the round a first load. */
+const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas', done: true }
 
 /** The rounds the clock opened, each with what it asked of its task. */
 async function wholes(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
@@ -28,6 +33,7 @@ async function wholes(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: str
 
 test('o domingo: uma rodada inteira, com todas as tabelas inteiras na máquina grande, e a leitura inteira seguinte é no outro domingo', async (t) => {
   const on = await lakeRunOn(t)
+  await bornAtNoon(on)
   const connection = await on.copied([NOTAS, PARCEIROS])
   await fullDueIn(on, connection, '-1 minute')
 
@@ -95,7 +101,8 @@ test('a leitura inteira que vence entre a leitura do relógio e o disparo não v
 
 test('rodada aberta no domingo: nenhuma começa, e o horário normal seguinte abre a inteira', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS], { interval: '1h' })
+  await bornAtNoon(on)
+  const connection = await on.copied([NOTAS], { interval: '2h' })
   const open = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW'))
   await on.runs.idle()
   await fullDueIn(on, connection, '-1 minute')
@@ -123,7 +130,8 @@ test('rodada aberta no domingo: nenhuma começa, e o horário normal seguinte ab
 
 test('o login que falha, ou a limpeza que falha na segunda tabela: o horário normal seguinte abre a inteira de novo', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS, PARCEIROS], { interval: '1h' })
+  await bornAtNoon(on)
+  const connection = await on.copied([NOTAS, PARCEIROS], { interval: '2h' })
   const down = { login: true, forget: false }
   const runs = runsWith(t, on, {
     source: {
@@ -167,7 +175,8 @@ test('o login que falha, ou a limpeza que falha na segunda tabela: o horário no
 
 test('a rodada normal que termina não quita a leitura inteira que espera', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS], { interval: '1h' })
+  await bornAtNoon(on)
+  const connection = await on.copied([NOTAS], { interval: '2h' })
   let down = true
   const runs = runsWith(t, on, {
     source: {
@@ -195,7 +204,8 @@ test('a rodada normal que termina não quita a leitura inteira que espera', asyn
 
 test('dois Hubs no domingo: uma rodada inteira só', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS], { interval: '1h' })
+  await bornAtNoon(on)
+  const connection = await on.copied([NOTAS], { interval: '2h' })
   await fullDueIn(on, connection, '-1 minute')
   const read = Promise.withResolvers<void>()
   const served = Promise.withResolvers<void>()
@@ -224,4 +234,13 @@ test('dois Hubs no domingo: uma rodada inteira só', async (t) => {
     [true],
   )
   assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
+})
+
+test('a leitura inteira que não limpou os pontos salvos é inteira mesmo quando o horário normal seguinte é o do domingo', {
+  todo: 'lake-retry.ts takes an owed whole read for paid when it waits at the next Sunday slot',
+}, async (t) => {
+  const { on, connection, triedAgain } = await failedBeforeClearing(t, [NOTAS, LISTA])
+  await waitsAtNextSunday(on, connection)
+
+  assert.deepEqual(await triedAgain(), { whole: true, attempt: 2 })
 })

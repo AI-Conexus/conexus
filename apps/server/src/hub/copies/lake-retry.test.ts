@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
 import {
@@ -11,7 +10,15 @@ import {
 import { sql } from 'drizzle-orm'
 import { queued as waitingOnLock } from '../../platform/test-database.ts'
 import { call } from '../identity/test-hub.ts'
-import { AT_REGULAR, clockOn, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
+import {
+  clockOn,
+  failedBeforeClearing,
+  fullDueIn,
+  fullOf,
+  NEXT_SUNDAY,
+  retryArrives,
+  tried,
+} from './test-lake-clock.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS as MARKED } from './test-lake-copy.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { completed, lakeRunOn, queued, runsWith } from './test-lake-run.ts'
@@ -59,38 +66,6 @@ async function triesOf(on: Pick<LakeRunOn, 'rows'>, run: string) {
 
 const SET_FIRST = { attempt: 1, after: 180, same: true, pending: true }
 const NONE = { attempt: 1, after: null, same: true, pending: false }
-
-async function retryArrives(on: Pick<LakeRunOn, 'rows'>, connection: string) {
-  await on.rows(
-    `update copies.lake_copy set retry_due_at = statement_timestamp() - interval '1 second'
-      where connection_id = $1`,
-    [connection],
-  )
-}
-
-/** The round the clock opens when the pending try is due. */
-async function tried(
-  t: TestContext,
-  on: LakeRunOn,
-  connection: ConnectionId,
-  start = on.runs.iniciarRodada,
-) {
-  await retryArrives(on, connection)
-  const opened: LakeRunId[] = []
-  const clock = clockOn(t, on, {
-    start: async (...asked) => {
-      const answer = await start(...asked)
-      opened.push(queued(answer))
-      return answer
-    },
-  })
-  await clock.start()
-  await clock.wake()
-  await on.runs.idle()
-  await clock.stop()
-  assert.equal(opened.length, 1)
-  return LakeRunIdSchema.parse(opened[0])
-}
 
 for (const code of [
   'COPY_SOURCE_UNREACHABLE',
@@ -232,32 +207,9 @@ test('o fim que marca a tentativa acorda o relógio, e só ele: o segundo fim da
 })
 
 test('a leitura inteira que não limpou os pontos salvos é inteira também na nova tentativa', async (t) => {
-  const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS, LISTA])
-  let down = true
-  const runs = runsWith(t, on, {
-    source: {
-      ...on.hub.connectors.copies,
-      open: async (at) =>
-        down
-          ? { kind: 'FAILED', code: 'COPY_SOURCE_UNREACHABLE', system: null }
-          : on.hub.connectors.copies.open(at),
-    },
-  })
-  await fullDueIn(on, connection, '-1 minute')
-  const clock = clockOn(t, on, { start: runs.iniciarRodada })
-  await clock.start()
-  await clock.wake()
-  await runs.idle()
-  await clock.stop()
-  assert.deepEqual(await fullOf(on, connection), AT_REGULAR, 'the login failed')
+  const { on, connection, triedAgain } = await failedBeforeClearing(t, [NOTAS, LISTA])
 
-  down = false
-  const retry = await tried(t, on, connection, runs.iniciarRodada)
-  await runs.idle()
-
-  const [row] = await on.rows(`select whole, attempt from copies.lake_run where id = $1`, [retry])
-  assert.deepEqual(row, { whole: true, attempt: 2 })
+  assert.deepEqual(await triedAgain(), { whole: true, attempt: 2 })
   assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
 })
 
