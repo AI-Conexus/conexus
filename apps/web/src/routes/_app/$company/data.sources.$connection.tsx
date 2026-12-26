@@ -1,12 +1,14 @@
+import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { useLakeTables } from '../../../hub/connectors/api/lake-queries.ts'
 import { connectionQuery, connectionsQuery } from '../../../hub/connectors/api/queries.ts'
 import {
   ConnectionPage,
   ConnectionReadFailure,
 } from '../../../hub/connectors/components/connection-page.tsx'
 import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
-import { useLastCopies } from '../../../hub/copies/api/sources.ts'
+import { summaryOfLake, useLastCopies } from '../../../hub/copies/api/sources.ts'
 import { SourceCopies } from '../../../hub/copies/components/source-copies.tsx'
 import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
@@ -30,12 +32,21 @@ export const Route = createFileRoute('/_app/$company/data/sources/$connection')(
   component: SourceRoute,
 })
 
+/** The last copies, with this connection's read table by table: one table's fall shows on its page even after a later round closed. */
+function useLastCopiesWith(companyId: CompanyId, connectionId: ConnectionId) {
+  const listed = useLastCopies(companyId)
+  const lake = useLakeTables(companyId, connectionId)
+  const own = lake.data && summaryOfLake(lake.data)
+  if (!own || (own.outcome !== 'ERROR' && listed.get(connectionId))) return listed
+  return new Map(listed).set(connectionId, own)
+}
+
 // The route composes the subjects: a connection's state, its copy and who read its data.
 function SourceRoute() {
   const { companyId, connectionId, may } = Route.useRouteContext()
   return (
     <ConnectionPage
-      lastCopies={useLastCopies(companyId)}
+      lastCopies={useLastCopiesWith(companyId, connectionId)}
       mayCopy={may.manageCopies}
       renderCopies={({ connection, entry, access }) => (
         <SourceCopies

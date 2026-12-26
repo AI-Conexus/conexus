@@ -123,6 +123,7 @@ test('quando a descoberta termina, o assistente lista as tabelas sem recarregar'
     server.use(...connectionsHub(view).handlers)
     mount(pageOf(connection))
     await screen.findByText(/Lendo as tabelas do banco/)
+    fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
     function choose() {
       return screen.getByRole('button', { name: 'Escolher o que copiar' })
     }
