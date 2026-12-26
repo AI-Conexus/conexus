@@ -256,7 +256,7 @@ waits too.
 - `projects.project.host_label` stays nullable (a rolled-back 7.x Projeto).
 - `createUser`, `listUsers` and `findCredentialAccount` are internal calls while sign-up is closed:
   the version stays pinned.
-- Trace ids are Fastify's request ids until the Atividade of M10 (#1715) [0068].
+- Trace ids are Fastify's request ids until the OpenTelemetry base lands (#2447) [0097].
 - A conversation created between a release and its removal leaves an orphan thread (M10, #1873).
 - Database calls cannot be cancelled (C57, `pg@8.23.1`): deadlines end waits.
 - A refresh lost after the key turned, or 6 idle months, forces a reconnect. Trigger: `CONNECTION_REFRESH_UNANSWERED` then `NEEDS_REAUTH`.

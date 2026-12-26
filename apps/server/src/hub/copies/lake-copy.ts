@@ -197,6 +197,27 @@ async function written(
   await writePlan(tx, { at, plan, existing: state.copy, connector, created })
 }
 
+/**
+ * A save that marks a table of the account asks the source for the account's tables, which the
+ * connection does not list until marked: nothing of them is kept. Before the transaction (D22).
+ */
+async function accountListing(
+  deps: LakeCopyDeps,
+  at: Marker,
+  found: Declared,
+  { already, next }: Readonly<{ already: boolean; next: Pick<LakeCopyState, 'tables'> }>,
+): Promise<Declared> {
+  const wanted = next.tables
+  if (already || found.account !== true) return found
+  const known = new Set(found.tables.map(({ source }) => source))
+  if (wanted.every(({ source }) => known.has(source))) return found
+  const read = await deps.source.columns(at, { marked: [], onlyMarked: false })
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+  if (read.kind !== 'READ') throw new Failure('COPY_SOURCE_UNANSWERED')
+  const tables = (read.tables ?? []).filter(({ source }) => !known.has(source))
+  return { ...found, tables: [...found.tables, ...tables] }
+}
+
 async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: Plan) {
   if (plan.remove.length === 0) return
   if (state.runOpen) throw new Failure('COPY_RUN_OPEN')
@@ -208,12 +229,12 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
  * person's role (security S8): under the copy's lock, the saved copy compared with what the author
  * saw, the request checked, the unmarked tables dropped in AWS, then the copy,
  * its rows and, on a new interval, its next time (none under MANUAL), and, on a new interval or whole
- * read, its next whole read; after it, the clock told and, if a table was born, one round that reads
- * only it whole. Changing only the date or the interval starts nothing. A save of what already stands
+ * read, its next whole read; after it, the clock told and, if a table was born, one round of the born
+ * tables alone. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
- * rounds is left in AWS: they are deleted before that transaction. The source is never asked here:
- * the round that is born reads the new tables' columns, and a source the copy cannot read is refused
- * by what the last reading kept (card #2423).
+ * rounds is left in AWS: they are deleted before that transaction. The source is asked here only for
+ * an account's own tables (`accountListing`): the round that is born reads the new tables' columns,
+ * and a source the copy cannot read is refused by what the last reading kept (card #2423).
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
@@ -245,7 +266,8 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           connection: at.connectionId,
           skip: deps.runs.starting,
         })
-      let born = false
+      const offered = await accountListing(deps, at, found, checked)
+      let born: readonly string[] = []
       const done = await refusedIfTaken(() =>
         edit.commit(open, {
           ...looked,
@@ -261,7 +283,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               startDate: next.startDate,
               fullRead: next.fullRead ?? LAKE_FULL_READ_DEFAULT,
             }
-            const plan = planOf(deps.source, standing, found, wanted, todayOf(now()))
+            const plan = planOf(deps.source, standing, offered, wanted, todayOf(now()))
             refuseListAlone(lists, edit.sent)
             if (plan.add.length > 0) readyLake(deps, standing.lake)
             await dropUnmarked(deps, at, standing, plan)
@@ -269,7 +291,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               connector: found.connector,
               created: { at: now(), by: at.person },
             })
-            born = plan.add.length > 0
+            born = plan.add.map((table) => table.name)
             // Last: it holds the connection's row, which a key's renewal above writes.
             await refuseRemoving(tx, at)
             return true
@@ -281,10 +303,10 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         }),
       )
       if (done.answer) void deps.clock.wake()
-      if (born)
+      if (born.length > 0)
         await deps.runs.iniciarRodada(
-          ...([companyScope(at.companyId), at.connectionId, 'NOW', undefined] as const),
-          ...([undefined, at.person] as const),
+          ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
+          ...([{ whole: false, only: born }, undefined, at.person] as const),
         )
       return done
     },

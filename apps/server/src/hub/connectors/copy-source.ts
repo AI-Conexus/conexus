@@ -1,10 +1,4 @@
-import type {
-  AccountRef,
-  Connector,
-  TableDeclaration,
-  TreatedTable,
-  TreatedTest,
-} from '@conexus/connectors'
+import type { AccountRef, Connector, TreatedTable, TreatedTest } from '@conexus/connectors'
 import {
   LakeTableName as KitLakeTableName,
   moldTests,
@@ -28,6 +22,8 @@ import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns, CopyRefused } from './copy-columns.ts'
 import { refusedBy } from './copy-columns.ts'
+import type { CopyAsk } from './copy-dictionary.ts'
+import { copiedIn, tablesOf } from './copy-dictionary.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
 import {
   databaseColumns,
@@ -37,7 +33,7 @@ import {
 } from './copy-source-database.ts'
 import { isRefused, replacedKeyWorks, taskRefusedIn } from './copy-source-key.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
-import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { columnDescriptionOf } from './copy-table.ts'
 import { dictionaryReadings, readSource, storedDictionary } from './dictionary.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
@@ -77,6 +73,8 @@ export type CopyConnection =
       tables: readonly CopyTable[]
       /** A database's tables whose name the copy cannot take; absent for the kit's. */
       uncopyable?: readonly string[]
+      /** The account has tables of its own, which `tables` holds only once marked (`columns` lists them). */
+      account?: true
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -102,11 +100,16 @@ export type CopySource = {
     companyId: CompanyId,
   ): Promise<(table: CopiedRef) => TreatedTemplate | null>
   connection(at: Where): Promise<CopyConnection>
+  /** A marked table of an account, from what the copy kept of it; null for a connector with none. */
+  copied(
+    connector: ConnectorId,
+    table: Readonly<{ source: string; label: string }>,
+  ): CopyTable | null
   open(at: Where): Promise<CopyOpened>
   /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
   openDatabase(at: Where): Promise<DatabaseOpened>
   /** Asks the source for its tables' columns and keeps them: a round's, never a screen's. */
-  columns(at: Where): Promise<CopyColumns>
+  columns(at: Where, ask?: CopyAsk): Promise<CopyColumns>
   /**
    * The columns as kept, never asking the source. `kit` says since when they are kept and whether a
    * reading is running; null for a database, whose list is its discovery's.
@@ -142,7 +145,8 @@ export type CopySource = {
 /** Why the lake is not offered for a connector, or null: the one rule, read by the catalog and by the copy. */
 export function unavailableFor(connector: Connector): LakeUnavailable | null {
   if (connector.auth.credentialClass === 'EXCLUSIVE') return 'EXCLUSIVE_CREDENTIAL'
-  if ((connector.tables?.declared ?? []).length === 0) return 'NO_TABLES'
+  const { tables } = connector
+  if ((tables?.declared ?? []).length === 0 && tables?.account === undefined) return 'NO_TABLES'
   return null
 }
 
@@ -216,6 +220,7 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
     name: row.name,
     unavailable: unavailableFor(connector),
     tables: tablesOf(connector.tables?.declared ?? []),
+    ...(connector.tables?.account === undefined ? {} : { account: true }),
   }
 }
 
@@ -256,10 +261,6 @@ async function accessLogin(
   }
 }
 
-function tablesOf(declared: readonly TableDeclaration[]): readonly CopyTable[] {
-  return declared.map((table) => tableOf(table, declared))
-}
-
 /** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
 async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
   const { connector } = opened
@@ -283,11 +284,11 @@ export function createCopySource(deps: Deps): CopySource {
       throw error
     }
   }
-  async function readColumns(at: Where): Promise<CopyColumns> {
+  async function readColumns(at: Where, ask?: CopyAsk): Promise<CopyColumns> {
     const database = await databaseColumns(deps, at)
     if (database !== null) return database
     const found = await opened(at)
-    return found === null ? { kind: 'UNAVAILABLE' } : readSource(deps, at, found)
+    return found === null ? { kind: 'UNAVAILABLE' } : readSource(deps, at, found, ask)
   }
   const readings = dictionaryReadings(deps, async (at) => {
     if (!(await isRefused(deps, at))) await readColumns(at)
@@ -296,13 +297,18 @@ export function createCopySource(deps: Deps): CopySource {
     labelLookup: (tx, companyId) => labelLookupIn(deps, tx, companyId),
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
-      const database = await databaseConnection(deps, at)
-      if (database !== null) return database
-      return kitConnection(deps, at)
+      return (await databaseConnection(deps, at)) ?? kitConnection(deps, at)
     },
     nameIsValid,
+    copied: (connector, table) => copiedIn(connectorIn(deps, connector), table),
     suggestedName: ({ connector, table, connectionName, taken }) =>
-      suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
+      suggestedLakeName({
+        connector,
+        table: TableName.parse(table.name),
+        connectionName,
+        taken,
+        path: table.path,
+      }),
     async open(at) {
       if (await isRefused(deps, at)) return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
       // A database first: it has no connector of the kit to open.
@@ -324,9 +330,9 @@ export function createCopySource(deps: Deps): CopySource {
     taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
     replacedKeyWorks: (at, startedAt) => replacedKeyWorks(deps, at, startedAt),
     recovered: (at) => keyRecovered(deps, at),
-    async columns(at) {
+    async columns(at, ask) {
       if (await isRefused(deps, at)) return { kind: 'LOGIN_REFUSED', system: null }
-      return readColumns(at)
+      return readColumns(at, ask)
     },
     async storedColumns(at) {
       const database = await databaseColumns(deps, at)

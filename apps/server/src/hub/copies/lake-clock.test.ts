@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { LakeRunId } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { clockOn, dueIn, dueOf, NEXT_STEP, NO_TIME, watchedDatabase } from './test-lake-clock.ts'
@@ -230,4 +230,46 @@ test('o fim do relógio espera os disparos em curso, mesmo quando um deles falha
   seen.out = () => false
   release.resolve()
   await stopping
+})
+
+test('com a rodada só de uma tabela nova aberta, o relógio não gasta o horário nem a tentativa das outras', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([NOTAS, { source: 'TGFPAR', name: 'sankhya__parceiros' }])
+  const only = [LakeTableName.parse('sankhya__parceiros')]
+  const born = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW', { whole: false, only }))
+  await on.runs.idle()
+  await dueIn(on, connection, '-1 minute')
+  async function dueAt() {
+    const [row] = await on.rows(
+      `select next_due_at, next_due_at <= now() as late from copies.lake_copy`,
+    )
+    return row
+  }
+  const due = await dueAt()
+  let asked = 0
+  const clock = clockOn(t, on, {
+    start: (...given) => {
+      asked += 1
+      if (asked > 5) void clock.stop()
+      return on.runs.iniciarRodada(...given)
+    },
+  })
+  await clock.start()
+  await clock.wake()
+  await on.runs.idle()
+
+  assert.deepEqual(await dueAt(), due)
+  assert.equal(asked, 2, 'one try a lap, never a tight loop')
+  assert.equal(await opened(on, connection), 1)
+
+  await completed(on, born)
+  await clock.wake()
+  await on.runs.idle()
+
+  assert.equal(await opened(on, connection), 2)
+  assert.deepEqual(
+    await on.rows(`select only_tables from copies.lake_run where ended_at is null`),
+    [{ only_tables: null }],
+  )
+  assert.equal((await dueAt())?.late, false)
 })

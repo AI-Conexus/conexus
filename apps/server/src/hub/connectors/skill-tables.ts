@@ -1,5 +1,10 @@
 import type { SkillTable } from '@conexus/connectors'
-import { connectorOf, portugueseOf, sourceOf, startDateLimits } from '@conexus/connectors'
+import {
+  connectorOf,
+  copiedDeclarationOf,
+  portugueseOf,
+  startDateLimits,
+} from '@conexus/connectors'
 import type { CompanyId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -40,9 +45,10 @@ export async function skillTablesOf(
   for (const raw of found.rows) {
     const row = Row.parse(raw)
     const connector = connectorOf(connectorOfId.get(row.connection_id) ?? '')
-    const declared = connector?.tables?.declared.find(
-      (table) => sourceOf(table) === row.source_table,
-    )
+    const declared =
+      connector === undefined
+        ? undefined
+        : copiedDeclarationOf(connector, row.source_table, row.label)
     if (declared === undefined) continue
     const own = tables.get(row.connection_id) ?? []
     own.push({

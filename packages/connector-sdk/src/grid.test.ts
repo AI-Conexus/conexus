@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { GridCell } from '@conexus/connector-sdk'
-import { columnNamesOf, SourceTable, textOfCell } from '@conexus/connector-sdk'
+import { columnNamesOf, columnsAfterGap, SourceTable, textOfCell } from '@conexus/connector-sdk'
 
 test('a header loses its accents and punctuation, and a leading digit gets c_', () => {
   assert.deepEqual(columnNamesOf(['Preço (R$)', '  Data de Início ', '2026', 'ID']), [
@@ -16,6 +16,10 @@ test('a header loses its accents and punctuation, and a leading digit gets c_', 
 test('the header ends at its first empty cell', () => {
   assert.deepEqual(columnNamesOf(['a', 'b', '   ', 'c']), ['a', 'b'])
   assert.deepEqual(columnNamesOf(['', 'a']), [])
+  // What the window says is left out: the titled cells after the gap, never the empty ones.
+  assert.equal(columnsAfterGap(['a', 'b', '   ', 'c', '', 'd']), 2)
+  assert.equal(columnsAfterGap(['a', 'b', '', ' ']), 0)
+  assert.equal(columnsAfterGap(['a']), 0)
 })
 
 test('a name that repeats, or is taken, gets its cell, and no two columns are alike', () => {

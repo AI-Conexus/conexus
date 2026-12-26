@@ -107,6 +107,27 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
   assert.equal(numbered.length, 60, 'o número cabe nos 60')
 })
 
+test('a tabela da conta toma o lugar dela como pasta, e o número quando o nome já existe', () => {
+  function named(path: readonly [string, string], taken: readonly string[] = []) {
+    return suggestedLakeName({
+      connector: ConnectorId.parse('caderno'),
+      table: TableName.parse('t_1'),
+      connectionName: 'Matriz',
+      taken: (name) => taken.includes(name),
+      path,
+    })
+  }
+  assert.equal(named(['Tabela de preços', 'Atual']), 'caderno__tabela_de_precos__atual')
+  assert.equal(named(['2026', '東京']), 'caderno__c_2026__tabela')
+  assert.equal(
+    named(['Preços', 'Atual'], ['caderno__precos__atual', 'caderno__precos__atual_2']),
+    'caderno__precos__atual_3',
+  )
+  const long = named(['Planilha com um nome muito comprido', 'Aba também comprida demais aqui'])
+  assert.equal(long, 'caderno__planilha_com_um_nome_m__aba_tambem_comprida_demais')
+  assert.equal(long.length <= 60, true)
+})
+
 const COLUMNS = { kind: 'DISCOVERED', exclude: [] } as const
 const BASE = {
   label: { 'pt-BR': 'x', en: 'x' },

@@ -20,6 +20,7 @@ import {
   ROW_COLUMN,
   rangeOf,
   SpreadsheetId,
+  skippedOf,
   Tabs,
   TabTitle,
   tabsRequest,
@@ -65,6 +66,7 @@ const Found = Tabs.transform((tabs) => ({
   tables: gridTabs(tabs).map(({ sheetId, title }) => ({
     id: SourceTable.parse(idOf(tabs.spreadsheetId, sheetId)),
     name: `${tabs.properties.title}: ${title}`,
+    path: [tabs.properties.title, title] as const,
     input: { planilha: tabs.spreadsheetId, aba: title },
   })),
 }))
@@ -86,16 +88,19 @@ const folhas = defineOperation({
   request: (input) => tabsRequest(input.place),
 })
 
-const Columns = Grid.transform(({ sheets: [sheet] }): { columns: TableColumn[] } => ({
-  columns: [
-    { name: ROW_COLUMN, type: 'bigint', description: 'Número da linha na planilha.' },
-    ...(sheet === undefined ? [] : columnsOf(sheet)).map((name) => ({
-      name,
-      type: 'text' as const,
-      description: null,
-    })),
-  ],
-}))
+const Columns = Grid.transform(
+  ({ sheets: [sheet] }): { columns: TableColumn[]; skipped: number } => ({
+    columns: [
+      { name: ROW_COLUMN, type: 'bigint', description: 'Número da linha na planilha.' },
+      ...(sheet === undefined ? [] : columnsOf(sheet)).map((name) => ({
+        name,
+        type: 'text' as const,
+        description: null,
+      })),
+    ],
+    skipped: sheet === undefined ? 0 : skippedOf(sheet),
+  }),
+)
 
 const colunas = defineOperation({
   id: 'colunas',
@@ -117,7 +122,11 @@ const colunas = defineOperation({
   },
 })
 
-function declare({ id, name, input }: AccountTable): TableDeclaration {
+function declare({
+  id,
+  name,
+  input,
+}: Pick<AccountTable, 'id' | 'name' | 'input'>): TableDeclaration {
   const [table] = defineTables({
     declared: [
       {

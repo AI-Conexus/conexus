@@ -15,6 +15,7 @@ import type { HubCredentials } from './aws-reader.ts'
 import { readersOf } from './aws-reader.ts'
 import type { AwsAccount, AwsConfig, AwsRegion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
+import { inSpan } from './trace.ts'
 
 /** What AWS said: a refusal names its error for the log; silence may have taken effect. */
 export type AwsAnswer<T> =
@@ -220,11 +221,16 @@ export function attemptsOf(deps: {
   readDeadlines: ReadDeadlines
 }): Attempt {
   const { clientsAt, readerOf } = sessionsOf(deps.aws, deps.deadlines, deps.readDeadlines)
+  /** AWS's SDK is not seen by the fetch instrumentation, so each of its calls gets its span here. */
+  function spanned<T>(call: AwsCall, work: () => Promise<T>) {
+    return inSpan(`aws ${call}`, { 'conexus.aws.operation': call }, work)
+  }
   async function attempt<T>(call: AwsCall, at: Where, work: (session: Session) => Promise<T>) {
     try {
       const abortSignal = AbortSignal.timeout(deps.deadlines.callMs)
       const clients = clientsAt(at.company, at.lake, at.region)
-      return { kind: 'DONE', value: await work({ clients, abortSignal }) } as const
+      const value = await spanned(call, () => work({ clients, abortSignal }))
+      return { kind: 'DONE', value } as const
     } catch (error) {
       return mapped(deps.log, call, error)
     }
@@ -237,7 +243,7 @@ export function attemptsOf(deps: {
     const abortSignal = signal ?? AbortSignal.timeout(deps.deadlines.callMs)
     try {
       const clients = clientsAt(QUEUE_SESSION_COMPANY, undefined, deps.aws.region)
-      return { kind: 'DONE', value: await work({ clients, abortSignal }) }
+      return { kind: 'DONE', value: await spanned(call, () => work({ clients, abortSignal })) }
     } catch (error) {
       if (signal?.aborted === true) return { kind: 'NO_ANSWER' }
       return mapped(deps.log, call, error)

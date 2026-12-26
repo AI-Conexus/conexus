@@ -14,8 +14,10 @@ import {
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
@@ -37,6 +39,87 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
         {t('cancel')}
       </Button>
     </div>
+  )
+}
+
+/** Said before the system's file picker: what the person picks there reaches others. */
+function PickShared({ className }: { className?: string }) {
+  const { t } = useTranslation('connectors')
+  return (
+    <div className={cn('max-w-message', className)}>
+      <Notice>{t('filePick.shared')}</Notice>
+    </div>
+  )
+}
+
+/** The trip back to the system's file picker on a working link: the warning, then the provider. */
+function ChooseDialog(props: {
+  companyId: CompanyId
+  entry: ConnectorEntry
+  connection: Connection
+  title: string
+  onClose: () => void
+}) {
+  const { t } = useTranslation('connectors')
+  const { entry, connection } = props
+  const go = useSignInStart(props.companyId)
+  const [leaving, setLeaving] = useState(false)
+  const [failure, setFailure] = useState<unknown>(null)
+
+  async function choose() {
+    setLeaving(true)
+    setFailure(null)
+    try {
+      await go({ connectionId: connection.id })
+    } catch (error) {
+      setLeaving(false)
+      setFailure(error)
+    }
+  }
+  return (
+    <Dialog open onOpenChange={(open) => open || props.onClose()}>
+      <DialogContent
+        title={props.title}
+        description={t('signIn.window', { name: entry.name })}
+        size="ask"
+      >
+        <DialogBody>
+          <PickShared />
+          {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
+        </DialogBody>
+        <DialogFooter>
+          <div className="flex flex-wrap gap-md">
+            <Button variant="primary" disabled={leaving} onClick={() => void choose()}>
+              {t('signIn.continue', { name: entry.name })}
+            </Button>
+            <Button disabled={leaving} onClick={props.onClose}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Choosing more files, for a system whose login ends on its file picker; nothing for any other. */
+export function ChooseFilesButton(props: {
+  companyId: CompanyId
+  entry: ConnectorEntry
+  connection: Connection
+  variant?: 'primary'
+}) {
+  const [asking, setAsking] = useState(false)
+  const { filePick } = props.entry
+  if (filePick === undefined) return null
+  const label = textOf(filePick.choose)
+  return (
+    <>
+      <Button variant={props.variant} onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+      {asking && <ChooseDialog {...props} title={label} onClose={() => setAsking(false)} />}
+    </>
   )
 }
 
@@ -112,6 +195,7 @@ function LinkForm(props: {
         >
           <Fields entry={entry} reconnecting={reconnecting} />
         </fieldset>
+        {entry.filePick && <PickShared className="mt-lg" />}
       </DialogBody>
       <DialogFooter>
         <FormAlert />

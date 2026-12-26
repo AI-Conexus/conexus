@@ -83,6 +83,8 @@ export const ConnectorEntry = z.object({
   available: z.boolean(),
   /** Why none of its tables can be copied to the lake, or null when they can: the Hub's one rule for the lake, read by Dados. */
   lakeUnavailable: LakeUnavailable.nullable(),
+  /** The login ends on the system's file picker, so choosing more files is a new login; absent otherwise. */
+  filePick: z.object({ choose: LocalizedText, none: LocalizedText }).optional(),
   fields: z.array(
     z.object({
       name: z.string(),

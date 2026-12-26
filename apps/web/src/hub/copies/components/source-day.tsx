@@ -1,4 +1,10 @@
-import type { CompanyId, ConnectionId, ConnectorEntry, DataRun } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorEntry,
+  DataRun,
+  LakeTablesOfConnection,
+} from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { CheckIcon, ChevronRightIcon, CircleDashedIcon, TriangleAlertIcon } from 'lucide-react'
@@ -18,12 +24,21 @@ import { dayLines } from '../utils/source-day.ts'
 
 const companyRoute = getRouteApi('/_app/$company')
 
-/** Beside a fall that still stands, toward "Religar" above; only drawn, never read aloud. */
+/** Beside a fall that still stands, toward the remedy above; only drawn, never read aloud. */
 const POINTS_UP = ' ↑'
 
 function copiesOf(runs: readonly DataRun[], connectionId: ConnectionId): CopyRun[] {
   return runs.flatMap((run) =>
     run.kind === 'copy' && run.connection.id === connectionId ? [run] : [],
+  )
+}
+
+/** The rounds a table still ends on fallen. */
+function standingFalls(tables: LakeTablesOfConnection['tables']): ReadonlySet<string> {
+  return new Set(
+    tables.flatMap(({ copy }) =>
+      copy.kind === 'MARKED' && copy.lastRun?.outcome === 'ERROR' ? [copy.lastRun.id] : [],
+    ),
   )
 }
 
@@ -124,6 +139,8 @@ export function SourceDay(props: {
   companyId: CompanyId
   connectionId: ConnectionId
   entry: ConnectorEntry
+  /** The connection's tables, empty while unread. */
+  tables: LakeTablesOfConnection['tables']
 }) {
   const { t } = useTranslation('copies')
   const read = useQuery(dataRunsQuery(props.companyId))
@@ -131,7 +148,8 @@ export function SourceDay(props: {
   if (read.data === undefined) {
     return <ReadFailure text={t('sources.failed')} onRetry={() => void read.refetch()} />
   }
-  const lines = dayLines(copiesOf(read.data.runs, props.connectionId))
+  const copies = copiesOf(read.data.runs, props.connectionId)
+  const lines = dayLines(copies, standingFalls(props.tables))
   if (lines.length === 0) return <Empty>{t('sources.day.none')}</Empty>
   return (
     <ul className="flex flex-col">

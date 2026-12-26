@@ -11,12 +11,11 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'
-import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
+import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
-import { isRemoving } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
@@ -24,16 +23,15 @@ import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
-import { takeRetry } from './lake-retry.ts'
+import { opened } from './lake-round-open.ts'
 import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import { PARAMETER_MAX_BYTES } from './lake-task.ts'
 import type { Line } from './start-line.ts'
 import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
-/** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
-const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
@@ -212,32 +210,6 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec, large }))
 }
 
-type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
-  Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
-
-/**
- * The round opened, its pending try taken with it; `started_at` is the database's clock. None when a
- * round is already open, or the connection is being disconnected.
- */
-async function opened(write: Writer, row: NewRound) {
-  try {
-    return await write(async (tx) => {
-      if (await isRemoving(tx, row)) return 'REMOVING'
-      const retry = await takeRetry(tx, row.connectionId)
-      const whole = row.whole || retry.whole
-      const [inserted] = await tx
-        .insert(lakeRun)
-        .values({ ...row, whole, attempt: retry.attempt, startedAt: sql`statement_timestamp()` })
-        .returning({ startedAt: lakeRun.startedAt })
-      if (inserted === undefined) throw new Error('the insert of the round returned no row')
-      return { startedAt: inserted.startedAt, whole }
-    })
-  } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return 'ALREADY_RUNNING'
-    throw error
-  }
-}
-
 /** What the discovery's starter takes of this file's line of starts. */
 function discoveryLine(
   deps: LakeRunDeps,
@@ -251,6 +223,18 @@ function discoveryLine(
     starting,
     pending,
   }
+}
+
+/** What a round is asked; `only`, the tables a save just marked, which no route sends. */
+type Asked = RunLakeCopy & Readonly<{ only?: readonly string[] | undefined }>
+
+/** The copy as a round reads it: every marked table, or only the ones asked. */
+function askedOf<
+  T extends Readonly<{ name: string }>,
+  C extends Readonly<{ tables: readonly T[] }>,
+>(copy: C | null, only: Asked['only']) {
+  if (copy === null || only === undefined) return copy
+  return { ...copy, tables: copy.tables.filter((table) => only.includes(table.name)) }
 }
 
 /**
@@ -272,12 +256,12 @@ export function createLakeRuns(input: LakeRunDeps) {
     at: CompanyScope,
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
-    { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
+    { whole, mayEmpty, wholeTable, only }: Asked = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
     requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
-    const copy = await readCopy(deps.database, at, connection)
+    const copy = askedOf(await readCopy(deps.database, at, connection), only)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
       return { kind: 'NO_COPY' }
@@ -291,7 +275,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const round = await opened(write, { ...row, requestedBy })
+    const round = await opened(write, { ...row, requestedBy, onlyTables: only ? [...only] : null })
     if (typeof round === 'string') {
       deps.log.info({ ...fields, reason: round }, 'COPY_RUN_SKIPPED')
       return { kind: round }

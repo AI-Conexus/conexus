@@ -29,6 +29,8 @@ export type Declared = Readonly<{
   tables: readonly CopyTable[]
   /** A database's only. */
   uncopyable?: readonly string[]
+  /** The account has tables of its own, listed by asking the source before a new one is marked. */
+  account?: true
 }>
 /** What a save writes of the copy, with every part chosen. */
 export type Wanted = Readonly<{

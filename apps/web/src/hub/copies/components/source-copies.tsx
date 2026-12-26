@@ -44,7 +44,12 @@ export function SourceCopies(props: {
           <TabsTrigger value="access">{own('connection.access')}</TabsTrigger>
         </TabsList>
         <TabsContent value="day" className="mt-sm">
-          <SourceDay companyId={companyId} connectionId={connection.id} entry={entry} />
+          <SourceDay
+            companyId={companyId}
+            connectionId={connection.id}
+            entry={entry}
+            tables={lake.data?.tables ?? []}
+          />
         </TabsContent>
         {/* Kept mounted: marks chosen and not saved yet stay while the person looks elsewhere. */}
         <TabsContent value="tables" keepMounted className="mt-sm">

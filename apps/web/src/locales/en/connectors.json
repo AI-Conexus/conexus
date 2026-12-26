@@ -56,7 +56,7 @@
   "pick.search": "Search tables",
   "pick.noneFound": "No table with that name.",
   "pick.lakeName": "Name in the lake",
-  "pick.dictionaryOut": "The system's dictionary has not been read yet.",
+  "pick.dictionaryOut": "The system's table list has not been read yet.",
   "pick.one": "Check at least one table to continue.",
   "pick.group": "Check the {{group}} group",
   "when.interval": "Interval",
@@ -156,6 +156,7 @@
   "wait.minute_other": "{{count}} minutes",
   "refusal.busy": "{{name}} asked to wait. Try again in a few minutes.",
   "refusal.busyFor": "{{name}} asked to wait {{wait}}. Try again after that.",
+  "lakeAnswered": "The lake answered: “{{message}}”.",
   "native.answered": "{{name}} answered",
   "native.answeredStatus": "{{name}} answered {{status}}",
   "native.code": "{{answered}} code {{code}}",
@@ -382,5 +383,14 @@
   "cable.testing": "{{name}}: testing the connection",
   "cable.linked": "{{name}}: connected",
   "cable.broken": "{{name}}: keys refused",
-  "cable.off": "{{name}}: not available yet"
+  "cable.off": "{{name}}: not available yet",
+  "filePick.shared": "What you choose is visible to whoever can access the company's Data, even if the file belongs to someone else.",
+  "lake.accountUnanswered": "{{name}} did not answer with its list of tables. Try again in a moment.",
+  "lake.columnsChanged": "The columns changed in the run of {{when}}.",
+  "lake.columnsAdded": "Added: {{names}}.",
+  "lake.columnsRemoved": "Removed: {{names}}. They stay empty in new rows.",
+  "pick.columnNames": "Columns: {{names}}",
+  "pick.skipped_one": "{{count}} column after an empty title is left out. Give the empty column a title to copy it.",
+  "pick.skipped_other": "{{count}} columns after an empty title are left out. Give the empty column a title to copy them.",
+  "pick.skipped_zero": "{{count}} columns after an empty title are left out."
 }

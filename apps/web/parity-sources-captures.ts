@@ -64,5 +64,6 @@ export const SOURCES_CAPTURES: readonly Capture[] = [
       'Próxima',
       'Quem leu o que vem daqui, nesta semana',
     ],
+    accepted: [COPY_AGAIN],
   }),
 ]

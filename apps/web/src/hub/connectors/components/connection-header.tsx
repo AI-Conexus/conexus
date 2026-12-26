@@ -15,18 +15,27 @@ import { useLakeTables } from '../api/lake-queries.ts'
 import { accountText, linkedText, stateBadge } from '../utils/connection-sentences.ts'
 import { standingOf, standingText } from '../utils/connection-standing.ts'
 import { intervalText } from '../utils/lake-run-sentences.ts'
+import { ChooseFilesButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
 
 export function ConnectionActions(props: {
   busy: boolean
+  companyId: CompanyId
+  connection: Connection
+  entry: ConnectorEntry | undefined
   label?: string
   onTest: () => void
   onUnlink: () => void
   onReconnect?: (() => void) | undefined
 }) {
   const { t } = useTranslation('connectors')
+  const { companyId, connection, entry } = props
   return (
-    <div className="flex gap-sm">
+    <div className="flex flex-wrap justify-end gap-sm">
+      {/* A refused login already offers "Conectar de novo", which goes to the picker too. */}
+      {entry && connection.state !== 'NEEDS_REAUTH' && (
+        <ChooseFilesButton companyId={companyId} entry={entry} connection={connection} />
+      )}
       <Button disabled={props.busy} onClick={props.onTest}>
         {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>

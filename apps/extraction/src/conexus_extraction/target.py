@@ -412,8 +412,8 @@ class TargetConexus(Target):
         except RunClosed:
             self.report(closed=True)
             raise
-        except Exception:
-            self.report(failed={"table": stream})
+        except Exception as error:
+            self.report(failed={"table": stream, "cause": type(error).__name__})
             raise
 
     def properties_of(self, stream: str) -> dict[str, str]:

@@ -10,6 +10,7 @@ import {
   SOURCE_TABLE_ID_PATTERN,
   SYSTEM_CODE_MAX,
   SYSTEM_MESSAGE_MAX,
+  SYSTEM_REFERENCE_MAX,
 } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import {
@@ -107,11 +108,16 @@ export const lakeRun = copies.table(
     systemStatus: integer('system_status'),
     systemCode: text('system_code'),
     systemMessage: text('system_message'),
+    systemReference: text('system_reference'),
     /** The column whose type changed and its type before and after (`LakeColumnKind`), under `COPY_COLUMN_TYPE_CHANGED`. */
     changedColumn: text('changed_column'),
     changedFrom: jsonb('changed_from'),
     changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
+    /** The tables a save opened the round for; null on a round of every marked table. */
+    onlyTables: text('only_tables').array(),
+    /** The W3C `traceparent` of what opened the round, so its end joins the same trace; null on a round no trace opened. */
+    traceParent: text('trace_parent'),
     /**
      * The round's parameter, which holds the source's credential, may still be in AWS. True from the
      * insert; only `drainMarked` (`lake-sweep.ts`) clears it, after AWS confirmed the delete.
@@ -167,6 +173,10 @@ export const lakeRun = copies.table(
       sql`char_length(${table.systemMessage}) <= ${sql.raw(String(SYSTEM_MESSAGE_MAX))}`,
     ),
     check(
+      'lake_run_system_reference',
+      sql`${table.systemReference} IS NULL OR (${table.outcome} = 'ERROR' AND char_length(${table.systemReference}) <= ${sql.raw(String(SYSTEM_REFERENCE_MAX))})`,
+    ),
+    check(
       'lake_run_task_arn',
       sql`${table.taskArn} IS NULL OR ${table.taskArn} LIKE 'arn:aws:ecs:%'`,
     ),
@@ -206,6 +216,10 @@ export const lakeTable = copies.table(
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
+    /** Where the source keeps a table of an account (its spreadsheet): a round asks that place alone. */
+    place: text('place'),
+    /** The last change of an account table's header a round saw (`ColumnsChanged`). */
+    headerChange: jsonb('header_change'),
   },
   (table) => [
     foreignKey({
@@ -241,6 +255,7 @@ export const lakeTable = copies.table(
     check('lake_table_bytes', sql`${table.bytes} IS NULL OR ${table.bytes} >= 0`),
     check('lake_table_created', sql`${table.createdBy} IS NULL OR ${table.createdAt} IS NOT NULL`),
     check('lake_table_source_state', sql`${table.sourceState} IN (${SOURCE_STATES})`),
+    check('lake_table_header_change', sql`jsonb_typeof(${table.headerChange}) = 'object'`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

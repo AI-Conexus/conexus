@@ -4,6 +4,7 @@ import Fastify from 'fastify'
 import pino from 'pino'
 import type { Config } from './config.ts'
 import { Failure, logFailure } from './failure.ts'
+import { traceFields } from './trace.ts'
 
 /** How long the Hub's close takes at most once nothing is waited for (code C62). */
 export const SHUTDOWN_DEADLINE_MS = 15_000
@@ -31,8 +32,13 @@ export function logDestination(command = process.argv[2]) {
   return found
 }
 
+/** Every logger of the Hub: one destination, and the trace id on each line written inside a trace. */
+export function loggerOptions(level: Config['logLevel'], command = process.argv[2]) {
+  return { level, stream: logDestination(command), mixin: traceFields }
+}
+
 export function bootLog(level: Config['logLevel'], command = process.argv[2]) {
-  return Fastify({ logger: { level, stream: logDestination(command) } }).log
+  return Fastify({ logger: loggerOptions(level, command) }).log
 }
 
 /** Fastify's own listening line is prose; the Hub logs its code once both listeners are up (C50). */

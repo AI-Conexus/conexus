@@ -16,7 +16,11 @@ import { count, lengthText } from '../../../platform/dates.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { nativeText } from '../../connectors/utils/connection-sentences.ts'
-import { labelOf, stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
+import {
+  labelOf,
+  lakeAnswerText,
+  stoppedRunText,
+} from '../../connectors/utils/lake-run-sentences.ts'
 import { lakeTableRunsQuery } from '../api/lake-queries.ts'
 import {
   cpuPeakText,
@@ -44,6 +48,7 @@ export function Failed(props: {
   tables: readonly Readonly<{ name: string; label: LocalizedText }>[]
 }) {
   const { run } = props
+  const lake = lakeAnswerText(run)
   return (
     <span role="alert" className="flex flex-col gap-xs">
       <span className="text-danger-text">
@@ -52,6 +57,7 @@ export function Failed(props: {
       {run.system !== null && systemAnswered(run.code) && (
         <span className="text-text-2">{nativeText(run.system, props.system)}</span>
       )}
+      {lake !== null && <span className="text-text-2">{lake}</span>}
     </span>
   )
 }
