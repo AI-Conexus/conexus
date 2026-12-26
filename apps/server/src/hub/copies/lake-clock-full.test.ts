@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LakeRunId } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
-import { NEXT_FULL } from './lake-due.ts'
-import { lakeCopy } from './tables.ts'
 import {
   AT_REGULAR,
   arrive,
@@ -16,11 +13,14 @@ import {
   fullOf,
   NEXT_STEP,
   NEXT_SUNDAY,
+  waitsAtNextSunday,
 } from './test-lake-clock.ts'
 import { completed, lakeRunOn, queued, runsWith, sentOf, specOf } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas', done: true }
 const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros', done: true }
+/** The removal list of `NOTAS`, read once too: a table never read makes the round a first load. */
+const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas', done: true }
 
 /** The rounds the clock opened, each with what it asked of its task. */
 async function wholes(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
@@ -240,9 +240,7 @@ test('a leitura inteira que não limpou os pontos salvos é inteira mesmo quando
   todo: 'lake-retry.ts takes an owed whole read for paid when it waits at the next Sunday slot',
 }, async (t) => {
   const { on, connection, triedAgain } = await failedBeforeClearing(t, [NOTAS, LISTA])
-  await on.hub.test.database.command(on.at, (tx) =>
-    tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(eq(lakeCopy.connectionId, connection)),
-  )
+  await waitsAtNextSunday(on, connection)
 
   assert.deepEqual(await triedAgain(), { whole: true, attempt: 2 })
 })

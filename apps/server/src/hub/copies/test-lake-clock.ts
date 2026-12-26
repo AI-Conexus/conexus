@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { ConnectionId, LakeRunId } from '@conexus/hub-api'
 import { LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
+import { eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { silent } from '../../platform/test-database.ts'
 import { createLakeClock } from './lake-clock.ts'
+import { NEXT_FULL } from './lake-due.ts'
+import { lakeCopy } from './tables.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { lakeRunOn, queued, runsWith } from './test-lake-run.ts'
 
@@ -197,4 +200,14 @@ export async function failedBeforeClearing(
     return row
   }
   return { on, connection, triedAgain }
+}
+
+/**
+ * Leaves an owed whole read where the clock parks it when the next regular time is also the next
+ * Sunday's slot.
+ */
+export async function waitsAtNextSunday(on: LakeRunOn, connection: string) {
+  await on.hub.test.database.command(on.at, (tx) =>
+    tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(eq(lakeCopy.connectionId, connection)),
+  )
 }
