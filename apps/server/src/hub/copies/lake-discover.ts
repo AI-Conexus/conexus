@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CompanyId, ConnectorId, DatabaseStatus, LakeRunId } from '@conexus/hub-api'
 import { ConnectionId, LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { LakeId, Where } from '../../platform/aws.ts'
 import { bucketName, runResultObject, writerRoleArn } from '../../platform/aws.ts'
 import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
@@ -11,7 +11,7 @@ import { logFailure } from '../../platform/failure.ts'
 import { currentTraceParent } from '../../platform/trace.ts'
 import type { CopySource, DatabaseOpened } from '../connectors/public.ts'
 import { isRemoving } from '../connectors/public.ts'
-import { companyScope, lakeOf } from './lake-close.ts'
+import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import { CopyTaskSpec } from './lake-task.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
@@ -181,6 +181,22 @@ function queued(
   line.pending.add(job)
 }
 
+/** Whether a reading other than `before` holds the connection's open place. */
+async function readingSince(tx: ReadTx, connection: ConnectionId, before: string): Promise<boolean> {
+  const [open] = await tx
+    .select({ id: lakeRun.id })
+    .from(lakeRun)
+    .where(
+      and(
+        eq(lakeRun.connectionId, connection),
+        eq(lakeRun.discovery, true),
+        isNull(lakeRun.endedAt),
+        ne(lakeRun.id, before),
+      ),
+    )
+  return open !== undefined
+}
+
 /** A database connection's round that lists its tables (criterion 19). */
 export function discoveryStarter(deps: StarterDeps, line: StartLine) {
   return async function iniciarDescoberta(
@@ -192,8 +208,16 @@ export function discoveryStarter(deps: StarterDeps, line: StartLine) {
     if (lake === null || !lake.ready) return 'LAKE_NOT_READY'
     const login = await deps.source.openDatabase(of)
     if (login.kind === 'GONE') return 'GONE'
+    const before = await deps.database.read(at, (tx) => openRoundOf(tx, connection))
     await line.sweep(at, connection, lake.where)
     const round = await openedDiscovery(deps, at, connection, login.connector)
+    // The sweep of an older round starts the reading owed: that is the one asked for (card #2425).
+    if (
+      round === 'RUN_OPEN' &&
+      before !== undefined &&
+      (await deps.database.read(at, (tx) => readingSince(tx, connection, before.id)))
+    )
+      return 'QUEUED'
     if (typeof round === 'string') return round
     const { run, order } = round
     deps.watch.opened(at.companyId, run)

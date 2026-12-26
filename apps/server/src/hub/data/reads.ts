@@ -115,8 +115,13 @@ export async function listSourceReaders(
       const app = agent === 'APP' && project !== undefined ? projects.get(project) : undefined
       return { agent, name: app ?? null }
     })
-    // Readers the screen names alike, two saved agents, are one line, at the newest read.
-    return [...new Map(said.map((one) => [JSON.stringify(one), one])).values()]
+    // Readers the screen has no name for, two saved agents, are one line, at the newest read. Two
+    // people of one name are two readers.
+    return said.filter(
+      (one, at) =>
+        one.name !== null ||
+        said.findIndex((other) => other.name === null && other.agent === one.agent) === at,
+    )
   })
 }
 

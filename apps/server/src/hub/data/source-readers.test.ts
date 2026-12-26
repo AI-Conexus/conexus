@@ -131,6 +131,17 @@ test('dois agentes salvos, que a tela chama pelo mesmo nome, são uma linha só'
   assert.deepEqual(await listedBy(on, on.ana), [{ agent: 'AGENT', name: null }])
 })
 
+test('duas pessoas de mesmo nome são dois leitores', async (t) => {
+  const on = await sourceOn(t)
+  await on.hub.test.asOwner(`update auth."user" set name = 'Bruno Reis' where id = $1`, [on.dora.id])
+  await read(on, on.bruno, 'gold.venda')
+  await read(on, on.dora, 'gold.venda')
+  assert.deepEqual(await listedBy(on, on.ana), [
+    { agent: 'EXPLORER', name: 'Bruno Reis' },
+    { agent: 'EXPLORER', name: 'Bruno Reis' },
+  ])
+})
+
 test('fica de fora a leitura recusada, a de mais de sete dias e a de outra tabela', async (t) => {
   const on = await sourceOn(t)
   await read(on, on.bruno, 'bronze.sankhya__notas', 'explorer', { outcome: 'NOT_IN_ROLE' })
