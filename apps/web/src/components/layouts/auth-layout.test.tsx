@@ -2,9 +2,27 @@ import { getInvitation } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { hubServer, refusal, sessionRead } from '../../platform/test-hub.tsx'
+
+// A card that draws and then cannot keep up. jsdom has none, so only the test below turns it on.
+vi.mock('./entry/entry-controller.ts', () => ({
+  async createEntryController(
+    _canvas: unknown,
+    _stage: unknown,
+    host: { onPicture: () => void; onGiveUp: () => void },
+  ) {
+    return {
+      show() {
+        host.onPicture()
+        host.onGiveUp()
+      },
+      redraw: () => undefined,
+      destroy: () => undefined,
+    }
+  },
+}))
 
 const server = hubServer()
 const ID = 'i'.repeat(32)
@@ -43,4 +61,14 @@ test('um endereço de convite errado mostra a marca uma vez, num main só', asyn
   ).toBeTruthy()
   expect(screen.getAllByRole('img', { name: 'Conexus' })).toHaveLength(1)
   expect(screen.getAllByRole('main')).toHaveLength(1)
+})
+
+test('com a placa que não dá conta, a imagem pronta passa a mostrar o estado', async () => {
+  vi.stubGlobal('WebGL2RenderingContext', class {})
+  server.use(sessionRead(() => undefined))
+  open('/login')
+  await waitFor(() => expect(picture()).toContain('/e-'))
+  // The canvas that drew is still under the picture.
+  expect(document.querySelector('[data-slot=entry-art] canvas[data-lit]')).toBeTruthy()
+  vi.unstubAllGlobals()
 })

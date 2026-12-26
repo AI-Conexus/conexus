@@ -78,7 +78,8 @@ function useArt(
       const made = await createEntryController(surface, element, {
         ground: () => ground(element),
         onPicture,
-        onGiveUp: () => undefined,
+        // A card that falls behind or is lost: the ready picture shows the state from here on.
+        onGiveUp: () => setMode('ready'),
       })
       if (left) return made?.destroy()
       controller.current = made
@@ -136,7 +137,8 @@ export function EntryArt(props: {
 
   return (
     <div data-slot="entry-art" aria-hidden="true">
-      {mode !== 'ready' && <canvas ref={canvas} data-lit={lit || undefined} />}
+      {/* A canvas that drew stays under the picture, so nothing blinks while the picture loads. */}
+      {(mode !== 'ready' || lit) && <canvas ref={canvas} data-lit={lit || undefined} />}
       {picture !== undefined && (
         <img
           key={picture}
