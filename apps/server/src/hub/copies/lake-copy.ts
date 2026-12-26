@@ -42,7 +42,10 @@ export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
   source: CopySource
-  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'leavingRound' | 'starting'>
+  runs: Pick<
+    LakeRuns,
+    'iniciarRodada' | 'closeLakeRun' | 'leavingRound' | 'starting' | 'afterAnswer'
+  >
   tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress' | 'log'>
   /** Told of a saved copy, so it reads the copies' next times again. */
   clock: Pick<LakeClock, 'wake'>
@@ -211,6 +214,26 @@ async function dropCommitted(deps: LakeCopyDeps, at: Marker) {
   await settleUnmarked(deps, door, at, deps.runs.starting)
 }
 
+/**
+ * The round of the tables a save created. With a round already open, this one starts only if that
+ * one's task turns out dead, which AWS is asked: the answer does not wait for it, and the screen
+ * follows the open round (card #2423).
+ */
+async function startBorn(
+  deps: LakeCopyDeps,
+  at: Marker,
+  born: readonly string[],
+  openRound: boolean,
+) {
+  if (born.length === 0) return
+  const start = deps.runs.iniciarRodada(
+    ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
+    ...([{ whole: false, only: born }, undefined, at.person] as const),
+  )
+  if (openRound) deps.runs.afterAnswer(start)
+  else await start
+}
+
 /** A save that leaves no table drains before its transaction, and never from a stale screen. */
 async function drainBeforeLeaving(
   deps: LakeCopyDeps,
@@ -304,11 +327,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       )
       await dropCommitted(deps, at)
       if (done.answer) void deps.clock.wake()
-      if (born.length > 0)
-        await deps.runs.iniciarRodada(
-          ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
-          ...([{ whole: false, only: born }, undefined, at.person] as const),
-        )
+      await startBorn(deps, at, born, standing?.runOpen === true)
       return done
     },
   })

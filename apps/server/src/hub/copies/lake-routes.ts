@@ -49,6 +49,9 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   return { scope: memberScope(who), connector, name, unavailable, tables, ...listed, ...own }
 }
 
+/** A save's answer: everything, with no open round's progress asked of AWS (card #2423). */
+const SAVED_VIEW = { read: { kind: 'ALL' }, records: true, askProgress: false } as const
+
 /** The connection's tables as the person reads them. */
 async function listOf(deps: LakeCopyDeps, at: Asked) {
   const { scope, ...found } = await admitted(deps, at, 'readConnections')
@@ -110,9 +113,7 @@ export function createLakeCopies(
     await writerOf(at)((tx) => refuseRemoving(tx, at))
     const done = await copy.set(at, edit, found)
     // Who manages copies reads every table.
-    return answering(done, () =>
-      lakeTablesOf(deps, scope, at, found, { read: { kind: 'ALL' }, records: true }),
-    )
+    return answering(done, () => lakeTablesOf(deps, scope, at, found, SAVED_VIEW))
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {
