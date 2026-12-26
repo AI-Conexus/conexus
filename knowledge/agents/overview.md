@@ -26,7 +26,7 @@ logger and one observability setup.
 
 ### What Mastra gives and what Conexus writes
 
-The versions are `@mastra/core` 1.86.0, `@mastra/pg` 1.38.0 and `@mastra/observability` 1.24.3.
+The versions are `@mastra/core` 1.91.0, `@mastra/pg` 1.41.1 and `@mastra/observability` 1.25.3.
 A `dist/` path below is inside the installed `@mastra/core`, unless it names another package.
 
 | Part | Native to Mastra | Written by Conexus |

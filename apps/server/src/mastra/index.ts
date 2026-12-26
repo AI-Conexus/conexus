@@ -21,6 +21,12 @@ export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './wor
 /** The messages of a step the trace keeps whole. */
 const MESSAGES_KEPT = 500
 
+/**
+ * The card of Mastra's built-in MCP server answers without a session in development: off, so every
+ * Studio route keeps asking for one (`@mastra/server` 1.91.0, `BUILTIN_MCP_SERVER_CARD_ROUTE`).
+ */
+export const STUDIO_SERVER = { mcp: { card: false } } as const
+
 /** Ticks a schedule whose workflow is missing survives before Mastra deletes it. */
 const MISSES_BEFORE_DELETE = 5
 
@@ -55,9 +61,10 @@ export function createMastra(deps: {
     agents: deps.agents,
     agentControllers: deps.agentControllers,
     scheduler: schedulerOf(deps.log, deps.schedulerTickMs),
+    server: STUDIO_SERVER,
     // `startWorkers()` starts a loop that restarts the runs a dead process left RUNNING, which
     // re-issues their paid model calls and reads the schedule table every minute (D27); the Hub
-    // restarts nothing (`@mastra/core` 1.86.0 `mastra/index.d.ts:417-445`).
+    // restarts nothing (`@mastra/core` 1.91.0 `mastra/index.d.ts:428-518`).
     recovery: { workflows: 'off' },
     observability: new Observability({
       configs: {
@@ -65,10 +72,10 @@ export function createMastra(deps: {
           serviceName: 'conexus-hub',
           exporters: [new MastraStorageExporter()],
           // One row per streamed chunk says nothing a step does not; Mastra's own platform exporter
-          // drops them too (`@mastra/observability` 1.24.3, `MastraPlatformExporter`).
+          // drops them too (`@mastra/observability` 1.25.3, `DEFAULT_PLATFORM_SPAN_FILTER`).
           excludeSpanTypes: [SpanType.MODEL_CHUNK],
-          // Mastra keeps the first 50 items of a list (`@mastra/observability` 1.24.3
-          // `dist/index.js:454-465`): a long conversation's step would lose its newest messages,
+          // Mastra keeps the first 50 items of a list (`@mastra/observability` 1.25.3
+          // `dist/index.js:208`): a long conversation's step would lose its newest messages,
           // the ones a provider refusal is about.
           serializationOptions: { maxArrayLength: MESSAGES_KEPT },
         },

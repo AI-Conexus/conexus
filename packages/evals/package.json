@@ -18,11 +18,11 @@
   },
   "dependencies": {
     "@conexus/hub-api": "workspace:*",
-    "@mastra/core": "1.86.0",
-    "@mastra/evals": "1.10.12",
+    "@mastra/core": "1.91.0",
+    "@mastra/evals": "1.10.15",
     "zod": "4.6.5"
   },
   "devDependencies": {
-    "@mastra/observability": "1.24.3"
+    "@mastra/observability": "1.25.3"
   }
 }
