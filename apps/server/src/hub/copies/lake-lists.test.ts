@@ -76,3 +76,13 @@ test('o Hub que sobe completa a cópia que já tinha a tabela, uma vez, com dois
   )
   assert.equal(fresh?.last_run_id, null, 'its first round is a first load')
 })
+
+test('o Hub que sobe não põe lista na cópia de uma ligação "Desligando"', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([{ source: 'TGFCAB', name: 'sankhya__notas', done: true }])
+  await on.rows(`update connectors.connection set state = 'REMOVING' where id = $1`, [connection])
+
+  await clockOn(t, on).start()
+
+  assert.deepEqual(await copiedSources(on.rows, connection), [['TGFCAB', 'sankhya__notas']])
+})
