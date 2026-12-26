@@ -107,7 +107,7 @@ export async function listSourceReaders(
     )
     const named = await deps.identity.peopleNamed(tx, people)
     const projects = await deps.projects.liveProjectNamesOf(tx, { companyId, ids })
-    return rows.map(({ agent, personId: by, projectId }) => {
+    const said = rows.map(({ agent, personId: by, projectId }) => {
       if (agent === 'EXPLORER') {
         return { agent, name: named.get(PersonIdSchema.parse(by))?.name ?? null }
       }
@@ -115,6 +115,8 @@ export async function listSourceReaders(
       const app = agent === 'APP' && project !== undefined ? projects.get(project) : undefined
       return { agent, name: app ?? null }
     })
+    // Readers the screen names alike, two saved agents, are one line, at the newest read.
+    return [...new Map(said.map((one) => [JSON.stringify(one), one])).values()]
   })
 }
 

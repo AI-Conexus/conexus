@@ -180,9 +180,20 @@ test('a queda que nada cobriu diz que ainda está parado', async () => {
   const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
   const [fell, arrived] = await day.findAllByRole('listitem')
   expect(fell?.textContent).toContain('Caiu · ainda parado')
+  // The arrow points at the button above, which who manages copies has.
+  await waitFor(() => expect(fell?.textContent).toContain('↑'))
   // The two failures are one line, at the hour it fell.
   expect(fell?.textContent).toContain('08:00')
   expect(arrived?.textContent).toContain('Chegou 1 linha do Sankhya')
+})
+
+test('quem não gere cópias lê que ainda está parado, sem seta para um botão que não há', async () => {
+  today.runs = [copyAt('12', CRASHED)]
+  open(sourceOf(MATRIZ), { mayManage: false, role: 'member' })
+  const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
+  const [fell] = await day.findAllByRole('listitem')
+  expect(fell?.textContent).toContain('Caiu · ainda parado')
+  expect(fell?.textContent).not.toContain('↑')
 })
 
 test('no dia, a queda de uma tabela ainda caída continua parada depois da rodada de uma tabela nova', async () => {

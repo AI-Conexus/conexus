@@ -236,7 +236,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
             />
           )}
           {ofTheFolder !== null && <Reason error={ofTheFolder} readers={readers.data ?? []} />}
-          {to !== from && (
+          {to !== from && ofTheFolder === null && (
             <Outcome
               from={sqlNameOf(layer, table)}
               to={sqlNameOf(layer, nameIn(to, levelName(table)))}

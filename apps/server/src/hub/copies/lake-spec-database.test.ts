@@ -1,44 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeRunId, LakeTableName, SourceTableId } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { call, post } from '../identity/test-hub.ts'
-import { discovering } from './test-lake-database.ts'
+import {
+  copying,
+  discovered,
+  discovering,
+  LOG,
+  TABLES,
+  table,
+  VENDAS,
+} from './test-lake-database.ts'
 import { sentOf, specOf } from './test-lake-run.ts'
-
-function table(name: string, key: readonly string[], source = `public__${name}`) {
-  return { schema: 'public', table: name, source: SourceTableId.parse(source), key }
-}
-const VENDAS = table('vendas', ['id'])
-const LOG = table('log', [])
-const TABLES = [VENDAS, LOG, { schema: 'public', table: 'Itens Pedido', source: null, key: [] }]
-
-async function discovered(t: Parameters<typeof discovering>[0]) {
-  const on = await discovering(t)
-  await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
-  const lake = `${on.base}/${on.id}/lake-tables`
-  async function read() {
-    return Object((await call(on.hub, on.ana, 'GET', lake)).json())
-  }
-  async function mark(sources: readonly string[]) {
-    const { saved } = await read()
-    const set = {
-      tables: sources.map((source) => ({
-        source,
-        name: `postgresql__${source.replace('__', '_')}`,
-      })),
-      interval: '24h',
-      startDate: null,
-      fullRead: 'WEEKLY',
-    }
-    return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, { from: saved, set })
-  }
-  async function finish() {
-    await on.rows(
-      `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE', parameter_left = false where ended_at is null`,
-    )
-  }
-  return { ...on, read, mark, finish }
-}
 
 test('a aba de um banco lista as descobertas, com o nome sugerido, a sem chave dita e a fora do padrão à parte', async (t) => {
   const on = await discovered(t)
@@ -177,14 +150,6 @@ async function stateAndNotices(on: Awaited<ReturnType<typeof discovered>>) {
 }
 
 /** A database that works, with one table marked and its first round running. */
-async function copying(t: Parameters<typeof discovering>[0]) {
-  const on = await discovered(t)
-  assert.equal((await on.mark(['public__vendas'])).statusCode, 200)
-  await on.hub.lakeRuns.idle()
-  const run = LakeRunId.parse(Object((await on.rounds()).at(-1)).id)
-  return { ...on, run }
-}
-
 // Card #2424: the tap says a refused database login with its own code.
 test('a cópia ou a releitura do banco com o login recusado marca a ligação e avisa uma vez', async (t) => {
   const on = await copying(t)

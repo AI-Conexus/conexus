@@ -162,7 +162,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
             <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
           ))}
           {inside.length === 0 && leaves.length === 0 && (
-            <SidebarMenuSubItem className="px-sm py-xs text-label text-text-2">
+            <SidebarMenuSubItem className="py-xs pr-sm pl-2xl text-label text-text-2">
               {t('emptyFolder')}
             </SidebarMenuSubItem>
           )}
