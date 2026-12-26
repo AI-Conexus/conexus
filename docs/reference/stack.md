@@ -58,6 +58,16 @@ change.
 | `@fastify/swagger` | `scripts/emit-openapi.ts` | README; skill | `fastify-best-practices` | — | — | — |
 | `fastify-type-provider-zod` | `apps/server/src/platform` | README | `fastify-best-practices` | — | — | — |
 | `close-with-grace` | `apps/server/src/platform` | `node_modules/close-with-grace/AGENTS.md` | none | — | — | — |
+| `@opentelemetry/api` | `apps/server/src/platform/trace.ts`, `tracing-sdk.ts` | opentelemetry.io/docs/languages/js; README | none | Airbyte `airbyte-platform` 63d665f `LaunchPipeline.kt:15,48` (code against the API) | 0097 | With no SDK started every call is a no-op and a span context is invalid |
+| `@opentelemetry/core` | `apps/server/src/platform/trace.ts` | README | none | The W3C propagator of the specification | 0097 | Used by name, never set as the global propagator |
+| `@opentelemetry/context-async-hooks` | `apps/server/src/platform/tracing-sdk.ts` | README | none | opentelemetry-js, the sdk-trace README | 0097 | A loop started inside a request keeps its context: start it outside (`outsideRequest`) |
+| `@opentelemetry/sdk-trace` | `apps/server/src/platform/tracing-sdk.ts` | `node_modules/@opentelemetry/sdk-trace/README.md` | none | opentelemetry-js, the sdk-trace README | 0097 | — |
+| `@opentelemetry/resources` | `apps/server/src/platform/tracing-sdk.ts` | README | none | — | 0097 | — |
+| `@opentelemetry/exporter-trace-otlp-http` | `apps/server/src/platform/tracing-sdk.ts` | README | none | `opentelemetry-js` exporter README | 0097 | 0.x. With no endpoint it defaults to localhost, so the Hub builds it only when a store is named |
+| `@opentelemetry/instrumentation` | `apps/server/src/platform/tracing-sdk.ts` | README | none | opentelemetry-js, the ESM support note | 0097 | It must register before the watched library loads: `--import` in the image |
+| `@opentelemetry/instrumentation-http` | `apps/server/src/platform/tracing-sdk.ts` | README | none | — | 0097 | 0.x. Patches the `node:http` that Fastify requires, so the request span exists at `genReqId` |
+| `@opentelemetry/instrumentation-pg` | `apps/server/src/platform/tracing-sdk.ts` | README | none | — | 0097 | Span names carry the database: the Hub rebuilds every name before it leaves |
+| `@opentelemetry/instrumentation-undici` | `apps/server/src/platform/tracing-sdk.ts` | README | none | — | 0097 | 0.x. Outgoing `fetch`; with no global propagator it adds no header |
 | `pino` | `apps/server/src/platform` | `node_modules/pino/docs/asynchronous.md`; `node_modules/pino/docs/api.md` | none | — | — | Fastify already brings it; we import it for `pino.destination({ sync: true })`, the one stream the Hub log and the boot log share: `process.stdout` loses lines on `process.exit` with a full pipe |
 | `drizzle-orm` | `apps/server/src` | `orm.drizzle.team/llms.txt` (not `llms-full.txt`, 3.7 MB) | none | — | 0005, 0037, data | Postgres sends `25P04` on a migration error, but Drizzle's rollback hides it (`conexus-deploy-migrate-deepen`) |
 | `drizzle-kit` | `apps/server` | `node_modules/drizzle-kit/skills/` | `drizzle` (in the package, CLI only) | — | 0037, data | — |

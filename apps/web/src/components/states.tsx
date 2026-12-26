@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../brand/mark.tsx'
 import { cn } from '../platform/cn.ts'
 import { failureAction, failurePhrase } from '../platform/failure-sentence.ts'
-import { sentenceOf } from '../platform/hub.ts'
+import { sentenceOf, supportLineOf } from '../platform/hub.ts'
 import { useInitialAction } from '../platform/initial.ts'
 import { useInEntry } from './layouts/entry/entry-scene.ts'
 import { useInFrame, useMissingMargin } from './layouts/hub-layout.tsx'
@@ -63,7 +63,16 @@ export function Loading() {
 }
 
 /** A page that could not open: the failure's words by code, and "Tentar de novo" only on RETRY. */
-export function Failure({ code, onRetry }: { code: FailureCode; onRetry: () => void }) {
+export function Failure({
+  code,
+  onRetry,
+  support,
+}: {
+  code: FailureCode
+  onRetry: () => void
+  /** The line with the code to pass to support, when the failure is ours. */
+  support?: string | undefined
+}) {
   const { t } = useTranslation('common')
   const row = FAILURES[code]
   const inFrame = useInFrame()
@@ -75,6 +84,7 @@ export function Failure({ code, onRetry }: { code: FailureCode; onRetry: () => v
       <p role="alert">
         {failurePhrase(code)} {failureAction(code)}
       </p>
+      {support !== undefined && <p className="text-text-2">{support}</p>}
       {row.actionKind === 'INITIAL' && <InitialLink />}
       {row.actionKind === 'RETRY' && (
         <Button variant="primary" onClick={onRetry}>
@@ -86,11 +96,20 @@ export function Failure({ code, onRetry }: { code: FailureCode; onRetry: () => v
 }
 
 /** A part of a page that could not load: the sentence and "Tentar de novo". */
-export function ReadFailure({ text, onRetry }: { text: string; onRetry: () => void }) {
+export function ReadFailure({
+  text,
+  onRetry,
+  support,
+}: {
+  text: string
+  onRetry: () => void
+  support?: string | undefined
+}) {
   const { t } = useTranslation('common')
   return (
     <div className="flex flex-col items-start gap-md">
       <Alert tone="danger">{text}</Alert>
+      {support !== undefined && <p className="text-text-2">{support}</p>}
       <Button onClick={onRetry}>{t('actions.retry')}</Button>
     </div>
   )
@@ -102,7 +121,11 @@ export function RouteReadFailure({ error, reset }: { error: unknown; reset: () =
   const margin = useMissingMargin()
   return (
     <div className={margin}>
-      <ReadFailure text={sentenceOf(error)} onRetry={() => void router.invalidate().then(reset)} />
+      <ReadFailure
+        text={sentenceOf(error)}
+        support={supportLineOf(error)}
+        onRetry={() => void router.invalidate().then(reset)}
+      />
     </div>
   )
 }

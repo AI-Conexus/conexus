@@ -90,17 +90,13 @@ function Row(props: {
           <label htmlFor={id} className="font-medium">
             {textOf(table.label)}
           </label>
-          <span className="font-mono text-fact text-text-2">
-            {table.source}
-            {table.dictionary.kind === 'FOUND' &&
-              table.dictionary.columns > 0 &&
-              ` · ${columnsText(table.dictionary.columns)}`}
-          </span>
+          <span className="font-mono text-fact text-text-2">{factsOf(table)}</span>
           {table.dictionary.kind === 'MISSING' && <MissingBadge />}
         </div>
         {table.description !== null && (
           <p className="max-w-message text-text-2">{textOf(table.description)}</p>
         )}
+        <AccountColumns dictionary={table.dictionary} names />
         <p className="text-text-2">{modeText(table.mode)}</p>
         {table.keyless === true && <p className="max-w-message text-text-2">{t('pick.keyless')}</p>}
         {withIt !== undefined && (
@@ -115,6 +111,35 @@ function Row(props: {
       </div>
     </li>
   )
+}
+
+/**
+ * What a table of an account says of its columns before it is marked: their names, and how many
+ * titled ones after an empty title stay out.
+ */
+export function AccountColumns(props: { dictionary: Table['dictionary']; names?: boolean }) {
+  const { t } = useTranslation('connectors')
+  if (props.dictionary.kind !== 'FOUND') return null
+  const { names, skipped } = props.dictionary
+  return (
+    <>
+      {props.names === true && names !== undefined && (
+        <p className="max-w-message break-words text-text-2">
+          {t('pick.columnNames', { names: names.join(', ') })}
+        </p>
+      )}
+      {skipped !== undefined && (
+        <p className="max-w-message">{t('pick.skipped', { count: skipped })}</p>
+      )}
+    </>
+  )
+}
+
+/** A table's source id and column count; a table of an account has a computed id, never shown. */
+export function factsOf({ account, source, dictionary }: Table): string {
+  const columns =
+    dictionary.kind === 'FOUND' && dictionary.columns > 0 ? columnsText(dictionary.columns) : null
+  return [account === true ? null : source, columns].filter((fact) => fact !== null).join(' · ')
 }
 
 /** A subject of the tables: its name over its rows, and, given `marks`, a box that marks them all and how many are marked. */

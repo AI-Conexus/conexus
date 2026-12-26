@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { sentenceOfCode } from './hub.ts'
+import { HubFailure, sentenceOfCode, supportLineOf } from './hub.ts'
 import { i18n } from './i18n.ts'
 
 test('NOT_IN_ROLE: sem ponto dobrado quando o nome termina em ponto, e a ação manda tirar a ferramenta', () => {
@@ -31,4 +31,13 @@ test('a frase de um código segue o idioma, com o nome de quem o servidor disse 
   expect(sentenceOfCode('NOT_FOUND')).toBe(
     "We didn't find what you were looking for. Check the address.",
   )
+})
+
+test('a falha que traz código para o suporte mostra a linha; a que não traz, nada', () => {
+  const supportCode = '4bf92f3577b34da6a3ce929d0e0e4736'
+
+  expect(supportLineOf(new HubFailure('DATABASE_UNAVAILABLE', { supportCode }))).toBe(
+    `Código para o suporte: ${supportCode}`,
+  )
+  expect(supportLineOf(new HubFailure('NOT_FOUND'))).toBeUndefined()
 })

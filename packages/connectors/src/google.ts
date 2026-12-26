@@ -38,7 +38,7 @@ export const googleWho = { path: '/oauth2/v3/userinfo', answer: GooglePerson } a
 export function googleLogin(o: {
   scopes: readonly string[]
   credentialClass: CredentialClass
-  picker?: Readonly<{ mimeType: string }>
+  picker?: Readonly<{ mimeType: string }> & NonNullable<OAuth2CodeAuth['filePick']>
 }): OAuth2CodeAuth {
   const { picker } = o
   return oauth2Code({
@@ -60,6 +60,7 @@ export function googleLogin(o: {
     token: { origin: 'https://oauth2.googleapis.com', path: '/token' },
     answer: rfc6749Answer,
     refusals: { grant: ['invalid_grant'], app: ['invalid_client'] },
+    ...(picker === undefined ? {} : { filePick: { choose: picker.choose, none: picker.none } }),
   })
 }
 

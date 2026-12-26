@@ -66,6 +66,9 @@ export function connectorEntryOf(connector: Connector): ConnectorEntry {
     database: null,
     auth: connector.auth.kind,
     lakeUnavailable: unavailableFor(connector),
+    ...(connector.auth.kind === 'oauth2_code' && connector.auth.filePick !== undefined
+      ? { filePick: connector.auth.filePick }
+      : {}),
     fields:
       connector.auth.kind === 'client_credentials'
         ? Object.entries(connector.auth.fields).map(([name, field]) => ({ name, ...field }))

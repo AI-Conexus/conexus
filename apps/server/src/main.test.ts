@@ -64,7 +64,7 @@ function problem(response: {
   json(): unknown
 }) {
   const { traceId, ...rest } = withTraceId(response.json())
-  assert.match(traceId, /^[0-9a-f-]{36}$/)
+  assert.match(traceId, /^[0-9a-f]{32}$/)
   assert.match(String(response.headers['content-type']), /^application\/problem\+json/)
   return rest
 }
@@ -147,7 +147,7 @@ for (const [name, bytes] of SOCKET_REFUSALS) {
     assert.match(head, /^HTTP\/1\.1 400 Bad Request\r\nContent-Type: application\/problem\+json/)
     assertSecurityHeaders(head)
     const { traceId, ...rest } = withTraceId(JSON.parse(body))
-    assert.match(traceId, /^[0-9a-f-]{36}$/)
+    assert.match(traceId, /^[0-9a-f]{32}$/)
     assert.deepEqual(rest, {
       type: 'urn:conexus:problem:REQUEST_MALFORMED',
       title: 'O Conexus não entendeu o pedido.',
@@ -205,7 +205,7 @@ test('log por pedido', async (t) => {
   assert.equal(line?.route, '/api/health')
   assert.equal(line?.status, 200)
   assert.equal(typeof line?.durationMs, 'number')
-  assert.match(String(line?.traceId), /^[0-9a-f-]{36}$/)
+  assert.match(String(line?.traceId), /^[0-9a-f]{32}$/)
   assert.doesNotMatch(JSON.stringify(lines), /0af7651916cd43dd8448eb211c80319c/)
 })
 
@@ -240,7 +240,7 @@ test('caminho com porcentagem malformada responde 400 em problem+json, com cabe�
     assert.match(head, /\r\ncontent-type: application\/problem\+json/i, path)
     assertSecurityHeaders(head)
     const { traceId, ...rest } = withTraceId(JSON.parse(body))
-    assert.match(traceId, /^[0-9a-f-]{36}$/)
+    assert.match(traceId, /^[0-9a-f]{32}$/)
     assert.deepEqual(rest, {
       type: 'urn:conexus:problem:REQUEST_MALFORMED',
       title: 'O Conexus não entendeu o pedido.',

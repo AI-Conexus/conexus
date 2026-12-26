@@ -12,7 +12,7 @@ import { Failure, Loading, NotFound } from './components/states.tsx'
 import { NoticeProvider } from './components/ui/notice.tsx'
 import { sessionQuery } from './hub/identity/api/queries.ts'
 import { createCache } from './platform/cache.ts'
-import { HubFailure } from './platform/hub.ts'
+import { HubFailure, supportLineOf } from './platform/hub.ts'
 import { applyChosenTheme } from './platform/theme.ts'
 import { routeTree } from './routeTree.gen.ts'
 
@@ -51,6 +51,7 @@ function PageFailure({ error, reset }: { error: unknown; reset: () => void }) {
     <Failure
       code={error instanceof HubFailure ? error.code : 'INTERNAL_UNEXPECTED'}
       onRetry={() => void router.invalidate().then(reset)}
+      support={supportLineOf(error)}
     />
   )
 }

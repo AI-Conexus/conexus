@@ -80,7 +80,17 @@ test('the test Hub has 1536 MiB, no swap beyond it and a heap of 1024; productio
   })
   assert.deepEqual(limits, [
     [undefined, undefined, undefined],
-    ['1610612736', '1610612736', ['node', '--max-old-space-size=1024', 'apps/server/src/main.ts']],
+    [
+      '1610612736',
+      '1610612736',
+      [
+        'node',
+        '--max-old-space-size=1024',
+        '--import',
+        './apps/server/src/tracing-register.ts',
+        'apps/server/src/main.ts',
+      ],
+    ],
   ])
 })
 

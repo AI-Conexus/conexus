@@ -550,6 +550,10 @@
           "mayEmpty": {
             "type": "boolean",
             "const": true
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": ["source", "name", "whole"],

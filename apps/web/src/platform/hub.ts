@@ -122,6 +122,12 @@ export function sentenceOfCode(code: FailureCode, person?: string, operation?: s
   return [failurePhrase(code, person, operation), failureAction(code)].filter(Boolean).join(' ')
 }
 
+/** The code a person passes to support, on a failure that is ours; none on a refusal of theirs. */
+export function supportLineOf(error: unknown): string | undefined {
+  if (!(error instanceof HubFailure) || error.supportCode === undefined) return undefined
+  return i18n.t('common:states.supportCode', { code: error.supportCode })
+}
+
 /** What a person reads for a failure: its phrase and what to do, from the failure table (V43). */
 export function sentenceOf(error: unknown): string {
   if (error instanceof HubFailure && error.text !== undefined) return error.text
