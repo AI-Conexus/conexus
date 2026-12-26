@@ -69,6 +69,8 @@ type State = Readonly<{
   tables: readonly Row[]
   taken: ReadonlySet<string>
   runOpen: boolean
+  /** Unmarked and not yet dropped from AWS: not marked, and their names are not free yet. */
+  dropping: readonly Row[]
   lake: Awaited<ReturnType<typeof lakeOf>>
 }>
 
@@ -88,6 +90,7 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
       name: lakeTable.name,
       silverName: lakeTable.silverName,
       connection: lakeTable.connectionId,
+      unmarkedAt: lakeTable.unmarkedAt,
     })
     .from(lakeTable)
   const [open] = await tx
@@ -96,7 +99,8 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
     .where(and(eq(lakeRun.connectionId, at.connectionId), isNull(lakeRun.endedAt)))
   return {
     copy,
-    tables: all.filter((row) => row.connection === at.connectionId),
+    tables: all.filter((row) => row.connection === at.connectionId && row.unmarkedAt === null),
+    dropping: all.filter((row) => row.connection === at.connectionId && row.unmarkedAt !== null),
     taken: new Set(
       all
         .filter((row) => row.connection !== at.connectionId)
@@ -148,7 +152,7 @@ async function written(
   if (held === plan.remove.length && state.lake !== null && state.copy !== undefined)
     await leavesNothing(tx, at.connectionId)
   // With a table to drop the copy stays until the drop is done, which takes it (`finishUnmarked`).
-  if (held === 0) return dropCopy(tx, at.connectionId, state.copy)
+  if (held === 0 && state.dropping.length === 0) return dropCopy(tx, at.connectionId, state.copy)
   const existing = state.copy
   await writePlan(
     tx,
@@ -168,6 +172,9 @@ async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
 
 /** The unmarked tables, noted on their rows: `finishUnmarked` drops them once this commits. */
 async function noteUnmarked(tx: CommandTx, state: State, plan: Plan) {
+  // Marked again before its drop: that drop waits for the open round, so this save does too.
+  const stillDropping = new Set(state.dropping.map((row) => row.source))
+  if (plan.add.some((table) => stillDropping.has(table.source))) throw new Failure('COPY_RUN_OPEN')
   if (plan.remove.length === 0) return
   if (state.runOpen) throw new Failure('COPY_RUN_OPEN')
   const ids = plan.remove.map((row) => row.id)

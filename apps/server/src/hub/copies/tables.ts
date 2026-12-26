@@ -11,7 +11,7 @@ import {
   SYSTEM_CODE_MAX,
   SYSTEM_MESSAGE_MAX,
 } from '@conexus/hub-api'
-import { sql } from 'drizzle-orm'
+import { isNull, sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
@@ -246,6 +246,13 @@ export const lakeTable = copies.table(
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )
+
+/**
+ * A table the copy still marks. A save that unmarks one leaves its row until AWS drops it
+ * (`lake-unmark.ts`): whoever compares or shows marked tables reads through this. Only that drop and
+ * the disconnection see every row.
+ */
+export const stillMarked = isNull(lakeTable.unmarkedAt)
 
 /**
  * A folder a person made in a layer, so it exists while empty. A folder is also the prefix of a

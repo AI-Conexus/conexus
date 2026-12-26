@@ -13,7 +13,7 @@ import { lakeOf } from './lake-close.ts'
 import type { PublishTable } from './lake-task.ts'
 import { CopyTaskSpec, PublishPlan } from './lake-task.ts'
 import type { LakeTableSourceState } from './tables.ts'
-import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, stillMarked } from './tables.ts'
 
 type MarkedTable = Readonly<{
   source: SourceTableId
@@ -60,7 +60,7 @@ export async function readCopy(database: Database, at: CompanyScope, connection:
         lastRunId: lakeTable.lastRunId,
       })
       .from(lakeTable)
-      .where(eq(lakeTable.connectionId, connection))
+      .where(and(eq(lakeTable.connectionId, connection), stillMarked))
     const tables = rows.map((row) => ({
       source: SourceTableId.parse(row.source),
       name: LakeTableName.parse(row.name),
@@ -146,7 +146,7 @@ export async function writeColumns(
     const rows = await tx
       .select({ source: lakeTable.sourceTable, state: lakeTable.sourceState })
       .from(lakeTable)
-      .where(eq(lakeTable.connectionId, connection))
+      .where(and(eq(lakeTable.connectionId, connection), stillMarked))
     const before = new Map(rows.map((row) => [row.source, row.state]))
     const tables: RoundPlan['tables'][number][] = []
     const missing: SourceTableId[] = []

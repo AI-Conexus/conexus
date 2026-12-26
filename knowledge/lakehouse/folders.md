@@ -79,13 +79,13 @@ folder and new name, and only then renames the table in the lake, records it and
 ([`table-move-note.ts`](../../apps/server/src/hub/treatment/table-move-note.ts)). The request names
 the table by id, so a screen that read before another move answers `WRITE_STALE`.
 
-A row left behind is ended by whoever writes a table's name next, before its own work: another
-move, a treatment save or run, an unmark, a disconnection, and the Hub's start. It goes forward
+A row left behind is ended, before their own work, by another move, a treatment run, the drop of
+an unmarked table, a disconnection and the Hub's start. Saving or approving a treatment leaves it. It goes forward
 when the move still holds, and renames the table back when it does not.
 
 | What fails | What stays | How it ends |
 | --- | --- | --- |
-| AWS does not answer the rename, or the Hub stops | the row; the lake may have either name | `COPY_AWS_UNAVAILABLE`; the next writer ends it |
+| AWS does not answer the rename, or the Hub stops | the row; the lake may have either name | `COPY_AWS_UNAVAILABLE`; the next of those ends it |
 | The lake already holds a table by the new name | nothing changed | `LAKE_TABLE_NAME_TAKEN` |
 | The move no longer holds when it is ended | the old name, in the lake and in the Hub | the refusal the move would answer now |
 | A treatment writes a column as `silver.pedidos.id` | nothing changed | `LAKE_TABLE_MOVE_UNREWRITABLE`, naming the treatment |

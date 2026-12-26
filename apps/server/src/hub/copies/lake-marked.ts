@@ -12,7 +12,7 @@ import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { personNameColumn } from '../identity/public.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 /** The columns `createdOf` reads; the name is null when no person was recorded. */
 export const CREATED_COLUMNS = {
@@ -56,7 +56,7 @@ export async function copiedColumns(tx: ReadTx, connectionId: ConnectionId) {
   const rows = await tx
     .select({ source: lakeTable.sourceTable, columns: lakeTable.columns })
     .from(lakeTable)
-    .where(eq(lakeTable.connectionId, connectionId))
+    .where(and(eq(lakeTable.connectionId, connectionId), stillMarked))
   return new Map(rows.map((row) => [row.source, StoredColumns.parse(row.columns)]))
 }
 
@@ -126,6 +126,7 @@ export async function markedTablesOf(tx: ReadTx) {
         eq(lakeCopy.connectionId, lakeTable.connectionId),
       ),
     )
+    .where(stillMarked)
   return rows.map((row) => {
     const marked = Marked.parse(row)
     const appliedToCurrent = row.rows !== null
@@ -170,6 +171,7 @@ export async function copiedTablesOf(
       rows: lakeTable.rows,
     })
     .from(lakeTable)
+    .where(stillMarked)
   const writes = await lastWritesOf(tx)
   return rows
     .filter((row) => row.rows !== null)

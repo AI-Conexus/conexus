@@ -16,7 +16,7 @@ import type { LakeCopyDeps } from './lake-copy.ts'
 import { CREATED_COLUMNS, createdOf, StoredColumns } from './lake-marked.ts'
 import type { ProgressOf } from './lake-run-view.ts'
 import { carriedTable, progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'log' | 'tasks' | 'now'>
@@ -52,6 +52,7 @@ function storedOf(deps: Deps, viewer: Viewer) {
           eq(lakeCopy.connectionId, lakeTable.connectionId),
         ),
       )
+      .where(stillMarked)
     const read = await deps.identity.mayReadTables(
       tx,
       proof,
@@ -172,7 +173,7 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
           eq(lakeCopy.connectionId, lakeTable.connectionId),
         ),
       )
-      .where(eq(lakeTable.id, tableId))
+      .where(and(eq(lakeTable.id, tableId), stillMarked))
     // A round that carried this table may have stopped on another of the same connection.
     const reader =
       table && (await readerOf(deps.identity, tx, proof, ConnectionId.parse(table.connectionId)))

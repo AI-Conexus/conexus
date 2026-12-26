@@ -1,7 +1,7 @@
 /**
  * The note of a move (card #2422): the lake's rename cannot share a transaction with the Hub's
- * record, so the move is committed here before the lake is touched, and whoever writes a table's
- * name next ends what it finds. A note ends one way, the first time, repeated or after a stop:
+ * record, so the move is committed here before the lake is touched, and the next move, treatment run,
+ * drop of a table, disconnection or start of the Hub ends what it finds. A note ends one way, the first time, repeated or after a stop:
  * forward while the move still holds, back when it does not. The rename is safe to repeat under it,
  * since a table the lake lacks is not a refusal.
  */
@@ -88,8 +88,9 @@ function undone(
 }
 
 /**
- * Ends the company's noted move, under the lock every writer of its tables' names takes and holds to
- * its commit; null when none is noted. Every such writer calls it before its own work.
+ * Ends the company's noted move, under the company's proposal lock, which it holds to the caller's
+ * commit; null when none is noted. A treatment save takes the lock and leaves the note: the move is
+ * checked again here.
  */
 export async function endNotedMove(
   deps: MoveEndDeps,

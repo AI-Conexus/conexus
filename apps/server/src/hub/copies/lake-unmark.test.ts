@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { ConnectionId, LakeTablesOfConnection } from '@conexus/hub-api'
 import { codeOf } from '../identity/test-library.ts'
 import {
   DAILY,
@@ -9,6 +10,7 @@ import {
   lakeCopyOn,
   NOTAS,
   PARCEIROS,
+  PRODUTOS,
   runsOf,
   wholeOf,
 } from './test-lake-copy.ts'
@@ -80,4 +82,55 @@ test('o início do Hub termina o desmarcar, e a última tabela leva a cópia', a
 
   assert.deepEqual(await on.rows('select 1 from copies.lake_table'), [])
   assert.deepEqual(await on.rows('select 1 from copies.lake_copy'), [])
+})
+
+/** A copy of two tables where the clock opens a round in the middle of the next save. */
+async function roundInTheSave(t: TestContext) {
+  let during: (() => Promise<unknown>) | undefined
+  const on = await lakeCopyOn(t, {
+    stacks: (real) => ({
+      ...real,
+      status: async (...asked) => {
+        const run = during
+        during = undefined
+        await run?.()
+        return real.status(...asked)
+      },
+    }),
+  })
+  const id = await on.linked()
+  on.viewOf(await on.put(id, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY }))
+  const first = ['sankhya__notas', 'sankhya__notas_excluidas', 'sankhya__parceiros']
+  await finished(on, id, first)
+  during = () => on.hub.lakeRuns.iniciarRodada(on.at, ConnectionId.parse(id), 'CLOCK')
+  const saved = await on.put(id, { tables: [NOTAS, EXCLUIDAS, PRODUTOS] })
+  return { ...on, id, saved, first }
+}
+
+function savedNames(response: { json(): unknown }) {
+  return LakeTablesOfConnection.parse(response.json())
+    .saved.tables.map((table) => table.name)
+    .toSorted()
+}
+
+test('a tabela desmarcada com uma rodada aberta no meio não conta como marcada, e remarcar espera a remoção', async (t) => {
+  const on = await roundInTheSave(t)
+  const kept = ['sankhya__notas', 'sankhya__notas_excluidas', 'sankhya__produtos']
+  assert.equal(on.saved.statusCode, 200, on.saved.body)
+  assert.deepEqual(savedNames(on.saved), kept)
+
+  const early = await on.put(on.id, { tables: [NOTAS, EXCLUIDAS, PRODUTOS, PARCEIROS] })
+  assert.equal(codeOf(early), 'COPY_RUN_OPEN')
+
+  // The round ends; the next one drops what was unmarked, and then it is marked again.
+  await finished(on, on.id, on.first)
+  assert.equal((await on.run(on.id)).statusCode, 202)
+  await finished(on, on.id, kept)
+  const again = await on.put(on.id, { tables: [NOTAS, EXCLUIDAS, PRODUTOS, PARCEIROS] })
+  assert.equal(again.statusCode, 200, again.body)
+  await on.hub.lakeRuns.idle()
+  await finished(on, on.id, ['sankhya__parceiros'])
+  assert.equal((await on.run(on.id)).statusCode, 202)
+  await on.hub.lakeRuns.idle()
+  assert.deepEqual(savedNames(await on.get(on.id)), [...kept, 'sankhya__parceiros'].toSorted())
 })

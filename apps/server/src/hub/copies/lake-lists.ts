@@ -59,13 +59,15 @@ async function fillCopy(deps: Deps, companyId: CompanyId, connectionId: Connecti
         source: lakeTable.sourceTable,
         name: lakeTable.name,
         connection: lakeTable.connectionId,
+        unmarkedAt: lakeTable.unmarkedAt,
       })
       .from(lakeTable)
-    const marked = new Set(
-      all.filter((row) => row.connection === connectionId).map((row) => row.source),
-    )
+    const here = all.filter((row) => row.connection === connectionId)
+    const marked = new Set(here.filter((row) => row.unmarkedAt === null).map((row) => row.source))
+    // A row still to be dropped holds its source and name: no list is added over it.
+    const held = new Set(here.map((row) => row.source))
     const names = new Set(all.map((row) => row.name.toLowerCase()))
-    const add = listsFor(deps.source, found, { marking: marked, held: marked, names })
+    const add = listsFor(deps.source, found, { marking: marked, held, names })
     await addHubLists(tx, { companyId, connectionId }, add)
   })
 }

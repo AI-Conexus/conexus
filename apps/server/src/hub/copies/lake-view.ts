@@ -17,7 +17,7 @@ import {
   tableRunViewOf,
 } from './lake-run-view.ts'
 import { dictionaryAnswer, isFirstLoad } from './lake-spec.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
 export type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
@@ -47,7 +47,7 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
         lastRunId: lakeTable.lastRunId,
       })
       .from(lakeTable)
-      .where(eq(lakeTable.connectionId, at.connectionId))
+      .where(and(eq(lakeTable.connectionId, at.connectionId), stillMarked))
     const [run] = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
