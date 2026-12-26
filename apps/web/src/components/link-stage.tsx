@@ -47,7 +47,10 @@ export function LinkStage(props: {
       data-state={props.state}
       role="img"
       aria-label={props.label}
-      className={cn('flex min-w-0 max-w-full items-center justify-center', props.state === 'off' && 'opacity-50')}
+      className={cn(
+        'flex min-w-0 max-w-full items-center justify-center',
+        props.state === 'off' && 'opacity-50',
+      )}
     >
       <span className={cn(plate, 'bg-logo-plate')}>{props.system}</span>
       <svg

@@ -2,7 +2,7 @@ import { Radio as RadioPrimitive } from '@base-ui/react/radio'
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../../platform/cn.ts'
 
 /** A few choices drawn as cards, one chosen: Base UI's radio group, so the arrows walk them. */
 export function ChoiceGroup({ className, ...props }: RadioGroupPrimitive.Props) {

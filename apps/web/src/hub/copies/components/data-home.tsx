@@ -288,7 +288,7 @@ function OverviewLayers(props: {
   if (props.noSystem) return <NoSystem />
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <div className="flex items-center justify-between gap-md">
+      <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
         <h2 id="data-layers" className="text-label font-semibold">
           {t('overview.layers')}
         </h2>
