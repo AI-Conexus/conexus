@@ -193,7 +193,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.scope.outputs.server != 'false' && '[1, 2, 3, 4]' || '["never"]') }}
+        shard: ${{ fromJSON(needs.scope.outputs.server != 'false' && '[1, 2, 3, 4, 5]' || '["never"]') }}
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336

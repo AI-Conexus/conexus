@@ -5,8 +5,10 @@
 // of six, one per line and relative to apps/server, where `pnpm test` runs; `all` prints every file
 // and `never` the files with a case that gets no second run (rerun-exempt.ts).
 // `server-shards.ts --record <log>...` rewrites the record from the "Test files" tables that
-// scripts/test-reporter.ts prints in the log of each shard's job: run it on the logs of one run of
-// all the shards, since a file's time does not depend on the shard it ran in.
+// scripts/test-reporter.ts prints in the log of each shard's job: run it on the server jobs' logs of
+// several recent runs of the merge queue (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`), since
+// a file takes a third longer on a slow runner and the record keeps each file's median. A file added
+// after the record weighs the average, so the record drifts until it is written again.
 // `server-shards.ts --count` prints how many shards the `server` job of ci.yml needs: the rule of that
 // job is a timeout of twice a shard's usual time, so a shard may carry half the timeout, and the count
 // is the seconds of every file (weighed as above) over that half, rounded up. The matrix of the `server` job
@@ -94,18 +96,27 @@ export function filesOf(shard: string): string[] {
   return shardsOf(files, seconds, total)[index - 1] ?? []
 }
 
-/** The seconds of each file in the "Test files" tables of logs: `| 12.3 | src/hub/a.test.ts |`. */
+/**
+ * The seconds of each file in the "Test files" tables of logs (`| 12.3 | src/hub/a.test.ts |`): the
+ * median of its rows, so that one slow runner does not set a file's weight.
+ */
 export function secondsIn(logs: string[]): Record<string, number> {
-  const seconds: Record<string, number> = {}
+  const rows = new Map<string, number[]>()
   for (const log of logs) {
     for (const line of log.split('\n')) {
-      const row = /\| (\d+(?:\.\d+)?) \| (\S+\.test\.ts) \|\s*$/.exec(line)
-      if (row?.[1] !== undefined && row[2] !== undefined) {
-        seconds[row[2]] = Math.max(Number(row[1]), 0.1)
-      }
+      const [, seconds, file] = /\| (\d+(?:\.\d+)?) \| (\S+\.test\.ts) \|\s*$/.exec(line) ?? []
+      if (file !== undefined) rows.set(file, [...(rows.get(file) ?? []), Number(seconds)])
     }
   }
-  return seconds
+  return Object.fromEntries([...rows].map(([file, seconds]) => [file, median(seconds)]))
+}
+
+function median(values: number[]): number {
+  const sorted = values.toSorted((a, b) => a - b)
+  const half = (sorted.length - 1) / 2
+  const middle = ((sorted[Math.floor(half)] ?? 0) + (sorted[Math.ceil(half)] ?? 0)) / 2
+  // The record refuses a zero, which the table prints for a file of less than 0.05 s.
+  return Math.max(Math.round(middle * 10) / 10, 0.1)
 }
 
 function main(): void {
