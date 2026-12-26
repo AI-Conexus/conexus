@@ -13,7 +13,7 @@ import {
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'
-import type { CommandTx, Database } from '../../platform/database.ts'
+import type { CommandTx, Database, Writer } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'
 import type { Compared, Edit, EditTx, Open } from '../../platform/edit.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -22,6 +22,8 @@ import type { CopySource } from '../connectors/public.ts'
 import { refuseRemoving } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
+import type { Ahead } from './lake-ahead.ts'
+import { lookAheadWith } from './lake-ahead.ts'
 import type { LakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
@@ -42,7 +44,10 @@ export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
   source: CopySource
-  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'leavingRound' | 'starting'>
+  runs: Pick<
+    LakeRuns,
+    'iniciarRodada' | 'closeLakeRun' | 'leavingRound' | 'starting' | 'afterAnswer'
+  >
   tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress' | 'log'>
   /** Told of a saved copy, so it reads the copies' next times again. */
   clock: Pick<LakeClock, 'wake'>
@@ -119,15 +124,22 @@ function readyLake(deps: LakeCopyDeps, lake: State['lake']): NonNullable<State['
 }
 
 /** A table is not marked on a source the last reading proved the copy cannot read. */
-async function refuseNotServed(deps: LakeCopyDeps, at: Marker): Promise<void> {
-  const { read } = await deps.source.storedColumns(at)
+async function refuseNotServed(ahead: Ahead): Promise<void> {
+  const { read } = await ahead.columns()
   if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
 }
 
 /** The lake's stack as AWS answers for it, asked before the write's transaction opens (data D22). */
-async function ensureStack(deps: LakeCopyDeps, at: Marker, found: State['lake']) {
+async function ensureStack(
+  deps: LakeCopyDeps,
+  at: Marker,
+  found: State['lake'],
+  ahead: Ahead['stack'],
+) {
   const lake = readyLake(deps, found)
-  const status = await deps.stacks.status(lake.where, StackName.parse(stackName(lake.lakeId)))
+  const name = StackName.parse(stackName(lake.lakeId))
+  const status =
+    ahead?.name === name ? await ahead.status : await deps.stacks.status(lake.where, name)
   if (status.kind === 'NO_ANSWER') return awsDown(deps.log, at, 'DescribeStacks', status)
   if (status.kind === 'REFUSED' || !READY_STACK.has(status.value)) {
     deps.log.info({ companyId: at.companyId, connectionId: at.connectionId }, 'COPY_LAKE_NOT_READY')
@@ -211,6 +223,26 @@ async function dropCommitted(deps: LakeCopyDeps, at: Marker) {
   await settleUnmarked(deps, door, at, deps.runs.starting)
 }
 
+/**
+ * The round of the tables a save created. With a round already open, this one starts only if that
+ * one's task turns out dead, which AWS is asked: the answer does not wait for it, and the screen
+ * follows the open round (card #2423).
+ */
+async function startBorn(
+  deps: LakeCopyDeps,
+  at: Marker,
+  born: readonly string[],
+  openRound: boolean,
+) {
+  if (born.length === 0) return
+  const start = deps.runs.iniciarRodada(
+    ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
+    ...([{ whole: false, only: born }, undefined, at.person] as const),
+  )
+  if (openRound) deps.runs.afterAnswer(start)
+  else await start
+}
+
 /** A save that leaves no table drains before its transaction, and never from a stale screen. */
 async function drainBeforeLeaving(
   deps: LakeCopyDeps,
@@ -241,7 +273,12 @@ async function drainBeforeLeaving(
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
   return Object.freeze({
-    async set(at: Marker, edit: Edit<LakeCopyState>, found: Declared): Promise<Compared<boolean>> {
+    ahead: lookAheadWith(deps), // the save's admission, before the source is asked anything
+    async set(
+      at: Marker,
+      edit: Edit<LakeCopyState>,
+      { found, ahead }: Readonly<{ found: Declared; ahead: Ahead }>,
+    ): Promise<Compared<boolean>> {
       const who = { personId: at.person, companyId: at.companyId }
       const lists = removalListsOf(found.tables)
       const open: Open = (work) => deps.identity.commandAs(who, 'manageCopies', work)
@@ -258,16 +295,16 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         canonical: copyCanonicalOf(lists),
       }
       // In a transaction of its own: a refusal below rolls back, and the drop must not go with it.
-      await settleUnmarked(deps, open, at, deps.runs.starting)
+      if (ahead.dropping) await settleUnmarked(deps, open, at, deps.runs.starting)
       const checked = await edit.check(open, looked)
       const marked = new Set(standing?.tables.map((row) => row.source))
       if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source))) {
-        await refuseNotServed(deps, at)
-        await ensureStack(deps, at, standing?.lake ?? null)
+        await refuseNotServed(ahead)
+        await ensureStack(deps, at, standing?.lake ?? null, ahead.stack)
       }
       await drainBeforeLeaving(deps, { at, door: open }, checked)
       const offered = await accountListing(deps, at, found, checked)
-      let born: readonly string[] = []
+      const wrote: { born: readonly string[]; unmarked: boolean } = { born: [], unmarked: false }
       const done = await refusedIfTaken(() =>
         edit.commit(open, {
           ...looked,
@@ -291,7 +328,8 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               connector: found.connector,
               created: { at: now(), by: at.person },
             })
-            born = plan.add.map((table) => table.name)
+            wrote.born = plan.add.map((table) => table.name)
+            wrote.unmarked = plan.remove.length > 0
             // Last: it holds the connection's row, which a key's renewal above writes.
             await refuseRemoving(tx, at)
             return true
@@ -302,13 +340,9 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           },
         }),
       )
-      await dropCommitted(deps, at)
+      if (wrote.unmarked || (standing?.dropping.length ?? 0) > 0) await dropCommitted(deps, at)
       if (done.answer) void deps.clock.wake()
-      if (born.length > 0)
-        await deps.runs.iniciarRodada(
-          ...([companyScope(at.companyId), at.connectionId, 'NOW'] as const),
-          ...([{ whole: false, only: born }, undefined, at.person] as const),
-        )
+      await startBorn(deps, at, wrote.born, standing?.runOpen === true)
       return done
     },
   })
