@@ -748,3 +748,11 @@ On 2026-12-25, on the observability study's board, the founder chose OpenTelemet
 This record states the consequence: S42 names the second exporter, to the store on our own server, and S41 adds that a span carries only allow-listed attributes and names. Decision 0097 holds the choice; 0098 holds his other three answers of the same board.
 
 Documents only: `docs/guides/security.md`, with the debt line of `docs/architecture.md` and row 21.1 of `docs/roadmap.md`.
+
+## Method change: the connector guide says the type is a closed list (card #2445)
+
+Pull request #2452 made a connector declare one type from a closed list of the kit, and the connector guide still listed `category` among the texts a connector writes in two languages. Asked to allow the two-line correction, with three small choices of the connector screens in the same message, the founder answered on 2026-12-25: "E as 3 escolhas pequenas como recomendou."
+
+This record states the consequence, with no new rule.
+
+Documents only: `.agents/skills/conexus-connector/SKILL.md` drops `category` from the texts a connector declares, and `references/add.md` says it is a `CONNECTOR_CATEGORIES` key.
