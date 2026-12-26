@@ -35,7 +35,7 @@ export const googleDrive = defineConnector({
     exclusive: true,
     who: { path: '/drive/v3/about?fields=user(permissionId,emailAddress)', answer: Person },
   },
-  category: { 'pt-BR': 'Arquivos', en: 'Files' },
+  category: 'files',
   summary: {
     'pt-BR': 'As planilhas que você escolher no Google Drive da empresa, copiadas para o lago.',
     en: "The spreadsheets you choose in the company's Google Drive, copied to the lake.",

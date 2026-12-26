@@ -21,7 +21,7 @@ const BASE = {
   id: 'biblioteca',
   name: 'Biblioteca',
   version: '0.1.0' as const,
-  category: { 'pt-BR': 'Banco de dados', en: 'Database' },
+  category: 'database' as const,
   summary: { 'pt-BR': 'Um banco inventado', en: 'An invented database' },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>',
   dialect: 'postgresql+psycopg' as const,
@@ -66,8 +66,9 @@ test('a dialect off the list is refused', () => {
 
 test('a text empty in one of the two languages is refused, naming the field', () => {
   assert.throws(
-    () => defineDatabaseSource({ ...BASE, category: { 'pt-BR': 'Banco', en: '' } }),
-    /biblioteca: category\.en$/,
+    // @ts-expect-error a type off the list does not compile either
+    () => defineDatabaseSource({ ...BASE, category: 'outros' }),
+    /Unknown category in biblioteca: "outros"$/,
   )
   assert.throws(
     () => defineDatabaseSource({ ...BASE, summary: { 'pt-BR': ' ', en: 'A database' } }),

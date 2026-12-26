@@ -48,10 +48,9 @@ test('a porta do Assistente lista cada leitura e escrita em português, como o k
     assert.deepEqual([label, summary], declared(granted.connector, operation), operation)
 })
 
-test('cada fonte de banco do kit diz nome, categoria e resumo em português e em inglês', () => {
+test('cada fonte de banco do kit diz o resumo em português e em inglês', () => {
   assert.ok(DATABASES.some(({ id }) => String(id) === 'postgresql'))
-  for (const { id, category, summary } of DATABASES)
-    for (const text of [category, summary])
-      for (const language of TEXT_LANGUAGES)
-        assert.notEqual(text[language].trim(), '', `${id}.${language}`)
+  for (const { id, summary } of DATABASES)
+    for (const language of TEXT_LANGUAGES)
+      assert.notEqual(summary[language].trim(), '', `${id}.${language}`)
 })

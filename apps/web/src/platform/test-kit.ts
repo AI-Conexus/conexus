@@ -75,7 +75,7 @@ export const KIT_SANKHYA: ConnectorEntry = {
   id: 'sankhya',
   name: 'Sankhya',
   version: '1.0.0',
-  category: { 'pt-BR': 'ERP', en: 'Business system' },
+  category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
   summary: {
     'pt-BR': 'O sistema de gestão da empresa.',
     en: 'The management system of the company.',

@@ -81,7 +81,7 @@ export const sankhya = defineConnector({
       })),
   }),
   account: { kind: 'none' }, // the documented login answer names no account
-  category: { 'pt-BR': 'ERP', en: 'ERP' },
+  category: 'erp',
   summary: {
     'pt-BR': 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
     en: 'The company’s management system: orders, inventory, finance and master data.',

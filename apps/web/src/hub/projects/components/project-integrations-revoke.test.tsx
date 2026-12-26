@@ -17,7 +17,7 @@ const LOGO =
 const sankhya = ConnectorEntry.parse({
   id: 'sankhya',
   name: 'Sankhya',
-  category: { 'pt-BR': 'ERP', en: 'Business system' },
+  category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
   database: null,
   auth: 'client_credentials',
   lakeUnavailable: null,

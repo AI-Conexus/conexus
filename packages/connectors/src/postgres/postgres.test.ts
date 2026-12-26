@@ -11,10 +11,9 @@ test('PostgreSQL is in the package index with its name, category and summary in 
   assert.equal(found.family, 'DATABASE')
   assert.equal(found.name, 'PostgreSQL')
   for (const language of TEXT_LANGUAGES) {
-    assert.notEqual(found.category[language].trim(), '', `category.${language}`)
     assert.notEqual(found.summary[language].trim(), '', `summary.${language}`)
   }
-  assert.deepEqual(found.category, { 'pt-BR': 'Banco de dados', en: 'Database' })
+  assert.equal(found.category, 'database')
 })
 
 test('its dialect and its default port are owned by the declaration', () => {

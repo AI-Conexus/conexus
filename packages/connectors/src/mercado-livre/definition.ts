@@ -51,7 +51,7 @@ export const mercadoLivre = defineConnector({
     exclusive: true,
     who: { path: '/users/me', answer: Seller },
   },
-  category: { 'pt-BR': 'Marketplace', en: 'Marketplace' },
+  category: 'online-sales',
   summary: {
     'pt-BR': 'O marketplace onde a loja vende: anúncios, pedidos, envios, perguntas e reclamações.',
     en: 'The marketplace where the store sells: listings, orders, shipments, questions and claims.',

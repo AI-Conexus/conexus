@@ -86,7 +86,7 @@ function connectorWith(changes: { auth: OAuth2CodeAuth | typeof sankhya.auth }) 
         })),
       },
     },
-    category: { 'pt-BR': 'Teste', en: 'Test' },
+    category: 'erp',
     summary: { 'pt-BR': 'Um.', en: 'One.' },
     logo: sankhya.logo,
     perProject: 'many',

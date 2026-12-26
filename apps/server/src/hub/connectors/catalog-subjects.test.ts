@@ -11,7 +11,7 @@ test('o catálogo traz os assuntos do kit com as operações, e marca as da port
   const porta = subjects.find(({ id }) => id === 'porta')
   assert.deepEqual(porta?.label, { 'pt-BR': 'Porta de leitura', en: 'Read door' })
   const entry = connectorEntryOf(sankhya)
-  assert.deepEqual(entry.category, { 'pt-BR': 'ERP', en: 'ERP' })
+  assert.deepEqual(entry.category, { id: 'erp', label: { 'pt-BR': 'ERP', en: 'ERP' } })
   assert.deepEqual(entry.summary, sankhya.summary)
   assert.deepEqual(Object.keys(entry.summary), ['pt-BR', 'en'])
   assert.deepEqual(
