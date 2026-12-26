@@ -118,6 +118,7 @@ export function triggerText(run: DataRun): string {
   if (run.run.attempt > 1) {
     return i18n.t('runs:trigger.retry', { attempt: run.run.attempt, attempts: LAKE_ATTEMPTS })
   }
+  if (run.interval === null) return '—'
   if (run.interval === 'MANUAL') return intervalText(run.interval)
   return i18n.t('runs:trigger.every', { interval: intervalText(run.interval) })
 }

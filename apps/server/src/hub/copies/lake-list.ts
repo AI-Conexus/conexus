@@ -58,6 +58,7 @@ function storedOf(deps: Deps, viewer: Viewer) {
         rows: lakeTable.rows,
         bytes: lakeTable.bytes,
         ...CREATED_COLUMNS,
+        markedAt: lakeTable.markedAt,
         interval: lakeCopy.interval,
         startDate: lakeCopy.startDate,
         next: lakeCopy.nextDueAt,
@@ -151,7 +152,7 @@ function summaryOf(
     })),
     missing: missingOf(row, declaration, found),
     lastRun:
-      run === undefined || !carriedTable(run, own, row.name)
+      run === undefined || !carriedTable(run, own, row)
         ? null
         : tableRunViewOf(
             run,
@@ -168,8 +169,7 @@ function summaryOf(
  * A round that stopped before its table gave a result (an error, an interruption) or is still open
  * has no `lake_table_run` row of that table, yet it is the table's round: it stopped in this table, or
  * in none (the task was lost, the Hub stopped it). A completed round without the table's row is not
- * its round (`carriedTable`). The table has no mark date of its own, so the copy's creation bounds
- * how far back such rounds count.
+ * its round (`carriedTable`). Its mark bounds how far back such rounds count.
  */
 function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
   return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {
@@ -177,7 +177,7 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
       .select({
         connectionId: lakeTable.connectionId,
         name: lakeTable.name,
-        since: lakeCopy.createdAt,
+        since: lakeTable.markedAt,
       })
       .from(lakeTable)
       .innerJoin(
@@ -206,7 +206,7 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
         and(
           eq(lakeRun.connectionId, table.connectionId),
           or(isNull(lakeRun.outcome), inArray(lakeRun.outcome, ['ERROR', 'INTERRUPTED'])),
-          gte(lakeRun.startedAt, table.since),
+          or(isNull(lakeRun.endedAt), gte(lakeRun.endedAt, table.since)),
           or(isNull(lakeRun.failedTable), eq(lakeRun.failedTable, table.name)),
           or(isNull(lakeRun.onlyTables), arrayContains(lakeRun.onlyTables, [table.name])),
         ),

@@ -39,6 +39,7 @@ ALTER FUNCTION connectors.companies_with_seals() OWNER TO hub_connection_seals;
 -- The lake copy, part 1 (D11, founder 2026-11-24, asked "Pode dar a palavra?", answered "Sim"): a link for another person to fill a connection's credential, found by one function owned by a role that cannot log in; only hub_runtime executes it.
 ALTER FUNCTION connectors.link_of(secret_hash text) OWNER TO hub_links;
 ALTER FUNCTION connectors.sealed_of(connection uuid) OWNER TO hub_connection_seals;
+ALTER FUNCTION copies.lake_table_run_of_company() OWNER TO test_owner;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 ALTER FUNCTION projects.apps_of_person(person text) OWNER TO hub_app_people;
 -- Step 8, founder 2026-10-17 ("Grant A"): a host's Project and company, one SECURITY DEFINER function

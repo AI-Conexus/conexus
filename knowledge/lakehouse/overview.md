@@ -107,6 +107,10 @@ The Singer catalog and copy rows keep Portuguese metadata. Screens get bilingual
 descriptions and treated type words. The Hub looks up declared column descriptions by name;
 discovered columns show source text in either language. Identifiers stay unchanged.
 
+Rounds belong to the connection and keep each table's name, so unmarking a table erases nothing;
+only who reads the whole lake is told of an unmarked one. Disconnecting a connection, or removing
+the company's lake, erases its rounds.
+
 ## The four areas
 
 [`lake-areas.ts`](../../apps/server/src/platform/lake-areas.ts) lists them. The layers are

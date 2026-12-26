@@ -46,6 +46,7 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
         source: lakeTable.sourceTable,
         name: lakeTable.name,
         lastRunId: lakeTable.lastRunId,
+        markedAt: lakeTable.markedAt,
         place: lakeTable.place,
         headerChange: lakeTable.headerChange,
       })
@@ -130,16 +131,18 @@ type LastRound = Readonly<{
 /** The last round as the viewer reads it: of one marked table, or of the connection, counting only the tables they read. */
 function lastRunOf(
   { row, viewing, progress }: LastRound,
-  table?: Readonly<{ id: string; name: string }>,
+  table?: Readonly<{ id: string; name: string; markedAt: Date }>,
 ): LakeRun | null {
   const run = table === undefined ? row.run : row.lastOf.get(table.id)
   if (run === undefined) return null
+  // With nothing marked, whoever does not read the whole lake is told of no round (S10).
+  if (viewing.read.kind === 'SOME' && row.tables.length === 0) return null
   const reader = { ...viewing, copied: row.tables }
   const { read } = viewing
   const inRun = row.carried.filter((each) => each.run === run.id)
   const own = inRun.find((each) => each.table === table?.id)
   if (own !== undefined && table !== undefined) return tableRunViewOf(run, own, table, reader)
-  if (table !== undefined && !carriedTable(run, own, table.name)) return null
+  if (table !== undefined && !carriedTable(run, own, table)) return null
   const summed =
     table === undefined
       ? inRun.filter((each) => readsTable(read, LakeTableId.parse(each.table)))

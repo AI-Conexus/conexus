@@ -1,23 +1,30 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { Writer } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import { currentTraceParent } from '../../platform/trace.ts'
 import { isRemoving } from '../connectors/public.ts'
 import { takeRetry } from './lake-retry.ts'
-import { lakeRun } from './tables.ts'
+import { lakeCopy, lakeRun } from './tables.ts'
 
 type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
   Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 
 /**
  * The round opened, its pending try taken with it; `started_at` is the database's clock. None when a
- * round is already open, or the connection is being disconnected.
+ * round is already open, the connection is being disconnected or it has no copy.
  */
 export async function opened(write: Writer, row: NewRound) {
   try {
     return await write(async (tx) => {
       if (await isRemoving(tx, row)) return 'REMOVING'
+      // Held as a foreign key would hold it: a save that takes the copy waits, or the round is not opened.
+      const [copy] = await tx
+        .select({ connectionId: lakeCopy.connectionId })
+        .from(lakeCopy)
+        .where(eq(lakeCopy.connectionId, row.connectionId))
+        .for('key share')
+      if (copy === undefined) return 'NO_COPY'
       // A round of new tables alone reads none the pending try is owed to, so the try stays.
       const retry = row.onlyTables
         ? { attempt: 1, whole: false }

@@ -145,10 +145,12 @@ export const lakeRun = copies.table(
     machineSamples: jsonb('machine_samples'),
   },
   (table) => [
+    // The connection's, not the copy's: unmarking the last table takes the copy, never the history
+    // (card #2475). Only the connection leaving, or the company's lake, erases rounds.
     foreignKey({
-      name: 'lake_run_copy_fkey',
+      name: 'lake_run_connection_fkey',
       columns: [table.companyId, table.connectionId],
-      foreignColumns: [lakeCopy.companyId, lakeCopy.connectionId],
+      foreignColumns: [connection.companyId, connection.id],
     }).onDelete('cascade'),
     unique('lake_run_company_id_id_key').on(table.companyId, table.id),
     check('lake_run_ended', sql`(${table.endedAt} IS NULL) = (${table.outcome} IS NULL)`),
@@ -212,6 +214,11 @@ export const lakeTable = copies.table(
     bytes: bigint('bytes', { mode: 'number' }),
     /** When the table was marked; null for a table marked before the Hub recorded it. */
     createdAt: instant('created_at'),
+    /**
+     * When this row was marked, by the database's clock: a round that ended before it is of an
+     * older table, whatever its name.
+     */
+    markedAt: instant('marked_at').notNull().defaultNow(),
     /** Who marked it. The account supplies the name even after membership ends. */
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
@@ -303,7 +310,15 @@ export const lakeTableRun = copies.table(
   'lake_table_run',
   {
     runId: uuid('run_id').notNull(),
+    /** No foreign key: the row of a round stays after its table is unmarked (card #2475). */
     tableId: uuid('table_id').notNull(),
+    /**
+     * The table as the round carried it, which is all that names it once unmarked. Null only on a
+     * row an image from before these columns wrote.
+     */
+    tableName: text('table_name'),
+    sourceTable: text('source_table'),
+    tableLabel: text('table_label'),
     companyId: text('company_id').notNull(),
     read: integer('read').notNull(),
     written: integer('written').notNull(),
@@ -325,11 +340,6 @@ export const lakeTableRun = copies.table(
       name: 'lake_table_run_run_fkey',
       columns: [table.companyId, table.runId],
       foreignColumns: [lakeRun.companyId, lakeRun.id],
-    }).onDelete('cascade'),
-    foreignKey({
-      name: 'lake_table_run_table_fkey',
-      columns: [table.companyId, table.tableId],
-      foreignColumns: [lakeTable.companyId, lakeTable.id],
     }).onDelete('cascade'),
     check(
       'lake_table_run_counts',

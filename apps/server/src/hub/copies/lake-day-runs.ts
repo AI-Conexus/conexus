@@ -16,7 +16,7 @@ import { personNameColumn, readsRecords, readsTable, requesterOf } from '../iden
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
-import { RUN_COLUMNS, runViewOf, sumsOf } from './lake-run-view.ts'
+import { RUN_COLUMNS, ranSinceMarked, runViewOf, sumsOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
@@ -56,6 +56,7 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
         connectionId: lakeTable.connectionId,
         source: lakeTable.sourceTable,
         name: lakeTable.name,
+        markedAt: lakeTable.markedAt,
       })
       .from(lakeTable)
       .where(stillMarked)
@@ -68,7 +69,8 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
         requestedByName: personNameColumn(lakeRun.requestedBy),
       })
       .from(lakeRun)
-      .innerJoin(
+      // A round outlives the copy its last unmarked table took.
+      .leftJoin(
         lakeCopy,
         and(
           eq(lakeCopy.companyId, lakeRun.companyId),
@@ -129,7 +131,13 @@ function copyRunOf(stored: Stored, run: Stored['runs'][number], found: Found) {
       readsTable(stored.read, LakeTableId.parse(table.id)) &&
       found.tables.some((declared) => declared.source === table.source),
   )
-  const sums = sumsOf(run, stored.carried, new Set(counted.map((table) => table.id)))
+  const ids = new Set(counted.map((table) => table.id))
+  // What a table no longer marked brought stays counted for whoever reads the whole lake.
+  if (stored.read.kind === 'ALL') {
+    const marked = new Set(copied.map((table) => table.id))
+    for (const row of stored.carried) if (!marked.has(row.tableId)) ids.add(row.tableId)
+  }
+  const sums = sumsOf(run, stored.carried, ids)
   return runViewOf(run, sums, { read: stored.read, records: stored.records, copied })
 }
 
@@ -203,6 +211,12 @@ export async function runAsSeen(
     run.kind === 'copy'
       ? stored.copied
           .filter((table) => table.connectionId === run.connection.id)
+          // An older table's run says nothing about the one that took its name.
+          .filter(
+            (table) =>
+              ranSinceMarked(seenAt(run.run), table) ||
+              stored.carried.some((row) => row.runId === run.run.id && row.tableId === table.id),
+          )
           .filter((table) => readsTable(stored.read, LakeTableId.parse(table.id)))
           .map((table) => table.name)
       : run.models.flatMap((model) => [
@@ -210,6 +224,10 @@ export async function runAsSeen(
           `${model.layer}.${model.name}`,
         ])
   return { run, names: new Set(names) }
+}
+
+function seenAt(run: Extract<DataRun, { kind: 'copy' }>['run']) {
+  return { endedAt: run.outcome === 'RUNNING' ? null : new Date(run.endedAt) }
 }
 
 function idOf(run: DataRun) {
