@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { CopyTasks, LakeTables } from '../../platform/aws.ts'
 import { until } from '../../platform/test-until.ts'
 import {
   DAILY,
@@ -12,6 +11,10 @@ import {
   PRODUTOS,
   runsOf,
 } from './test-lake-copy.ts'
+
+type Ports = NonNullable<Parameters<typeof lakeCopyOn>[1]>
+type CopyTasks = Parameters<NonNullable<Ports['tasks']>>[0]
+type LakeTables = Parameters<NonNullable<Ports['tables']>>[0]
 
 // Card #2423: a save waits for AWS only for what decides it or for what the person asked done.
 
