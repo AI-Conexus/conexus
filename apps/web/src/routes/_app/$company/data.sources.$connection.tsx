@@ -9,6 +9,7 @@ import {
 } from '../../../hub/connectors/components/connection-page.tsx'
 import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
 import { summaryOfLake, useLastCopies } from '../../../hub/copies/api/sources.ts'
+import { connectionFailure } from '../../../hub/copies/components/connection-failure.tsx'
 import { SourceCopies } from '../../../hub/copies/components/source-copies.tsx'
 import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
@@ -52,6 +53,7 @@ function SourceRoute() {
     <ConnectionPage
       lastCopies={useLastCopiesWith(companyId, connectionId)}
       mayCopy={may.manageCopies}
+      renderFailure={({ connection, entry }) => connectionFailure({ companyId, connection, entry })}
       renderCopies={({ connection, entry, access, arrived, choose }) => (
         <SourceCopies
           arrived={arrived}

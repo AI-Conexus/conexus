@@ -132,3 +132,106 @@ test('as ligações que não dão para ler são ditas uma vez, com um Tentar de 
   expect(screen.getAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(1)
   expect(screen.queryByText('Não deu para ler as ligações agora.')).toBeNull()
 })
+
+test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um quadro, cada uma com o seu "›"', async () => {
+  open({ tables: [lakeTable()] })
+  // Empty, half and whole (card #2472), as the tree draws them.
+  function mark(layer: string) {
+    const heading = screen.getByRole('heading', { name: layer })
+    const ring = heading.querySelector('[data-slot=layer-ring]')
+    return [
+      ring?.getAttribute('data-layer'),
+      ring?.querySelector('path')?.getAttribute('d') ?? null,
+    ]
+  }
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(mark('Bronze')).toEqual(['bronze', null])
+  expect(mark('Prata')).toEqual(['silver', 'M8 2a6 6 0 0 1 0 12Z'])
+  expect(mark('Ouro')).toEqual(['gold', 'M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12Z'])
+  const sources = await screen.findByRole('link', { name: /sistemas? ·/ })
+  const runs = await screen.findByRole('link', { name: /execuç(ão|ões) hoje/ })
+  expect(runs.parentElement).toBe(sources.parentElement)
+  expect(sources.querySelector('svg.lucide-chevron-right')).toBeTruthy()
+})
+
+test('com um sistema caído, mesmo com outra tabela dele em dia, ele não conta como em dia', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__itens',
+    system: null,
+  })
+  open({ tables: [lakeTable(), lakeTable({ id: OTHER_ID, name: 'sankhya__itens', lastRun })] })
+  expect(await (await page()).findByText('1 sistema · 0 em dia')).toBeTruthy()
+})
+
+// Card #2425: a refused "Testar" leaves no failed copy, and the state is the connection's.
+test('uma ligação recusada sem cópia caída diz o estado de Fontes e oferece Conectar de novo', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-02T16:00:00.000Z') })
+  open({
+    connections: [connection({ state: 'NEEDS_REAUTH', refusedAt: '2026-11-02T13:00:00.000Z' })],
+    tables: [lakeTable()],
+  })
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde/)).toBeTruthy()
+  expect(attention.getByRole('link', { name: 'Conectar de novo' })).toBeTruthy()
+  expect(await main.findByText('1 sistema · 0 em dia')).toBeTruthy()
+})
+
+// Card #2425: the same rule as Fontes, which shows a member no button.
+test('um membro vê a queda e a recusa na Visão geral, sem Conectar de novo nem Copiar de novo', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  const refused = connection({
+    ...{ id: SECOND, name: 'Filial', slug: ConnectionSlug.parse('filial') },
+    ...{ state: 'NEEDS_REAUTH', refusedAt: '2026-11-02T13:00:00.000Z' },
+  })
+  const filial = { id: SECOND, name: 'Filial', connector: 'sankhya' }
+  openData(
+    server,
+    {
+      connections: [connection(), refused],
+      tables: [
+        lakeTable({ lastRun }),
+        lakeTable({ id: OTHER_ID, name: 'sankhya__filial_notas', connection: filial }),
+      ],
+    },
+    HOME,
+    'member',
+  )
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde/)).toBeTruthy()
+  expect(attention.getByText(/^Caiu em/)).toBeTruthy()
+  expect(attention.queryByRole('link', { name: /de novo$/ })).toBeNull()
+})
+
+// Card #2424: a scheduled round after the refusal only records it.
+test('a Visão geral diz a hora da recusa, não a da rodada que só a registrou', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_NEEDS_REAUTH',
+    failedTable: null,
+    system: null,
+  })
+  openData(
+    server,
+    {
+      connections: [connection({ state: 'NEEDS_REAUTH', refusedAt: '2026-10-30T13:00:00.000Z' })],
+      tables: [lakeTable({ lastRun })],
+    },
+    HOME,
+    'member',
+  )
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde 30\/10/)).toBeTruthy()
+  expect(await card('Bronze').findByText(/caiu em 30\/10/)).toBeTruthy()
+  expect(main.queryByText(/02\/11/)).toBeNull()
+})

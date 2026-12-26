@@ -104,6 +104,34 @@ test.each([
   expect(await screen.findByText(sentence)).toBeTruthy()
 })
 
+test('num banco com o login recusado, Conectar de novo pede o banco de novo e não chama o Testar do kit', async () => {
+  const called: string[] = []
+  open([{ ...databaseOf('CLOUDFLARE'), state: 'NEEDS_REAUTH' }])
+  server.use(
+    http.put(`${BASE}/:id/credential`, async ({ request }) => {
+      called.push(`credential ${String(Object(await request.json()).reach)}`)
+      return HttpResponse.json({ connection: databaseOf('CLOUDFLARE') })
+    }),
+    http.post(`${BASE}/:id/test`, () => {
+      called.push('kit test')
+      return new HttpResponse(null, { status: 500 })
+    }),
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByLabelText<HTMLInputElement>('Porta').value).toBe('5432')
+  for (const [label, value] of [
+    ['Endereço', '10.0.0.5'],
+    ['Banco', 'vendas'],
+    ['Usuário', 'leitor'],
+    ['Senha', 'outra'],
+  ] as const)
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Conectar de novo' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(called).toEqual(['credential CLOUDFLARE'])
+})
+
 test('um membro lê os passos e não vê botão', async () => {
   open([databaseOf('CLOUDFLARE')], false)
   expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()

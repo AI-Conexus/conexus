@@ -175,10 +175,16 @@ function Notices(props: {
   lastRun: LakeRun | null | undefined
   may: { manage: boolean; act: boolean; copy: boolean }
   memberOnly: string
+  /** The strip of a fallen copy, which says why and holds the remedy; a system the lake copies has one. */
+  renderFailure: (of: { connection: Connection; entry: ConnectorEntry }) => ReactNode
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection, may } = props
   const copyFailed = standingOf(connection, props.lastRun).kind === 'COPY_FAILED'
+  const failure =
+    entry !== undefined && entry.lakeUnavailable === null
+      ? props.renderFailure({ connection, entry })
+      : null
   return (
     <>
       {!may.manage && (
@@ -187,7 +193,8 @@ function Notices(props: {
         </p>
       )}
       {connection.state === 'REMOVING' && <p role="status">{t('connection.removingNotice')}</p>}
-      {connection.state === 'NEEDS_REAUTH' && (
+      {failure}
+      {failure === null && connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}
           entry={entry}
@@ -196,7 +203,7 @@ function Notices(props: {
           mayManage={may.act}
         />
       )}
-      {entry && copyFailed && (
+      {failure === null && entry && copyFailed && (
         <RemedyButton
           companyId={companyId}
           entry={entry}
@@ -282,6 +289,8 @@ export function ConnectionPage(
       /** That arrival's test worked, so the choice of tables may open. */
       choose: boolean
     }) => ReactNode
+    /** The strip at the top of a system the lake copies, when its copy or its login fell. */
+    renderFailure: (of: { connection: Connection; entry: ConnectorEntry }) => ReactNode
   },
 ) {
   const { companyId, connectionId } = route.useRouteContext()
@@ -329,6 +338,7 @@ export function ConnectionPage(
         lastRun={lastRun}
         may={{ manage: mayManage, act: mayManage && !gone, copy: props.mayCopy }}
         memberOnly={memberOnly}
+        renderFailure={props.renderFailure}
       />
       <Checking
         companyId={companyId}

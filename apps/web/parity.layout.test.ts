@@ -111,6 +111,21 @@ test('os quatro cartões de camada da Visão geral têm a altura da captura', as
   await page.close()
 })
 
+// The capture draws the empty folder's line under the folder, 13px before its name (card #2334).
+test('a linha "Pasta vazia" da árvore fica sob a pasta, como na captura', async () => {
+  const { page } = await differences(named('p1-pasta-vazia-claro-1366x900'))
+  const tree = page.locator('[data-sidebar=sidebar]')
+  const name = await tree.getByText('financeiro', { exact: true }).boundingBox()
+  const line = await tree
+    .getByText('Pasta vazia', { exact: true })
+    .evaluate(
+      (item) => item.getBoundingClientRect().x + parseFloat(getComputedStyle(item).paddingLeft),
+    )
+  const before = (name?.x ?? 0) - line
+  assert.ok(Math.abs(before - 13) <= 4, `${before}`)
+  await page.close()
+})
+
 // The test of the test (card #2265, criterion 1): the regressions the sheet must turn red, made on
 // the page itself, one by one, and the stale excuse it must refuse.
 describe('o teste acusa o que muda no painel', () => {

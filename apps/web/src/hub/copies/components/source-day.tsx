@@ -19,12 +19,13 @@ import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { dataRunsQuery } from '../../runs/api/queries.ts'
 import type { CopyRun } from '../../runs/utils/run-sentences.ts'
 import { pillOf } from '../../runs/utils/run-sentences.ts'
+import { useMay } from '../utils/member.ts'
 import type { DayLine } from '../utils/source-day.ts'
 import { dayLines } from '../utils/source-day.ts'
 
 const companyRoute = getRouteApi('/_app/$company')
 
-/** Beside a fall that still stands, toward the remedy above; only drawn, never read aloud. */
+/** Beside a fall that still stands, toward the remedy above, for who has it; never read aloud. */
 const POINTS_UP = ' ↑'
 
 function copiesOf(runs: readonly DataRun[], connectionId: ConnectionId): CopyRun[] {
@@ -91,6 +92,7 @@ function Open({ run }: { run: CopyRun }) {
 
 function Line(props: { line: DayLine; entry: ConnectorEntry; last: boolean }) {
   const { t } = useTranslation('copies')
+  const may = useMay()
   const { line, entry } = props
   let said: ReactNode
   if (line.kind === 'arrived') {
@@ -103,7 +105,7 @@ function Line(props: { line: DayLine; entry: ConnectorEntry; last: boolean }) {
     said = line.stillDown ? (
       <>
         {t('sources.day.fell')}
-        <span aria-hidden="true">{POINTS_UP}</span>
+        {may.manageCopies && <span aria-hidden="true">{POINTS_UP}</span>}
       </>
     ) : (
       t('sources.day.recovered')

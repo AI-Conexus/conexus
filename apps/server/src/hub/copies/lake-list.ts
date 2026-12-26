@@ -36,7 +36,10 @@ import {
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
-type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'log' | 'tasks' | 'now'>
+type Deps = Pick<
+  LakeCopyDeps,
+  'database' | 'identity' | 'source' | 'log' | 'tasks' | 'now' | 'runs'
+>
 type Found = Extract<Awaited<ReturnType<Deps['source']['connection']>>, { kind: 'FOUND' }>
 
 function whoOf(viewer: Viewer) {

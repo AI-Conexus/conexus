@@ -111,6 +111,8 @@ export function consumerOn(
       taskRefused: () => Promise.resolve(),
       replacedKeyWorks: () => Promise.resolve(false),
       recovered: () => Promise.resolve(),
+      unprovenSince: () => Promise.resolve(null),
+      prove: () => Promise.resolve(),
     },
     companies: on.companies,
   })

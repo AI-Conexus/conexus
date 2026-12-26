@@ -24,7 +24,7 @@ export function RunsToday(props: { companyId: CompanyId; company: CompanyNicknam
       from="/$company"
       to="/$company/data/runs"
       params={{ company: props.company }}
-      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-object bg-raised px-md py-sm shadow-1 hover:shadow-2"
+      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-control px-md py-sm hover:bg-surface-3"
     >
       <span className="text-label">
         {t('home.today', { count: runs.length })}

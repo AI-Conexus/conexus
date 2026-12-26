@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
+import { ARTICLES, PRONOUNS } from './articles.ts'
 
 const Catalog = z.record(z.string(), z.string())
 
@@ -14,8 +15,16 @@ function catalog(language: string, file: string): Record<string, string> {
   return Catalog.parse(JSON.parse(readFileSync(join(import.meta.dirname, language, file), 'utf8')))
 }
 
+// A known format after the name (`{{system, de}}`) is the language's own grammar, not another value,
+// so only that is dropped: any other stays in the placeholder, which then matches none.
+const FORMAT = new RegExp(`, (?:${Object.keys({ ...ARTICLES, ...PRONOUNS }).join('|')})$`)
+
 function placeholders(text: string): string[] {
-  return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? '').sort()
+  const all = [...text.matchAll(/\{\{(.*?)\}\}/g)].map((match) =>
+    (match[1] ?? '').replace(FORMAT, ''),
+  )
+  // A value a sentence says twice, as a name and its pronoun, is one value to fill.
+  return [...new Set(all)].sort()
 }
 
 test('os dois idiomas têm os mesmos namespaces', () => {

@@ -1,6 +1,7 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import type { ComponentProps } from 'react'
 import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,7 @@ import { cn } from '../../../platform/cn.ts'
 import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
+import { DatabaseLinkDialog } from './database-link.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
 function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
@@ -241,6 +243,12 @@ export function LinkDialog(props: {
   )
 }
 
+/** A database's keys go with how the Conexus reaches it, so its window is its own. */
+function KeysDialog(props: ComponentProps<typeof LinkDialog>) {
+  if (props.entry.database !== null) return <DatabaseLinkDialog {...props} />
+  return <LinkDialog {...props} />
+}
+
 /**
  * "Conectar de novo" on a refused connection: for an OAuth connector it goes straight to the
  * provider, with no window; for pasted keys it opens the window with the name fixed.
@@ -287,7 +295,7 @@ export function ReconnectButton(props: {
       )}
       {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
       {keys && (
-        <LinkDialog
+        <KeysDialog
           companyId={companyId}
           entry={entry}
           connections={[]}

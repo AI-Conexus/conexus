@@ -145,7 +145,8 @@ test('quem não gere cópias vê a queda sem o Religar', async () => {
 test('a fonte abre no dia, com o estado, as abas e o caminho de volta', async () => {
   open(pageOf(MATRIZ), { lake: copiedLake(['TGFCAB'], { lastRun: FELL }) })
   expect(await screen.findByRole('heading', { name: 'Matriz', level: 1 })).toBeTruthy()
-  expect(await screen.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
+  const header = within(around(screen.getByRole('heading', { name: 'Matriz', level: 1 }), 'div'))
+  expect(await header.findByText(/^Caiu em \d\d\/\d\d às /)).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'O dia' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('tab', { name: 'Tabelas · 1' })).toBeTruthy()
   expect(await screen.findByRole('tab', { name: 'Execuções · 1' })).toBeTruthy()
@@ -181,9 +182,21 @@ test('a queda que nada cobriu diz que ainda está parado', async () => {
   const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
   const [fell, arrived] = await day.findAllByRole('listitem')
   expect(fell?.textContent).toContain('Caiu · ainda parado')
+  // The arrow points at the button above, which who manages copies has.
+  await waitFor(() => expect(fell?.textContent).toContain('↑'))
   // The two failures are one line, at the hour it fell.
   expect(fell?.textContent).toContain('08:00')
   expect(arrived?.textContent).toContain('Chegou 1 linha do Sankhya')
+})
+
+test('quem não gere cópias lê que ainda está parado, sem seta para um botão que não há', async () => {
+  today.runs = [copyAt('12', CRASHED)]
+  // A member sees the day of a source whose tables they read.
+  open(pageOf(MATRIZ), { mayManage: false, role: 'member', lake: copiedLake(['TGFCAB']) })
+  const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
+  const [fell] = await day.findAllByRole('listitem')
+  expect(fell?.textContent).toContain('Caiu · ainda parado')
+  expect(fell?.textContent).not.toContain('↑')
 })
 
 test('no dia, a queda de uma tabela ainda caída continua parada depois da rodada de uma tabela nova', async () => {

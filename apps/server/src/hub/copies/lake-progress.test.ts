@@ -91,6 +91,37 @@ test('o progresso não fecha a rodada, e o que chega depois do fim não muda nad
   assert.deepEqual(asked, [], 'a closed round asks AWS nothing')
 })
 
+// Card #2423: a save answers about the round it just opened, which the Hub is still starting.
+test('uma rodada que o Hub ainda começa não pergunta à AWS; uma tarefa sem ARN guardado é lida', async (t) => {
+  const asked: string[] = []
+  const gate = Promise.withResolvers<void>()
+  const on = await lakeCopyOn(t, {
+    tasks: (real) => ({
+      ...real,
+      async putRun(at, run) {
+        await gate.promise
+        return real.putRun(at, run)
+      },
+      progress(at, run) {
+        asked.push(run)
+        return real.progress(at, run)
+      },
+    }),
+  })
+  const connection = await on.linked('Matriz')
+  assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+  assert.deepEqual(await seen(on, connection, 'sankhya__notas'), { state: 'QUEUED', read: 0 })
+  assert.deepEqual(asked, [])
+
+  gate.resolve()
+  await on.hub.lakeRuns.idle()
+  const [row] = await roundRows(on, connection)
+  const run = LakeRunId.parse(row?.id)
+  await on.rows(`update copies.lake_run set task_arn = null where id = $1`, [run])
+  written(on, run, [['sankhya__notas', 'COPYING', 7]])
+  assert.deepEqual(await seen(on, connection, 'sankhya__notas'), { state: 'COPYING', read: 7 })
+})
+
 test('sem objeto a tabela espera por 5 minutos e depois não se sabe', async (t) => {
   const on = await lakeCopyOn(t)
   const { connection, run } = await open(on, 'Matriz', [NOTAS])
