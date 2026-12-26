@@ -23,6 +23,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '../../../components/ui/toggle-group.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf, count } from '../../../platform/dates.ts'
+import { useMay } from '../../connectors/utils/may.ts'
 import { dataRunsQuery } from '../api/queries.ts'
 import { durationText, idOf, pillOf, searchedOf, startOf } from '../utils/run-sentences.ts'
 import type { RunsSearch } from '../utils/search.ts'
@@ -183,9 +184,22 @@ function RunsTable(props: {
   )
 }
 
-/** Nothing ran today yet: a system linked in Integrações is what starts it. */
+/**
+ * No run to show. Who manages the copies sees every run, so for them nothing ran yet, and a system
+ * linked in Integrações is what starts it. Anyone else sees only the runs of what they read, and is
+ * told only that, with nothing of what else ran (card #2472).
+ */
 function Nothing({ company }: { company: CompanyNickname }) {
   const { t } = useTranslation('runs')
+  const may = useMay()
+  if (!may.manageCopies) {
+    return (
+      <div className="flex flex-col items-center gap-md py-xl text-center">
+        <p className="font-medium">{t('empty.yours.title')}</p>
+        <p className="max-w-message text-text-2">{t('empty.yours.text')}</p>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-center gap-md py-xl text-center">
       <p className="font-medium">{t('empty.title')}</p>

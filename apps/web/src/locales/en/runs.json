@@ -8,6 +8,8 @@
   "failed": "Today's runs could not be read.",
   "empty.title": "Nothing has run yet",
   "empty.text": "Each copy of a source and each treatment appear here when they run, with their state, duration and what they wrote.",
+  "empty.yours.title": "Nothing for you to see today",
+  "empty.yours.text": "Runs of the tables you can read appear here.",
   "empty.action": "Go to Integrations",
   "needsYou": "Needs you",
   "rest": "The rest of today",
