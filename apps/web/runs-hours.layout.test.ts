@@ -34,7 +34,7 @@ const RUN = {
     changedColumn: null,
     outcome: 'COMPLETE',
   },
-}
+} as const
 
 const replies = {
   ...OWNER,

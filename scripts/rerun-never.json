@@ -975,7 +975,11 @@
     },
     {
       "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
-      "name": "a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai"
+      "name": "a tabela que outra pessoa já moveu, "
+    },
+    {
+      "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
+      "name": "a página que já releu a mudança de outra pessoa mantém a janela, que a diz"
     },
     {
       "file": "apps/server/src/hub/treatment/table-moved.test.ts",
