@@ -146,6 +146,9 @@ test('a fonte abre no dia, com o estado, as três abas e o caminho para Integra�
   expect(await screen.findByRole('tab', { name: 'Tabelas · 1' })).toBeTruthy()
   expect(await screen.findByRole('tab', { name: 'Execuções · 1' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Abrir em Integrações' })).toBeTruthy()
+  const path = screen.getByRole('navigation', { name: 'breadcrumb' })
+  expect(path.textContent).toBe('FontesMatriz')
+  expect(within(path).getByRole('link', { name: 'Fontes' })).toBeTruthy()
   expect(await screen.findByText('Nada rodou hoje.')).toBeTruthy()
 })
 

@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ObjectPath } from '../../../components/object-page.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -91,7 +92,14 @@ export function SourcePage(props: {
   const copied = lake.data?.tables.filter((table) => table.copy.kind === 'MARKED').length
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <BackLink />
+      <ObjectPath
+        links={[
+          <Link key="sources" from="/$company" to="/$company/data/sources">
+            {t('sources.title')}
+          </Link>,
+        ]}
+        here={connection.name}
+      />
       <div className="flex items-start gap-lg">
         <ConnectorLogo entry={entry} large />
         <PageHeader
