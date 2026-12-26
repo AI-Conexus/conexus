@@ -194,14 +194,14 @@ function Nothing({ company }: { company: CompanyNickname }) {
   const may = useMay()
   if (!may.manageCopies) {
     return (
-      <div className="flex flex-col items-center gap-md py-xl text-center">
+      <div className="flex flex-col items-center gap-md px-lg py-xl text-center">
         <p className="font-medium">{t('empty.yours.title')}</p>
         <p className="max-w-message text-text-2">{t('empty.yours.text')}</p>
       </div>
     )
   }
   return (
-    <div className="flex flex-col items-center gap-md py-xl text-center">
+    <div className="flex flex-col items-center gap-md px-lg py-xl text-center">
       <p className="font-medium">{t('empty.title')}</p>
       <p className="max-w-message text-text-2">{t('empty.text')}</p>
       <Link
