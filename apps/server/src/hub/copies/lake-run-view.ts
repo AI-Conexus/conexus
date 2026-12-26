@@ -67,6 +67,8 @@ function machineOf(row: RunRow) {
 
 export type ProgressDeps = Readonly<{
   tasks: Pick<CopyTasks, 'progress'>
+  /** `starting`: the rounds this Hub has not finished starting (`lake-run.ts`). */
+  runs: Readonly<{ starting: ReadonlySet<string> }>
   log: FailureLog
   /** The machine's clock; a test's own (T20). */
   now?: () => Date
@@ -96,9 +98,10 @@ function saidIn(text: string) {
 
 /**
  * What an open round's task last wrote, read from AWS when a screen asks and kept nowhere, so a
- * round nobody watches sends the database nothing (data D27). Call it outside a transaction. With no
- * task kept yet AWS is not asked: a save answers from the database about the round it opened (card
- * #2423). Such a round, like a task of an image that writes no object, reads as queued, then unknown.
+ * round nobody watches sends the database nothing (data D27). Call it outside a transaction. While
+ * this Hub still starts the round and keeps no task, AWS is not asked: a save answers from the
+ * database about the round it opened (card #2423). Such a round, like a task of an image that
+ * writes no object, reads as queued, then as unknown. A task whose ARN was not kept is still read.
  */
 export async function progressOf(
   deps: ProgressDeps,
@@ -107,7 +110,7 @@ export async function progressOf(
 ): Promise<ProgressOf> {
   if (where === null || run.endedAt !== null) return unknown
   const read =
-    run.taskArn === null
+    run.taskArn === null && deps.runs.starting.has(run.id)
       ? ({ kind: 'DONE', value: null } as const)
       : await deps.tasks.progress(where, run.id)
   if (read.kind !== 'DONE') return unknown
