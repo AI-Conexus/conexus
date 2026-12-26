@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { z } from 'zod'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
+import { datedRun, datedTable } from '../../connectors/utils/connection-standing.ts'
 import { useTreatedTables } from '../../treatment/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
@@ -31,7 +32,7 @@ function copiedView(read: {
   const connection = connections.connections.find((one) => one.id === copy.connection.id)
   const named = tables?.filter((one) => one.connection.id === copy.connection.id) ?? []
   return bronzeView(
-    copy,
+    { ...copy, lastRun: datedRun(copy.lastRun, connection) },
     named,
     connectorName(connections.connectors, copy.connection.connector),
     connection ?? null,
@@ -77,7 +78,10 @@ export function useListed(companyId: CompanyId, table: LakeTableView, open: bool
   const needed = layer === 'bronze' ? [lake, connections] : [treated]
   const broken = wanted ? needed.filter((query) => query.isError) : []
   const retry = broken.length === 0 ? null : () => broken.forEach((query) => void query.refetch())
+  const linked = connections.data?.connections.find((one) => one.id === table.connection?.id)
   return {
+    /** The table's own read, dated as the lists are (card #2424). */
+    table: datedTable(table, linked),
     view:
       layer === 'bronze'
         ? copiedView({

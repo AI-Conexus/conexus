@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { built, failed, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { connection, LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // A failed table as the approved capture draws it: a box with the alert icon under the tab strip,
 // the same on every tab, with the action inside it, and "caiu" on Execuções and Qualidade.
@@ -84,3 +84,28 @@ test('uma tabela sem falha não abre espaço vazio entre as abas e a grade', asy
   const strip = (await page.findByRole('tablist')).parentElement?.nextElementSibling
   expect(strip?.childElementCount).toBeGreaterThan(0)
 })
+
+// Card #2424: the table page says the hour the other screens say.
+for (const role of ['owner', 'member'] as const) {
+  test(`Bronze de uma fonte recusada diz a hora da recusa, não a da rodada: ${role}`, async () => {
+    const lastRun = lakeRun({
+      outcome: 'ERROR',
+      code: 'COPY_SOURCE_NEEDS_REAUTH',
+      failedTable: null,
+      system: null,
+    })
+    openData(
+      server,
+      {
+        rows: ROWS,
+        connections: [connection({ state: 'NEEDS_REAUTH', refusedAt: '2026-10-30T13:00:00.000Z' })],
+        tables: [lakeTable({ lastRun })],
+      },
+      BRONZE,
+      role,
+    )
+    const page = await main()
+    expect((await page.findAllByText(/Caiu em 30\/10/)).length).toBeGreaterThan(0)
+    expect(page.queryByText(/02\/11/)).toBeNull()
+  })
+}
