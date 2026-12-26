@@ -211,6 +211,7 @@ test('o olho fica dentro de cada campo de senha e mostra o que foi escrito', asy
   open('/set-password#token=tok-123')
   const field = await screen.findByLabelText('Senha')
   const [first] = screen.getAllByRole('button', { name: 'Mostrar senha' })
+  expect(screen.getByRole('button', { name: 'Mostrar confirmação de senha' })).toBeTruthy()
   expect(field.getAttribute('type')).toBe('password')
   if (!first) throw new Error('the password field has no eye')
   fireEvent.click(first)

@@ -16,6 +16,9 @@ const STIFFNESS: MotorValues = { px: 26, py: 26, gap: 60, glow: 22, wind: 5, bre
 const KEYS = ['px', 'py', 'wind', 'gap', 'glow', 'breath'] as const
 // Frames added with a sub-pixel offset once everything rests, so the still picture is smooth.
 const SAMPLES = 16
+// While something moves each frame has about a third of the pixels, so a key never waits long for
+// the card; the full size comes once the picture is at rest.
+const MOVING = 0.6
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i
 const REST: MotorValues = { px: 0, py: 0, wind: 0, gap: 0, glow: 1, breath: 0 }
 
@@ -239,8 +242,10 @@ class Loop implements EntryMotor {
     this.last = now
     const moving = this.advance(Math.min(0.05, elapsed)) || now < this.awakeUntil
     this.samples = moving && !this.still ? 0 : this.samples + 1
-    this.draw(this.value, this.samples, this.resolution)
-    if (this.samples > 0) this.host.onPicture()
+    const size = this.samples ? this.resolution : this.resolution * MOVING
+    this.draw(this.value, this.samples, size)
+    // Shown from the first frame, so the entrance is seen.
+    this.host.onPicture()
     if (this.samples >= SAMPLES) {
       // Asleep: nothing runs until something asks for a new picture.
       this.last = 0

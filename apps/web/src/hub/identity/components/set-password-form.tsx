@@ -119,7 +119,7 @@ function ChoosePassword(props: {
           type="password"
           autoComplete="new-password"
           invalid={TOO_SHORT}
-          reveal
+          reveal="password"
         />
         <TextField
           name="confirmation"
@@ -127,7 +127,7 @@ function ChoosePassword(props: {
           type="password"
           autoComplete="new-password"
           invalid={DIFFERENT}
-          reveal
+          reveal="confirmation"
         />
         <FormAlert />
         <SubmitButton idle={t('setPassword.create')} pending={t('creating')} />

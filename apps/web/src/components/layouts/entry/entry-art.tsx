@@ -145,7 +145,6 @@ export function EntryArt(props: {
           src={picture}
           alt={DECORATIVE}
           onLoad={(event) => event.currentTarget.setAttribute('data-lit', '')}
-          onError={(event) => event.currentTarget.remove()}
         />
       )}
     </div>

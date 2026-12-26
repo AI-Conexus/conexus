@@ -1,6 +1,6 @@
 import { getInvitation } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
@@ -71,4 +71,16 @@ test('com a placa que não dá conta, a imagem pronta passa a mostrar o estado',
   // The canvas that drew is still under the picture.
   expect(document.querySelector('[data-slot=entry-art] canvas[data-lit]')).toBeTruthy()
   vi.unstubAllGlobals()
+})
+
+test('a imagem que não carrega não derruba a tela ao seguir para outra', async () => {
+  server.use(sessionRead(() => undefined))
+  open('/login')
+  await waitFor(() => expect(picture()).toContain('/e-'))
+  const image = document.querySelector('[data-slot=entry-art] img')
+  if (!image) throw new Error('the ready picture is not there')
+  fireEvent.error(image)
+  fireEvent.click(screen.getByRole('link', { name: 'Esqueci minha senha' }))
+  expect(await screen.findByRole('heading', { name: 'Esqueci minha senha' })).toBeTruthy()
+  await waitFor(() => expect(picture()).toContain('/a-'))
 })

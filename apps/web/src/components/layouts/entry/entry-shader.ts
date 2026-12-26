@@ -32,13 +32,13 @@ void main(){float e=T;vec2 fr=gl_FragCoord.xy+J;fr.y=R.y-fr.y;vec2 uv=(fr-C)/S;u
  const float D=95.;vec3 al=vec3(AL,H*.4),ro=al+f*D,rd=normalize(-f*D+ri*uv.x+up*uv.y);
  vec3 key=normalize(vec3(-.72+P.x*.45,.62+P.y*.35,1.05));
  float t=(ro.z-H-.02)/-rd.z,tf=ro.z/-rd.z;bool hit=false;vec3 p;for(int i=0;i<64;i++){p=ro+rd*t;float h=map(p);if(h<.004){hit=true;break;}t+=h*.95;if(t>tf)break;}
- vec3 c;if(hit){vec3 n=nor(p);float sh=sombra(p+n*.03,normalize(key+(vec3(hash(gl_FragCoord.yx+J*17.),hash(gl_FragCoord.xy*1.3+J*31.),.5)-.5)*.16),14.,j);
+ vec3 c;if(hit){vec3 n=nor(p);float sh=sombra(p+n*.03,key,9.,j);
   float ao=1.;for(int i=1;i<5;i++){float h=float(i)*.55;ao-=(h-map(p+n*h))*.16/float(i);}ao=clamp(ao,0.,1.);float fundo=smoothstep(0.,H,p.z);
   float dl=max(dot(n,key),0.);vec3 h=reflect(rd,n);float fr0=mix(.045,.2,e),fz=fr0+(1.-fr0)*pow(1.-max(dot(n,-rd),0.),5.);
   vec3 alb=mix(vec3(.80,.805,.81),vec3(.016,.0165,.018),e);
   c=alb*(mix(vec3(.50,.505,.52),vec3(.5),e)*ao*(.55+.45*n.z)*mix(.45,1.,fundo)+dl*sh*mix(vec3(.62,.61,.59),vec3(1.9,1.85,1.78),e));
   c+=amb(h,P,e)*fz*mix(.5,1.,ao)*mix(.55,1.,e)*mix(.35,1.,fundo);c+=(alb+mix(.0,.05,e))*brilho(p,n,j)*mix(2.1,5.2,e);
- }else{p=ro+rd*tf;vec3 n=vec3(0,0,1);float m=length(p.xy);c=BG;if(m<46.){float sh=sombra(p,normalize(key+(vec3(hash(gl_FragCoord.yx+J*17.),hash(gl_FragCoord.xy*1.3+J*31.),.5)-.5)*.2),9.,j);
+ }else{p=ro+rd*tf;vec3 n=vec3(0,0,1);float m=length(p.xy);c=BG;if(m<46.){float sh=sombra(p,key,5.,j);
    float ao=1.;for(int i=1;i<5;i++){float h=float(i)*1.1;ao-=(h-min(h,map(p+n*h)))*.13/float(i);}
    c*=mix(1.,sh,mix(.30,.62,e))*clamp(ao,0.,1.);float dc=eixo(p.xy),den=1.-smoothstep(8.5,14.5,abs(p.y));
    vec3 b=brilho(p,n,j);c+=b*mix(.85,.42,e);float u=p.y<0.&&p.x<-2.?(p.y+12.)/32.:p.y>0.&&p.x>2.?(p.y+20.)/32.:(p.x+16.)/32.;

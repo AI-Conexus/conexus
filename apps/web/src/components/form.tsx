@@ -81,16 +81,26 @@ export function useFieldError(name: string, invalid?: string) {
   }
 }
 
-function RevealInput(props: Omit<ComponentProps<typeof InputGroupInput>, 'type'>) {
+type Reveal = 'password' | 'confirmation'
+
+function RevealInput({
+  reveals,
+  ...props
+}: Omit<ComponentProps<typeof InputGroupInput>, 'type'> & { reveals: Reveal }) {
   const { t } = useTranslation('common')
   const [visible, setVisible] = useState(false)
   const Icon = visible ? EyeOffIcon : EyeIcon
+  // Each eye is named by what it shows, so two on one screen are told apart.
+  const [show, hide] =
+    reveals === 'password'
+      ? [t('password.show'), t('password.hide')]
+      : [t('password.showConfirm'), t('password.hideConfirm')]
   return (
     <InputGroup>
       <InputGroupInput type={visible ? 'text' : 'password'} {...props} />
       <InputGroupAddon align="inline-end" className="pr-0">
         <InputGroupButton
-          aria-label={visible ? t('password.hide') : t('password.show')}
+          aria-label={visible ? hide : show}
           aria-pressed={visible}
           onClick={() => setVisible((value) => !value)}
         >
@@ -109,8 +119,8 @@ export function TextField(props: {
   invalid?: string
   maxLength?: number
   hint?: ReactNode
-  /** A password with an eye inside the field that shows what was typed. */
-  reveal?: boolean
+  /** A password with an eye inside the field that shows what was typed, named by what it shows. */
+  reveal?: Reveal
 }) {
   const { register } = useFormContext()
   const shown = useFieldError(props.name, props.invalid)
@@ -130,7 +140,11 @@ export function TextField(props: {
   return (
     <Field {...shown.field}>
       <FieldLabel htmlFor={shown.id}>{props.label}</FieldLabel>
-      {props.reveal ? <RevealInput {...bound} /> : <Input type={props.type} {...bound} />}
+      {props.reveal ? (
+        <RevealInput reveals={props.reveal} {...bound} />
+      ) : (
+        <Input type={props.type} {...bound} />
+      )}
       {props.hint !== undefined && (
         <p id={hintId} className="text-label text-text-2">
           {props.hint}

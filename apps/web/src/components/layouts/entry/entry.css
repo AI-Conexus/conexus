@@ -91,18 +91,35 @@
   [data-entry][data-scene="support"] [data-slot="entry-column"] {
     gap: 32px;
   }
-  /* The art's shadow reaches under the form on the narrowest wide screens: a soft veil of the
-     canvas keeps every text at its contrast. */
-  [data-slot="entry-column"] {
-    position: relative;
+}
+
+/* The approved prototype's type and widths: a 20px title, a 26px wordmark (24px below 1200) and
+   buttons as wide as the column, the eyes inside a field apart. */
+[data-entry] [data-slot="entry-column"] h1 {
+  font-size: var(--text-heading, 1.25rem);
+  line-height: var(--text-heading--line-height, 1.75rem);
+  letter-spacing: var(--text-heading--letter-spacing, -0.01em);
+}
+[data-entry] [data-slot="entry-column"] > [role="img"] {
+  font-size: 1.625rem;
+}
+@media (max-width: 1199px) {
+  [data-entry] [data-slot="entry-column"] > [role="img"] {
+    font-size: 1.5rem;
   }
-  [data-slot="entry-column"]::before {
-    content: "";
-    position: absolute;
-    inset: -32px;
-    z-index: -1;
-    background: var(--color-canvas);
-    filter: blur(24px);
+}
+[data-entry] [data-slot="entry-column"] :is(a, button):not([data-slot="input-group"] *) {
+  width: 100%;
+}
+
+/* From 1200px the ready picture is scaled whole, as the live art frames itself (entry-values.ts). */
+@media (min-width: 1200px) {
+  [data-slot="entry-art"] > img {
+    object-fit: contain;
+    object-position: center;
+  }
+  [data-entry][data-scene="support"] [data-slot="entry-art"] > img {
+    object-position: center top;
   }
 }
 

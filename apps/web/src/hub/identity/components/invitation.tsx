@@ -119,7 +119,7 @@ function InvitationPassword(props: {
         type="password"
         autoComplete="new-password"
         invalid={t('invitation.passwordLength')}
-        reveal
+        reveal="password"
       />
       <p className="text-text-2">{t('invitation.passwordHint')}</p>
       <TextField
@@ -128,7 +128,7 @@ function InvitationPassword(props: {
         type="password"
         autoComplete="new-password"
         invalid={t('passwordsDiffer')}
-        reveal
+        reveal="confirmation"
       />
       <FormAlert />
       <SubmitButton idle={t('invitation.createPassword')} pending={t('creating')} />
@@ -196,7 +196,12 @@ function InvitationActions({
               : t('invitation.accept')}
           </Button>
         )}
-        <Button type="button" disabled={pending} onClick={() => void submit('DECLINE')}>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => void submit('DECLINE')}
+        >
           {decline.isPending || declineOwn.isPending
             ? t('invitation.declining')
             : t('invitation.decline')}

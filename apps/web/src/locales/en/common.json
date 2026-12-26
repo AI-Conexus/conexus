@@ -1,6 +1,8 @@
 {
   "password.hide": "Hide password",
+  "password.hideConfirm": "Hide password confirmation",
   "password.show": "Show password",
+  "password.showConfirm": "Show password confirmation",
   "brand.name": "Conexus",
   "brand.wordStart": "Co",
   "brand.wordEnd": "nexus",

@@ -3,6 +3,9 @@ import { createEntryMotor } from './entry-motor.ts'
 import type { EntryArtShown } from './entry-scene.ts'
 import { artValues, framing } from './entry-values.ts'
 
+/** How long after a key the art still counts as moving: longer than the pause between two keys. */
+const TYPING_AWAKE = 1200
+
 function clamp(value: number) {
   return Math.min(1, Math.max(0, value))
 }
@@ -156,7 +159,7 @@ function listenToFields(screen: Screen, stage: HTMLElement, signal: AbortSignal)
     const field = fieldOf(stage, event)
     const shown = screen.shown
     if (!field || !shown || shown.still) return
-    screen.motor.to(answerToTyping(shown, field, stage.querySelectorAll('input')), 400)
+    screen.motor.to(answerToTyping(shown, field, stage.querySelectorAll('input')), TYPING_AWAKE)
   }
   function focused(event: Event) {
     const field = fieldOf(stage, event)
