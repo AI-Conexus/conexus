@@ -81,18 +81,19 @@ function channelsOf(locator: Locator, property: 'backgroundColor' | 'color'): Pr
 
 // The frame is the canvas in the light theme, with the current place in `surface-4` and its icon in
 // `accent-text`, and graphite in the dark one, as before (design V19).
+// `current` is the soft ipê of `place`, which marks where the person is (design V5); the rest is graphite.
 const GRAPHITE = {
   light: {
     frame: [241, 241, 241],
     sheet: [252, 252, 252],
-    current: [230, 230, 230],
+    current: [248, 232, 189],
     text2: [88, 88, 88],
     icon: [138, 96, 6],
   },
   dark: {
     frame: [16, 16, 16],
     sheet: [25, 25, 25],
-    current: [43, 43, 43],
+    current: [43, 42, 28],
     text2: [177, 177, 177],
     icon: [255, 215, 102],
   },

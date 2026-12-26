@@ -16,7 +16,7 @@ import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import { Separator } from '../ui/separator.tsx'
 import { SidebarMenu } from '../ui/sidebar.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx'
+import { Tabs, TabsContent, TabsCount, TabsList, TabsTrigger } from '../ui/tabs.tsx'
 
 import { entry } from './kit.tsx'
 import { Shell } from './shell.tsx'
@@ -139,6 +139,22 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
             <TabsContent value="overview">
               Quatro visões que cabem num celular sem rolar.
             </TabsContent>
+          </Tabs>
+        ),
+      ],
+      [
+        'Tabs.COUNT',
+        () => (
+          <Tabs defaultValue="columns">
+            <TabsList>
+              <TabsTrigger value="columns">
+                Colunas <TabsCount>12</TabsCount>
+              </TabsTrigger>
+              <TabsTrigger value="runs">
+                Rodadas <TabsCount>3</TabsCount>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="columns">Quantos cada visão guarda, depois do nome.</TabsContent>
           </Tabs>
         ),
       ],

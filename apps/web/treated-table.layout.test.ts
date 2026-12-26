@@ -33,6 +33,8 @@ for (const name of PAGES) {
       const page = await harness.open(state.path, { viewport, replies: state.replies })
       const tabs = page.getByRole('tablist')
       await tabs.waitFor()
+      // The thumb is placed and slides after the tabs are drawn.
+      await atRest(page)
       const drawn = await tabs.evaluate((list) => {
         const strip: Element[] = []
         for (
