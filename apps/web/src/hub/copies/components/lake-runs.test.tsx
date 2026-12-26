@@ -64,6 +64,24 @@ test('Execuções: o código da AWS que não grava no lago também não mostra o
   )
 })
 
+test('Execuções: a falha do lake que só fala de nomes diz o nome do erro e a frase do motor', async () => {
+  const failed = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_LAKE_WRITE_FAILED',
+    failedTable: null,
+    system: {
+      status: null,
+      code: 'TABLE_NOT_FOUND',
+      message: "Table 'bronze.sankhya__notas' does not exist",
+    },
+  })
+  const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
+  expect((await main.findByRole('alert')).textContent).toBe(
+    'Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo.' +
+      "O lake respondeu: “Table 'bronze.sankhya__notas' does not exist”.",
+  )
+})
+
 test('Execuções: a falha da publicação diz a tabela e que o lago está em dia, sem o system', async () => {
   const failed = lakeRun({
     outcome: 'ERROR',

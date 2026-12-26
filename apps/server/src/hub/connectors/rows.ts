@@ -24,6 +24,7 @@ import type { ConnectorApps } from './apps.ts'
 import type { CopyColumn } from './copy-columns.ts'
 import type { Lookup4 } from './database-address.ts'
 import type { Executor } from './executor.ts'
+import type { Fall } from './key-state.ts'
 import type { Limits } from './limits.ts'
 import { connection } from './tables.ts'
 
@@ -56,6 +57,10 @@ type Discovery = {
     tx: ReadTx,
     linkedAt: ReadonlyMap<ConnectionId, Date>,
   ): Promise<ReadonlyMap<string, DatabaseStatus['discovery']>>
+  /** Starts the copy of a connection that works again. */
+  copy(
+    at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
+  ): Promise<Readonly<{ kind: string }>>
 }
 
 export type Deps = {
@@ -66,6 +71,8 @@ export type Deps = {
   limits: Limits
   log: FailureLog
   callDeadlineMs: number
+  /** The bell's notice that a connection stopped working (`key-state.ts`), handed in by `main.ts`. */
+  connectionRefused: (fall: Fall) => Promise<void>
   apps: ConnectorApps
   /** Each connector's double on this machine: the authorization page is placed on it too. */
   origins: ReadonlyMap<ConnectorId, string>
@@ -129,6 +136,7 @@ export const columns = {
   linkedByName: personNameColumn(connection.linkedBy),
   linkedAt: connection.linkedAt,
   testedAt: connection.testedAt,
+  refusedAt: connection.refusedAt,
   testedById: connection.testedBy,
   testedByName: personNameColumn(connection.testedBy),
   accountLabel: connection.accountLabel,
@@ -145,6 +153,7 @@ const Row = z.object({
   linkedByName: z.string().nullable(),
   linkedAt: z.date(),
   testedAt: z.date().nullable(),
+  refusedAt: z.date().nullable(),
   testedById: PersonId.nullable(),
   testedByName: z.string().nullable(),
   accountLabel: z.string().nullable(),
@@ -162,6 +171,7 @@ export function viewOf(found: unknown): Connection {
     linkedBy: row.linkedByName === null ? null : { id: row.linkedById, name: row.linkedByName },
     linkedAt: row.linkedAt.toISOString(),
     testedAt: row.testedAt?.toISOString() ?? null,
+    refusedAt: row.refusedAt?.toISOString() ?? null,
     testedBy:
       row.testedById === null || row.testedByName === null
         ? null

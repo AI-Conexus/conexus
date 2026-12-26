@@ -75,6 +75,7 @@ test('o que fica de um Testar: o estado e quem testou, nunca o resultado; o que 
   const id = idOf(await linkSankhya(hub, ana, base, fake.credential))
   const working = Object((await testOf(hub, bruno, base, id)).json())
   assert.equal(working.result, 'WORKING')
+  await hub.connectors.copies.idle()
   const stored = Object((await call(hub, carla, 'GET', `${base}/${id}`)).json())
   assert.deepEqual(Object.keys(stored), ['connection', 'notes'])
   assert.deepEqual(stored.connection, working.connection)

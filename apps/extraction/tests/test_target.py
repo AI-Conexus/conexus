@@ -172,13 +172,13 @@ def test_a_escala_declarada_acima_de_nove_chega_exata(task: Task) -> None:
 
 def test_a_escala_declarada_que_o_valor_quebra_derruba_o_lote(task: Task) -> None:
     report = task.feed("escala-quebrada.jsonl", {"teste_decimal": "TESTE"})
-    assert report["failed"] == {"table": "teste_decimal"}
+    assert report["failed"] == {"table": "teste_decimal", "cause": "ArrowInvalid"}
     assert task.lake.load_table(("raw", "teste_decimal")).scan().to_arrow().num_rows == 0
 
 
 def test_o_valor_que_nao_cabe(task: Task) -> None:
     report = task.feed("nao-cabe.jsonl", {"teste_numero": "TESTE"})
-    assert report["failed"] == {"table": "teste_numero"}
+    assert report["failed"] == {"table": "teste_numero", "cause": "ArrowInvalid"}
     assert task.lake.load_table(("raw", "teste_numero")).scan().to_arrow().num_rows == 0
 
 

@@ -33,6 +33,8 @@ export type LayerFolders =
   | {
       status: 'ok'
       listed: readonly ListedFolder[]
+      /** When a person made each folder; null where no time was kept. */
+      madeAt: ReadonlyMap<LakeFolder, string | null>
       faceOf: (folder: LakeFolder) => FolderFace
       /** Null outside Bronze. */
       sources: BronzeSources | null
@@ -60,12 +62,12 @@ export function useLayerFolders(companyId: CompanyId, layer: LakeLayer): LayerFo
     return { status: 'pending' }
   }
   const tables = catalog.data.tables.filter((table) => table.layer === layer)
-  const listed = catalog.data.folders
-    .filter((folder) => folder.layer === layer)
-    .map(({ path }) => ({
-      path,
-      tables: tables.map((table) => table.name).filter((name) => folderOf(name) === path),
-    }))
+  const own = catalog.data.folders.filter((folder) => folder.layer === layer)
+  const madeAt = new Map(own.map((folder) => [folder.path, folder.createdAt]))
+  const listed = own.map(({ path }) => ({
+    path,
+    tables: tables.map((table) => table.name).filter((name) => folderOf(name) === path),
+  }))
   const sources = bronze && connections.data !== undefined ? { tables, ...connections.data } : null
   function faceOf(folder: LakeFolder): FolderFace {
     const source =
@@ -77,7 +79,7 @@ export function useLayerFolders(companyId: CompanyId, layer: LakeLayer): LayerFo
       ? { name: levelName(folder) }
       : { name: connector.name, connector }
   }
-  return { status: 'ok', listed, faceOf, sources }
+  return { status: 'ok', listed, madeAt, faceOf, sources }
 }
 
 export function FolderPlate({ face }: { face: FolderFace }) {

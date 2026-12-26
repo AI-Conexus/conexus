@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@conexus/hub-api'
 import { CONNECTION_STATES, DATABASE_REACH_KINDS } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import {
@@ -56,6 +57,8 @@ export const connection = connectors.table(
     testedAt: instant('tested_at'),
     // No foreign key, as linked_by.
     testedBy: text('tested_by'),
+    // The login's first refusal of this key; null for one refused before this column.
+    refusedAt: instant('refused_at'),
     // Written and read by nothing since Testar became one check (founder, 2026-10-30): a later
     // migration drops it, once no running image reads it (data D6).
     lastTest: jsonb('last_test'),
@@ -284,6 +287,9 @@ export const databaseReach = connectors.table(
   ],
 )
 
+type StoredColumn = Readonly<{ name: string; type: string; description: string | null }>
+type StoredNotServed = Readonly<{ reason: string; text: LocalizedText }>
+
 /** The tables the last discovery of a database connection found (criterion 19); each discovery replaces the set. */
 export const discoveredTable = connectors.table(
   'discovered_table',
@@ -296,6 +302,12 @@ export const discoveredTable = connectors.table(
     label: text('label').notNull(),
     copyable: boolean('copyable').notNull(),
     key: text('key').array().notNull(),
+    // A kit connector's table as the last reading of the source's dictionary found it (card #2423);
+    // a database's discovery leaves these null. No columns: the source has no such table.
+    columns: jsonb('columns').$type<StoredColumn[]>(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    /** Why the copy cannot read the source at all, on every row of the connection, or null. */
+    notServed: jsonb('not_served').$type<StoredNotServed>(),
   },
   (table) => [
     primaryKey({ columns: [table.connectionId, table.source] }),

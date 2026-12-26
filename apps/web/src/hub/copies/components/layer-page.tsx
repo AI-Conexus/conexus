@@ -10,6 +10,7 @@ import { ListPage, ObjectPath } from '../../../components/object-page.tsx'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { dayOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, stepsOf, tableCount } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -187,6 +188,20 @@ function LakeList(props: {
   )
 }
 
+/** The line under a folder's name: empty, or that the folder was made today and holds nothing. */
+function FolderLine(props: { folder: LakeFolder; folders: LayerFolders }) {
+  const { t } = useTranslation('copies')
+  const { folder, folders } = props
+  const madeAt = folders.status === 'ok' ? folders.madeAt.get(folder) : null
+  const fresh =
+    folders.status === 'ok' &&
+    madeAt != null &&
+    tableCount(folders.listed, folder) === 0 &&
+    dayOf(madeAt) === dayOf(new Date().toISOString())
+  if (!fresh) return <p className="mt-xs h-5" aria-hidden="true" />
+  return <p className="mt-xs text-text-2">{t('folderMadeToday')}</p>
+}
+
 function usePathAndTitle(props: {
   layer: LakeLayer
   folder: LakeFolder | null
@@ -234,8 +249,9 @@ function usePathAndTitle(props: {
     ),
     header: {
       title: name ?? <Skeleton className="h-7 w-48" />,
-      // A folder has no description of its own (the founder's "6. A"): its line stays, empty.
-      description: <p className="mt-xs h-5" aria-hidden="true" />,
+      // A folder has no description of its own (the founder's "6. A"): its line stays, and says
+      // only that a folder made today holds nothing yet.
+      description: <FolderLine folder={folder} folders={folders} />,
       actions: props.actions,
       ...(folders.status === 'ok' && { lead: <FolderHeadPlate face={folders.faceOf(folder)} /> }),
     },

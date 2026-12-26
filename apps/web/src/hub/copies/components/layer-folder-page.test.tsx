@@ -32,6 +32,27 @@ test('a pasta vazia diz que está vazia e de onde se move uma tabela para cá', 
   expect(main.queryByRole('button', { name: 'Mover uma tabela para cá' })).toBeNull()
 })
 
+const DAY_AGO = new Date(Date.now() - 24 * 60 * 60_000).toISOString()
+
+for (const [said, madeAt, line] of [
+  ['criada hoje diz que ainda está vazia', new Date().toISOString(), 1],
+  ['de ontem não diz nada', DAY_AGO, 0],
+  ['sem hora guardada não diz nada', undefined, 0],
+] as const) {
+  test(`a pasta vazia ${said}, e a árvore mostra "Pasta vazia" debaixo dela`, async () => {
+    openData(
+      server,
+      { made: { silver: ['financeiro'] }, ...(madeAt !== undefined && { madeAt }) },
+      `${LIST}/catalog?layer=silver&folder=financeiro`,
+    )
+    const main = await page()
+    await main.findByText('Pasta vazia')
+    expect(main.queryAllByText('Criada hoje, ainda vazia.')).toHaveLength(line)
+    const tree = within(screen.getByRole('navigation', { name: 'Dados' }))
+    expect(await tree.findByText('Pasta vazia')).toBeTruthy()
+  })
+}
+
 test('a pasta caída diz qual sistema caiu, quantas tabelas e Religar', async () => {
   const lastRun = lakeRun({
     outcome: 'ERROR',
@@ -43,8 +64,8 @@ test('a pasta caída diz qual sistema caiu, quantas tabelas e Religar', async ()
   const main = await page()
   const notice = await main.findByRole('alert')
   expect(notice.textContent).toBe('1 tabela caiu.')
-  expect(main.getByRole('link', { name: 'Religar' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
+  expect(main.getByRole('link', { name: 'Copiar de novo' }).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/data/sources/matriz`,
   )
   expect(
     main.getByText(/^Pasta da fonte Sankhya: a cópia escreve aqui como/).textContent,

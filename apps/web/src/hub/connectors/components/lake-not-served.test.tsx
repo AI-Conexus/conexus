@@ -23,7 +23,7 @@ afterEach(async () => {
 const MARKED_PT = 'As tabelas marcadas antes não são copiadas. Desmarque-as para parar as rodadas.'
 const MARKED_EN = 'The tables marked before are not copied. Unmark them to stop the runs.'
 const ONLY = 'Só quem gerencia as cópias muda o que se copia.'
-const IN_ENGLISH = { tab: 'Tables', section: 'Tables in the lake' }
+const IN_ENGLISH = { tab: /^Tables/, section: 'Tables in the lake' }
 const NO_ROUNDS = ['Escolher o que copiar', 'Rodar agora', 'Ler tudo de novo']
 
 const bare = readyLake({ lake: NOT_SERVED, tables: [] })
@@ -42,9 +42,9 @@ function expectNoRounds(section: HTMLElement) {
   for (const name of NO_ROUNDS) expect(within(section).queryByRole('button', { name })).toBeNull()
 }
 
-test('sem cópia: as duas abas, o aviso com o motivo, e nada para marcar nem rodar', async () => {
+test('sem cópia: as abas, o aviso com o motivo, e nada para marcar nem rodar', async () => {
   const { section } = await openTables(server, { lake: bare })
-  for (const name of ['Tabelas', 'Últimas cópias'])
+  for (const name of [/^Tabelas/, /^Execuções/])
     expect(screen.getByRole('tab', { name })).toBeTruthy()
   expect(within(section).getByText(NOT_SERVED_PT)).toBeTruthy()
   expect(within(section).queryByRole('checkbox')).toBeNull()

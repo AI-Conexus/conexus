@@ -17,7 +17,7 @@ import {
   wholeOf,
 } from './test-lake-copy.ts'
 
-test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o horário não muda', async (t) => {
+test('marcar depois: a tabela nova dispara uma rodada só dela, lida inteira, e o horário não muda', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   assert.equal(
@@ -41,11 +41,7 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   await on.hub.lakeRuns.idle()
   const runs = await runsOf(on, connection)
   assert.equal(runs.length, 2)
-  assert.deepEqual(wholeOf(on, runs[1]?.id), {
-    sankhya__notas: false,
-    sankhya__notas_excluidas: false,
-    sankhya__parceiros: true,
-  })
+  assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya__parceiros: true })
 
   const second = await nextDueOf(on, connection)
   assert.ok(first !== null && second !== null)

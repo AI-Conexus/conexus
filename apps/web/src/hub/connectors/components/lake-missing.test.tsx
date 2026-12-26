@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 
 const LIST = 'Notas excluídas'
-const IN_ENGLISH = { tab: 'Tables', section: 'Tables in the lake' }
+const IN_ENGLISH = { tab: /^Tables/, section: 'Tables in the lake' }
 const BADGE = 'Não encontrada'
 const SUNDAY =
   'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.'
@@ -128,7 +128,7 @@ function missingInPicker(missing: readonly string[], unanswered: readonly string
   })
 }
 
-const DICTIONARY_OUT = 'Não deu para ler o dicionário agora.'
+const DICTIONARY_OUT = 'A lista de tabelas do sistema ainda não foi lida.'
 
 test('seletor: a tabela não marcada que falta mostra o selo no lugar do número de colunas, e pode ser marcada', async () => {
   openIntegrations(server, viewOf({ lake: missingInPicker(['TGFCAB']) }))

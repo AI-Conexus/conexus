@@ -2,12 +2,15 @@ import { z } from 'zod'
 
 export const SYSTEM_CODE_MAX = 64
 export const SYSTEM_MESSAGE_MAX = 1000
+export const SYSTEM_REFERENCE_MAX = 128
 
 export const SystemMessage = z.object({
   /** The HTTP status the system answered; null where the system is not an HTTP one (ECS's stop). */
   status: z.int().nullable(),
   code: z.string().max(SYSTEM_CODE_MAX).nullable(),
   message: z.string().max(SYSTEM_MESSAGE_MAX).nullable(),
+  /** Where the operator finds the whole answer: Athena's query id. */
+  reference: z.string().max(SYSTEM_REFERENCE_MAX).nullable().optional(),
 })
 export type SystemMessage = z.infer<typeof SystemMessage>
 

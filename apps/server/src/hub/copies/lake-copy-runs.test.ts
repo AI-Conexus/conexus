@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LakeCopyRun, LakeRun, LakeTableSummary } from '@conexus/hub-api'
-import { LakeRunId, LakeTableName } from '@conexus/hub-api'
-import { z } from 'zod'
+import { LakeTableName } from '@conexus/hub-api'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import {
-  DAILY,
-  EXCLUIDAS,
-  lakeCopyOn,
-  NOTAS,
-  PARCEIROS,
-  PRODUTOS,
-  runsOf,
-} from './test-lake-copy.ts'
+import { DAILY, EXCLUIDAS, lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf as tableRunsOf } from './test-lake-list.ts'
 import { written } from './test-lake-progress.ts'
@@ -270,4 +261,21 @@ test('a tabela onde parou que saiu da cópia fica só com quem administra, mesmo
   const answered = await fourReads(on, matriz, notas, bia)
   assert.deepEqual(answered.stops, inEveryRead([null, true, null]))
   assert.equal(answered.body.includes(SECRET.message), false, answered.body)
+})
+
+test('uma falha do lake guarda na rodada o nome do erro e a referência da consulta', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS])
+  const system = {
+    status: null,
+    code: 'TABLE_NOT_FOUND',
+    message: "line 1:1: Table 'bronze.sankhya__notas' does not exist",
+    reference: '26e2f087-5f42-4405-9fdb-7100a043dc24',
+  }
+  const end = { kind: 'ERROR', code: 'COPY_LAKE_WRITE_FAILED' } as const
+  await closed(on, matriz, { ...end, table: LakeTableName.parse(NOTAS.name), system }, [])
+
+  const [round] = await rounds(on, matriz)
+  assert.ok(round?.run.outcome === 'ERROR')
+  assert.deepEqual(round.run.system, system)
 })

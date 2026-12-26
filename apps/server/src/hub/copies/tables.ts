@@ -10,6 +10,7 @@ import {
   SOURCE_TABLE_ID_PATTERN,
   SYSTEM_CODE_MAX,
   SYSTEM_MESSAGE_MAX,
+  SYSTEM_REFERENCE_MAX,
 } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import {
@@ -107,11 +108,14 @@ export const lakeRun = copies.table(
     systemStatus: integer('system_status'),
     systemCode: text('system_code'),
     systemMessage: text('system_message'),
+    systemReference: text('system_reference'),
     /** The column whose type changed and its type before and after (`LakeColumnKind`), under `COPY_COLUMN_TYPE_CHANGED`. */
     changedColumn: text('changed_column'),
     changedFrom: jsonb('changed_from'),
     changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
+    /** The tables a save opened the round for; null on a round of every marked table. */
+    onlyTables: text('only_tables').array(),
     /**
      * The round's parameter, which holds the source's credential, may still be in AWS. True from the
      * insert; only `drainMarked` (`lake-sweep.ts`) clears it, after AWS confirmed the delete.
@@ -165,6 +169,10 @@ export const lakeRun = copies.table(
     check(
       'lake_run_system_message',
       sql`char_length(${table.systemMessage}) <= ${sql.raw(String(SYSTEM_MESSAGE_MAX))}`,
+    ),
+    check(
+      'lake_run_system_reference',
+      sql`${table.systemReference} IS NULL OR (${table.outcome} = 'ERROR' AND char_length(${table.systemReference}) <= ${sql.raw(String(SYSTEM_REFERENCE_MAX))})`,
     ),
     check(
       'lake_run_task_arn',
@@ -255,6 +263,8 @@ export const lakeFolder = copies.table(
     companyId: text('company_id').notNull(),
     layer: text('layer', { enum: LAKE_LAYERS }).notNull(),
     path: text('path').notNull(),
+    /** When a person made it; null for a folder made before the Hub kept the time (card #2338). */
+    createdAt: instant('created_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.layer, table.path] }),

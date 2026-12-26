@@ -85,10 +85,16 @@ test('a sonda recusada, a que não se lê e a que não prova nada passam à pró
   }
 })
 
-test('fonte fora de alcance ou login recusado encerra as sondas sem concluir', async () => {
-  for (const stop of [SYSTEM_DOWN, BUSY, NEEDS_REAUTH]) {
+test('fonte fora de alcance encerra as sondas sem concluir, e o login recusado diz que foi ele', async () => {
+  for (const stop of [SYSTEM_DOWN, BUSY]) {
     assert.deepEqual(await asked(stop, said('SERVED')), { served: { kind: 'UNKNOWN' }, asks: [0] })
   }
+  const refused = await asked(NEEDS_REAUTH, said('SERVED'))
+  assert.deepEqual(refused.asks, [0])
+  assert.partialDeepStrictEqual(refused.served, {
+    kind: 'LOGIN_REFUSED',
+    failed: { code: 'COPY_SOURCE_NEEDS_REAUTH' },
+  })
 })
 
 test('sem nenhuma prova no fim, não se sabe', async () => {

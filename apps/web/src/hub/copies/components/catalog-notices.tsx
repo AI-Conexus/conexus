@@ -1,5 +1,5 @@
 import type { Connection, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { Link, useParams, useRouter } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import { dataSearchOf } from '../../../platform/data-search.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
+import { RemedyLink } from './remedy-link.tsx'
 
 export function FolderNotFound({ layer }: { layer: LakeLayer }) {
   const { t } = useTranslation('copies')
@@ -106,29 +107,27 @@ export function FailedNotice(props: {
 }) {
   const { t } = useTranslation('copies')
   const { layer, failed, connections } = props
-  const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const first = failed[0]
   if (first === undefined) return null
   const connection = connections.find((one) => one.id === first.connectionId)
-  const href =
-    connection === undefined
-      ? router.buildLocation({
-          to: '/$company/data/$layer/$table',
-          params: { company, layer, table: first.name },
-        }).href
-      : router.buildLocation({
-          to: '/$company/integrations/$connection',
-          params: { company, connection: connection.slug ?? connection.id },
-        }).href
   return (
     <AlertBox>
       <Alert tone="danger" className="min-w-0 flex-1">
         {t('layerPage.failed', { count: failed.length })}
       </Alert>
-      <Link to={href} className={buttonVariants({ variant: 'primary' })}>
-        {connection === undefined ? t('overview.openTable') : t('overview.reconnect')}
-      </Link>
+      {connection === undefined ? (
+        <Link
+          from="/$company"
+          to="/$company/data/$layer/$table"
+          params={{ company, layer, table: first.name }}
+          className={buttonVariants({ variant: 'primary' })}
+        >
+          {t('overview.openTable')}
+        </Link>
+      ) : (
+        <RemedyLink company={company} connection={connection} />
+      )}
     </AlertBox>
   )
 }
