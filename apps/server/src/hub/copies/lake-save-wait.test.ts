@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { withOwnerLock } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import {
   DAILY,
@@ -15,6 +16,7 @@ import {
 type Ports = NonNullable<Parameters<typeof lakeCopyOn>[1]>
 type CopyTasks = Parameters<NonNullable<Ports['tasks']>>[0]
 type LakeTables = Parameters<NonNullable<Ports['tables']>>[0]
+type LakeStacks = Parameters<NonNullable<Ports['stacks']>>[0]
 
 // Card #2423: a save waits for AWS only for what decides it or for what the person asked done.
 
@@ -115,4 +117,35 @@ test('tirar uma tabela pede os descartes dela juntos, e só responde quando a AW
     PRODUTOS.source,
   ])
   assert.equal(left.length, 0)
+})
+
+test('ao marcar uma tabela, a pilha do lago é perguntada enquanto o resto ainda é lido', async (t) => {
+  let asked = 0
+  function stacks(real: LakeStacks): LakeStacks {
+    return {
+      ...real,
+      status: (...args) => {
+        asked += 1
+        return real.status(...args)
+      },
+    }
+  }
+  const on = await lakeCopyOn(t, { stacks })
+  const connection = await on.linked()
+  const body = await on.fromSaved(connection, { tables: [NOTAS, EXCLUIDAS], ...DAILY })
+  asked = 0
+  // The rounds' table held: the save's reads of the saved copy wait on it.
+  const sent = await withOwnerLock(
+    on.hub.test,
+    'lock table copies.lake_run in access exclusive mode',
+    [],
+    async (release) => {
+      const saving = on.send(connection, body)
+      await until(() => asked === 1, 'the stack asked before the saved copy is read')
+      await release()
+      return saving
+    },
+  )
+  on.viewOf(sent)
+  assert.equal(asked, 1, 'asked once for the save')
 })
