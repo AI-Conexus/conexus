@@ -110,7 +110,7 @@ function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
   const may = useMay()
   const listed = useQuery(connectionsQuery(companyId))
   const fell = run.run.outcome === 'ERROR' || run.run.outcome === 'INTERRUPTED'
-  if (!may.manageCopies || !fell) return null
+  if (!fell) return null
   const connection = listed.data?.connections.find((one) => one.id === run.connection.id)
   const entry = listed.data?.connectors.find((one) => one.id === connection?.connector)
   if (connection === undefined || entry === undefined) return null
@@ -120,7 +120,7 @@ function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
       entry={entry}
       connection={connection}
       remedy={remedyOf(standingOf(connection, run.run)) ?? 'COPY_AGAIN'}
-      allowed
+      allowed={may.manageCopies}
     />
   )
 }

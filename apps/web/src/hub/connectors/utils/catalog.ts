@@ -1,5 +1,6 @@
 import type { Connection, ConnectorEntry, LocalizedText } from '@conexus/hub-api'
 import { textOf } from '../../../platform/i18n.ts'
+import type { CopyFacts } from './connection-standing.ts'
 import { standingOf } from './connection-standing.ts'
 
 /** A type the catalog filters by, with how many connectors of the current search are of it. */
@@ -49,11 +50,15 @@ export function filterCatalog(entries: readonly ConnectorEntry[], filter: Catalo
 }
 
 /** A connector's connections, the one that asks something first: the one its card opens. */
-export function connectionsOf(entry: ConnectorEntry, all: readonly Connection[]): Connection[] {
+export function connectionsOf(
+  entry: ConnectorEntry,
+  all: readonly Connection[],
+  lastCopies: CopyFacts['lastCopies'],
+): Connection[] {
+  function asks(one: Connection): boolean {
+    return standingOf(one, lastCopies.get(one.id)).kind !== 'FINE'
+  }
   return all
     .filter((one) => one.connector === entry.id)
-    .toSorted(
-      (a, b) =>
-        Number(standingOf(b, null).kind !== 'FINE') - Number(standingOf(a, null).kind !== 'FINE'),
-    )
+    .toSorted((a, b) => Number(asks(b)) - Number(asks(a)))
 }

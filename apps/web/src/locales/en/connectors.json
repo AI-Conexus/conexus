@@ -185,7 +185,7 @@
   "notebook.approvedBy": "Approved by {{name}}",
   "notebook.proved_one": "proven on {{day}} by {{by}}, with {{count}} row",
   "notebook.proved_other": "proven on {{day}} by {{by}}, with {{count}} rows",
-  "send.next": "With this window open, it goes on to what to copy when the other person sends. After closing, open the connection in Sources, go to the Tables tab and click Choose what to copy.",
+  "send.next": "Keep this window open: when the other person sends, it goes on to what to copy. If you close it, open the connection in Sources and choose in the Tables tab.",
   "send.nextAsk": "When the other person sends it, the new connection shows up in Sources. Ask whoever manages the copies to choose what to copy.",
   "send.validUntil": "Valid until {{clock}}.",
   "pick.columns_one": "{{count}} column",

@@ -1,14 +1,17 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import {
   connectionsHub,
   fill,
+  mark,
   mount,
+  next,
   openForm,
   openSources,
   PAGE,
   pageOf,
+  toChoose,
   viewOf,
 } from '../test-hub.tsx'
 import { connectionOf, GOOGLE_DRIVE, MERCADO_LIVRE, SANKHYA } from '../utils/test-fixtures.ts'
@@ -64,4 +67,42 @@ test('sem a chave do aplicativo o sistema diz "Ainda não disponível", sem bot�
   catalog()
   expect(await screen.findByText('Ainda não disponível')).toBeTruthy()
   expect(screen.queryByRole('button', { name: `Ligar ${GOOGLE_DRIVE.name}` })).toBeNull()
+})
+
+test('o cartão de uma ligação com login recusado oferece "Conectar de novo"', async () => {
+  const refused = connectionOf({ name: 'Matriz', state: 'NEEDS_REAUTH' })
+  server.use(...connectionsHub(viewOf({ connections: [refused] })).handlers)
+  mount(PAGE)
+  expect(await screen.findByRole('button', { name: 'Conectar de novo' })).toBeTruthy()
+})
+
+test('fechar a janela já ligada leva à página da fonte', async () => {
+  server.use(...connectionsHub(viewOf({ lake: readyLake() })).handlers)
+  const router = mount(PAGE)
+  const dialog = await toChoose()
+  mark(dialog, 'Notas e pedidos')
+  next(dialog)
+  fireEvent.click(await within(dialog).findByRole('button', { name: 'Ligar e copiar agora' }))
+  await within(dialog).findByText('A primeira carga começou.')
+  // The window's own close and the step's button say the same.
+  const [close] = within(dialog).getAllByRole('button', { name: 'Fechar' })
+  if (!close) throw new Error('no way to close')
+  fireEvent.click(close)
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/\/data\/sources\/.+/))
+})
+
+test('um conector inventado passa pelo catálogo, pela sua página, pela janela e pela ligação', async () => {
+  const made = { ...SANKHYA, id: 'inventado', name: 'Sistema Inventado' }
+  const connection = connectionOf({ connector: 'inventado', name: 'Uma ligação' })
+  server.use(...connectionsHub(viewOf({ connectors: [made], connections: [] })).handlers)
+  mount(PAGE)
+  fireEvent.click(await screen.findByRole('link', { name: 'Sistema Inventado' }))
+  expect(await screen.findByRole('heading', { name: 'Sistema Inventado', level: 1 })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Ligar Sistema Inventado' }))
+  expect(await screen.findByRole('dialog', { name: 'Ligar Sistema Inventado' })).toBeTruthy()
+  cleanup()
+  server.use(...connectionsHub(viewOf({ connectors: [made], connections: [connection] })).handlers)
+  mount(pageOf(connection))
+  expect(await screen.findByRole('heading', { name: 'Uma ligação', level: 1 })).toBeTruthy()
+  expect(screen.getByText('Sistema Inventado · ERP')).toBeTruthy()
 })

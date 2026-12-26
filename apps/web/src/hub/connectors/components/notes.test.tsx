@@ -66,7 +66,8 @@ test('o membro lê o Caderno sem Apagar', async () => {
   await open({ mayManage: false, notes: [NOTE] })
   const notebook = within(await screen.findByRole('region', { name: 'Caderno' }))
   expect(notebook.getByText('Vendedor do pedido')).toBeTruthy()
-  expect(notebook.queryByRole('button')).toBeNull()
+  const erase = notebook.getByRole('button', { name: 'Apagar: Vendedor do pedido' })
+  expect(erase.hasAttribute('disabled')).toBe(true)
 })
 
 test('quem aprovou: cada anotação diz "Aprovada por <nome>", a de antes desta etapa diz "Gravada sem aprovação" e quem saiu continua nomeado', async () => {

@@ -8,7 +8,7 @@ import { readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const NEXT_STEPS =
-  'Com esta janela aberta, ela segue para o que copiar quando a outra pessoa enviar. Depois de fechar, abra a ligação em Fontes, vá à aba Tabelas e clique em Escolher o que copiar.'
+  'Deixe esta janela aberta: quando a outra pessoa enviar, ela segue para o que copiar. Se fechar, abra a ligação em Fontes e escolha na aba Tabelas.'
 
 const ASK_MANAGER =
   'Quando a outra pessoa enviar, a ligação nova aparece em Fontes. Peça a quem gerencia as cópias para escolher o que copiar.'

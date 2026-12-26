@@ -1,7 +1,10 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ReadFailure } from '../../../components/states.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { useLakeCopyRuns, useLakeTables } from '../../connectors/api/lake-queries.ts'
 import { LakeCopyRuns } from '../../connectors/components/lake-copy-runs.tsx'
 import { LakeTables } from '../../connectors/components/lake-tables.tsx'
@@ -35,7 +38,14 @@ export function SourceCopies(props: {
   if (!may.manageCopies && !(lake.data && lake.data.tables.length > 0)) {
     return (
       <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">{props.access}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-lg">
+          {/* Not read yet, or not read at all: neither says there is nothing of theirs. */}
+          {lake.isPending && <Skeleton className="h-32 w-full" />}
+          {lake.isError && (
+            <ReadFailure text={sentenceOf(lake.error)} onRetry={() => void lake.refetch()} />
+          )}
+          {props.access}
+        </div>
         <SourceFacts
           connection={connection}
           lake={undefined}

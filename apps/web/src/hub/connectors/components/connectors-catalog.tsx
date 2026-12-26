@@ -202,8 +202,11 @@ export function ConnectorsCatalog(props: {
               <ConnectorCard
                 companyId={companyId}
                 entry={entry}
-                connection={connectionsOf(entry, connections)[0]}
-                lastRun={lastRunOf(props.lastCopies, connectionsOf(entry, connections)[0])}
+                connection={connectionsOf(entry, connections, props.lastCopies)[0]}
+                lastRun={lastRunOf(
+                  props.lastCopies,
+                  connectionsOf(entry, connections, props.lastCopies)[0],
+                )}
                 mayManage={mayManage}
                 onLink={() => setLinking(entry)}
               />

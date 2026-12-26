@@ -107,7 +107,8 @@ test.each([
 test('um membro lê os passos e não vê botão', async () => {
   open([databaseOf('CLOUDFLARE')], false)
   expect(await screen.findByText(/Use uma máquina só para a ponte/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Mostrar o comando' })).toBeNull()
+  const command = screen.getByRole('button', { name: 'Mostrar o comando' })
+  expect(command.hasAttribute('disabled')).toBe(true)
   expect(screen.getByRole('button', { name: 'Testar' }).hasAttribute('disabled')).toBe(true)
 })
 

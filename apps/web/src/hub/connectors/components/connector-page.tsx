@@ -138,7 +138,7 @@ export function ConnectorPage(props: {
   const [linking, setLinking] = useState(false)
   const entry = connectors.find((one) => one.id === props.connectorId)
   if (entry === undefined) throw notFound()
-  const own = connectionsOf(entry, connections)
+  const own = connectionsOf(entry, connections, props.lastCopies)
   const [connection] = own
   const refused = connection !== undefined && standingOf(connection, null).kind === 'REFUSED'
   const offered = entry.available ? 'idle' : 'off'

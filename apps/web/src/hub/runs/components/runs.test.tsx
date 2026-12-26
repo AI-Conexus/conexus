@@ -172,11 +172,12 @@ test('ligação recusada: a ação é conectar de novo, em vez de pedir outra c�
   expect(asked).toBe(0)
 })
 
-test('quem não gere cópias não vê Copiar de novo', async () => {
+test('quem não gere cópias vê Copiar de novo desligado', async () => {
   open(dayOfRuns([ran(FELL)]), PAGE, 'member')
   await page()
 
-  expect(detail().queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
+  const again = await detail().findByRole('button', { name: 'Copiar de novo' })
+  expect(again.hasAttribute('disabled')).toBe(true)
 })
 
 test('nada rodou: a tela diz e leva a Integrações', async () => {
