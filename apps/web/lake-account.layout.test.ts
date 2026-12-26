@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { getConnection, getLakeTablesOfConnection, listConnections } from '@conexus/hub-api'
+import {
+  getConnection,
+  getLakeTablesOfConnection,
+  listConnections,
+  listLakeCopyRuns,
+  listSourceReaders,
+} from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
@@ -79,6 +85,8 @@ function replies(lake: ReturnType<typeof asSaved>, connections = [DRIVE]): Repli
     [base]: ok(listConnections, { connectors: [GOOGLE_DRIVE], connections, mayManage: true }),
     [`${base}/${DRIVE.id}`]: ok(getConnection, { connection: DRIVE, notes: [] }),
     [`${base}/${DRIVE.id}/lake-tables`]: ok(getLakeTablesOfConnection, lake),
+    [`${base}/${DRIVE.id}/lake-copy/runs`]: ok(listLakeCopyRuns, []),
+    [`${base}/${DRIVE.id}/readers`]: ok(listSourceReaders, []),
   }
 }
 
