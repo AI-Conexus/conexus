@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { LakeCopyRun } from '@conexus/hub-api'
-import { LakeTableName } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { opened } from './lake-round-open.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { dayOf, urlOf as dayUrlOf } from './test-lake-day.ts'
 import type { On } from './test-lake-list.ts'
@@ -163,6 +165,23 @@ test('o nome fica livre e a tabela nova não herda o histórico da antiga', asyn
   const mine = (await rounds(on, id)).find((each) => each.run.outcome === 'ERROR')
   assert.ok(mine?.run.outcome === 'ERROR')
   assert.equal(mine.run.system?.message, system.message)
+})
+
+// A save that takes the copy while a start is on its way leaves no round behind: the foreign key
+// refused it before, the start's own read of the copy does now.
+test('uma rodada não abre numa ligação sem cópia', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connectionId = await on.linked()
+  const row = { id: LakeRunId.parse(randomUUID()), companyId: on.companyId, connectionId }
+
+  const answered = await opened((work) => on.hub.test.database.command(on.at, work), {
+    ...row,
+    whole: false,
+    retryable: false,
+  })
+
+  assert.equal(answered, 'NO_COPY')
+  assert.deepEqual(await on.rows('select 1 from copies.lake_run'), [])
 })
 
 test('desligar a conexão segue apagando o histórico dela, mesmo o de tabelas já desmarcadas', async (t) => {
