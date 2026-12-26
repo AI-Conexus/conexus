@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListPage } from '../../../components/object-page.tsx'
-import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
@@ -12,7 +12,7 @@ import { standingOf } from '../../connectors/utils/connection-standing.ts'
 import { dataRunsQuery } from '../../runs/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import type { ListedSource } from '../api/sources.ts'
-import { useSources } from '../api/sources.ts'
+import { useLastCopies, useSources } from '../api/sources.ts'
 import { SourceCard } from './source-card.tsx'
 import { SourceHealth } from './source-health.tsx'
 
@@ -27,7 +27,10 @@ function writtenToday(runs: readonly DataRun[], connectionId: string): number {
   )
 }
 
-/** Every connection, those the lake copies first: a system the copy cannot read is a source too. */
+/**
+ * Every connection, to everyone, those the lake copies first: a system the copy cannot read is a
+ * source too. Who reads none of a connection's tables gets its card with no fact of its copy.
+ */
 function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: () => void }) {
   const { t } = useTranslation(['copies', 'connectors'])
   const linkRefused = useId()
@@ -36,12 +39,15 @@ function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: ()
   const day = useQuery(dataRunsQuery(companyId))
   // The catalog carries no interval; this line alone reads it, and follows no run.
   const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
-  const live: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
+  const others: ListedSource[] = (listed.data?.connections ?? []).flatMap((connection) => {
     const entry = listed.data?.connectors.find((one) => one.id === connection.connector)
-    if (entry === undefined || entry.lakeUnavailable === null) return []
-    return [{ connection, entry, tables: undefined, lastRun: null }]
+    if (entry === undefined || sources.some((one) => one.connection.id === connection.id)) return []
+    return [{ connection, entry, tables: undefined, lastRun: undefined }]
   })
-  const every = [...sources, ...live]
+  const every = [...sources, ...others]
+  if (listed.data?.connections.length === 0) {
+    return <ConnectorsCatalog companyId={companyId} lastCopies={new Map()} />
+  }
   const broken = every.find(
     ({ connection, lastRun }) => standingOf(connection, lastRun).kind === 'REFUSED',
   )
@@ -54,10 +60,7 @@ function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: ()
       {copied.isError && (
         <ReadFailure text={t('sources.failed')} onRetry={() => void copied.refetch()} />
       )}
-      {listed.isSuccess && copied.isSuccess && every.length === 0 && (
-        <Empty>{t('sources.none')}</Empty>
-      )}
-      {broken && <SourceHealth source={broken} />}
+      {broken && <SourceHealth companyId={companyId} source={broken} />}
       {every.length > 0 && (
         <ul aria-label={t('sources.title')} className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
           {every.map((source) => (
@@ -66,7 +69,7 @@ function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: ()
                 companyId={companyId}
                 source={source}
                 written={
-                  source.entry.lakeUnavailable === null && day.data
+                  source.tables && day.data
                     ? writtenToday(day.data.runs, source.connection.id)
                     : undefined
                 }
@@ -97,6 +100,11 @@ function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: ()
   )
 }
 
+/** The catalog, saying of each linked system what its last copy did. */
+function LinkedCatalog({ companyId }: { companyId: CompanyId }) {
+  return <ConnectorsCatalog companyId={companyId} lastCopies={useLastCopies(companyId)} />
+}
+
 export type SourcesView = 'linked' | 'connectors'
 
 /** Fontes: the systems linked to the company, and the ones it can link. */
@@ -123,7 +131,7 @@ export function Sources(props: {
           <LinkedSources companyId={companyId} onLink={() => props.onView('connectors')} />
         </TabsContent>
         <TabsContent value="connectors" className="pt-md">
-          <ConnectorsCatalog companyId={companyId} />
+          <LinkedCatalog companyId={companyId} />
         </TabsContent>
       </Tabs>
     </ListPage>

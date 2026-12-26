@@ -185,7 +185,7 @@
   "notebook.approvedBy": "Aprovada por {{name}}",
   "notebook.proved_one": "provado em {{day}} por {{by}}, com {{count}} linha",
   "notebook.proved_other": "provado em {{day}} por {{by}}, com {{count}} linhas",
-  "send.next": "Quando a outra pessoa enviar, a ligação nova aparece em Fontes. Abra-a e clique em Escolher o que copiar.",
+  "send.next": "Com esta janela aberta, ela segue para o que copiar quando a outra pessoa enviar. Depois de fechar, abra a ligação em Fontes, vá à aba Tabelas e clique em Escolher o que copiar.",
   "send.nextAsk": "Quando a outra pessoa enviar, a ligação nova aparece em Fontes. Peça a quem gerencia as cópias para escolher o que copiar.",
   "send.validUntil": "Vale até {{clock}}.",
   "pick.columns_one": "{{count}} coluna",

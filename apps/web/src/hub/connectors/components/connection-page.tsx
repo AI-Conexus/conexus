@@ -9,7 +9,7 @@ import type {
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
@@ -154,8 +154,13 @@ function Reauth(props: {
       <Alert tone="danger">
         {reauthText(props.name, entry?.auth ?? 'client_credentials', props.mayManage)}
       </Alert>
-      {props.mayManage && entry && (
-        <ReconnectButton companyId={props.companyId} entry={entry} connection={connection} />
+      {entry && (
+        <ReconnectButton
+          companyId={props.companyId}
+          entry={entry}
+          connection={connection}
+          allowed={props.mayManage}
+        />
       )}
     </div>
   )
@@ -169,13 +174,18 @@ function Notices(props: {
   name: string
   lastRun: LakeRun | null | undefined
   may: { manage: boolean; act: boolean; copy: boolean }
+  memberOnly: string
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection, may } = props
   const copyFailed = standingOf(connection, props.lastRun).kind === 'COPY_FAILED'
   return (
     <>
-      {!may.manage && <p className="text-text-2">{t('integrations.memberOnly')}</p>}
+      {!may.manage && (
+        <p id={props.memberOnly} className="text-text-2">
+          {t('integrations.memberOnly')}
+        </p>
+      )}
       {connection.state === 'REMOVING' && <p role="status">{t('connection.removingNotice')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
@@ -186,12 +196,13 @@ function Notices(props: {
           mayManage={may.act}
         />
       )}
-      {entry && may.copy && copyFailed && (
+      {entry && copyFailed && (
         <RemedyButton
           companyId={companyId}
           entry={entry}
           connection={connection}
           remedy="COPY_AGAIN"
+          allowed={may.copy}
         />
       )}
     </>
@@ -266,11 +277,18 @@ export function ConnectionPage(
       connection: Connection
       entry: ConnectorEntry
       access: ReactNode
+      /** The provider just sent the person back: what to copy is what comes next. */
+      arrived: boolean
+      /** That arrival's test worked, so the choice of tables may open. */
+      choose: boolean
     }) => ReactNode
   },
 ) {
   const { companyId, connectionId } = route.useRouteContext()
-  const { testar } = route.useSearch()
+  const { testar, copiar } = route.useSearch()
+  // Kept here: the address is cleared as soon as the test starts.
+  const [arrived] = useState(copiar === true)
+  const memberOnly = useId()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const [unlinking, setUnlinking] = useState(false)
   const checks = useChecks({ companyId, connectionId })
@@ -294,8 +312,13 @@ export function ConnectionPage(
         connection={connection}
         lastRun={lastRun}
         actions={
-          mayManage &&
-          !gone && <ConnectionActions {...checks.actions} onUnlink={() => setUnlinking(true)} />
+          !gone && (
+            <ConnectionActions
+              {...checks.actions}
+              refusedBy={mayManage ? undefined : memberOnly}
+              onUnlink={() => setUnlinking(true)}
+            />
+          )
         }
       />
       <Notices
@@ -305,6 +328,7 @@ export function ConnectionPage(
         name={name}
         lastRun={lastRun}
         may={{ manage: mayManage, act: mayManage && !gone, copy: props.mayCopy }}
+        memberOnly={memberOnly}
       />
       <Checking
         companyId={companyId}
@@ -314,7 +338,13 @@ export function ConnectionPage(
         checks={checks}
       />
       {entry !== undefined && entry.lakeUnavailable === null
-        ? props.renderCopies({ connection, entry, access })
+        ? props.renderCopies({
+            connection,
+            entry,
+            access,
+            arrived,
+            choose: arrived && test.data?.result === 'WORKING',
+          })
         : access}
       {mayManage && (
         <UnlinkDialog

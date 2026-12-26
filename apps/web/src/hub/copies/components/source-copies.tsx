@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui
 import { useLakeCopyRuns, useLakeTables } from '../../connectors/api/lake-queries.ts'
 import { LakeCopyRuns } from '../../connectors/components/lake-copy-runs.tsx'
 import { LakeTables } from '../../connectors/components/lake-tables.tsx'
+import { useMay } from '../utils/member.ts'
 import { SourceDay } from './source-day.tsx'
 import { SourceFacts } from './source-facts.tsx'
 
@@ -19,16 +20,35 @@ export function SourceCopies(props: {
   entry: ConnectorEntry
   access: ReactNode
   readers: ReactNode
+  arrived: boolean
+  choose: boolean
 }) {
   const { t } = useTranslation('copies')
   const { t: own } = useTranslation('connectors')
   const { companyId, connection, entry } = props
   const lake = useLakeTables(companyId, connection.id)
   const runs = useLakeCopyRuns(companyId, connection.id)
+  const may = useMay()
   const copied = lake.data?.tables.filter((table) => table.copy.kind === 'MARKED').length
+  // The Hub sends who does not manage copies only the tables they read, and no fact of a copy
+  // they read none of.
+  if (!may.manageCopies && !(lake.data && lake.data.tables.length > 0)) {
+    return (
+      <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">{props.access}</div>
+        <SourceFacts
+          connection={connection}
+          lake={undefined}
+          copies={false}
+          readers={props.readers}
+          className="lg:w-80 lg:shrink-0"
+        />
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
-      <Tabs defaultValue="day" className="min-w-0 flex-1">
+      <Tabs defaultValue={props.arrived ? 'tables' : 'day'} className="min-w-0 flex-1">
         <TabsList>
           <TabsTrigger value="day">{t('sources.tabs.day')}</TabsTrigger>
           <TabsTrigger value="tables">
@@ -53,7 +73,13 @@ export function SourceCopies(props: {
         </TabsContent>
         {/* Kept mounted: marks chosen and not saved yet stay while the person looks elsewhere. */}
         <TabsContent value="tables" keepMounted className="mt-sm">
-          <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
+          <LakeTables
+            companyId={companyId}
+            connection={connection}
+            entry={entry}
+            read={lake}
+            choose={props.choose}
+          />
         </TabsContent>
         <TabsContent value="runs" className="mt-sm">
           <LakeCopyRuns
@@ -70,6 +96,7 @@ export function SourceCopies(props: {
       <SourceFacts
         connection={connection}
         lake={lake.data}
+        copies
         readers={props.readers}
         className="lg:w-80 lg:shrink-0"
       />

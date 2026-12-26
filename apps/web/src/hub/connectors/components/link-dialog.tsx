@@ -1,7 +1,7 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -247,6 +247,8 @@ export function ReconnectButton(props: {
   companyId: CompanyId
   entry: ConnectorEntry
   connection: Connection
+  /** False for who may not: the button stays, disabled, and says who may. */
+  allowed: boolean
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection } = props
@@ -254,6 +256,7 @@ export function ReconnectButton(props: {
   const [keys, setKeys] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<unknown>(null)
+  const refused = useId()
 
   async function reconnect() {
     setBusy(true)
@@ -269,11 +272,17 @@ export function ReconnectButton(props: {
     <div className="flex flex-col items-start gap-sm">
       <Button
         variant="primary"
-        disabled={busy}
+        disabled={busy || !props.allowed}
+        aria-describedby={props.allowed ? undefined : refused}
         onClick={entry.auth === 'oauth2_code' ? () => void reconnect() : () => setKeys(true)}
       >
         {t('reconnect')}
       </Button>
+      {!props.allowed && (
+        <p id={refused} className="text-text-2">
+          {t('integrations.memberOnly')}
+        </p>
+      )}
       {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
       {keys && (
         <LinkDialog

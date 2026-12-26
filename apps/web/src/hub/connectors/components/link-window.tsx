@@ -4,6 +4,7 @@ import type {
   ConnectorEntry,
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'
 import { useLinkFlow } from '../utils/link-flow.ts'
@@ -28,25 +29,31 @@ function Refusal(props: { flow: Flow; entry: ConnectorEntry }) {
   return <Refused answer={stage.answer} name={props.entry.name} />
 }
 
+function Access(props: Props & { flow: Flow }) {
+  const { flow, entry } = props
+  return (
+    <AccessStep
+      companyId={props.companyId}
+      entry={entry}
+      connections={props.connections}
+      form={flow.form}
+      connection={flow.connection}
+      refusal={<Refusal flow={flow} entry={entry} />}
+      since={flow.since}
+      onSince={flow.setSince}
+      onSubmit={flow.submit}
+      onArrived={flow.arrive}
+    />
+  )
+}
+
 function Stage(props: Props & { flow: Flow }) {
   const { flow, entry } = props
   const { stage } = flow
   switch (stage.step) {
     case 'ACCESS':
     case 'REFUSED':
-      return (
-        <AccessStep
-          companyId={props.companyId}
-          entry={entry}
-          connections={props.connections}
-          form={flow.form}
-          connection={flow.connection}
-          refusal={<Refusal flow={flow} entry={entry} />}
-          since={flow.since}
-          onSince={flow.setSince}
-          onSubmit={flow.submit}
-        />
-      )
+      return <Access {...props} />
     case 'TESTING':
       return <TestingStep phase={stage.phase} system={entry.name} onClose={props.onClose} />
     case 'CHOOSE':
@@ -83,12 +90,27 @@ function Stage(props: Props & { flow: Flow }) {
     case 'LINKED':
       return (
         <LinkedStep
-          companyId={props.companyId}
+          slug={flow.connection?.slug}
           system={entry.name}
           stage={stage}
           onClose={props.onClose}
         />
       )
+  }
+}
+
+/** Closes the window; once linked, leaving it lands on the source's page. */
+function useLeave(props: Props, flow: Flow) {
+  const navigate = useNavigate()
+  return () => {
+    const linked = flow.stage.step === 'LINKED' ? flow.connection : undefined
+    props.onClose()
+    if (linked === undefined || props.resume) return
+    void navigate({
+      from: '/$company',
+      to: '/$company/data/sources/$connection',
+      params: { connection: linked.slug },
+    })
   }
 }
 
@@ -101,17 +123,15 @@ function Stage(props: Props & { flow: Flow }) {
 export function LinkWindow(props: Props) {
   const { t } = useTranslation('connectors')
   const flow = useLinkFlow(props)
+  const close = useLeave(props, flow)
+  const title = t('link.system', { name: props.entry.name })
   return (
-    <Dialog open onOpenChange={(open) => open || props.onClose()}>
-      <DialogContent
-        title={t('link.system', { name: props.entry.name })}
-        size="fields"
-        className="sm:max-w-page"
-      >
+    <Dialog open onOpenChange={(open) => open || close()}>
+      <DialogContent title={title} size="fields" className="sm:max-w-page">
         <div className="flex min-h-0 flex-1 flex-col gap-md md:flex-row md:gap-lg">
           <LinkSide entry={props.entry} stage={flow.stage} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-md">
-            <Stage {...props} flow={flow} />
+            <Stage {...props} flow={flow} onClose={close} />
           </div>
         </div>
       </DialogContent>

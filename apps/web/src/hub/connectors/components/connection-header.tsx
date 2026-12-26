@@ -23,16 +23,24 @@ export function ConnectionActions(props: {
   onTest: () => void
   onUnlink: () => void
   onReconnect?: (() => void) | undefined
+  /** The sentence that says who may, for who may not; the actions then stay, disabled. */
+  refusedBy?: string | undefined
 }) {
   const { t } = useTranslation('connectors')
   return (
     <div className="flex flex-wrap justify-end gap-sm">
-      <Button disabled={props.busy} onClick={props.onTest}>
+      <Button
+        disabled={props.busy || props.refusedBy !== undefined}
+        aria-describedby={props.refusedBy}
+        onClick={props.onTest}
+      >
         {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button variant="ghost" size="icon" aria-label={t('connection.more')} />}
+          disabled={props.refusedBy !== undefined}
+          aria-describedby={props.refusedBy}
         >
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>

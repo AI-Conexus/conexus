@@ -213,7 +213,6 @@
   "sources.views.linked": "Linked",
   "sources.views.connectors": "Connectors",
   "sources.readLive": "Read on demand",
-  "sources.none": "No connected system copies data yet.",
   "sources.tables_one": "{{count}} table",
   "sources.tables_other": "{{count}} tables",
   "sources.rows_one": "{{rows}} row",
@@ -243,6 +242,5 @@
   "sources.health.title": "{{name}} needs to reconnect",
   "sources.health.copies": "Nothing new is copied until it reconnects. What was copied stays in Data.",
   "sources.health.live": "Apps and agents cannot read this system until it reconnects.",
-  "sources.health.open": "Open the connection",
   "sources.linkOther": "Connect another system"
 }

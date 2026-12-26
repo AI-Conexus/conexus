@@ -12,8 +12,10 @@ import { SubjectShelf } from '../../../components/ui/subject-shelf.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import { connectionsOf } from '../utils/catalog.ts'
+import type { CopyFacts } from '../utils/connection-standing.ts'
 import { standingOf } from '../utils/connection-standing.ts'
 import { ConnectorState } from './connector-state.tsx'
+import { ReconnectButton } from './link-dialog.tsx'
 import { Linking } from './linking.tsx'
 import { ConnectorLogo } from './logo.tsx'
 
@@ -80,6 +82,7 @@ function Brings({ entry }: { entry: ConnectorEntry }) {
 }
 
 function Actions(props: {
+  companyId: CompanyId
   entry: ConnectorEntry
   connection: Connection | undefined
   mayManage: boolean
@@ -87,20 +90,33 @@ function Actions(props: {
 }) {
   const { t } = useTranslation('connectors')
   const { connection } = props
+  const refused = connection !== undefined && standingOf(connection, null).kind === 'REFUSED'
   return (
     <>
+      {refused && (
+        <ReconnectButton
+          companyId={props.companyId}
+          entry={props.entry}
+          connection={connection}
+          allowed={props.mayManage}
+        />
+      )}
       {connection !== undefined && (
         <Link
           from="/$company"
           to="/$company/data/sources/$connection"
           params={{ connection: connection.slug }}
-          className={buttonVariants()}
+          className={buttonVariants({ variant: refused ? 'ghost' : 'default' })}
         >
           {t('connector.openConnection')}
         </Link>
       )}
-      {props.mayManage && (
-        <Button variant={connection === undefined ? 'primary' : 'ghost'} onClick={props.onLink}>
+      {props.entry.available && (
+        <Button
+          variant={connection === undefined ? 'primary' : 'ghost'}
+          disabled={!props.mayManage}
+          onClick={props.onLink}
+        >
           {connection === undefined
             ? t('link.system', { name: props.entry.name })
             : t('connector.linkAnother')}
@@ -111,7 +127,11 @@ function Actions(props: {
 }
 
 /** One connector of the catalog, linked or not: what it is, what it brings and the way to link it. */
-export function ConnectorPage(props: { companyId: CompanyId; connectorId: string }) {
+export function ConnectorPage(props: {
+  companyId: CompanyId
+  connectorId: string
+  lastCopies: CopyFacts['lastCopies']
+}) {
   const { t } = useTranslation('connectors')
   const { companyId } = props
   const { connectors, connections, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
@@ -121,7 +141,8 @@ export function ConnectorPage(props: { companyId: CompanyId; connectorId: string
   const own = connectionsOf(entry, connections)
   const [connection] = own
   const refused = connection !== undefined && standingOf(connection, null).kind === 'REFUSED'
-  const state = !entry.available ? 'off' : refused ? 'broken' : connection ? 'linked' : 'idle'
+  const offered = entry.available ? 'idle' : 'off'
+  const state = refused ? 'broken' : connection ? 'linked' : offered
   return (
     <ObjectColumn path={<Path name={entry.name} />}>
       <ObjectHero
@@ -130,15 +151,20 @@ export function ConnectorPage(props: { companyId: CompanyId; connectorId: string
         picture={
           <div className="flex flex-col items-center gap-sm text-center">
             <LinkStage system={<ConnectorLogo entry={entry} />} state={state} label={entry.name} />
-            <ConnectorState entry={entry} connection={connection} />
+            <ConnectorState
+              entry={entry}
+              connection={connection}
+              lastRun={connection && props.lastCopies.get(connection.id)}
+            />
             {own.length > 0 && (
               <p className="text-text-2">{t('connector.linkedHere', { count: own.length })}</p>
             )}
           </div>
         }
         actions={
-          entry.available && (mayManage || connection !== undefined) ? (
+          entry.available || connection !== undefined ? (
             <Actions
+              companyId={companyId}
               entry={entry}
               connection={connection}
               mayManage={mayManage}

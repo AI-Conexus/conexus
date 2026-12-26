@@ -141,7 +141,7 @@ Para tratar de novo, recrie o lago:
 1. Na **Central**, em **Clientes**, abra a empresa. Em **Lago de dados**, clique **Apagar o lago**, digite
    o nome da empresa e confirme.
 2. Quando aparecer **Esta empresa ainda não tem lago.**, clique **Criar o lago** e espere o **Pronto**.
-3. Na empresa, em **Integrações**, abra cada ligação que copiava, vá à aba **Tabelas** e clique **Escolher o
+3. Na empresa, em **Dados**, **Fontes**, abra cada ligação que copiava, vá à aba **Tabelas** e clique **Escolher o
    que copiar**. Marque as tabelas, escolha a data em **Desde**, escolha o **Intervalo** e clique **Ligar e
    copiar agora**.
 

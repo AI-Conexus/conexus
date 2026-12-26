@@ -213,7 +213,6 @@
   "sources.views.linked": "Ligadas",
   "sources.views.connectors": "Conectores",
   "sources.readLive": "Lido na hora",
-  "sources.none": "Nenhum sistema ligado copia dados ainda.",
   "sources.tables_one": "{{count}} tabela",
   "sources.tables_other": "{{count}} tabelas",
   "sources.rows_one": "{{rows}} linha",
@@ -243,6 +242,5 @@
   "sources.health.title": "{{name}} precisa conectar de novo",
   "sources.health.copies": "Nada novo é copiado até conectar de novo. O que já foi copiado continua em Dados.",
   "sources.health.live": "Os apps e agentes não leem este sistema até conectar de novo.",
-  "sources.health.open": "Ver a ligação",
   "sources.linkOther": "Ligar outro sistema"
 }

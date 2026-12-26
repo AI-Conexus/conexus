@@ -39,6 +39,8 @@ function nextLine(connection: Connection, lake: LakeTablesOfConnection): string 
 export function SourceFacts(props: {
   connection: Connection
   lake: LakeTablesOfConnection | undefined
+  /** False for who reads none of the source's tables. */
+  copies: boolean
   readers: ReactNode
   className?: string
 }) {
@@ -56,9 +58,11 @@ export function SourceFacts(props: {
             ? day
             : t('sources.facts.linkedByOn', { name: connection.linkedBy.name, day })}
         </Fact>
-        <Fact label={t('sources.facts.copiesTo')}>
-          <LayerGlyph layer="bronze" />
-        </Fact>
+        {props.copies && (
+          <Fact label={t('sources.facts.copiesTo')}>
+            <LayerGlyph layer="bronze" />
+          </Fact>
+        )}
         {interval !== null && (
           <Fact label={t('sources.facts.interval')}>{everyText(interval)}</Fact>
         )}

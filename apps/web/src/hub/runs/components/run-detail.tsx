@@ -120,6 +120,7 @@ function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
       entry={entry}
       connection={connection}
       remedy={remedyOf(standingOf(connection, run.run)) ?? 'COPY_AGAIN'}
+      allowed
     />
   )
 }

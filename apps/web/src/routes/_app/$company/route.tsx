@@ -100,28 +100,11 @@ function useSections(props: {
     })
 }
 
-/** Configurações' panel: its index, with Integrações on its own line between the groups. */
-function SettingsPanel(props: {
-  companyId: CompanyId
-  company: CompanyNickname
-  may: CompanyMay
-  pathname: string
-}) {
-  const { t } = useTranslation('common')
-  const { companyId, may, pathname } = props
-  const { company } = useSuspenseQuery(companyQuery(companyId)).data
-  const sections = useSettingsSections(companyId)
-  const here = placeOf(pathname)?.id
-  const loose = placesFor(may)
-    .filter((place) => place.section === 'settings' && place.id !== 'settings')
-    .map((place) => ({
-      id: place.id,
-      label: t(place.label),
-      icon: place.icon,
-      link: placeLink({ to: place.to, params: { company: props.company } }),
-      current: place.id === here,
-    }))
-  return <SettingsIndex sections={sections} groupName={company.name} loose={loose} />
+/** Configurações' panel: its index. */
+function SettingsPanel(props: { companyId: CompanyId }) {
+  const { company } = useSuspenseQuery(companyQuery(props.companyId)).data
+  const sections = useSettingsSections(props.companyId)
+  return <SettingsIndex sections={sections} groupName={company.name} />
 }
 
 /** The panel of the current section; Início has none (web W30). */
@@ -181,14 +164,7 @@ function usePanel(props: {
   if (section === 'settings') {
     return {
       head: <PanelTitle>{t('nav.settings')}</PanelTitle>,
-      body: (
-        <SettingsPanel
-          companyId={companyId}
-          company={props.company}
-          may={props.may}
-          pathname={props.pathname}
-        />
-      ),
+      body: <SettingsPanel companyId={props.companyId} />,
     }
   }
   return undefined

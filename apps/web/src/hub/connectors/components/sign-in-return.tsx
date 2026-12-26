@@ -146,7 +146,7 @@ export function SignInReturn() {
           void navigate({
             to: '/companies/$companyId/$',
             params: { companyId, _splat: `data/sources/${answer.connection.slug}` },
-            search: { testar: true },
+            search: { testar: true, copiar: true },
             replace: true,
           })
         },

@@ -14,8 +14,12 @@ import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
-// `testar` is how "Ligar e testar" hands the new connection to its page; the page clears it.
-const Search = z.object({ testar: z.literal(true).optional().catch(undefined) })
+// `testar` is how "Ligar e testar" hands the new connection to its page, and `copiar` how the
+// provider's return asks for what to copy next; the page clears both.
+const Search = z.object({
+  testar: z.literal(true).optional().catch(undefined),
+  copiar: z.literal(true).optional().catch(undefined),
+})
 
 export const Route = createFileRoute('/_app/$company/data/sources/$connection')({
   staticData: { place: i18n.t('common:nav.sources') },
@@ -48,8 +52,10 @@ function SourceRoute() {
     <ConnectionPage
       lastCopies={useLastCopiesWith(companyId, connectionId)}
       mayCopy={may.manageCopies}
-      renderCopies={({ connection, entry, access }) => (
+      renderCopies={({ connection, entry, access, arrived, choose }) => (
         <SourceCopies
+          arrived={arrived}
+          choose={choose}
           companyId={companyId}
           connection={connection}
           entry={entry}

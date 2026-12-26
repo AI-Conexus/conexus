@@ -6,6 +6,7 @@ import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
+import { stateBadge } from '../../connectors/utils/connection-sentences.ts'
 import { everyText } from '../../connectors/utils/lake-run-sentences.ts'
 import type { ListedSource } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
@@ -47,7 +48,7 @@ export function SourceCard(props: {
       {...(live && { tags: entry.subjects.map((subject) => textOf(subject.label)) })}
       state={
         <span className={cn(isFallen(source) && 'text-danger-text')}>
-          {state ?? (live ? t('sources.readLive') : null)}
+          {state ?? (live ? t('sources.readLive') : stateBadge(connection, entry.auth)?.text)}
         </span>
       }
       action={<SourceReconnect companyId={props.companyId} source={source} />}

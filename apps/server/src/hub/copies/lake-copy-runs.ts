@@ -99,6 +99,8 @@ export async function lakeCopyRunsOf(
   declared: Declared,
 ): Promise<LakeCopyRun[]> {
   const stored = await storedOf(deps, at)
+  // Who reads none of the connection's tables is told of no round.
+  if (stored.reader.read.kind !== 'ALL' && stored.readable.length === 0) return []
   const tables = declared.flatMap((declaration) => {
     const own = stored.readable.find((table) => table.source === declaration.source)
     if (own === undefined) return []

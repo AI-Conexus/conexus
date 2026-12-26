@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { DatabaseIcon, ZapIcon } from 'lucide-react'
@@ -13,7 +13,10 @@ import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import type { CatalogFilter, TypeFilter } from '../utils/catalog.ts'
 import { connectionsOf, filterCatalog } from '../utils/catalog.ts'
+import type { CopyFacts } from '../utils/connection-standing.ts'
+import { standingOf } from '../utils/connection-standing.ts'
 import { ConnectorState } from './connector-state.tsx'
+import { ReconnectButton } from './link-dialog.tsx'
 import { Linking } from './linking.tsx'
 import { ConnectorLogo } from './logo.tsx'
 
@@ -51,7 +54,9 @@ function TypePills(props: {
 
 function ConnectorCard(props: {
   entry: ConnectorEntry
+  companyId: CompanyId
   connection: Connection | undefined
+  lastRun: LakeRun | null | undefined
   mayManage: boolean
   onLink: () => void
 }) {
@@ -78,7 +83,7 @@ function ConnectorCard(props: {
         ...(entry.database === null ? tags.slice(0, NAMED) : [t('catalog.yourTables')]),
         ...(tags.length > NAMED ? [t('catalog.more', { count: tags.length - NAMED })] : []),
       ]}
-      state={<ConnectorState entry={entry} connection={connection} />}
+      state={<ConnectorState entry={entry} connection={connection} lastRun={props.lastRun} />}
       action={<CardAction {...props} />}
     >
       {entry.available ? (
@@ -95,8 +100,9 @@ function ConnectorCard(props: {
   )
 }
 
-/** A connected system opens; one on offer links, for who may. */
+/** A connected system opens, or connects again when its login was refused; one on offer links. */
 function CardAction(props: {
+  companyId: CompanyId
   entry: ConnectorEntry
   connection: Connection | undefined
   mayManage: boolean
@@ -104,7 +110,16 @@ function CardAction(props: {
 }) {
   const { t } = useTranslation('connectors')
   const { entry, connection } = props
-  if (!entry.available || (connection === undefined && !props.mayManage)) return null
+  if (connection !== undefined && standingOf(connection, null).kind === 'REFUSED') {
+    return (
+      <ReconnectButton
+        companyId={props.companyId}
+        entry={entry}
+        connection={connection}
+        allowed={props.mayManage}
+      />
+    )
+  }
   if (connection !== undefined) {
     return (
       <Link
@@ -118,18 +133,32 @@ function CardAction(props: {
       </Link>
     )
   }
+  if (!entry.available) return null
   return (
-    <Button size="sm" aria-label={t('link.system', { name: entry.name })} onClick={props.onLink}>
+    <Button
+      size="sm"
+      disabled={!props.mayManage}
+      aria-label={t('link.system', { name: entry.name })}
+      onClick={props.onLink}
+    >
       {t('link')}
     </Button>
   )
+}
+
+function lastRunOf(lastCopies: CopyFacts['lastCopies'], connection: Connection | undefined) {
+  return connection && lastCopies.get(connection.id)
 }
 
 /**
  * The "Conectores" view of Fontes: every system of the catalog, filtered by its type, by whether it
  * copies to Dados and by a search. A member sees all of it, with no way to link and who may (V29).
  */
-export function ConnectorsCatalog({ companyId }: { companyId: CompanyId }) {
+export function ConnectorsCatalog(props: {
+  companyId: CompanyId
+  lastCopies: CopyFacts['lastCopies']
+}) {
+  const { companyId } = props
   const { t } = useTranslation('connectors')
   const { connectors, connections, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const [linking, setLinking] = useState<ConnectorEntry>()
@@ -171,8 +200,10 @@ export function ConnectorsCatalog({ companyId }: { companyId: CompanyId }) {
           {shown.map((entry) => (
             <li key={entry.id} className="flex">
               <ConnectorCard
+                companyId={companyId}
                 entry={entry}
                 connection={connectionsOf(entry, connections)[0]}
+                lastRun={lastRunOf(props.lastCopies, connectionsOf(entry, connections)[0])}
                 mayManage={mayManage}
                 onLink={() => setLinking(entry)}
               />
