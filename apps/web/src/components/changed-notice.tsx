@@ -1,8 +1,8 @@
-import type { QueryFilters } from '@tanstack/react-query'
-import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryFilters, QueryKey } from '@tanstack/react-query'
+import { notifyManager, partialMatchKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HubFailure, sentenceOf } from '../platform/hub.ts'
+import { HubFailure, isNotFound, sentenceOf } from '../platform/hub.ts'
 import { Alert } from './ui/alert.tsx'
 import { Button } from './ui/button.tsx'
 import { TableCell, TableRow } from './ui/table.tsx'
@@ -36,17 +36,26 @@ function useAwayFromPress() {
   return { measure, atEnd }
 }
 
-/** The reads on screen whose last read again failed: they still show what was read before. */
-const BEHIND = {
-  type: 'active',
-  predicate: (query) => query.state.status === 'error' && query.state.data !== undefined,
-} satisfies QueryFilters
+/**
+ * The reads on screen whose last read again failed: they still show what was read before. A read
+ * under one of `left`, the keys of a target that moved or was removed, answered "not there" is not
+ * behind: that is what stands (card #2472). Any other "not there" still holds the screen.
+ */
+function behind(left: readonly QueryKey[]) {
+  return {
+    type: 'active',
+    predicate: (query) =>
+      query.state.status === 'error' &&
+      query.state.data !== undefined &&
+      !(isNotFound(query.state.error) && left.some((key) => partialMatchKey(query.queryKey, key))),
+  } satisfies QueryFilters
+}
 
 /**
  * `onSee`, once what is on screen is what stands: a read that is behind is read again first, and
  * one that fails again keeps the screen as it is and says so.
  */
-function useSeeNow(onSee: () => void) {
+function useSeeNow(onSee: () => void, left: readonly QueryKey[]) {
   const client = useQueryClient()
   const latest = useRef(onSee)
   useLayoutEffect(() => {
@@ -54,8 +63,8 @@ function useSeeNow(onSee: () => void) {
   })
   const read = useMutation({
     mutationFn: async () => {
-      await client.refetchQueries(BEHIND)
-      const [still] = client.getQueryCache().findAll(BEHIND)
+      await client.refetchQueries(behind(left))
+      const [still] = client.getQueryCache().findAll(behind(left))
       if (still !== undefined) throw still.state.error
     },
     meta: { keepCache: true },
@@ -63,7 +72,7 @@ function useSeeNow(onSee: () => void) {
     onSuccess: () => notifyManager.schedule(() => latest.current()),
   })
   function see() {
-    if (client.getQueryCache().findAll(BEHIND).length === 0) onSee()
+    if (client.getQueryCache().findAll(behind(left)).length === 0) onSee()
     else read.mutate()
   }
   return { see, reading: read.isPending, failure: read.error }
@@ -73,10 +82,14 @@ function useSeeNow(onSee: () => void) {
  * A refused write's words; for one refused because someone else changed it first, also the way to
  * what stands.
  */
-export function ChangedNotice(props: { error: unknown; onSee: () => void }) {
+export function ChangedNotice(props: {
+  error: unknown
+  onSee: () => void
+  left?: readonly QueryKey[]
+}) {
   const { t } = useTranslation()
   const changed = props.error instanceof HubFailure && props.error.code === 'WRITE_STALE'
-  const now = useSeeNow(props.onSee)
+  const now = useSeeNow(props.onSee, props.left ?? [])
   const away = useAwayFromPress()
   return (
     <div ref={away.measure} className="flex w-full flex-col items-start gap-sm">

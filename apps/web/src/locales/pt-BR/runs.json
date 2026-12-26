@@ -8,6 +8,8 @@
   "failed": "Não foi possível ler as execuções de hoje.",
   "empty.title": "Nada rodou ainda",
   "empty.text": "Cada cópia de uma fonte e cada tratamento aparecem aqui quando rodarem, com o estado, a duração e o que escreveram.",
+  "empty.yours.title": "Nada para você ver hoje",
+  "empty.yours.text": "Aqui aparecem as execuções das tabelas que você pode ler.",
   "empty.action": "Ir para Integrações",
   "needsYou": "Precisa de você",
   "rest": "O resto de hoje",

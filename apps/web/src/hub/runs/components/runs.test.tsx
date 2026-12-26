@@ -195,6 +195,16 @@ test('nada rodou: a tela diz e leva a Integrações', async () => {
   )
 })
 
+test('quem não vê todas as execuções não lê que nada rodou, nem o que rodou', async () => {
+  open(dayOfRuns([]), PAGE, 'developer')
+  const main = await page()
+
+  expect(await main.findByText('Nada para você ver hoje')).toBeTruthy()
+  expect(main.getByText('Aqui aparecem as execuções das tabelas que você pode ler.')).toBeTruthy()
+  expect(main.queryByText('Nada rodou ainda')).toBeNull()
+  expect(main.queryByRole('link', { name: 'Ir para Integrações' })).toBeNull()
+})
+
 test('gatilho: quem pediu, pelo nome; sem pedido, o que a disparou', async () => {
   const asked = { ...ran(), requestedBy: { id: 'ana', name: 'Ana Souza' } }
   open(dayOfRuns([DataRun.parse(asked)]))
