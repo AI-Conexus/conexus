@@ -23,7 +23,7 @@ Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an a
 
 ## Find the why
 
-1. Open the "Test files" table of the slowest shard in the latest run and in a run of the last review. A file that is new, or that grew by more than a few seconds, is the first suspect. `scripts/server-test-seconds.json` holds the seconds that balance the shards: record it again with `node scripts/server-shards.ts --record <log>...` on the logs of one run of all the shards when it drifted.
+1. Open the "Test files" table of the slowest shard in the latest run and in a run of the last review. A file that is new, or that grew by more than a few seconds, is the first suspect. `scripts/server-test-seconds.json` holds the seconds that balance the shards: record it again with `node scripts/server-shards.ts --record <log>...` on the server jobs' logs of several recent merge queue runs when it drifted.
 2. For each jump, name the cause by reading the file: a real-clock wait, a pool or lease time at its production value, a database created and migrated per test, a process per case. [Testing](../guides/testing.md) T20 says what a test may wait on.
 3. Prove the cause with a counterfactual measured on the same files, A and B alternated at least three times, against the local database of [local-database](local-database.md). A cause with no measured counterfactual is a guess, and is not proposed.
 
