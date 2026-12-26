@@ -18,6 +18,7 @@
     "apps/server/src/hub/connectors/app-preview-role.test.ts",
     "apps/server/src/hub/copies/lake-copy-concurrent.test.ts",
     "apps/server/src/hub/copies/lake-copy-saved.test.ts",
+    "apps/server/src/hub/copies/lake-day-runs-records.test.ts",
     "apps/server/src/hub/copies/lake-day-runs.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-lake.test.ts",
@@ -53,6 +54,7 @@
     "apps/server/src/platform/secret.test.ts",
     "apps/web/access.layout.test.ts",
     "apps/web/app-access-gone.layout.test.ts",
+    "apps/web/src/hub/treatment/components/move-table-refusals.test.tsx",
     "apps/web/treatment-refusal.layout.test.ts",
     "apps/web/src/hub/access/components/access-places.test.tsx",
     "apps/web/src/hub/access/components/access.test.tsx",
@@ -74,7 +76,8 @@
     "apps/web/src/hub/projects/components/project-integrations-revoke.test.tsx",
     "scripts/workflows-server.test.ts",
     "tests/e2e/refusals.test.ts",
-    "tests/e2e/test-company.test.ts"
+    "tests/e2e/test-company.test.ts",
+    "apps/server/src/hub/data/source-readers.test.ts"
   ],
   "tests": [
     {

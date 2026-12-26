@@ -260,6 +260,8 @@ export const lakeFolder = copies.table(
     companyId: text('company_id').notNull(),
     layer: text('layer', { enum: LAKE_LAYERS }).notNull(),
     path: text('path').notNull(),
+    /** When a person made it; null for a folder made before the Hub kept the time (card #2338). */
+    createdAt: instant('created_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.layer, table.path] }),

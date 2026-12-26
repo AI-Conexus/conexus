@@ -84,9 +84,10 @@ test('nenhuma espera deste cartão', () => {
     waitingFor((owner) => owner.startsWith('U')),
     [],
   )
-  // The table's move waits were this card's and the closed card #2046's: none may come back.
+  // No wait may name a card that closed: its difference is built, or accepted in words.
+  const closed = new Set(['#2046', '#2183', '#2195', '#2210', '#2334', '#2338'])
   assert.deepEqual(
-    waitingFor((owner) => owner === '#2338' || owner === '#2046'),
+    waitingFor((owner) => closed.has(owner)),
     [],
   )
 })

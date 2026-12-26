@@ -125,6 +125,8 @@ export const LakeTablesOfConnection = z.object({
   fullRead: LakeFullRead.nullable(),
   /** When the clock next reads every table; null under `OFF` or `MANUAL`. */
   nextFull: z.iso.datetime().nullable(),
+  /** When the clock next starts a round, a scheduled one or the retry of one that failed; null when none is set. */
+  next: z.iso.datetime().nullable(),
   /** The copy as a save of it is compared against: the tables the viewer reads, by the server's own reading. */
   saved: LakeCopyState,
   /**

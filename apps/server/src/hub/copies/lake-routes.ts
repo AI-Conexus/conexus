@@ -51,10 +51,10 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
 /** The connection's tables as the person reads them. */
 async function listOf(deps: LakeCopyDeps, at: Asked) {
   const { scope, ...found } = await admitted(deps, at, 'readConnections')
-  const { read } = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
+  const reader = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
     readerOf(deps.identity, tx, proof, at.connectionId),
   )
-  return lakeTablesOf(deps, scope, at, found, read)
+  return lakeTablesOf(deps, scope, at, found, reader)
 }
 
 /** Rodar agora's answer, or the refusal the start came to. */
@@ -98,7 +98,9 @@ export function createLakeCopies(
     await writerOf(at)((tx) => refuseRemoving(tx, at))
     const done = await copy.set(at, edit, found)
     // Who manages copies reads every table.
-    return answering(done, () => lakeTablesOf(deps, scope, at, found, { kind: 'ALL' }))
+    return answering(done, () =>
+      lakeTablesOf(deps, scope, at, found, { read: { kind: 'ALL' }, records: true }),
+    )
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {

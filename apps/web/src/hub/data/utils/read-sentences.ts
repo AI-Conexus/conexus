@@ -1,4 +1,10 @@
-import type { ConnectionId, DataReadAgent, DataReadEntry, DataReadResult } from '@conexus/hub-api'
+import type {
+  ConnectionId,
+  DataReadAgent,
+  DataReadEntry,
+  DataReadResult,
+  SourceReader,
+} from '@conexus/hub-api'
 import { resultOf } from '@conexus/hub-api'
 import { clockOf, dayAndHour, dayGroupOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -15,6 +21,12 @@ const AGENT_WORDS = {
 /** Each agent of a read, as the filter and a row without the saved agent's name say it. */
 export function agentWord(agent: DataReadAgent): string {
   return i18n.t(AGENT_WORDS[agent])
+}
+
+/** One who read a source's data: a person by name, an app by its Projeto's, the rest by the agent's word. */
+export function readerText({ agent, name }: SourceReader): string {
+  if (name === null) return agentWord(agent)
+  return agent === 'APP' ? `${agentWord(agent)} ${name}` : name
 }
 
 /** The four words of a read's outcome (founder, P3 (a)). */
