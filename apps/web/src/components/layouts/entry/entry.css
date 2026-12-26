@@ -91,6 +91,19 @@
   [data-entry][data-scene="support"] [data-slot="entry-column"] {
     gap: 32px;
   }
+  /* The art's shadow reaches under the form on the narrowest wide screens: a soft veil of the
+     canvas keeps every text at its contrast. */
+  [data-slot="entry-column"] {
+    position: relative;
+  }
+  [data-slot="entry-column"]::before {
+    content: "";
+    position: absolute;
+    inset: -32px;
+    z-index: -1;
+    background: var(--color-canvas);
+    filter: blur(24px);
+  }
 }
 
 /* Touch: every control is 44px (design V32). */
@@ -98,8 +111,9 @@
   [data-entry] :is([data-slot="input"], [data-slot="input-group"], [data-slot="button"], a) {
     min-height: 44px;
   }
-  [data-entry] [data-slot="input-group"] [data-slot="input"] {
-    min-height: 42px;
+  [data-entry] [data-slot="input-group-control"] {
+    min-height: 44px;
+    margin-block: -1px;
   }
   [data-entry] [data-slot="input-group"] [data-slot="button"] {
     min-width: 44px;
