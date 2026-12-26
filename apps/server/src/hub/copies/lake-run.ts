@@ -223,7 +223,10 @@ async function opened(write: Writer, row: NewRound) {
   try {
     return await write(async (tx) => {
       if (await isRemoving(tx, row)) return 'REMOVING'
-      const retry = await takeRetry(tx, row.connectionId)
+      // A round of new tables alone reads none the pending try is owed to, so the try stays.
+      const retry = row.onlyTables
+        ? { attempt: 1, whole: false }
+        : await takeRetry(tx, row.connectionId)
       const whole = row.whole || retry.whole
       const [inserted] = await tx
         .insert(lakeRun)
@@ -253,6 +256,18 @@ function discoveryLine(
   }
 }
 
+/** What a round is asked; `only`, the tables a save just marked, which no route sends. */
+type Asked = RunLakeCopy & Readonly<{ only?: readonly string[] | undefined }>
+
+/** The copy as a round reads it: every marked table, or only the ones asked. */
+function askedOf<
+  T extends Readonly<{ name: string }>,
+  C extends Readonly<{ tables: readonly T[] }>,
+>(copy: C | null, only: Asked['only']) {
+  if (copy === null || only === undefined) return copy
+  return { ...copy, tables: copy.tables.filter((table) => only.includes(table.name)) }
+}
+
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -272,12 +287,12 @@ export function createLakeRuns(input: LakeRunDeps) {
     at: CompanyScope,
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
-    { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
+    { whole, mayEmpty, wholeTable, only }: Asked = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
     requestedBy: PersonId | null = null,
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
-    const copy = await readCopy(deps.database, at, connection)
+    const copy = askedOf(await readCopy(deps.database, at, connection), only)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
       return { kind: 'NO_COPY' }
@@ -291,7 +306,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     const run = LakeRunId.parse(randomUUID())
     const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
-    const round = await opened(write, { ...row, requestedBy })
+    const round = await opened(write, { ...row, requestedBy, onlyTables: only ? [...only] : null })
     if (typeof round === 'string') {
       deps.log.info({ ...fields, reason: round }, 'COPY_RUN_SKIPPED')
       return { kind: round }

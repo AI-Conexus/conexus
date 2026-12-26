@@ -160,6 +160,7 @@
   "wait.minute_other": "{{count}} minutos",
   "refusal.busy": "O {{name}} pediu para esperar. Tente de novo em alguns minutos.",
   "refusal.busyFor": "O {{name}} pediu para esperar {{wait}}. Tente de novo depois disso.",
+  "lakeAnswered": "O lake respondeu: “{{message}}”.",
   "native.answered": "{{name}} respondeu",
   "native.answeredStatus": "{{name}} respondeu {{status}}",
   "native.code": "{{answered}} código {{code}}",
