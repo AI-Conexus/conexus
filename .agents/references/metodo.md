@@ -751,7 +751,7 @@ Documents only: `docs/guides/security.md`, with the debt line of `docs/architect
 
 ## Method change: the connector guide says the type is a closed list (card #2445)
 
-Pull request #2452 made a connector declare one type from a closed list of the kit, and the connector guide still listed `category` among the texts a connector writes in two languages. Asked to allow the two-line correction, with three small choices of the connector screens in the same message, the founder answered on 2026-12-25: "E as 3 escolhas pequenas como recomendou."
+Pull request #2452 made a connector declare one type from a closed list of the kit, and the connector guide still listed `category` among the texts a connector writes in two languages. Asked to allow this two-line correction, one of three small choices put to him together (the others: the support code only on error screens, and the data grid keeping its lines), the founder answered on 2026-12-25: "E as 3 escolhas pequenas como recomendou."
 
 This record states the consequence, with no new rule.
 
