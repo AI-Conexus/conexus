@@ -18,7 +18,7 @@ import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'
 import { silent } from '../../platform/test-database.ts'
 import type { Connector } from '../connectors/public.ts'
-import { linkSankhya } from '../connectors/test-connections.ts'
+import { appsOf, linkSankhya } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-copy-source.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
@@ -51,6 +51,8 @@ type Options = {
   /** The lake's reads, so a test reads the engine's recorded answers. */
   lakeReads?: LakeReads
   catalog?: readonly Connector[]
+  /** One OAuth connector also served by its double, with the double's app. */
+  oauth?: Readonly<{ id: string; origin: string; app: Parameters<typeof appsOf>[1] }>
   /** Earlier recipes whose lakes still treat, as `TREATABLE_BEFORE` lists them (card F15). */
   treatableBefore?: readonly TemplateVersion[]
   /** The mail provider's double the Hub sends to (`mailServer`), for a test that reads the e-mails. */
@@ -66,12 +68,16 @@ function awsOf(double: Double, options: Options) {
 }
 
 function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options: Options) {
-  const { now } = options
+  const { now, oauth } = options
   return hubWithLog(
     t,
     (config) => ({
       ...config,
-      connectorOrigins: new Map([['sankhya', doubles.origin]]),
+      connectorOrigins: new Map([
+        ['sankhya', doubles.origin],
+        ...(oauth === undefined ? [] : [[oauth.id, oauth.origin] as const]),
+      ]),
+      ...(oauth === undefined ? {} : { connectorApps: appsOf(oauth.id, oauth.app) }),
       aws: awsOf(doubles.aws, options),
       ...(options.mailUrl === undefined ? {} : { mailApiUrl: MailApiUrl.parse(options.mailUrl) }),
     }),

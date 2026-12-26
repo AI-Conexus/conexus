@@ -228,11 +228,13 @@ export type SourceProbe<O = unknown> = Readonly<{
  * A table one account has of its own. `id`: the connector's own short id of it, which stays the same
  * when a person renames it and is what the catalog's `table_name` and the Hub keep; a provider's id
  * that is no `SourceTable` (too long, a `-`, a leading digit) never goes here, but in `input`.
- * `name`: what a person called it. `input`: what reads it, the provider's own ids as they come.
+ * `name`: what a person called it. `path`: the place's name and the table's own, which the lake name
+ * takes as its folder and table. `input`: what reads it, the provider's own ids as they come.
  */
 export type AccountTable = Readonly<{
   id: SourceTable
   name: string
+  path: readonly [place: string, table: string]
   input: Readonly<Record<string, Scalar>>
 }>
 
@@ -243,8 +245,14 @@ export type ConnectorTables = Readonly<{
   account?: Readonly<{
     places: Operation<{ after?: string }, { places: string[]; next: string | null }, 'read'>
     tables: Operation<{ place: string }, { tables: AccountTable[] }, 'read'>
-    columns: Operation<Record<string, Scalar>, { columns: TableColumn[] }, 'read'>
-    declare(found: AccountTable): TableDeclaration
+    // `skipped`: columns with a title that the read leaves out, which the window says
+    columns: Operation<
+      Record<string, Scalar>,
+      { columns: TableColumn[]; skipped?: number | undefined },
+      'read'
+    >
+    // pure: a marked table is declared again from what was kept of it, with no call to the source
+    declare(found: Pick<AccountTable, 'id' | 'name' | 'input'>): TableDeclaration
     pages: number // the most pages of places one list reads; past it the source never ends its list
   }>
   // the sources the copy cannot read: probes asked in order, and why each `NOT_SERVED` one is not; absent, every source is served
@@ -329,7 +337,8 @@ export type TableSourceFailure = Readonly<{
 }>
 
 /**
- * A stopped read. `waitMs`: the wait a provider that answered 429 asked for, null otherwise.
+ * A stopped read. `waitMs`: the wait of a limited source, the provider's or the connector's own
+ * when it named none; null otherwise.
  * `smaller`: a 5xx or an ended deadline, which a page of fewer rows can clear; a 429 or a dead
  * network cannot. `rows`: what the stopped page asked, null when it asked none. `bodyBytes`: the
  * size of the answer's body, null when there was none; never the body (security S41).

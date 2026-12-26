@@ -28,12 +28,11 @@ import { takeRetry } from './lake-retry.ts'
 import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import { PARAMETER_MAX_BYTES } from './lake-task.ts'
 import type { Line } from './start-line.ts'
 import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
-/** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
-const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's

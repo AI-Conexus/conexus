@@ -51,6 +51,12 @@ export function columnNamesOf(header: readonly string[], taken: readonly string[
   })
 }
 
+/** How many titled columns `columnNamesOf` leaves out, after the header's first empty cell. */
+export function columnsAfterGap(header: readonly string[]): number {
+  const end = header.findIndex((cell) => cell.trim() === '')
+  return end === -1 ? 0 : header.slice(end + 1).filter((cell) => cell.trim() !== '').length
+}
+
 const SERIAL_ZERO = Date.UTC(1899, 11, 30)
 const DAY_SECONDS = 86_400
 const YEAR = /^\d{4}-/

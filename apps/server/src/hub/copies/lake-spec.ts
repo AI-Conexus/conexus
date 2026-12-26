@@ -1,7 +1,8 @@
 import type { Dataset } from '@conexus/app-contract'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ColumnsChanged, ConnectionId } from '@conexus/hub-api'
 import { dataSchema, LakeTableName, SourceTableId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import type { Where } from '../../platform/aws.ts'
 import { runPublishKey, runResultObject, stateBucketName } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
@@ -11,7 +12,7 @@ import type { CopyColumn, CopySource } from '../connectors/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
 import type { PublishTable } from './lake-task.ts'
-import { CopyTaskSpec, PublishPlan } from './lake-task.ts'
+import { CopyTaskSpec, PublishPlan, specText } from './lake-task.ts'
 import type { LakeTableSourceState } from './tables.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
@@ -20,6 +21,8 @@ type MarkedTable = Readonly<{
   name: LakeTableName
   /** No round carried it yet: it is read whole, on the bigger machine. */
   firstLoad: boolean
+  /** Where the source keeps a table of an account; null for any other. */
+  place: string | null
 }>
 
 /** A connection's copy as a start reads it: the start date, the marked tables and the company's lake. */
@@ -58,6 +61,7 @@ export async function readCopy(database: Database, at: CompanyScope, connection:
         source: lakeTable.sourceTable,
         name: lakeTable.name,
         lastRunId: lakeTable.lastRunId,
+        place: lakeTable.place,
       })
       .from(lakeTable)
       .where(eq(lakeTable.connectionId, connection))
@@ -65,6 +69,7 @@ export async function readCopy(database: Database, at: CompanyScope, connection:
       source: SourceTableId.parse(row.source),
       name: LakeTableName.parse(row.name),
       firstLoad: isFirstLoad(row),
+      place: row.place,
     }))
     return { startDate: copy.startDate, tables, lake: await lakeOf(tx, at.companyId) }
   })
@@ -105,6 +110,39 @@ function stateAfter(
   }
 }
 
+const NamedColumns = z.array(z.object({ name: z.string() }))
+
+/**
+ * Which columns of a table of an account entered and left since the columns it kept, so the screen
+ * says the header changed; null when they are the same, or none were kept yet.
+ */
+function headerChangeOf(
+  kept: unknown,
+  now: readonly CopyColumn[],
+  order: number,
+): ColumnsChanged | null {
+  const before = NamedColumns.parse(kept ?? []).map(({ name }) => name)
+  if (before.length === 0) return null
+  const after = now.map(({ name }) => name)
+  const added = after.filter((name) => !before.includes(name))
+  const removed = before.filter((name) => !after.includes(name))
+  if (added.length === 0 && removed.length === 0) return null
+  return { at: new Date(order).toISOString(), added, removed }
+}
+
+/** What a round's read of the dictionary leaves on a marked table. */
+function keptAfter(
+  kept: Readonly<{ state: LakeTableSourceState | null; columns: unknown }> | undefined,
+  answer: DictionaryAnswer,
+  table: Readonly<{ account: boolean; order: number }>,
+) {
+  const sourceState = stateAfter(kept?.state ?? null, answer.kind)
+  if (answer.kind !== 'FOUND') return { sourceState }
+  const changed = table.account ? headerChangeOf(kept?.columns, answer.columns, table.order) : null
+  const header = changed === null ? {} : { headerChange: changed }
+  return { sourceState, columns: answer.columns, ...header }
+}
+
 export type RoundPlan = Readonly<{
   /** The marked tables the round reads; `returned` owes a whole read until a close applies it. */
   tables: readonly (MarkedTable & Readonly<{ returned: boolean }>)[]
@@ -138,7 +176,10 @@ export async function writeColumns(
   started: Started,
 ): Promise<(RoundPlan & { kind?: never }) | Unread> {
   const { at, connection, copy } = started
-  const read = await deps.source.columns({ companyId: at.companyId, connectionId: connection })
+  const read = await deps.source.columns(
+    { companyId: at.companyId, connectionId: connection },
+    { marked: copy.tables, onlyMarked: true },
+  )
   if (read.kind === 'NOT_SERVED') {
     const said = { companyId: at.companyId, connectionId: connection, reason: read.reason }
     deps.log.info(said, 'COPY_SOURCE_NOT_SERVED')
@@ -149,23 +190,30 @@ export async function writeColumns(
     table,
     answer: dictionaryAnswer(read, table.source),
   }))
+  const ofAccount = new Set(read.kind === 'READ' ? read.tables?.map(({ source }) => source) : [])
   const plan = await deps.database.command(at, async (tx): Promise<RoundPlan> => {
     const rows = await tx
-      .select({ source: lakeTable.sourceTable, state: lakeTable.sourceState })
+      .select({
+        source: lakeTable.sourceTable,
+        state: lakeTable.sourceState,
+        columns: lakeTable.columns,
+      })
       .from(lakeTable)
       .where(eq(lakeTable.connectionId, connection))
-    const before = new Map(rows.map((row) => [row.source, row.state]))
+    const before = new Map(rows.map((row) => [row.source, row]))
     const tables: RoundPlan['tables'][number][] = []
     const missing: SourceTableId[] = []
     for (const { table, answer } of said) {
-      const sourceState = stateAfter(before.get(table.source) ?? null, answer.kind)
-      const columns = answer.kind === 'FOUND' ? { columns: answer.columns } : {}
+      const after = keptAfter(before.get(table.source), answer, {
+        account: ofAccount.has(table.source),
+        order: started.order,
+      })
       await tx
         .update(lakeTable)
-        .set({ sourceState, ...columns })
+        .set(after)
         .where(and(eq(lakeTable.connectionId, connection), eq(lakeTable.sourceTable, table.source)))
-      if (sourceState === 'MISSING') missing.push(table.source)
-      else tables.push({ ...table, returned: sourceState === 'RETURNED' })
+      if (after.sourceState === 'MISSING') missing.push(table.source)
+      else tables.push({ ...table, returned: after.sourceState === 'RETURNED' })
     }
     await tx
       .update(lakeRun)
@@ -226,6 +274,20 @@ function fromTheStart(started: Started, table: RoundPlan['tables'][number]): boo
   return started.whole || table.source === started.wholeTable || table.returned
 }
 
+function specTables(started: Started, carried: RoundPlan['tables']) {
+  return carried.map((table) => {
+    const confirmedEmpty = table.source === started.mayEmpty
+    const whole = table.firstLoad || confirmedEmpty || fromTheStart(started, table)
+    return {
+      source: table.source,
+      name: table.name,
+      whole,
+      ...(confirmedEmpty ? { mayEmpty: true } : {}),
+      ...(table.place === null ? {} : { place: table.place }),
+    }
+  })
+}
+
 type RoundSpec =
   | Extract<Awaited<ReturnType<CopySource['open']>>, { kind: 'FAILED' }>
   | Readonly<{
@@ -267,16 +329,7 @@ export async function specOf(
     startDate: copy.startDate,
     ...(opened.source === undefined ? {} : { source: opened.source }),
     credential: opened.credential,
-    tables: carried.map((table) => {
-      const confirmedEmpty = table.source === started.mayEmpty
-      const whole = table.firstLoad || confirmedEmpty || fromTheStart(started, table)
-      return {
-        source: table.source,
-        name: table.name,
-        whole,
-        ...(confirmedEmpty ? { mayEmpty: true } : {}),
-      }
-    }),
+    tables: specTables(started, carried),
     lake: { bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${lake.bucket}`, region },
     resultObject: runResultObject(lake.where, started.run),
     publish:
@@ -289,7 +342,7 @@ export async function specOf(
   })
   return {
     kind: 'SPEC',
-    spec: JSON.stringify(spec),
+    spec: specText(spec),
     reread: carried.filter((table) => fromTheStart(started, table)).map((table) => table.name),
     publish: publish === null ? null : { key: publish.key, plan: publish.plan },
   }

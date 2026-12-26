@@ -28,6 +28,7 @@ async function insertRows(tx: CommandTx, at: CopyAt, add: readonly Added[], crea
       name: table.name,
       label: portugueseOf(table.declaration.label),
       columns: [],
+      place: table.declaration.place ?? null,
       createdAt: created.at,
       createdBy: created.by,
     })

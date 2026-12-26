@@ -42,7 +42,7 @@ import { standingOf, standingText } from '../utils/connection-standing.ts'
 import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
 import { DiscoveryState } from './database-panel.tsx'
 import { LakeTables } from './lake-tables.tsx'
-import { ReconnectButton } from './link-dialog.tsx'
+import { ChooseFilesButton, ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
 import { Notebook } from './notes.tsx'
 import { RemedyButton } from './remedy-button.tsx'
@@ -80,14 +80,23 @@ export function ConnectionReadFailure(props: { error: unknown; reset: () => void
 
 function Actions(props: {
   busy: boolean
+  companyId: CompanyId
+  connection: Connection
   label?: string
   onTest: () => void
   onUnlink: () => void
   onReconnect?: (() => void) | undefined
 }) {
   const { t } = useTranslation('connectors')
+  const { companyId, connection } = props
+  const { connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
+  const entry = connectors.find((one) => one.id === connection.connector)
   return (
-    <div className="flex gap-sm">
+    <div className="flex flex-wrap justify-end gap-sm">
+      {/* A refused login already offers "Conectar de novo", which goes to the picker too. */}
+      {entry && connection.state !== 'NEEDS_REAUTH' && (
+        <ChooseFilesButton companyId={companyId} entry={entry} connection={connection} />
+      )}
       <Button disabled={props.busy} onClick={props.onTest}>
         {props.busy ? t('connection.testing') : (props.label ?? t('connection.test'))}
       </Button>

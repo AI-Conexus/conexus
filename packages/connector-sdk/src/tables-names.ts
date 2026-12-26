@@ -36,10 +36,30 @@ function longestLakeName(
   return undefined
 }
 
+/** A part of a path as a part of a lake name: it starts with a letter and is never empty. */
+function segmentOf(text: string, max: number): string {
+  const slug = slugOf(text)
+  const lettered = /^[a-z]/.test(slug) ? slug : `c_${slug}`
+  return (slug === '' ? 'tabela' : lettered).slice(0, max).replace(/_+$/, '')
+}
+
+/** The most a folder of an account table's name takes, so the table's own name keeps room. */
+const FOLDER_MAX = 22
+
+/** `google_drive__precos__atual`: the place as a folder of the connector's, the table in it. */
+function folderedName(prefix: string, [place, table]: readonly [string, string]): LakeTableName {
+  const folder = segmentOf(place, FOLDER_MAX)
+  return lakeNameOf(
+    prefix,
+    `${folder}__${segmentOf(table, 60 - prefix.length - folder.length - 2)}`,
+  )
+}
+
 /**
- * The kit's name with the connector prefix; when another table of the company has it, the
- * connection's name goes between them, cut so the whole is still a lake name (T.16); when that one
- * is taken too, or the connection's name has no letter or digit to give, a number ends it.
+ * The kit's name with the connector prefix; a table of the account takes its place as a folder.
+ * When another table of the company has it, the connection's name goes between them, cut so the
+ * whole is still a lake name (T.16); when that one is taken too, the table has a folder of its own,
+ * or the connection's name has no letter or digit to give, a number ends it.
  */
 export function suggestedLakeName(
   input: Readonly<{
@@ -47,16 +67,21 @@ export function suggestedLakeName(
     table: TableName
     connectionName: string
     taken: (name: string) => boolean
+    /** A table of the account: its place's name and its own (`AccountTable.path`). */
+    path?: readonly [string, string] | undefined
   }>,
 ): string {
   const prefix = tablePrefixOf(input.connector)
-  const plain = lakeNameOf(prefix, input.table)
+  const { path, table } = input
+  const plain = path === undefined ? lakeNameOf(prefix, table) : folderedName(prefix, path)
   if (!input.taken(plain)) return plain
   const named =
-    longestLakeName(
-      slugOf(input.connectionName),
-      (part) => `${prefix}${part.replace(/_+$/, '')}_${input.table}`,
-    ) ?? plain
+    path === undefined
+      ? (longestLakeName(
+          slugOf(input.connectionName),
+          (part) => `${prefix}${part.replace(/_+$/, '')}_${table}`,
+        ) ?? plain)
+      : plain
   if (!input.taken(named)) return named
   for (let count = 2; ; count++) {
     const free = longestLakeName(named, (start) => `${start}_${count}`)
