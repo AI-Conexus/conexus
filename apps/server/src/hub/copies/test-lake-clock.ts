@@ -1,9 +1,13 @@
+import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
+import type { ConnectionId, LakeRunId } from '@conexus/hub-api'
+import { LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { silent } from '../../platform/test-database.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
+import { lakeRunOn, queued, runsWith } from './test-lake-run.ts'
 
 type Deps = Parameters<typeof createLakeClock>[0]
 
@@ -44,6 +48,25 @@ export function watchedDatabase(on: LakeRunOn) {
     },
   }
   return { database, seen }
+}
+
+const BORN_AT_NOON = `
+  create function copies.born_at_noon() returns trigger language plpgsql as
+    'begin
+       new.created_at := (timestamp ''2026-01-05 12:00''
+         + make_interval(mins => extract(minute from new.created_at)::int))
+         at time zone ''America/Sao_Paulo'';
+       return new;
+     end';
+  create trigger born_at_noon before insert on copies.lake_copy
+    for each row execute function copies.born_at_noon()`
+
+/**
+ * Every copy created from here on is born at 12 and its minute, in São Paulo. A step of 24h or 2h
+ * then never lands on the whole read's Sunday at 03, whatever the moment of the run.
+ */
+export async function bornAtNoon(on: Pick<LakeRunOn, 'rows'>) {
+  await on.rows(BORN_AT_NOON)
 }
 
 /** Moves the copy's next time to this far from the database's now; a negative one is late. */
@@ -107,3 +130,71 @@ export const NEXT_SUNDAY = { none: false, sunday: true, within: true, with_regul
 export const NO_FULL = { none: true, sunday: false, within: false, with_regular: false }
 /** A try pending: the whole read waits for the next regular time. */
 export const AT_REGULAR = { none: false, sunday: false, within: true, with_regular: true }
+
+export async function retryArrives(on: Pick<LakeRunOn, 'rows'>, connection: string) {
+  await on.rows(
+    `update copies.lake_copy set retry_due_at = statement_timestamp() - interval '1 second'
+      where connection_id = $1`,
+    [connection],
+  )
+}
+
+/** The round the clock opens when the pending try is due. */
+export async function tried(
+  t: TestContext,
+  on: LakeRunOn,
+  connection: ConnectionId,
+  start = on.runs.iniciarRodada,
+) {
+  await retryArrives(on, connection)
+  const opened: LakeRunId[] = []
+  const clock = clockOn(t, on, {
+    start: async (...asked) => {
+      const answer = await start(...asked)
+      opened.push(queued(answer))
+      return answer
+    },
+  })
+  await clock.start()
+  await clock.wake()
+  await on.runs.idle()
+  await clock.stop()
+  assert.equal(opened.length, 1)
+  return LakeRunIdSchema.parse(opened[0])
+}
+
+/** A whole round the clock opened and that failed before it cleared the saved places. */
+export async function failedBeforeClearing(
+  t: TestContext,
+  tables: Parameters<LakeRunOn['copied']>[0],
+) {
+  const on = await lakeRunOn(t)
+  await bornAtNoon(on)
+  const connection = await on.copied(tables)
+  let down = true
+  const runs = runsWith(t, on, {
+    source: {
+      ...on.hub.connectors.copies,
+      open: async (at) =>
+        down
+          ? { kind: 'FAILED', code: 'COPY_SOURCE_UNREACHABLE', system: null }
+          : on.hub.connectors.copies.open(at),
+    },
+  })
+  await fullDueIn(on, connection, '-1 minute')
+  const clock = clockOn(t, on, { start: runs.iniciarRodada })
+  await clock.start()
+  await clock.wake()
+  await runs.idle()
+  await clock.stop()
+  assert.deepEqual(await fullOf(on, connection), AT_REGULAR, 'the login failed')
+
+  async function triedAgain() {
+    down = false
+    const retry = await tried(t, on, connection, runs.iniciarRodada)
+    await runs.idle()
+    const [row] = await on.rows(`select whole, attempt from copies.lake_run where id = $1`, [retry])
+    return row
+  }
+  return { on, connection, triedAgain }
+}
