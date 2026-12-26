@@ -17,7 +17,7 @@ export function isGone(error: unknown) {
  * is read again while one runs, and the tables it wrote when it stops. A disconnection: read again
  * until the connection is gone, which `left` then says.
  */
-export function useFollowedConnection(companyId: CompanyId, connectionId: ConnectionId) {
+function useFollowedConnection(companyId: CompanyId, connectionId: ConnectionId) {
   const read = useSuspenseQuery({
     ...connectionQuery(companyId, connectionId),
     refetchInterval: (query) => {
