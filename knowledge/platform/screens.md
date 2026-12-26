@@ -86,6 +86,13 @@ come first. `components/side-panel.tsx` docks the panel beside a page, or draws 
 sheet below 1024 px; Escape closes either one, and the docked one gives focus back to where it was
 outside the panel.
 
+The entry screens (sign-in, password, invitation, connection link, no company) sit in
+`components/layouts/auth-layout.tsx`, which holds one piece of art behind the form
+(`components/layouts/entry/`). A screen tells it what to show with `useEntryArt`; the column's title
+and the states of `components/states.tsx` then draw no `main` or wordmark of their own. The art is
+loaded after the first paint and drawn with WebGL2; without a video card, or when frames fall behind,
+a ready image of the same state stands in.
+
 ### Data
 
 [`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's [operations](../../docs/glossary.md#operation);

@@ -1,9 +1,11 @@
 import type { FailureCode } from '@conexus/hub-api'
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
-import type { ReactNode, Ref } from 'react'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { useId, useState } from 'react'
 import type { DefaultValues, FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { FormProvider, useForm, useFormContext } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 import { keepsAttemptKey } from '../platform/attempt-key.ts'
 import { cn } from '../platform/cn.ts'
@@ -12,6 +14,12 @@ import { Alert } from './ui/alert.tsx'
 import { Button } from './ui/button.tsx'
 import { Field, FieldError, FieldGroup, FieldLabel } from './ui/field.tsx'
 import { Input } from './ui/input.tsx'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from './ui/input-group.tsx'
 import { Textarea } from './ui/textarea.tsx'
 
 /** A form checked by the operation's own body schema from `packages/hub-api` (web W23). */
@@ -73,6 +81,36 @@ export function useFieldError(name: string, invalid?: string) {
   }
 }
 
+type Reveal = 'password' | 'confirmation'
+
+function RevealInput({
+  reveals,
+  ...props
+}: Omit<ComponentProps<typeof InputGroupInput>, 'type'> & { reveals: Reveal }) {
+  const { t } = useTranslation('common')
+  const [visible, setVisible] = useState(false)
+  const Icon = visible ? EyeOffIcon : EyeIcon
+  // Each eye is named by what it shows, so two on one screen are told apart.
+  const [show, hide] =
+    reveals === 'password'
+      ? [t('password.show'), t('password.hide')]
+      : [t('password.showConfirm'), t('password.hideConfirm')]
+  return (
+    <InputGroup>
+      <InputGroupInput type={visible ? 'text' : 'password'} {...props} />
+      <InputGroupAddon align="inline-end" className="pr-0">
+        <InputGroupButton
+          aria-label={visible ? hide : show}
+          aria-pressed={visible}
+          onClick={() => setVisible((value) => !value)}
+        >
+          <Icon aria-hidden="true" />
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  )
+}
+
 export function TextField(props: {
   name: string
   label: string
@@ -81,26 +119,32 @@ export function TextField(props: {
   invalid?: string
   maxLength?: number
   hint?: ReactNode
+  /** A password with an eye inside the field that shows what was typed, named by what it shows. */
+  reveal?: Reveal
 }) {
   const { register } = useFormContext()
   const shown = useFieldError(props.name, props.invalid)
   const hintId = `${shown.id}-hint`
+  const described =
+    [props.hint === undefined ? undefined : hintId, shown.control['aria-describedby']]
+      .filter(Boolean)
+      .join(' ') || undefined
+  const bound = {
+    id: shown.id,
+    autoComplete: props.autoComplete,
+    maxLength: props.maxLength,
+    ...shown.control,
+    'aria-describedby': described,
+    ...register(props.name),
+  }
   return (
     <Field {...shown.field}>
       <FieldLabel htmlFor={shown.id}>{props.label}</FieldLabel>
-      <Input
-        id={shown.id}
-        type={props.type}
-        autoComplete={props.autoComplete}
-        maxLength={props.maxLength}
-        {...shown.control}
-        aria-describedby={
-          [props.hint === undefined ? undefined : hintId, shown.control['aria-describedby']]
-            .filter(Boolean)
-            .join(' ') || undefined
-        }
-        {...register(props.name)}
-      />
+      {props.reveal ? (
+        <RevealInput reveals={props.reveal} {...bound} />
+      ) : (
+        <Input type={props.type} {...bound} />
+      )}
       {props.hint !== undefined && (
         <p id={hintId} className="text-label text-text-2">
           {props.hint}

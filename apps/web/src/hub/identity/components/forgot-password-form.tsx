@@ -12,6 +12,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
+import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
@@ -22,10 +23,11 @@ import { requestRecovery } from '../api/queries.ts'
 const RECOVERY = z.object({ email: Email })
 const SENT = i18n.t('identity:forgot.sent')
 
-function BackToSignIn() {
+/** Quiet under the form; a plain button once it is all there is to do. */
+function BackToSignIn({ variant }: { variant: 'ghost' | 'default' }) {
   const { t } = useTranslation('identity')
   return (
-    <Link to="/login" className={buttonVariants({ variant: 'ghost' })}>
+    <Link to="/login" className={buttonVariants({ variant })}>
       {t('forgot.backToSignIn')}
     </Link>
   )
@@ -40,6 +42,8 @@ export function ForgotPasswordForm() {
   const send = useMutation(requestRecovery)
   const form = useSchemaForm(RECOVERY, { email: '' })
   const [sent, setSent] = useState(false)
+
+  useEntryArt('support', sent ? 'ok' : form.formState.isSubmitting ? 'work' : 'base')
 
   async function submit(values: { email: string }) {
     try {
@@ -58,7 +62,7 @@ export function ForgotPasswordForm() {
       <section className="flex w-full flex-col gap-lg">
         <PageHeader title={t('forgot.checkEmail')} />
         <Notice>{SENT}</Notice>
-        <BackToSignIn />
+        <BackToSignIn variant="default" />
       </section>
     )
   }
@@ -79,7 +83,7 @@ export function ForgotPasswordForm() {
         <FormAlert />
         <SubmitButton idle={t('forgot.send')} pending={t('sending')} />
       </Form>
-      <BackToSignIn />
+      <BackToSignIn variant="ghost" />
     </section>
   )
 }

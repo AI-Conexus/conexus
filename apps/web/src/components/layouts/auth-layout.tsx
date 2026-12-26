@@ -1,17 +1,31 @@
 import type { ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { ConexusWordmark } from '../../brand/mark.tsx'
+import { EntryArt } from './entry/entry-art.tsx'
+import type { EntryArtShown } from './entry/entry-scene.ts'
+import { EntryArtContext } from './entry/entry-scene.ts'
+import { useTitleFocus } from './entry/use-title-focus.ts'
+import './entry/entry.css'
 
 /**
- * The layout of the pages without a sidebar (sign-in, set password, invitation, no company): the
- * centred column under the arriving wordmark (Bulletproof React's `auth-layout`).
+ * The layout of the entry screens, the pages without a sidebar (sign-in, password, invitation,
+ * connection link, no company): the form, and behind it the one piece of art (DESIGN.md "Entry
+ * screens"). It stays mounted across them, so one scene's art goes on from where it was.
  */
 export function AuthLayout({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState<EntryArtShown | null>(null)
+  const stage = useRef<HTMLElement>(null)
+  const column = useRef<HTMLDivElement>(null)
+  useTitleFocus(column)
   return (
-    <main className="grid min-h-dvh place-items-center bg-canvas p-lg pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="flex w-full max-w-column flex-col items-center gap-xl">
-        <ConexusWordmark arrive />
-        {children}
-      </div>
-    </main>
+    <EntryArtContext value={setShown}>
+      <main ref={stage} className="bg-canvas" data-entry="" data-scene={shown?.scene}>
+        <EntryArt shown={shown} stage={stage} />
+        <div ref={column} data-slot="entry-column">
+          <ConexusWordmark arrive />
+          {children}
+        </div>
+      </main>
+    </EntryArtContext>
   )
 }
