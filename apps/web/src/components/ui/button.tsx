@@ -48,6 +48,8 @@ const buttonClasses = cva(
 export const quietLink = 'rounded-control hover:bg-surface-3 hover:text-text'
 /** A link inside a sentence, told from the words around it by ink at weight 500. */
 export const textLink = `${quietLink} font-medium text-text`
+/** A name that opens another page: a quiet link with a small "›" after it. */
+export const nameLink = `${quietLink} page-mark`
 
 /** A button's classes, merged, also for a link drawn as a button, which no `cn` reaches. */
 export function buttonVariants(props?: VariantProps<typeof buttonClasses>): string {

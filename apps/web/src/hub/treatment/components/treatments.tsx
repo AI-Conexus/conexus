@@ -7,7 +7,7 @@ import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { ListPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { quietLink } from '../../../components/ui/button.tsx'
+import { nameLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
@@ -143,7 +143,7 @@ function ListRow(props: {
   )
 }
 
-const NAME = `${quietLink} block font-mono text-fact wrap-anywhere`
+const NAME = `${nameLink} block font-mono text-fact wrap-anywhere`
 
 function SilverRow(props: { table: Silver; readsFrom: string }) {
   const { table } = props

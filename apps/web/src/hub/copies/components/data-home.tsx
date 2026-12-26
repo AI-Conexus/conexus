@@ -15,7 +15,7 @@ import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
+import { buttonVariants, nameLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { whenOf } from '../../../platform/dates.ts'
@@ -161,7 +161,7 @@ function FailureBanner(props: {
                 from="/$company"
                 to="/$company/data/$layer/$table"
                 params={{ company: props.company, layer: 'bronze', table: table.name }}
-                className={`${quietLink} wrap-anywhere font-mono text-fact`}
+                className={`${nameLink} wrap-anywhere font-mono text-fact`}
               >
                 {sqlNameOf('bronze', table.name)}
               </Link>

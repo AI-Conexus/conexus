@@ -77,7 +77,7 @@ function ReaderLink({ reader }: { reader: TableReader }) {
       from="/$company"
       to="/$company/data/$layer/$table"
       params={{ layer: 'gold', table: reader.name }}
-      className={`${textLink} break-all font-mono text-fact`}
+      className={`${textLink} page-mark break-all font-mono text-fact`}
     >
       {sqlNameOf('gold', reader.name)}
     </Link>

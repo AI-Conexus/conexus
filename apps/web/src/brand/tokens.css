@@ -235,6 +235,16 @@
 
 /* A field shows focus on its own edge, as shadcn's fields do: the edge turns ipê inside a soft ipê
    halo (design V28). The field keeps a transparent outline, which forced colours paint instead. */
+/* The sign that a name opens another page. Its alternative text is empty, so it is not part of the
+   link's accessible name. */
+@utility page-mark {
+  &::after {
+    content: "›" / "";
+    margin-inline-start: var(--spacing-xs);
+    color: var(--color-text-2);
+  }
+}
+
 @utility focus-field {
   border-color: --theme(--color-accent inline);
   box-shadow: 0 0 0 3px color-mix(in srgb, --theme(--color-accent inline) 22%, transparent);

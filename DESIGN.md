@@ -875,7 +875,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Path** (`ObjectPath`, `components/ui/breadcrumb.tsx`). A round `surface-3` back button to the
   step above, then each step as a quiet pill, the page's own name last; none underlined. A link
   anywhere has no underline: alone it is a ghost button, a value or a name that opens
-  something keeps its own weight and ink (`quietLink`), and in a sentence it is ink at 500
+  something keeps its own weight and ink (`quietLink`), a name that opens another page takes a small
+  "›" after it, outside its accessible name (`nameLink`), and in a sentence it is ink at 500
   (`textLink`), each with a row's hover fill.
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the

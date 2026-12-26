@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
-import { quietLink } from '../../../components/ui/button.tsx'
+import { nameLink } from '../../../components/ui/button.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
 import { refText } from '../utils/run-sentences.ts'
@@ -26,7 +26,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
         from="/$company"
         to="/$company/data/$layer/$table"
         params={{ layer, table }}
-        className={quietLink}
+        className={nameLink}
       >
         {text}
       </Link>
@@ -39,7 +39,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
         from="/$company"
         to="/$company/data/$layer/$table"
         params={{ layer, table }}
-        className={quietLink}
+        className={nameLink}
       >
         {text}
       </Link>
@@ -51,7 +51,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
       from="/$company"
       to="/$company/data/$layer/$table"
       params={{ layer, table }}
-      className={quietLink}
+      className={nameLink}
     >
       {text}
     </Link>
