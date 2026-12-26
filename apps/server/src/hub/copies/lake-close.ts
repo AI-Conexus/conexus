@@ -26,6 +26,8 @@ import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
 import type { RunTableCounts } from './lake-counted.ts'
 import { counted } from './lake-counted.ts'
+import type { ProofSource } from './lake-proof.ts'
+import { provedLate } from './lake-proof.ts'
 import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTableRun } from './tables.ts'
@@ -166,7 +168,7 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  source: Pick<CopySource, 'taskRefused' | 'replacedKeyWorks' | 'recovered'>
+  source: Pick<CopySource, 'taskRefused' | 'replacedKeyWorks' | 'recovered'> & ProofSource
   /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
@@ -235,6 +237,7 @@ async function toldConnection(
   // A working key that replaced the round's while it ran has had no round yet.
   const replaced = refused && (await deps.source.replacedKeyWorks(at, startedAt))
   if (won.recovered || replaced) await deps.source.recovered(at)
+  else await provedLate(deps, at)
 }
 
 /**

@@ -5,7 +5,7 @@ import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { NOT_REMOVING } from './removing.ts'
-import { connection } from './tables.ts'
+import { connection, databaseReach } from './tables.ts'
 
 // The one owner of what a login said about a connection's key (card #2424). Every path that logs in
 // tells it, and only a refused login or an accepted one moves the state: a network fall, a 5xx, a
@@ -122,6 +122,49 @@ export async function keyRecovered(
 ): Promise<void> {
   try {
     await deps.discovery.copy(at)
+  } catch (error) {
+    logFailure(deps.log, databaseFailure(error), { ...at }, 'COPY_RESTART_FAILED')
+  }
+}
+
+/**
+ * Since when a database's key has waited for a login to say something of it: NEW, and from the
+ * moment it was connected. Null for every other connection, whose key a person or a round proves.
+ */
+export async function unprovenSince(
+  database: Database,
+  scope: Scope,
+  at: ConnectionAt,
+): Promise<Date | null> {
+  const [row] = await database.read(scope, (tx) =>
+    tx
+      .select({ since: connection.linkedAt })
+      .from(connection)
+      .innerJoin(databaseReach, eq(databaseReach.connectionId, connection.id))
+      .where(
+        and(
+          eq(connection.id, at.connectionId),
+          eq(connection.companyId, at.companyId),
+          eq(connection.state, 'NEW'),
+        ),
+      ),
+  )
+  return row?.since ?? null
+}
+
+/**
+ * The reading that proves a new login, for a database whose round held the connection's one open
+ * place when the key arrived (card #2425). It never throws: a person's Testar still reads.
+ */
+export async function proveKey(
+  deps: Readonly<{
+    discovery: Readonly<{ start(at: ConnectionAt): Promise<unknown> }>
+    log: FailureLog
+  }>,
+  at: ConnectionAt,
+): Promise<void> {
+  try {
+    await deps.discovery.start(at)
   } catch (error) {
     logFailure(deps.log, databaseFailure(error), { ...at }, 'COPY_RESTART_FAILED')
   }

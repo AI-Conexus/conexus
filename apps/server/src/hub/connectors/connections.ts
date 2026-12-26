@@ -173,7 +173,8 @@ export async function reconnect(
   const source = await databaseSourceOf(deps, input)
   if (source !== undefined) {
     const view = await relinkDatabase(deps, source, input)
-    // Through a bridge too: it already runs, and the discovery is what proves the new login.
+    // Through a bridge too: the discovery is what proves the new login. With a round open it waits
+    // for that round's end (`lake-proof.ts`).
     await deps.discovery.start({ companyId: input.companyId, connectionId: input.connectionId })
     return view
   }
