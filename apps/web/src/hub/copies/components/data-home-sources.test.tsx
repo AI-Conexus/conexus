@@ -176,3 +176,35 @@ test('uma ligação recusada sem cópia caída diz o estado de Fontes e oferece 
   expect(attention.getByRole('link', { name: 'Conectar de novo' })).toBeTruthy()
   expect(await main.findByText('1 sistema · 0 em dia')).toBeTruthy()
 })
+
+// Card #2425: the same rule as Fontes, which shows a member no button.
+test('um membro vê a queda e a recusa na Visão geral, sem Conectar de novo nem Copiar de novo', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: 'sankhya__notas',
+    system: null,
+  })
+  const refused = connection({
+    ...{ id: SECOND, name: 'Filial', slug: ConnectionSlug.parse('filial') },
+    ...{ state: 'NEEDS_REAUTH', refusedAt: '2026-11-02T13:00:00.000Z' },
+  })
+  const filial = { id: SECOND, name: 'Filial', connector: 'sankhya' }
+  openData(
+    server,
+    {
+      connections: [connection(), refused],
+      tables: [
+        lakeTable({ lastRun }),
+        lakeTable({ id: OTHER_ID, name: 'sankhya__filial_notas', connection: filial }),
+      ],
+    },
+    HOME,
+    'member',
+  )
+  const main = await page()
+  const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
+  expect(await attention.findByText(/^Chaves recusadas desde/)).toBeTruthy()
+  expect(attention.getByText(/^Caiu em/)).toBeTruthy()
+  expect(attention.queryByRole('link', { name: /de novo$/ })).toBeNull()
+})
