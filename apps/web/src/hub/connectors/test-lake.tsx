@@ -11,7 +11,7 @@ export async function openTables(
   server: ReturnType<typeof hubServer>,
   fields: Partial<View> = {},
   answers: Answers = {},
-  words = { tab: 'Tabelas', section: 'Tabelas no lake' },
+  words = { tab: /^Tabelas/, section: 'Tabelas no lake' },
 ) {
   const view = viewOf({ connections: [MATRIZ], ...fields })
   const hub = connectionsHub(view, answers)

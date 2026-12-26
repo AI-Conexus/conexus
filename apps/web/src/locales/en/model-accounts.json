@@ -149,6 +149,5 @@
   "welcome.text": "Conexus uses the company's account to work. It is in Settings, Model accounts.",
   "welcome.continue": "Continue",
   "welcome.later": "Do it later",
-  "welcome.title": "Link a model account",
-  "queue.summary_zero": " · {{count}} accounts · Conexus and the agents try in this order"
+  "welcome.title": "Link a model account"
 }

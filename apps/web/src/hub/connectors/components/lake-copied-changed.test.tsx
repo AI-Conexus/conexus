@@ -123,7 +123,7 @@ async function toCopy(answers: Answers = {}) {
   const view = viewOf({ connections: [connection], lake: readyLake() })
   server.use(...connectionsHub(view, answers).handlers)
   mount(pageOf(connection))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Escolher o que copiar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
   mark(dialog, 'Notas e pedidos')

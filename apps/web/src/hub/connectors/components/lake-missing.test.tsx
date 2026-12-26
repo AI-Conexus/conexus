@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 
 const LIST = 'Notas excluídas'
-const IN_ENGLISH = { tab: 'Tables', section: 'Tables in the lake' }
+const IN_ENGLISH = { tab: /^Tables/, section: 'Tables in the lake' }
 const BADGE = 'Não encontrada'
 const SUNDAY =
   'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.'

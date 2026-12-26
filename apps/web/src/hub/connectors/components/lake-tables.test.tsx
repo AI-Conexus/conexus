@@ -47,8 +47,8 @@ test('a seção: as tabelas copiadas ficam sob o assunto, com o número de colun
 })
 
 for (const [language, group, table, words] of [
-  ['en', 'Sales', 'Invoices and orders', { tab: 'Tables', section: 'Tables in the lake' }],
-  ['pt-BR', 'Vendas', 'Notas e pedidos', { tab: 'Tabelas', section: 'Tabelas no lake' }],
+  ['en', 'Sales', 'Invoices and orders', { tab: /^Tables/, section: 'Tables in the lake' }],
+  ['pt-BR', 'Vendas', 'Notas e pedidos', { tab: /^Tabelas/, section: 'Tabelas no lake' }],
 ] as const) {
   test(`a tabela copiada e o assunto dela na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
@@ -123,7 +123,7 @@ test('a seção: a primeira leitura que falha diz o erro no lugar das tabelas, e
     ...connectionsHub(viewOf({ connections: [connection], lake: lake() }), answers).handlers,
   )
   mount(pageOf(connection))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
   expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
   delete answers.lake

@@ -39,7 +39,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        '[&>td:first-child]:rounded-l-control [&>td:last-child]:rounded-r-control [&>td]:transition-colors [&>td]:duration-control [&:hover>td]:bg-surface-3 data-[state=selected]:[&>td]:bg-surface-4',
+        'transition-colors duration-control [&>td:first-child]:rounded-l-control [&>td:last-child]:rounded-r-control [&>td]:transition-colors [&>td]:duration-control [&:hover>td]:bg-surface-3 data-[state=selected]:[&>td]:bg-surface-4',
         className,
       )}
       {...props}

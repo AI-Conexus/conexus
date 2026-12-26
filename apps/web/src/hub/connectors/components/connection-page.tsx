@@ -8,6 +8,7 @@ import type {
 } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
@@ -15,9 +16,7 @@ import { SectionTitle } from '../../../components/list.tsx'
 import { ObjectColumn, ObjectPath } from '../../../components/object-page.tsx'
 import { RouteReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import { connectorName, reauthText, testedText } from '../utils/connection-sentences.ts'
 import type { CopyFacts } from '../utils/connection-standing.ts'
@@ -25,8 +24,6 @@ import { standingOf } from '../utils/connection-standing.ts'
 import { ConnectionActions, ConnectionHeader } from './connection-header.tsx'
 import { DatabaseExtras, isGone, useChecks } from './database-connection.tsx'
 import { DiscoveryState } from './database-panel.tsx'
-import { LakeCopyRuns } from './lake-copy-runs.tsx'
-import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
 import { Notebook } from './notes.tsx'
 import { RemedyButton } from './remedy-button.tsx'
@@ -201,43 +198,6 @@ function Notices(props: {
   )
 }
 
-/** What a system the lake copies holds: its tables, its last copies and its access. */
-function Copies(props: {
-  companyId: CompanyId
-  connection: Connection
-  name: string
-  entry: ConnectorEntry
-  access: React.ReactNode
-}) {
-  const { t } = useTranslation('copies')
-  const { t: own } = useTranslation('connectors')
-  const { companyId, connection, name, entry } = props
-  const lake = useLakeTables(companyId, connection.id)
-  return (
-    <Tabs defaultValue="tables">
-      <TabsList>
-        <TabsTrigger value="tables">{t('sources.tabs.tables')}</TabsTrigger>
-        <TabsTrigger value="runs">{t('sources.tabs.runs')}</TabsTrigger>
-        <TabsTrigger value="access">{own('connection.access')}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="tables" className="pt-lg">
-        <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
-      </TabsContent>
-      <TabsContent value="runs" className="pt-lg">
-        <LakeCopyRuns
-          companyId={companyId}
-          connectionId={connection.id}
-          system={name}
-          weekly={(lake.data?.nextFull ?? null) !== null}
-        />
-      </TabsContent>
-      <TabsContent value="access" className="pt-lg">
-        {props.access}
-      </TabsContent>
-    </Tabs>
-  )
-}
-
 /** Whether the connection works: its last test, or the reading of its database and the bridge it goes through. */
 function Checking(props: {
   companyId: CompanyId
@@ -299,7 +259,16 @@ function Access(props: {
  * administrator, Testar and Desligar. What a Testar answered stays on this page only; another
  * connection of the same connector has its own.
  */
-export function ConnectionPage(props: CopyFacts) {
+export function ConnectionPage(
+  props: CopyFacts & {
+    /** What a system the lake copies shows, which the copies' subject draws around its access. */
+    renderCopies: (of: {
+      connection: Connection
+      entry: ConnectorEntry
+      access: ReactNode
+    }) => ReactNode
+  },
+) {
   const { companyId, connectionId } = route.useRouteContext()
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
@@ -315,7 +284,6 @@ export function ConnectionPage(props: CopyFacts) {
 
   const lastRun = props.lastCopies.get(connection.id)
   // A system the lake cannot copy has no tables and no copies: only its access.
-  const copies = entry !== undefined && entry.lakeUnavailable === null ? entry : null
   const access = <Access name={name} detail={detail} companyId={companyId} mayManage={mayManage} />
   return (
     <ObjectColumn path={<Path here={connection.name} />}>
@@ -345,17 +313,9 @@ export function ConnectionPage(props: CopyFacts) {
         mayManage={mayManage}
         checks={checks}
       />
-      {copies === null ? (
-        access
-      ) : (
-        <Copies
-          companyId={companyId}
-          connection={connection}
-          name={name}
-          entry={copies}
-          access={access}
-        />
-      )}
+      {entry !== undefined && entry.lakeUnavailable === null
+        ? props.renderCopies({ connection, entry, access })
+        : access}
       {mayManage && (
         <UnlinkDialog
           companyId={companyId}

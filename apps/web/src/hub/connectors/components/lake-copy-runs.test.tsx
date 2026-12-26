@@ -88,7 +88,7 @@ async function openRuns(held: { rounds: LakeCopyRun[] }) {
     ),
   )
   mount(pageOf(MATRIZ))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Últimas cópias' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Execuções/ }))
 }
 
 function cellsOf(table: HTMLElement) {

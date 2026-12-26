@@ -1,5 +1,6 @@
 import type { CompanyId, DataRun } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListPage } from '../../../components/object-page.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -28,8 +29,10 @@ function writtenToday(runs: readonly DataRun[], connectionId: string): number {
 
 /** Every connection, those the lake copies first: a system the copy cannot read is a source too. */
 function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: () => void }) {
-  const { t } = useTranslation('copies')
+  const { t } = useTranslation(['copies', 'connectors'])
+  const linkRefused = useId()
   const { listed, copied, sources } = useSources(companyId)
+  const mayLink = listed.data?.mayManage
   const day = useQuery(dataRunsQuery(companyId))
   // The catalog carries no interval; this line alone reads it, and follows no run.
   const intervals = useQuery({ ...lakeTablesListQuery(companyId), refetchInterval: false })
@@ -76,7 +79,16 @@ function LinkedSources({ companyId, onLink }: { companyId: CompanyId; onLink: ()
           ))}
         </ul>
       )}
-      {every.length > 0 && (
+      {mayLink === false ? (
+        <div className="flex flex-col items-start gap-xs">
+          <Button variant="ghost" disabled aria-describedby={linkRefused}>
+            {t('sources.linkOther')}
+          </Button>
+          <p id={linkRefused} className="text-text-2">
+            {t('connectors:integrations.memberOnly')}
+          </p>
+        </div>
+      ) : (
         <Button variant="ghost" className="self-start" onClick={onLink}>
           {t('sources.linkOther')}
         </Button>

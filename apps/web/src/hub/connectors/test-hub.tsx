@@ -20,7 +20,7 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { copiedReads } from '../copies/test-hub.tsx'
+import { copiedReads, sourcePageReads } from '../copies/test-hub.tsx'
 import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 import type { LakeView } from './utils/test-lake-fixtures.ts'
 import {
@@ -86,6 +86,7 @@ function reads(view: View): HttpHandler[] {
       if (!connection) return refusal('CONNECTION_NOT_FOUND')
       return HttpResponse.json(ConnectionDetail.parse({ connection, notes: view.notes ?? [] }))
     }),
+    ...sourcePageReads(BASE),
   ]
 }
 

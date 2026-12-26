@@ -29,7 +29,7 @@ async function openSection(fields: Partial<View>, answers: Answers = {}) {
     if (request.method === 'GET' && request.url.endsWith('/lake-tables')) reads.count += 1
   })
   mount(pageOf(MATRIZ))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   const section = await screen.findByRole('region', { name: 'Tabelas no lake' })
   return { view, reads, section: within(section) }
 }

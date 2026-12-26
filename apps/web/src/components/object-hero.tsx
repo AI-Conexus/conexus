@@ -15,7 +15,7 @@ export function ObjectHero(props: {
   below?: ReactNode
 }) {
   return (
-    <Card data-slot="object-hero" className="grid w-full gap-0 overflow-hidden p-0 md:grid-cols-2">
+    <Card data-slot="object-hero" className="grid w-full grid-cols-1 items-stretch gap-0 overflow-hidden p-0 md:grid-cols-2">
       <div className="flex min-w-0 flex-col items-start gap-lg p-lg md:p-xl">
         <div>
           <h1 className="font-display text-heading">{props.title}</h1>
@@ -28,7 +28,7 @@ export function ObjectHero(props: {
           <div className="flex w-full flex-wrap gap-sm max-md:flex-col">{props.actions}</div>
         )}
       </div>
-      <div className="grid min-h-36 place-items-center bg-surface-3 p-xl max-md:order-first">
+      <div className="grid min-h-36 place-items-center bg-surface-3 p-lg md:p-xl max-md:order-first">
         {props.picture}
       </div>
       {props.below !== undefined && (

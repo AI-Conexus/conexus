@@ -9,6 +9,7 @@ export const NO_LAKE = LakeTablesOfConnection.parse({
   startDate: null,
   fullRead: null,
   nextFull: null,
+  next: null,
   saved: { tables: [], interval: null, startDate: null, fullRead: null },
   dictionary: null,
   tables: [],
@@ -117,6 +118,7 @@ export function readyLake(fields: Partial<LakeTablesOfConnection> = {}): LakeTab
     startDate: null,
     fullRead: null,
     nextFull: null,
+    next: null,
     dictionary: { readAt: DICTIONARY_READ, reading: false },
     tables: TABLES,
     lastRun: null,
@@ -139,6 +141,7 @@ export function copiedLake(
     interval: '24h',
     fullRead: 'WEEKLY',
     nextFull: NEXT_FULL,
+    next: null,
     lastRun: COMPLETE_ROUND,
     tables: TABLES.map((table) =>
       sources.includes(table.source) && table.copy.kind === 'UNMARKED'
@@ -181,6 +184,7 @@ export function applied(view: LakeView, { set }: { set: Partial<LakeCopyState> }
     startDate: set.startDate === undefined ? view.lake.startDate : set.startDate,
     fullRead,
     nextFull: fullRead === 'WEEKLY' && interval !== 'MANUAL' ? NEXT_FULL : null,
+    next: null,
     lastRun: added ? RUNNING_ROUND : view.lake.lastRun,
     tables: view.lake.tables.map((one) => {
       if (names === undefined) return one

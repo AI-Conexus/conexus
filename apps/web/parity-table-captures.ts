@@ -22,6 +22,7 @@ import {
   MOVE_REWRITES,
   MOVE_STAYS,
   NO_WEEK,
+  oneScale,
   P1,
   P1_ROOT,
   P1_TITLE_INSET,
@@ -74,7 +75,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
     },
     sheet: ['Catálogo', 'Abrir o tratamento', 'Consultar', ...TABS, 'Ver mais em Consultas'],
-    accepted: [P1_ROOT, P1_TITLE_INSET],
+    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET],
     waiting: {},
   }),
   desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Paridade, uma tabela do Bronze', 'r3', {
@@ -84,7 +85,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
     },
     sheet: ['Catálogo', 'Rodar agora', 'Consultar', ...TABS, 'Ver mais em Consultas'],
-    accepted: [P1_ROOT, P1_TITLE_INSET],
+    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET],
     waiting: {},
   }),
   desktop(
@@ -124,7 +125,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       ...grid(box(352, 310, 1006, 545), box(352, 348, 1006, 34)),
     },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
-    accepted: [P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
+    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
     waiting: {},
   }),
   desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {

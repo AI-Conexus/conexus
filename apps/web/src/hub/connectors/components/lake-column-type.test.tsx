@@ -122,7 +122,7 @@ async function openRuns(run: LakeRun, tables: unknown[] = []) {
     ),
   )
   mount(pageOf(MATRIZ))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Últimas cópias' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Execuções/ }))
   const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
   fireEvent.click(within(list).getByRole('button', { name: '09/12 08:01' }))
   return list

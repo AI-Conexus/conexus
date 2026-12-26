@@ -30,11 +30,11 @@ test('o seletor de pasta tem a sua caixa, e a linha escolhida se destaca nela', 
     }
     return {
       boxed: paint(group) !== paint(dialog),
-      chosenRaised: paint(chosen) !== paint(group) && getComputedStyle(chosen).boxShadow !== 'none',
+      chosenPlaced: paint(chosen) !== paint(group) && paint(chosen) !== paint(other),
       otherFlat: getComputedStyle(other).boxShadow === 'none',
     }
   })
-  assert.deepEqual(drawn, { boxed: true, chosenRaised: true, otherFlat: true })
+  assert.deepEqual(drawn, { boxed: true, chosenPlaced: true, otherFlat: true })
   assert.deepEqual(page.problems, [])
   await page.close()
 })
@@ -53,6 +53,31 @@ test('a janela de mover abre a lista na primeira linha, sem cortá-la', async ()
     return { scrolled: list.scrollTop, hidden: at.top < box.top }
   })
   assert.deepEqual(first, { scrolled: 0, hidden: false })
+  await page.close()
+})
+
+test('uma pasta recusada não tira a lista de quem anda nela com as setas', async () => {
+  const state = FOLDER_STATES.find((one) => one.name === 'Dados, Mover com quem lê e o alcance')
+  assert.ok(state, 'no sweep state for Mover')
+  const reach = `GET /api/companies/${COMPANY.id}/lake-layers/silver/tables/sankhya__notas/move-reach`
+  const replies = { ...state.replies, [reach]: failure('LAKE_TABLE_NAME_TOO_LONG') }
+  const page = await harness.open(state.path, { viewport: DESKTOP, replies })
+  // Not the state's own settle: it waits for the reach, which is what is refused here.
+  await pointer(page.getByRole('button', { name: 'Mais ações de silver.sankhya__notas' }))
+  await pointer(page.getByRole('menuitem', { name: 'Mover para outra pasta' }))
+  const dialog = page.getByRole('dialog', { name: 'Mover tabela' })
+  await dialog.getByRole('radio', { checked: true }).waitFor()
+  const radios = dialog.getByRole('radio')
+  async function chosen() {
+    return radios.evaluateAll((all) => all.findIndex((one) => one.matches(':focus')))
+  }
+  await dialog.getByRole('radio', { checked: true }).focus()
+  const before = await chosen()
+  await page.keyboard.press('ArrowDown')
+  await dialog.getByRole('alert').waitFor()
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await chosen(), (before + 2) % (await radios.count()))
+  assert.equal(await dialog.getByRole('button', { name: 'Mover', exact: true }).isDisabled(), true)
   await page.close()
 })
 

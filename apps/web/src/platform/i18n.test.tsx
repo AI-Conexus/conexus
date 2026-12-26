@@ -34,3 +34,19 @@ test('os idiomas da tela são os que os conectores declaram', async () => {
   const { LANGUAGES } = await openedBy(['pt-BR'])
   expect(LANGUAGES).toEqual(TEXT_LANGUAGES)
 })
+
+test('zero se conta no plural em português e em inglês, e um no singular', async () => {
+  const { i18n } = await openedBy(['pt-BR'])
+  // The two sentences the closing card names (#2358, B1), and one that had a key of its own for zero.
+  function counted(count: number) {
+    return [
+      i18n.t('runs:strip.label', { count, failures: '' }),
+      i18n.t('copies:sources.rows', { count, rows: String(count) }),
+      i18n.t('copies:sources.tables', { count }),
+    ]
+  }
+  expect(counted(0)).toEqual([expect.stringMatching(/^0 execuções hoje/), '0 linhas', '0 tabelas'])
+  expect(counted(1)).toEqual([expect.stringMatching(/^1 execução hoje/), '1 linha', '1 tabela'])
+  await i18n.changeLanguage('en')
+  expect(counted(0).slice(1)).toEqual(['0 rows', '0 tables'])
+})

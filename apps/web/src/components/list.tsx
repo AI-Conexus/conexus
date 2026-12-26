@@ -34,7 +34,7 @@ export function List({ children }: { children: ReactNode }) {
         ref={glide}
         aria-hidden="true"
         data-slot="list-glide"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-control bg-surface-3 opacity-0 transition-[translate,height,opacity] duration-control ease-enter"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-control bg-surface-3 opacity-0 transition-all duration-control ease-enter"
       />
       <ul className="flex flex-col">{children}</ul>
     </div>

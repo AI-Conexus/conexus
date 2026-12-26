@@ -1,5 +1,10 @@
-import type { CompanyId, DataReadFilters } from '@conexus/hub-api'
-import { exportDataReads, listAdminEntries, listDataReads } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, DataReadFilters } from '@conexus/hub-api'
+import {
+  exportDataReads,
+  listAdminEntries,
+  listDataReads,
+  listSourceReaders,
+} from '@conexus/hub-api'
 import { mutationOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
@@ -10,6 +15,11 @@ export function dataReadsQuery(
   page: string | undefined,
 ) {
   return hubQuery(listDataReads, { params: { companyId }, query: { ...filters, page } })
+}
+
+/** Who read what came from a connection in the last week: an owner's or an administrator's. */
+export function sourceReadersQuery(companyId: CompanyId, connectionId: ConnectionId) {
+  return hubQuery(listSourceReaders, { params: { companyId, connectionId } })
 }
 
 /** One page of the company's administration record, which only its owner reads. */
