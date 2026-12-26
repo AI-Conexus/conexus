@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CONNECTORS, TEXT_LANGUAGES as KIT_LANGUAGES } from '@conexus/connectors'
 import { TEXT_LANGUAGES } from '@conexus/hub-api'
-import { ConnectorApps } from '../../platform/config-connectors.ts'
 import { connectorEntryOf, subjectsOf } from './public.ts'
+import { appsOf } from './test-connections.ts'
 
 test('o catálogo traz os assuntos do kit com as operações, e marca as da porta de leitura', () => {
   const sankhya = CONNECTORS.find(({ id }) => id === 'sankhya')
@@ -61,9 +61,7 @@ test('um conector que entra com a conta só está disponível com a chave do apl
   const drive = CONNECTORS.find(({ id }) => id === 'google-drive')
   assert.ok(drive)
   assert.equal(connectorEntryOf(drive, new Map()).available, false)
-  const app = ConnectorApps.parse(
-    JSON.stringify({ [drive.id]: { clientId: 'id', clientSecret: 'segredo' } }),
-  ).get(drive.id)
+  const app = appsOf(drive.id, { clientId: 'id', clientSecret: 'segredo' })?.get(drive.id)
   assert.ok(app)
   assert.equal(connectorEntryOf(drive, new Map([[drive.id, app]])).available, true)
 })
