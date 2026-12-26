@@ -32,6 +32,7 @@ class SpecTable(t.TypedDict):
     name: str
     whole: bool
     mayEmpty: t.NotRequired[bool]
+    place: t.NotRequired[str]
 
 
 class Lake(t.TypedDict):

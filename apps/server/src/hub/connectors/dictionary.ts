@@ -1,10 +1,13 @@
-import { discoverTables, sourceOf, sourceServed } from '@conexus/connectors'
+import type { discoverTables } from '@conexus/connectors'
+import { sourceOf, sourceServed } from '@conexus/connectors'
 import type { ConnectionId } from '@conexus/hub-api'
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { CopyColumns } from './copy-columns.ts'
-import { copyColumnsOf, systemMessageOf } from './copy-columns.ts'
+import { systemMessageOf } from './copy-columns.ts'
+import type { CopyAsk } from './copy-dictionary.ts'
+import { dictionaryIn, readsFor } from './copy-dictionary.ts'
 import type { Where } from './copy-source-database.ts'
 import { scopeOf } from './copy-source-database.ts'
 import type { OpenedConnection } from './executor.ts'
@@ -18,13 +21,6 @@ import { sessionFor } from './tokens.ts'
 // kept (card #2423): a screen reads what is kept, with its date, and never calls the system.
 
 type Kept = Extract<CopyColumns, { kind: 'READ' | 'NOT_SERVED' }>
-
-function readsFor(tables: NonNullable<OpenedConnection['connector']['tables']>): number {
-  const login = 1
-  const probes = tables.served?.probes.length ?? 0
-  const batches = Math.ceil(tables.declared.length / (tables.discover?.tables ?? 1))
-  return login + probes + batches
-}
 
 /** The last answer wins for each table it speaks of; a table the source did not answer keeps its own. */
 async function keep(deps: Deps, at: Where, found: OpenedConnection, read: Kept): Promise<void> {
@@ -82,11 +78,15 @@ async function keep(deps: Deps, at: Where, found: OpenedConnection, read: Kept):
 }
 
 /** Whether the copy serves the source, and then its declared tables' columns. */
-async function asked(reach: Parameters<typeof discoverTables>[0]) {
+async function asked(
+  reach: Parameters<typeof discoverTables>[0],
+  tables: NonNullable<OpenedConnection['connector']['tables']>,
+  ask: CopyAsk | undefined,
+) {
   const served = await sourceServed(reach)
   if (served.kind === 'NOT_SERVED') return served
   if (served.kind === 'LOGIN_REFUSED') return { kind: served.kind, system: served.failed.system }
-  return copyColumnsOf(await discoverTables(reach))
+  return dictionaryIn(reach, tables, ask)
 }
 
 /**
@@ -112,10 +112,14 @@ export async function readSource(
   deps: Deps,
   at: Where,
   found: OpenedConnection,
+  ask?: CopyAsk,
 ): Promise<CopyColumns> {
   const { connector } = found
   const tables = connector.tables
-  if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
+  // An account's own tables are not kept, so a reading that asks of none has nothing to read them for.
+  const nothing = tables?.declared.length === 0 && ask === undefined
+  if (tables === undefined || nothing)
+    return { kind: 'READ', columns: new Map(), missing: new Set() }
   const reach = {
     connector,
     session: turnByCall(deps, at, found),
@@ -123,7 +127,7 @@ export async function readSource(
     account: { ref: found.accountRef },
     signal: AbortSignal.timeout(deps.callDeadlineMs * readsFor(tables)),
   }
-  const read = await asked(reach)
+  const read = await asked(reach, tables, ask)
   if (read.kind === 'LOGIN_REFUSED') {
     await keyRefused(deps, scopeOf(at), at, { linkedAt: found.linkedAt })
     return { kind: read.kind, system: systemMessageOf(read.system) }

@@ -104,6 +104,13 @@ export const LakeCopyState = z.object({
 })
 export type LakeCopyState = z.infer<typeof LakeCopyState>
 
+export const ColumnsChanged = z.object({
+  at: z.iso.datetime(),
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+})
+export type ColumnsChanged = z.infer<typeof ColumnsChanged>
+
 export const LakeTablesOfConnection = z.object({
   lake: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('READY') }),
@@ -122,6 +129,11 @@ export const LakeTablesOfConnection = z.object({
   next: z.iso.datetime().nullable(),
   /** The copy as a save of it is compared against: the tables the viewer reads, by the server's own reading. */
   saved: LakeCopyState,
+  /**
+   * A connection whose account has tables of its own: whether the source listed them now. Unanswered,
+   * `tables` holds only those already marked. Absent otherwise.
+   */
+  account: z.enum(['LISTED', 'UNANSWERED']).optional(),
   /** A database's tables whose name the copy cannot take, listed with no box; absent otherwise. */
   uncopyable: z.array(z.string()).optional(),
   /**
@@ -139,6 +151,8 @@ export const LakeTablesOfConnection = z.object({
       dictionary: LakeTableDictionary,
       /** The start date limits this table (`startDateLimits`). */
       limited: z.boolean(),
+      /** A table of the account: its id is computed, so the screen shows the label alone. */
+      account: z.literal(true).optional(),
       /** A database table with no primary key, said before it is marked; absent otherwise. */
       keyless: z.boolean().optional(),
       /** On a list of what the source removed: the lake name of the table it comes with. */
@@ -153,6 +167,8 @@ export const LakeTablesOfConnection = z.object({
           lastRun: LakeRun.nullable(),
           /** No round has given a result for it yet, so the next copy reads it whole. */
           firstLoad: z.boolean(),
+          /** A table of the account whose header changed: when the round saw it, and which columns entered and left. */
+          columnsChanged: ColumnsChanged.optional(),
         }),
       ]),
     }),
@@ -263,6 +279,7 @@ export const setLakeCopy = defineOperation({
     ...READ,
     'COPY_LAKE_NOT_READY',
     'COPY_SOURCE_NOT_SERVED',
+    'COPY_SOURCE_UNANSWERED',
     'COPY_RUN_OPEN',
     'COPY_MARK_AGAIN_RUN_OPEN',
     'CONNECTION_REMOVING',

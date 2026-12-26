@@ -65,7 +65,7 @@ test('registros: entrar, recusa e sair deixam cada um o seu código, sempre com 
     'a library line was written',
   )
   for (const line of served) {
-    assert.match(String(line.traceId), /^[0-9a-f-]{36}$/, JSON.stringify(line))
+    assert.match(String(line.traceId), /^[0-9a-f]{32}$/, JSON.stringify(line))
   }
   const codes = new Set(served.map((line) => line.msg))
   for (const code of ['SESSION_CREATED', 'SIGN_IN_FAILED', 'SESSION_ENDED']) {

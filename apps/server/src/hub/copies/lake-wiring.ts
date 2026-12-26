@@ -11,7 +11,7 @@ import { companiesWithConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
-import { declaringGone } from './gone-tables.ts'
+import { declaringMarked } from './gone-tables.ts'
 import type { TreatedCatalog, TreatedTableFacts } from './lake-catalog.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
@@ -70,7 +70,7 @@ export function lakeCopiesOf(deps: {
   })
   const lakeCopies = createLakeCopies({
     ...{ database, log, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
-    source: declaringGone(source, database),
+    source: declaringMarked(source, database),
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
     treatable: deps.config.aws.treatable,

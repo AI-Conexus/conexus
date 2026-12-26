@@ -93,6 +93,8 @@ const CopyTable = z.object({
   name: LakeTableName,
   whole: z.boolean(),
   mayEmpty: z.literal(true).optional(),
+  /** A table of an account: the place the tap asks, so it does not list the whole account. */
+  place: z.string().min(1).optional(),
 })
 
 /** A round with no table must discover, and one that discovers has no table to read. */
@@ -125,7 +127,8 @@ const spec = {
 /**
  * `tables`: `whole`: the Hub asks the table read from the start. `mayEmpty`: a person said the table is
  * empty, so a pass with no row removes its rows; the Hub asks that table `whole` too. Sent only
- * when true, since the parameter holds 8 KB and an older image refuses a field it does not know.
+ * when true, since the parameter holds 8 KB and an older image refuses a field it does not know;
+ * `place` is sent only for a table of an account, and only when the whole spec still fits.
  * `source` absent: `KIT`, so a round of the kit reads as before and an older image reads the spec.
  * `discover`: a round that only lists the database's tables, with `tables` empty.
  */
@@ -200,6 +203,19 @@ export const CopyTaskProgress = z.object({
   tables: z.array(LakeTableProgress.extend({ name: LakeTableName, ...TableTimes })),
 })
 export type CopyTaskProgress = z.infer<typeof CopyTaskProgress>
+
+/** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
+export const PARAMETER_MAX_BYTES = 8 * 1_024
+
+/** The spec as its parameter holds it. Places that do not fit leave: the task then lists the whole account. */
+export function specText(spec: CopyTaskSpec): string {
+  const placed = JSON.stringify(spec)
+  if (Buffer.byteLength(placed) <= PARAMETER_MAX_BYTES) return placed
+  return JSON.stringify({
+    ...spec,
+    tables: spec.tables.map(({ place: _place, ...table }) => table),
+  })
+}
 
 export const COPY_TASK_SCHEMA = new URL(
   '../../../../extraction/contract/copy-task.schema.json',

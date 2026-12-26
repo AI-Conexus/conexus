@@ -11,12 +11,11 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'
-import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
+import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
-import { isRemoving } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
@@ -24,17 +23,16 @@ import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
-import { takeRetry } from './lake-retry.ts'
+import { opened } from './lake-round-open.ts'
 import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
+import { PARAMETER_MAX_BYTES } from './lake-task.ts'
 import { settleBeforeRound } from './lake-unmark.ts'
 import type { Line } from './start-line.ts'
 import { startLine } from './start-line.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
-/** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
-const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
@@ -211,35 +209,6 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   const inTheLake = { ...where, lake: lakeId }
   const large = started.whole || tables.some((table) => table.firstLoad)
   await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec, large }))
-}
-
-type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
-  Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
-
-/**
- * The round opened, its pending try taken with it; `started_at` is the database's clock. None when a
- * round is already open, or the connection is being disconnected.
- */
-async function opened(write: Writer, row: NewRound) {
-  try {
-    return await write(async (tx) => {
-      if (await isRemoving(tx, row)) return 'REMOVING'
-      // A round of new tables alone reads none the pending try is owed to, so the try stays.
-      const retry = row.onlyTables
-        ? { attempt: 1, whole: false }
-        : await takeRetry(tx, row.connectionId)
-      const whole = row.whole || retry.whole
-      const [inserted] = await tx
-        .insert(lakeRun)
-        .values({ ...row, whole, attempt: retry.attempt, startedAt: sql`statement_timestamp()` })
-        .returning({ startedAt: lakeRun.startedAt })
-      if (inserted === undefined) throw new Error('the insert of the round returned no row')
-      return { startedAt: inserted.startedAt, whole }
-    })
-  } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return 'ALREADY_RUNNING'
-    throw error
-  }
 }
 
 /** What the discovery's starter takes of this file's line of starts. */

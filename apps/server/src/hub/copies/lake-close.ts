@@ -133,7 +133,9 @@ function columnsOf(end: RunEnd) {
  */
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
-  openRuns(): Promise<ReadonlyMap<string, CompanyId>>
+  openRuns(): Promise<
+    ReadonlyMap<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>
+  >
   /** A move left half way, ended before a table of the company is dropped or renamed (#2422). */
   endMove(tx: CommandTx, companyId: CompanyId): Promise<unknown>
   companyOf(run: string): Promise<CompanyId | undefined>

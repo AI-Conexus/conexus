@@ -154,7 +154,7 @@ test('com o banco fora, /api/status responde 503 e /api/health continua 200', as
   assert.equal(response.statusCode, 503)
   assert.match(String(response.headers['content-type']), /^application\/problem\+json/)
   const { traceId, ...problem } = response.json()
-  assert.match(traceId, /^[0-9a-f-]{36}$/)
+  assert.match(traceId, /^[0-9a-f]{32}$/)
   assert.deepEqual(problem, {
     type: 'urn:conexus:problem:DATABASE_UNAVAILABLE',
     title: 'O banco do Conexus não respondeu.',

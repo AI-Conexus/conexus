@@ -18,10 +18,13 @@ function causesOf(body: unknown): ReadonlySet<string | undefined> {
 /** The wait when Google limits and names none: it counts the reads of each minute. */
 const RATE_WAIT_MS = 60_000
 
+/** A limit a 403 names where `googleFailureOf` does not look: in Sheets' `details`, or the day's. */
+const LIMIT_CAUSES = ['RATE_LIMIT_EXCEEDED', 'dailyLimitExceeded']
+
 /**
  * Google's refusals, and ours of a 403 that refuses no file: an API the installation's project never
- * enabled, or a scope the login lacks. Read as a file's refusal, either would have a copy take every
- * spreadsheet as gone from the source.
+ * enabled, a scope the login lacks, or a limit. Read as a file's refusal, any would have a copy take
+ * every spreadsheet as gone from the source.
  */
 function driveFailureOf(answer: ProviderAnswer): Failure | null {
   if (answer.status === 403) {
@@ -30,6 +33,8 @@ function driveFailureOf(answer: ProviderAnswer): Failure | null {
     if (causes.has('accessNotConfigured') || causes.has('SERVICE_DISABLED'))
       return { kind: 'UNREADABLE', native }
     if (causes.has('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return { kind: 'AUTH_REFUSED', native }
+    if (LIMIT_CAUSES.some((cause) => causes.has(cause)))
+      return { kind: 'BUSY', native, waitMs: answer.retryAfterMs ?? RATE_WAIT_MS }
   }
   const failure = googleFailureOf(answer)
   if (failure?.kind !== 'BUSY') return failure

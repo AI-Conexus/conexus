@@ -46,6 +46,12 @@ export type CopyTable = Readonly<{
   removesFrom: string | null
   /** A database table with no primary key; absent for the kit's. */
   keyless?: boolean
+  /** A table the account has of its own, found by asking it; absent for a declared one. */
+  account?: true
+  /** A table of the account the source just listed: its place's name and its own, for the lake name. */
+  path?: readonly [string, string]
+  /** Where the source keeps it, kept when it is marked so a round asks that place alone. */
+  place?: string
 }>
 
 function modeOf(mode: TableMode): CopyMode {

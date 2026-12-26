@@ -13,5 +13,12 @@ export {
 } from './lake-marked.ts'
 export type { LakeRuns } from './lake-run.ts'
 export { requestTaskStop } from './lake-stop.ts'
-export { COPY_TASK_SCHEMA, CopyTaskResult, CopyTaskSpec, copyTaskSchema } from './lake-task.ts'
+export {
+  COPY_TASK_SCHEMA,
+  CopyTaskResult,
+  CopyTaskSpec,
+  copyTaskSchema,
+  PARAMETER_MAX_BYTES,
+  specText,
+} from './lake-task.ts'
 export { lakeCopiesOf } from './lake-wiring.ts'

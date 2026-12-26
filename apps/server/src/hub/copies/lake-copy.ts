@@ -165,6 +165,27 @@ async function written(
   await writePlan(tx, { at, plan, existing: state.copy, connector, created })
 }
 
+/**
+ * A save that marks a table of the account asks the source for the account's tables, which the
+ * connection does not list until marked: nothing of them is kept. Before the transaction (D22).
+ */
+async function accountListing(
+  deps: LakeCopyDeps,
+  at: Marker,
+  found: Declared,
+  { already, next }: Readonly<{ already: boolean; next: Pick<LakeCopyState, 'tables'> }>,
+): Promise<Declared> {
+  const wanted = next.tables
+  if (already || found.account !== true) return found
+  const known = new Set(found.tables.map(({ source }) => source))
+  if (wanted.every(({ source }) => known.has(source))) return found
+  const read = await deps.source.columns(at, { marked: [], onlyMarked: false })
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+  if (read.kind !== 'READ') throw new Failure('COPY_SOURCE_UNANSWERED')
+  const tables = (read.tables ?? []).filter(({ source }) => !known.has(source))
+  return { ...found, tables: [...found.tables, ...tables] }
+}
+
 /** The unmarked tables, noted on their rows: `finishUnmarked` drops them once this commits. */
 async function noteUnmarked(tx: CommandTx, state: State, plan: Plan) {
   // Marked again before its drop: that drop waits for the open round, so this save does too.
@@ -213,9 +234,9 @@ async function drainBeforeLeaving(
  * next whole read; after it, the drop, the clock told and, if a table was born, one round of the born
  * tables alone. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
- * rounds is left in AWS: they are deleted before that transaction. The source is never asked here:
- * the round that is born reads the new tables' columns, and a source the copy cannot read is refused
- * by what the last reading kept (card #2423).
+ * rounds is left in AWS: they are deleted before that transaction. The source is asked here only for
+ * an account's own tables (`accountListing`): the round that is born reads the new tables' columns,
+ * and a source the copy cannot read is refused by what the last reading kept (card #2423).
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
@@ -237,10 +258,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         canonical: copyCanonicalOf(lists),
       }
       // In a transaction of its own: a refusal below rolls back, and the drop must not go with it.
-      async function finished() {
-        await settleUnmarked(deps, open, at, deps.runs.starting)
-      }
-      await finished()
+      await settleUnmarked(deps, open, at, deps.runs.starting)
       const checked = await edit.check(open, looked)
       const marked = new Set(standing?.tables.map((row) => row.source))
       if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source))) {
@@ -248,6 +266,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
         await ensureStack(deps, at, standing?.lake ?? null)
       }
       await drainBeforeLeaving(deps, { at, door: open }, checked)
+      const offered = await accountListing(deps, at, found, checked)
       let born: readonly string[] = []
       const done = await refusedIfTaken(() =>
         edit.commit(open, {
@@ -264,7 +283,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
               startDate: next.startDate,
               fullRead: next.fullRead ?? LAKE_FULL_READ_DEFAULT,
             }
-            const plan = planOf(deps.source, standing, found, wanted, todayOf(now()))
+            const plan = planOf(deps.source, standing, offered, wanted, todayOf(now()))
             refuseListAlone(lists, edit.sent)
             if (plan.add.length > 0) readyLake(deps, standing.lake)
             await noteUnmarked(tx, standing, plan)

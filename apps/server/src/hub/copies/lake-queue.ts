@@ -10,6 +10,7 @@ import type { Database } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { currentTraceParent, inTrace, noteOnSpan, outsideRequest } from '../../platform/trace.ts'
 import type { CloseDeps, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, companyScope, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeRun } from './tables.ts'
@@ -62,7 +63,12 @@ function readEntry(body: string): Stop | null {
  * approved by the founder on 2026-12-12).
  */
 type Kind = 'COPY' | 'TREATMENT'
-type Open = Readonly<{ companyId: CompanyId; kind: Kind }>
+type Open = Readonly<{
+  companyId: CompanyId
+  kind: Kind
+  /** The trace that opened the round, which its end joins. */
+  traceParent: string | null
+}>
 
 type RunWatch = Readonly<{
   opened(companyId: CompanyId, run: string, kind?: Kind): void
@@ -85,12 +91,16 @@ async function openRuns(deps: LakeQueueDeps): Promise<Map<string, Open>> {
   const found = new Map<string, Open>()
   for (const companyId of await deps.companies()) {
     const rows = await deps.database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: lakeRun.id }).from(lakeRun).where(isNull(lakeRun.endedAt)),
+      tx
+        .select({ id: lakeRun.id, traceParent: lakeRun.traceParent })
+        .from(lakeRun)
+        .where(isNull(lakeRun.endedAt)),
     )
-    for (const row of rows) found.set(row.id, { companyId, kind: 'COPY' })
+    for (const row of rows)
+      found.set(row.id, { companyId, kind: 'COPY', traceParent: row.traceParent })
   }
-  for (const [run, companyId] of (await deps.treatment?.().openRuns()) ?? [])
-    found.set(run, { companyId, kind: 'TREATMENT' })
+  for (const [run, round] of (await deps.treatment?.().openRuns()) ?? [])
+    found.set(run, { ...round, kind: 'TREATMENT' })
   return found
 }
 
@@ -98,12 +108,12 @@ async function openRuns(deps: LakeQueueDeps): Promise<Map<string, Open>> {
 async function roundOf(deps: LakeQueueDeps, run: string): Promise<Open | undefined> {
   for (const companyId of await deps.companies()) {
     const [row] = await deps.database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: lakeRun.id }).from(lakeRun).where(eq(lakeRun.id, run)),
+      tx.select({ traceParent: lakeRun.traceParent }).from(lakeRun).where(eq(lakeRun.id, run)),
     )
-    if (row !== undefined) return { companyId, kind: 'COPY' }
+    if (row !== undefined) return { companyId, kind: 'COPY', traceParent: row.traceParent }
   }
   const companyId = await deps.treatment?.().companyOf(run)
-  return companyId === undefined ? undefined : { companyId, kind: 'TREATMENT' }
+  return companyId === undefined ? undefined : { companyId, kind: 'TREATMENT', traceParent: null }
 }
 
 type Held = Readonly<{
@@ -140,7 +150,21 @@ async function handle(held: Held, message: { handle: string; entry: Stop | null 
     await deps.queue.acknowledge(message.handle)
     return
   }
+  await inTrace(round.traceParent, 'round.end', () => ended(deps, held, run, round, entry, message))
+}
+
+/** Closes a round whose task stopped, in the round's own trace. */
+async function ended(
+  deps: LakeQueueDeps,
+  held: Held,
+  run: string,
+  round: Open,
+  entry: Stop,
+  message: { handle: string },
+) {
+  const { open } = held
   const { companyId } = round
+  noteOnSpan({ 'conexus.company.id': companyId, 'conexus.run.id': run })
   const lake = await deps.database.read(companyScope(companyId), (tx) => lakeOf(tx, companyId))
   const found = lake === null ? null : await deps.tasks.result(lake.where, run)
   if (found !== null && found.kind !== 'DONE') return
@@ -188,7 +212,9 @@ export function createLakeQueue(deps: LakeQueueDeps) {
 
   const watch: RunWatch = {
     opened(companyId, run, kind = 'COPY') {
-      open.set(run, { companyId, kind })
+      noteOnSpan({ 'conexus.company.id': companyId, 'conexus.run.id': run })
+      // Told from the work that opened the round, so its trace is the one in hand.
+      open.set(run, { companyId, kind, traceParent: currentTraceParent() })
       wake()
     },
     ended(run) {
@@ -220,12 +246,15 @@ export function createLakeQueue(deps: LakeQueueDeps) {
 
   function wake(): void {
     if (!started || reading !== null || stopping.signal.aborted || open.size === 0) return
-    reading = read()
-      .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
-      .finally(() => {
-        reading = null
-        wake()
-      })
+    // The loop outlives the request that woke it, so it starts outside that request's trace.
+    reading = outsideRequest(() =>
+      read()
+        .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
+        .finally(() => {
+          reading = null
+          wake()
+        }),
+    )
   }
 
   return Object.freeze({

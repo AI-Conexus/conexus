@@ -58,7 +58,7 @@
   "pick.search": "Buscar tabela",
   "pick.noneFound": "Nenhuma tabela com esse nome.",
   "pick.lakeName": "Nome no lake",
-  "pick.dictionaryOut": "O dicionário do sistema ainda não foi lido.",
+  "pick.dictionaryOut": "A lista de tabelas do sistema ainda não foi lida.",
   "pick.one": "Marque ao menos uma tabela para continuar.",
   "pick.group": "Marcar o grupo {{group}}",
   "when.interval": "Intervalo",
@@ -363,5 +363,14 @@
   "database.failure.refused": "O banco recusou a conexão.",
   "pick.keyless": "Sem chave primária: cada cópia substitui a tabela inteira no lago.",
   "pick.uncopyable": "Não dá para copiar",
-  "pick.uncopyableHelp": "O nome tem maiúsculas, espaços ou acentos. Peça à TI uma view com nome simples."
+  "pick.uncopyableHelp": "O nome tem maiúsculas, espaços ou acentos. Peça à TI uma view com nome simples.",
+  "filePick.shared": "O que você escolher fica visível para quem tem acesso aos Dados da empresa, mesmo que o arquivo seja de outra pessoa.",
+  "lake.accountUnanswered": "O {{name}} não respondeu com a lista de tabelas. Tente de novo daqui a pouco.",
+  "lake.columnsChanged": "As colunas mudaram na rodada de {{when}}.",
+  "lake.columnsAdded": "Entraram: {{names}}.",
+  "lake.columnsRemoved": "Saíram: {{names}}. Elas ficam vazias nas linhas novas.",
+  "pick.columnNames": "Colunas: {{names}}",
+  "pick.skipped_one": "{{count}} coluna depois de um título vazio fica de fora. Dê um título à coluna vazia para copiá-la.",
+  "pick.skipped_other": "{{count}} colunas depois de um título vazio ficam de fora. Dê um título à coluna vazia para copiá-las.",
+  "pick.skipped_zero": "{{count}} colunas depois de um título vazio ficam de fora."
 }
