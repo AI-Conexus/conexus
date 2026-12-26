@@ -96,16 +96,20 @@ function saidIn(text: string) {
 
 /**
  * What an open round's task last wrote, read from AWS when a screen asks and kept nowhere, so a
- * round nobody watches sends the database nothing (data D27). Call it outside a transaction. A task
- * of an image that writes no object reads as queued, then as unknown.
+ * round nobody watches sends the database nothing (data D27). Call it outside a transaction. With no
+ * task kept yet AWS is not asked: a save answers from the database about the round it opened (card
+ * #2423). Such a round, like a task of an image that writes no object, reads as queued, then unknown.
  */
 export async function progressOf(
   deps: ProgressDeps,
   where: Where | null,
-  run: Pick<RunRow, 'id' | 'startedAt' | 'endedAt'>,
+  run: Pick<RunRow, 'id' | 'startedAt' | 'endedAt' | 'taskArn'>,
 ): Promise<ProgressOf> {
   if (where === null || run.endedAt !== null) return unknown
-  const read = await deps.tasks.progress(where, run.id)
+  const read =
+    run.taskArn === null
+      ? ({ kind: 'DONE', value: null } as const)
+      : await deps.tasks.progress(where, run.id)
   if (read.kind !== 'DONE') return unknown
   if (read.value === null) {
     const now = deps.now?.() ?? new Date()

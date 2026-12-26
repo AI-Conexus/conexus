@@ -91,6 +91,25 @@ test('o progresso não fecha a rodada, e o que chega depois do fim não muda nad
   assert.deepEqual(asked, [], 'a closed round asks AWS nothing')
 })
 
+// Card #2423: the answer of a save reads the round it just opened, whose task is not there yet.
+test('uma rodada ainda sem tarefa espera, sem perguntar nada à AWS', async (t) => {
+  const asked: string[] = []
+  const on = await lakeCopyOn(t, {
+    tasks: (real) => ({
+      ...real,
+      progress(at, run) {
+        asked.push(run)
+        return real.progress(at, run)
+      },
+    }),
+  })
+  const { connection, run } = await open(on, 'Matriz', [NOTAS])
+  await on.rows(`update copies.lake_run set task_arn = null where id = $1`, [run])
+  asked.length = 0
+  assert.deepEqual(await seen(on, connection, 'sankhya__notas'), { state: 'QUEUED', read: 0 })
+  assert.deepEqual(asked, [])
+})
+
 test('sem objeto a tabela espera por 5 minutos e depois não se sabe', async (t) => {
   const on = await lakeCopyOn(t)
   const { connection, run } = await open(on, 'Matriz', [NOTAS])
