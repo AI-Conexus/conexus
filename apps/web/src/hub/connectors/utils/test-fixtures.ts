@@ -90,7 +90,7 @@ export const GOOGLE_DRIVE = ConnectorEntry.parse({
   id: 'google-drive',
   name: 'Google Drive',
   version: '1.0.0',
-  category: { 'pt-BR': 'Planilhas', en: 'Spreadsheets' },
+  category: { id: 'files', label: { 'pt-BR': 'Arquivos', en: 'Files' } },
   summary: {
     'pt-BR': 'As planilhas que você escolher no Google Drive da empresa, copiadas para o lago.',
     en: "The spreadsheets you choose in the company's Google Drive, copied to the lake.",
