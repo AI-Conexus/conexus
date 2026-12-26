@@ -47,8 +47,6 @@
   "password": "Password",
   "invitation.passwordLength": "Use 8 to 128 characters.",
   "invitation.passwordHint": "8 characters or more",
-  "invitation.hidePassword": "Hide password",
-  "invitation.showPassword": "Show password",
   "invitation.confirmPassword": "Confirm password",
   "invitation.createPassword": "Create password",
   "creating": "Creating…",

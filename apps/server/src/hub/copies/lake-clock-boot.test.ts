@@ -5,7 +5,7 @@ import { startHub } from '../../platform/test-hub-process.ts'
 import { hubPorts } from '../../platform/test-port.ts'
 import { until } from '../../platform/test-until.ts'
 import { call } from '../identity/test-hub.ts'
-import { clockOn, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
+import { bornAtNoon, clockOn, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { NOTAS as COPIED, DAILY, finished, lakeCopyOn } from './test-lake-copy.ts'
 import { beforeEachDelete, leftRounds, marksOf } from './test-lake-parameters.ts'
@@ -50,6 +50,7 @@ async function rounds(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: str
 
 test('a partida do Hub: a cópia que já existia ganha o domingo sem rodada; Desligada e Só manual ficam sem horário', async (t) => {
   const on = await lakeRunOn(t)
+  await bornAtNoon(on)
   function copy(name: string, interval: string) {
     return on.copied([{ ...NOTAS, name: `t_${name}` }], { name, interval })
   }
@@ -77,6 +78,7 @@ test('a partida do Hub: a cópia que já existia ganha o domingo sem rodada; Des
 
 test('o Hub fora no domingo: uma rodada inteira atrasada na partida', async (t) => {
   const on = await lakeRunOn(t)
+  await bornAtNoon(on)
   const connection = await on.copied([NOTAS])
   await fullDueIn(on, connection, '-3 days')
 

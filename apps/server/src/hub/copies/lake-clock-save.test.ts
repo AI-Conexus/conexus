@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { until } from '../../platform/test-until.ts'
-import { fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
+import { bornAtNoon, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import {
   DAILY,
   EXCLUIDAS,
@@ -84,6 +84,7 @@ test('gravar uma cópia acorda o relógio: a que estava vencida roda', async (t)
 
 test('gravar a cópia: sem dizer a leitura inteira ela nasce semanal com o domingo; Desligada e Só manual não têm horário', async (t) => {
   const on = await lakeCopyOn(t)
+  await bornAtNoon(on)
   const connection = await on.linked()
   const daily = { tables: [NOTAS, EXCLUIDAS], interval: '24h', startDate: null }
   async function shown() {
