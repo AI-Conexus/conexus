@@ -136,3 +136,23 @@ test('o Ouro ainda não aprovado: quem lê tratamentos o vê, o membro com a cam
   await on.approved(id, version)
   assert.deepEqual(on.names((await on.catalog(member)).tables), ['gold.venda'])
 })
+
+// The size of a reading (#1755): the columns of every table are most of the lake's bytes, and the
+// catalog shows none. Refused the column, the database answers only a reading that does not ask it.
+test('o catálogo e as pastas não leem `columns` do banco', async (t) => {
+  const on = await catalogOn(t)
+  const [granted] = await on.rows(
+    `select string_agg(quote_ident(attname), ', ') as names from pg_attribute
+     where attrelid = 'copies.lake_table'::regclass and attnum > 0 and not attisdropped
+       and attname <> 'columns'`,
+  )
+  await on.rows('revoke select on copies.lake_table from hub_company')
+  await on.rows(`grant select (${String(granted?.names)}) on copies.lake_table to hub_company`)
+
+  const { tables } = await on.catalog()
+  const url = `/api/companies/${on.companyId}/lake-layers/bronze/folders`
+  const folders = await call(on.hub, on.ana, 'GET', url)
+
+  assert.ok(on.names(tables).includes('bronze.sankhya__notas'))
+  assert.equal(folders.statusCode, 200, folders.body)
+})

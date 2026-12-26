@@ -7,7 +7,7 @@ import {
   SourceTableId,
 } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
-import { and, desc, eq, gt, or } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
@@ -44,10 +44,9 @@ const Marked = z.object({
   source: SourceTableId,
   name: LakeTableName,
   silverName: LakeTableName.nullable(),
-  columns: StoredColumns,
 })
 
-function inLakeSpelling({ name, type, description }: z.infer<typeof Marked>['columns'][number]) {
+function inLakeSpelling({ name, type, description }: z.infer<typeof StoredColumns>[number]) {
   return { name: name.toLowerCase(), type, description }
 }
 
@@ -116,7 +115,8 @@ export async function heldSilverNames(tx: ReadTx): Promise<ReadonlySet<string>> 
   return new Set(rows.map((row) => row.silverName ?? row.name))
 }
 
-export async function markedTablesOf(tx: ReadTx) {
+/** The marked tables without their columns, which are most of their bytes (`markedColumnsOf`). */
+export async function markedRowsOf(tx: ReadTx) {
   const rows = await tx
     .select({
       id: lakeTable.id,
@@ -125,7 +125,6 @@ export async function markedTablesOf(tx: ReadTx) {
       source: lakeTable.sourceTable,
       name: lakeTable.name,
       silverName: lakeTable.silverName,
-      columns: lakeTable.columns,
       rows: lakeTable.rows,
       ...CREATED_COLUMNS,
     })
@@ -146,11 +145,50 @@ export async function markedTablesOf(tx: ReadTx) {
     return {
       ...marked,
       silverName,
-      columns: marked.columns.map(inLakeSpelling),
       appliedToCurrent,
       created,
     }
   })
+}
+
+/**
+ * The columns of each table of `wanted` that its list names, in the lake's spelling and the stored
+ * order. The database cuts the rest, so a reader takes only what it shows.
+ */
+export async function markedColumnsOf(
+  tx: ReadTx,
+  wanted: ReadonlyMap<LakeTableId, readonly string[]>,
+) {
+  const names = JSON.stringify(Object.fromEntries(wanted))
+  const rows = await tx
+    .select({
+      id: lakeTable.id,
+      columns: sql<unknown>`(select coalesce(jsonb_agg(c order by i), '[]'::jsonb)
+        from jsonb_array_elements(${lakeTable.columns}) with ordinality as stored(c, i)
+        where (${names}::jsonb -> copies.lake_table.id::text) ? lower(c->>'name'))`,
+    })
+    .from(lakeTable)
+    .where(inArray(lakeTable.id, [...wanted.keys()]))
+  return new Map(
+    rows.map((row) => [
+      LakeTableId.parse(row.id),
+      StoredColumns.parse(row.columns).map(inLakeSpelling),
+    ]),
+  )
+}
+
+/** The marked tables with all their columns, for who checks an app's reads against them. */
+export async function markedTablesOf(tx: ReadTx) {
+  const marked = await markedRowsOf(tx)
+  const rows = await tx
+    .select({ id: lakeTable.id, columns: lakeTable.columns })
+    .from(lakeTable)
+    .where(stillMarked)
+  const columns = new Map(rows.map((row) => [row.id, StoredColumns.parse(row.columns)]))
+  return marked.map((table) => ({
+    ...table,
+    columns: (columns.get(table.id) ?? []).map(inLakeSpelling),
+  }))
 }
 
 /** A column as the engine names its type: the copy's `text` is the engine's `varchar`. */
@@ -187,12 +225,12 @@ export async function copiedTablesOf(
   return rows
     .filter((row) => row.rows !== null)
     .map((row) => {
-      const { connectionId, source, name, columns } = Marked.pick({
+      const { connectionId, source, name } = Marked.pick({
         connectionId: true,
         source: true,
         name: true,
-        columns: true,
       }).parse(row)
+      const columns = StoredColumns.parse(row.columns)
       return {
         name,
         label: row.label,
