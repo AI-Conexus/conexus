@@ -16,14 +16,14 @@ const LIST = INTEGRATIONS_STATES.find((state) => state.name.includes('duas liga�
 
 for (const viewport of [DESKTOP, PHONE]) {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`o logotipo: placa clara no tema ${scheme} e o texto da linha curto em ${viewport.width}px`, async () => {
+    test(`o logotipo: placa clara no tema ${scheme} e o nome do cartão curto em ${viewport.width}px`, async () => {
       assert.ok(LIST, 'the list state is missing')
       const page = await harness.open(LIST.path, { viewport, replies: LIST.replies, scheme })
       await LIST.settle(page)
       const plate = page.locator('img[src^="data:image/svg+xml"]').first().locator('..')
       const drawn = await plate.evaluate((one) => getComputedStyle(one).backgroundColor)
       assert.equal(drawn, 'rgb(255, 255, 255)')
-      const summary = page.getByText('3 ligações')
+      const summary = page.getByRole('link', { name: 'Financeiro' })
       const text = await summary.locator('..').boundingBox()
       assert.ok(text, 'the connector text is not laid out')
       assert.ok(text.height <= 64, `the connector's text takes ${text.height}px: it wraps`)

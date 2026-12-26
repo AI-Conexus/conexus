@@ -229,7 +229,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 // A place in a list with an icon, such as a section of Configurações, in the panel beside the rail
 // where Configurações is the current section.
-test('em Configurações a seção aberta acende o ícone no painel, e Integrações não é o lugar atual', async () => {
+test('em Configurações a seção aberta acende o ícone no painel, e Acessos não é o lugar atual', async () => {
   const state = DEFAULT_STATES.find((one) => one.name.endsWith('padrões da empresa do dono'))
   assert.ok(state, 'the sweep lacks the owner at Padrões da empresa')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
@@ -240,7 +240,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
   assert.equal(await current.count(), 1, 'the panel marks more than one current place')
   assert.deepEqual(await channelsOf(current, 'backgroundColor'), GRAPHITE.light.current)
   assert.deepEqual(await channelsOf(current.locator('svg'), 'color'), GRAPHITE.light.icon)
-  const other = bar.getByRole('link', { name: 'Integrações' })
+  const other = bar.getByRole('link', { name: 'Acessos' })
   assert.equal(await other.getAttribute('aria-current'), null)
   assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE.light.text2)
   const rail = page.getByRole('navigation', { name: 'Navegação' })

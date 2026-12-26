@@ -100,7 +100,7 @@ async function open(path: string, viewport: Viewport, answers: Replies) {
 
 async function openTables(viewport: Viewport, answers: Replies) {
   const page = await open(`/${COMPANY.nickname}/data/sources/${DRIVE.slug}`, viewport, answers)
-  await pointAndClick(page, page.getByRole('tab', { name: 'Tabelas' }))
+  await pointAndClick(page, page.getByRole('tab', { name: /^Tabelas/ }))
   return page
 }
 
@@ -109,7 +109,7 @@ for (const viewport of [DESKTOP, PHONE]) {
 
   test(`a primeira ligação avisa antes do seletor, com o botão à vista ${at}`, async () => {
     const page = await open(
-      `/${COMPANY.nickname}/integrations`,
+      `/${COMPANY.nickname}/data/sources?view=connectors`,
       viewport,
       replies(asSaved(readyLake()), []),
     )
@@ -126,7 +126,8 @@ for (const viewport of [DESKTOP, PHONE]) {
     const lake = asSaved({ ...readyLake(), tables: [], account: 'LISTED' })
     const page = await openTables(viewport, replies(lake))
     await page.getByText('Nenhuma planilha escolhida').waitFor()
-    await pointAndClick(page, page.getByRole('button', { name: 'Escolher planilhas' }))
+    const tab = page.getByRole('tabpanel')
+    await pointAndClick(page, tab.getByRole('button', { name: 'Escolher planilhas' }))
     const dialog = page.getByRole('dialog', { name: 'Escolher planilhas' })
     await dialog.getByText(SHARED).waitFor()
     const next = await dialog
@@ -142,7 +143,7 @@ for (const viewport of [DESKTOP, PHONE]) {
 
   test(`a página da ligação oferece escolher mais, ao lado de Testar ${at}`, async () => {
     const page = await open(
-      `/${COMPANY.nickname}/integrations/${DRIVE.slug}`,
+      `/${COMPANY.nickname}/data/sources/${DRIVE.slug}`,
       viewport,
       replies(asSaved(readyLake())),
     )

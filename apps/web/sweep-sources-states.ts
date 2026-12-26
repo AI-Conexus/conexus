@@ -83,6 +83,6 @@ export const SOURCES_STATES: readonly State[] = [
     name: 'Dados, a fonte em dia',
     path: `${PAGE}/${SHOP.slug}`,
     replies: sourcePageReplies(DONE),
-    settle: (page) => waitFor(page, 'Abrir em Integrações'),
+    settle: (page) => waitFor(page, 'Ligado por'),
   },
 ]
