@@ -761,7 +761,7 @@ Documents only: `.agents/skills/conexus-connector/SKILL.md` drops `category` fro
 
 On 2026-12-25, on the board of the Dados design study, the founder was asked "5. Onde a nossa cor deve morar?" and answered "Camadas e lugar", applied in the whole Hub. On the same board, to "O visual e o caminho B servem para Dados?" he answered "Sim, o B em todas as telas", to "A escala menor vale também para os conectores?" "Sim, uma escala só no Hub", and to "Este protótipo passa a ser a referência do teste de igualdade?" "Sim, com o mesmo teste e fotos novas".
 
-Asked about this change to the design guide, on {DATA A PREENCHER}, the founder answered: "{PALAVRA DO FUNDADOR A PREENCHER}" (L20).
+Asked on 2026-12-26 to approve this change to the design guide and the merge of pull request #2467 with a green CI, the founder answered: "7. Aprovo" (L20).
 
 This record states the consequence. V5 lets ipê mark what is on, where the person is and how far the data has come, with at most 2% of a desktop screen at rest. V58 adds the table row (`row-table`, 40px) and the dense row (`row-dense`, 28px), each 44px on touch.
 
