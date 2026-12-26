@@ -102,11 +102,11 @@ test('com uma ligação caída, Precisa de você traz a frase da queda e Religar
   const attention = within(await main.findByRole('region', { name: 'Precisa de você' }))
   expect(attention.getByText('bronze.sankhya__notas')).toBeTruthy()
   expect(attention.getByRole('alert').textContent).toMatch(
-    /^Matriz caiu às \d\d:\d\d\. 1 tabela caiu com ele\. Nada se perdeu\.$/,
+    /^Matriz caiu em \d\d\/\d\d às \d\d:\d\d\. 1 tabela caiu com ele\. Nada se perdeu\.$/,
   )
-  expect((await attention.findByRole('link', { name: 'Religar' })).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations/matriz`,
-  )
+  expect(
+    (await attention.findByRole('link', { name: 'Copiar de novo' })).getAttribute('href'),
+  ).toBe(`/${COMPANY.nickname}/data/sources/matriz`)
 })
 
 test('sem nenhuma tabela, o Catálogo manda ligar um sistema', async () => {

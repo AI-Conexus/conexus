@@ -266,6 +266,7 @@ export async function relinkDatabase(
         linkedAt: sql`statement_timestamp()`,
         testedAt: null,
         testedBy: null,
+        refusedAt: null,
       })
       .where(ofCompany(input, id))
     return viewWithDatabase(tx, deps, input, id)

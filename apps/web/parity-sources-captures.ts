@@ -1,5 +1,6 @@
 import type { Capture } from './parity.ts'
 import { desktop, PLACES, title } from './parity-frame.ts'
+import { COPY_AGAIN } from './parity-words.ts'
 
 // Fontes of card #2183, measured on the PNG in `conexus-notes`: the frame is the r3's with its
 // narrow panel, the page is the title, the sentence, the way to Integrações and the table.
@@ -22,6 +23,7 @@ export const SOURCES_CAPTURES: readonly Capture[] = [
       'WhatsApp da loja',
       'Religar',
     ],
+    accepted: [COPY_AGAIN],
   }),
   // The r2 round sets its page at margins of its own, so these two compare the frame and the words.
   // "Rodar agora", at the top of the normal one, is left out of card #2334 ("Fica de fora").
@@ -62,5 +64,6 @@ export const SOURCES_CAPTURES: readonly Capture[] = [
       'Próxima',
       'Quem leu o que vem daqui, nesta semana',
     ],
+    accepted: [COPY_AGAIN],
   }),
 ]

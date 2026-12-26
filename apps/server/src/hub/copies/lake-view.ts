@@ -185,7 +185,7 @@ function comesWith(names: Names, removesFrom: string | null) {
 
 /**
  * The connection's tables as the window and the section read them: the kit's
- * declaration passed through the contract's schema, what the dictionary says of each now (its
+ * declaration passed through the contract's schema, what the kept dictionary says of each (its
  * column count, that it has no such table, or no answer), the company's names for each suggestion, and the copy's marks with the
  * last round. Read in the company's own login; the caller has admitted the person and says which
  * tables they read. Who does not read every table gets only the copied ones they read, and a last
@@ -203,12 +203,13 @@ export async function lakeTablesOf(
   const row = await stored(deps.database, scope, at)
   const { uncopyable } = found
   const empty = { ...settingsOf(row, read, uncopyable !== undefined), lastRun: null }
+  const unread = { ...empty, dictionary: null }
   if (unavailable) {
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
-    return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
+    return LakeTablesOfConnection.parse({ lake, ...unread, tables: [] })
   }
-  const [dictionary, progress] = await Promise.all([
-    deps.source.columns(at),
+  const [{ read: dictionary, kit }, progress] = await Promise.all([
+    deps.source.storedColumns(at),
     row.run === undefined
       ? Promise.resolve<ProgressOf>(() => null)
       : progressOf(deps, row.lake?.where ?? null, row.run),
@@ -253,6 +254,7 @@ export async function lakeTablesOf(
       : { kind: row.lake?.ready === true ? 'READY' : 'NOT_READY' }
   return LakeTablesOfConnection.parse({
     lake,
+    dictionary: kit,
     ...empty,
     ...(uncopyable === undefined ? {} : { uncopyable }),
     tables,

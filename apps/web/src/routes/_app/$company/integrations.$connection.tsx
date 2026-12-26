@@ -6,6 +6,7 @@ import {
   ConnectionReadFailure,
 } from '../../../hub/connectors/components/connection-page.tsx'
 import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
+import { useLastCopies } from '../../../hub/copies/api/sources.ts'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
@@ -24,5 +25,11 @@ export const Route = createFileRoute('/_app/$company/integrations/$connection')(
       ]),
     ),
   errorComponent: ConnectionReadFailure,
-  component: ConnectionPage,
+  component: ConnectionRoute,
 })
+
+// The route composes the two subjects, as the list of Integrações does.
+function ConnectionRoute() {
+  const { companyId, may } = Route.useRouteContext()
+  return <ConnectionPage lastCopies={useLastCopies(companyId)} mayCopy={may.manageCopies} />
+}

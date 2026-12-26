@@ -118,7 +118,7 @@ test('uma ligação não mexe na outra: o "Testando…" fica na página que test
 })
 
 test('chaves recusadas: a dona lê o que fazer, o membro lê a quem pedir (a frase que o fundador aprovou)', async () => {
-  const refused = connectionOf({ state: 'NEEDS_REAUTH', testedAt: TESTED })
+  const refused = connectionOf({ state: 'NEEDS_REAUTH', refusedAt: TESTED })
   const owner = 'As chaves foram recusadas pelo Sankhya.'
   const member = 'As chaves foram recusadas pelo Sankhya. Peça ao dono ou a um administrador.'
   open(viewOf({ mayManage: false, connections: [refused] }))

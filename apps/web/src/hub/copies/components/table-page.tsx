@@ -167,7 +167,7 @@ function copiedView(read: {
     copy,
     named,
     connectorName(connections.connectors, copy.connection.connector),
-    connection?.slug ?? null,
+    connection ?? null,
     administers ? named.length : null,
     treated === undefined ? null : bronzeReaders(copy, treated),
   )

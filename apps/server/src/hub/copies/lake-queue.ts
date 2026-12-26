@@ -11,7 +11,7 @@ import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { currentTraceParent, inTrace, noteOnSpan, outsideRequest } from '../../platform/trace.ts'
-import type { TreatmentHooks } from './lake-close.ts'
+import type { CloseDeps, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, companyScope, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeRun } from './tables.ts'
 
@@ -80,6 +80,7 @@ export type LakeQueueDeps = {
   tasks: CopyTasks
   queue: CopyQueue
   log: FailureLog
+  source: CloseDeps['source']
   /** The companies with a connection, read by the Hub's own login. */
   companies: () => Promise<readonly CompanyId[]>
   /** The treatment's rounds, read from the same queue; none in a Hub without the treatment. */

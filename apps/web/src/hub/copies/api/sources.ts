@@ -1,6 +1,7 @@
 import type {
   CompanyId,
   Connection,
+  ConnectionId,
   ConnectorEntry,
   LakeCatalog,
   LakeRun,
@@ -22,6 +23,8 @@ export type Source = {
 
 type CatalogTable = LakeCatalog['tables'][number]
 
+type LastCopies = ReadonlyMap<ConnectionId, LakeRun | null | undefined>
+
 export type ListedSource = Source & { tables: readonly CatalogTable[] | undefined }
 
 /**
@@ -41,6 +44,11 @@ export function summaryOfLake({ tables, lastRun }: LakeTablesOfConnection): Lake
 
 function runsOf(tables: readonly CatalogTable[]): LakeRun[] {
   return tables.flatMap(({ freshness }) => (freshness.kind === 'COPY' ? [freshness.run] : []))
+}
+
+/** Each copied connection's last round, for Integrações, which says what Fontes says (card #2425). */
+export function useLastCopies(companyId: CompanyId): LastCopies {
+  return new Map(useSources(companyId).sources.map((one) => [one.connection.id, one.lastRun]))
 }
 
 /**

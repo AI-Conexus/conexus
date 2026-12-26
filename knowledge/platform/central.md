@@ -49,7 +49,7 @@ The operator also creates and deletes a client's lake there ([lakehouse](../lake
 ### The bell
 
 [`hub/notifications`](../../apps/server/src/hub/notifications/) stores the notices of treated
-tables that held or came back, each row visible to its person only. The screen reads the list every minute while the window is
+tables that held or came back and of connections that stopped, each row visible to its person only. The screen reads the list every minute while the window is
 visible, shows the unread count and marks them as read. The list has 30 a page.
 
 A treatment run that closes tells who may approve treatments (owner and administrators), once per
@@ -64,6 +64,11 @@ hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer
 rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
 when the table no longer exists. The bell uses `textOf` to show the table's label in the screen's
 language. The treatment e-mail uses `portugueseOf` and keeps the label in Portuguese.
+
+A connection that was `ACTIVE` and had its login refused tells who manages connections, once per
+fall ([connectors](../connectors/overview.md#the-state-of-a-connections-key)): one row per person, no
+e-mail, and tapping it opens the connection. The row leaves with its connection. A row that fails is
+printed (`CONNECTION_NOTICE_FAILED`) and the state stays written.
 
 ### The administration record
 

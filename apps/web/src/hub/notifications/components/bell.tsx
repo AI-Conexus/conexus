@@ -1,5 +1,5 @@
-import type { CompanyId, NotificationRow } from '@conexus/hub-api'
-import { noticedTablePath } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, NotificationRow } from '@conexus/hub-api'
+import { noticedConnectionPath, noticedTablePath } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { BellIcon } from 'lucide-react'
@@ -45,13 +45,25 @@ export function unreadNote(count: number): string | undefined {
   return i18n.t('notifications:unreadNote', { count })
 }
 
-/** What a notice says: the table by its label in Prata and its name in Ouro, or that it left. */
-function noticeText({ kind, table }: NotificationRow): string {
+/**
+ * What a notice says: the table by its label in Prata and its name in Ouro, or that it left; or the
+ * connection that stopped.
+ */
+function noticeText(notice: NotificationRow): string {
+  if (notice.kind === 'CONNECTION_REFUSED')
+    return i18n.t('notifications:connectionRefused', { name: notice.connection.name })
+  const { kind, table } = notice
   if (table === null) return i18n.t('notifications:tableGone')
   const name = table.layer === 'silver' ? textOf(table.label) : table.name
   return kind === 'TREATMENT_HELD'
     ? i18n.t('notifications:held', { name })
     : i18n.t('notifications:back', { name })
+}
+
+/** Where tapping a notice leads: its table or its connection; a table that left, the company's page. */
+function noticePath(company: CompanyNickname, notice: NotificationRow): string {
+  if (notice.kind === 'CONNECTION_REFUSED') return noticedConnectionPath(company, notice.connection)
+  return notice.table === null ? `/${company}` : noticedTablePath(company, notice.table)
 }
 
 function Item(props: { notice: NotificationRow; onTap: () => void }) {
@@ -61,7 +73,7 @@ function Item(props: { notice: NotificationRow; onTap: () => void }) {
   return (
     <Row>
       <Link
-        to={notice.table === null ? `/${company}` : noticedTablePath(company, notice.table)}
+        to={noticePath(company, notice)}
         onClick={props.onTap}
         className={cn(rowBody({ kind: 'link' }), 'justify-start')}
       >

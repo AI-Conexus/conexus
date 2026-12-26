@@ -1,0 +1,50 @@
+import { randomUUID } from 'node:crypto'
+import type { CompanyId, PersonId } from '@conexus/hub-api'
+import type { Database } from '../../platform/database.ts'
+import { databaseFailure, memberScope } from '../../platform/database.ts'
+import type { FailureLog } from '../../platform/failure.ts'
+import { logFailure } from '../../platform/failure.ts'
+import type { Fall } from '../connectors/public.ts'
+import type { IdentityPorts } from '../identity/public.ts'
+import { notification } from './tables.ts'
+
+type Deps = {
+  database: Database
+  identity: Pick<IdentityPorts, 'membersAllowed'>
+  log: FailureLog
+}
+
+/** Who manages the company's connections now. */
+function managers(deps: Deps, companyId: CompanyId): Promise<readonly PersonId[]> {
+  return deps.database.read({ kind: 'COMPANY', companyId, personId: null }, (tx) =>
+    deps.identity.membersAllowed(tx, { companyId, action: 'manageConnections', locks: false }),
+  )
+}
+
+/**
+ * The notice of a connection that stopped working, one for each person who manages connections
+ * (card #2424). The refusal that took it out of work calls this once; it never throws, since that
+ * write has committed, and a failure is printed.
+ */
+export async function connectionRefused(deps: Deps, fall: Fall): Promise<void> {
+  const { companyId, connectionId, at } = fall
+  const fields = { companyId, connectionId }
+  try {
+    for (const personId of await managers(deps, companyId)) {
+      await deps.database.command(memberScope({ companyId, personId }), (tx) =>
+        tx.insert(notification).values({
+          id: randomUUID(),
+          companyId,
+          personId,
+          kind: 'CONNECTION_REFUSED',
+          connectionId,
+          runId: at.toISOString(),
+          createdAt: at,
+        }),
+      )
+      deps.log.info({ ...fields, kind: 'CONNECTION_REFUSED' }, 'NOTIFICATION_CREATED')
+    }
+  } catch (error) {
+    logFailure(deps.log, databaseFailure(error), fields, 'CONNECTION_NOTICE_FAILED')
+  }
+}
