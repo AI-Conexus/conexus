@@ -58,7 +58,7 @@
   "pick.search": "Search tables",
   "pick.noneFound": "No table with that name.",
   "pick.lakeName": "Name in the lake",
-  "pick.dictionaryOut": "The system's dictionary has not been read yet.",
+  "pick.dictionaryOut": "The system's table list has not been read yet.",
   "pick.one": "Check at least one table to continue.",
   "pick.group": "Check the {{group}} group",
   "when.interval": "Interval",
