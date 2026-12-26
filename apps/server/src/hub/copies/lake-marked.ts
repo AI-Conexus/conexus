@@ -115,40 +115,42 @@ export async function heldSilverNames(tx: ReadTx): Promise<ReadonlySet<string>> 
   return new Set(rows.map((row) => row.silverName ?? row.name))
 }
 
+const MARKED_FIELDS = {
+  id: lakeTable.id,
+  connectionId: lakeTable.connectionId,
+  connectorId: lakeCopy.connectorId,
+  source: lakeTable.sourceTable,
+  name: lakeTable.name,
+  silverName: lakeTable.silverName,
+  rows: lakeTable.rows,
+  ...CREATED_COLUMNS,
+}
+
+const OF_ITS_COPY = and(
+  eq(lakeCopy.companyId, lakeTable.companyId),
+  eq(lakeCopy.connectionId, lakeTable.connectionId),
+)
+
+function markedTable(
+  row: Readonly<{ rows: number | null; createdAt: Date | null; createdByName: string | null }>,
+) {
+  const marked = Marked.parse(row)
+  return {
+    ...marked,
+    silverName: marked.silverName ?? marked.name,
+    appliedToCurrent: row.rows !== null,
+    created: createdOf(row),
+  }
+}
+
 /** The marked tables without their columns, which are most of their bytes (`markedColumnsOf`). */
 export async function markedRowsOf(tx: ReadTx) {
   const rows = await tx
-    .select({
-      id: lakeTable.id,
-      connectionId: lakeTable.connectionId,
-      connectorId: lakeCopy.connectorId,
-      source: lakeTable.sourceTable,
-      name: lakeTable.name,
-      silverName: lakeTable.silverName,
-      rows: lakeTable.rows,
-      ...CREATED_COLUMNS,
-    })
+    .select(MARKED_FIELDS)
     .from(lakeTable)
-    .innerJoin(
-      lakeCopy,
-      and(
-        eq(lakeCopy.companyId, lakeTable.companyId),
-        eq(lakeCopy.connectionId, lakeTable.connectionId),
-      ),
-    )
+    .innerJoin(lakeCopy, OF_ITS_COPY)
     .where(stillMarked)
-  return rows.map((row) => {
-    const marked = Marked.parse(row)
-    const appliedToCurrent = row.rows !== null
-    const silverName = marked.silverName ?? marked.name
-    const created = createdOf(row)
-    return {
-      ...marked,
-      silverName,
-      appliedToCurrent,
-      created,
-    }
-  })
+  return rows.map(markedTable)
 }
 
 /**
@@ -177,17 +179,19 @@ export async function markedColumnsOf(
   )
 }
 
-/** The marked tables with all their columns, for who checks an app's reads against them. */
+/**
+ * The marked tables with all their columns, for who checks an app's reads against them. One query: a
+ * publication reads it `read committed`, where a table marked between two would come with none.
+ */
 export async function markedTablesOf(tx: ReadTx) {
-  const marked = await markedRowsOf(tx)
   const rows = await tx
-    .select({ id: lakeTable.id, columns: lakeTable.columns })
+    .select({ ...MARKED_FIELDS, columns: lakeTable.columns })
     .from(lakeTable)
+    .innerJoin(lakeCopy, OF_ITS_COPY)
     .where(stillMarked)
-  const columns = new Map(rows.map((row) => [row.id, StoredColumns.parse(row.columns)]))
-  return marked.map((table) => ({
-    ...table,
-    columns: (columns.get(table.id) ?? []).map(inLakeSpelling),
+  return rows.map((row) => ({
+    ...markedTable(row),
+    columns: StoredColumns.parse(row.columns).map(inLakeSpelling),
   }))
 }
 
