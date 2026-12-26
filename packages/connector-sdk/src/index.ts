@@ -32,7 +32,7 @@ export {
   toolNameOf,
 } from './definition.ts'
 export { ExactNumber, Numbers, parseExact, parseJson } from './exact-json.ts'
-export { columnNamesOf, type GridCell, textOfCell } from './grid.ts'
+export { columnNamesOf, columnsAfterGap, type GridCell, textOfCell } from './grid.ts'
 export { continued, nextLinkOf, responseHeaders } from './link.ts'
 export {
   type AppKeys,
@@ -131,6 +131,7 @@ export {
 } from './tables.ts'
 export {
   type AccountReach,
+  copiedDeclarationOf,
   type FoundTable,
   isAccountTable,
   isGone,
@@ -150,6 +151,7 @@ export { lakeNameOf, suggestedLakeName, tablePrefixOf } from './tables-names.ts'
 export { pageInput, placeAfter } from './tables-operation.ts'
 export {
   discoverTables,
+  isRefusedLogin,
   readTablePage,
   type SourceServed,
   sourceServed,

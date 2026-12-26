@@ -1,3 +1,4 @@
+import type { Operation } from './operation.ts'
 import type {
   ConnectorTables,
   DiscoveredTable,
@@ -24,12 +25,30 @@ import { outOfOrder } from './tables-order.ts'
 import type { LocalizedText } from './text.ts'
 import { portugueseOf } from './text.ts'
 
+/** A call of one reading of the source. */
+type Ask = <I, O>(operation: Operation<I, O>, input: I) => ReturnType<typeof called<I, O>>
+
+/** A login the source refused: every later call of the same reading answers it, unsent. */
+function askingUntilRefused(reach: TableReach): Ask {
+  let refused: TableReadFailed | undefined
+  return async (operation, input) => {
+    if (refused !== undefined) return refused
+    const read = await called(reach, operation, input)
+    if (read.kind === 'FAILED' && isRefusedLogin(read)) refused = read
+    return read
+  }
+}
+
+export function isRefusedLogin(failed: TableReadFailed): boolean {
+  return failed.code === 'COPY_SOURCE_NEEDS_REAUTH'
+}
+
 type Discovered = Readonly<{
   found: ReadonlyMap<string, DiscoveredTable>
   failed: ReadonlyMap<string, TableReadFailed>
 }>
 
-async function discoveredOf(reach: TableReach, tables: ConnectorTables): Promise<Discovered> {
+async function discoveredOf(ask: Ask, tables: ConnectorTables): Promise<Discovered> {
   const found = new Map<string, DiscoveredTable>()
   const failed = new Map<string, TableReadFailed>()
   const { discover } = tables
@@ -45,7 +64,7 @@ async function discoveredOf(reach: TableReach, tables: ConnectorTables): Promise
   ]
   for (let at = 0; at < wanted.length; at += discover.tables) {
     const batch = wanted.slice(at, at + discover.tables)
-    const read = await called(reach, discover.operation, { tables: batch })
+    const read = await ask(discover.operation, { tables: batch })
     if (read.kind === 'READ') for (const table of read.value.tables) found.set(table.table, table)
     else for (const table of batch) failed.set(table, read)
   }
@@ -56,10 +75,13 @@ type Listed = Readonly<{
   declaration: TableDeclaration
   columns: readonly TableColumn[] | null
   failed?: TableReadFailed
+  /** Titled columns of an account table that the read leaves out. */
+  skipped?: number
 }>
 
 /** A table found in the account asks its own columns of the account, read by the input that reads its rows (Airbyte's `DynamicSchemaLoader`). */
 async function accountColumnsOf(
+  ask: Ask,
   reach: TableReach,
   declaration: TableDeclaration,
 ): Promise<Listed | undefined> {
@@ -72,7 +94,7 @@ async function accountColumnsOf(
     columns.kind !== 'DISCOVERED'
   )
     return undefined
-  const read = await called(reach, account.columns, source.input)
+  const read = await ask(account.columns, source.input)
   // A table refused alone is one the source no longer has.
   if (read.kind !== 'READ')
     return isGone(read)
@@ -85,7 +107,8 @@ async function accountColumnsOf(
   const apart = new Set(kept.map(({ name }) => name.toLowerCase())).size === kept.length
   if (!apart || !namedOf(declaration).every((name) => names.has(name)))
     return { declaration, columns: null, failed: UNREADABLE }
-  return { declaration, columns: kept }
+  const { skipped } = read.value
+  return { declaration, columns: kept, ...(skipped ? { skipped } : {}) }
 }
 
 function columnsOf(
@@ -108,15 +131,16 @@ function columnsOf(
 /**
  * The one discovery: what the window lists (U8) and what `tap --discover` writes (U4). Null columns:
  * the dictionary did not answer, and `failed` says why when the source stopped the call; without it
- * the dictionary has no such table.
+ * the dictionary has no such table. A refused login ends the reading.
  */
 export async function discoverTables(reach: TableReach): Promise<readonly Listed[]> {
   const { tables } = reach.connector
   if (tables === undefined) return []
-  const { found, failed } = await discoveredOf(reach, tables)
+  const ask = askingUntilRefused(reach)
+  const { found, failed } = await discoveredOf(ask, tables)
   const listed: Listed[] = []
   for (const declaration of tables.declared) {
-    const own = await accountColumnsOf(reach, declaration)
+    const own = await accountColumnsOf(ask, reach, declaration)
     if (own !== undefined) {
       listed.push(own)
       continue
@@ -134,11 +158,19 @@ export type SourceServed =
   | Readonly<{ kind: 'SERVED' }>
   | Readonly<{ kind: 'NOT_SERVED'; reason: string; text: LocalizedText }>
   | Readonly<{ kind: 'UNKNOWN' }>
+  | Readonly<{ kind: 'LOGIN_REFUSED'; failed: TableReadFailed }>
+
+/** What a failed probe ends the asking with, or null to try the next one. */
+function endedBy(failed: TableReadFailed): SourceServed | null {
+  if (failed.code === 'COPY_SOURCE_REFUSED' || failed.code === 'COPY_SOURCE_UNREADABLE') return null
+  return isRefusedLogin(failed) ? { kind: 'LOGIN_REFUSED', failed } : { kind: 'UNKNOWN' }
+}
 
 /**
  * Whether the copy can read this source. Only an answer a probe reads as proof decides: a probe the
  * source refused, or whose answer nothing reads, passes to the next one, and a source out of reach
- * or a refused login ends the asking. Without proof it is `UNKNOWN`, never `NOT_SERVED`.
+ * ends the asking. Without proof it is `UNKNOWN`, never `NOT_SERVED`. A refused login ends the
+ * reading: the caller asks nothing more of the source.
  */
 export async function sourceServed(reach: TableReach): Promise<SourceServed> {
   const served = reach.connector.tables?.served
@@ -146,8 +178,9 @@ export async function sourceServed(reach: TableReach): Promise<SourceServed> {
   for (const probe of served.probes) {
     const read = await called(reach, probe.operation, {})
     if (read.kind === 'FAILED') {
-      if (read.code === 'COPY_SOURCE_REFUSED' || read.code === 'COPY_SOURCE_UNREADABLE') continue
-      break
+      const ended = endedBy(read)
+      if (ended === null) continue
+      return ended
     }
     const verdict = probe.proves(read.value)
     if (verdict === null) continue

@@ -1,5 +1,6 @@
-import type { Capture } from './parity.ts'
+import type { Accepted, Capture } from './parity.ts'
 import { box, desktop, inSheet, PLACES, title } from './parity-frame.ts'
+import { COPY_AGAIN, SEGMENTED_FILTER, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
 
 // The three captures of Execuções of card #2183, measured on the PNG in `conexus-notes`: the frame
 // is the r3's with its narrow panel, the page is the hour strip, the filters, the list and the detail.
@@ -28,7 +29,7 @@ const FACTS = [
 function capture(
   name: string,
   state: string,
-  page: { panel?: readonly string[]; sheet: readonly string[]; waiting?: Capture['waiting'] },
+  page: { panel?: readonly string[]; sheet: readonly string[]; accepted?: readonly Accepted[] },
 ): Capture {
   return desktop(`r3-execucoes-${name}-claro-1366x900`, state, 'r3-narrow', {
     panel: page.panel ?? PLACES,
@@ -46,11 +47,7 @@ function capture(
           }),
     },
     sheet: page.sheet,
-    waiting: {
-      // The status filter is the app's segmented control, where the prototype draws loose chips.
-      ...(name === 'vazio' ? {} : { filters: '#2183' as const }),
-      ...page.waiting,
-    },
+    accepted: [...(name === 'vazio' ? [] : [SEGMENTED_FILTER]), ...(page.accepted ?? [])],
   })
 }
 
@@ -62,10 +59,10 @@ export const RUNS_CAPTURES: readonly Capture[] = [
       return place === 'Execuções' ? [place, '1 falhou'] : [place]
     }),
     sheet: [...FILTERS, 'Precisa de você', 'O resto de hoje', ...COLUMNS, 'Religar', ...FACTS],
+    accepted: [COPY_AGAIN],
   }),
   capture('normal', 'Dados, as execuções que deram certo', {
-    // A treatment's facts are the card's criterion 19 (Dado lido, Tempo no motor), not a machine.
-    waiting: { 'sheet:Memória no pico': '#2183', 'sheet:CPU no pico': '#2183' },
+    accepted: [TREATMENT_WITHOUT_PEAKS],
     sheet: [...FILTERS, ...COLUMNS, 'Abrir o tratamento', ...FACTS],
   }),
   capture('vazio', 'Dados, nenhuma execução hoje', {

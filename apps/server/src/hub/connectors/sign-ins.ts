@@ -314,7 +314,7 @@ async function written(
           .update(connection)
           .set({
             ...{ ...linked, revision: target.revision + 1, refreshUntil: null },
-            ...{ testedAt: null, testedBy: null },
+            ...{ testedAt: null, testedBy: null, refusedAt: null },
           })
           .where(and(ofCompany(viewer, id), eq(connection.revision, target.revision), NOT_REMOVING))
           .returning({ id: connection.id })

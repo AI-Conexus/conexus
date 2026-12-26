@@ -9,6 +9,7 @@ export type CadernoSheet = Readonly<{
   colunas: readonly TableColumn[]
   linhas: readonly Readonly<Record<string, unknown>>[]
   tabela?: string // the id the account gives the table; absent, the notebook's and the sheet's
+  fora?: number // titled columns the columns read leaves out
 }>
 
 export type CadernoNotebook = Readonly<{
@@ -95,6 +96,7 @@ export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
       tables: (notebook?.folhas ?? []).map((sheet) => ({
         id: sheet.tabela ?? `${notebook?.id}_${sheet.id}`,
         name: `${notebook?.nome}: ${sheet.nome}`,
+        path: [notebook?.nome, sheet.nome],
         input: { caderno: notebook?.id, folha: sheet.id },
       })),
     })
@@ -109,7 +111,10 @@ export function cadernoFake(account: readonly CadernoNotebook[] = CONTA_UM) {
     if (url.pathname === '/cadernos') return places(url)
     const sheets = /^\/cadernos\/([^/]+)\/folhas$/.exec(url.pathname)
     if (sheets !== null) return sheetsOf(decodeURIComponent(sheets[1] ?? ''))
-    if (url.pathname === '/colunas') return json({ columns: sheetOf(url)?.colunas ?? [] })
+    if (url.pathname === '/colunas') {
+      const { colunas = [], fora } = sheetOf(url) ?? {}
+      return json({ columns: colunas, skipped: fora })
+    }
     return url.pathname === '/linhas' ? rowsOf(url) : undefined
   }
   return { ...armazemFake(route), lists }

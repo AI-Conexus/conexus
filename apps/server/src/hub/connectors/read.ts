@@ -2,7 +2,6 @@ import type { Answered, Native, NeedsReauth, Operation } from '@conexus/connecto
 import { CONCURRENT_CALL } from '@conexus/connectors'
 import type { CompanyId, ConversationId, ProjectId } from '@conexus/hub-api'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
-import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { memberScope } from '../../platform/database.ts'
 import type { Consumer } from '../access/public.ts'
@@ -10,10 +9,9 @@ import type { Speaker } from '../identity/public.ts'
 import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
-import { NOT_REMOVING } from './removing.ts'
+import { keyRefused } from './key-state.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { whoOf } from './rows.ts'
-import { connection } from './tables.ts'
 import type { TokenFailure } from './tokens.ts'
 import { sessionFor } from './tokens.ts'
 
@@ -78,23 +76,6 @@ const ISSUES_MAX = 1000
 export function issuesOf(error: z.ZodError): string {
   const each = error.issues.map((issue) => `${issue.path.join('.') || '(input)'}: ${issue.message}`)
   return each.join('; ').slice(0, ISSUES_MAX)
-}
-
-/** The key the provider refused is the company's to connect again: the next call is NOT_GRANTED until they do. */
-function needsReauth(deps: Deps, a: ReadRequest) {
-  return deps.database.command(memberScope(whoOf(a.viewer)), (tx) =>
-    tx
-      .update(connection)
-      .set({ state: 'NEEDS_REAUTH' })
-      .where(
-        and(
-          eq(connection.id, a.opened.id),
-          eq(connection.companyId, a.ids.companyId),
-          NOT_REMOVING,
-          sql`${connection.linkedAt} = ${a.opened.linkedAt}::timestamptz`,
-        ),
-      ),
-  )
 }
 
 /** The Projeto of the line, only where the reader works in one: a log field is a scalar, never `undefined`. */
@@ -209,7 +190,11 @@ export async function readThrough(deps: Deps, a: ReadRequest): Promise<ReadAnswe
       { connectionId: a.opened.id, connector: a.opened.connector.id },
       'CONNECTOR_CONCURRENCY_FAULT',
     )
-  if (result.kind === 'AUTH_REFUSED') await needsReauth(deps, a)
+  // The next call is NOT_GRANTED until someone connects it again.
+  if (result.kind === 'AUTH_REFUSED') {
+    const at = { companyId: a.ids.companyId, connectionId: a.opened.id }
+    await keyRefused(deps, memberScope(whoOf(a.viewer)), at, { linkedAt: a.opened.linkedAt })
+  }
   const ms = Math.round(performance.now() - started)
   deps.log.info(
     {

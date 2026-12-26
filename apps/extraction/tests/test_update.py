@@ -315,6 +315,53 @@ def test_o_athena_recusa(task: Task) -> None:
     assert task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows > 100
 
 
+def test_a_recusa_do_athena_diz_qual_instrucao_e_por_que(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """As in the round of 2026-12-25: the first `MERGE` runs, the next does not find the table."""
+    task.athena.unseen = lambda sql: sql.startswith("MERGE") and "THEN INSERT" in sql
+    assert task.run(task.spec(NOTAS)) == 0
+    query = next(query for query, ran in task.athena.executions.items() if "THEN INSERT" in ran.sql)
+    [result] = task.aws.sent
+    # Athena's sentence, without its catalog's path: that path carries the AWS account's number.
+    sentence = "line 1:15: Table 'retida' does not exist"
+    assert result["outcome"]["system"] == {
+        "status": None,
+        "code": "TABLE_NOT_FOUND",
+        "message": sentence,
+        "reference": query,
+    }
+    logged = capfd.readouterr().err
+    [said] = [json.loads(line) for line in logged.splitlines() if '"UPDATE_FAILED"' in line]
+    assert {
+        name: said[name] for name in ("athena", "cause", "statement", "query", "retryable")
+    } == {
+        "athena": 1301,
+        "cause": "TABLE_NOT_FOUND",
+        "statement": "MERGE.INSERT.bronze",
+        "query": query,
+        "retryable": False,
+    }
+    assert said["message"] == sentence
+    assert "111122223333" not in logged + json.dumps(result)
+
+
+def test_a_frase_que_pode_citar_uma_celula_nao_sai_do_athena(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """S41: a planted secret and a planted cell value are kept by Athena alone."""
+    task.athena.refuse = lambda sql: sql.startswith("MERGE")
+    task.athena.says = "INVALID_CAST_ARGUMENT: Cannot cast 'SEGREDO-plantado' to BIGINT: 'Maria'"
+    assert task.run(task.spec(NOTAS)) == 0
+    [result] = task.aws.sent
+    system = result["outcome"]["system"]
+    assert (system["code"], system["message"]) == ("INVALID_CAST_ARGUMENT", None)
+    logged = capfd.readouterr().err
+    assert '"UPDATE_FAILED"' in logged
+    for planted in ("SEGREDO", "Maria"):
+        assert planted not in logged + json.dumps(task.aws.sent)
+
+
 def test_a_inteira_nao_aplicada_nao_apaga_o_que_veio_depois(task: Task) -> None:
     task.athena.refuse = lambda sql: sql.startswith("MERGE")
     first = task.spec(NOTAS, whole=False)

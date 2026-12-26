@@ -1,6 +1,6 @@
 import type { LakeTablesOfConnection } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { http } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
@@ -47,8 +47,8 @@ test('a seção: as tabelas copiadas ficam sob o assunto, com o número de colun
 })
 
 for (const [language, group, table, words] of [
-  ['en', 'Sales', 'Invoices and orders', { tab: 'Tables', section: 'Tables in the lake' }],
-  ['pt-BR', 'Vendas', 'Notas e pedidos', { tab: 'Tabelas', section: 'Tabelas no lake' }],
+  ['en', 'Sales', 'Invoices and orders', { tab: /^Tables/, section: 'Tables in the lake' }],
+  ['pt-BR', 'Vendas', 'Notas e pedidos', { tab: /^Tabelas/, section: 'Tabelas no lake' }],
 ] as const) {
   test(`a tabela copiada e o assunto dela na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
@@ -123,7 +123,7 @@ test('a seção: a primeira leitura que falha diz o erro no lugar das tabelas, e
     ...connectionsHub(viewOf({ connections: [connection], lake: lake() }), answers).handlers,
   )
   mount(sourceOf(connection))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
   expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
   delete answers.lake
@@ -201,6 +201,26 @@ test('a seção: a rodada aberta no Hub aparece como Rodando…, e a recusa por 
       'A ligação está copiando agora. Desmarque quando a rodada terminar.',
     ),
   ).toBeTruthy()
+})
+
+test('a seção: um Salvar sem resposta não diz que falhou: diz que não confirmou e mantém a escolha', async () => {
+  const { section } = await openTables(
+    server,
+    { lake: lake() },
+    { copy: () => HttpResponse.error() },
+  )
+  fireEvent.click(within(section).getByRole('button', { name: /^Outras tabelas do Sankhya \(2\)/ }))
+  fireEvent.click(await within(section).findByRole('checkbox', { name: 'Parceiros' }))
+  fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
+  expect(
+    await within(section).findByText(
+      'Não confirmamos se salvou. A tela mostra o que está guardado.',
+    ),
+  ).toBeTruthy()
+  expect(within(section).getByRole('checkbox', { name: 'Parceiros' })).toHaveProperty(
+    'ariaChecked',
+    'true',
+  )
 })
 
 function PUTS<Call extends { method: string }>(sent: Call[]) {

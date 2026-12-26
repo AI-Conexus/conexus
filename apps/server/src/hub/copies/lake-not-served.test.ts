@@ -50,30 +50,45 @@ test('num Sankhya em SQL Server a lista diz por quê, nos dois idiomas, e não o
   const { on } = await copyOn(t)
   const connection = await on.linked()
   await database(on, 'SQL_SERVER')
-  const view = on.viewOf(await on.get(connection))
+  const view = await on.readDictionary(connection)
   assert.deepEqual(view.lake, { kind: 'NOT_SERVED', reason: REASON })
   assert.deepEqual(view.tables, [])
 })
 
-test('marcar é recusado antes de tocar o banco ou a AWS, mesmo com uma desmarcação no pedido', async (t) => {
+test('marcar não pergunta nada à fonte: a rodada que nasce fecha COPY_SOURCE_NOT_SERVED, sem tarefa', async (t) => {
+  const { on } = await copyOn(t)
+  const connection = await on.linked()
+  await database(on, 'SQL_SERVER')
+  const saved = await on.put(connection, { tables: [NOTAS], ...DAILY })
+  assert.equal(saved.statusCode, 200, saved.body)
+  await on.hub.lakeRuns.idle()
+  const [round] = await on.rows(`select code from copies.lake_run where connection_id = $1`, [
+    connection,
+  ])
+  assert.equal(round?.code, 'COPY_SOURCE_NOT_SERVED')
+  assert.equal(on.aws.tasks().length, 0)
+})
+
+test('lida a fonte, marcar é recusado sem tocar a AWS, mesmo com uma desmarcação no pedido', async (t) => {
   const { on, dropped, connection } = await copiedBefore(t)
+  await on.readDictionary(connection)
   const before = await counts(on)
   const refused = await on.put(connection, { tables: [PARCEIROS], ...DAILY })
   assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'COPY_SOURCE_NOT_SERVED'])
-  await on.hub.lakeRuns.idle()
-  assert.deepEqual(await counts(on), before)
-  assert.deepEqual(dropped, [])
 
   const first = await on.linked('Filial')
+  await on.readDictionary(first)
   const own = { source: NOTAS.source, name: 'sankhya__filial_notas' }
   const never = await on.put(first, { tables: [own], ...DAILY })
   assert.deepEqual([never.statusCode, codeOf(never)], [409, 'COPY_SOURCE_NOT_SERVED'])
+  await on.hub.lakeRuns.idle()
   assert.deepEqual(await counts(on), before)
+  assert.deepEqual(dropped, [])
 })
 
 test('a cópia marcada antes fica à mostra, a rodada fecha sem nova tentativa e sem tarefa, e desmarcar tudo a apaga', async (t) => {
   const { on, dropped, connection } = await copiedBefore(t)
-  const view = on.viewOf(await on.get(connection))
+  const view = await on.readDictionary(connection)
   assert.equal(view.lake.kind, 'NOT_SERVED')
   assert.deepEqual(view.tables.map((table) => [table.source, table.copy.kind]).sort(), [
     ['TGFCAB', 'MARKED'],
@@ -108,14 +123,14 @@ test('sem prova do banco a lista responde como sempre', async (t) => {
   const { on } = await copyOn(t)
   const connection = await on.linked()
   on.fake.switches.refuse.add('consultar')
-  const refused = on.viewOf(await on.get(connection))
+  const refused = await on.readDictionary(connection)
   assert.equal(refused.lake.kind, 'READY')
   assert.ok(refused.tables.length > 0)
 
   on.fake.switches.refuse.clear()
   on.fake.expireTokens()
   on.fake.switches.expireToken = true
-  assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'READY')
+  assert.equal((await on.readDictionary(connection)).lake.kind, 'READY')
 })
 
 test('num Oracle que serve, a lista pergunta o banco uma vez só, antes do dicionário', async (t) => {
@@ -130,7 +145,7 @@ test('num Oracle que serve, a lista pergunta o banco uma vez só, antes do dicio
   const { on } = await copyOn(t)
   const connection = await on.linked()
   const before = sent.length
-  assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'READY')
+  assert.equal((await on.readDictionary(connection)).lake.kind, 'READY')
   const sql = sent.slice(before).filter((body) => body.includes('DbExplorerSP.executeQuery'))
   assert.match(sql[0] ?? '', /FROM DUAL OFFSET 0 ROWS/)
   assert.ok(sql.length > 1)
@@ -149,5 +164,5 @@ test('o prazo da leitura conta as sondas: três perguntas lentas, cada uma no pr
   await database(on, 'ORACLE_11G')
   // The test Hub gives a call 1 s. The login and three probes pass 2 s, what the login and the dictionary alone get.
   delayMs = 600
-  assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'NOT_SERVED')
+  assert.equal((await on.readDictionary(connection)).lake.kind, 'NOT_SERVED')
 })

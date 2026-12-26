@@ -13,7 +13,13 @@ import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
 import { RUNS_CAPTURES } from './parity-runs-captures.ts'
 import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
-import { P1_ACCESS, P1_ROOT } from './parity-words.ts'
+import {
+  COPY_AGAIN,
+  FOLDER_WITHOUT_CREATED,
+  P1_ACCESS,
+  P1_ROOT,
+  TODAY_AS_BUILT,
+} from './parity-words.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
 // `cards/2182-dados-parte-1-o-painel-em-blocos-a-visao-geral/` (the two 390 px pages of card 2044
@@ -48,6 +54,7 @@ export const CAPTURES: readonly Capture[] = [
       'Fontes',
       'Execuções',
     ],
+    accepted: [COPY_AGAIN],
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -58,7 +65,7 @@ export const CAPTURES: readonly Capture[] = [
     },
     sheet: ['Catálogo', 'As camadas agora', 'O que mudou hoje'],
     // The capture boxes the day's list alone and draws it lower; the region is the whole section.
-    waiting: { changes: '#2195' },
+    accepted: [TODAY_AS_BUILT],
   }),
   desktop(
     'r3-catalogo-hoje-falha-claro-1366x900',
@@ -72,6 +79,7 @@ export const CAPTURES: readonly Capture[] = [
         layers: inSheet('role=region[name="As camadas agora"]', box(383, 367, 944, 131)),
       },
       sheet: ['Catálogo', 'Precisa de você', 'Religar', 'As camadas agora', 'O que mudou hoje'],
+      accepted: [COPY_AGAIN],
     },
   ),
   desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'p1', {
@@ -98,17 +106,25 @@ export const CAPTURES: readonly Capture[] = [
     sheet: ['Dados', 'Bronze', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
   }),
   desktop('p1-pasta-vazia-claro-1366x900', 'Paridade, uma pasta vazia', 'p1', {
-    panel: TREE_P1,
+    // The empty folder is open in the tree, and says so under its name there too.
+    panel: TREE_P1.flatMap((label) => (label === 'Prata' ? [label, 'Pasta vazia'] : [label])),
     regions: { title: title(448, 125, 87, 15) },
-    sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Pasta vazia', 'Mover uma tabela para cá'],
-    waiting: {},
+    sheet: [
+      'Dados',
+      'Prata',
+      'Criada hoje, ainda vazia.',
+      'Nova pasta',
+      'Acessos',
+      'Pasta vazia',
+      'Mover uma tabela para cá',
+    ],
+    waiting: { 'panel:+Apps': '#2265' },
   }),
   desktop('r3-pasta-falha-claro-1366x900', 'Paridade, uma pasta caída', 'r3', {
     panel: TREE_R3,
     sheet: ['Catálogo', 'Permissões', 'Religar', 'Nome', 'Descrição', 'Frescor', 'Criada'],
-    accepted: [P1_ROOT, P1_ACCESS],
-    // The 10/12 round (p1) draws the folder's list without "Criada"; #2210 is who brings "Criada".
-    waiting: { 'sheet:Criada': '#2210' },
+    // The 10/12 round (p1) draws the folder's list without "Criada".
+    accepted: [P1_ROOT, P1_ACCESS, FOLDER_WITHOUT_CREATED, COPY_AGAIN],
   }),
   ...TABLE_CAPTURES,
   ...QUERIES_CAPTURES,

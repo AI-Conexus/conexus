@@ -550,6 +550,10 @@
           "mayEmpty": {
             "type": "boolean",
             "const": true
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": ["source", "name", "whole"],
@@ -831,6 +835,17 @@
                           {
                             "type": "string",
                             "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "reference": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 128
                           },
                           {
                             "type": "null"

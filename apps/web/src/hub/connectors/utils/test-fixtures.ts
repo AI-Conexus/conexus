@@ -81,6 +81,28 @@ export const MERCADO_LIVRE = ConnectorEntry.parse({
   fields: [],
 })
 
+/** A connector whose login ends on the system's file picker. */
+export const GOOGLE_DRIVE = ConnectorEntry.parse({
+  id: 'google-drive',
+  name: 'Google Drive',
+  version: '1.0.0',
+  category: { 'pt-BR': 'Planilhas', en: 'Spreadsheets' },
+  summary: {
+    'pt-BR': 'As planilhas que você escolher no Google Drive da empresa, copiadas para o lago.',
+    en: "The spreadsheets you choose in the company's Google Drive, copied to the lake.",
+  },
+  logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="#1a73e8"/></svg>',
+  database: null,
+  auth: 'oauth2_code',
+  lakeUnavailable: null,
+  filePick: {
+    choose: { 'pt-BR': 'Escolher planilhas', en: 'Choose spreadsheets' },
+    none: { 'pt-BR': 'Nenhuma planilha escolhida', en: 'No spreadsheet chosen' },
+  },
+  subjects: [],
+  fields: [],
+})
+
 let made = 0
 
 /** A connection of the company to the Sankhya, linked by Ana and not yet tested, unless `fields` say otherwise. */
@@ -96,6 +118,7 @@ export function connectionOf(fields: Partial<ConnectionOf> = {}): ConnectionOf {
     linkedBy: { id: ANA.id, name: 'Ana' },
     linkedAt: '2026-10-29T12:00:00.000Z',
     testedAt: null,
+    refusedAt: null,
     testedBy: null,
     account: null,
     database: null,

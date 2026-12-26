@@ -27,6 +27,8 @@ export type PageHeaderProps = {
   fullTitle?: string
   /** Where the header sits in its page; never its type or colour. */
   className?: string
+  /** The actions stay at the right of the words, which wrap beside them, however long they run. */
+  beside?: true
 }
 
 function headingOf(level: NonNullable<PageHeaderProps['level']>) {
@@ -105,7 +107,10 @@ export function PageHeader(props: PageHeaderProps) {
             align === 'start' ? 'sm:items-start' : 'sm:items-center',
           )}
         >
-          <div data-slot="page-header-words" className="flex min-w-0 flex-col gap-xs">
+          <div
+            data-slot="page-header-words"
+            className={cn('flex min-w-0 flex-col gap-xs', props.beside && 'sm:flex-1 sm:basis-0')}
+          >
             {words}
           </div>
           {/* An action that decides for itself may draw nothing: the row then takes no room. */}

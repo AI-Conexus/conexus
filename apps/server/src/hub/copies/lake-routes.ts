@@ -2,6 +2,7 @@ import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/hu
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
+  refreshLakeTables,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
@@ -42,18 +43,30 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   else await deps.identity.commandAs(who, action, async () => undefined)
   const found = await deps.source.connection(at)
   if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
-  const { connector, name, unavailable, tables, uncopyable } = found
+  const { connector, name, unavailable, tables, uncopyable, account } = found
   const listed = uncopyable === undefined ? {} : { uncopyable }
-  return { scope: memberScope(who), connector, name, unavailable, tables, ...listed }
+  const own = account === undefined ? {} : { account }
+  return { scope: memberScope(who), connector, name, unavailable, tables, ...listed, ...own }
 }
 
 /** The connection's tables as the person reads them. */
 async function listOf(deps: LakeCopyDeps, at: Asked) {
   const { scope, ...found } = await admitted(deps, at, 'readConnections')
-  const { read } = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
+  const reader = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
     readerOf(deps.identity, tx, proof, at.connectionId),
   )
-  return lakeTablesOf(deps, scope, at, found, read)
+  return lakeTablesOf(deps, scope, at, found, reader)
+}
+
+/** "Atualizar lista": starts the reading and answers at once. */
+function serveRefresh(app: FastifyInstance, deps: LakeCopyDeps, writerOf: (at: Asked) => Writer) {
+  serve(app, refreshLakeTables, async ({ person, params }) => {
+    const at = { person: person.id, ...params }
+    await admitted(deps, at, 'manageCopies')
+    await writerOf(at)((tx) => refuseRemoving(tx, at))
+    deps.source.refresh(at)
+    return answer({})
+  })
 }
 
 /** Rodar agora's answer, or the refusal the start came to. */
@@ -97,7 +110,9 @@ export function createLakeCopies(
     await writerOf(at)((tx) => refuseRemoving(tx, at))
     const done = await copy.set(at, edit, found)
     // Who manages copies reads every table.
-    return answering(done, () => lakeTablesOf(deps, scope, at, found, { kind: 'ALL' }))
+    return answering(done, () =>
+      lakeTablesOf(deps, scope, at, found, { read: { kind: 'ALL' }, records: true }),
+    )
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {
@@ -123,6 +138,7 @@ export function createLakeCopies(
     serve(app, getLakeTablesOfConnection, async ({ person, params }) =>
       answer(await listOf(deps, { person: person.id, ...params })),
     )
+    serveRefresh(app, deps, writerOf)
     serve(app, listLakeCopyRuns, async ({ person, params }) => {
       const at = { person: person.id, ...params }
       const { tables } = await admitted(deps, at, 'readConnections')

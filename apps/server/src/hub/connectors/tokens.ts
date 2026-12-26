@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises'
 import type { Grant, Native, Session, TokenSource } from '@conexus/connectors'
 import { refreshRequest, sessionOf } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, ConnectionState } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { GRANT_DEADLINE_MS } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -11,6 +11,7 @@ import { Credential, open, seal } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import type { LoginFailure, OpenedConnection } from './executor.ts'
+import { refuseKeyIn } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { ofCompany, sealContext, sealedOf } from './rows.ts'
 import { connection } from './tables.ts'
@@ -109,13 +110,15 @@ async function store(g: Ground, tokens: ConnectionTokens) {
   )
 }
 
-/** A refresh that failed gives the lease back, with NEEDS_REAUTH when the provider refused the grant, so who waits stops now; a connection being disconnected stays so. */
+/** A refresh that failed gives the lease back; a refused grant reaches the key's owner with it, so who waits stops now. */
 async function release(g: Ground, refused: boolean) {
-  const refusedState = sql<ConnectionState>`case when ${connection.state} = 'REMOVING' then ${connection.state} else 'NEEDS_REAUTH' end`
-  const set = refused ? { refreshUntil: null, state: refusedState } : { refreshUntil: null }
-  await g.deps.database.command(g.scope, (tx) =>
-    tx.update(connection).set(set).where(ofRevision(g, g.from.revision)),
-  )
+  const fall = await g.deps.database.command(g.scope, async (tx) => {
+    await tx.update(connection).set({ refreshUntil: null }).where(ofRevision(g, g.from.revision))
+    if (!refused) return null
+    const at = { companyId: g.scope.companyId, connectionId: g.opened.id }
+    return refuseKeyIn(tx, at, { revision: g.from.revision })
+  })
+  if (fall !== null) await g.deps.connectionRefused(fall)
 }
 
 /** The row as it is now; its seal opened only when its revision is not the one already held. */

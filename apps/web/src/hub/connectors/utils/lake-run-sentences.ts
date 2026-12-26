@@ -160,7 +160,9 @@ function isOutage(code: Failed['code']): code is LakeRetriedCode {
 export function runFailureText(run: Failed, system: string, said: Said = {}): string {
   const { code } = run
   if (!isOutage(code)) return RUN_FAILURES[code](system, run, said)
-  const happened = i18n.t(OUTAGES[code], { system })
+  const outage = i18n.t(OUTAGES[code], { system })
+  const name = code === 'COPY_LAKE_WRITE_FAILED' ? run.system?.code : null
+  const happened = name ? `${outage} (${name})` : outage
   if (run.retryAt !== null)
     return i18n.t('connectors:failure.retryAt', { happened, clock: clockOf(run.retryAt) })
   return run.attempt >= LAKE_ATTEMPTS
@@ -198,6 +200,14 @@ export function stoppedRunText(run: Failed, system: string, said: Said = {}): st
   const where = run.hiddenTable ? i18n.t('connectors:stoppedRun.otherTable') : whereOf(run, said)
   const failure = runFailureText(run, system, said)
   return where === null ? failure : i18n.t('connectors:stoppedRun.text', { where, failure })
+}
+
+/** The lake's own sentence about a write it refused; the task sends it only where it speaks of names (S41). */
+export function lakeAnswerText(run: Failed): string | null {
+  const answer = run.code === 'COPY_LAKE_WRITE_FAILED' ? run.system : null
+  return answer?.code && answer.message
+    ? i18n.t('connectors:lakeAnswered', { message: answer.message })
+    : null
 }
 
 /**

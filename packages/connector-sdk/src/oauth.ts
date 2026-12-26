@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { CredentialClass } from './credential-class.ts'
 import type { Native, ProviderAnswer, ProviderRequest, TokenRequest } from './operation.ts'
 import { isOk, locateOf } from './operation.ts'
+import type { LocalizedText } from './text.ts'
 
 /** The token answer of RFC 6749 §5.1: the key, the renewal key when one comes, and the seconds the key lasts. */
 export const rfc6749Answer = z
@@ -42,6 +43,12 @@ export type OAuth2CodeAuth = Readonly<{
     Readonly<{ accessToken: string; refreshToken?: string; expiresInSeconds: number }>
   >
   refusals: Readonly<{ grant: readonly string[]; app: readonly string[] }> // the body's `error` (RFC 6749 §5.2)
+  /**
+   * The login ends on the system's own file picker and reaches only what was picked there: choosing
+   * more is a new login. `choose` names that act, `none` says nothing was chosen; the screens add
+   * that what is picked reaches whoever reads the company's data.
+   */
+  filePick?: Readonly<{ choose: LocalizedText; none: LocalizedText }>
 }>
 
 /** The one way to declare an OAuth login: it refuses an authorization page that is not https, a token origin that is not a bare https origin and an error listed as both the grant's and the app's. */
@@ -54,6 +61,9 @@ export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
     !(URL.canParse(origin) && new URL(origin).origin === origin && origin.startsWith('https://'))
   )
     throw new Error('The token origin must be a bare https origin')
+  const said = Object.values(auth.filePick ?? {})
+  if (said.some((text) => text['pt-BR'] === '' || text.en === ''))
+    throw new Error('The file pick words must be written in both languages')
   if (auth.revoke !== undefined && !/\{account\}/.test(auth.revoke.path))
     throw new Error('The revoke path must name the {account}')
   const both = auth.refusals.grant.filter((error) => auth.refusals.app.includes(error))

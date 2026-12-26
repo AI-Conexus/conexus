@@ -104,6 +104,13 @@ export const LakeCopyState = z.object({
 })
 export type LakeCopyState = z.infer<typeof LakeCopyState>
 
+export const ColumnsChanged = z.object({
+  at: z.iso.datetime(),
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+})
+export type ColumnsChanged = z.infer<typeof ColumnsChanged>
+
 export const LakeTablesOfConnection = z.object({
   lake: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('READY') }),
@@ -118,10 +125,22 @@ export const LakeTablesOfConnection = z.object({
   fullRead: LakeFullRead.nullable(),
   /** When the clock next reads every table; null under `OFF` or `MANUAL`. */
   nextFull: z.iso.datetime().nullable(),
+  /** When the clock next starts a round, a scheduled one or the retry of one that failed; null when none is set. */
+  next: z.iso.datetime().nullable(),
   /** The copy as a save of it is compared against: the tables the viewer reads, by the server's own reading. */
   saved: LakeCopyState,
+  /**
+   * A connection whose account has tables of its own: whether the source listed them now. Unanswered,
+   * `tables` holds only those already marked. Absent otherwise.
+   */
+  account: z.enum(['LISTED', 'UNANSWERED']).optional(),
   /** A database's tables whose name the copy cannot take, listed with no box; absent otherwise. */
   uncopyable: z.array(z.string()).optional(),
+  /**
+   * What the tables' dictionary is, as kept: since when (null: never read) and whether the source is
+   * being read now. Null for a database, whose list its discovery reads.
+   */
+  dictionary: z.object({ readAt: z.iso.datetime().nullable(), reading: z.boolean() }).nullable(),
   tables: z.array(
     z.object({
       source: SourceTableId,
@@ -132,6 +151,8 @@ export const LakeTablesOfConnection = z.object({
       dictionary: LakeTableDictionary,
       /** The start date limits this table (`startDateLimits`). */
       limited: z.boolean(),
+      /** A table of the account: its id is computed, so the screen shows the label alone. */
+      account: z.literal(true).optional(),
       /** A database table with no primary key, said before it is marked; absent otherwise. */
       keyless: z.boolean().optional(),
       /** On a list of what the source removed: the lake name of the table it comes with. */
@@ -146,6 +167,8 @@ export const LakeTablesOfConnection = z.object({
           lastRun: LakeRun.nullable(),
           /** No round has given a result for it yet, so the next copy reads it whole. */
           firstLoad: z.boolean(),
+          /** A table of the account whose header changed: when the round saw it, and which columns entered and left. */
+          columnsChanged: ColumnsChanged.optional(),
         }),
       ]),
     }),
@@ -227,6 +250,22 @@ export const getLakeTablesOfConnection = defineOperation({
   failures: READ,
 })
 
+export const refreshLakeTables = defineOperation({
+  id: 'refreshLakeTables',
+  summary:
+    "Starts reading a connection's tables from its source again and answers at once; the list says while it reads and when it was read.",
+  method: 'POST',
+  path: '/api/companies/{companyId}/connections/{connectionId}/lake-tables/refresh',
+  write: {
+    kind: 'command',
+    again: 'A repeat while a reading runs starts nothing; after it, the source is read again.',
+  },
+  bodyLimit: 1024,
+  input: { params: OfConnection },
+  success: { status: 202, body: z.object({}) },
+  failures: [...READ, 'CONNECTION_REMOVING'],
+})
+
 export const setLakeCopy = defineOperation({
   id: 'setLakeCopy',
   summary:
@@ -240,6 +279,7 @@ export const setLakeCopy = defineOperation({
     ...READ,
     'COPY_LAKE_NOT_READY',
     'COPY_SOURCE_NOT_SERVED',
+    'COPY_SOURCE_UNANSWERED',
     'COPY_RUN_OPEN',
     'CONNECTION_REMOVING',
     'COPY_NAME_TAKEN',

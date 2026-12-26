@@ -4,8 +4,8 @@ import { eq, getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import type { TablesRead } from '../identity/public.ts'
-import { personNameColumn, readsTable } from '../identity/public.ts'
+import type { MemberProof, TablesRead } from '../identity/public.ts'
+import { personNameColumn, readsRecords, readsTable } from '../identity/public.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CopyTaskProgress } from './lake-task.ts'
 import type { lakeTableRun } from './tables.ts'
@@ -137,9 +137,14 @@ export function closedTableState(
   return table.startedAt === null ? 'NOT_REACHED' : 'STOPPED'
 }
 
-/** Which tables the viewer reads, and the copied tables of the round's connection, where a failure's table is found by its name. */
+/**
+ * Which tables the viewer reads, whether they are told what people did, and the copied tables of the
+ * round's connection, where a failure's table is found by its name.
+ */
 export type Reader = Readonly<{
   read: TablesRead
+  /** `readsRecords`: who stopped a round goes to nobody else (security S49). */
+  records: boolean
   copied: readonly Readonly<{ id: string; name: string }>[]
 }>
 
@@ -147,7 +152,7 @@ export type Reader = Readonly<{
 export async function readerOf(
   identity: Pick<LakeCopyDeps['identity'], 'mayReadTables'>,
   tx: ReadTx,
-  viewer: Parameters<LakeCopyDeps['identity']['mayReadTables']>[1],
+  viewer: Parameters<LakeCopyDeps['identity']['mayReadTables']>[1] & Pick<MemberProof, 'may'>,
   connectionId: ConnectionId,
 ) {
   const copied = await tx
@@ -155,7 +160,8 @@ export async function readerOf(
     .from(lakeTable)
     .where(eq(lakeTable.connectionId, connectionId))
   const ids = copied.map((table) => LakeTableId.parse(table.id))
-  return { read: await identity.mayReadTables(tx, viewer, ids), copied }
+  const read = await identity.mayReadTables(tx, viewer, ids)
+  return { read, records: readsRecords(viewer), copied }
 }
 
 function changedColumnOf(row: RunRow) {
@@ -174,22 +180,32 @@ function stopOf(row: RunRow, { read, copied }: Reader) {
   const told =
     read.kind === 'ALL' || (failed !== undefined && readsTable(read, LakeTableId.parse(failed.id)))
   const { systemStatus: status, systemCode: code, systemMessage: message } = row
-  const silent = status === null && code === null && message === null
+  const reference = row.systemReference === null ? {} : { reference: row.systemReference }
+  const silent = status === null && code === null && message === null && !reference.reference
   return {
     failedTable: told ? row.failedTable : null,
     hiddenTable: !told && row.failedTable !== null,
-    system: told && !silent ? { status, code, message } : null,
+    system: told && !silent ? { status, code, message, ...reference } : null,
     changedColumn: told ? changedColumnOf(row) : null,
   }
 }
 
+/** Whether a round was asked for a table: every round, but the one a save opens for new tables. */
+export function askedFor(run: Readonly<{ onlyTables: string[] | null }>, table: string): boolean {
+  return run.onlyTables?.includes(table) ?? true
+}
+
 /**
- * Whether a connection's round is also this table's: it has the table's row, or it stopped or is
- * still open without one. A completed round without the row did not carry the table: it was marked
- * later, or the source did not have it.
+ * Whether a connection's round is also this table's: it has the table's row, or it was asked for the
+ * table and stopped or is still open without one. A completed round without the row did not carry
+ * the table: it was marked later, or the source did not have it.
  */
-export function carriedTable(run: Readonly<{ outcome: string | null }>, own: unknown): boolean {
-  return own !== undefined || run.outcome !== 'COMPLETE'
+export function carriedTable(
+  run: Readonly<{ outcome: string | null; onlyTables: string[] | null }>,
+  own: unknown,
+  table: string,
+): boolean {
+  return own !== undefined || (run.outcome !== 'COMPLETE' && askedFor(run, table))
 }
 
 /**
@@ -247,7 +263,8 @@ export function runViewOf(
       return LakeRun.parse({
         ...ended,
         outcome: 'INTERRUPTED',
-        stoppedBy: row.stoppedByName === null ? null : { name: row.stoppedByName },
+        stoppedBy:
+          reader.records && row.stoppedByName !== null ? { name: row.stoppedByName } : null,
       })
     case 'ERROR':
       return LakeRun.parse({

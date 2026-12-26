@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { dayAndHour } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
 import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
 import { labelOf, missingText, modeText, runFailureText } from '../utils/lake-run-sentences.ts'
-import { columnsText, sinceOfRowText } from '../utils/lake-sentences.ts'
+import { sinceOfRowText } from '../utils/lake-sentences.ts'
+import { AccountColumns, factsOf } from './lake-picker.tsx'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
 import { MissingBadge, RunningBadge } from './run-badge.tsx'
 
@@ -134,6 +136,23 @@ function ReadAgain(props: {
   )
 }
 
+/** The round that saw the header change: which columns entered, and which stay empty from then on. */
+function HeaderChanged(props: { change: NonNullable<MarkedTable['copy']['columnsChanged']> }) {
+  const { t } = useTranslation('connectors')
+  const { at, added, removed } = props.change
+  return (
+    <p className="max-w-message break-words">
+      {[
+        t('lake.columnsChanged', { when: dayAndHour(at) }),
+        added.length > 0 ? t('lake.columnsAdded', { names: added.join(', ') }) : null,
+        removed.length > 0 ? t('lake.columnsRemoved', { names: removed.join(', ') }) : null,
+      ]
+        .filter((sentence) => sentence !== null)
+        .join(' ')}
+    </p>
+  )
+}
+
 export function CopiedRow(props: {
   table: Table
   all: readonly Table[]
@@ -148,7 +167,8 @@ export function CopiedRow(props: {
 }) {
   const { t } = useTranslation('connectors')
   const { table, picks } = props
-  const name = table.copy.kind === 'MARKED' ? table.copy.name : ''
+  const { copy } = table
+  const name = copy.kind === 'MARKED' ? copy.name : ''
   const changed = failedHere(table, 'COPY_COLUMN_TYPE_CHANGED')
   const parent = parentOf(props.all, table)
   const withIt = parent !== undefined && picks.marked.has(parent.source) ? parent : undefined
@@ -163,13 +183,8 @@ export function CopiedRow(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
           <span className="font-medium">{textOf(table.label)}</span>
-          <span className="font-mono text-fact text-text-2">
-            {table.source}
-            {table.dictionary.kind === 'FOUND' &&
-              // A database table has no columns to count before its first copy.
-              table.dictionary.columns > 0 &&
-              ` · ${columnsText(table.dictionary.columns)}`}
-          </span>
+          {/* A database table has no columns to count before its first copy. */}
+          <span className="font-mono text-fact text-text-2">{factsOf(table)}</span>
           <Status
             table={table}
             all={props.all}
@@ -186,6 +201,10 @@ export function CopiedRow(props: {
             </span>
           )}
         </p>
+        <AccountColumns dictionary={table.dictionary} />
+        {copy.kind === 'MARKED' && copy.columnsChanged !== undefined && (
+          <HeaderChanged change={copy.columnsChanged} />
+        )}
         {withIt !== undefined && (
           <p className="max-w-message text-text-2">
             {t('lake.comesWith', {

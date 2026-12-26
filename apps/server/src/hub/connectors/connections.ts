@@ -207,6 +207,7 @@ export async function reconnect(
           linkedAt: sql`statement_timestamp()`,
           testedAt: null,
           testedBy: null,
+          refusedAt: null,
         })
         .where(ofCompany(input, id))
         .returning(columns)

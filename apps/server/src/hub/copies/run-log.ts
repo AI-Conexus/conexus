@@ -33,7 +33,20 @@ const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: COPY_TIMEZONE })
 const Written = z.object({ event: RunLogCode }).catchall(z.unknown())
 /** A name, a code or a count: never a sentence, which could quote a cell (S41). */
 const Said = z.union([z.string().regex(/^[A-Za-z0-9_.,-]{1,200}$/), z.int()])
-const FIELDS = ['table', 'model', 'schema', 'area', 'field', 'error', 'code', 'tests', 'outcome']
+const FIELDS = [
+  'table',
+  'model',
+  'schema',
+  'area',
+  'field',
+  'error',
+  'code',
+  'tests',
+  'outcome',
+  'cause',
+  'reason',
+  'sqlstate',
+]
 /** The fields that name a table or a model, which only its readers may see. */
 const NAMING = ['table', 'model']
 

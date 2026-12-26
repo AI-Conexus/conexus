@@ -15,7 +15,7 @@ async function openTables(fields: Partial<View>, answers: Answers = {}) {
   const hub = connectionsHub(viewOf({ connections: [MATRIZ], ...fields }), answers)
   server.use(...hub.handlers)
   mount(sourceOf(MATRIZ))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Tabelas/ }))
   return within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
 }
 
@@ -68,5 +68,5 @@ test('um lago pronto sem tabela declarada não diz que o dicionário caiu ao esc
   const section = await openTables({ lake: readyLake({ tables: [] }) })
   fireEvent.click(section.getByRole('button', { name: 'Escolher o que copiar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Ligar Sankhya' })
-  expect(within(dialog).queryByText('Não deu para ler o dicionário agora.')).toBeNull()
+  expect(within(dialog).queryByText('A lista de tabelas do sistema ainda não foi lida.')).toBeNull()
 })

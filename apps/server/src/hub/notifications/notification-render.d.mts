@@ -3,7 +3,7 @@ import type { NotificationRow } from '@conexus/hub-api'
 export type TreatmentMailProps = {
   /** The label of a Tratado table, the name of a Negócio one. */
   table: string
-  kind: NotificationRow['kind']
+  kind: Extract<NotificationRow, { table: unknown }>['kind']
   /** The hour of the run, HH:MM. */
   at: string
   link: string

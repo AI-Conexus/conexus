@@ -67,6 +67,7 @@ export type Failure =
       kind: 'REFUSED' | 'AUTH_REFUSED' | 'TOKEN_EXPIRED' | 'UNREADABLE'
       native: Native
     }>
+  // `waitMs`: what the provider named, or the connector's own wait for a limit that names none.
   | Readonly<{ kind: 'BUSY'; native: Native; waitMs: number | null }>
 
 /** An operation's outcome as data: a refusal is never an empty list (architecture §1), and carries what the provider said. `empty` marks an OK read that had nothing to look at. */

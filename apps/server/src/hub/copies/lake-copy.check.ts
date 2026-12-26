@@ -17,9 +17,9 @@ export function writtenAroundThePiece(
   // @ts-expect-error: an edit's handler answers only what the piece compared.
   serve(app, setLakeCopy, async () => answer(null))
   // @ts-expect-error: the copy is written only in the transaction the piece hands out.
-  void writePlan(tx, written, new Map())
+  void writePlan(tx, written)
   // @ts-expect-error: and taken only there.
   void dropCopy(tx, connection, written)
   // @ts-expect-error: a person's rows are marked only there.
-  void addRows(tx, written.at, written.plan.add, new Map(), written.created)
+  void addRows(tx, written.at, written.plan.add, written.created)
 }

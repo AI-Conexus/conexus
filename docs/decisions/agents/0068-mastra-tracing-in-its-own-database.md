@@ -41,7 +41,8 @@ traces, or 21.1 sends spans out.
 
 Accepted 2026-11-13: "A A2 B B1 E E1"; "1. Aprovo 2. Aprovo" (the page; the S41 exception).
 Amended 2026-11-13: "1. Sim" (A2, over the bound) and "2. SIm" (500 messages a step; no chunk spans).
-Supersedes [0052].
+Supersedes [0052]. Amended by [0097].
 
 [0010]: 0010-mastra-tables-own-database.md
 [0052]: 0052-one-tracing-path-builder-to-grafana.md
+[0097]: ../platform/0097-opentelemetry-is-the-base-of-every-signal.md

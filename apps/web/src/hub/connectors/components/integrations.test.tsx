@@ -68,6 +68,16 @@ test('duas ligações do mesmo conector: um grupo com o logotipo, a conta e cada
   ).toBeTruthy()
 })
 
+test('chaves recusadas levam a data da primeira recusa, não a do último teste, e sem ela só o estado', async () => {
+  const state = { state: 'NEEDS_REAUTH' as const, testedAt: TESTED }
+  const dated = connectionOf({ ...state, name: 'Comercial', refusedAt: '2026-10-22T15:00:00.000Z' })
+  const older = connectionOf({ ...state, name: 'Financeiro' })
+  open(viewOf({ connections: [dated, older] }))
+  const linked = within(await screen.findByRole('region', { name: 'Ligadas' }))
+  expect(linked.getByText(/^Chaves recusadas desde 22\/10 às \d\d:\d\d$/)).toBeTruthy()
+  expect(linked.getByText('Chaves recusadas')).toBeTruthy()
+})
+
 test('a ligação nova diz "ainda não testada", sem selo e sem "testada em"', async () => {
   open(viewOf({ connections: [connectionOf()] }))
   expect(await screen.findByText(/^Ligada por Ana em \d\d\/\d\d, ainda não testada$/)).toBeTruthy()

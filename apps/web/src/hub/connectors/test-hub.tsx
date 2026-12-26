@@ -20,7 +20,7 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { copiedReads } from '../copies/test-hub.tsx'
+import { copiedReads, sourcePageReads } from '../copies/test-hub.tsx'
 import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 import type { LakeView } from './utils/test-lake-fixtures.ts'
 import {
@@ -86,6 +86,7 @@ function reads(view: View): HttpHandler[] {
       if (!connection) return refusal('CONNECTION_NOT_FOUND')
       return HttpResponse.json(ConnectionDetail.parse({ connection, notes: view.notes ?? [] }))
     }),
+    ...sourcePageReads(BASE),
   ]
 }
 
@@ -115,7 +116,8 @@ function signInWrites(
       const replaced = answers.reconnect?.()
       if (replaced) return replaced
       const found = view.connections.find((one) => one.id === params.connectionId) ?? connectionOf()
-      const connection = { ...found, state: 'NEW' as const, testedAt: null, testedBy: null }
+      const reset = { state: 'NEW' as const, testedAt: null, testedBy: null, refusedAt: null }
+      const connection = { ...found, ...reset }
       view.connections = view.connections.map((one) =>
         one.id === connection.id ? connection : one,
       )
