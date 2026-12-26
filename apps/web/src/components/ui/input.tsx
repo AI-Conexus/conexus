@@ -17,7 +17,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
     <InputPrimitive
       data-slot="input"
       className={cn(
-        'h-9 w-full min-w-0 rounded-control border border-transparent bg-raised shadow-1 px-md text-base md:text-body text-text placeholder:text-text-2 focus-visible:outline-transparent not-data-[slot=input-group-control]:focus-visible:focus-field disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger',
+        'h-control max-md:h-11 w-full min-w-0 rounded-control border border-transparent bg-raised dark:in-data-raised:bg-surface-4 shadow-1 px-md text-base md:text-body text-text placeholder:text-text-2 focus-visible:outline-transparent not-data-[slot=input-group-control]:focus-visible:focus-field disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger',
         props.type === 'date' && DATE_FOCUS,
         className,
       )}

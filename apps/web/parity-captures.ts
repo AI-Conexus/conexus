@@ -16,6 +16,8 @@ import { TABLE_CAPTURES } from './parity-table-captures.ts'
 import {
   COPY_AGAIN,
   FOLDER_WITHOUT_CREATED,
+  noUnderline,
+  oneScale,
   P1_ACCESS,
   P1_ROOT,
   TODAY_AS_BUILT,
@@ -37,6 +39,7 @@ export const CAPTURES: readonly Capture[] = [
       needs: inSheet('role=region[name="Precisa de você"]', box(343, 390, 984, 68)),
     },
     sheet: ['Visão geral', 'Camadas', 'Abrir o Catálogo', 'Precisa de você', 'Fontes', 'Execuções'],
+    accepted: [noUnderline(['needs', 'layers'])],
   }),
   desktop('r3-visao-a-falha-claro-1366x900', 'Paridade, a Visão geral com uma queda', 'r3-narrow', {
     panel: PLACES.flatMap((place) => (place === 'Fontes' ? [place, '1 caiu'] : [place])),
@@ -54,7 +57,7 @@ export const CAPTURES: readonly Capture[] = [
       'Fontes',
       'Execuções',
     ],
-    accepted: [COPY_AGAIN],
+    accepted: [noUnderline(['needs', 'layers']), COPY_AGAIN],
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -89,21 +92,25 @@ export const CAPTURES: readonly Capture[] = [
       list: inSheet(LAYER_LIST, box(391, 285, 936, 190)),
     },
     sheet: ['Dados', 'Bronze', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
+    accepted: [oneScale(['list'])],
   }),
   desktop('p1-camada-prata-claro-1366x900', 'Paridade, a camada Prata', 'p1', {
     panel: TREE_P1,
     regions: { title: title(393, 125, 45, 15), list: inSheet(LAYER_LIST, box(391, 197, 936, 238)) },
     sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
+    accepted: [oneScale(['list'])],
   }),
   desktop('p1-pasta-vendas-claro-1366x900', 'Paridade, uma pasta da Prata', 'p1', {
     panel: TREE_P1,
     regions: { title: title(448, 125, 64, 15), list: inSheet(LAYER_LIST, box(391, 197, 936, 190)) },
     sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
+    accepted: [oneScale(['list'])],
   }),
   desktop('p1-pasta-sankhya-claro-1366x900', 'Paridade, uma pasta do Bronze', 'p1', {
     panel: TREE_P1,
     regions: { title: title(444, 125, 59, 18), list: inSheet(LAYER_LIST, box(391, 265, 936, 334)) },
     sheet: ['Dados', 'Bronze', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
+    accepted: [oneScale(['list'])],
   }),
   desktop('p1-pasta-vazia-claro-1366x900', 'Paridade, uma pasta vazia', 'p1', {
     // The empty folder is open in the tree, and says so under its name there too.

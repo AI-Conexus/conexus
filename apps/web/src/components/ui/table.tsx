@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../platform/cn.ts'
 import { useIsMobile } from '../../platform/use-mobile.ts'
 
-// Copied from shadcn's base-nova `table`, painted with the brand's hairlines. The rows keep their
+// Copied from shadcn's base-nova `table`, painted with brand tokens: a header band and no hairline between rows. The rows keep their
 // table display at every width, so a screen reader still hears a table on a phone.
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
@@ -17,17 +17,21 @@ export function Table({ className, ...props }: ComponentProps<'table'>) {
 }
 
 export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
-}
-
-export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
   return (
-    <tbody
-      data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0', className)}
+    <thead
+      data-slot="table-header"
+      // The header is a band with rounded ends, under no pointer fill.
+      className={cn(
+        '[&_th]:bg-surface-3 [&_th:first-child]:rounded-l-control [&_th:last-child]:rounded-r-control [&_tr]:hover:bg-transparent',
+        className,
+      )}
       {...props}
     />
   )
+}
+
+export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
+  return <tbody data-slot="table-body" className={className} {...props} />
 }
 
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
@@ -35,7 +39,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-line border-b transition-colors duration-control hover:bg-surface-3/50 data-[state=selected]:bg-surface-4',
+        'transition-colors duration-control [&>td:first-child]:rounded-l-control [&>td:last-child]:rounded-r-control [&>td]:transition-colors [&>td]:duration-control [&:hover>td]:bg-surface-3 data-[state=selected]:[&>td]:bg-surface-4',
         className,
       )}
       {...props}
@@ -48,7 +52,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'h-10 whitespace-nowrap px-md text-left align-middle font-medium text-label text-text-2',
+        'h-control whitespace-nowrap px-(--cell-x,var(--spacing-md)) text-left align-middle font-medium text-label text-text-2',
         className,
       )}
       {...props}
@@ -60,7 +64,12 @@ export function TableCell({ className, ...props }: ComponentProps<'td'>) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('whitespace-nowrap px-md py-md align-middle', className)}
+      // Room above and below a two-line cell keeps each row one group; a cell of buttons takes less,
+      // so a one-line row stays `row-table`.
+      className={cn(
+        'h-row-table whitespace-nowrap px-(--cell-x,var(--spacing-md)) py-2.5 align-middle has-[button]:py-xs *:data-[slot=badge]:align-top',
+        className,
+      )}
       {...props}
     />
   )
@@ -77,6 +86,9 @@ export type FramedColumn = {
   align?: 'right'
 }
 
+// Inside the frame's `p-xs` the cells take `spacing.sm`, so the text stands 12px from the edge,
+// where a bare table's `spacing.md` puts it under its title. A variable, so a screen's own cell
+// padding still wins.
 /** A settings table in its frame: white, its edge a shadow, a header read by screen readers alone unless `showHeader`, and the columns that leave on a phone. */
 export function FramedTable({
   columns,
@@ -87,8 +99,14 @@ export function FramedTable({
   const phone = useIsMobile()
   const shown = columns.filter((column) => !(phone && column.leavesOnPhone))
   return (
-    <div className="overflow-hidden rounded-object border border-transparent bg-raised shadow-1">
-      <Table {...props} className={cn('lg:table-fixed', props.className)}>
+    <div
+      data-raised=""
+      className="overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
+    >
+      <Table
+        {...props}
+        className={cn('lg:table-fixed [--cell-x:var(--spacing-sm)]', props.className)}
+      >
         <colgroup>
           {shown.map((column) => (
             <col key={column.name} className={column.width} />

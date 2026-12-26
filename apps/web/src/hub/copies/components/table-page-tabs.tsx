@@ -12,7 +12,7 @@ import { DataGrid } from '../../../components/data-grid.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
+import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf, count } from '../../../platform/dates.ts'
 import { freshnessText, neverText } from '../../../platform/freshness.ts'
@@ -92,7 +92,7 @@ export function RowsTab(props: {
           from="/$company"
           to="/$company/data/queries"
           search={{ table: view.sqlName }}
-          className="inline-flex items-center underline-offset-2 hover:underline"
+          className={`${quietLink} inline-flex items-center`}
         >
           {t('table.moreInQueries')}
           <ChevronRightIcon aria-hidden="true" className="inline size-3.5" />

@@ -58,29 +58,19 @@ export function SourceFacts(props: {
   return (
     <Card className={cn('items-stretch', props.className)}>
       <dl>
-        <Fact label={t('sources.facts.linkedBy')} spread>
+        <Fact label={t('sources.facts.linkedBy')}>
           {connection.linkedBy === null
             ? day
             : t('sources.facts.linkedByOn', { name: connection.linkedBy.name, day })}
         </Fact>
-        <Fact label={t('sources.facts.copiesTo')} spread>
+        <Fact label={t('sources.facts.copiesTo')}>
           <LayerGlyph layer="bronze" />
         </Fact>
         {interval !== null && (
-          <Fact label={t('sources.facts.interval')} spread>
-            {intervalLine(interval)}
-          </Fact>
+          <Fact label={t('sources.facts.interval')}>{intervalLine(interval)}</Fact>
         )}
-        {last !== undefined && (
-          <Fact label={t('sources.facts.last')} spread>
-            {last}
-          </Fact>
-        )}
-        {next !== undefined && (
-          <Fact label={t('sources.facts.next')} spread>
-            {next}
-          </Fact>
-        )}
+        {last !== undefined && <Fact label={t('sources.facts.last')}>{last}</Fact>}
+        {next !== undefined && <Fact label={t('sources.facts.next')}>{next}</Fact>}
       </dl>
       {props.readers}
     </Card>

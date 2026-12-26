@@ -1,10 +1,12 @@
+import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import { Fragment } from 'react'
+import { cloneElement, Fragment } from 'react'
 import { cn } from '../platform/cn.ts'
 import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {
   Breadcrumb,
+  BreadcrumbBack,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -18,27 +20,41 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
  * still loading does not have.
  */
 export function ObjectPath(props: { links: readonly ReactElement[]; here?: string | undefined }) {
+  const above = props.links.at(-1)
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
-        {props.links.map((link, at) => (
-          <Fragment key={link.key}>
-            {at > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem>
-              <BreadcrumbLink render={link} />
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-        {props.here !== undefined && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{props.here}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        )}
-      </BreadcrumbList>
-    </Breadcrumb>
+    <div className="flex items-center gap-sm">
+      {above !== undefined && (
+        // The same address as the last step, so it takes no words of its own from the link, and it
+        // stands outside the path, which lists each step once.
+        <BreadcrumbBack
+          render={cloneElement(
+            above,
+            undefined,
+            <ArrowLeftIcon aria-hidden="true" className="size-4" />,
+          )}
+        />
+      )}
+      <Breadcrumb>
+        <BreadcrumbList>
+          {props.links.map((link, at) => (
+            <Fragment key={link.key}>
+              {at > 0 && <BreadcrumbSeparator />}
+              <BreadcrumbItem>
+                <BreadcrumbLink render={link} />
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+          {props.here !== undefined && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{props.here}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
   )
 }
 
@@ -107,8 +123,8 @@ export function ObjectTabs<Tab extends string>(
   return (
     <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
       {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
-      <div className="overflow-x-auto max-md:-mx-lg">
-        <TabsList className="min-w-full border-b border-line">
+      <div className="relative z-10 overflow-x-auto max-md:-mx-lg max-md:-my-1">
+        <TabsList>
           {props.tabs.map((one) => (
             <TabsTrigger key={one.id} value={one.id}>
               {one.label}
@@ -150,8 +166,8 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="overflow-x-auto md:mx-2xl">
-          <TabsList className="min-w-full border-line border-b">
+        <div className="relative z-10 overflow-x-auto max-md:-my-1 md:mx-2xl">
+          <TabsList>
             {props.tabs.map((one) => (
               <TabsTrigger key={one.id} value={one.id}>
                 {one.label}
