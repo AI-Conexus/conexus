@@ -647,8 +647,8 @@ refused, no company) are the one exception to the rules above, and to the 2% of 
 from three distances: the whole mark on sign-in, its pieces apart on an invitation, a slit of its
 light on the others (`components/layouts/entry/`). The art starts after the form, comes to rest by
 itself and never loops except while work runs. It shows the screen's state, which the words say too,
-and it answers the pointer, touch and typing without ever holding a keystroke: while it moves it is
-drawn smaller, and sharpens at rest. Their buttons and fields rise under the pointer and on focus,
+and it answers the pointer, touch and typing: after its first frame a key waits at most about one
+frame, for while it moves it is drawn smaller, and it sharpens at rest. Their buttons and fields rise under the pointer and on focus,
 and the focus halo shows at once. The title is `heading`, the wordmark 26px (24px below 1200px), and
 the buttons are as wide as the column. Under reduced motion, and on the sign-in of a session that
 ended, the art is drawn once and nothing moves. With no video card a ready picture stands in for it,

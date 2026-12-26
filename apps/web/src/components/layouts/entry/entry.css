@@ -112,14 +112,18 @@
   width: 100%;
 }
 
-/* From 1200px the ready picture is scaled whole, as the live art frames itself (entry-values.ts). */
+/* From 1200px the ready picture is scaled whole, as the live art frames itself (entry-values.ts),
+   and held against the edges its art runs off, so no straight cut or empty strip shows. */
 @media (min-width: 1200px) {
   [data-slot="entry-art"] > img {
     object-fit: contain;
-    object-position: center;
+    object-position: right bottom;
+  }
+  [data-entry][data-scene="invite"] [data-slot="entry-art"] > img {
+    object-position: left bottom;
   }
   [data-entry][data-scene="support"] [data-slot="entry-art"] > img {
-    object-position: center top;
+    object-position: right top;
   }
 }
 
@@ -175,7 +179,7 @@
   ):focus-within {
     transition: translate var(--duration-press) var(--ease-spring-press);
   }
-  [data-entry] :is([data-slot="button"], a):not(:disabled):hover {
+  [data-entry] :is([data-slot="button"], a):not(:disabled):is(:hover, :focus-visible) {
     translate: 0 -2px;
   }
 }
