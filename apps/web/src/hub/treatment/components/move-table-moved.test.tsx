@@ -65,11 +65,14 @@ test.each([
   'a tabela que outra pessoa já moveu, %s: a janela diz, e Ver como está agora mostra onde ela está',
   async (_from, path) => {
     const other = movedByAnother()
+    // Where the table went is held until after the press, so the page has not followed it yet.
+    const where = Promise.withResolvers<undefined>()
     const { history, view } = openTreatment(server, {
       path,
       view: other.view,
       answers: {
         ...other.answers,
+        moved: () => where.promise,
         move: () => {
           other.move(view)
           return refused('WRITE_STALE')
@@ -82,8 +85,16 @@ test.each([
     fireEvent.click(moveButton(dialog))
     const see = await screen.findByRole('button', { name: 'Ver como está agora' })
     expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe(CHANGED)
+    // The page behind has read that the old name is gone, and not yet where the table went.
+    if (path !== SANKHYA_FOLDER) {
+      await waitFor(() =>
+        expect(screen.queryByRole('heading', { level: 1, hidden: true })).toBeNull(),
+      )
+    }
     fireEvent.click(see)
+    // The window closes on its own; the page follows afterwards.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mover tabela' })).toBeNull())
+    where.resolve(undefined)
     await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/silver/vendas__notas`))
   },
 )

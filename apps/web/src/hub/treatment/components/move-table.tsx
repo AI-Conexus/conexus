@@ -7,7 +7,7 @@ import type {
   ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
-import { getTableMoveReach } from '@conexus/hub-api'
+import { getLakeTable, getTableMoveReach } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -203,6 +203,8 @@ function MoveForm(props: Props & { onDone: () => void }) {
         left={[
           tableReadersQuery(companyId, layer, table).queryKey,
           hubQueryPrefix(getTableMoveReach, { companyId, layer, table }),
+          // The table page's own read of the old name, on screen until the page follows the table.
+          hubQueryPrefix(getLakeTable, { companyId, layer, table }),
         ]}
         error={refusal}
         readers={readers.data ?? []}
