@@ -211,6 +211,7 @@ test('as tabelas do lago: a tabela movida para uma pasta aparece e se lê pelo n
   await on.rows(`update treatment.run set state = 'DONE', ended_at = now() where ended_at is null`)
   const moved = await post(on.hub, on.ana, `${layer}/tables/sankhya__notas/move`, {
     folder: 'vendas',
+    tableId: on.notas,
   })
   assert.equal(moved.statusCode, 200, moved.body)
   assert.deepEqual(await tablesOf(on), ['silver.vendas__notas'])

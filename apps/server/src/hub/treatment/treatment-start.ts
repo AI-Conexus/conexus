@@ -1,7 +1,7 @@
 import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import type { CopyTasks } from '../../platform/aws.ts'
+import type { CopyTasks, LakeTables } from '../../platform/aws.ts'
 import { bucketName, runResultObject, treaterRoleArn, treatSpecKey } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -18,6 +18,8 @@ import type { TreatmentClosing, TreatmentEnd } from './treatment-rows.ts'
 export type TreatmentRunDeps = TreatmentClosing &
   Readonly<{
     database: Database
+    /** The lake's tables: an open ends a move left half way, and a run builds under the new name. */
+    tables: LakeTables
     tasks: CopyTasks
     log: FailureLog
     /** The copies' queue consumer, which reads the queue while a run is open (data D27). */

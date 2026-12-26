@@ -7,6 +7,7 @@ export { lakeFolderExists } from './lake-folders.ts'
 export {
   copiedColumns,
   copiedTablesOf,
+  heldSilverNames,
   markedTablesOf,
   renameSilverTable,
 } from './lake-marked.ts'

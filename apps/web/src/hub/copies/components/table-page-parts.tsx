@@ -202,6 +202,7 @@ export function TableActions(props: {
           companyId={companyId}
           layer={view.layer}
           table={view.name}
+          tableId={view.treated?.id}
           onMoved={(name) => void navigate({ params: { table: name }, search: {}, replace: true })}
         />
       )}

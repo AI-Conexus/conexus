@@ -293,6 +293,12 @@ test('a pasta: um ou dois níveis entram e voltam na lista; `__` na ponta, `___`
     const refused = await on.grants.lake(on.ana, carla, lake([folder]))
     assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'REQUEST_MALFORMED'], folder)
   }
+  for (const layer of ['silver', 'gold'])
+    for (const path of ['vendas__norte', 'rh'])
+      await on.hub.test.asOwner(
+        'insert into copies.lake_folder (company_id, layer, path) values ($1, $2, $3)',
+        [on.companyId, layer, path],
+      )
   const set = await on.grants.lake(on.ana, carla, lake(['vendas__norte', 'rh']))
   assert.equal(set.statusCode, 204, set.body)
   const listed = await on.grants.list(on.ana)

@@ -88,6 +88,29 @@ export const treatmentMovedTable = treatment.table(
   ],
 )
 
+// The move the company began and has not ended (card #2422): committed before the lake is touched,
+// deleted by the transaction that writes the new name or gives the lake the old one back. One per
+// company, since every writer of a table's name ends it first. table_id is as in moved_table (D17).
+export const treatmentTableMove = treatment.table(
+  'table_move',
+  {
+    companyId: text('company_id').primaryKey(),
+    layer: text('layer', { enum: MOVED_LAYERS }).notNull(),
+    tableId: text('table_id').notNull(),
+    fromName: text('from_name').notNull(),
+    /** The folder asked for; null out of any. */
+    folder: text('folder'),
+    toName: text('to_name').notNull(),
+    movedBy: text('moved_by').notNull(),
+  },
+  (table) => [
+    check('treatment_table_move_layer', sql`${table.layer} IN (${listed(MOVED_LAYERS)})`),
+    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.OPERATOR, 'select', OPERATOR_COMPANY),
+    policy(SCOPE_ROLES.OPERATOR, 'delete', OPERATOR_COMPANY),
+  ],
+)
+
 export const treatmentVersion = treatment.table(
   'version',
   {

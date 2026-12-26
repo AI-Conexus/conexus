@@ -1,5 +1,6 @@
 import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { MODEL_ID } from '../../treatment/test-hub.tsx'
@@ -195,4 +196,28 @@ test.each<[string, string, (world: Lake) => void]>([
   expect(screen.queryByRole('button', { name: 'Dar acesso' })).toBeNull()
   expect(screen.queryByRole('button', { name: /^Tirar/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Ver como está agora' })).toBeTruthy()
+})
+
+test('com a releitura falhada antes da recusa, um toque em Ver como está agora basta', async () => {
+  const world = { ...vendasWorld(), bruno: true, writes: [() => refusal('WRITE_STALE')] }
+  accessHub(server, 'owner', [], [], world)
+  openAccess('?tab=resource&layer=silver&table=vendas__pedidos')
+  await screen.findByRole('heading', { name: 'Quem lê Prata › vendas › Pedidos' })
+  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  const title = { name: 'Dar acesso a Prata › vendas › Pedidos' }
+  const opened = within(await screen.findByRole('dialog', title))
+  fireEvent.click(opened.getByRole('checkbox', { name: 'Bruno Reis' }))
+
+  rename(world, MOVED)
+  // The lake's read is out through the refusal, and back when the person taps.
+  let down = true
+  server.use(http.get('*/data/treated', () => (down ? refusal('DATABASE_UNAVAILABLE') : undefined)))
+  readAgain()
+  fireEvent.click(opened.getByRole('button', { name: 'Dar acesso' }))
+  const see = await opened.findByRole('button', { name: 'Ver como está agora' })
+  down = false
+  fireEvent.click(see)
+
+  await screen.findByRole('heading', { name: 'Quem lê Prata › sankhya › Pedidos' })
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

@@ -9,7 +9,7 @@ import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
-import { awsDown, dropTables } from './lake-copy.ts'
+import { awsDown, dropTables } from './lake-drop.ts'
 import { requestTaskStop, silenceWriter } from './lake-stop.ts'
 import type { WriteDoor } from './lake-sweep.ts'
 import { DRAIN_MS, drainForExit, drainMarked, leavesNothing } from './lake-sweep.ts'
@@ -187,6 +187,8 @@ export function createLakeLeave(deps: LakeCopyDeps) {
           .from(lakeCopy)
           .where(eq(lakeCopy.connectionId, at.connectionId))
         if (copy === undefined) return undefined
+        // A move left half way holds a table under the other name: it ends before the drops.
+        await deps.treatment?.().endMove(tx, at.companyId)
         const tables = await tx
           .select({ id: lakeTable.id, name: lakeTable.name, silverName: lakeTable.silverName })
           .from(lakeTable)

@@ -226,6 +226,30 @@ async function placeStands(
   }
 }
 
+/**
+ * A folder is marked by name, so a save adds one only while the lake lists it: a folder emptied since
+ * the screen read it would be read by its holder if the name came back. One already held stays.
+ */
+async function addedFoldersStand(
+  tx: CommandTx,
+  deps: DataGrantDeps,
+  companyId: CompanyId,
+  previous: LakeAccess,
+  next: LakeAccess,
+): Promise<boolean> {
+  for (const layer of LAKE_LAYERS) {
+    const wanted = next[layer]
+    if (wanted.kind !== 'FOLDERS') continue
+    const had = previous[layer]
+    const held = had.kind === 'FOLDERS' ? had.folders : []
+    const added = wanted.folders.filter((folder) => !held.includes(folder))
+    if (added.length === 0) continue
+    const listed = await deps.sources.lakeFolders(tx, companyId, layer)
+    if (!added.every((folder) => listed.includes(folder))) return false
+  }
+  return true
+}
+
 function setLake(
   deps: DataGrantDeps,
   who: Who,
@@ -250,6 +274,8 @@ function setLake(
       valid: noRule,
       // Only the layers that changed are replaced; the other rows stay as they are.
       write: async (_, next, previous, changed) => {
+        if (!(await addedFoldersStand(tx, deps, who.companyId, previous, next)))
+          throw new Failure('WRITE_STALE')
         const layers = LAKE_LAYERS.filter((layer) => changed[layer] !== undefined)
         await replaceRows(
           tx,

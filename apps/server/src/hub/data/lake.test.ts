@@ -86,6 +86,12 @@ test('a consulta que nomeia mais tabelas do que uma política guarda é recusada
     (_, n) => `relatorio_de_vendas_por_cliente_${String(n).padStart(2, '0')}`,
   )
   await on.giveCompras({ ...on.noLake, gold: { kind: 'LAYER' } })
+  // A grant adds only a folder the lake lists.
+  await on.rows(
+    `insert into copies.lake_folder (company_id, layer, path)
+     select $1, 'bronze', unnest($2::text[])`,
+    [on.companyId, names],
+  )
   await on.giveCompras({
     ...on.noLake,
     bronze: { kind: 'FOLDERS', folders: names, tables: [] },

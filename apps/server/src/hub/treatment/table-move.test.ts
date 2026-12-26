@@ -18,6 +18,7 @@ test('mover uma tabela Silver: o lago, a listagem e o SQL de quem lê passam ao 
 
   const warned = await on.readers('silver', 'sankhya__notas')
   assert.deepEqual(warned.json(), [{ id: venda.id, name: 'venda' }])
+  const notas = await on.idOf('silver', 'sankhya__notas')
   assert.deepEqual(await on.moved('silver', 'sankhya__notas', 'vendas'), {
     name: 'vendas__notas',
     rewritten: [{ id: venda.id, name: 'venda' }],
@@ -25,8 +26,9 @@ test('mover uma tabela Silver: o lago, a listagem e o SQL de quem lê passam ao 
 
   const record = await on.record()
   const renames = on.renames()
-  const again = await on.move('silver', 'sankhya__notas', 'vendas')
-  assert.equal(again.statusCode, 404, again.body)
+  const again = await on.move('silver', 'sankhya__notas', 'vendas', on.ana, notas)
+  assert.equal(again.statusCode, 200, again.body)
+  assert.equal(Object(again.json()).name, 'vendas__notas')
   assert.deepEqual([await on.record(), on.renames()], [record, renames], 'a repeat moves nothing')
 
   assert.deepEqual(on.aws.tables().sort(), ['bronze/sankhya__notas', 'silver/vendas__notas'])
@@ -225,8 +227,6 @@ test('cada recusa com o seu código, sem renomear no lago nem gravar nada', asyn
 
   for (const [area, table, into, status, code] of [
     ['bronze', 'sankhya__notas', 'vendas', 422, 'LAKE_TABLE_MOVE_BRONZE'],
-    ['silver', 'sankhya__vendedores', 'vendas', 404, 'NOT_FOUND'],
-    ['gold', 'nada', null, 404, 'NOT_FOUND'],
     ['silver', 'sankhya__notas', 'nao_existe', 404, 'NOT_FOUND'],
     ['gold', 'venda', 'a'.repeat(57), 422, 'LAKE_TABLE_NAME_TOO_LONG'],
     ['gold', 'venda', 'metas', 409, 'LAKE_TABLE_NAME_TAKEN'],
@@ -234,6 +234,15 @@ test('cada recusa com o seu código, sem renomear no lago nem gravar nada', asyn
     // The read before the move answers what the move answers.
     for (const refused of [await on.reach(area, table, into), await on.move(area, table, into)])
       assert.deepEqual([refused.statusCode, codeOf(refused)], [status, code], `${area} ${table}`)
+  }
+  // A name the area does not hold: the read finds no table, and the move's table is not there.
+  for (const [area, table] of [
+    ['silver', 'sankhya__vendedores'],
+    ['gold', 'nada'],
+  ] as const) {
+    const read = await on.reach(area, table, 'vendas')
+    const moved = await on.move(area, table, 'vendas')
+    assert.deepEqual([codeOf(read), codeOf(moved)], ['NOT_FOUND', 'WRITE_STALE'], table)
   }
   assert.equal((await on.move('silver', 'sankhya__notas', 'vendas', caio)).statusCode, 404)
   assert.equal((await on.readers('silver', 'sankhya__notas', caio)).statusCode, 404)

@@ -23,7 +23,7 @@ import {
   treatedTableRunViewOf,
 } from './model-runs.ts'
 import { tableReadsOf } from './sql.ts'
-import { treatmentModel, treatmentMovedTable, treatmentRun } from './tables.ts'
+import { treatmentModel, treatmentMovedTable, treatmentRun, treatmentTableMove } from './tables.ts'
 import type { TreatmentVersionId } from './treat-task.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
 import { moldTestsOf, testViewsOf } from './treatment-tests.ts'
@@ -279,6 +279,7 @@ export async function treatedTableRunsOf(
 }
 
 export async function deleteCompanyTreatments(tx: CommandTx, companyId: CompanyId): Promise<void> {
+  await tx.delete(treatmentTableMove).where(eq(treatmentTableMove.companyId, companyId))
   await tx.delete(treatmentMovedTable).where(eq(treatmentMovedTable.companyId, companyId))
   await tx.delete(treatmentRun).where(eq(treatmentRun.companyId, companyId))
   await tx.delete(treatmentModel).where(eq(treatmentModel.companyId, companyId))

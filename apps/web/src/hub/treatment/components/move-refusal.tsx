@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleAlertIcon, CornerDownRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
@@ -77,6 +78,13 @@ export function Refusal(props: {
   onDone: () => void
 }) {
   const { t } = useTranslation('treatment')
+  // Someone else moved it first: not a rule to explain, only what stands to look at.
+  if (props.error.code === 'WRITE_STALE')
+    return (
+      <DialogBody>
+        <ChangedNotice error={props.error} onSee={props.onDone} />
+      </DialogBody>
+    )
   return (
     <>
       <DialogBody>

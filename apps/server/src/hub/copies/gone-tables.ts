@@ -3,7 +3,7 @@ import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource, CopyTable } from '../connectors/public.ts'
 import { databaseTableOf } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'
-import { lakeTable } from './tables.ts'
+import { lakeTable, stillMarked } from './tables.ts'
 
 type Found = Extract<CopyConnection, { kind: 'FOUND' }>
 
@@ -36,7 +36,11 @@ export function declaringMarked(source: CopySource, database: Database): CopySou
           .select({ source: lakeTable.sourceTable, label: lakeTable.label })
           .from(lakeTable)
           .where(
-            and(eq(lakeTable.companyId, at.companyId), eq(lakeTable.connectionId, at.connectionId)),
+            and(
+              eq(lakeTable.companyId, at.companyId),
+              eq(lakeTable.connectionId, at.connectionId),
+              stillMarked,
+            ),
           ),
       )
       const listed = new Set(found.tables.map((table) => table.source))
