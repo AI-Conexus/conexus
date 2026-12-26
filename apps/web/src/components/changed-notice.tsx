@@ -2,7 +2,7 @@ import type { QueryFilters } from '@tanstack/react-query'
 import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HubFailure, sentenceOf } from '../platform/hub.ts'
+import { HubFailure, isNotFound, sentenceOf } from '../platform/hub.ts'
 import { Alert } from './ui/alert.tsx'
 import { Button } from './ui/button.tsx'
 import { TableCell, TableRow } from './ui/table.tsx'
@@ -36,10 +36,16 @@ function useAwayFromPress() {
   return { measure, atEnd }
 }
 
-/** The reads on screen whose last read again failed: they still show what was read before. */
+/**
+ * The reads on screen whose last read again failed: they still show what was read before. One
+ * answered "not there" is not behind: that is what stands, a target moved or removed (card #2472).
+ */
 const BEHIND = {
   type: 'active',
-  predicate: (query) => query.state.status === 'error' && query.state.data !== undefined,
+  predicate: (query) =>
+    query.state.status === 'error' &&
+    query.state.data !== undefined &&
+    !isNotFound(query.state.error),
 } satisfies QueryFilters
 
 /**

@@ -28,10 +28,11 @@ import {
 } from '../../../components/ui/dropdown-menu.tsx'
 import { useNotice } from '../../../components/ui/notice.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { isNotFound, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, levelName, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
+import { GONE } from '../../../platform/use-edit.ts'
 import {
   sendTableMove,
   tableFoldersQuery,
@@ -48,6 +49,8 @@ type Props = {
   /** The table the person saw under that name: the Hub moves that one, or none. */
   tableId: MovedTableId
   onMoved?: ((name: LakeTableName) => void) | undefined
+  /** After "Ver como está agora", where the screen behind does not follow the table by itself. */
+  onSee?: (() => void) | undefined
   /** The folder "Para onde" opens on; absent, the table's own. */
   into?: LakeFolder | undefined
 }
@@ -158,7 +161,9 @@ function useMove(
       props.onMoved?.(name)
     },
   })
-  const refusal = isRefusal(send.error) ? send.error : refusedBefore(reach)
+  // The table's own read answering that it is not there is the table gone from under the window.
+  const left = isNotFound(readers.error) && send.isIdle
+  const refusal = isRefusal(send.error) ? send.error : left ? GONE : refusedBefore(reach)
   const ofTheFolder = refusal !== null && OF_THE_FOLDER.has(refusal.code) ? refusal : null
   // The warning is the condition of the move: without who reads it, and by whom, there is no Mover.
   const ready =
@@ -185,8 +190,19 @@ function MoveForm(props: Props & { onDone: () => void }) {
     from,
     to,
   )
-  if (refusal !== null && ofTheFolder === null)
-    return <Refusal error={refusal} readers={readers.data ?? []} onDone={props.onDone} />
+  if (refusal !== null && ofTheFolder === null) {
+    return (
+      <Refusal
+        error={refusal}
+        readers={readers.data ?? []}
+        onDone={props.onDone}
+        onSee={() => {
+          props.onDone()
+          props.onSee?.()
+        }}
+      />
+    )
+  }
   return (
     <>
       <DialogBody>
@@ -279,36 +295,36 @@ export function WhoMoves() {
 
 /**
  * A table page's "Mover", off for who does not manage the data's access and until the list that
- * names the table is read. It keeps the table the page showed when the person pressed it.
+ * names the table is read. `onMove` opens the window on the table the page showed when pressed.
  */
-export function MoveButton(props: Omit<Props, 'tableId'> & { tableId: MovedTableId | undefined }) {
+export function MoveButton(props: {
+  tableId: MovedTableId | undefined
+  onMove: (tableId: MovedTableId) => void
+}) {
   const { t } = useTranslation('treatment')
   const may = useMay()
-  const [open, setOpen] = useState(false)
-  const [seen, setSeen] = useState<MovedTableId>()
+  const { tableId } = props
   return (
-    <>
-      <Button
-        disabled={!may.manageDataGrants || props.tableId === undefined}
-        onClick={() => {
-          setSeen(props.tableId)
-          setOpen(true)
-        }}
-        phoneIcon
-        aria-label={t('move.button')}
-      >
-        <FolderInputIcon className="md:hidden" aria-hidden="true" />
-        <span className="max-md:hidden">{t('move.button')}</span>
-      </Button>
-      {seen !== undefined && (
-        <MoveTable {...props} tableId={seen} open={open} onOpenChange={setOpen} />
-      )}
-    </>
+    <Button
+      disabled={!may.manageDataGrants || tableId === undefined}
+      onClick={() => {
+        if (tableId !== undefined) props.onMove(tableId)
+      }}
+      phoneIcon
+      aria-label={t('move.button')}
+    >
+      <FolderInputIcon className="md:hidden" aria-hidden="true" />
+      <span className="max-md:hidden">{t('move.button')}</span>
+    </Button>
   )
 }
 
 /** A row's menu, with "Mover para outra pasta", which `onMove` opens. */
-function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: () => void }) {
+export function RowMoveMenu(props: {
+  layer: Props['layer']
+  table: LakeTableName
+  onMove: () => void
+}) {
   const { t } = useTranslation('treatment')
   const may = useMay()
   const label = t('move.more', { table: sqlNameOf(props.layer, props.table) })
@@ -327,29 +343,27 @@ function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: (
 }
 
 /**
- * The rows' menus of a list and the one Mover they open, which `moveInto` opens with "Para onde"
- * already chosen. The list holds the dialog, not the row: a refusal for a table someone else moved
- * reads the list again, the row leaves, and the dialog stays to say so.
+ * The one Mover of a screen, which `moveInto` opens with "Para onde" already chosen when given. The
+ * screen holds it above everything that leaves with the table's name, a row, a folder or the page,
+ * so the window stays to say that someone else moved the table (card #2472).
  */
-export function useRowMoves(
+export function useMoveWindow(
   companyId: CompanyId,
   layer: Props['layer'],
-  idOf: (table: LakeTableName) => MovedTableId | undefined,
+  after: Readonly<{
+    onMoved?: (name: LakeTableName) => void
+    onSee?: (table: LakeTableName) => void
+  }>,
 ) {
   type Asked = { table: LakeTableName; tableId: MovedTableId; into?: LakeFolder }
   const [asked, setAsked] = useState<Asked | null>(null)
   const [open, setOpen] = useState(false)
-  function moveInto(table: LakeTableName, into?: LakeFolder) {
-    const tableId = idOf(table)
-    if (tableId === undefined) return
+  function moveInto(table: LakeTableName, tableId: MovedTableId, into?: LakeFolder) {
     setAsked(into === undefined ? { table, tableId } : { table, tableId, into })
     setOpen(true)
   }
   return {
     moveInto,
-    menu: (name: LakeTableName) => (
-      <RowMenu layer={layer} table={name} onMove={() => moveInto(name)} />
-    ),
     dialog: asked !== null && (
       <MoveTable
         key={`${asked.tableId} ${asked.into ?? ''}`}
@@ -358,6 +372,8 @@ export function useRowMoves(
         table={asked.table}
         tableId={asked.tableId}
         into={asked.into}
+        onMoved={after.onMoved}
+        onSee={after.onSee && (() => after.onSee?.(asked.table))}
         open={open}
         onOpenChange={setOpen}
       />

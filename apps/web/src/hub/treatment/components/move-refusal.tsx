@@ -76,13 +76,14 @@ export function Refusal(props: {
   error: HubFailure
   readers: readonly TableReader[]
   onDone: () => void
+  onSee: () => void
 }) {
   const { t } = useTranslation('treatment')
   // Someone else moved it first: not a rule to explain, only what stands to look at.
   if (props.error.code === 'WRITE_STALE')
     return (
       <DialogBody>
-        <ChangedNotice error={props.error} onSee={props.onDone} />
+        <ChangedNotice error={props.error} onSee={props.onSee} />
       </DialogBody>
     )
   return (

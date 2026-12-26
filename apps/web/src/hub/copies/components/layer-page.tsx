@@ -4,8 +4,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
 import { folderLinks } from '../../../components/folder-links.tsx'
-import type { LayerFolder } from '../../../components/layer-list.tsx'
-import { LayerList } from '../../../components/layer-list.tsx'
 import { ListPage, ObjectPath } from '../../../components/object-page.tsx'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -14,7 +12,7 @@ import { dayOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { folderOf, stepsOf, tableCount } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
-import { useRowMoves, WhoMoves } from '../../treatment/components/move-table.tsx'
+import { useMoveWindow, WhoMoves } from '../../treatment/components/move-table.tsx'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { AppsLayer } from './apps-layer.tsx'
@@ -28,57 +26,10 @@ import {
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderHeadPlate, useFolderRows, useLayerFolders } from './layer-folders.tsx'
 import type { CatalogRow } from './layer-rows.tsx'
-import { columnsOf, isFailed, useLayerRows } from './layer-rows.tsx'
-import { MoveHere } from './move-here.tsx'
+import { isFailed, useLayerRows } from './layer-rows.tsx'
+import { LayerTable } from './layer-table.tsx'
 import { NewFolder } from './new-folder.tsx'
 import { TreeButton } from './tree-button.tsx'
-
-function LayerTable(props: {
-  companyId: CompanyId
-  layer: LakeLayer
-  folder: LakeFolder | null
-  folders: readonly LayerFolder[]
-  rows: readonly CatalogRow[]
-  /** Every table of the layer, one of which an empty folder takes. */
-  layerRows: readonly CatalogRow[]
-  empty: (action: ReactNode) => ReactNode
-}) {
-  const { companyId, layer, folder, rows } = props
-  const may = useMay()
-  const router = useRouter()
-  const { company } = useParams({ from: '/_app/$company' })
-  const moves = useRowMoves(
-    companyId,
-    layer === 'gold' ? 'gold' : 'silver',
-    (name) => props.layerRows.find((row) => row.name === name)?.tableId ?? undefined,
-  )
-  const movable = layer !== 'bronze' && may.proposeTreatment
-  const others = props.layerRows.map((row) => row.name).filter((name) => folderOf(name) !== folder)
-  // Who may not move sees the button off, whatever tables they read; who may, only with one to bring.
-  const offered = !may.manageDataGrants || others.length > 0
-  const moveHere = layer !== 'bronze' && folder !== null && offered && (
-    <MoveHere layer={layer} tables={others} onPick={(table) => moves.moveInto(table, folder)} />
-  )
-  return (
-    <>
-      {movable && moves.dialog}
-      <LayerList
-        label={layerName(layer)}
-        folders={props.folders}
-        rows={rows}
-        columns={columnsOf(layer, movable ? moves.menu : null)}
-        rowKey={(row) => row.name}
-        rowHref={(row) =>
-          router.buildLocation({
-            to: '/$company/data/$layer/$table',
-            params: { company, layer, table: row.name },
-          }).href
-        }
-        empty={props.empty(moveHere)}
-      />
-    </>
-  )
-}
 
 /** What an empty list of the layer says: a folder, a layer with nothing yet, or no system to copy from. */
 function EmptyLayer(props: {
@@ -108,6 +59,7 @@ function EmptyLayer(props: {
 
 function LakeContent(props: {
   companyId: CompanyId
+  onMove: ReturnType<typeof useMoveWindow>['moveInto']
   layer: LakeLayer
   folder: LakeFolder | null
   folders: LayerFolders
@@ -140,7 +92,7 @@ function LakeContent(props: {
   }
   return (
     <LakeList
-      companyId={companyId}
+      onMove={props.onMove}
       layer={layer}
       folder={folder}
       folders={folders}
@@ -152,7 +104,7 @@ function LakeContent(props: {
 
 /** The notices, the list and the foot of a layer or folder that was read. */
 function LakeList(props: {
-  companyId: CompanyId
+  onMove: ReturnType<typeof useMoveWindow>['moveInto']
   layer: LakeLayer
   folder: LakeFolder | null
   folders: Extract<LayerFolders, { status: 'ok' }>
@@ -160,7 +112,7 @@ function LakeList(props: {
   rows: readonly CatalogRow[]
 }) {
   const { t } = useTranslation('copies')
-  const { companyId, layer, folder, folders, folderRows, rows } = props
+  const { layer, folder, folders, folderRows, rows } = props
   const here = rows.filter((row) => folderOf(row.name) === folder)
   const inScope = rows.filter(
     (row) => folder === null || String(row.name) === folder || row.name.startsWith(`${folder}__`),
@@ -173,7 +125,7 @@ function LakeList(props: {
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
       {layer === 'bronze' && <BronzeNote folder={folder} folders={folders} />}
       <LayerTable
-        companyId={companyId}
+        onMove={props.onMove}
         layer={layer}
         folder={folder}
         folders={folderRows}
@@ -270,6 +222,17 @@ function LakeLayerPage(props: {
   const { companyId, layer, folder } = props
   const may = useMay()
   const folders = useLayerFolders(companyId, layer)
+  const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
+  const movedLayer = layer === 'gold' ? 'gold' : 'silver'
+  const moves = useMoveWindow(companyId, movedLayer, {
+    // The list does not say where a table went; its old address does, and goes there (#2136).
+    onSee: (table) =>
+      void router.navigate({
+        to: '/$company/data/$layer/$table',
+        params: { company, layer: movedLayer, table },
+      }),
+  })
   const here =
     folder === null ||
     (folders.status === 'ok' && folders.listed.some(({ path }) => path === folder))
@@ -288,7 +251,14 @@ function LakeLayerPage(props: {
       {/* Under the header: beside a folder's plate it would pull the plate off the name. */}
       {folder !== null && <TreeButton />}
       <WhoMoves />
-      <LakeContent companyId={companyId} layer={layer} folder={folder} folders={folders} />
+      <LakeContent
+        companyId={companyId}
+        layer={layer}
+        folder={folder}
+        folders={folders}
+        onMove={moves.moveInto}
+      />
+      {moves.dialog}
     </ListPage>
   )
 }
