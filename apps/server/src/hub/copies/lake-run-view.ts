@@ -102,17 +102,20 @@ function saidIn(text: string) {
  * this Hub still starts the round and keeps no task, AWS is not asked: a save answers from the
  * database about the round it opened (card #2423). Such a round, like a task of an image that
  * writes no object, reads as queued, then as unknown. A task whose ARN was not kept is still read.
+ * A save asks AWS of no open round (`ask: false`): the screen that follows the round reads it.
  */
 export async function progressOf(
   deps: ProgressDeps,
   where: Where | null,
   run: Pick<RunRow, 'id' | 'startedAt' | 'endedAt' | 'taskArn'>,
+  { ask }: Readonly<{ ask: boolean }> = { ask: true },
 ): Promise<ProgressOf> {
   if (where === null || run.endedAt !== null) return unknown
-  const read =
-    run.taskArn === null && deps.runs.starting.has(run.id)
-      ? ({ kind: 'DONE', value: null } as const)
-      : await deps.tasks.progress(where, run.id)
+  const starting = deps.runs.starting.has(run.id) && (run.taskArn === null || !ask)
+  if (!starting && !ask) return unknown
+  const read = starting
+    ? ({ kind: 'DONE', value: null } as const)
+    : await deps.tasks.progress(where, run.id)
   if (read.kind !== 'DONE') return unknown
   if (read.value === null) {
     const now = deps.now?.() ?? new Date()

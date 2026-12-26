@@ -28,7 +28,8 @@ export function awsDown(
 /**
  * An unmarked table's three areas and its stopping point, the AWS first and the row after: a table
  * or a point AWS does not have counts as gone, so a repeat ends what an interrupted one began.
- * Nothing is dropped under an open round.
+ * A table's three areas go together, a person waiting on them (card #2423); one table after the
+ * other, for AWS's pace. Nothing is dropped under an open round.
  */
 export async function dropTables(
   deps: Readonly<{ tables: LakeTables; log: FailureLog }>,
@@ -37,11 +38,15 @@ export async function dropTables(
   removed: readonly Pick<Row, 'name' | 'silverName'>[],
 ) {
   for (const { name, silverName } of removed) {
-    for (const namespace of AREAS_OF_A_COPY) {
-      const table = { namespace, name: namespace === 'silver' ? (silverName ?? name) : name }
-      const answer = await deps.tables.drop(lake.where, lake.lakeId, table)
+    const answers = await Promise.all(
+      AREAS_OF_A_COPY.map((namespace) => {
+        const table = { namespace, name: namespace === 'silver' ? (silverName ?? name) : name }
+        return deps.tables.drop(lake.where, lake.lakeId, table)
+      }),
+    )
+    // Judged once every call has ended, so none is left running under a refusal.
+    for (const answer of answers)
       if (answer.kind !== 'DONE') awsDown(deps.log, at, 'DeleteTable', answer)
-    }
     const point = await deps.tables.forget(lake.where, at.connectionId, name)
     if (point.kind !== 'DONE') awsDown(deps.log, at, 'ForgetStoppingPoint', point)
   }

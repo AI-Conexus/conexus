@@ -41,6 +41,12 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   const who = memberOf(at)
   if (action === 'readConnections') await deps.identity.readAs(who, action, async () => undefined)
   else await deps.identity.commandAs(who, action, async () => undefined)
+  return connectionOf(deps, at)
+}
+
+/** The connection as the copy marks it, for a person already admitted. */
+async function connectionOf(deps: LakeCopyDeps, at: Asked) {
+  const who = memberOf(at)
   const found = await deps.source.connection(at)
   if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
   const { connector, name, unavailable, tables, uncopyable, account } = found
@@ -48,6 +54,9 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   const own = account === undefined ? {} : { account }
   return { scope: memberScope(who), connector, name, unavailable, tables, ...listed, ...own }
 }
+
+/** A save's answer: everything, with no open round's progress asked of AWS (card #2423). */
+const SAVED_VIEW = { read: { kind: 'ALL' }, records: true, askProgress: false } as const
 
 /** The connection's tables as the person reads them. */
 async function listOf(deps: LakeCopyDeps, at: Asked) {
@@ -105,14 +114,13 @@ export function createLakeCopies(
   }
 
   async function set(at: Asked, edit: Parameters<typeof copy.set>[1]) {
-    const { scope, ...found } = await admitted(deps, at, 'manageCopies')
-    // Before the source is asked anything; the write itself checks again.
-    await writerOf(at)((tx) => refuseRemoving(tx, at))
-    const done = await copy.set(at, edit, found)
+    // Admitted before the source is asked anything; the write itself checks again.
+    const ahead = await copy.ahead(at, edit, writerOf(at))
+    const { scope, ...found } = await connectionOf(deps, at)
+    const done = await copy.set(at, edit, { found, ahead })
     // Who manages copies reads every table.
-    return answering(done, () =>
-      lakeTablesOf(deps, scope, at, found, { read: { kind: 'ALL' }, records: true }),
-    )
+    const source = { ...deps.source, storedColumns: ahead.columns }
+    return answering(done, () => lakeTablesOf({ ...deps, source }, scope, at, found, SAVED_VIEW))
   }
 
   async function run(at: Asked, ask: RunLakeCopy) {
