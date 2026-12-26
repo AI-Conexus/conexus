@@ -132,3 +132,21 @@ test('as ligações que não dão para ler são ditas uma vez, com um Tentar de 
   expect(screen.getAllByRole('button', { name: 'Tentar de novo' })).toHaveLength(1)
   expect(screen.queryByText('Não deu para ler as ligações agora.')).toBeNull()
 })
+
+test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um quadro, cada uma com o seu "›"', async () => {
+  open({ tables: [lakeTable()] })
+  // Empty, half and whole (card #2472).
+  function mark(layer: string) {
+    const heading = screen.getByRole('heading', { name: layer })
+    return heading.querySelector('svg')?.getAttribute('class') ?? ''
+  }
+  await screen.findByRole('heading', { name: 'Bronze' })
+  expect(mark('Bronze')).toContain('lucide-circle ')
+  expect(mark('Bronze')).not.toContain('fill-current')
+  expect(mark('Prata')).toContain('lucide-contrast')
+  expect(mark('Ouro')).toContain('fill-current')
+  const sources = await screen.findByRole('link', { name: /sistemas? ·/ })
+  const runs = await screen.findByRole('link', { name: /execuç(ão|ões) hoje/ })
+  expect(runs.parentElement).toBe(sources.parentElement)
+  expect(sources.querySelector('svg.lucide-chevron-right')).toBeTruthy()
+})
