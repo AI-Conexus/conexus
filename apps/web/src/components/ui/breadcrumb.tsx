@@ -42,6 +42,7 @@ export function BreadcrumbLink({ className, render, ...props }: useRender.Compon
     props: mergeProps<'a'>(
       {
         className: cn(
+          touchArea,
           'inline-flex h-control-sm items-center rounded-control px-sm font-medium transition-colors duration-row hover:bg-surface-3 hover:text-text max-md:px-xs',
           className,
         ),

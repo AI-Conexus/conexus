@@ -123,7 +123,7 @@ export function ObjectTabs<Tab extends string>(
   return (
     <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
       {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
-      <div className="overflow-x-auto max-md:-mx-lg">
+      <div className="relative z-10 overflow-x-auto max-md:-mx-lg max-md:-my-1">
         <TabsList>
           {props.tabs.map((one) => (
             <TabsTrigger key={one.id} value={one.id}>
@@ -166,7 +166,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="overflow-x-auto md:mx-2xl">
+        <div className="relative z-10 overflow-x-auto max-md:-my-1 md:mx-2xl">
           <TabsList>
             {props.tabs.map((one) => (
               <TabsTrigger key={one.id} value={one.id}>

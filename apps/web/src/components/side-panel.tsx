@@ -19,7 +19,7 @@ function narrow(): boolean {
 /** One fact of the panel's `<dl>`: its label at the left and its value at the right, both wrapping in the narrow column. */
 export function PanelFact(props: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-row-dense items-center justify-between gap-md py-xs">
+    <div className="flex min-h-row-dense items-center justify-between gap-md py-xs pointer-coarse:min-h-11">
       <dt className="shrink-0 text-text-2">{props.label}</dt>
       <dd className="min-w-0 text-right wrap-anywhere">{props.children}</dd>
     </div>

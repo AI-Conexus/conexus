@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { atRest } from './at-rest.ts'
-import { createHarness, DESKTOP, reachOf, touching } from './layout-harness.ts'
+import { createHarness, DESKTOP, PHONE, reachOf, touching } from './layout-harness.ts'
 import { STATES } from './sweep-states.ts'
 
 // The height of a row, a menu item and a rail tile under touch and with a mouse.
@@ -69,4 +69,25 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
     'a collapsed rail tile reaches less than 44 under touch',
   )
   await rail.close()
+})
+
+test('num toque a aba, o passo do caminho e o fato têm 44 px de alcance', async () => {
+  const page = await harness.open('/pieces', { viewport: PHONE, replies: {} })
+  await touching(page)
+  await atRest(page)
+  function piece(file: string) {
+    return page.locator(`[data-file="${file}"] [data-band=light]`)
+  }
+  const tabs = await piece('tabs.tsx').getByRole('tab').all()
+  const step = page.locator('[data-slot=breadcrumb-link]').first()
+  for (const target of [...tabs, step]) {
+    await target.evaluate((one) => one.scrollIntoView({ block: 'center' }))
+    const box = await target.boundingBox()
+    const reach = await reachOf(target)
+    const name = await target.textContent()
+    assert.ok(box && box.height + reach.up + reach.down >= 44, `${name} reaches less than 44`)
+  }
+  const fact = await piece('fact.tsx').locator('dl > div').first().boundingBox()
+  assert.ok((fact?.height ?? 0) >= 44, 'a fact row is not 44 px under touch')
+  await page.close()
 })

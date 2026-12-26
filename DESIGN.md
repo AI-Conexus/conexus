@@ -9,6 +9,7 @@ colors:
   surface-3: "#F1F1F1"
   surface-4: "#E6E6E6"
   raised: "#FFFFFF"
+  zebra: "#F8F8F8"
   line: "#E2E2E2"
   line-strong: "#808080"
   text: "#1D1D1D"
@@ -52,6 +53,7 @@ colors:
   dark-surface-3: "#222222"
   dark-surface-4: "#2F2F2F"
   dark-raised: "#282828"
+  dark-zebra: "#252525"
   dark-line: "#303030"
   dark-line-strong: "#7A7A7A"
   dark-text: "#F0F0F0"
@@ -460,7 +462,7 @@ inside the frame takes its dark value in both themes.
 | Sheet | `surface` | the work sheet |
 | Tile | `surface-3` | recessed areas, hover of rows and tiles, the person's bubble, table header |
 | What floats | `raised` | button, field, card, badge, the composer, menus, popovers, dialogs and drawers |
-| Stronger fill | `surface-4` | an open trigger, the switch's off track, the checkbox's off box, a meter's track, a skeleton, a disabled primary button, a button or field on a raised piece in the dark theme |
+| Stronger fill | `surface-4` | an open trigger, the switch's off track, the checkbox's off box, a skeleton, a disabled primary button, a button or field on a raised piece in the dark theme |
 | Hairline | `line` | a rule between two rows or blocks of the same piece; never the edge of a white piece (V19) |
 | Hairline strong | `line-strong` | control boundaries that must be seen, the scrollbar thumb |
 | Ink | `text`, `ink` | text; the tooltip's fill |
@@ -638,9 +640,7 @@ What moves, and how:
   in on `ease-enter` and out on `ease-exit`; no transition while a finger drags.
 - **Tabs**: the thumb slides in `duration-move` on `ease-enter`.
 - **The cable**: the plug moves in `duration-state` on `ease-spring-state`; while testing, the light
-  runs every 1.2s (`ease-fit`) and the mark's pieces part and fit. A rolling number rolls each
-  digit in `duration-state`; a step ring turns while its step runs, then draws its tick, cross or
-  mark.
+  runs every 1.2s (`ease-fit`) and the mark's pieces part and fit.
 - **A change of screen**, every change of the address's path, from the sidebar or after an action,
   fades only the sheet; the sidebar does not blink. With a drawer or a window open the screen changes
   at once, and they leave in their own time. A page's load, a change of the address's search alone
@@ -829,7 +829,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `text` at 500 and `aria-current="step"`, the later ones their number. It is a list to read, never a
   control; `vertical` stacks the steps in a window's side column, and a done step is lit. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
-  and `xs` inset; `spacing.control-sm` triggers in `label`, a count after the name. Base UI's
+  and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in
   `duration-move`; nothing is underlined. Below `md` the triggers share the width and are 36 tall,
   and a `compact` rail scrolls sideways when six do not fit.
@@ -841,7 +841,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   and a full hairline grid. **Columns table** (`components/columns-table.tsx`): a table's columns in a framed
   table, the name in mono, then the type and the description; under 768px those two go under the
   name. **Fact** (`components/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` and the
-  value at the row's end in 500, at least `spacing.row-dense` tall, with no hairline; `stacked` puts
+  value at the row's end in 500, at least `spacing.row-dense` tall (44 on touch), with no hairline; `stacked` puts
   the value under its label, for a query or a table name.
 - **Chart** (`components/ui/chart.tsx`). Bars in `accent-text`, lying down so a long name reads,
   axis text in `text-2`, hairline axes, a tooltip on `raised`; one series, in a `raised` frame.
@@ -906,18 +906,17 @@ which shadcn file it was copied from; the front matter holds their values. Their
   worst table decides). `overview` (Visão geral): the name, the count under it, the state, the hour of
   the last successful write and the SQL schema in mono. `catalog` (the Catálogo's root): the count
   beside the name, the state and the layer's sentence.
-- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px (the
-  `ring` of `LayerRing` is 32 in a layer's card): edged in `layer-rim` and filled from `layer-from`
+- **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px: edged in `layer-rim` and filled from `layer-from`
   to `layer-to`, empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
 - **Data grid** (`components/data-grid.tsx`). The rows of a read on `raised`, edge to edge in the
   column it is given and as tall as the window leaves (at least 16rem; 32rem at most on a phone,
-  where the page scrolls), a row of `spacing.row-dense` (44 on touch), every other one tinted, with a hairline between
+  where the page scrolls), a row of `spacing.row-dense` (44 on touch), every other one on `zebra`, with a hairline between
   columns and the row numbers on `surface-3`: the header and the narrow row-number column stay while it scrolls both
   ways, a column's type shows as its icon after the name, a number sits at
   the right in tabular figures and a missing value reads "nulo" in italics. It is one Tab stop (the
   WAI-ARIA grid pattern): the arrows, Home and End move inside, Enter or Space chooses a cell, and
-  the chosen cell takes `surface-3`. Its foot, under a hairline at the column's bottom, spreads the
+  the chosen cell takes `surface-3` inside a 1px ring of `accent`. Its foot, under a hairline at the column's bottom, spreads the
   size (the total only when known), the freshness and the link to read more.
 - **Side panel** (`components/side-panel.tsx`, its facts `PanelFact` and `PanelFactButton`). Facts beside a page, closed until asked: on a wide
   screen a column of 21rem docked at the page's right edge under a hairline, with no title, which
@@ -928,33 +927,21 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `surface-3`, the pressed item `raised`. `variant="pills"` with `size="pill"` is a filter by type:
   each value a pill on `raised`, the chosen one in `ink`, its count after the name; one line that
   scrolls on a phone.
-- **Meter** (`components/ui/meter.tsx`, coss ui's `meter`). A 6px pill track on `surface-4` filled
-  with the lit ipê: how much of a work is done, such as a first copy.
-- **Rolling number** (`components/ui/rolling-number.tsx`, after SmoothUI's `number-flow`). A figure
-  that changes while the screen is open: each changed digit rolls in `duration-state`; a reader
-  hears the whole number once.
-- **Step ring** (`components/ui/step-ring.tsx`, after SmoothUI's `ai-tool-call`). One 18px ring that
-  changes behaviour: grey while pending, turning while running, then a disc in the state's colour
-  with a tick, a cross or a mark. Always beside the word (V35).
 - **Link stage** (`components/link-stage.tsx`). The system's mark on the logo plate, the cable, and
   Conexus's mark on `ink`: apart and grey before it is linked, a light running while the Hub tests
   it, seated in `layer-rim` when linked, apart and `danger` when refused, faded when not on offer;
   `small` in a card's row. It reads the state it is given, which is always written beside it.
-- **Day strip** (`components/day-strip.tsx`). One bar a day, oldest first, 24px tall: copied, failed
-  in `danger`, none on `surface-4`, running pulsing; hover keeps one and dims the rest.
 - **Object hero** (`components/object-hero.tsx`). The head of one system's page, a card in two
   halves: title, lead and actions; its picture on `surface-3`, first on a phone; what runs across
   under a hairline.
 - **Health card** (`components/health-card.tsx`). A system that needs the person: the stage, what
-  happened and what it means, the way out, and the day strip under them.
+  happened and what it means, the way out, and what runs across under them.
 - **System card** (`components/system-card.tsx`). One system in a grid: logo plate, name and type,
   what it brings as soft pills, and at the foot its state and one action; the whole card opens it
   through the name's link; `dimmed` on `surface-3` when not on offer.
-- **Subject shelf** (`components/subject-shelf.tsx`, Base UI's vertical `Tabs`). The subjects of a
+- **Subject shelf** (`components/ui/subject-shelf.tsx`, Base UI's vertical `Tabs`). The subjects of a
   system on the left with their counts, the chosen one's content on the right; one scrolling row on
   a phone.
-- **Choice card** (`components/choice-card.tsx`, Base UI's `RadioGroup`). A few choices as cards:
-  name and disc, a picture of what it means, one sentence; the chosen one ringed in `accent`.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

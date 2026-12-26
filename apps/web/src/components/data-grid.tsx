@@ -177,7 +177,7 @@ function GridRow(props: {
   const { t } = useTranslation('common')
   const { at, focus } = props
   return (
-    <tr className="[&:hover>*]:bg-surface-3 [&:nth-child(even)>*]:bg-surface-3/50">
+    <tr className="[&:hover>*]:bg-surface-3 [&:nth-child(even):not(:hover)>td:not([aria-selected=true])]:bg-zebra">
       <th
         scope="row"
         className="sticky left-0 z-10 h-row-dense w-px border-line border-r bg-surface-3 px-sm text-right align-middle font-normal text-text-2 tabular-nums pointer-coarse:h-11"
@@ -200,7 +200,7 @@ function GridRow(props: {
             className={cn(
               'h-row-dense cursor-pointer whitespace-nowrap border-line border-r px-md align-middle pointer-coarse:h-11',
               isNumber(column.type, value) && 'text-right tabular-nums',
-              selected && 'bg-surface-3',
+              selected && 'bg-surface-3 ring-1 ring-accent ring-inset',
             )}
             onClick={() => focus.choose(here)}
             onKeyDown={(event) => focus.move(event, here)}
