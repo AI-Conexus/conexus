@@ -117,8 +117,12 @@ async function endMove(deps: MoveDeps, door: Open, at: OfTable, ask: MoveAsk, to
     const end = await endNotedMove(deps, tx, at.companyId)
     return { end, name: await nameOfTable(deps, tx, at, ask.tableId) }
   })
+  if (end !== null && end.tableId === ask.tableId) {
+    if ('refusal' in end) throw end.refusal
+    // Ended and written here: an unmark saved meanwhile may have taken the table off the list.
+    return
+  }
   if (name === to) return
-  if (end !== null && end.tableId === ask.tableId && 'refusal' in end) throw end.refusal
   // Another writer ended it backwards: the plan says why, or the table changed since.
   await door((tx) => planOf(deps, tx, at, ask.folder))
   throw new Failure('WRITE_STALE')
