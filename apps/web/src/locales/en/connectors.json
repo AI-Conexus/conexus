@@ -384,5 +384,10 @@
   "connector.linkAnother": "Connect another account",
   "connector.linkedHere_one": "{{count}} connection in this company.",
   "connector.linkedHere_other": "{{count}} connections in this company.",
-  "connector.linkedHere_zero": "{{count}} connections in this company."
+  "connector.linkedHere_zero": "{{count}} connections in this company.",
+  "cable.idle": "{{name}}: not connected yet",
+  "cable.testing": "{{name}}: testing the connection",
+  "cable.linked": "{{name}}: connected",
+  "cable.broken": "{{name}}: keys refused",
+  "cable.off": "{{name}}: not available yet"
 }

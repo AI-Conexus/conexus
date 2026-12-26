@@ -384,5 +384,10 @@
   "connector.linkAnother": "Ligar outra conta",
   "connector.linkedHere_one": "{{count}} ligação nesta empresa.",
   "connector.linkedHere_other": "{{count}} ligações nesta empresa.",
-  "connector.linkedHere_zero": "{{count}} ligações nesta empresa."
+  "connector.linkedHere_zero": "{{count}} ligações nesta empresa.",
+  "cable.idle": "{{name}}: ainda não ligado",
+  "cable.testing": "{{name}}: testando a ligação",
+  "cable.linked": "{{name}}: ligado",
+  "cable.broken": "{{name}}: chaves recusadas",
+  "cable.off": "{{name}}: ainda não disponível"
 }

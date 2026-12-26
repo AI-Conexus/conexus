@@ -5,11 +5,10 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { useTranslation } from 'react-i18next'
-import { StepBar } from '../../../components/step-bar.tsx'
 import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'
-import { phoneStepText, stepNames } from '../utils/lake-sentences.ts'
-import { barOf, useLinkFlow } from '../utils/link-flow.ts'
+import { useLinkFlow } from '../utils/link-flow.ts'
 import { AccessStep } from './link-access.tsx'
+import { LinkSide } from './link-side.tsx'
 import { ChooseStep, LinkedStep, TestingStep, WhenStep } from './link-steps.tsx'
 import { Refused } from './said.tsx'
 
@@ -102,18 +101,19 @@ function Stage(props: Props & { flow: Flow }) {
 export function LinkWindow(props: Props) {
   const { t } = useTranslation('connectors')
   const flow = useLinkFlow(props)
-  const number = barOf(flow.stage)
   return (
     <Dialog open onOpenChange={(open) => open || props.onClose()}>
-      <DialogContent title={t('link.system', { name: props.entry.name })} size="fields">
-        <StepBar
-          label={t('steps.label')}
-          steps={stepNames()}
-          current={number}
-          doneLabel={t('steps.done')}
-          phoneLine={number === null ? t('steps.linked') : phoneStepText(number)}
-        />
-        <Stage {...props} flow={flow} />
+      <DialogContent
+        title={t('link.system', { name: props.entry.name })}
+        size="fields"
+        className="sm:max-w-[56rem]"
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-md md:flex-row md:gap-lg">
+          <LinkSide entry={props.entry} stage={flow.stage} />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-md">
+            <Stage {...props} flow={flow} />
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   )
