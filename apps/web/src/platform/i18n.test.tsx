@@ -72,3 +72,13 @@ for (const [format, key, masculine, feminine] of [
     expect(said('Agenda Google')).toContain(feminine)
   })
 }
+
+test('a confirmação do Projeto não volta a uma fonte feminina com pronome masculino', async () => {
+  const { i18n } = await openedBy(['pt-BR'])
+  const name = 'Agenda Google'
+  expect(i18n.t('connectors:project.grantConfirm', { name: 'Sankhya' })).toContain(
+    'faz nele depende',
+  )
+  expect(i18n.t('connectors:project.grantConfirm', { name })).toContain('faz nela depende')
+  expect(i18n.t('connectors:project.revokeConfirm', { name })).toContain('dependia dela para')
+})

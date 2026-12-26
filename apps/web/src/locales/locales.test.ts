@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
-import { ARTICLES } from './articles.ts'
+import { ARTICLES, PRONOUNS } from './articles.ts'
 
 const Catalog = z.record(z.string(), z.string())
 
@@ -18,12 +18,13 @@ function catalog(language: string, file: string): Record<string, string> {
 // A known format after the name (`{{system, de}}`) is the language's own grammar, not another value;
 // any other leaves the placeholder unmatched.
 const PLACEHOLDER = new RegExp(
-  `\\{\\{(\\w+)(?:, (?:${Object.keys(ARTICLES).join('|')}))?\\}\\}`,
+  `\\{\\{(\\w+)(?:, (?:${Object.keys({ ...ARTICLES, ...PRONOUNS }).join('|')}))?\\}\\}`,
   'g',
 )
 
 function placeholders(text: string): string[] {
-  return [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '').sort()
+  // A value a sentence says twice, as a name and its pronoun, is one value to fill.
+  return [...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? ''))].sort()
 }
 
 test('os dois idiomas têm os mesmos namespaces', () => {

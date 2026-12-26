@@ -73,7 +73,8 @@ and the brand tokens; only [`components/ui/`](../../apps/web/src/components/ui/)
 policy allows no injected style. `components/states.tsx` holds the loading, empty, failure and not-found
 states. `components/changed-notice.tsx` holds the notice of a write refused because what the person
 saw changed: `ChangedNotice`, and `SeenNotice`, which also scrolls it into view as it appears. Its button
-reads again what is behind first; a read answered "not there" counts as what stands, not as behind.
+reads again what is behind first. A "not there" answer counts as what stands only for the reads the
+screen names in `left`, those of a table that moved or left; any other holds the screen and says so.
 
 A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
 only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject

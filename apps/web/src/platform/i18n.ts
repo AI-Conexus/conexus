@@ -3,7 +3,7 @@ import type { i18n as I18nInstance } from 'i18next'
 import { createInstance } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
-import { ARTICLES, FEMININE_SOURCES } from '../locales/articles.ts'
+import { ARTICLES, FEMININE_SOURCES, PRONOUNS } from '../locales/articles.ts'
 import { resources } from '../locales/resources.ts'
 
 export const LANGUAGES = ['pt-BR', 'en'] as const
@@ -51,6 +51,11 @@ pluralRules.clearCache()
 for (const [format, [masculine, feminine]] of Object.entries(ARTICLES)) {
   i18n.services.formatter?.add(format, (name: string) => {
     return `${FEMININE_SOURCES.has(name) ? feminine : masculine} ${name}`
+  })
+}
+for (const [format, [masculine, feminine]] of Object.entries(PRONOUNS)) {
+  i18n.services.formatter?.add(format, (name: string) => {
+    return FEMININE_SOURCES.has(name) ? feminine : masculine
   })
 }
 

@@ -20,3 +20,9 @@ export const ARTICLES = {
   este: ['este', 'esta'],
   neste: ['neste', 'nesta'],
 } as const
+
+/** A pronoun that stands for the name, so it agrees with it and says it no second time. */
+export const PRONOUNS = {
+  nele: ['nele', 'nela'],
+  dele: ['dele', 'dela'],
+} as const
