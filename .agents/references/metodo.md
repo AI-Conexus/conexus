@@ -756,3 +756,11 @@ Pull request #2452 made a connector declare one type from a closed list of the k
 This record states the consequence, with no new rule.
 
 Documents only: `.agents/skills/conexus-connector/SKILL.md` drops `category` from the texts a connector declares, and `references/add.md` says it is a `CONNECTOR_CATEGORIES` key.
+
+## Method change: the guides name Fontes where the company links its systems (card #2445)
+
+Pull request #2456 moves linking from Configurações' Integrações to Dados, Fontes. The web guide's rule W32 and the connector guide still sent the reader to Integrações. Asked to allow this correction, the founder answered on ____: "____"
+
+This record states the consequence, with no new rule. The Projeto's own Integrações and the provider's return address `/integrations/return` stay.
+
+Documents only: `docs/guides/web.md` drops the Integrações line from W32, and the connector guide's two steps say Dados, Fontes. To merge after #2456.
