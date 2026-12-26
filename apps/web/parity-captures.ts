@@ -14,6 +14,7 @@ import { RUNS_CAPTURES } from './parity-runs-captures.ts'
 import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
 import {
+  COPY_AGAIN,
   FOLDER_WITHOUT_CREATED,
   noUnderline,
   oneScale,
@@ -56,7 +57,7 @@ export const CAPTURES: readonly Capture[] = [
       'Fontes',
       'Execuções',
     ],
-    accepted: [noUnderline(['needs', 'layers'])],
+    accepted: [noUnderline(['needs', 'layers']), COPY_AGAIN],
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
     panel: TREE_R3,
@@ -81,6 +82,7 @@ export const CAPTURES: readonly Capture[] = [
         layers: inSheet('role=region[name="As camadas agora"]', box(383, 367, 944, 131)),
       },
       sheet: ['Catálogo', 'Precisa de você', 'Religar', 'As camadas agora', 'O que mudou hoje'],
+      accepted: [COPY_AGAIN],
     },
   ),
   desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'p1', {
@@ -129,7 +131,7 @@ export const CAPTURES: readonly Capture[] = [
     panel: TREE_R3,
     sheet: ['Catálogo', 'Permissões', 'Religar', 'Nome', 'Descrição', 'Frescor', 'Criada'],
     // The 10/12 round (p1) draws the folder's list without "Criada".
-    accepted: [P1_ROOT, P1_ACCESS, FOLDER_WITHOUT_CREATED],
+    accepted: [P1_ROOT, P1_ACCESS, FOLDER_WITHOUT_CREATED, COPY_AGAIN],
   }),
   ...TABLE_CAPTURES,
   ...QUERIES_CAPTURES,

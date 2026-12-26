@@ -32,6 +32,7 @@ class SpecTable(t.TypedDict):
     name: str
     whole: bool
     mayEmpty: t.NotRequired[bool]
+    place: t.NotRequired[str]
 
 
 class Lake(t.TypedDict):
@@ -109,6 +110,7 @@ class SystemMessage(t.TypedDict):
     status: int | None
     code: str | None
     message: str | None
+    reference: t.NotRequired[str | None]
 
 
 class Complete(t.TypedDict):

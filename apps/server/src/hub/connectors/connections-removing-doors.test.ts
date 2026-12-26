@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { SourceTableId } from '@conexus/hub-api'
+import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { DAILY, finished, lakeCopyOn, NOTAS, runsOf } from '../copies/test-lake-copy.ts'
 import { discovering } from '../copies/test-lake-database.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
@@ -148,4 +150,22 @@ test('Mover uma Silver de uma ligação "Desligando" recusa, sem renomear no lag
   assert.equal(on.renames(), 0)
   const listed = await call(on.hub, on.ana, 'GET', `/api/companies/${on.companyId}/connections`)
   assert.equal(Object(listed.json()).connections[0].state, 'REMOVING')
+})
+
+test('Rodar agora que chega enquanto Desligar grava "Desligando" espera a gravação e recusa', async (t) => {
+  const on = await lakeCopyOn(t)
+  const id = await on.linked()
+  assert.equal((await on.put(id, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+  await finished(on, id, [NOTAS.name, 'sankhya__notas_excluidas'])
+  const rounds = (await runsOf(on, id)).length
+
+  const refused = await withOwnerLock(on.hub.test, REMOVING, [id], async (release) => {
+    const running = Promise.resolve(on.run(id))
+    await queued(on.hub.test, 1, running)
+    await release()
+    return running
+  })
+
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'CONNECTION_REMOVING'])
+  assert.equal((await runsOf(on, id)).length, rounds)
 })

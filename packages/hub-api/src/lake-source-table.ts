@@ -12,7 +12,14 @@ export const LakeMode = z.discriminatedUnion('kind', [
  * no answer.
  */
 export const LakeTableDictionary = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('FOUND'), columns: z.int().min(0) }),
+  z.object({
+    kind: z.literal('FOUND'),
+    columns: z.int().min(0),
+    /** A table of the account: the names, shown before it is marked. */
+    names: z.array(z.string()).optional(),
+    /** A table of the account: titled columns after an empty title, which the copy leaves out. */
+    skipped: z.int().min(1).optional(),
+  }),
   z.object({ kind: z.literal('MISSING') }),
   z.object({ kind: z.literal('UNANSWERED') }),
 ])

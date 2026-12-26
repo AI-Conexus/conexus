@@ -1,12 +1,14 @@
 import type {
   CompanyId,
   Connection,
+  ConnectionId,
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
   LocalizedText,
 } from '@conexus/hub-api'
 import { LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/hub-api'
+import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { setServerError, setWriteError, useSchemaForm } from '../../../components/form.tsx'
@@ -20,6 +22,7 @@ import { NAME, schemaOf, suggestedName } from '../components/link-fields.tsx'
 import type { Refusal } from '../components/said.tsx'
 import type { Picks } from './lake-pick.ts'
 import { chosenOf, markedOf, NOTHING_SAVED, prefixOf, tablesOf } from './lake-pick.ts'
+import { saveFailureText } from './lake-sentences.ts'
 import { useMay } from './may.ts'
 
 type Lake = LakeTablesOfConnection
@@ -34,6 +37,9 @@ export type Stage =
   | { step: 'LINKED'; outcome: 'STARTED'; tables: number }
   | { step: 'LINKED'; outcome: 'NO_COPY' | 'NOT_ALLOWED' }
   | { step: 'LINKED'; outcome: 'NOT_SERVED'; reason: LocalizedText }
+
+/** How long the window waits between two looks at a reading of the dictionary. */
+const WHILE_READING = 2_000
 
 const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
 
@@ -126,6 +132,15 @@ function useWindowState(props: Props) {
 
 type State = ReturnType<typeof useWindowState>
 
+/** The connection's tables; the test started a reading of its dictionary, which the choice waits. */
+async function listedOnceRead(client: QueryClient, companyId: CompanyId, id: ConnectionId) {
+  for (;;) {
+    const lake = await client.fetchQuery({ ...lakeTablesQuery(companyId, id), staleTime: 0 })
+    if (lake.dictionary?.reading !== true) return lake
+    await new Promise((resolve) => setTimeout(resolve, WHILE_READING))
+  }
+}
+
 /** The access: the keys sealed by the Hub, the test, and the read of what the system offers. */
 function useAccess(props: Props, state: State) {
   const { companyId, entry } = props
@@ -162,10 +177,7 @@ function useAccess(props: Props, state: State) {
 
   async function read(target: Connection) {
     setStage({ step: 'TESTING', phase: 'READ' })
-    const lake = await queryClient.fetchQuery({
-      ...lakeTablesQuery(companyId, target.id),
-      staleTime: 0,
-    })
+    const lake = await listedOnceRead(queryClient, companyId, target.id)
     unpick()
     setStage(afterRead(lake, may.manageCopies))
   }
@@ -225,7 +237,7 @@ function useFinish(props: Props, state: State) {
         setStage({ step: 'CHOOSE', lake })
         return
       }
-      setError(sentenceOf(failure))
+      setError(saveFailureText(failure))
       return
     }
     // Opened from the source's own page, the copy shows there: the window is done.

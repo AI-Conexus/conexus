@@ -164,6 +164,19 @@ test('o login recusado encerra a rodada sem máquina, a ligação fica recusada,
   assert.equal(on.token.renewals.length, 1, 'the refused login is not asked again')
 })
 
+test('a tarefa que diz login recusado não marca: ela levava uma chave de acesso de uma hora', async (t) => {
+  const on = await agendaCopyOn(t)
+  const before = await on.stateOf()
+  const { run } = await on.round()
+  await on.runs.closeLakeRun(on.at, {
+    run,
+    end: { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH', table: null, system: null },
+    tables: [],
+    cause: 'RESULT',
+  })
+  assert.deepEqual(await on.stateOf(), before)
+})
+
 test('o Google fora do ar ou ilegível encerra a rodada com o motivo, e a ligação fica como estava', async (t) => {
   const on = await agendaCopyOn(t)
   const before = await on.stateOf()

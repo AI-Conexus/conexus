@@ -3,6 +3,7 @@ export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/tes
 export { CONTA_DOIS, CONTA_UM, caderno, cadernoFake } from '@conexus/connector-sdk/testing'
 export { gmailFake } from './gmail/fake.ts'
 export { googleAgendaFake } from './google-agenda/fake.ts'
+export { googleDriveFake } from './google-drive/fake.ts'
 export { hubspotFake } from './hubspot/fake.ts'
 export { mercadoLivreFake } from './mercado-livre/fake.ts'
 export { MERCADO_LIVRE_FACTS } from './mercado-livre/fake-facts.ts'

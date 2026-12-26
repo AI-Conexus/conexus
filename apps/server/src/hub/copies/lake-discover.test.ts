@@ -51,6 +51,13 @@ test('a descoberta que falha diz o código e não é tentada de novo sozinha', a
   assert.equal((await on.rounds()).length, 1)
 })
 
+test('a descoberta que volta com o login recusado marca o banco para reconectar', async (t) => {
+  const on = await discovering(t)
+  await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
+  await on.ended(await on.started(), { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH' })
+  assert.equal((await on.detail()).state, 'NEEDS_REAUTH')
+})
+
 test('uma descoberta de antes de "Conectar de novo" não grava nada', async (t) => {
   const on = await discovering(t)
   const run = await on.started()

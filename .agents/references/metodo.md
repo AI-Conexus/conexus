@@ -740,3 +740,19 @@ Documents only: under `.agents/skills/conexus-connector/references/`, `factory.m
 The approval is the one in the entry "text the CI simplification makes wrong", item 5 ("5. Sim", 2026-12-24). This record states the consequence, with no new rule.
 
 Documents only: `add.md` and `knowledge/connectors/factory.md` say `pnpm run record-connector` records Mercado Livre only, and testing T25 and design V18 name `fields.layout.test.ts` again beside `sweep.test.ts`, since it still checks the field of the open search. This pull request merges after the one that deletes the recorders (#2413).
+
+## Method change: S41 and S42 name the OpenTelemetry exporter
+
+On 2026-12-25, on the observability study's board, the founder chose OpenTelemetry "Agora" instead of M10. Asked "Você aprova o Jaeger no nosso servidor, por 14 dias, com a memória livre conferida antes de instalar?", he answered: "Sim Só quero entender com o exemplo real o que é ele mesmo, como que vai funcionar, mas eu autorizo." (L20).
+
+This record states the consequence: S42 names the second exporter, to the store on our own server, and S41 adds that a span carries only allow-listed attributes and names. Decision 0097 holds the choice; 0098 holds his other three answers of the same board.
+
+Documents only: `docs/guides/security.md`, with the debt line of `docs/architecture.md` and row 21.1 of `docs/roadmap.md`.
+
+## Method change: the connector guide says the type is a closed list (card #2445)
+
+Pull request #2452 made a connector declare one type from a closed list of the kit, and the connector guide still listed `category` among the texts a connector writes in two languages. Asked to allow this two-line correction, one of three small choices put to him together (the others: the support code only on error screens, and the data grid keeping its lines), the founder answered on 2026-12-25: "E as 3 escolhas pequenas como recomendou."
+
+This record states the consequence, with no new rule.
+
+Documents only: `.agents/skills/conexus-connector/SKILL.md` drops `category` from the texts a connector declares, and `references/add.md` says it is a `CONNECTOR_CATEGORIES` key.

@@ -6,6 +6,7 @@ packages:
 code:
   - apps/server/src/hub/copies/lake-sweep.ts
   - apps/server/src/hub/copies/lake-leave.ts
+  - apps/server/src/hub/copies/lake-unmark.ts
 ---
 
 # A round's parameter
@@ -21,6 +22,12 @@ AWS confirms the delete, so a delete AWS did not answer is tried again:
 | Before a connection's next round | Up to three left parameters of that connection, newest first |
 | Once, when the Hub starts | Every company's, one each 500 ms |
 | Before a disconnection, the last table unmarked or the lake's deletion | All of the copy's, for at most 5 seconds |
+
+An unmarked table is noted on its row (`copies.lake_table.unmarked_at`) in the save's commit, and
+dropped from AWS after it ([`lake-unmark.ts`](../../apps/server/src/hub/copies/lake-unmark.ts)). A
+drop AWS did not answer, or one a round holds back, is finished by the next save, the next round or
+the Hub's start. Meanwhile the table is not marked, and marking it again answers `COPY_MARK_AGAIN_RUN_OPEN` or
+drops it first, so it is read whole.
 
 A copy leaves only when none of its rounds is still marked. Otherwise a disconnection or an unmark
 answers `COPY_AWS_UNAVAILABLE` and a repeat goes on from where it stopped. The lake stays deleting

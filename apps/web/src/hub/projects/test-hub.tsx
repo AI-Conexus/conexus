@@ -26,14 +26,14 @@ const catalog = [
   {
     id: 'sankhya',
     name: 'Sankhya',
-    category: { 'pt-BR': 'ERP', en: 'Business system' },
+    category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
     auth: 'client_credentials',
     lake: null,
   },
   {
     id: 'mercado-livre',
     name: 'Mercado Livre',
-    category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
+    category: { id: 'online-sales', label: { 'pt-BR': 'Marketplace', en: 'Online marketplace' } },
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
   },

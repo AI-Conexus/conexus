@@ -1,18 +1,8 @@
-import type {
-  AccountRef,
-  Connector,
-  Native,
-  TableDeclaration,
-  TableSourceFailure,
-  TreatedTable,
-  TreatedTest,
-} from '@conexus/connectors'
+import type { AccountRef, Connector, TreatedTable, TreatedTest } from '@conexus/connectors'
 import {
-  discoverTables,
   LakeTableName as KitLakeTableName,
   moldTests,
   sourceOf,
-  sourceServed,
   suggestedLakeName,
   TableName,
   tablePrefixOf,
@@ -24,15 +14,16 @@ import type {
   ConnectorId,
   LakeUnavailable,
   LocalizedText,
-  SystemMessage,
 } from '@conexus/hub-api'
-import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import { LAKE_TABLE_NAME_PATTERN } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
-import type { CopyColumns } from './copy-columns.ts'
-import { copyColumnsOf } from './copy-columns.ts'
+import type { CopyColumns, CopyRefused } from './copy-columns.ts'
+import { refusedBy } from './copy-columns.ts'
+import type { CopyAsk } from './copy-dictionary.ts'
+import { copiedIn, tablesOf } from './copy-dictionary.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
 import {
   databaseColumns,
@@ -40,22 +31,23 @@ import {
   openDatabase,
   scopeOf,
 } from './copy-source-database.ts'
+import { isRefused, replacedKeyWorks, taskRefusedIn } from './copy-source-key.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
-import { columnDescriptionOf, tableOf } from './copy-table.ts'
+import { columnDescriptionOf } from './copy-table.ts'
+import { dictionaryReadings, readSource, storedDictionary } from './dictionary.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
+import { keyRecovered } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
-import { renewedKey, sessionFor } from './tokens.ts'
+import { renewedKey } from './tokens.ts'
 
-/** Why a round cannot start: the source's code, and what it answered, never its body (S41). */
-type CopyRefused = Readonly<{
-  kind: 'FAILED'
-  code: TableSourceFailure['code']
-  system: SystemMessage | null
+type StoredColumns = Readonly<{
+  read: CopyColumns
+  kit: Readonly<{ readAt: string | null; reading: boolean }> | null
 }>
 
 /** What one round's spec needs of its connection: the opened login (S8). */
@@ -81,6 +73,8 @@ export type CopyConnection =
       tables: readonly CopyTable[]
       /** A database's tables whose name the copy cannot take; absent for the kit's. */
       uncopyable?: readonly string[]
+      /** The account has tables of its own, which `tables` holds only once marked (`columns` lists them). */
+      account?: true
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -106,10 +100,35 @@ export type CopySource = {
     companyId: CompanyId,
   ): Promise<(table: CopiedRef) => TreatedTemplate | null>
   connection(at: Where): Promise<CopyConnection>
+  /** A marked table of an account, from what the copy kept of it; null for a connector with none. */
+  copied(
+    connector: ConnectorId,
+    table: Readonly<{ source: string; label: string }>,
+  ): CopyTable | null
   open(at: Where): Promise<CopyOpened>
   /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
   openDatabase(at: Where): Promise<DatabaseOpened>
-  columns(at: Where): Promise<CopyColumns>
+  /** Asks the source for its tables' columns and keeps them: a round's, never a screen's. */
+  columns(at: Where, ask?: CopyAsk): Promise<CopyColumns>
+  /**
+   * The columns as kept, never asking the source. `kit` says since when they are kept and whether a
+   * reading is running; null for a database, whose list is its discovery's.
+   */
+  storedColumns(at: Where): Promise<StoredColumns>
+  /** Starts a reading of the source and returns at once; one a connection at a time. */
+  refresh(at: Where): void
+  /** Resolves when no reading asked by `refresh` runs: a test's wait. */
+  idle(): Promise<void>
+  /**
+   * A round's task that started then says the source refused the login it was given. It is the
+   * stored key itself for pasted fields and databases; an OAuth task holds an hour's access key,
+   * whose end says nothing about the connection (decision 0077).
+   */
+  taskRefused(at: Where, startedAt: Date): Promise<void>
+  /** Whether a working key was connected after a round that started then. */
+  replacedKeyWorks(at: Where, startedAt: Date): Promise<boolean>
+  /** A database that answered again starts its copy at once. */
+  recovered(at: Where): Promise<void>
   /** A name is the connector's prefix and a part after it, inside the contract's pattern (T.16). */
   nameIsValid(connector: ConnectorId, name: string): boolean
   /** The kit's suggestion for a table, with the connection's name when the plain one is taken (T.16). */
@@ -123,17 +142,11 @@ export type CopySource = {
   ): string
 }
 
-function readsFor(tables: NonNullable<Connector['tables']>): number {
-  const login = 1
-  const probes = tables.served?.probes.length ?? 0
-  const batches = Math.ceil(tables.declared.length / (tables.discover?.tables ?? 1))
-  return login + probes + batches
-}
-
 /** Why the lake is not offered for a connector, or null: the one rule, read by the catalog and by the copy. */
 export function unavailableFor(connector: Connector): LakeUnavailable | null {
   if (connector.auth.credentialClass === 'EXCLUSIVE') return 'EXCLUSIVE_CREDENTIAL'
-  if ((connector.tables?.declared ?? []).length === 0) return 'NO_TABLES'
+  const { tables } = connector
+  if ((tables?.declared ?? []).length === 0 && tables?.account === undefined) return 'NO_TABLES'
   return null
 }
 
@@ -207,19 +220,8 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
     name: row.name,
     unavailable: unavailableFor(connector),
     tables: tablesOf(connector.tables?.declared ?? []),
+    ...(connector.tables?.account === undefined ? {} : { account: true }),
   }
-}
-
-function refusedBy(code: TableSourceFailure['code'], native?: Native | null): CopyRefused {
-  const system =
-    native === undefined || native === null
-      ? null
-      : {
-          status: native.status,
-          code: native.code?.slice(0, SYSTEM_CODE_MAX) ?? null,
-          message: native.message?.slice(0, SYSTEM_MESSAGE_MAX) ?? null,
-        }
-  return { kind: 'FAILED', code, system }
 }
 
 type Login = Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }> | CopyRefused
@@ -259,10 +261,6 @@ async function accessLogin(
   }
 }
 
-function tablesOf(declared: readonly TableDeclaration[]): readonly CopyTable[] {
-  return declared.map((table) => tableOf(table, declared))
-}
-
 /** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
 async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
   const { connector } = opened
@@ -286,18 +284,33 @@ export function createCopySource(deps: Deps): CopySource {
       throw error
     }
   }
+  async function readColumns(at: Where, ask?: CopyAsk): Promise<CopyColumns> {
+    const database = await databaseColumns(deps, at)
+    if (database !== null) return database
+    const found = await opened(at)
+    return found === null ? { kind: 'UNAVAILABLE' } : readSource(deps, at, found, ask)
+  }
+  const readings = dictionaryReadings(deps, async (at) => {
+    if (!(await isRefused(deps, at))) await readColumns(at)
+  })
   return {
     labelLookup: (tx, companyId) => labelLookupIn(deps, tx, companyId),
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
-      const database = await databaseConnection(deps, at)
-      if (database !== null) return database
-      return kitConnection(deps, at)
+      return (await databaseConnection(deps, at)) ?? kitConnection(deps, at)
     },
     nameIsValid,
+    copied: (connector, table) => copiedIn(connectorIn(deps, connector), table),
     suggestedName: ({ connector, table, connectionName, taken }) =>
-      suggestedLakeName({ connector, table: TableName.parse(table.name), connectionName, taken }),
+      suggestedLakeName({
+        connector,
+        table: TableName.parse(table.name),
+        connectionName,
+        taken,
+        path: table.path,
+      }),
     async open(at) {
+      if (await isRefused(deps, at)) return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
       // A database first: it has no connector of the kit to open.
       const database = await openDatabase(deps, at)
       if (database.kind === 'OPENED') return { ...database, account: null }
@@ -314,29 +327,20 @@ export function createCopySource(deps: Deps): CopySource {
       }
     },
     openDatabase: (at) => openDatabase(deps, at),
-    async columns(at) {
-      const database = await databaseColumns(deps, at)
-      if (database !== null) return database
-      const found = await opened(at)
-      if (found === null) return { kind: 'UNAVAILABLE' }
-      const { connector } = found
-      const tables = connector.tables
-      if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
-      const calls = readsFor(tables)
-      const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, async () => {
-        const reach = {
-          connector,
-          session: sessionFor(deps, scopeOf(at), found),
-          send: deps.executor.tableSend(found),
-          account: { ref: found.accountRef },
-          signal: AbortSignal.timeout(deps.callDeadlineMs * calls),
-        }
-        const served = await sourceServed(reach)
-        if (served.kind === 'NOT_SERVED') return { columns: served }
-        return { columns: copyColumnsOf(await discoverTables(reach)) }
-      })
-      if ('kind' in done) return { kind: 'UNAVAILABLE' }
-      return done.columns
+    taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
+    replacedKeyWorks: (at, startedAt) => replacedKeyWorks(deps, at, startedAt),
+    recovered: (at) => keyRecovered(deps, at),
+    async columns(at, ask) {
+      if (await isRefused(deps, at)) return { kind: 'LOGIN_REFUSED', system: null }
+      return readColumns(at, ask)
     },
+    async storedColumns(at) {
+      const database = await databaseColumns(deps, at)
+      if (database !== null) return { read: database, kit: null }
+      const { read, readAt } = await storedDictionary(deps, at)
+      return { read, kit: { readAt, reading: readings.isReading(at.connectionId) } }
+    },
+    refresh: (at) => readings.start(at),
+    idle: () => readings.idle(),
   }
 }

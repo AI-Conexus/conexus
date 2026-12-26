@@ -108,6 +108,7 @@
   "renewInvitation",
   "revokeAllAppAccess",
   "revokeAppAccess",
+  "refreshLakeTables",
   "revokeProjectConnection",
   "runLakeCopy",
   "runTreatmentNow",

@@ -25,7 +25,7 @@ test('ligar: quem pode, e as recusas', async (t) => {
     state: 'NEW',
     linkedBy: { id: bruno.id, name: 'Bruno Reis' },
     linkedAt: connection.linkedAt,
-    testedAt: null,
+    ...{ testedAt: null, refusedAt: null },
     testedBy: null,
     account: null,
     database: null,
@@ -86,6 +86,8 @@ test('testar: uma leitura só, a das empresas, e o que ela responde', async (t) 
   assert.equal(body.connection.state, 'ACTIVE')
   assert.notEqual(body.connection.testedAt, null)
   assert.deepEqual(body.connection.testedBy, { id: ana.id, name: 'Ana Lima' })
+  // The working Testar started a reading of the dictionary, which would take the answers below.
+  await hub.connectors.copies.idle()
 
   fake.switches.refuse.add('empresas')
   const refused = Object((await testOf(hub, ana, base, connection.id)).json())
@@ -118,6 +120,7 @@ test('testar: chave recusada, fornecedor fora', async (t) => {
   await call(hub, ana, 'DELETE', `${base}/${connection.id}`)
   const linked = Object((await linkSankhya(hub, ana, base, fake.credential)).json()).connection
   const first = Object((await testOf(hub, ana, base, linked.id)).json()).connection
+  await hub.connectors.copies.idle()
   fake.switches.silent = true
   const silent = await testOf(hub, ana, base, linked.id)
   assert.equal(Object(silent.json()).result, 'UNREACHABLE')
@@ -154,6 +157,7 @@ test('testar e desligar juntos; um serviço por token', async (t) => {
   for (const each of both) {
     assert.equal(Object(each.json()).result, 'WORKING')
   }
+  await hub.connectors.copies.idle()
 
   // The check read is held at the door, so the Desligar commits while the Testar is still on it.
   const second = Object(
@@ -216,7 +220,7 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   const entry = list.connectors.find(({ id }: { id: string }) => id === 'sankhya')
   assert.deepEqual(
     [entry.id, entry.name, entry.version, entry.category],
-    ['sankhya', 'Sankhya', '1.0.0', { 'pt-BR': 'ERP', en: 'ERP' }],
+    ['sankhya', 'Sankhya', '1.0.0', { id: 'erp', label: { 'pt-BR': 'ERP', en: 'ERP' } }],
   )
   assert.ok(entry.summary['pt-BR'].length > 0 && entry.logo.includes('<svg'))
   assert.deepEqual(

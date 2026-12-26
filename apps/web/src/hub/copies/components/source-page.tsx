@@ -20,6 +20,7 @@ import { LakeCopyRuns } from '../../connectors/components/lake-copy-runs.tsx'
 import { LakeTables } from '../../connectors/components/lake-tables.tsx'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import type { Source } from '../api/sources.ts'
+import { summaryOfLake } from '../api/sources.ts'
 import { isFallen, sourceStateText } from '../utils/source-state.ts'
 import { SourceDay } from './source-day.tsx'
 import { SourceFacts } from './source-facts.tsx'
@@ -86,7 +87,7 @@ export function SourcePage(props: {
       </div>
     )
   }
-  const source: Source = { connection, entry, lastRun: lake.data?.lastRun }
+  const source: Source = { connection, entry, lastRun: lake.data && summaryOfLake(lake.data) }
   const copied = lake.data?.tables.filter((table) => table.copy.kind === 'MARKED').length
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
@@ -135,7 +136,12 @@ export function SourcePage(props: {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="day" className="mt-sm">
-            <SourceDay companyId={companyId} connectionId={connectionId} entry={entry} />
+            <SourceDay
+              companyId={companyId}
+              connectionId={connectionId}
+              entry={entry}
+              tables={lake.data?.tables ?? []}
+            />
           </TabsContent>
           {/* Kept mounted: marks chosen and not saved yet stay while the person looks elsewhere. */}
           <TabsContent value="tables" keepMounted className="mt-sm">

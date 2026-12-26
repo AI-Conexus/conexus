@@ -67,6 +67,20 @@ test('a escrita recusada: sem a operação no papel, sem a liberação, sem a es
   assert.ok(!JSON.stringify(refused).includes('codigoCliente'))
 })
 
+test('o token vencido numa escrita não marca a ligação; o login recusado marca', async (t) => {
+  const on = await writing(t)
+  await on.hub.test.asOwner("update connectors.connection set state = 'ACTIVE'")
+  function state() {
+    return on.hub.test.asOwner('select state from connectors.connection where id = $1', [on.matriz])
+  }
+  assert.equal((await on.ask(on.byAna())).kind, 'OK')
+  on.fake.switches.keyRevoked = true
+  assert.equal((await on.ask(on.byAna())).kind, 'TOKEN_EXPIRED')
+  assert.deepEqual(await state(), [{ state: 'ACTIVE' }])
+  assert.equal((await on.ask(on.byAna())).kind, 'AUTH_REFUSED')
+  assert.deepEqual(await state(), [{ state: 'NEEDS_REAUTH' }])
+})
+
 test('o papel se lê de novo a cada escrita: tirar a pessoa do papel faz a próxima recusar', async (t) => {
   const on = await writing(t)
   assert.equal((await on.ask(on.byAna())).kind, 'OK')

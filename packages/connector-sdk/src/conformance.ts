@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { z } from 'zod'
 import { tokenRequest } from './auth.ts'
+import { assertCategory } from './category.ts'
 import { assertDeclaredByProvider, SENT_AT } from './conformance-declared.ts'
 import type { Fake, OAuthFake, Recordings } from './conformance-session.ts'
 import {
@@ -118,6 +119,7 @@ function assertWrites(connector: Connector): void {
 /** The account, the catalog's facts, the logo and, for pasted fields, where each key comes from. */
 function assertShown(connector: Connector): void {
   assert.ok(connector.account.kind, 'the account')
+  assertCategory(connector.id, connector.category)
   for (const language of TEXT_LANGUAGES)
     assert.ok(!connector.summary[language].includes('\n'), `a summary line in ${language}`)
   assert.deepEqual(logoProblems(connector.logo), [], 'the logo')
@@ -238,7 +240,7 @@ export function runConformance(connector: Connector, fake: Fake): void {
       assertDeclared(connector)
     })
 
-    it('declares the account, what the catalog shows and where each key comes from', () => {
+    it('declares the account, its type, what the catalog shows and where each key comes from', () => {
       assertShown(connector)
     })
 

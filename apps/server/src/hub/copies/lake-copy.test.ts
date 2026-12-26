@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { ConnectionId } from '@conexus/hub-api'
 import { codeOf } from '../identity/test-library.ts'
 import {
@@ -14,6 +15,14 @@ import {
   runsOf,
   wholeOf,
 } from './test-lake-copy.ts'
+
+async function columnsRead(on: Awaited<ReturnType<typeof lakeCopyOn>>, connection: string) {
+  const [read] = await on.rows(
+    `select jsonb_array_length(columns)::int as columns from copies.lake_table where connection_id = $1`,
+    [connection],
+  )
+  return read?.columns
+}
 
 test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo conjunto não muda nada', async (t) => {
   const on = await lakeCopyOn(t)
@@ -32,16 +41,16 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
   assert.equal(copy?.connector_id, 'sankhya')
   assert.equal(copy?.start_date, null)
   const [table] = await on.rows(
-    `select name, source_table, label, jsonb_array_length(columns)::int as columns from copies.lake_table where connection_id = $1`,
+    `select name, source_table, label from copies.lake_table where connection_id = $1`,
     [connection],
   )
   assert.equal(table?.name, 'sankhya__notas')
   assert.equal(table?.source_table, 'TGFCAB')
   assert.equal(table?.label, 'Notas e pedidos', 'the lake keeps the Portuguese label')
-  assert.equal(table?.columns, 450, 'the dictionary gave the columns')
 
   assert.ok((await nextDueOf(on, connection)) instanceof Date, 'the next round has its time')
   await on.hub.lakeRuns.idle()
+  assert.equal(await columnsRead(on, connection), 450, 'the round read the columns')
   const [run, ...more] = await runsOf(on, connection)
   assert.deepEqual(more, [], 'the first round started')
   assert.deepEqual(
@@ -257,4 +266,43 @@ test('a AWS fora ao marcar: 503 e nada muda', async (t) => {
   const answered = await on.put(connection, { tables: [NOTAS], ...DAILY })
   assert.deepEqual([answered.statusCode, codeOf(answered)], [503, 'COPY_AWS_UNAVAILABLE'])
   assert.deepEqual(await counts(on), before)
+})
+
+// slow: each call to the source is held 300 ms so a transaction left open across it shows.
+test('nenhuma chamada ao Sankhya acontece com transação aberta, ao salvar, ao listar e na rodada', async (t) => {
+  const real = globalThis.fetch
+  let held: (() => Promise<void>) | undefined
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input)
+    if (url.pathname.startsWith('/gateway/')) await held?.()
+    return real(input, init)
+  })
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  const body = await on.fromSaved(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })
+  const open: number[] = []
+  // Every transaction holds its virtual id's lock: one seen before and after the call spans it.
+  // The sessions of a user only: an autovacuum of the server holds one too.
+  async function transactions() {
+    const rows = await on.rows(
+      `select l.virtualxid from pg_locks l join pg_stat_activity a on a.pid = l.pid
+       where l.locktype = 'virtualxid' and a.datname = current_database() and a.usename is not null
+         and l.pid <> pg_backend_pid()`,
+    )
+    return new Set(rows.map((row) => row.virtualxid))
+  }
+  held = async () => {
+    const before = await transactions()
+    await sleep(300)
+    const after = await transactions()
+    open.push([...before].filter((id) => after.has(id)).length)
+  }
+  const saved = await on.send(connection, body)
+  assert.equal(saved.statusCode, 200, saved.body)
+  await on.hub.lakeRuns.idle()
+  assert.ok(open.length > 0, 'the source was asked')
+  assert.deepEqual(
+    open.filter((count) => count > 0),
+    [],
+  )
 })

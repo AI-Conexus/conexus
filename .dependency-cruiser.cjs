@@ -306,10 +306,10 @@ module.exports = {
       conditionNames: ['import', 'node', 'default', 'types'],
       mainFields: ['module', 'main', 'types'],
     },
-    // Packages stay out of the graph except Mastra's and Base UI's, each a leaf (doNotFollow), so the rules that name them see an import that resolves.
+    // Packages stay out of the graph except Mastra's, Base UI's and OpenTelemetry's, each a leaf (doNotFollow), so the rules that name them see an import that resolves.
     // .lab/ is a builder's scratch folder, listed in .gitignore: git does not hold it, so it stays out here too (check-suppressions reads git's list).
     exclude: {
-      path: '^(?!.*node_modules/(@mastra|@base-ui)/).*(^|/)(node_modules|dist|coverage)/|^\\.lab/',
+      path: '^(?!.*node_modules/(@mastra|@base-ui|@opentelemetry)/).*(^|/)(node_modules|dist|coverage)/|^\\.lab/',
     },
   },
 }

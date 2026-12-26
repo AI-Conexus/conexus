@@ -5,6 +5,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import { currentTraceParent } from '../../platform/trace.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
@@ -15,6 +16,8 @@ import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
+import type { MoveEndDeps } from './table-move-note.ts'
+import { endNotedMove } from './table-move-note.ts'
 import { treatmentModelRun, treatmentRun } from './tables.ts'
 import { ModelName, RunVersions, TreatTaskResult } from './treat-task.ts'
 import type { TreatmentChange } from './treatment-notice.ts'
@@ -103,7 +106,14 @@ async function inserted(
   const run = TreatmentRunId.parse(randomUUID())
   const [opened] = await tx
     .insert(treatmentRun)
-    .values({ ...row, id: run, state: 'STARTING', attempt: 1, startedAt: sql`now()` })
+    .values({
+      ...row,
+      id: run,
+      state: 'STARTING',
+      attempt: 1,
+      traceParent: currentTraceParent(),
+      startedAt: sql`now()`,
+    })
     .onConflictDoNothing({ target: treatmentRun.companyId, where: sql.raw('ended_at is null') })
     .returning({ id: treatmentRun.id })
   return opened === undefined ? null : run
@@ -221,11 +231,13 @@ async function joined(
 
 /** One try at opening: null when the open run closed between the insert and the join. */
 export async function openIn(
-  deps: TreatmentReads,
+  deps: MoveEndDeps,
   tx: CommandTx,
   companyId: CompanyId,
   ask: OpenAsk,
 ): Promise<OpenAnswer | null> {
+  // A run builds each table under its name, so a move left half way ends first.
+  await endNotedMove(deps, tx, companyId)
   const chosen = await runnableOf(deps, tx, companyId, ask.cause === 'NOW' ? 'ALL' : ask.changed)
   if (chosen === null) return { kind: 'LAKE_OUTDATED' }
   if (chosen.allWaiting && ask.cause === 'NOW') return { kind: 'WAITING_COPY' }
@@ -302,13 +314,16 @@ export async function closedIn(
 }
 
 /** Every open run, by company: the queue consumer's round on the Hub's start. */
-export async function openRunsOf(database: Database): Promise<ReadonlyMap<string, CompanyId>> {
-  const found = new Map<string, CompanyId>()
+export async function openRunsOf(database: Database) {
+  const found = new Map<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>()
   for (const companyId of await companiesWithConnections(database)) {
     const rows = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
+      tx
+        .select({ id: treatmentRun.id, traceParent: treatmentRun.traceParent })
+        .from(treatmentRun)
+        .where(isNull(treatmentRun.endedAt)),
     )
-    for (const row of rows) found.set(row.id, companyId)
+    for (const row of rows) found.set(row.id, { companyId, traceParent: row.traceParent })
   }
   return found
 }

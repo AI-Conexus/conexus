@@ -7,7 +7,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK, staleSince, sweep } from '../runs/public.ts'
-import type { CompanyScope } from './lake-close.ts'
+import type { CloseDeps, CompanyScope } from './lake-close.ts'
 import { closeLakeRun, companyScope, deleteParameter, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
@@ -21,10 +21,11 @@ export type SweepDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
+  source: CloseDeps['source']
 }
 
 /** What deleting a left parameter needs. */
-type DrainDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
+export type DrainDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
 
 type Sweeping = Readonly<{
   at: CompanyScope

@@ -192,7 +192,7 @@ export function ProjectIntegrations(scope: Scope) {
               <div className="flex items-center gap-md px-sm py-md">
                 <ConnectorLogo entry={group.connector} />
                 <span className="font-medium">{group.connector.name}</span>
-                <Badge>{textOf(group.connector.category)}</Badge>
+                <Badge>{textOf(group.connector.category.label)}</Badge>
               </div>
               <div className="ml-md sm:ml-14">
                 <Separator />

@@ -15,6 +15,10 @@ export const LAKE_COPY_FAILURES = {
     ...USER_409,
     phrase: 'A ligação está copiando agora. Desmarque quando a rodada terminar.',
   },
+  COPY_MARK_AGAIN_RUN_OPEN: {
+    ...USER_409,
+    phrase: 'A ligação está copiando agora. Marque de novo quando a rodada terminar.',
+  },
   COPY_NAME_TAKEN: {
     ...USER_409,
     phrase: 'Outra tabela da empresa já tem este nome.',
@@ -28,6 +32,14 @@ export const LAKE_COPY_FAILURES = {
     settles: false,
     status: 503,
     phrase: 'Não deu para falar com a AWS agora.',
+    action: 'Tente de novo em alguns minutos.',
+    actionKind: 'RETRY',
+  },
+  COPY_SOURCE_UNANSWERED: {
+    category: 'THIRD_PARTY',
+    settles: false,
+    status: 503,
+    phrase: 'O sistema não respondeu com a lista de tabelas.',
     action: 'Tente de novo em alguns minutos.',
     actionKind: 'RETRY',
   },

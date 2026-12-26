@@ -4,8 +4,7 @@ import { PersonId } from '@conexus/hub-api'
 import { withRoleLock } from '../../platform/test-database.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
-import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
-import { call, personOn } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import {
   DAILY,
@@ -20,88 +19,6 @@ import {
 function point(value: string) {
   return { replication_key: 'dtalter', replication_key_value: value }
 }
-
-function modeText(mode: { kind: string; column?: string; registry?: boolean }): string {
-  if (mode.kind === 'FULL') return 'FULL'
-  return `${mode.kind} ${mode.column}${mode.registry === true ? ' registry' : ''}`
-}
-
-function columnCount(table: { dictionary: { kind: string; columns?: number } }) {
-  return table.dictionary.columns ?? null
-}
-
-test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido e o dicionário', async (t) => {
-  const on = await lakeCopyOn(t)
-  const connection = await on.linked('Matriz')
-  const view = on.viewOf(await on.get(connection))
-  assert.deepEqual(view.lake, { kind: 'READY' })
-  assert.equal(view.interval, null)
-  assert.equal(view.startDate, null)
-  assert.equal(view.lastRun, null)
-  assert.equal(view.tables.length, SANKHYA_DISCOVERY.length)
-  for (const table of view.tables) {
-    const expected = SANKHYA_DISCOVERY.find((each) => each.source === table.source)
-    assert.ok(expected !== undefined, table.source)
-    assert.deepEqual(table.copy, { kind: 'UNMARKED', suggested: `sankhya__${expected.name}` })
-    assert.equal(table.limited, expected.limited, `${table.source} limited`)
-    assert.equal(columnCount(table), expected.columns, `${table.source} columns`)
-    assert.ok(table.description !== null, `${table.source} description`)
-    assert.ok(SANKHYA_GROUPS.has(table.group), `${table.source} group`)
-  }
-
-  on.fake.switches.notJson = true
-  const without = on.viewOf(await on.get(connection))
-  assert.equal(without.tables.length, view.tables.length)
-  assert.ok(without.tables.every((table) => table.dictionary.kind === 'UNANSWERED'))
-  assert.deepEqual(
-    without.tables.map(({ label, description }) => [label, description]),
-    view.tables.map(({ label, description }) => [label, description]),
-    'the dictionary out: the kit label and description stay',
-  )
-  on.fake.switches.notJson = false
-
-  const stranger = await personOn(on.hub, { name: 'Fora', email: 'fora@example.test' })
-  const outside = await on.get(connection, stranger)
-  assert.deepEqual([outside.statusCode, codeOf(outside)], [404, 'NOT_FOUND'])
-  const unknown = await on.get('00000000-0000-4000-8000-000000000001')
-  assert.deepEqual([unknown.statusCode, codeOf(unknown)], [404, 'NOT_FOUND'])
-  const bia = await on.member('Bia', 'member')
-  assert.equal((await on.get(connection, bia)).statusCode, 200, 'every member reads the list')
-})
-
-test('a lista da ligação com o Sankhya fora do ar: as mesmas tabelas, sem a contagem de colunas', async (t) => {
-  const on = await lakeCopyOn(t)
-  const connection = await on.linked()
-  const reached = on.viewOf(await on.get(connection))
-  await on.served.close()
-
-  const unreached = on.viewOf(await on.get(connection))
-  assert.deepEqual(
-    unreached.tables,
-    reached.tables.map((table) => ({ ...table, dictionary: { kind: 'UNANSWERED' } })),
-  )
-})
-
-test('a lista da ligação é a descoberta: cada tabela, origem, modo e coluna da lista de todos', async (t) => {
-  const on = await lakeCopyOn(t)
-  const view = on.viewOf(await on.get(await on.linked()))
-  assert.deepEqual(
-    view.tables.map((table) => ({
-      name: table.copy.kind === 'UNMARKED' ? table.copy.suggested : '',
-      source: table.source,
-      mode: modeText(table.mode),
-      limited: table.limited,
-      columns: columnCount(table),
-    })),
-    SANKHYA_DISCOVERY.map((each) => ({
-      name: `sankhya__${each.name}`,
-      source: each.source,
-      mode: each.mode.startsWith('WINDOW') ? each.mode.split(' ').slice(0, 2).join(' ') : each.mode,
-      limited: each.limited,
-      columns: each.columns,
-    })),
-  )
-})
 
 test('a lista de uma ligação de credencial exclusiva é indisponível, com o motivo', async (t) => {
   const on = await mercadoLivreOn(t)

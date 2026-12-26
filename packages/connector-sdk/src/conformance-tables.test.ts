@@ -98,7 +98,7 @@ function listingConnector(list: ListRead) {
       })),
     }),
     account: { kind: 'none' },
-    category: { 'pt-BR': 'Teste', en: 'Test' },
+    category: 'erp',
     summary: { 'pt-BR': 'Um conector de teste.', en: 'A test connector.' },
     logo: '',
     perProject: 'one',

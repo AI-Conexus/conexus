@@ -334,6 +334,7 @@ export const stopTreatmentRun = defineOperation({
   path: '/api/companies/{companyId}/data/treated/run/stop',
   write: {
     kind: 'command',
+    outside: 'Who asked for the stop is written on the run before its task is asked to stop.',
     again: 'A repeat asks AWS to stop the same run again, with the same result.',
   },
   bodyLimit: 1024,

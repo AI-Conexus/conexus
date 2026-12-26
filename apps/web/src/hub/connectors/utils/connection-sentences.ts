@@ -9,6 +9,7 @@ import type {
 } from '@conexus/hub-api'
 import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { refusedWord } from './connection-standing.ts'
 
 type Auth = ConnectorEntry['auth']
 
@@ -36,12 +37,7 @@ export function stateBadge(
   if (connection.state === 'ACTIVE')
     return { text: i18n.t('connectors:state.working'), tone: 'success' }
   if (connection.state !== 'NEEDS_REAUTH') return null
-  return {
-    text: i18n.t(
-      auth === 'oauth2_code' ? 'connectors:state.reconnect' : 'connectors:state.keysRefused',
-    ),
-    tone: 'danger',
-  }
+  return { text: refusedWord(auth), tone: 'danger' }
 }
 
 /** "conta PADARIASOL": the provider's account the connection is of, for a connector that reports one. */

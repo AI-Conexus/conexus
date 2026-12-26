@@ -13,7 +13,7 @@ import type { Writer } from '../../platform/database.ts'
 import { taskOf } from '../runs/public.ts'
 import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
-import { awsDown } from './lake-copy.ts'
+import { awsDown } from './lake-drop.ts'
 import { lakeRun } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>

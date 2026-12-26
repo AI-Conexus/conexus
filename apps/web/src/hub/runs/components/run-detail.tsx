@@ -1,20 +1,20 @@
 import type { CompanyId, CompanyNickname, DataRun, DataTreatmentRun } from '@conexus/hub-api'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
 import { clockOf, count, lengthText } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
-import { sendLakeRun } from '../../connectors/api/lake-queries.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { ReconnectButton } from '../../connectors/components/link-dialog.tsx'
-import { stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
+import { RemedyButton } from '../../connectors/components/remedy-button.tsx'
+import { remedyOf, standingOf } from '../../connectors/utils/connection-standing.ts'
+import { lakeAnswerText, stoppedRunText } from '../../connectors/utils/lake-run-sentences.ts'
 import { useMay } from '../../connectors/utils/may.ts'
 import { runText, runTopText } from '../../treatment/utils/run-sentences.ts'
 import type { CopyRun } from '../utils/run-sentences.ts'
@@ -26,6 +26,7 @@ import {
   triggerText,
   writtenText,
 } from '../utils/run-sentences.ts'
+import type { RunFailure } from './run-log.tsx'
 import { RunLog } from './run-log.tsx'
 import { RunName } from './run-name.tsx'
 
@@ -104,37 +105,22 @@ function Engine({ run }: { run: DataTreatmentRun }) {
   )
 }
 
-/** Religar: a new round of the connection's copy, for who manages copies (criterion 6). */
+/** What a fallen copy asks of who manages copies (criterion 6): connect again, or copy again. */
 function Reconnect({ companyId, run }: { companyId: CompanyId; run: CopyRun }) {
-  const { t } = useTranslation('runs')
   const may = useMay()
-  const send = useMutation(sendLakeRun)
   const listed = useQuery(connectionsQuery(companyId))
   const fell = run.run.outcome === 'ERROR' || run.run.outcome === 'INTERRUPTED'
   if (!may.manageCopies || !fell) return null
   const connection = listed.data?.connections.find((one) => one.id === run.connection.id)
   const entry = listed.data?.connectors.find((one) => one.id === connection?.connector)
-  // A refused connection fails every new round: connect it again instead.
-  if (connection?.state === 'NEEDS_REAUTH' && entry !== undefined) {
-    return <ReconnectButton companyId={companyId} entry={entry} connection={connection} />
-  }
+  if (connection === undefined || entry === undefined) return null
   return (
-    <>
-      <Button
-        variant="primary"
-        disabled={send.isPending}
-        onClick={() =>
-          send.mutate({ params: { companyId, connectionId: run.connection.id }, body: {} })
-        }
-      >
-        {t('detail.reconnect')}
-      </Button>
-      {send.isError && (
-        <Alert tone="danger" className="basis-full">
-          {sentenceOf(send.error)}
-        </Alert>
-      )}
-    </>
+    <RemedyButton
+      companyId={companyId}
+      entry={entry}
+      connection={connection}
+      remedy={remedyOf(standingOf(connection, run.run)) ?? 'COPY_AGAIN'}
+    />
   )
 }
 
@@ -166,18 +152,37 @@ function OpenTreatment({ company, run }: { company: CompanyNickname; run: DataTr
   )
 }
 
-/** What a failed run says, in the words of the page that owns it. */
-function sentencesOf(run: DataRun): readonly string[] {
+/** Why a run fell, from what the run itself recorded, in the words of the page that owns it. */
+function failuresOf(run: DataRun): readonly RunFailure[] {
   if (run.kind === 'copy') {
-    return run.run.outcome === 'ERROR' ? [stoppedRunText(run.run, run.connection.name)] : []
+    if (run.run.outcome !== 'ERROR') return []
+    const stopped = stoppedRunText(run.run, run.connection.name)
+    const why = [stopped, lakeAnswerText(run.run)].filter((part) => part !== null).join(' ')
+    const reference = run.run.system?.reference
+    const text = reference ? i18n.t('runs:log.reference', { why, reference }) : why
+    return [{ at: run.run.endedAt, text }]
   }
   const models = run.models.flatMap((model) =>
     model.result.status === 'FAILED' || model.result.status === 'HELD'
-      ? [`${sqlNameOf(model.layer, model.name)}: ${runText(model.result)}`]
+      ? [
+          {
+            at: model.result.at,
+            text: `${sqlNameOf(model.layer, model.name)}: ${runText(model.result)}`,
+          },
+        ]
       : [],
   )
+  if (run.run.state !== 'FAILED') return models
   const top = runTopText(run.run)
-  return top === null ? models : [top, ...models]
+  return top === null ? models : [{ at: run.run.at, text: top }, ...models]
+}
+
+/** What the box at the top says: why the run fell, and who stopped a treatment's. */
+function sentencesOf(run: DataRun, failures: readonly RunFailure[]): readonly string[] {
+  const said = failures.map((failure) => failure.text)
+  const stopped =
+    run.kind === 'treatment' && run.run.state === 'STOPPED' ? runTopText(run.run) : null
+  return stopped === null ? said : [stopped, ...said]
 }
 
 /** "O que escreveu": each table the treatment built, the version it built, a bar for its share and its rows. */
@@ -226,7 +231,8 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
   const { t } = useTranslation('runs')
   const { companyId, company, run } = props
   const pill = pillOf(run)
-  const failures = sentencesOf(run)
+  const failures = failuresOf(run)
+  const sentences = sentencesOf(run, failures)
   return (
     <div className="flex min-w-0 flex-col gap-md">
       <PageHeader
@@ -247,10 +253,10 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
           )
         }
       />
-      {failures.length > 0 && (
+      {sentences.length > 0 && (
         <AlertBox>
           <div className="flex min-w-0 flex-col gap-xs">
-            {failures.map((sentence) => (
+            {sentences.map((sentence) => (
               <Alert key={sentence} tone="danger">
                 {sentence}
               </Alert>
@@ -263,7 +269,10 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         className="grid grid-cols-2 gap-sm sm:grid-cols-3"
       >
         <Stat label={t('detail.state')}>
-          <Badge tone={pill.tone}>{pill.text}</Badge>
+          {/* The state with its date is wider than the card. */}
+          <Badge tone={pill.tone} className="h-auto min-w-0 shrink whitespace-normal">
+            {pill.text}
+          </Badge>
         </Stat>
         <Stat label={t('detail.trigger')}>{triggerText(run)}</Stat>
         <Stat label={t('detail.duration')}>{durationText(run)}</Stat>
@@ -271,7 +280,7 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         {run.kind === 'copy' ? <Machine run={run} /> : <Engine run={run} />}
       </dl>
       {run.kind === 'treatment' && <Wrote run={run} />}
-      <RunLog companyId={companyId} run={run} />
+      <RunLog companyId={companyId} run={run} failures={failures} />
     </div>
   )
 }

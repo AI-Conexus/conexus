@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { COPY_TASK_SCHEMA, CopyTaskResult, CopyTaskSpec, copyTaskSchema } from './public.ts'
+import {
+  COPY_TASK_SCHEMA,
+  CopyTaskResult,
+  CopyTaskSpec,
+  copyTaskSchema,
+  PARAMETER_MAX_BYTES,
+  specText,
+} from './public.ts'
 
 test('o esquema da tarefa guardado é o que o Zod gera hoje', () => {
   assert.deepEqual(JSON.parse(readFileSync(COPY_TASK_SCHEMA, 'utf8')), copyTaskSchema())
@@ -75,6 +82,28 @@ test('a especificação pede ao menos uma tabela', () => {
   assert.equal(CopyTaskSpec.safeParse({ ...spec, tables: [] }).success, false)
 })
 
+test('os lugares das tabelas da conta saem da especificação que não caberia no parâmetro', () => {
+  const spec = CopyTaskSpec.parse(databaseRound().spec)
+  function placed(tables: number) {
+    const table = { source: 'TGFCAB', name: 'google_drive__precos__tabela', whole: true }
+    const place = '1PrecosInventados_planilha-000000000000001'
+    return CopyTaskSpec.parse({
+      ...spec,
+      tables: Array.from({ length: tables }, () => ({ ...table, place })),
+    })
+  }
+  function places(text: string) {
+    const { tables } = CopyTaskSpec.parse(JSON.parse(text))
+    return tables.filter((table) => table.place !== undefined).length
+  }
+  assert.equal(places(specText(placed(3))), 3)
+  const many = placed(80)
+  assert.ok(Buffer.byteLength(JSON.stringify(many)) > PARAMETER_MAX_BYTES)
+  const trimmed = specText(many)
+  assert.ok(Buffer.byteLength(trimmed) <= PARAMETER_MAX_BYTES, String(trimmed.length))
+  assert.equal(places(trimmed), 0)
+})
+
 test('bytes refused: the size is a whole number of bytes, or null, or absent', () => {
   const table = { name: 'sankhya__notas', read: 1, written: 1, rounded: 0, rows: 1, whole: true }
   function result(bytes: unknown) {
@@ -124,7 +153,7 @@ function databaseRound() {
   function accepted(change: object) {
     return CopyTaskSpec.safeParse({ ...spec, ...change }).success
   }
-  return { login, token, direct, bridged, accepted }
+  return { login, token, direct, bridged, spec, accepted }
 }
 
 test('the credential of a database spec follows its reach', () => {

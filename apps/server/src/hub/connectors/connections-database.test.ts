@@ -98,9 +98,9 @@ test('o catálogo traz o PostgreSQL ao lado dos conectores, nas duas línguas', 
     (entry: { id: string }) => entry.id === 'postgresql',
   )
   assert.deepEqual(postgres.database, { defaultPort: 5432 })
-  assert.deepEqual(
-    [postgres.category.en, postgres.category['pt-BR']],
-    ['Database', 'Banco de dados'],
-  )
+  assert.deepEqual(postgres.category, {
+    id: 'database',
+    label: { 'pt-BR': 'Banco de dados', en: 'Database' },
+  })
   assert.equal(postgres.fields.length, 5)
 })

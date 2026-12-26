@@ -96,7 +96,7 @@ export function moveHandlers(view: FolderView, answers: MoveAnswers, sent: Sent[
   ]
 }
 
-/** Opens "Mover tabela" from the row of `silver.sankhya__notas`. */
+/** Opens "Mover tabela" from the row of `silver.sankhya__notas`, as a person does. */
 export async function openMove() {
   await screen.findByRole('navigation', { name: 'Dados' })
   const main = within(screen.getByRole('main'))

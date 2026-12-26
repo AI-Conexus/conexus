@@ -16,6 +16,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { allowIdle, memberScope, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
+import { categoryOf } from './catalog-subjects.ts'
 import { recordConnection } from './connection-records.ts'
 import type { DatabaseLogin } from './database-address.ts'
 import { assertPublic, pastedOf } from './database-address.ts'
@@ -31,7 +32,7 @@ export function databaseEntryOf(source: DatabaseSource): ConnectorEntry {
     id: source.id,
     name: source.name,
     version: source.version,
-    category: source.category,
+    category: categoryOf(source.category),
     summary: source.summary,
     logo: source.logo,
     subjects: [],
@@ -266,6 +267,7 @@ export async function relinkDatabase(
         linkedAt: sql`statement_timestamp()`,
         testedAt: null,
         testedBy: null,
+        refusedAt: null,
       })
       .where(ofCompany(input, id))
     return viewWithDatabase(tx, deps, input, id)

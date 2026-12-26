@@ -1,6 +1,6 @@
 import type { DataRun, DataTreatmentRun } from '@conexus/hub-api'
 import { countedAs, LAKE_ATTEMPTS } from '@conexus/hub-api'
-import { clockOf, count, lengthText } from '../../../platform/dates.ts'
+import { clockOf, count, lengthText, whenOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
 
@@ -45,7 +45,7 @@ function copyPill(run: CopyRun['run']): Pill {
     case 'COMPLETE':
       return { text: i18n.t('runs:state.ok'), tone: 'success' }
     case 'ERROR':
-      return { text: i18n.t('runs:state.fell', { clock: clockOf(run.endedAt) }), tone: 'danger' }
+      return { text: i18n.t('runs:state.fell', whenOf(run.endedAt)), tone: 'danger' }
     case 'RUNNING':
       return {
         text: i18n.t(run.stopping ? 'runs:state.stopping' : 'runs:state.running'),

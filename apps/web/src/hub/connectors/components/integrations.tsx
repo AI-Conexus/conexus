@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
@@ -11,6 +11,7 @@ import { Empty } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import {
@@ -20,43 +21,65 @@ import {
   stateBadge,
   testedText,
 } from '../utils/connection-sentences.ts'
+import type { CopyFacts } from '../utils/connection-standing.ts'
+import { remedyOf, standingOf, standingText } from '../utils/connection-standing.ts'
 import { DatabaseLinkDialog } from './database-link.tsx'
 import { LinkDialog } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
 import { ConnectorLogo } from './logo.tsx'
+import { RemedyButton } from './remedy-button.tsx'
 
 const route = getRouteApi('/_app/$company/integrations/')
 
 function ConnectionLink(props: {
   companyId: CompanyId
   connection: Connection
-  auth: ConnectorEntry['auth']
+  entry: ConnectorEntry
+  lastRun: LakeRun | null | undefined
+  may: { connect: boolean; copy: boolean }
 }) {
-  const { connection } = props
-  const badge = stateBadge(connection, props.auth)
+  const { connection, entry } = props
+  const standing = standingOf(connection, props.lastRun)
+  const asked = standingText(standing, entry.auth)
+  const remedy = remedyOf(standing)
+  const badge =
+    asked === null || standing.kind === 'REMOVING'
+      ? stateBadge(connection, entry.auth)
+      : { text: asked, tone: 'danger' as const }
   const account = accountText(connection)
+  const may = remedy === 'CONNECT_AGAIN' ? props.may.connect : props.may.copy
   return (
-    <Link
-      from="/$company"
-      to="/$company/integrations/$connection"
-      params={{ connection: connection.slug }}
-      className={rowBody({ kind: 'link' })}
-    >
-      <span className="flex min-w-0 flex-col gap-xs">
-        <span className="font-medium">{connection.name}</span>
-        <span className="text-text-2">
-          {linkedText(connection)}
-          {account !== null && ` · ${account}`}
+    <div className="flex flex-wrap items-center gap-sm">
+      <Link
+        from="/$company"
+        to="/$company/integrations/$connection"
+        params={{ connection: connection.slug }}
+        className={cn(rowBody({ kind: 'link' }), 'min-w-0 flex-1 basis-64 flex-wrap')}
+      >
+        <span className="flex min-w-0 flex-col gap-xs">
+          <span className="font-medium">{connection.name}</span>
+          <span className="text-text-2">
+            {linkedText(connection)}
+            {account !== null && ` · ${account}`}
+          </span>
         </span>
-      </span>
-      <span className="flex shrink-0 items-center gap-sm">
-        {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
-        {connection.testedAt !== null && (
-          <span className="hidden text-text-2 sm:inline">{testedText(connection.testedAt)}</span>
-        )}
-        <ChevronRightIcon aria-hidden="true" className="size-4 text-text-2" />
-      </span>
-    </Link>
+        <span className="flex min-w-0 items-center gap-sm">
+          {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
+          {asked === null && connection.testedAt !== null && (
+            <span className="hidden text-text-2 sm:inline">{testedText(connection.testedAt)}</span>
+          )}
+          <ChevronRightIcon aria-hidden="true" className="size-4 text-text-2" />
+        </span>
+      </Link>
+      {remedy !== null && may && (
+        <RemedyButton
+          companyId={props.companyId}
+          entry={entry}
+          connection={connection}
+          remedy={remedy}
+        />
+      )}
+    </div>
   )
 }
 
@@ -73,7 +96,7 @@ function ConnectorHead(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
           <span className="font-medium">{entry.name}</span>
-          <Badge>{textOf(entry.category)}</Badge>
+          <Badge>{textOf(entry.category.label)}</Badge>
         </span>
         <span className="text-text-2">{props.detail}</span>
       </div>
@@ -103,7 +126,7 @@ function Linking(props: ComponentProps<typeof LinkDialog>) {
  * connections, and the catalog it can still link from. An owner or an administrator links; a
  * member reads and is told who can (web W34, design V29), the Hub's `mayManage`.
  */
-export function Integrations() {
+export function Integrations(props: CopyFacts) {
   const { t } = useTranslation('connectors')
   const { companyId } = route.useRouteContext()
   const { connectors, connections, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
@@ -148,7 +171,9 @@ export function Integrations() {
                         <ConnectionLink
                           companyId={companyId}
                           connection={connection}
-                          auth={entry.auth}
+                          entry={entry}
+                          lastRun={props.lastCopies.get(connection.id)}
+                          may={{ connect: mayManage, copy: props.mayCopy }}
                         />
                       </Row>
                     ))}

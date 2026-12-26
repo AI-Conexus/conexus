@@ -17,7 +17,7 @@ import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
 import { RUN_COLUMNS, runViewOf, sumsOf } from './lake-run-view.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
   Readonly<{ treatment: () => Pick<TreatmentHooks, 'runsOn' | 'taskOf'> }>
@@ -58,6 +58,7 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
         name: lakeTable.name,
       })
       .from(lakeTable)
+      .where(stillMarked)
     const ids = copied.map((table) => LakeTableId.parse(table.id))
     const read = await deps.identity.mayReadTables(tx, proof, ids)
     const runs = await tx

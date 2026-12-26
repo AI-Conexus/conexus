@@ -24,17 +24,21 @@ export const googleDrive = defineConnector({
   auth: googleLogin({
     scopes: ['https://www.googleapis.com/auth/drive.file'],
     credentialClass: 'EXCLUSIVE',
-    picker: { mimeType: SPREADSHEET_TYPE },
+    picker: {
+      mimeType: SPREADSHEET_TYPE,
+      choose: { 'pt-BR': 'Escolher planilhas', en: 'Choose spreadsheets' },
+      none: { 'pt-BR': 'Nenhuma planilha escolhida', en: 'No spreadsheet chosen' },
+    },
   }),
   account: {
     kind: 'reported',
     exclusive: true,
     who: { path: '/drive/v3/about?fields=user(permissionId,emailAddress)', answer: Person },
   },
-  category: { 'pt-BR': 'Arquivos', en: 'Files' },
+  category: 'files',
   summary: {
-    'pt-BR': 'As planilhas do Google que a empresa escolhe: as abas, com as colunas e as linhas.',
-    en: 'The Google spreadsheets the company picks: their tabs, with columns and rows.',
+    'pt-BR': 'As planilhas que você escolher no Google Drive da empresa, copiadas para o lago.',
+    en: "The spreadsheets you choose in the company's Google Drive, copied to the lake.",
   },
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'DOUBLE',

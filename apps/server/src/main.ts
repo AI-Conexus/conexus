@@ -65,6 +65,7 @@ import { migrateExitCode } from './platform/migrate.ts'
 import { loadMigrationRule } from './platform/migration-rule.ts'
 import type { NeonProjects } from './platform/neon.ts'
 import { createNeonProjects } from './platform/neon.ts'
+import { stopTracing } from './platform/tracing-sdk.ts'
 import { runReseal } from './reseal.ts'
 
 const WEB_ROOT = join(import.meta.dirname, '..', '..', 'web', 'dist')
@@ -179,9 +180,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
     builder: builderOf({ ...deps, identity }),
   })
-  const { releaseConversations } = ownedConversationsOf({
-    ...{ database, identity, conversations },
-  })
+  const { releaseConversations } = ownedConversationsOf({ database, identity, conversations })
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
@@ -204,6 +203,7 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
+    connectionRefused: notifications.notify.connectionRefused,
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     emptyCopy: (at, door) => lakeCopies.empty(at, door),
     ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
@@ -285,7 +285,8 @@ async function runServer(): Promise<void> {
       release: () =>
         connectors
           .closeAll(SHUTDOWN_LOGOUT_MS)
-          .finally(() => Promise.all([database.close(), mastraPool.end()]).then(() => undefined)),
+          .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing(log)]))
+          .then(() => undefined),
     })
     try {
       await listenQuietly(edge, config.edgePort)

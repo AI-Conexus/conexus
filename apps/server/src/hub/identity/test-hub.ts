@@ -220,7 +220,7 @@ export function signOut(hub: Hub, cookie: string, headers: Record<string, string
 
 export function problem(response: { json(): unknown }) {
   const { traceId, ...rest } = Object(response.json())
-  assert.match(String(traceId), /^[0-9a-f-]{36}$/)
+  assert.match(String(traceId), /^[0-9a-f]{32}$/)
   return rest
 }
 

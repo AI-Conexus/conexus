@@ -138,6 +138,11 @@ test('as pastas: uma pasta cobre o que é copiado depois, sem nova marca; a tabe
   const on = await appCalls(t)
   const { ids } = await lakeOn(on)
   const person = { kind: 'PERSON', personId: on.carla.id }
+  // A folder with the same name as a loose table: the mark is on the folder.
+  await on.hub.test.asOwner(
+    `insert into copies.lake_folder (company_id, layer, path) values ($1, 'bronze', 'solta')`,
+    [on.companyId],
+  )
   const bronze = { kind: 'FOLDERS', folders: ['solta', 'vendas'], tables: [ids.get('solta')] }
   const marked = await grantsOf(on.hub, on.companyId).lake(on.ana, person, { ...NO_LAKE, bronze })
   assert.equal(marked.statusCode, 204, marked.body)

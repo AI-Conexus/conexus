@@ -4,10 +4,11 @@ import { defineConnector } from '@conexus/connector-sdk'
 import { armazem, lojas } from './test-connector.ts'
 
 test('um texto do conector vazio num dos dois idiomas é recusado, dizendo o campo', () => {
-  const { category, summary, subjects } = armazem
+  const { summary, subjects } = armazem
   assert.throws(
-    () => defineConnector({ ...armazem, category: { ...category, en: '' } }),
-    /armazem: category\.en$/,
+    // @ts-expect-error a type off the list does not compile either
+    () => defineConnector({ ...armazem, category: 'outros' }),
+    /Unknown category in armazem: "outros"$/,
   )
   assert.throws(
     () => defineConnector({ ...armazem, summary: { ...summary, 'pt-BR': '  ' } }),

@@ -124,6 +124,7 @@ ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
 ALTER TABLE treatment.moved_table OWNER TO test_owner;
 ALTER TABLE treatment.run OWNER TO test_owner;
+ALTER TABLE treatment.table_move OWNER TO test_owner;
 ALTER TABLE treatment.version OWNER TO test_owner;
 -- Step 12, founder 2026-10-19 ("1. A", decision 0010): the Hub's database lets in its own logins only,
 -- so Mastra's login is refused at the door.
@@ -384,6 +385,7 @@ GRANT SELECT(account_label),UPDATE(account_label) ON TABLE connectors.connection
 GRANT SELECT(notes),UPDATE(notes) ON TABLE connectors.connection TO hub_company;
 -- Readable addresses (#2136, D11, founder 2026-12-11: "2. Sim"): a company's routes read a connection's slug.
 GRANT SELECT(slug) ON TABLE connectors.connection TO hub_company;
+GRANT SELECT(refused_at),UPDATE(refused_at) ON TABLE connectors.connection TO hub_company;
 -- The lake copy, part 1 (D11, founder 2026-11-24, asked "Pode dar a palavra?", answered "Sim"): a company's routes make, read and spend their links, and never read the digest of a secret; hub_links reads the columns link_of returns and filters by.
 GRANT INSERT,DELETE ON TABLE connectors.connection_link TO hub_company;
 GRANT SELECT(id) ON TABLE connectors.connection_link TO hub_company;
@@ -539,6 +541,8 @@ GRANT UPDATE(task) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(ended_at) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(data_read_bytes) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(engine_ms) ON TABLE treatment.run TO hub_company;
+GRANT SELECT,INSERT,DELETE ON TABLE treatment.table_move TO hub_company;
+GRANT SELECT,DELETE ON TABLE treatment.table_move TO hub_operator;
 GRANT SELECT,INSERT ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_by) ON TABLE treatment.version TO hub_company;
 GRANT UPDATE(approved_at) ON TABLE treatment.version TO hub_company;

@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
 import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
@@ -10,6 +10,7 @@ import { lakeOf } from './lake-close.ts'
 import { copyStateOf } from './lake-copy-rows.ts'
 import type { ProgressDeps, ProgressOf, Reader } from './lake-run-view.ts'
 import {
+  askedFor,
   carriedTable,
   progressOf,
   RUN_COLUMNS,
@@ -17,7 +18,7 @@ import {
   tableRunViewOf,
 } from './lake-run-view.ts'
 import { dictionaryAnswer, isFirstLoad } from './lake-spec.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
 export type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
@@ -45,20 +46,28 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
         source: lakeTable.sourceTable,
         name: lakeTable.name,
         lastRunId: lakeTable.lastRunId,
+        place: lakeTable.place,
+        headerChange: lakeTable.headerChange,
       })
       .from(lakeTable)
-      .where(eq(lakeTable.connectionId, at.connectionId))
-    const [run] = await tx
+      .where(and(eq(lakeTable.connectionId, at.connectionId), stillMarked))
+    const runs = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
       .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
-      .limit(1)
+    const [run] = runs
+    // Each table's last round, which is not the connection's when that one was of new tables alone.
+    const lastOf = new Map(
+      tables.map((table) => [table.id, runs.find((each) => askedFor(each, table.name))]),
+    )
+    const shown = [run, ...lastOf.values()].flatMap((each) => (each === undefined ? [] : [each.id]))
     const carried =
-      run === undefined
+      shown.length === 0
         ? []
         : await tx
             .select({
+              run: lakeTableRun.runId,
               table: lakeTableRun.tableId,
               read: lakeTableRun.read,
               written: lakeTableRun.written,
@@ -66,8 +75,9 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
               applied: lakeTableRun.applied,
             })
             .from(lakeTableRun)
-            .where(eq(lakeTableRun.runId, run.id))
-    return { lake, copy, taken: named.map((row) => row.name.toLowerCase()), tables, run, carried }
+            .where(inArray(lakeTableRun.runId, shown))
+    const taken = named.map((row) => row.name.toLowerCase())
+    return { lake, copy, taken, tables, run, lastOf, carried }
   })
 }
 
@@ -120,27 +130,29 @@ function lastRunOf(
   { row, viewing, progress }: LastRound,
   table?: Readonly<{ id: string; name: string }>,
 ): LakeRun | null {
-  if (row.run === undefined) return null
+  const run = table === undefined ? row.run : row.lastOf.get(table.id)
+  if (run === undefined) return null
   const reader = { ...viewing, copied: row.tables }
   const { read } = viewing
-  const own = row.carried.find((each) => each.table === table?.id)
-  if (own !== undefined && table !== undefined) return tableRunViewOf(row.run, own, table, reader)
-  if (table !== undefined && !carriedTable(row.run, own)) return null
+  const inRun = row.carried.filter((each) => each.run === run.id)
+  const own = inRun.find((each) => each.table === table?.id)
+  if (own !== undefined && table !== undefined) return tableRunViewOf(run, own, table, reader)
+  if (table !== undefined && !carriedTable(run, own, table.name)) return null
   const summed =
     table === undefined
-      ? row.carried.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
+      ? inRun.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
       : []
-  const carried = { ...sumOf(summed), whole: row.run.whole }
+  const carried = { ...sumOf(summed), whole: run.whole }
   return table === undefined
-    ? runViewOf(row.run, carried, reader)
-    : tableRunViewOf(row.run, carried, table, reader, progress(table.name))
+    ? runViewOf(run, carried, reader)
+    : tableRunViewOf(run, carried, table, reader, progress(table.name))
 }
 
 type Names = Readonly<{
   deps: ViewDeps
   found: Listed
-  /** The company's lake names, lower case. */
-  taken: ReadonlySet<string>
+  /** The company's lake names, lower case, and each suggestion made for a table of the account. */
+  taken: Set<string>
   /** The connection's copied tables the person reads, by source. */
   marked: ReadonlyMap<string, Readonly<{ name: string }>>
   declared: Listed['tables']
@@ -148,21 +160,28 @@ type Names = Readonly<{
 
 function suggestedFor(names: Names, declaration: Listed['tables'][number]) {
   const { deps, found, taken } = names
-  return LakeTableName.parse(
-    deps.source.suggestedName({
-      connector: found.connector,
-      table: declaration,
-      connectionName: found.name,
-      taken: (name) => taken.has(name.toLowerCase()),
-    }),
-  )
+  const name = deps.source.suggestedName({
+    connector: found.connector,
+    table: declaration,
+    connectionName: found.name,
+    taken: (name) => taken.has(name.toLowerCase()),
+  })
+  // Two places may share a name: each of their tables gets its own suggestion.
+  if (declaration.account === true) taken.add(name.toLowerCase())
+  return LakeTableName.parse(name)
 }
 
-function dictionaryView(read: Awaited<ReturnType<CopySource['columns']>>, source: string) {
+function dictionaryView(
+  read: Awaited<ReturnType<CopySource['columns']>>,
+  { source, account }: Listed['tables'][number],
+) {
   const answer = dictionaryAnswer(read, source)
-  return answer.kind === 'FOUND'
-    ? { kind: answer.kind, columns: answer.columns.length }
-    : { kind: answer.kind }
+  if (answer.kind !== 'FOUND') return { kind: answer.kind }
+  const found = { kind: answer.kind, columns: answer.columns.length }
+  if (account !== true) return found
+  const skipped = read.kind === 'READ' ? read.skipped?.get(source) : undefined
+  const names = answer.columns.map(({ name }) => name)
+  return { ...found, names, ...(skipped === undefined ? {} : { skipped }) }
 }
 
 /** The lake name of the table a removal list comes with, as this read shows that table. */
@@ -173,9 +192,38 @@ function comesWith(names: Names, removesFrom: string | null) {
   return own === undefined ? suggestedFor(names, table) : LakeTableName.parse(own.name)
 }
 
+/** A table's mark with its last round, or the name the Hub suggests for marking it. */
+function copyOf(
+  names: Parameters<typeof suggestedFor>[0],
+  last: Parameters<typeof lastRunOf>[0],
+  declaration: Listed['tables'][number],
+  own: Awaited<ReturnType<typeof stored>>['tables'][number] | undefined,
+) {
+  if (own === undefined)
+    return { kind: 'UNMARKED' as const, suggested: suggestedFor(names, declaration) }
+  return {
+    kind: 'MARKED' as const,
+    name: LakeTableName.parse(own.name),
+    lastRun: lastRunOf(last, own),
+    firstLoad: isFirstLoad(own),
+    ...(own.headerChange === null ? {} : { columnsChanged: own.headerChange }),
+  }
+}
+
+/** An account's own tables are not kept, so its source is asked; every other list is the kept one. */
+async function dictionaryRead(
+  deps: ViewDeps,
+  at: OfConnection,
+  found: Listed,
+  marked: Awaited<ReturnType<typeof stored>>['tables'],
+) {
+  if (found.account !== true) return deps.source.storedColumns(at)
+  return { read: await deps.source.columns(at, { marked, onlyMarked: false }), kit: null }
+}
+
 /**
  * The connection's tables as the window and the section read them: the kit's
- * declaration passed through the contract's schema, what the dictionary says of each now (its
+ * declaration passed through the contract's schema, what the kept dictionary says of each (its
  * column count, that it has no such table, or no answer), the company's names for each suggestion, and the copy's marks with the
  * last round. Read in the company's own login; the caller has admitted the person and says which
  * tables they read. Who does not read every table gets only the copied ones they read, and a last
@@ -193,12 +241,13 @@ export async function lakeTablesOf(
   const row = await stored(deps.database, scope, at)
   const { uncopyable } = found
   const empty = { ...settingsOf(row, read, uncopyable !== undefined), lastRun: null }
+  const unread = { ...empty, dictionary: null }
   if (unavailable) {
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
-    return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
+    return LakeTablesOfConnection.parse({ lake, ...unread, tables: [] })
   }
-  const [dictionary, progress] = await Promise.all([
-    deps.source.columns(at),
+  const [{ read: dictionary, kit }, progress] = await Promise.all([
+    dictionaryRead(deps, at, found, row.tables),
     row.run === undefined
       ? Promise.resolve<ProgressOf>(() => null)
       : progressOf(deps, row.lake?.where ?? null, row.run),
@@ -209,7 +258,11 @@ export async function lakeTablesOf(
       .map((table) => [table.source, table]),
   )
   const offered = read.kind === 'ALL' && dictionary.kind !== 'NOT_SERVED'
-  const declared = offered ? found.tables : found.tables.filter((each) => marked.has(each.source))
+  // The account's tables as the source lists them now, in place of what the copy kept of them.
+  const fresh = (dictionary.kind === 'READ' ? dictionary.tables : undefined) ?? []
+  const listed = new Set(fresh.map((each) => each.source))
+  const tablesOf = [...found.tables.filter((each) => !listed.has(each.source)), ...fresh]
+  const declared = offered ? tablesOf : tablesOf.filter((each) => marked.has(each.source))
   const taken = new Set(row.taken)
   const last = { row, viewing, progress }
   const names = { deps, found, taken, marked, declared }
@@ -222,19 +275,12 @@ export async function lakeTablesOf(
       description: declaration.description,
       group: declaration.group,
       mode: declaration.mode,
-      dictionary: dictionaryView(dictionary, source),
+      dictionary: dictionaryView(dictionary, declaration),
       limited: declaration.limited,
+      ...(declaration.account === true ? { account: true } : {}),
       ...(declaration.keyless === true ? { keyless: true } : {}),
       comesWith: comesWith(names, declaration.removesFrom),
-      copy:
-        own === undefined
-          ? { kind: 'UNMARKED' as const, suggested: suggestedFor(names, declaration) }
-          : {
-              kind: 'MARKED' as const,
-              name: LakeTableName.parse(own.name),
-              lastRun: lastRunOf(last, own),
-              firstLoad: isFirstLoad(own),
-            },
+      copy: copyOf(names, last, declaration, own),
     }
   })
   const lake =
@@ -243,7 +289,11 @@ export async function lakeTablesOf(
       : { kind: row.lake?.ready === true ? 'READY' : 'NOT_READY' }
   return LakeTablesOfConnection.parse({
     lake,
+    dictionary: kit,
     ...empty,
+    ...(found.account === true
+      ? { account: dictionary.kind === 'READ' ? 'LISTED' : 'UNANSWERED' }
+      : {}),
     ...(uncopyable === undefined ? {} : { uncopyable }),
     tables,
     lastRun: lastRunOf(last),

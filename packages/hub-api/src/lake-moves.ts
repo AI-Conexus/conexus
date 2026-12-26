@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { LakeFolder } from './data-grants.ts'
 import { PersonId } from './identity.ts'
-import { LakeTableName } from './lake-copies.ts'
+import { LakeTableId, LakeTableName } from './lake-copies.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
 import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
@@ -38,6 +38,10 @@ export const ReachTarget = z.discriminatedUnion('kind', [
 ])
 export type ReachTarget = z.infer<typeof ReachTarget>
 
+/** The identity of a table a move takes: the copied table's for Prata, the model's for Ouro. */
+export const MovedTableId = z.union([LakeTableId, TreatmentModelId])
+export type MovedTableId = z.infer<typeof MovedTableId>
+
 /** Why the Hub will not move a table: the read before a move answers these as the move does. */
 export const TABLE_MOVE_REFUSALS = [
   'LAKE_NOT_READY',
@@ -71,13 +75,27 @@ export const moveLakeTable = defineOperation({
     'Moves a Silver or Gold table into a folder, or out of any, renaming it in the lake and in the treatments that read it.',
   method: 'POST',
   path: '/api/companies/{companyId}/lake-layers/{layer}/tables/{table}/move',
+  write: {
+    kind: 'command',
+    onlyAt: 'tableId',
+    outside: 'the move, with the table, its old name and the new one, before the lake renames it',
+  },
   bodyLimit: 1024,
-  input: { params: OfTable, body: z.object({ folder: LakeFolder.nullable() }).strict() },
+  input: {
+    params: OfTable,
+    body: z.strictObject({ folder: LakeFolder.nullable(), tableId: MovedTableId }),
+  },
   success: {
     status: 200,
     body: z.object({ name: LakeTableName, rewritten: z.array(TableReader) }),
   },
-  failures: [...READ, 'REQUEST_MALFORMED', ...TABLE_MOVE_REFUSALS, 'COPY_AWS_UNAVAILABLE'],
+  failures: [
+    ...READ,
+    'REQUEST_MALFORMED',
+    ...TABLE_MOVE_REFUSALS,
+    'COPY_AWS_UNAVAILABLE',
+    'WRITE_STALE',
+  ],
 })
 
 export const getMovedLakeTable = defineOperation({

@@ -7,7 +7,7 @@ export const CATALOG = [
   {
     id: 'sankhya',
     name: 'Sankhya',
-    category: { 'pt-BR': 'ERP', en: 'Business system' },
+    category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
     database: null,
     auth: 'client_credentials',
     lake: null,
@@ -15,7 +15,7 @@ export const CATALOG = [
   {
     id: 'mercado-livre',
     name: 'Mercado Livre',
-    category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
+    category: { id: 'online-sales', label: { 'pt-BR': 'Marketplace', en: 'Online marketplace' } },
     database: null,
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
@@ -23,7 +23,7 @@ export const CATALOG = [
   {
     id: 'hubspot',
     name: 'HubSpot',
-    category: { 'pt-BR': 'CRM', en: 'Sales CRM' },
+    category: { id: 'crm', label: { 'pt-BR': 'CRM', en: 'Sales CRM' } },
     database: null,
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',

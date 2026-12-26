@@ -9,7 +9,7 @@ export const postgres = defineDatabaseSource({
   id: 'postgresql',
   name: 'PostgreSQL',
   version: '0.1.0',
-  category: { 'pt-BR': 'Banco de dados', en: 'Database' },
+  category: 'database',
   summary: {
     'pt-BR': 'Banco de dados relacional, lido direto pelas tabelas que você escolher',
     en: 'Relational database, read directly through the tables you choose',
