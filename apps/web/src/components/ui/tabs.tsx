@@ -1,5 +1,4 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
-import type { ReactNode } from 'react'
 import { cn } from '../../platform/cn.ts'
 
 // Copied from coss ui's `tabs` (cosscom/ui@30e2d2b, MIT, `apps/ui/registry/default/ui/tabs.tsx`),
@@ -25,7 +24,7 @@ export function TabsList({ className, children, ...props }: TabsPrimitive.List.P
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:gap-0 group-data-[compact]/tabs:max-md:overflow-x-auto group-data-[compact]/tabs:max-md:px-0 group-data-[compact]/tabs:max-md:py-0.5 group-data-[compact]/tabs:max-md:[scrollbar-width:none]',
+        'relative z-0 flex w-fit max-w-full items-center gap-0.5 rounded-object bg-surface-3 p-xs text-text-2 max-md:w-full group-data-[compact]/tabs:max-md:gap-0 group-data-[compact]/tabs:max-md:overflow-x-auto group-data-[compact]/tabs:max-md:px-0 group-data-[compact]/tabs:max-md:py-1.5 group-data-[compact]/tabs:max-md:[scrollbar-width:none]',
         className,
       )}
       {...props}
@@ -44,6 +43,8 @@ export function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
+        // The reach grows up and down only: a wider one would give the rail something to scroll.
+        'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2',
         'inline-flex h-control-sm items-center justify-center gap-sm whitespace-nowrap rounded-control px-md text-label hover:text-text data-active:text-text disabled:pointer-events-none disabled:opacity-50 max-md:h-9 max-md:flex-1 max-md:px-sm group-data-[compact]/tabs:max-md:h-control group-data-[compact]/tabs:max-md:px-xs [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}
@@ -60,9 +61,4 @@ export function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) 
       {...props}
     />
   )
-}
-
-/** How many a tab holds, after its name: quiet, in tabular figures. */
-export function TabsCount({ children }: { children: ReactNode }) {
-  return <span className="text-eyebrow text-text-2 tabular-nums">{children}</span>
 }

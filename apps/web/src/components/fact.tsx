@@ -10,7 +10,7 @@ export function Fact(props: { label: string; stacked?: boolean; children: ReactN
   return (
     <div
       className={cn(
-        'flex min-h-row-dense py-xs',
+        'flex min-h-row-dense py-xs pointer-coarse:min-h-11',
         props.stacked ? 'flex-col' : 'flex-wrap items-center justify-between gap-x-lg',
       )}
     >

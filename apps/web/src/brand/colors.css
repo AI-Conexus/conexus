@@ -39,6 +39,8 @@
   --color-layer-to: light-dark(#ffd445, #ffd766);
   /* The place the person is, and what they chose in a tree or a window (design V5). */
   --color-place: light-dark(#f8e8bd, #2b2a1c);
+  /* Every other row of the data grid; opaque, so nothing scrolls under it. */
+  --color-zebra: light-dark(#f8f8f8, #252525);
   --color-memory: light-dark(#903bdb, #b979ff);
   --color-success: light-dark(#1f9d5c, #55d394);
   --color-warning: light-dark(#d97a06, #f5a742);
