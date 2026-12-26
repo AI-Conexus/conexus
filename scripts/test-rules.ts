@@ -136,7 +136,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   'e2b-only-in-the-machine': ['packages/agents/src/builder/sandbox.ts', 'e2b', {}],
   'tracing-sdk-only-in-its-adapter': [
     'apps/server/src/hub/a/spans.ts',
-    '@opentelemetry/sdk-trace',
+    // The piece the exporters send by: the least obvious way around the adapter.
+    '@opentelemetry/otlp-exporter-base',
     {},
   ],
   'aws-sdk-only-in-the-aws-adapter': [

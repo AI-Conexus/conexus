@@ -43,7 +43,7 @@ module.exports = [
     severity: 'error',
     from: { pathNot: `(${SERVER}/platform/tracing-sdk|\\.test)\\.ts$` },
     to: {
-      path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|instrumentation|resources|context-async-hooks)',
+      path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|otlp-|instrumentation|resources|context-async-hooks)',
     },
   },
   {

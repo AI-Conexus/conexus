@@ -11,6 +11,8 @@ import { defaultResource, resourceFromAttributes } from '@opentelemetry/resource
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace'
 import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { readTracing } from './config-tracing.ts'
+import type { FailureLog } from './failure.ts'
+import { Failure, logFailure } from './failure.ts'
 import { TRACER_NAME } from './trace.ts'
 
 export type { ReadableSpan }
@@ -88,10 +90,12 @@ let running: TracerProvider | undefined
  * Sends what is left and stops. The SDK rejects when the store does not take the last batch: that
  * is reported and no more, for a lost trace is no failure of the Hub's shutdown.
  */
-export async function stopTracing(
-  log: Readonly<{ warn: (fields: object, code: string) => void }>,
-): Promise<void> {
-  await running?.shutdown().catch((err: unknown) => log.warn({ err }, 'TRACES_NOT_SENT'))
+export async function stopTracing(log: FailureLog): Promise<void> {
+  await running?.shutdown().catch((error: unknown) => {
+    // Plain fields only (S41): the error carries the store's whole answer.
+    const failure = new Failure('INTERNAL_UNEXPECTED', { cause: error })
+    logFailure(log, failure, {}, 'TRACES_NOT_SENT')
+  })
 }
 
 /**
@@ -110,7 +114,15 @@ export function startTracing(
   const provider = new TracerProvider({
     resource: defaultResource().merge(resourceFromAttributes({ 'service.name': 'conexus-hub' })),
     spanProcessors:
-      exporter === undefined ? [] : [new BatchSpanProcessor({ exporter: sending(exporter) })],
+      exporter === undefined
+        ? []
+        : [
+            new BatchSpanProcessor({
+              exporter: sending(exporter),
+              // The exporter's own deadline does not cover a connection that is never answered.
+              exportTimeoutMillis: EXPORT_TIMEOUT_MS,
+            }),
+          ],
   })
   trace.setGlobalTracerProvider(provider)
   registerInstrumentations({

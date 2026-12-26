@@ -27,6 +27,8 @@ function cruise(dir: string): Violation[] {
   // `@mastra/editor` stays the bare case: it is not installed, and the import cannot resolve.
   mkdirSync(join(dir, 'node_modules/@mastra'), { recursive: true })
   symlinkSync(join(ROOT, 'node_modules/@mastra/core'), join(dir, 'node_modules/@mastra/core'))
+  // Installed, as in the repository: the rule must see OpenTelemetry's packages resolved.
+  symlinkSync(join(ROOT, 'node_modules/@opentelemetry'), join(dir, 'node_modules/@opentelemetry'))
   const run = spawnSync(
     join(ROOT, 'node_modules/.bin/depcruise'),
     ['.', '--config', join(ROOT, '.dependency-cruiser.cjs'), '--output-type', 'json'],
