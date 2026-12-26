@@ -9,6 +9,7 @@ import { companyScope } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import { dayRunsOf, runTaskOf } from './model-runs.ts'
+import { endNotedMove } from './table-move-note.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
 import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
@@ -138,14 +139,23 @@ function hooksOf(line: Line): TreatmentHooks {
       const end = stoppedEnd(stopped, 'ECS_STOPPED')
       await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
     },
+    endMove: (tx, companyId) => endNotedMove(line.deps, tx, companyId),
     runsOn: dayRunsOf,
     taskOf: runTaskOf,
   }
 }
 
+/** The Hub's start: the move a stop left half way ends first, then the runs it lost. */
 async function sweptAll(line: Line) {
-  for (const companyId of await companiesWithConnections(line.deps.database))
-    await swept(line, companyScope(companyId))
+  const { deps } = line
+  for (const companyId of await companiesWithConnections(deps.database)) {
+    const at = companyScope(companyId)
+    // With AWS out the note stays for the next writer, and the runs are swept all the same.
+    await deps.database
+      .command(at, (tx) => endNotedMove(deps, tx, companyId))
+      .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
+    await swept(line, at)
+  }
 }
 
 /**

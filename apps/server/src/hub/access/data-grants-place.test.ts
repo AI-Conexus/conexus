@@ -81,3 +81,27 @@ test('o acesso dado num lugar grava só aquele lugar, e só enquanto ele é o qu
   ])
   await written({ place: venda, ...giveModel })
 })
+
+test('salvar o acesso inteiro não acrescenta pasta que sumiu, e a que a pessoa já tem fica', async (t) => {
+  const on = await moveOn(t)
+  await on.folder('silver', 'vendas')
+  const carla = await on.member('Carla', 'member')
+  const url = `/api/companies/${on.companyId}/data-grants/lake`
+  function folders(...names: string[]) {
+    return { kind: 'FOLDERS', folders: names, tables: [] }
+  }
+  function save(from: object, set: object) {
+    const body = { to: { kind: 'PERSON', personId: carla.id }, place: { kind: 'LAKE' } }
+    return call(on.hub, on.ana, 'PATCH', url, { ...body, from, set })
+  }
+  const gone = await save({ silver: { kind: 'NONE' } }, { silver: folders('compras') })
+  assert.deepEqual([gone.statusCode, codeOf(gone)], [412, 'WRITE_STALE'])
+
+  const given = await save({ silver: { kind: 'NONE' } }, { silver: folders('vendas') })
+  assert.equal(given.statusCode, 204, given.body)
+  await on.rows(`delete from copies.lake_folder where path = 'vendas'`)
+  await on.folder('silver', 'rh')
+
+  const kept = await save({ silver: folders('vendas') }, { silver: folders('rh', 'vendas') })
+  assert.equal(kept.statusCode, 204, kept.body)
+})

@@ -1,6 +1,6 @@
 import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
 import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
-import { eq, getTableColumns } from 'drizzle-orm'
+import { and, eq, getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -9,7 +9,7 @@ import { personNameColumn, readsRecords, readsTable } from '../identity/public.t
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { CopyTaskProgress } from './lake-task.ts'
 import type { lakeTableRun } from './tables.ts'
-import { lakeRun, lakeTable } from './tables.ts'
+import { lakeRun, lakeTable, stillMarked } from './tables.ts'
 
 export const RUN_COLUMNS = {
   ...getTableColumns(lakeRun),
@@ -158,7 +158,7 @@ export async function readerOf(
   const copied = await tx
     .select({ id: lakeTable.id, source: lakeTable.sourceTable, name: lakeTable.name })
     .from(lakeTable)
-    .where(eq(lakeTable.connectionId, connectionId))
+    .where(and(eq(lakeTable.connectionId, connectionId), stillMarked))
   const ids = copied.map((table) => LakeTableId.parse(table.id))
   const read = await identity.mayReadTables(tx, viewer, ids)
   return { read, records: readsRecords(viewer), copied }

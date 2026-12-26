@@ -114,11 +114,12 @@ export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRou
     const at = { person: door.who.personId, ...params }
     return answer(await previewMove(deps, door.write, at, query.folder ?? null))
   })
-  serve(app, moveLakeTable, async ({ person, params, body, log }) => {
-    const moved = await moveTable(deps, { person: person.id, ...params }, body.folder)
-    const fields = { by: person.id, ...params, to: moved.name, rewritten: moved.rewritten.length }
+  serve(app, moveLakeTable, async ({ person, params, body, seen, log }) => {
+    const moved = await moveTable(deps, { person: person.id, ...params }, body, seen)
+    const { name, rewritten } = moved.answer
+    const fields = { by: person.id, ...params, to: name, rewritten: rewritten.length }
     log.info(fields, 'LAKE_TABLE_MOVED')
-    return answer(moved)
+    return answering(moved, answer)
   })
   serve(app, runTreatmentNow, async ({ person, params, log }) => {
     const opened = await runNow(deps, { person: person.id, ...params })

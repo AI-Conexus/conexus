@@ -260,11 +260,20 @@ const setModelFallback: EditCase = async (t) => {
 const setAccountKinds: EditCase = async (t) => {
   const on = await modelAccountsOn(t)
   const url = `/api/clients/${on.companyId}/account-kinds`
+  // Two operators: the admission already queues one person's two writes, so one alone would pass
+  // with no lock on the kinds.
+  const other = await personOn(on.hub, {
+    name: 'Eva Rocha',
+    email: 'eva@example.test',
+    role: 'admin',
+  })
+  const operators = [on.operator, other] as const
+  let saves = 0
   return {
     test: on.hub.test,
     hold: 'lock table builder.company_account_kind in access exclusive mode',
     read: async () => Object((await call(on.hub, on.operator, 'GET', url)).json()),
-    save: (body) => call(on.hub, on.operator, 'PUT', url, body),
+    save: (body) => call(on.hub, operators[saves++ % 2 === 0 ? 0 : 1], 'PUT', url, body),
     changes: [{ kinds: ['claude_subscription'] }, { kinds: ['openai_codex'] }],
     count: () =>
       on.hub.test.asOwner(

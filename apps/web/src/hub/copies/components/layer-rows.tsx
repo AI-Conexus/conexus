@@ -3,6 +3,7 @@ import type {
   LakeCatalogTable,
   LakeLayer,
   LakeTableName,
+  MovedTableId,
   TreatedTable,
 } from '@conexus/hub-api'
 import { TableIcon } from 'lucide-react'
@@ -29,6 +30,8 @@ export type CatalogRow = {
   freshness: TableFreshness
   rows: number | null
   connectionId: string | null
+  /** The identity a move names the table by; null where the person reads no treatment, and in Bronze. */
+  tableId: MovedTableId | null
   /** What the last treatment run left, when the table is treated: its rows and hour, or why it failed. */
   note: { text: string; bad: boolean } | null
   /** The treatment behind a Ouro row, whose waiting proposal the row names. */
@@ -49,6 +52,7 @@ function rowOf(
     freshness: freshnessOf(table),
     rows: table.rows,
     connectionId: table.connection?.id ?? null,
+    tableId: treated?.id ?? null,
     note: treated === undefined ? null : { text: rowText(treated, all), bad: isBad(treated) },
     model: treated?.layer === 'gold' ? treated : null,
   }

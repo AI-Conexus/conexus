@@ -75,6 +75,14 @@ test('uma AWS lenta não derruba a transação de desligar', async (t) => {
     timings: { readDeadlineMs: 2_000 },
     // The stop's poll paces itself on a clock that sleeps at once.
     stopWait: testClock(),
+    // The round's step alone past the idle limit: only the step's own longer limit keeps it.
+    tasks: (real) => ({
+      ...real,
+      stop: async (...args) => {
+        await setTimeout(1_500)
+        return real.stop(...args)
+      },
+    }),
     tables: (real) => ({
       ...real,
       // Four drops with the transaction idle: past this database's 1 s idle limit (10 s in

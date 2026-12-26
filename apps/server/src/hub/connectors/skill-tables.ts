@@ -38,7 +38,7 @@ export async function skillTablesOf(
     sql`select t.connection_id, t.name, t.label, t.source_table, c.start_date::text as start_date
       from copies.lake_table t
       join copies.lake_copy c on c.company_id = t.company_id and c.connection_id = t.connection_id
-      where t.company_id = ${companyId} and t.connection_id in (${ids})
+      where t.company_id = ${companyId} and t.connection_id in (${ids}) and t.unmarked_at is null
       order by t.name`,
   )
   const connectorOfId = new Map(connections.map(({ id, connector }) => [id, connector]))

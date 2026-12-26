@@ -221,6 +221,7 @@
   "COPY_SOURCE_UNANSWERED.phrase": "O sistema não respondeu com a lista de tabelas.",
   "COPY_SOURCE_NOT_SERVED.phrase": "A cópia para o lake ainda não serve a esta ligação.",
   "COPY_RUN_OPEN.phrase": "A ligação está copiando agora. Desmarque quando a rodada terminar.",
+  "COPY_MARK_AGAIN_RUN_OPEN.phrase": "A ligação está copiando agora. Marque de novo quando a rodada terminar.",
   "COPY_NAME_TAKEN.phrase": "Outra tabela da empresa já tem este nome.",
   "COPY_NAME_FIXED.phrase": "Uma tabela já copiada guarda o nome que tinha quando foi marcada.",
   "COPY_AWS_UNAVAILABLE.phrase": "Não deu para falar com a AWS agora.",

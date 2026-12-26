@@ -10,20 +10,20 @@ import {
   LAKE_FULL_READ_DEFAULT,
   LAKE_INTERVAL_DEFAULT,
 } from '@conexus/hub-api'
-import { and, eq, isNull } from 'drizzle-orm'
-import type { AwsAnswer, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'
 import type { Compared, Edit, EditTx, Open } from '../../platform/edit.ts'
-import type { FailureLog, Scalar } from '../../platform/failure.ts'
+import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { LakeArea } from '../../platform/lake-areas.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { refuseRemoving } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import type { LakeClock } from './lake-clock.ts'
+import type { TreatmentHooks } from './lake-close.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import type { Declared, Wanted } from './lake-copy-plan.ts'
 import { planOf, refuseListAlone, todayOf, withMarkedLists } from './lake-copy-plan.ts'
@@ -31,14 +31,13 @@ import type { Created } from './lake-copy-rows.ts'
 import { copyCanonicalOf, copyLock, copyStateOf, removalListsOf } from './lake-copy-rows.ts'
 import type { Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
+import { awsDown } from './lake-drop.ts'
 import type { LakeRuns } from './lake-run.ts'
 import { drainForExit, leavesNothing } from './lake-sweep.ts'
+import { finishUnmarked, settleUnmarked } from './lake-unmark.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 const READY_STACK = new Set<string>(['CREATE_COMPLETE', 'UPDATE_COMPLETE'])
-/** The areas that hold a table of a copy's name: the copy's two and its treated one. */
-const AREAS_OF_A_COPY = ['raw', 'bronze', 'silver'] as const satisfies readonly LakeArea[]
-
 export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
@@ -50,6 +49,8 @@ export type LakeCopyDeps = {
   stacks: Pick<LakeStacks, 'status'>
   tables: LakeTables
   treatable: ReadonlySet<string>
+  /** The treatment ends a move left half way before a table of it is dropped. */
+  treatment?: (() => Pick<TreatmentHooks, 'endMove'>) | undefined
   log: FailureLog
   /** The machine's clock; a test's own (T20). */
   now?: () => Date
@@ -68,6 +69,8 @@ type State = Readonly<{
   tables: readonly Row[]
   taken: ReadonlySet<string>
   runOpen: boolean
+  /** Unmarked and not yet dropped from AWS: not marked, and their names are not free yet. */
+  dropping: readonly Row[]
   lake: Awaited<ReturnType<typeof lakeOf>>
 }>
 
@@ -87,6 +90,7 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
       name: lakeTable.name,
       silverName: lakeTable.silverName,
       connection: lakeTable.connectionId,
+      unmarkedAt: lakeTable.unmarkedAt,
     })
     .from(lakeTable)
   const [open] = await tx
@@ -95,7 +99,8 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
     .where(and(eq(lakeRun.connectionId, at.connectionId), isNull(lakeRun.endedAt)))
   return {
     copy,
-    tables: all.filter((row) => row.connection === at.connectionId),
+    tables: all.filter((row) => row.connection === at.connectionId && row.unmarkedAt === null),
+    dropping: all.filter((row) => row.connection === at.connectionId && row.unmarkedAt !== null),
     taken: new Set(
       all
         .filter((row) => row.connection !== at.connectionId)
@@ -105,21 +110,6 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
     runOpen: open !== undefined,
     lake: await lakeOf(tx, at.companyId),
   }
-}
-
-export function awsDown(
-  log: FailureLog,
-  at: Pick<Marker, 'companyId'> & Partial<Pick<Marker, 'connectionId'>>,
-  call: string,
-  answer: AwsAnswer<unknown>,
-): never {
-  const said: Record<string, Scalar> = { companyId: at.companyId, call, answer: answer.kind }
-  if (at.connectionId !== undefined) said.connectionId = at.connectionId
-  log.error(
-    answer.kind === 'REFUSED' ? { ...said, code: answer.code } : said,
-    'COPY_AWS_UNAVAILABLE',
-  )
-  throw new Failure('COPY_AWS_UNAVAILABLE')
 }
 
 function readyLake(deps: LakeCopyDeps, lake: State['lake']): NonNullable<State['lake']> {
@@ -145,28 +135,6 @@ async function ensureStack(deps: LakeCopyDeps, at: Marker, found: State['lake'])
   }
 }
 
-/**
- * An unmarked table's three areas and its stopping point, the AWS first and the row after: a table
- * or a point AWS does not have counts as gone, so a repeat ends what an interrupted one began.
- * Nothing is dropped under an open round.
- */
-export async function dropTables(
-  deps: Pick<LakeCopyDeps, 'tables' | 'log'>,
-  at: Pick<Marker, 'companyId' | 'connectionId'>,
-  lake: NonNullable<State['lake']>,
-  removed: readonly Pick<Row, 'name' | 'silverName'>[],
-) {
-  for (const { name, silverName } of removed) {
-    for (const namespace of AREAS_OF_A_COPY) {
-      const table = { namespace, name: namespace === 'silver' ? (silverName ?? name) : name }
-      const answer = await deps.tables.drop(lake.where, lake.lakeId, table)
-      if (answer.kind !== 'DONE') awsDown(deps.log, at, 'DeleteTable', answer)
-    }
-    const point = await deps.tables.forget(lake.where, at.connectionId, name)
-    if (point.kind !== 'DONE') awsDown(deps.log, at, 'ForgetStoppingPoint', point)
-  }
-}
-
 /** A name another of the company's tables holds, and a connection gone meanwhile, as a person reads them. */
 async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -188,11 +156,11 @@ async function written(
   state: State,
   write: Readonly<{ connector: ConnectorId; created: Created }>,
 ) {
-  const kept = state.tables.length - plan.remove.length + plan.add.length
-  if (kept === 0) {
-    if (state.lake !== null && state.copy !== undefined) await leavesNothing(tx, at.connectionId)
-    return dropCopy(tx, at.connectionId, state.copy)
-  }
+  const held = state.tables.length + plan.add.length
+  if (held === plan.remove.length && state.lake !== null && state.copy !== undefined)
+    await leavesNothing(tx, at.connectionId)
+  // With a table to drop the copy stays until the drop is done, which takes it (`finishUnmarked`).
+  if (held === 0 && state.dropping.length === 0) return dropCopy(tx, at.connectionId, state.copy)
   const { connector, created } = write
   await writePlan(tx, { at, plan, existing: state.copy, connector, created })
 }
@@ -218,18 +186,52 @@ async function accountListing(
   return { ...found, tables: [...found.tables, ...tables] }
 }
 
-async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: Plan) {
+/** The unmarked tables, noted on their rows: `finishUnmarked` drops them once this commits. */
+async function noteUnmarked(tx: CommandTx, state: State, plan: Plan) {
+  // Marked again before its drop: that drop waits for the open round, so this save does too.
+  const stillDropping = new Set(state.dropping.map((row) => row.source))
+  if (plan.add.some((table) => stillDropping.has(table.source)))
+    throw new Failure('COPY_MARK_AGAIN_RUN_OPEN')
   if (plan.remove.length === 0) return
   if (state.runOpen) throw new Failure('COPY_RUN_OPEN')
-  if (state.lake !== null) await dropTables(deps, at, state.lake, plan.remove)
+  const ids = plan.remove.map((row) => row.id)
+  await tx
+    .update(lakeTable)
+    .set({ unmarkedAt: sql`statement_timestamp()`, rows: null, bytes: null })
+    .where(inArray(lakeTable.id, ids))
+}
+
+/**
+ * What a committed save unmarked, dropped as the company's: the save already stands, so a role
+ * taken from its author since then refuses nothing.
+ */
+async function dropCommitted(deps: LakeCopyDeps, at: Marker) {
+  const scope = companyScope(at.companyId)
+  const door: Open = (work) => deps.database.command(scope, work)
+  await settleUnmarked(deps, door, at, deps.runs.starting)
+}
+
+/** A save that leaves no table drains before its transaction, and never from a stale screen. */
+async function drainBeforeLeaving(
+  deps: LakeCopyDeps,
+  { at, door }: Readonly<{ at: Marker; door: Open }>,
+  checked: Readonly<{ already: boolean; next: Readonly<{ tables: readonly unknown[] }> }>,
+) {
+  if (checked.already || checked.next.tables.length > 0) return
+  await drainForExit(deps, {
+    door,
+    companyId: at.companyId,
+    connection: at.connectionId,
+    skip: deps.runs.starting,
+  })
 }
 
 /**
  * Writes a connection's copy through the common piece of an edit, in one transaction that holds the
  * person's role (security S8): under the copy's lock, the saved copy compared with what the author
- * saw, the request checked, the unmarked tables dropped in AWS, then the copy,
- * its rows and, on a new interval, its next time (none under MANUAL), and, on a new interval or whole
- * read, its next whole read; after it, the clock told and, if a table was born, one round of the born
+ * saw, the request checked, then the copy, its rows, the unmarked ones noted to be dropped, and,
+ * on a new interval, its next time (none under MANUAL), and, on a new interval or whole read, its
+ * next whole read; after it, the drop, the clock told and, if a table was born, one round of the born
  * tables alone. Changing only the date or the interval starts nothing. A save of what already stands
  * writes nothing. The last table unmarked takes the copy and its next time, once no parameter of its
  * rounds is left in AWS: they are deleted before that transaction. The source is asked here only for
@@ -245,27 +247,25 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       const open: Open = (work) => deps.identity.commandAs(who, 'manageCopies', work)
       let standing: State | undefined
       const looked = {
-        lock: (tx: CommandTx) => transactionLock(tx, copyLock(at.connectionId)),
+        lock: async (tx: CommandTx) => {
+          await transactionLock(tx, copyLock(at.connectionId))
+          await finishUnmarked(deps, tx, at)
+        },
         read: async (tx: CommandTx) => {
           standing = await stateOf(tx, at)
           return copyStateOf(standing.copy, standing.tables, found.uncopyable !== undefined)
         },
         canonical: copyCanonicalOf(lists),
       }
-      // A save that leaves no table drains before its transaction, and never from a stale screen.
+      // In a transaction of its own: a refusal below rolls back, and the drop must not go with it.
+      await settleUnmarked(deps, open, at, deps.runs.starting)
       const checked = await edit.check(open, looked)
       const marked = new Set(standing?.tables.map((row) => row.source))
       if (!checked.already && checked.next.tables.some((table) => !marked.has(table.source))) {
         await refuseNotServed(deps, at)
         await ensureStack(deps, at, standing?.lake ?? null)
       }
-      if (!checked.already && checked.next.tables.length === 0)
-        await drainForExit(deps, {
-          door: open,
-          companyId: at.companyId,
-          connection: at.connectionId,
-          skip: deps.runs.starting,
-        })
+      await drainBeforeLeaving(deps, { at, door: open }, checked)
       const offered = await accountListing(deps, at, found, checked)
       let born: readonly string[] = []
       const done = await refusedIfTaken(() =>
@@ -286,7 +286,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
             const plan = planOf(deps.source, standing, offered, wanted, todayOf(now()))
             refuseListAlone(lists, edit.sent)
             if (plan.add.length > 0) readyLake(deps, standing.lake)
-            await dropUnmarked(deps, at, standing, plan)
+            await noteUnmarked(tx, standing, plan)
             await written(tx, at, plan, standing, {
               connector: found.connector,
               created: { at: now(), by: at.person },
@@ -302,6 +302,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           },
         }),
       )
+      await dropCommitted(deps, at)
       if (done.answer) void deps.clock.wake()
       if (born.length > 0)
         await deps.runs.iniciarRodada(

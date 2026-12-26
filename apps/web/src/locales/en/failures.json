@@ -221,6 +221,7 @@
   "COPY_SOURCE_UNANSWERED.phrase": "The system did not answer with its list of tables.",
   "COPY_SOURCE_NOT_SERVED.phrase": "The lake copy does not serve this connection yet.",
   "COPY_RUN_OPEN.phrase": "The connection is copying right now. Unmark it when the run finishes.",
+  "COPY_MARK_AGAIN_RUN_OPEN.phrase": "The connection is copying right now. Mark it again when the run finishes.",
   "COPY_NAME_TAKEN.phrase": "Another table of the company already has this name.",
   "COPY_NAME_FIXED.phrase": "A table that was already copied keeps the name it had when it was marked.",
   "COPY_AWS_UNAVAILABLE.phrase": "Couldn't reach AWS right now.",

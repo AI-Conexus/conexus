@@ -131,7 +131,7 @@ function filledWith({ model, newest }: ChangeOf) {
   return { sql, tests }
 }
 
-function ChangeForm(props: ChangeOf & { moved: boolean; onClose: () => void }) {
+function ChangeForm(props: ChangeOf & { openedAs: LakeTableName; onClose: () => void }) {
   const { t } = useTranslation('treatment')
   const send = useMutation(sendVersion)
   const [seen, setSeen] = useState(() => standingOf(props))
@@ -146,8 +146,11 @@ function ChangeForm(props: ChangeOf & { moved: boolean; onClose: () => void }) {
   // Read on every render: react-hook-form tracks only what a render reads.
   const { isDirty } = form.formState
   // The table moved: with something typed that is a change of someone else; with nothing, the form
-  // just follows.
-  const gone = props.moved && isDirty
+  // just follows, and what is typed after that is typed over the new name.
+  const [seenName, setSeenName] = useState(props.openedAs)
+  const moved = props.model.name !== seenName
+  if (moved && !isDirty) setSeenName(props.model.name)
+  const gone = moved && isDirty
 
   /** "Ver como está agora": takes what someone else changed and keeps the rest of what was typed. */
   function see() {
@@ -285,7 +288,7 @@ function ChangeOfSeen(props: { companyId: CompanyId; seen: Proposing; onClose: (
       companyId={props.companyId}
       model={read.data}
       newest={newest}
-      moved={read.data.name !== props.seen.name}
+      openedAs={props.seen.name}
       onClose={props.onClose}
     />
   )

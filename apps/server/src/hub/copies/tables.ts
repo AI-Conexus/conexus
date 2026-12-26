@@ -12,7 +12,7 @@ import {
   SYSTEM_MESSAGE_MAX,
   SYSTEM_REFERENCE_MAX,
 } from '@conexus/hub-api'
-import { sql } from 'drizzle-orm'
+import { isNull, sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
@@ -216,6 +216,8 @@ export const lakeTable = copies.table(
     createdBy: text('created_by'),
     lastRunId: uuid('last_run_id'),
     sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
+    /** When a save unmarked it, while it is still to be dropped in AWS (card #2422). */
+    unmarkedAt: instant('unmarked_at'),
     /** Where the source keeps a table of an account (its spreadsheet): a round asks that place alone. */
     place: text('place'),
     /** The last change of an account table's header a round saw (`ColumnsChanged`). */
@@ -259,6 +261,13 @@ export const lakeTable = copies.table(
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )
+
+/**
+ * A table the copy still marks. A save that unmarks one leaves its row until AWS drops it
+ * (`lake-unmark.ts`): whoever compares or shows marked tables reads through this. The row still holds
+ * its source and names, so whoever asks what is free reads every row, as the drop does.
+ */
+export const stillMarked = isNull(lakeTable.unmarkedAt)
 
 /**
  * A folder a person made in a layer, so it exists while empty. A folder is also the prefix of a
