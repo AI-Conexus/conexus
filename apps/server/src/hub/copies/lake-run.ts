@@ -241,10 +241,11 @@ function askedOf<
 /** The starts in the line and the work a save leaves to run after its answer, waited for alike. */
 function pendingWork(pending: Set<Promise<void>>, log: FailureLog) {
   return {
-    afterAnswer(work: Promise<unknown>): void {
+    /** `about` names whose work failed, since the person already saw their save succeed. */
+    afterAnswer(work: Promise<unknown>, about: Readonly<Record<string, string>>): void {
       const job: Promise<void> = work
         .then(() => undefined)
-        .catch((error: unknown) => logFailure(log, databaseFailure(error)))
+        .catch((error: unknown) => logFailure(log, databaseFailure(error), about))
         .finally(() => pending.delete(job))
       pending.add(job)
     },
