@@ -84,6 +84,15 @@ function sending(exporter: SpanExporter): SpanExporter {
   }
 }
 
+function storeExporter(): SpanExporter {
+  return new OTLPTraceExporter({
+    timeoutMillis: EXPORT_TIMEOUT_MS,
+    // The request's own deadline starts once connected: the socket's covers an address that never
+    // answers. `keepAlive` is the package's default, which this object replaces.
+    httpAgentOptions: { keepAlive: true, timeout: EXPORT_TIMEOUT_MS },
+  })
+}
+
 let running: TracerProvider | undefined
 
 /**
@@ -108,21 +117,11 @@ export function startTracing(
 ): Readonly<{ flush: () => Promise<void> }> {
   const { stored } = readTracing()
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
-  const exporter =
-    options.exporter ??
-    (stored ? new OTLPTraceExporter({ timeoutMillis: EXPORT_TIMEOUT_MS }) : undefined)
+  const exporter = options.exporter ?? (stored ? storeExporter() : undefined)
   const provider = new TracerProvider({
     resource: defaultResource().merge(resourceFromAttributes({ 'service.name': 'conexus-hub' })),
     spanProcessors:
-      exporter === undefined
-        ? []
-        : [
-            new BatchSpanProcessor({
-              exporter: sending(exporter),
-              // The exporter's own deadline does not cover a connection that is never answered.
-              exportTimeoutMillis: EXPORT_TIMEOUT_MS,
-            }),
-          ],
+      exporter === undefined ? [] : [new BatchSpanProcessor({ exporter: sending(exporter) })],
   })
   trace.setGlobalTracerProvider(provider)
   registerInstrumentations({

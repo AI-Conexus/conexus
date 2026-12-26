@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { createTestDatabase, serveEnvironment } from './test-database.ts'
 import { spawnHub } from './test-hub-process.ts'
@@ -64,4 +65,25 @@ test('com o guarda parado, o Hub atende e desliga', async (t) => {
   const response = await fetch(`http://127.0.0.1:${hub.port}/api/status`)
   assert.equal(response.status, 200)
   await hub.stop()
+  assert.ok(
+    hub.lines.some((line) => line.msg === 'TRACES_NOT_SENT'),
+    'the lost batch is in the log',
+  )
+})
+
+// slow: the batch leaves on a 5 s timer, and the stop must find that send still in flight.
+test('com um envio em andamento para um guarda que não responde, o Hub desliga logo', async (t) => {
+  const database = await createTestDatabase(t)
+  // An address nothing answers: where the network does not refuse it, the connection never opens.
+  const env = recording(
+    serveEnvironment(t, database.runtimeUrl),
+    'http://10.255.255.1:4318/v1/traces',
+  )
+  const hub = await spawnHub(t, env)
+  await fetch(`http://127.0.0.1:${hub.port}/api/status`)
+  // Past the batch's timer: the send is under way and nothing is left queued behind it.
+  await sleep(5_500)
+  const began = Date.now()
+  await hub.stop()
+  assert.ok(Date.now() - began < 15_000, `the stop took ${Date.now() - began} ms`)
 })
