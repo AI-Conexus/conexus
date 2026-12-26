@@ -10,7 +10,7 @@ import type {
   SystemMessage,
 } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import { LakeId, RunParameter, runParameterName } from '../../platform/aws.ts'
@@ -28,7 +28,7 @@ import type { RunTableCounts } from './lake-counted.ts'
 import { counted } from './lake-counted.ts'
 import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
-import { lakeRun } from './tables.ts'
+import { lakeRun, lakeTableRun } from './tables.ts'
 
 export type { CompanyScope, RunTableCounts }
 
@@ -75,6 +75,22 @@ export async function lakeOf(tx: ReadTx, companyId: CompanyId) {
   return { where, lakeId: lake.lake_id, ready, template: lake.template }
 }
 
+/** What a screen reads beside a list of rounds: their tables' rows, and the lake while one is open. */
+export async function besideRounds(
+  tx: ReadTx,
+  companyId: CompanyId,
+  runs: readonly Readonly<{ id: string; endedAt: Date | null }>[],
+) {
+  const ids = runs.map((run) => run.id)
+  const carried =
+    ids.length === 0
+      ? []
+      : await tx.select().from(lakeTableRun).where(inArray(lakeTableRun.runId, ids))
+  const open = runs.some((run) => run.endedAt === null)
+  const lake = open ? await lakeOf(tx, companyId) : null
+  return { carried, where: lake?.where ?? null }
+}
+
 /** The connection's open round, which a person's stop and the leave end. */
 export async function openRoundOf(tx: ReadTx, connection: ConnectionId) {
   const [open] = await tx
@@ -104,6 +120,7 @@ function columnsOf(end: RunEnd) {
     systemStatus: end.system?.status ?? null,
     systemCode: end.system?.code ?? null,
     systemMessage: end.system?.message ?? null,
+    systemReference: end.system?.reference ?? null,
     changedColumn: end.column?.name ?? null,
     changedFrom: end.column?.from ?? null,
     changedTo: end.column?.to ?? null,

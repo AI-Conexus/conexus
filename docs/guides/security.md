@@ -179,10 +179,11 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   context. Failure: a library's stderr prints a password hash. JSON format and the outbound
   allowlist alone do not prove safe contents or inbound context selection. Mastra's trace in
   Mastra's own database, its spans and the logs attached to them, is the one exception: it keeps
-  input, output, error and log text, for 14 days [0068]. [review]
-- **S42.** No trace or telemetry exporter **may** send data out of the server; Mastra's storage
-  exporter is the only one [0068]. A new exporter **must** come with its own decision record.
-  [review]
+  input, output, error and log text, for 14 days [0068]. An OpenTelemetry span carries only the
+  attributes and names on the server program's allow-list [0097]. [review]
+- **S42.** No trace or telemetry exporter **may** send data out of the server. The exporters are
+  Mastra's storage exporter [0068] and the OpenTelemetry exporter to the store on our own server
+  [0097]. A new exporter **must** come with its own decision record. [review]
 
 ## 9. Recovery and accepted risk
 

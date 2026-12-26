@@ -41,9 +41,14 @@ function copyAt(hour: string, fields: Record<string, unknown> = {}): DataRun {
   return Run.parse({ ...run, connection: { ...run.connection, id: MATRIZ.id } })
 }
 
-function open(path: string, fields: Partial<View>, lastRun = lakeRun(), readable = true) {
+function open(
+  path: string,
+  fields: Partial<View>,
+  lastRun = lakeRun(),
+  readable = true,
+  tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : [],
+) {
   const view = viewOf({ connections: [MATRIZ], ...fields })
-  const tables = readable ? [lakeTable({ connection: TABLE_OF, lastRun })] : []
   server.use(
     http.get(`*/api/companies/${COMPANY.id}/data-runs`, () =>
       HttpResponse.json(dayOfRuns(today.runs)),
@@ -91,6 +96,39 @@ test('uma fonte caída diz "Caiu às", tem Religar e o item Fontes diz "1 caiu"'
   expect(await line.findByText(/^Caiu às /)).toBeTruthy()
   expect(line.getByRole('button', { name: 'Religar' })).toBeTruthy()
   expect(await screen.findByText('1 caiu')).toBeTruthy()
+})
+
+/** The round a save opens for a new table alone, complete and later than the one that fell. */
+const NEW_TABLE_ROUND = lakeRun({
+  id: '33333333-3333-4333-8333-333333333333',
+  startedAt: '2026-11-02T15:00:00.000Z',
+  endedAt: '2026-11-02T15:01:00.000Z',
+})
+
+test('uma tabela caída deixa a fonte caída em Fontes, mesmo com a rodada de uma tabela nova completa depois', async () => {
+  open(SOURCES, {}, FELL, true, [
+    lakeTable({ connection: TABLE_OF, lastRun: FELL }),
+    lakeTable({
+      id: '44444444-4444-4444-8444-444444444444',
+      name: 'sankhya__parceiros',
+      connection: TABLE_OF,
+      lastRun: NEW_TABLE_ROUND,
+    }),
+  ])
+  const line = await row()
+  expect(await line.findByText(/^Caiu às /)).toBeTruthy()
+  expect(await screen.findByText('1 caiu')).toBeTruthy()
+})
+
+test('a página da fonte diz a queda de uma tabela, mesmo com a última rodada da ligação completa', async () => {
+  const lake = copiedLake(['TGFCAB', 'TGFPAR'], { lastRun: NEW_TABLE_ROUND })
+  const tables = lake.tables.map((table) =>
+    table.source === 'TGFCAB' && table.copy.kind === 'MARKED'
+      ? { ...table, copy: { ...table.copy, lastRun: FELL } }
+      : table,
+  )
+  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
+  expect(await screen.findByText(/^Caiu às /, { selector: 'p span' })).toBeTruthy()
 })
 
 test('quem não gere cópias vê a queda sem o Religar', async () => {
@@ -141,6 +179,21 @@ test('a queda que nada cobriu diz que ainda está parado', async () => {
   // The two failures are one line, at the hour it fell.
   expect(fell?.textContent).toContain('08:00')
   expect(arrived?.textContent).toContain('Chegou 1 linha do Sankhya')
+})
+
+test('no dia, a queda de uma tabela ainda caída continua parada depois da rodada de uma tabela nova', async () => {
+  const fall = copyAt('10', CRASHED)
+  today.runs = [copyAt('12', { written: 3 }), fall]
+  const lake = copiedLake(['TGFCAB'], { lastRun: NEW_TABLE_ROUND })
+  const tables = lake.tables.map((table) =>
+    table.copy.kind === 'MARKED' && fall.kind === 'copy'
+      ? { ...table, copy: { ...table.copy, lastRun: fall.run } }
+      : table,
+  )
+  open(sourceOf(MATRIZ), { lake: { ...lake, tables } })
+  const day = within(await screen.findByRole('tabpanel', { name: 'O dia' }))
+  const [, fell] = await day.findAllByRole('listitem')
+  await waitFor(() => expect(fell?.textContent).toContain('Caiu · ainda parado'))
 })
 
 test('a ficha diz quem ligou, para onde copia, de quanto em quanto, a última e a próxima vez', async () => {

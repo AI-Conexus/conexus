@@ -57,7 +57,7 @@ flowchart LR
 | --- | --- | --- |
 | Lake | One CloudFormation stack per company: a table bucket, four namespaces, a writer, a treater and a reader role, and Athena workgroups. An operator creates and deletes it from the Central | [`hub/lake`](../../apps/server/src/hub/lake/), [`infra/aws/lib/lake.ts`](../../infra/aws/lib/lake.ts) |
 | Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`hub/copies`](../../apps/server/src/hub/copies/) |
-| Clock | Each non-`MANUAL` copy keeps its next time, [whole read](passes.md) and [retry](passes.md) in its row; one timer waits for the earliest; a missed time gives one late round | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
+| Clock | Each non-`MANUAL` copy keeps its next time, [whole read](passes.md) and [retry](passes.md) in its row, held during a new-table round; a miss gives one late round | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
 | Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts), [`hub/runs`](../../apps/server/src/hub/runs/) |
 | Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `bronze`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
@@ -95,11 +95,11 @@ new events.Rule(stack, 'CopyStopped', {
 })
 ```
 
-6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, or `INTERRUPTED`) and
-   deletes the parameter. See [treatment eligibility](passes.md) and
-   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts), with table times;
-   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) lists copies and treatments;
-   [log](../../apps/server/src/hub/copies/run-log.ts).
+6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, `INTERRUPTED`) and
+   deletes the parameter. See [treatment eligibility](passes.md),
+   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts) with table times,
+   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) of copies and treatments,
+   [log](../../apps/server/src/hub/copies/run-log.ts) with why it fell.
 
 No lease: only queue, sweep, stop and leave end rounds ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 

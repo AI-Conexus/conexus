@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { exported, trace, tracing } from '../../platform/test-tracing.ts'
+import { until } from '../../platform/test-until.ts'
 
 // Loaded after recording starts, as `--import` loads them in the program.
 const { lakeCopyOn, NOTAS, runsOf } = await import('./test-lake-copy.ts')
@@ -46,11 +47,16 @@ test('o fim da rodada volta ao rastro de quem a abriu, e a escuta da fila fica f
   leave(on, round.run, result(round.run))
   on.aws.endTask(round.arn, 'EXITED', 0)
   await drained(on)
-  await tracing.flush()
 
-  const names = exported
-    .filter((span) => span.spanContext().traceId === traceId)
-    .map((span) => span.name)
-  assert.ok(names.includes('round.end'), names.join())
-  assert.ok(!names.includes('aws ReceiveMessage'), 'the long poll hung on the request')
+  function names() {
+    return exported
+      .filter((span) => span.spanContext().traceId === traceId)
+      .map((span) => span.name)
+  }
+  // The message is acknowledged just before its span ends.
+  await until(async () => {
+    await tracing.flush()
+    return names().includes('round.end')
+  }, 'the end of the round joined the trace')
+  assert.ok(!names().includes('aws ReceiveMessage'), 'the long poll hung on the request')
 })
