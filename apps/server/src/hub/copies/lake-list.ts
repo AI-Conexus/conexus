@@ -220,13 +220,6 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
         since: lakeTable.markedAt,
       })
       .from(lakeTable)
-      .innerJoin(
-        lakeCopy,
-        and(
-          eq(lakeCopy.companyId, lakeTable.companyId),
-          eq(lakeCopy.connectionId, lakeTable.connectionId),
-        ),
-      )
       .where(and(eq(lakeTable.id, tableId), stillMarked))
     // A round that carried this table may have stopped on another of the same connection.
     const reader =
