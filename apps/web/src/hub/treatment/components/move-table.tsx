@@ -4,18 +4,15 @@ import type {
   LakeLayer,
   LakeTableName,
   MovedTableId,
-  ReachTarget,
   TableReader,
 } from '@conexus/hub-api'
 import { getLakeTable, getTableMoveReach } from '@conexus/hub-api'
-import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { TFunction } from 'i18next'
-import { ArrowRightIcon, FolderInputIcon, InfoIcon, MoreHorizontalIcon } from 'lucide-react'
+import { FolderInputIcon, MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -47,6 +44,7 @@ import {
   tableReadersQuery,
 } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
+import { MoveOutcome } from './move-outcome.tsx'
 import { isRefusal, OF_THE_FOLDER, Reason, Refusal, refusedBefore } from './move-refusal.tsx'
 
 type Props = {
@@ -60,25 +58,6 @@ type Props = {
   onSee?: (() => void) | undefined
   /** The folder "Para onde" opens on; absent, the table's own. */
   into?: LakeFolder | undefined
-}
-
-/** Who stops and who starts reading the table with the move, by name, as the Hub works it out. */
-function reachText(
-  t: TFunction<'treatment'>,
-  reach: Readonly<{ loses: readonly ReachTarget[]; gains: readonly ReachTarget[] }>,
-): string {
-  function named(targets: readonly ReachTarget[]) {
-    return targets
-      .map((target) => (target.kind === 'COMPANY' ? i18n.t('access:wholeCompany') : target.name))
-      .join(', ')
-  }
-  return [
-    reach.loses.length > 0 && t('move.loses', { names: named(reach.loses) }),
-    reach.gains.length > 0 && t('move.gains', { names: named(reach.gains) }),
-    t('move.marksGo'),
-  ]
-    .filter(Boolean)
-    .join(' ')
 }
 
 function ReaderLink({ reader }: { reader: TableReader }) {
@@ -113,37 +92,6 @@ function Readers({ readers }: { readers: readonly TableReader[] }) {
 }
 
 /** What the move does: the name the table takes, and who stops and who starts reading it. */
-function Outcome(props: {
-  from: string
-  to: string
-  reach: UseQueryResult<Parameters<typeof reachText>[1]>
-}) {
-  const { t } = useTranslation('treatment')
-  const { reach } = props
-  return (
-    <div className="flex flex-col gap-sm">
-      <p className="flex gap-sm">
-        <ArrowRightIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-text-2" />
-        <span className="min-w-0">
-          <Trans
-            t={t}
-            i18nKey="move.rename"
-            values={{ from: props.from, to: props.to }}
-            components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
-          />
-        </span>
-      </p>
-      {reach.isLoading && <Skeleton className="h-6 w-full" />}
-      {reach.isSuccess && (
-        <p className="flex gap-sm text-text-2">
-          <InfoIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
-          <span className="wrap-break-word min-w-0">{reachText(t, reach.data)}</span>
-        </p>
-      )}
-    </div>
-  )
-}
-
 /** The reads behind the warning of a move to `to`, the move itself, and what the Hub refuses. */
 function useMove(
   props: Props & { onDone: () => void },
@@ -237,7 +185,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
           )}
           {ofTheFolder !== null && <Reason error={ofTheFolder} readers={readers.data ?? []} />}
           {to !== from && ofTheFolder === null && (
-            <Outcome
+            <MoveOutcome
               from={sqlNameOf(layer, table)}
               to={sqlNameOf(layer, nameIn(to, levelName(table)))}
               reach={reach}

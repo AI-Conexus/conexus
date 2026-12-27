@@ -77,7 +77,7 @@ for (const [said, call, code] of [
     expect(dialog.getByRole('radiogroup')).toBeTruthy()
     expect(dialog.queryByRole('button', { name: 'Entendi' })).toBeNull()
     // A move refused says no new name beside why it will not happen.
-    expect(dialog.queryByText(/passa de/)).toBeNull()
+    expect(dialog.queryByText('Depois')).toBeNull()
     expect(dialog.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
     if (call === 'reach') expect(moveButton(dialog).disabled).toBe(true)
     // Back on the table's own folder there is nothing refused.
