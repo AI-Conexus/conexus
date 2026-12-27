@@ -108,6 +108,7 @@ test('num banco com o login recusado, Conectar de novo pede o banco de novo e n√
   const called: string[] = []
   open([{ ...databaseOf('CLOUDFLARE'), state: 'NEEDS_REAUTH' }])
   server.use(
+    http.get(`${BASE}/:id/lake-tables`, () => HttpResponse.json(copiedLake(['TGFCAB']))),
     http.put(`${BASE}/:id/credential`, async ({ request }) => {
       called.push(`credential ${String(Object(await request.json()).reach)}`)
       return HttpResponse.json({ connection: databaseOf('CLOUDFLARE') })
@@ -120,6 +121,7 @@ test('num banco com o login recusado, Conectar de novo pede o banco de novo e n√
   fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
   const dialog = within(await screen.findByRole('dialog'))
   expect(dialog.getByLabelText<HTMLInputElement>('Porta').value).toBe('5432')
+  expect(await dialog.findByText(/a c√≥pia recome√ßa do zero/)).toBeTruthy()
   for (const [label, value] of [
     ['Endere√ßo', '10.0.0.5'],
     ['Banco', 'vendas'],

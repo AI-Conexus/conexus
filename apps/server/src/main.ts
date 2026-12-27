@@ -56,7 +56,7 @@ import { createConnectors } from './modules/connectors/index.ts'
 import type { DataDeps } from './modules/data/index.ts'
 import { createCompanyData, createDataReads, recordRead } from './modules/data/index.ts'
 import {
-  copiedColumns,
+  copyPorts,
   discoveryOf,
   lakeCopiesOf,
   markedTablesOf,
@@ -205,7 +205,7 @@ export function subjectsOf(deps: SubjectDeps) {
     connectionRefused: notifications.notify.connectionRefused,
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     emptyCopy: (at, door) => lakeCopies.empty(at, door),
-    ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
+    ...{ ...copyPorts, markedTablesOf, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies, lakeClock, lakeFolders } = lakeCopiesOf({

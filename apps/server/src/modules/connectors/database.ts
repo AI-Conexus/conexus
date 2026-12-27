@@ -16,6 +16,7 @@ import { Credential, open, seal } from '../../infra/crypto/seal.ts'
 import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { allowIdle, memberScope, violatedConstraint } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
+import { noteDatabase } from './account-note.ts'
 import { categoryOf } from './catalog-subjects.ts'
 import { recordConnection } from './connection-records.ts'
 import type { DatabaseLogin } from './database-address.ts'
@@ -259,6 +260,7 @@ export async function relinkDatabase(
       const token = Object.fromEntries(BRIDGE_FIELDS.map((name) => [name, before[name] ?? '']))
       fields = { ...pasted, ...token }
     } else await assertPublic(deps, pasted)
+    await noteDatabase(deps, tx, id, before)
     await tx
       .update(connection)
       .set({

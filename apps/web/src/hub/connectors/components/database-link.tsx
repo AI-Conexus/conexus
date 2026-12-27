@@ -20,6 +20,7 @@ import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sendLink, sendReconnect } from '../api/queries.ts'
+import { OtherAccount } from './account-question.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
 const REACHES: readonly DatabaseReachKind[] = ['CLOUDFLARE', 'DIRECT']
@@ -162,6 +163,9 @@ function DatabaseForm(props: Props) {
           <div className="grid min-w-0 gap-xl md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <Fields entry={entryFor(entry, reach)} reconnecting={reconnecting} />
           </div>
+          {reconnecting !== undefined && (
+            <OtherAccount companyId={companyId} connectionId={reconnecting.id} />
+          )}
         </fieldset>
       </DialogBody>
       <DialogFooter>

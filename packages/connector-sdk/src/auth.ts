@@ -21,6 +21,9 @@ export type ClientCredentialsAuth = Readonly<{
   credentialClass: CredentialClass
   fields: Fields
   credential: z.ZodType<Credential> // strict, from `fields`
+  // The fields that say which account the keys sign in to. Without them the Hub cannot tell, and
+  // takes new keys for another account.
+  identifiedBy?: readonly string[]
   token: Readonly<{
     path: `/${string}`
     form: Readonly<Record<string, Readonly<{ field: string }> | Readonly<{ value: string }>>>

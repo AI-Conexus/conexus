@@ -292,3 +292,37 @@ test('desligar a única ligação e reiniciar o Hub com o tratamento aberto: a r
   assert.equal((await on.treatRuns())[0]?.state, 'DONE')
   assert.deepEqual(silverIn(on), [])
 })
+
+test('a cópia recomeça por outra conta com o tratamento aberto: o que a rodada escreveu dos dados antigos sai no fecho', async (t) => {
+  const on = await treatmentOn(t)
+  const run = await openRun(on)
+  await on.hub.test.asOwner(`update copies.lake_copy set copied_account = 'outra'`)
+  assert.equal((await on.run(on.connection)).statusCode, 202)
+  await on.hub.lakeRuns.idle()
+  on.aws.seedTables('silver/sankhya__notas', 'silver/sankhya__parceiros')
+  on.leaves(
+    run.id,
+    treatResult(
+      run.id,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'DONE')
+  assert.deepEqual(silverIn(on), [])
+})
+
+test('depois de a cópia recomeçar e terminar, o tratamento é pedido outra vez', async (t) => {
+  const on = await treatmentOn(t)
+  await on.copyEnded()
+  const [first] = await on.treatRuns()
+  assert.ok(first !== undefined)
+  await closing(on, first.id, resultOf(first.id))
+  await on.hub.test.asOwner(`update copies.lake_copy set copied_account = 'outra'`)
+
+  await on.copyEnded()
+
+  assert.equal((await on.treatRuns()).length, 2)
+})

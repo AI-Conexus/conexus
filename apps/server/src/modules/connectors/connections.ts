@@ -14,6 +14,7 @@ import { Credential, open, seal } from '../../infra/crypto/seal.ts'
 import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { allowIdle, transactionLock, violatedConstraint } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
+import { noteKeys } from './account-note.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
 import { recordConnection, recordRemoved } from './connection-records.ts'
 import { databaseEntryOf, relinkDatabase, withDatabase } from './database.ts'
@@ -171,6 +172,8 @@ export async function reconnect(
   input: OfConnection & {
     credential: Record<string, string>
     reach?: DatabaseReachKind | undefined
+    /** The person's answer to "É a mesma conta?", asked only when the Hub cannot tell. */
+    sameAccount?: boolean | undefined
   },
 ): Promise<Connection> {
   const source = await databaseSourceOf(deps, input)
@@ -195,6 +198,12 @@ export async function reconnect(
       const { connector, auth } = pastedLogin(row.connector)
       const pasted = pastedOf(auth, input.credential)
       const id = input.connectionId
+      const at = { id, companyId: input.companyId, connector }
+      await noteKeys(deps, tx, {
+        ...{ id, auth, pasted, sameAccount: input.sameAccount },
+        before: await sealedText(deps, tx, at),
+        by: input.person.id,
+      })
       const sealed = seal(
         deps.sealKeys,
         sealContext({ id, companyId: input.companyId, connector }),

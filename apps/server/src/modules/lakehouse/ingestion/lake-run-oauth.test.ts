@@ -107,7 +107,27 @@ async function agendaCopyOn(t: TestContext) {
   async function testar() {
     return Object((await testOf(hub, ana, base, connection)).json())
   }
-  return { hub, aws, fake, token, runs, lines, at, companyId, connection, round, stateOf, testar }
+  async function signInAgain() {
+    const asked = await startOf(hub, ana, companyId, { connectionId: connection })
+    const answer = await consentAt(Object(asked.json()).url)
+    const done = await completeOf(hub, ana, companyId, answer.signInId, { code: answer.code })
+    assert.equal(done.statusCode, 200, done.body)
+  }
+  return {
+    signInAgain,
+    hub,
+    aws,
+    fake,
+    token,
+    runs,
+    lines,
+    at,
+    companyId,
+    connection,
+    round,
+    stateOf,
+    testar,
+  }
 }
 
 type On = Awaited<ReturnType<typeof agendaCopyOn>>
@@ -235,4 +255,28 @@ test('o Testar que chega com a renovação da rodada em voo espera por ela: uma 
   assert.equal(checked.result, 'WORKING')
   assert.equal(sentOf(on, run).length, 1)
   assert.equal(on.token.renewals.length, 1)
+})
+
+test('Conectar de novo com outra conta do Google recomeça a cópia; com a mesma conta, não', async (t) => {
+  const on = await agendaCopyOn(t)
+  const HELD = 'bronze/google_agenda__eventos'
+  function endRounds() {
+    return on.hub.test.asOwner(
+      `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE' where ended_at is null`,
+    )
+  }
+  async function again(account: string | null) {
+    await endRounds()
+    // Before the sign-in: the stored account is what the copy's rows are told by.
+    if (account !== null)
+      await on.hub.test.asOwner('update connectors.connection set account_ref = $1', [account])
+    on.aws.seedTables(HELD)
+    await on.signInAgain()
+    await on.round()
+    return on.aws.tables()
+  }
+
+  assert.deepEqual(await again(null), [HELD])
+  // The double signs one account in, so the stored one is the other.
+  assert.deepEqual(await again('100000000000000000009'), [])
 })
