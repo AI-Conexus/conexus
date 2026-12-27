@@ -39,7 +39,8 @@ const GRAPH_WALLS = require('./.dependency-cruiser-graph.cjs')({
   BASE_UI,
   CSP_MOUNTS,
   MASTRA_EE,
-  SERVER, WEB,
+  SERVER,
+  WEB,
 })
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
