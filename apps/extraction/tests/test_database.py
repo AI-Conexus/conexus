@@ -121,7 +121,12 @@ def make_source() -> Iterator[Callable[[int], Source]]:
     yield make
     with psycopg.connect(OWNER, autocommit=True) as admin:
         for source in made:
-            admin.execute(f"DROP DATABASE {source.database} WITH (FORCE)")
+            admin.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = %s",
+                (source.user,),
+            )
+            # Without FORCE, which refuses with 42501 when an autovacuum worker is in the database.
+            admin.execute(f"DROP DATABASE {source.database}")
             admin.execute(f"DROP ROLE {source.user}")
 
 
