@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm'
 import type { Database, DatabaseUrl, Scope } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import type { NeonProjects } from '../../infra/neon/neon.ts'
-import type { ProjectPorts } from '../projects/index.ts'
+import type { ProjectPorts } from '../../platform/projects/index.ts'
 import type { AppRead, AppReadAnswer, CompanyPostgres } from './postgres/company-postgres.ts'
 import { app } from './schema.ts'
 

@@ -67,12 +67,12 @@ import {
   createTreatment,
   lakeNamesOf,
 } from './modules/lakehouse/transformation/index.ts'
-import { createProjects } from './modules/projects/index.ts'
 import { savedQueriesOf } from './modules/saved-queries/index.ts'
 import { createAudit } from './platform/audit/index.ts'
 import type { Identity } from './platform/identity/index.ts'
 import { createIdentity } from './platform/identity/index.ts'
 import { notificationsOf } from './platform/notifications/index.ts'
+import { createProjects } from './platform/projects/index.ts'
 import type { Status } from './platform/status/index.ts'
 import { createStatus } from './platform/status/index.ts'
 import { runReseal } from './reseal.ts'

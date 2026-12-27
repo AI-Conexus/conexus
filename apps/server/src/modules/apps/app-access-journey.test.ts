@@ -7,9 +7,9 @@ import {
   plantCompany,
   removeMemberOf,
 } from '../../platform/identity/test-library.ts'
+import { accessBody } from '../../platform/projects/test-app-company.ts'
 import type { Person } from '../../testing/test-hub.ts'
 import { CARLA, call, personOn } from '../../testing/test-hub.ts'
-import { accessBody } from '../projects/test-app-company.ts'
 import type { AppCompany } from './test-app-journey.ts'
 import {
   accessOf,

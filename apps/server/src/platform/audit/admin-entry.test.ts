@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { companyForVersions, folder, send } from '../../modules/apps/test-versions.ts'
 import { appCalls } from '../../modules/connectors/test-app-calls.ts'
-import { accessBody, appCompany } from '../../modules/projects/test-app-company.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubOn, personOn, post } from '../../testing/test-hub.ts'
 import {
   acceptInvitation,
@@ -18,6 +17,7 @@ import {
 } from '../identity/test-library.ts'
 import { act, change, remove, world } from '../identity/test-members.ts'
 import { groupsOf } from '../identity/test-teams.ts'
+import { accessBody, appCompany } from '../projects/test-app-company.ts'
 import { newSince, recorded } from './test-admin-entries.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }

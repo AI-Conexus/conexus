@@ -350,7 +350,7 @@ changes, reread the line it names.
   plugin's `invitationLimit` (`identity/organization.ts`), which counts
   `findPendingInvitations` with no lock (`organization/routes/crud-invites.mjs:171-176`), and the
   router's pace (below).
-- **Hand-made piece.** `checkRoom` in `apps/server/src/modules/projects/app-invitation-invite.ts`.
+- **Hand-made piece.** `checkRoom` in `apps/server/src/platform/projects/app-invitation-invite.ts`.
   With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
   invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
   invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
@@ -571,7 +571,7 @@ changes, reread the line it names.
   and `createdAt` for each member, with no extra field, and adding someone to it asks
   `member: update` (`organization/routes/crud-team.mjs:633-639`).
 - **Hand-made piece.** The table `projects.project_member` in
-  `apps/server/src/modules/projects/schema.ts`: one row per person in a Projeto, with `creator`.
+  `apps/server/src/platform/projects/schema.ts`: one row per person in a Projeto, with `creator`.
 - **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
   another Projeto's id, the same answer as without one, and refuses a resource named
   `project:<id>` as unknown. The library has no permission per Projeto. A team could keep who
@@ -981,7 +981,7 @@ changes, reread the line it names.
   (`node_modules/@neon/sdk/dist/neon/resources/projects.js`): two calls with one name make two
   projects. PostgreSQL's native waits are a row lock or an advisory lock held across the call, which
   [data D22 and D25](../guides/data.md) forbid.
-- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/modules/projects/company-database.ts`.
+- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/platform/projects/company-database.ts`.
   The first transaction writes `creating` with `claimed_until`, the Neon call runs with no
   transaction open, and the second records `ready`. A claim past its time is taken over; the project
   a cut reply left is found by the exact `-<companyId>` ending of its name (`find`, decision 0048)

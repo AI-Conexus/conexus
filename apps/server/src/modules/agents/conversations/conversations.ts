@@ -7,7 +7,7 @@ import type { CommandTx, Database, Scope } from '../../../infra/database/databas
 import { transactionLock } from '../../../infra/database/database.ts'
 import { Failure } from '../../../infra/failure.ts'
 import type { IdentityPorts } from '../../../platform/identity/index.ts'
-import { liveProjectOf } from '../../projects/index.ts'
+import { liveProjectOf } from '../../../platform/projects/index.ts'
 import { resourceIdOf } from './resource-id.ts'
 import { conversation } from './schema.ts'
 import type {

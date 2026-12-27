@@ -22,16 +22,16 @@ write those.
 3. **The contract.** `packages/contracts/src/<subject>.ts`, each route by `defineOperation`
    (`packages/contracts/src/core/operation.ts`), exported from `packages/contracts/src/index.ts`. `pnpm run
    openapi` emits the contract, and `apps/server/src/openapi-contract.test.ts` compares the routes with it.
-4. **The tables.** `apps/server/src/hub/<subject>/tables.ts`, with `pgSchema` and a row policy. Drizzle
-   finds every `tables.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
+4. **The tables.** `apps/server/src/modules/<subject>/schema.ts` (under `platform/` when every module
+   uses the subject), with `pgSchema` and a row policy. Drizzle finds every `schema.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
    @conexus/server run generate` to write the migration. `pnpm run migrations` checks it.
 5. **The grants.** The role and grant list changes in a pull request of its own, with the founder's
    word ([data D11](../guides/data.md)), and `apps/server/database-grants.sql` follows. The catalog
    snapshot test `apps/server/src/infra/database/catalog.test.ts` fails when they differ.
 6. **The isolation test.** One test that two companies never read each other's rows, as
    `infra/database/isolation-ontology.test.ts` does. Nothing refuses its absence.
-7. **The door.** `hub/<subject>/public.ts` exports what other subjects may use, and
-   `public-tables.ts` only when another owner needs a foreign key to a table
+7. **The door.** `modules/<subject>/index.ts` exports what other subjects may use, and
+   `public-schema.ts` only when another owner needs a foreign key to a table
    (`identity/public-schema.ts`). dependency-cruiser refuses an import that goes around them
    (`subject-only-through-public`, `table-door-only-for-foreign-keys-and-schema`).
 8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A job

@@ -7,7 +7,7 @@ import type { CommandTx, Database, Scope } from '../../infra/database/database.t
 import type { FailureLog } from '../../infra/failure.ts'
 import { Failure } from '../../infra/failure.ts'
 import type { NeonProjects } from '../../infra/neon/neon.ts'
-import { readyDatabaseOf } from '../projects/index.ts'
+import { readyDatabaseOf } from '../../platform/projects/index.ts'
 import type { CompanyPostgres } from './postgres/company-postgres.ts'
 import { deleteUnusedBlobs } from './prune.ts'
 import { app, appVersion, blob, versionFile } from './schema.ts'
