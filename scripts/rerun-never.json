@@ -103,10 +103,6 @@
       "name": "o aviso vai depois"
     },
     {
-      "file": "apps/app-dispatcher/src/dispatcher-clone.test.ts",
-      "name": "a entrada do despachante"
-    },
-    {
       "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "GET de outro site"
     },
@@ -180,7 +176,7 @@
     },
     {
       "file": "apps/server/src/modules/agents/model-accounts/model-accounts-order.test.ts",
-      "name": "ordenar uma fila com todos os seus ids grava; velha, incompleta ou de outro fornecedor dá 409"
+      "name": "ordenar uma fila sobre a ordem vista grava"
     },
     {
       "file": "apps/server/src/modules/agents/model-accounts/openai/sign-in.test.ts",
@@ -189,10 +185,6 @@
     {
       "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
       "name": "outra empresa não tira o acesso a um app da empresa"
-    },
-    {
-      "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
-      "name": "quem sai da empresa leva a linha que estava inerte"
     },
     {
       "file": "apps/server/src/modules/apps/app-handoff.test.ts",
@@ -327,10 +319,6 @@
       "name": "o token que ele ecoa"
     },
     {
-      "file": "apps/server/src/modules/connectors/write.test.ts",
-      "name": "o pedido sem resposta \\(a\\): uma linha SENDING de outra chamada faz WRITE_OPEN com a marca dela, sem gravar nem enviar"
-    },
-    {
       "file": "apps/server/src/modules/lakehouse/ingestion/lake-tables-owned.test.ts",
       "name": "a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra"
     },
@@ -344,7 +332,7 @@
     },
     {
       "file": "apps/server/src/platform/identity/companies.test.ts",
-      "name": "um convite vencido fica em"
+      "name": "fora: a lista da biblioteca traz o convite vencido ainda pending"
     },
     {
       "file": "apps/server/src/platform/identity/database-down.test.ts",
@@ -371,8 +359,8 @@
       "name": "com a pessoa ainda sem senha"
     },
     {
-      "file": "apps/server/src/platform/identity/identity.test.ts",
-      "name": "limite: a 11ª tentativa"
+      "file": "apps/server/src/platform/identity/sign-in.test.ts",
+      "name": "limite: a 11ª tentativa em 60 s"
     },
     {
       "file": "apps/server/src/platform/identity/invitation-link.test.ts",
@@ -384,47 +372,15 @@
     },
     {
       "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "convidar: o membro, ou quem é de outra empresa, 404 e nenhuma linha"
+      "name": "convidar: quem não tem invitation:create"
     },
     {
       "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "de novo com a mesma chave: depois do correio fora"
+      "name": "invitationLimit: com CAPACITY"
     },
     {
       "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "de novo: a mesma chave"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "de novo: o anterior com um id fora de forma"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "de novo: o anterior vencido"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "limite: com 100 vivos"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "limite: com 100 vivos atrás de 100 vencidos"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "limite: com 99 vivos"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "limite: o 11º convite"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "renovar: o administrador renovando o convite de um dono"
-    },
-    {
-      "file": "apps/server/src/platform/identity/invitations.test.ts",
-      "name": "renovar: o prazo novo do plugin cai|renovar: o administrador renovando o convite de um dono"
+      "name": "ritmo: o 11º convite"
     },
     {
       "file": "apps/server/src/platform/identity/member-profile.test.ts",
@@ -464,11 +420,7 @@
     },
     {
       "file": "apps/server/src/platform/identity/password-check.test.ts",
-      "name": "fora: o serviço com erro"
-    },
-    {
-      "file": "apps/server/src/platform/identity/password-check.test.ts",
-      "name": "fora: sem resposta"
+      "name": "fora: com o serviço fora do ar"
     },
     {
       "file": "apps/server/src/platform/identity/password-check.test.ts",
@@ -476,7 +428,7 @@
     },
     {
       "file": "apps/server/src/platform/identity/password-check.test.ts",
-      "name": "vazada em PUT"
+      "name": "vazada ao redefinir"
     },
     {
       "file": "apps/server/src/platform/identity/password-check.test.ts",
@@ -492,7 +444,7 @@
     },
     {
       "file": "apps/server/src/platform/identity/password-recovery.test.ts",
-      "name": "pedido: 202 vazio"
+      "name": "pedido: a mesma resposta com conta"
     },
     {
       "file": "apps/server/src/platform/identity/password-recovery.test.ts",
@@ -512,7 +464,7 @@
     },
     {
       "file": "apps/server/src/platform/identity/session.test.ts",
-      "name": "sair falha"
+      "name": "sair com o banco fora"
     },
     {
       "file": "apps/server/src/platform/identity/session.test.ts",
@@ -631,10 +583,6 @@
       "name": "passagem: só uma navegação de documento; um fetch"
     },
     {
-      "file": "apps/server/src/infra/http/access.test.ts",
-      "name": "tipo: a rota handoff só GET"
-    },
-    {
       "file": "apps/server/src/infra/aws/aws-leftover.test.ts",
       "name": "aws: o depósito de outra empresa recusa o resto"
     },
@@ -723,10 +671,6 @@
       "name": "positivo"
     },
     {
-      "file": "apps/server/src/infra/database/isolation.test.ts",
-      "name": "sessões"
-    },
-    {
       "file": "apps/server/src/infra/neon/neon.test.ts",
       "name": "find devolve só o final exato"
     },
@@ -739,8 +683,8 @@
       "name": "uma ligação desligada por outra pessoa: o Testar leva à página relida, com a frase e a volta à lista"
     },
     {
-      "file": "apps/web/src/features/connectors/components/connectors-catalog.test.tsx",
-      "name": "um nome já usado por outra pessoa: a lista é lida de novo atrás da janela"
+      "file": "apps/web/src/features/connectors/components/link-window.test.tsx",
+      "name": "um nome já usado por outra pessoa lê a lista de novo"
     },
     {
       "file": "apps/web/src/features/connectors/components/sign-in-return.test.tsx",
@@ -803,14 +747,6 @@
       "name": "endereço: o nome sem acento, minúsculo, cada trecho de outro caractere um hífen"
     },
     {
-      "file": "packages/contracts/src/data/company-data.test.ts",
-      "name": "uma tabela que o papel não lê não aparece no catálogo e pedir pelo nome responde NOT_IN_CATALOG sem pedir linhas"
-    },
-    {
-      "file": "packages/contracts/src/data/company-data.test.ts",
-      "name": "uma consulta que nomeia a tabela que o papel não lê responde NOT_IN_CATALOG e não devolve linha"
-    },
-    {
       "file": "scripts/deploy.test.ts",
       "name": "a imagem nova que não fica saudável volta à imagem e ao template de antes"
     },
@@ -856,11 +792,11 @@
     },
     {
       "file": "scripts/runner-hook.test.ts",
-      "name": "um Release de um commit de main é aceito, também o que o espelho ainda não tinha"
+      "name": "um push em main de um commit de main é aceito"
     },
     {
       "file": "scripts/runner-hook.test.ts",
-      "name": "um Release de um commit fora de main é recusado"
+      "name": "um push em main de um commit fora de main é recusado"
     },
     {
       "file": "scripts/runner-hook.test.ts",
@@ -888,7 +824,7 @@
     },
     {
       "file": "scripts/workflows.test.ts",
-      "name": "a imagem do Release nasce numa máquina nova do GitHub, e o resto roda no runner do servidor"
+      "name": "a nota, a Release e a imagem nascem em máquinas novas"
     },
     {
       "file": "scripts/workflows.test.ts",
@@ -904,7 +840,7 @@
     },
     {
       "file": "scripts/workflows.test.ts",
-      "name": "cada trabalho do Release usa o commit que o gancho conferiu, não a tag"
+      "name": "cada trabalho do Publish e da publicação do teste usa o commit"
     },
     {
       "file": "scripts/workflows.test.ts",
@@ -912,15 +848,15 @@
     },
     {
       "file": "scripts/workflows.test.ts",
-      "name": "o Release publica o Hub depois da imagem e do template, e a borda depois do Hub"
+      "name": "a nota cria a tag e a Release antes da imagem, o Hub vem depois"
     },
     {
       "file": "scripts/workflows.test.ts",
-      "name": "o Release sobe e registra o digest com o template do mesmo commit, o registro depois do deploy"
+      "name": "o Publish sobe e registra o digest"
     },
     {
       "file": "scripts/workflows.test.ts",
-      "name": "o template nasce do commit do Release numa máquina nova do GitHub, depois da imagem conferir main"
+      "name": "o template nasce do commit do merge"
     },
     {
       "file": "tests/e2e/remove-person.test.ts",
