@@ -39,12 +39,7 @@ export async function noteKeys(
   await deps.accounts.note(tx, id, { before, answer })
 }
 
-export async function noteDatabase(
-  deps: Deps,
-  tx: CommandTx,
-  id: ConnectionId,
-  before: Fields,
-) {
+export async function noteDatabase(deps: Deps, tx: CommandTx, id: ConnectionId, before: Fields) {
   if ((await deps.accounts.held(tx, id)) !== undefined)
     await deps.accounts.note(tx, id, { before: databaseAccount(before) })
 }

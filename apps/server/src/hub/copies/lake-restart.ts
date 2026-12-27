@@ -105,9 +105,11 @@ async function dropped(deps: Deps, tx: CommandTx, companyId: CompanyId, id: Conn
     .from(lakeTable)
     .where(eq(lakeTable.connectionId, id))
   const lake = await lakeOf(tx, companyId)
-  for (const row of lake === null ? [] : rows) {
-    await allowIdle(tx, DROP_IDLE_MS)
-    await dropTables(deps, { companyId, connectionId: id }, lake as NonNullable<typeof lake>, [row])
+  if (lake !== null) {
+    for (const row of rows) {
+      await allowIdle(tx, DROP_IDLE_MS)
+      await dropTables(deps, { companyId, connectionId: id }, lake, [row])
+    }
   }
   await tx
     .update(lakeTable)
@@ -140,10 +142,7 @@ export async function settleRestart(deps: Deps, at: CompanyScope, id: Connection
     if ('account' in standing && 'account' in found && standing.account !== found.account)
       return { kind: 'MOVED' }
     if (standing.kind === 'OTHER') await dropped(deps, tx, at.companyId, id)
-    await tx
-      .update(lakeCopy)
-      .set({ copiedAccount: null })
-      .where(eq(lakeCopy.connectionId, id))
+    await tx.update(lakeCopy).set({ copiedAccount: null }).where(eq(lakeCopy.connectionId, id))
     return { kind: standing.kind === 'OTHER' ? 'RESTARTED' : 'CURRENT' }
   })
 }

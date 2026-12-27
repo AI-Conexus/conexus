@@ -1,7 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
+import type { CopyRefused } from '../connectors/public.ts'
 import type { RunEnd } from './lake-close.ts'
-import { settleRestart } from './lake-restart.ts'
+import { accountMoved, settleRestart } from './lake-restart.ts'
 import type { Started } from './lake-spec.ts'
 import { mayRetry, readCopy } from './lake-spec.ts'
 import { lakeRun } from './tables.ts'
@@ -33,4 +34,21 @@ export async function restartedRound(
       .where(and(eq(lakeRun.id, run), eq(lakeRun.connectionId, connection))),
   )
   return { kind: 'READS', started: { ...asked, copy } }
+}
+
+/**
+ * What an open round does with the spec it built: launch it, or end with why not. Connected to
+ * another account while the round waited, it would read that one over the old rows.
+ */
+export async function launchable<S extends Readonly<{ kind: 'SPEC' }>>(
+  deps: Deps,
+  { at, connection }: Started,
+  built: S | CopyRefused,
+): Promise<S | RunEnd> {
+  if (built.kind === 'FAILED') {
+    const { code, system } = built
+    return { kind: 'ERROR', code, table: null, system }
+  }
+  if (await accountMoved(deps, at, connection)) return { kind: 'INTERRUPTED' }
+  return built
 }

@@ -8,7 +8,6 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
-import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const BASE = `*/api/companies/${COMPANY.id}/connections`

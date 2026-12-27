@@ -63,7 +63,7 @@ type Discovery = {
   ): Promise<Readonly<{ kind: string }>>
 }
 
-export type CopiedAccounts = Readonly<{
+type CopiedAccounts = Readonly<{
   /** Undefined: no copy. `account` null: the copy is of the login's account. */
   held(tx: ReadTx, connectionId: ConnectionId): Promise<{ account: string | null } | undefined>
   note(

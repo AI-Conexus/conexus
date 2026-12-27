@@ -48,7 +48,9 @@ async function round({ on, connection }: Copied) {
   return last
 }
 
-const held = ({ on }: Copied) => [...on.aws.tables()].sort()
+function held({ on }: Copied) {
+  return [...on.aws.tables()].sort()
+}
 
 /** The double takes one key, so another account is told on the copy's side: its rows are of one the login is not. */
 function ofAnotherAccount({ on }: Copied) {
@@ -88,10 +90,9 @@ test('a mesma conta, respondido pela pessoa: nada sai e nada recomeça', async (
   assert.deepEqual(held(copy), [...HELD].sort())
   assert.equal(wholeOf(copy.on, last?.id).sankhya__parceiros, false)
   assert.deepEqual(
-    await copy.on.rows(
-      `select answered_same, answered_by = $1 as by_ana from copies.lake_copy`,
-      [copy.on.ana.id],
-    ),
+    await copy.on.rows(`select answered_same, answered_by = $1 as by_ana from copies.lake_copy`, [
+      copy.on.ana.id,
+    ]),
     [{ answered_same: true, by_ana: true }],
   )
 })

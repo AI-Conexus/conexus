@@ -23,8 +23,7 @@ import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
-import { accountMoved } from './lake-restart.ts'
-import { restartedRound } from './lake-restart-round.ts'
+import { launchable, restartedRound } from './lake-restart-round.ts'
 import { opened } from './lake-round-open.ts'
 import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
@@ -158,7 +157,8 @@ async function forgotStoppingPoints(
 }
 
 /** The whole read is done being owed: the places are cleared, so any later round finishes it. */
-async function owesNoWholeRead(deps: LakeRunDeps, { at, connection }: Started) {
+async function owesNoWholeRead(deps: LakeRunDeps, { at, connection, whole }: Started) {
+  if (!whole) return
   await deps.database.command(at, (tx) =>
     tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(eq(lakeCopy.connectionId, connection)),
   )
@@ -186,25 +186,21 @@ async function start(deps: LakeRunDeps, line: Line, asked: Started) {
   const { tables } = plan
   // A round with no table the source has reads nothing and fails nothing: no task.
   if (tables.length === 0) {
-    if (started.whole) await owesNoWholeRead(deps, started)
+    await owesNoWholeRead(deps, started)
     return ended({ kind: 'COMPLETE' })
   }
   const round = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
   if (round === null) return
-  if (round.kind === 'FAILED') {
-    const { code, system } = round
-    return ended({ kind: 'ERROR', code, table: null, system })
-  }
-  // Connected to another account while this round waited: it would read it over the old rows.
-  if (await accountMoved(deps, at, started.connection)) return ended({ kind: 'INTERRUPTED' })
-  const { spec, reread, publish } = round
+  const ready = await launchable(deps, started, round)
+  if (ready.kind !== 'SPEC') return ended(ready)
+  const { spec, reread, publish } = ready
   const bytes = Buffer.byteLength(spec)
   if (bytes > PARAMETER_MAX_BYTES) {
     deps.log.error({ companyId: at.companyId, runId: run, bytes }, 'COPY_LAKE_START_FAILED')
     return ended(UNAVAILABLE)
   }
   if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
-  if (started.whole) await owesNoWholeRead(deps, started)
+  await owesNoWholeRead(deps, started)
   if (publish !== null) {
     const body = JSON.stringify(publish.plan)
     const put = await tried(line.clock, () =>

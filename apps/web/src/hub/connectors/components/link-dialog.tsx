@@ -20,9 +20,9 @@ import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
-import { DatabaseLinkDialog } from './database-link.tsx'
 import type { SameAccount } from './account-question.tsx'
 import { AccountQuestion, OtherAccount } from './account-question.tsx'
+import { DatabaseLinkDialog } from './database-link.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
 /** "É a mesma conta?": asked once the Hub says it cannot tell, then sent with the keys. */
@@ -234,9 +234,7 @@ function LinkForm(props: {
         >
           <Fields entry={entry} reconnecting={reconnecting} />
         </fieldset>
-        {account.asked && (
-          <AccountQuestion value={account.same} onValueChange={account.answer} />
-        )}
+        {account.asked && <AccountQuestion value={account.same} onValueChange={account.answer} />}
         {entry.filePick && <PickShared className="mt-lg" />}
       </DialogBody>
       <DialogFooter>

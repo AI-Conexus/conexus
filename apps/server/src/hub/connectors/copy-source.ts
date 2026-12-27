@@ -20,11 +20,11 @@ import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { accountIn, proven } from './account-proof.ts'
-import type { OAuthConnector } from './apps.ts'
 import type { CopyColumn, CopyColumns, CopyRefused, DictionaryRead } from './copy-columns.ts'
 import { refusedBy } from './copy-columns.ts'
 import type { CopyAsk } from './copy-dictionary.ts'
 import { copiedIn, tablesOf } from './copy-dictionary.ts'
+import { loginOf } from './copy-login.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
 import {
   databaseColumns,
@@ -44,13 +44,11 @@ import {
 } from './dictionary.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
-import { valuesOf } from './executor.ts'
 import { keyRecovered, proveKey, unprovenSince } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
-import { renewedKey } from './tokens.ts'
 
 type StoredColumns<Columns = readonly CopyColumn[]> = Readonly<{
   read: DictionaryRead<Columns>
@@ -241,52 +239,6 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
   }
 }
 
-type Login = Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }> | CopyRefused
-
-/**
- * The login of a company that signed in at the provider: the Hub renews it at the round's start and
- * hands out only the access key, so the renewal key and the app's secret never leave it (0077).
- */
-async function accessLogin(
-  deps: Deps,
-  scope: CompanyScope,
-  opened: OpenedConnection,
-  connector: OAuthConnector,
-): Promise<Login> {
-  try {
-    const answered = await renewedKey(deps, scope, opened, connector)
-    switch (answered.kind) {
-      case 'TOKEN':
-        return { kind: 'LOGIN', credential: { access: answered.token } }
-      case 'AUTH_REFUSED':
-        return refusedBy('COPY_SOURCE_NEEDS_REAUTH', answered.native)
-      case 'REFUSED_BEFORE':
-        return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
-      case 'APP_REFUSED':
-        return refusedBy('COPY_SOURCE_REFUSED', answered.native)
-      case 'UNREADABLE':
-        return refusedBy('COPY_SOURCE_UNREADABLE', answered.native)
-      case 'UNREACHABLE':
-        return refusedBy('COPY_SOURCE_UNREACHABLE', answered.native)
-      default:
-        return answered satisfies never
-    }
-  } catch (error) {
-    if (error instanceof Failure && error.code === 'CONNECTOR_NOT_CONFIGURED')
-      return refusedBy('COPY_SOURCE_REFUSED')
-    throw error
-  }
-}
-
-/** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
-async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
-  const { connector } = opened
-  const { auth } = connector
-  if (auth.kind === 'client_credentials')
-    return { kind: 'LOGIN', credential: valuesOf(opened, auth) }
-  return accessLogin(deps, scope, opened, { ...connector, auth })
-}
-
 /**
  * The connection as the lake copy reads it (decision 0056: this subject alone opens a seal and
  * imports the kit), in a company scope with no person. The dictionary is the kit's one discovery
@@ -345,13 +297,7 @@ export function createCopySource(deps: Deps): CopySource {
     },
     openDatabase: (at) => openDatabase(deps, at),
     account: (tx, at) => accountIn(deps, tx, at),
-    proves: (at) =>
-      proven(deps, at, async () => {
-        const found = await opened(at)
-        if (found === null) return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
-        const login = await loginOf(deps, scopeOf(at), found)
-        return login.kind === 'LOGIN' ? null : login
-      }),
+    proves: (at) => proven(deps, at),
     taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
     replacedKeyWorks: (at, startedAt) => replacedKeyWorks(deps, at, startedAt),
     recovered: (at) => keyRecovered(deps, at),

@@ -11,6 +11,7 @@ import { databaseAccount, keysAccount, signInAccount } from './account.ts'
 import { checked } from './check.ts'
 import type { CopyRefused } from './copy-columns.ts'
 import { refusedBy } from './copy-columns.ts'
+import { loginOf } from './copy-login.ts'
 import { scopeOf } from './copy-source-database.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
@@ -74,13 +75,9 @@ async function keysProven(deps: Deps, at: Where, found: OpenedConnection) {
 
 /**
  * Null: the login reaches the source. A database's login is proven by its discovery, which makes
- * the connection ACTIVE; a sign-in's by the provider's renewal, which `open` does.
+ * the connection ACTIVE; a sign-in's by the provider's renewal.
  */
-export async function proven(
-  deps: Deps,
-  at: Where,
-  renewed: () => Promise<CopyRefused | null>,
-): Promise<CopyRefused | null> {
+export async function proven(deps: Deps, at: Where): Promise<CopyRefused | null> {
   const [row] = await deps.database.read(scopeOf(at), (tx) =>
     tx
       .select({ connector: connection.connectorId, state: connection.state })
@@ -92,5 +89,6 @@ export async function proven(
     return row?.state === 'ACTIVE' ? null : refusedBy('COPY_SOURCE_UNREACHABLE')
   const found = await deps.database.read(scopeOf(at), (tx) => openedIn(deps, tx, at))
   if (found.connector.auth.kind === 'client_credentials') return keysProven(deps, at, found)
-  return renewed()
+  const login = await loginOf(deps, scopeOf(at), found)
+  return login.kind === 'LOGIN' ? null : login
 }
