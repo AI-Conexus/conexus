@@ -297,3 +297,14 @@ test('o turno parado corta a espera: a leitura na fila sai na hora, sem chamar o
   assert.equal(called[0]?.fields.by, 'assistant')
   assert.equal(on.hub.lines.filter((line) => line.message === 'CONNECTOR_READ_STOPPED').length, 1)
 })
+
+test('outra chave na mesma ligação faz o logout da sessão da chave anterior', async () => {
+  const events: string[] = []
+  const limits = createLimits({ executor: executorOf(events, 3600) })
+  await tokenOf(limits, OPENED, 1000)
+
+  await tokenOf(limits, { ...OPENED, linkedAt: 'depois' }, 1000)
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.deepEqual([...events].sort(), ['login1', 'login2', 'logout t1'])
+})

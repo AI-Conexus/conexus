@@ -25,7 +25,7 @@ export type Limits = {
     work: (waitedMs: number) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<T | Deadline>
-  /** The connection's session, one per process: its token reused, renewed with the old one's logout first, and logged out before it expires. */
+  /** The session of the connection's key, one per process: its token reused, renewed with the old one's logout first, and logged out before it expires. */
   session(opened: OpenedConnection): PastedSession
   /** Desligar, Conectar de novo: log out and forget. */
   forget(connection: ConnectionId): Promise<void>
@@ -101,7 +101,7 @@ function createLanes<K>(): InLane<K> {
 }
 
 type Ending = { grant: Grant | null; timer: NodeJS.Timeout | undefined }
-type Held = Readonly<{ session: PastedSession; ending: Ending }>
+type Held = Readonly<{ linkedAt: string; session: PastedSession; ending: Ending }>
 
 type SessionDeps = Readonly<{
   executor: Executor
@@ -157,7 +157,12 @@ function createSessions(deps: SessionDeps): Omit<Limits, 'inTurn'> {
   return {
     session(opened) {
       const found = held.get(opened.id)
-      if (found !== undefined) return found.session
+      if (found !== undefined) {
+        if (found.linkedAt === opened.linkedAt) return found.session
+        // Another key. A call that waited its turn may hold the older one, and its session must not
+        // outlive it: each key logs in with its own.
+        void close(opened.id, found, LOGOUT_DEADLINE_MS)
+      }
       const source = executor.pasted(opened)
       const ending: Ending = { grant: null, timer: undefined }
       const session = sessionOf<LoginFailure>(
@@ -171,7 +176,7 @@ function createSessions(deps: SessionDeps): Omit<Limits, 'inTurn'> {
         },
         clock,
       )
-      held.set(opened.id, { session, ending })
+      held.set(opened.id, { linkedAt: opened.linkedAt, session, ending })
       return session
     },
 

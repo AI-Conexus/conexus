@@ -9,12 +9,14 @@ import { companyScope } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import { dayRunsOf, runTaskOf } from './model-runs.ts'
+import { companiesWithOpenRuns } from './open-run-companies.ts'
 import { endNotedMove } from './table-move-note.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
 import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
+import { dropUnmarkedSilver } from './unmarked-silver.ts'
 
 export type { TreatmentEnd } from './treatment-rows.ts'
 export type { TreatmentRunDeps } from './treatment-start.ts'
@@ -104,6 +106,7 @@ async function close(
 ): Promise<'CLOSED' | 'ALREADY_CLOSED'> {
   const { deps } = line
   const { companyId } = at
+  await dropUnmarkedSilver(deps, companyId, run)
   const closed = await deps.database.command(at, (tx) =>
     closedIn(deps, tx, { companyId, run, end }),
   )
@@ -154,8 +157,9 @@ async function sweptAll(line: Line) {
     await deps.database
       .command(at, (tx) => endNotedMove(deps, tx, companyId))
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
-    await swept(line, at)
   }
+  for (const companyId of await companiesWithOpenRuns(deps.database))
+    await swept(line, companyScope(companyId))
 }
 
 /**

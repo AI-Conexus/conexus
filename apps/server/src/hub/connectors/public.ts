@@ -41,7 +41,7 @@ export {
   treatedColumnType,
 } from '@conexus/connectors'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
-export type { CopyColumn, CopyRefused } from './copy-columns.ts'
+export type { CopyColumn, CopyRefused, DictionaryRead } from './copy-columns.ts'
 export type {
   CopyConnection,
   CopySource,

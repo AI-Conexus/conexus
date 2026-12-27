@@ -6,6 +6,7 @@ import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf } from './data-lake-of.ts'
+import { createEdgeHub } from './edge-hub.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
@@ -52,7 +53,6 @@ import {
   openDatabase,
   openMastraPool,
 } from './platform/database.ts'
-import { createEdgeServer } from './platform/edge-server.ts'
 import type { FailureLog } from './platform/failure.ts'
 import { Failure, logFailure } from './platform/failure.ts'
 import { registerHealth } from './platform/health.ts'
@@ -113,17 +113,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
 
 type Subjects = ReturnType<typeof subjectsOf>
 
-/** The listener on `HUB_EDGE_PORT`: the apps' dispatcher's calls and nothing else (security S48). */
-export async function createEdgeHub(
-  config: Config,
-  deps: { apps: Apps; connectors: Connectors },
-): Promise<FastifyInstance> {
-  const edge = await createEdgeServer(config)
-  deps.apps.edgeRoutes(edge)
-  deps.connectors.edgeRoutes(edge)
-  await edge.ready()
-  return edge
-}
+export { createEdgeHub }
 
 type SubjectDeps = {
   database: Database
