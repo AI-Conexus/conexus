@@ -30,8 +30,8 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   [dependency-cruiser]
 - **C5.** Between programs, code **must** import by package name, such as `@conexus/{hub-api,contracts}`, never
   by path. [dependency-cruiser]
-- **C6.** There **must not** be an import cycle, or a file loose in `{hub,platform,modules}/` outside a
-  subject. [dependency-cruiser]
+- **C6.** There **must not** be an import cycle, or a file loose in `hub`, or, after the
+  restructure, in `platform` or `modules`, outside a subject. [dependency-cruiser]
 - **C7.** `{platform,infra}/` as shared technical code **must not** import a subject or hold a subject file. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
   operation, in the same transaction when needed. The exceptions are a foreign key and the file that

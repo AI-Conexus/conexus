@@ -47,7 +47,7 @@ recording after it.
    that still holds an invented value, marked with a `.invalid` address: replace the value and put the
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
-   you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
+   you already run ([run](../../../../knowledge/start/run.md)), restart it and open Dados, Fontes.
    Without one, go on.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
