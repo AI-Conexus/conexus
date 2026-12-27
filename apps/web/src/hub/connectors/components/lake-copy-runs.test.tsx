@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw'
 import { afterEach, assert, beforeEach, expect, test, vi } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
 import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
@@ -87,7 +87,7 @@ async function openRuns(held: { rounds: LakeCopyRun[] }) {
       HttpResponse.json(held.rounds),
     ),
   )
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: /^Execuções/ }))
 }
 

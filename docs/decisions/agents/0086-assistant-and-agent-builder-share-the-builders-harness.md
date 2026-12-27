@@ -33,4 +33,6 @@ The pinned Mastra, or a reference run, shows that one of them cannot run on the 
 ## State
 
 Accepted 2026-12-05. Founder, 2026-11-24: "Pra mim eles teriam que ter a mesma harness";
-2026-12-05: "1. A".
+2026-12-05: "1. A". Amended by [0099].
+
+[0099]: 0099-a-conversation-machine-starts-only-when-the-work-asks.md

@@ -71,10 +71,16 @@ export const ConnectorEntry = z.object({
   logo: z.string(),
   // What the kit offers to choose among: a role's screen and an agent's tools read it.
   subjects: z.array(ConnectorSubject),
+  /** The tables the kit declares, read before linking: what the system brings to Dados. `subject` is one of `subjects`. */
+  tables: z.array(
+    z.object({ subject: z.string(), label: LocalizedText, description: LocalizedText }),
+  ),
   /** A database source links by a reach and a port beside its fields; null for a connector of the kit. */
   database: z.object({ defaultPort: z.number().int() }).nullable(),
   // How the company links it: pasted fields, or a trip to the provider (`fields` empty).
   auth: z.enum(['client_credentials', 'oauth2_code']),
+  /** Whether this installation can link it: a sign-in connector needs the app's key at the provider. */
+  available: z.boolean(),
   /** Why none of its tables can be copied to the lake, or null when they can: the Hub's one rule for the lake, read by Dados. */
   lakeUnavailable: LakeUnavailable.nullable(),
   /** The login ends on the system's file picker, so choosing more files is a new login; absent otherwise. */

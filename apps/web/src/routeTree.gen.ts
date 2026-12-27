@@ -50,6 +50,7 @@ import { Route as AppWelcomeCompanyIdCompanyRouteImport } from './routes/_app/we
 import { Route as AppWelcomeCompanyIdModelAccountRouteImport } from './routes/_app/welcome/$companyId/model-account.tsx'
 import { Route as AppWelcomeCompanyIdTeamRouteImport } from './routes/_app/welcome/$companyId/team.tsx'
 import { Route as AppCompanyDataLayerTableRouteImport } from './routes/_app/$company/data.$layer.$table.tsx'
+import { Route as AppCompanyDataConnectorsConnectorRouteImport } from './routes/_app/$company/data.connectors.$connector.tsx'
 import { Route as AppCompanyDataSourcesIndexRouteImport } from './routes/_app/$company/data.sources.index.tsx'
 import { Route as AppCompanyDataSourcesConnectionRouteImport } from './routes/_app/$company/data.sources.$connection.tsx'
 import { Route as AppCompanyDataTreatmentsIndexRouteImport } from './routes/_app/$company/data.treatments.index.tsx'
@@ -319,6 +320,12 @@ const AppCompanyDataLayerTableRoute =
     path: '/data/$layer/$table',
     getParentRoute: () => AppCompanyRouteRoute,
   } as any)
+const AppCompanyDataConnectorsConnectorRoute =
+  AppCompanyDataConnectorsConnectorRouteImport.update({
+    id: '/data/connectors/$connector',
+    path: '/data/connectors/$connector',
+    getParentRoute: () => AppCompanyRouteRoute,
+  } as any)
 const AppCompanyDataSourcesIndexRoute =
   AppCompanyDataSourcesIndexRouteImport.update({
     id: '/data/sources/',
@@ -438,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
   '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
+  '/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
   '/$company/data/sources/$connection': typeof AppCompanyDataSourcesConnectionRoute
   '/$company/projects/$project/about': typeof AppCompanyProjectsProjectAboutRoute
   '/$company/projects/$project/access': typeof AppCompanyProjectsProjectAccessRoute
@@ -493,6 +501,7 @@ export interface FileRoutesByTo {
   '/operations/clients': typeof AppOperationsClientsIndexRoute
   '/welcome/$companyId': typeof AppWelcomeCompanyIdIndexRoute
   '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
+  '/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
   '/$company/data/sources/$connection': typeof AppCompanyDataSourcesConnectionRoute
   '/$company/projects/$project/about': typeof AppCompanyProjectsProjectAboutRoute
   '/$company/projects/$project/access': typeof AppCompanyProjectsProjectAccessRoute
@@ -554,6 +563,7 @@ export interface FileRoutesById {
   '/_app/operations/clients/': typeof AppOperationsClientsIndexRoute
   '/_app/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
   '/_app/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
+  '/_app/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
   '/_app/$company/data/sources/$connection': typeof AppCompanyDataSourcesConnectionRoute
   '/_app/$company/projects/$project_/about': typeof AppCompanyProjectsProjectAboutRoute
   '/_app/$company/projects/$project_/access': typeof AppCompanyProjectsProjectAccessRoute
@@ -615,6 +625,7 @@ export interface FileRouteTypes {
     | '/operations/clients/'
     | '/welcome/$companyId/'
     | '/$company/data/$layer/$table'
+    | '/$company/data/connectors/$connector'
     | '/$company/data/sources/$connection'
     | '/$company/projects/$project/about'
     | '/$company/projects/$project/access'
@@ -670,6 +681,7 @@ export interface FileRouteTypes {
     | '/operations/clients'
     | '/welcome/$companyId'
     | '/$company/data/$layer/$table'
+    | '/$company/data/connectors/$connector'
     | '/$company/data/sources/$connection'
     | '/$company/projects/$project/about'
     | '/$company/projects/$project/access'
@@ -730,6 +742,7 @@ export interface FileRouteTypes {
     | '/_app/operations/clients/'
     | '/_app/welcome/$companyId/'
     | '/_app/$company/data/$layer/$table'
+    | '/_app/$company/data/connectors/$connector'
     | '/_app/$company/data/sources/$connection'
     | '/_app/$company/projects/$project_/about'
     | '/_app/$company/projects/$project_/access'
@@ -1080,6 +1093,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompanyDataLayerTableRouteImport
       parentRoute: typeof AppCompanyRouteRoute
     }
+    '/_app/$company/data/connectors/$connector': {
+      id: '/_app/$company/data/connectors/$connector'
+      path: '/data/connectors/$connector'
+      fullPath: '/$company/data/connectors/$connector'
+      preLoaderRoute: typeof AppCompanyDataConnectorsConnectorRouteImport
+      parentRoute: typeof AppCompanyRouteRoute
+    }
     '/_app/$company/data/sources/': {
       id: '/_app/$company/data/sources/'
       path: '/data/sources'
@@ -1234,6 +1254,7 @@ interface AppCompanyRouteRouteChildren {
   AppCompanyIntegrationsIndexRoute: typeof AppCompanyIntegrationsIndexRoute
   AppCompanyProjectsIndexRoute: typeof AppCompanyProjectsIndexRoute
   AppCompanyDataLayerTableRoute: typeof AppCompanyDataLayerTableRoute
+  AppCompanyDataConnectorsConnectorRoute: typeof AppCompanyDataConnectorsConnectorRoute
   AppCompanyDataSourcesConnectionRoute: typeof AppCompanyDataSourcesConnectionRoute
   AppCompanyProjectsProjectAboutRoute: typeof AppCompanyProjectsProjectAboutRoute
   AppCompanyProjectsProjectAccessRoute: typeof AppCompanyProjectsProjectAccessRoute
@@ -1258,6 +1279,8 @@ const AppCompanyRouteRouteChildren: AppCompanyRouteRouteChildren = {
   AppCompanyIntegrationsIndexRoute: AppCompanyIntegrationsIndexRoute,
   AppCompanyProjectsIndexRoute: AppCompanyProjectsIndexRoute,
   AppCompanyDataLayerTableRoute: AppCompanyDataLayerTableRoute,
+  AppCompanyDataConnectorsConnectorRoute:
+    AppCompanyDataConnectorsConnectorRoute,
   AppCompanyDataSourcesConnectionRoute: AppCompanyDataSourcesConnectionRoute,
   AppCompanyProjectsProjectAboutRoute: AppCompanyProjectsProjectAboutRoute,
   AppCompanyProjectsProjectAccessRoute: AppCompanyProjectsProjectAccessRoute,
