@@ -181,7 +181,6 @@ module.exports = {
           `${SERVER}/.*\\.test\\.tsx?$`,
           TEST_HELPER,
           `${SERVER}/platform/notifications/(treatment-notices|connection-notices|notifications|schema)\\.ts$`,
-          `${SERVER}/platform/operations/(clients|index)\\.ts$`,
         ],
       },
       to: { path: `${SERVER}/(hub|modules)/` },

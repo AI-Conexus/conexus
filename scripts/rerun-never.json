@@ -38,10 +38,10 @@
     "apps/server/src/platform/identity/isolation-teams.test.ts",
     "apps/server/src/platform/identity/library-isolation.test.ts",
     "apps/server/src/platform/identity/write-declared.test.ts",
-    "apps/server/src/modules/projects/app-access-backfill.test.ts",
-    "apps/server/src/modules/projects/app-access-races.test.ts",
-    "apps/server/src/modules/projects/app-access-change.test.ts",
-    "apps/server/src/modules/projects/app-access.test.ts",
+    "apps/server/src/platform/projects/app-access-backfill.test.ts",
+    "apps/server/src/platform/projects/app-access-races.test.ts",
+    "apps/server/src/platform/projects/app-access-change.test.ts",
+    "apps/server/src/platform/projects/app-access.test.ts",
     "apps/server/src/modules/lakehouse/transformation/tables.test.ts",
     "apps/server/src/modules/lakehouse/transformation/treatment-access.test.ts",
     "apps/server/src/modules/lakehouse/transformation/versions-concurrent.test.ts",
@@ -575,19 +575,19 @@
       "name": "empresa ativa"
     },
     {
-      "file": "apps/server/src/modules/projects/app-invitations.test.ts",
+      "file": "apps/server/src/platform/projects/app-invitations.test.ts",
       "name": "o link de outro e-mail não abre"
     },
     {
-      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "apagar com app"
     },
     {
-      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "apagar: dono e administrador"
     },
     {
-      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "empresa marcada"
     },
     {
@@ -595,11 +595,11 @@
       "name": "a pessoa só alcança as conversas dela"
     },
     {
-      "file": "apps/server/src/modules/projects/projects.test.ts",
+      "file": "apps/server/src/platform/projects/projects.test.ts",
       "name": "criar: membro de outra empresa, quem não é membro e a Central recebem 404 nas quatro rotas"
     },
     {
-      "file": "apps/server/src/modules/projects/tables.test.ts",
+      "file": "apps/server/src/platform/projects/tables.test.ts",
       "name": "mesmo nome em outra caixa"
     },
     {

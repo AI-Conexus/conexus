@@ -20,7 +20,7 @@ import {
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { policy } from '../../platform/identity/index.ts'
 import { company, member } from '../../platform/identity/public-schema.ts'
-import { project } from '../projects/public-schema.ts'
+import { project } from '../../platform/projects/public-schema.ts'
 
 // The connectors' own schema in the Hub's database (data D1). A connection belongs to a company and
 // leaves with it; its credential is sealed, and only connectors.sealed_of reads it (Grant A, as builder).

@@ -6,7 +6,7 @@ packages:
   - "@conexus/server"
 code:
   - apps/server/src/modules/apps/
-  - apps/server/src/modules/projects/
+  - apps/server/src/platform/projects/
   - apps/server/src/infra/cloudflare/cloudflare.ts
   - apps/server/src/modules/apps/postgres/migration-outcome.ts
   - apps/server/src/modules/apps/postgres/migration-rule.ts
@@ -22,7 +22,7 @@ later publishes it. Code is under `apps/server/src/modules/` unless a path says 
 
 ### A Project and its app
 
-A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`modules/projects/schema.ts`): a name unique in its
+A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`platform/projects/schema.ts`): a name unique in its
 [company](../../docs/glossary.md#company), a deletion mark and a `host_label`. The label is
 `<name part>--<company nickname>`, built once from the name and never rewritten
 (`hostLabelOf` in `packages/contracts/src/identity/address.ts`). The app's host is that label under the apps'
@@ -30,7 +30,7 @@ domain. A Project deleted and created again with the same name gets a new id and
 so the [dispatcher](../../docs/glossary.md#dispatcher) cuts old sessions with `PROJECT_REPLACED`.
 
 The first Project of a company also creates the company's Neon project (region São Paulo,
-PostgreSQL 18), named `<nickname>-<companyId>` (`modules/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
+PostgreSQL 18), named `<nickname>-<companyId>` (`platform/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
 
 The app itself has its own tables in schema `apps` (`modules/apps/schema.ts`). The `app` row appears
 on the first send. It holds two pointers, `live_version_id` (the Prévia) and
@@ -79,7 +79,7 @@ A tab opened through `/apps/open` is on the published host and runs `published_v
 Prévia's frame in the Hub (`apps/web/src/hub/apps/components/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`; it runs `live_version_id`, or the example app
 before the first version (`callTo` in `modules/apps/handoff.ts`). Only who is in the Project enters the
-Prévia (`projectAccess`, `modules/projects/hosts.ts`). A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
+Prévia (`projectAccess`, `platform/projects/hosts.ts`). A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
 host: the Hub sends `previewAddress: null`.
 
 ### Publishing, and going back
@@ -101,14 +101,14 @@ Who is in the Project enters as `BUILDER` and holds every [role](../../docs/glos
 in every Project, a developer in the ones they created or were given
 (`projects.project_member`), and a member in none. This holds for the Prévia and for the published
 app. Anyone else needs a row in `projects.app_access` and enters only the published app, as `USER`
-with that row's role (`modules/projects/hosts.ts`). A member of the company is put on the list by
+with that row's role (`platform/projects/hosts.ts`). A member of the company is put on the list by
 choosing their name. Who is outside the company enters by an app invitation only. Whoever builds in
 the Project manages its list. Only an owner or an administrator reads the company's list and takes
 a person off every app.
 
 A row with `every_role` holds every role. Only the migration to the list writes it, so a member who
 already used an app keeps what they had. Choosing a role for that row turns it off. The role
-offered must be one the published manifest declares (`modules/projects/app-access.ts`). Revoking access
+offered must be one the published manifest declares (`platform/projects/app-access.ts`). Revoking access
 deletes the row and ends the person's app sessions. A role the published version stops declaring
 stays on the row: the person still opens the app, with no role.
 
@@ -149,14 +149,14 @@ marked. This covers a database restored or a Worker Cloudflare lost. Older kept 
 Deletion marks the Project first, so every read, admission and send treats it as gone. Then,
 with no transaction open, the Hub removes every version's Worker, drops the schema and the three
 logins, deletes the app's rows, releases the Builder's conversations and deletes the Project row
-(`modules/apps/removal.ts`, `modules/projects/marked.ts`). A step that does not confirm leaves the mark,
+(`modules/apps/removal.ts`, `platform/projects/marked.ts`). A step that does not confirm leaves the mark,
 and the next start resumes it. The company's Neon project stays until the company itself is
 deleted.
 
 ## Where it lives
 
 [`modules/apps/`](../../apps/server/src/modules/apps/) holds send, publish, prune and repair;
-[`modules/projects/`](../../apps/server/src/modules/projects/) the hosts and the access list.
+[`platform/projects/`](../../apps/server/src/platform/projects/) the hosts and the access list.
 
 ## What exists today
 

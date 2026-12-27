@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { companyWithMember } from '../../modules/projects/test-company-with-member.ts'
 import { call, personOn, post, problem, refusal } from '../../testing/test-hub.ts'
+import { companyWithMember } from '../projects/test-company-with-member.ts'
 import { forgetfulHub } from './test-gate.ts'
 
 const NOT_FOUND = refusal('NOT_FOUND', 404, 'Não encontramos o que você procurou.')

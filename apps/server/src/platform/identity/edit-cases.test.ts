@@ -14,8 +14,8 @@ import {
   lakeCopyOn,
   NOTAS,
 } from '../../modules/lakehouse/ingestion/test-lake-copy.ts'
-import { accessBody, appCompany } from '../../modules/projects/test-app-company.ts'
 import { ANA, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../../testing/test-hub.ts'
+import { accessBody, appCompany } from '../projects/test-app-company.ts'
 import { memberOn, plantCompany } from './test-library.ts'
 import { world } from './test-members.ts'
 

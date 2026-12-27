@@ -19,7 +19,7 @@ import {
 import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
 import { session } from '../../platform/identity/public-schema.ts'
-import { project } from '../projects/public-schema.ts'
+import { project } from '../../platform/projects/public-schema.ts'
 
 // A Projeto's app opens on its own host: the Hub hands the browser a one-use pass there, and the
 // dispatcher trades it for an app session (security S22). Only hashes are stored. The Hub's login

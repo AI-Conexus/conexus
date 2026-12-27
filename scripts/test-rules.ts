@@ -103,12 +103,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'the-edit-piece-is-opened-for-the-route': [
     'apps/server/src/hub/a/opens.ts',
-    '../../platform/edit-open.ts',
+    '../../infra/edit/edit-open.ts',
     { 'apps/server/src/infra/edit/edit-open.ts': PUBLIC },
   ],
   'the-pieces-of-a-route-are-built-by-http': [
     'apps/server/src/hub/a/builds.ts',
-    '../../platform/write-piece.ts',
+    '../../infra/edit/write-piece.ts',
     { 'apps/server/src/infra/edit/write-piece.ts': PUBLIC },
   ],
   'driver-only-in-the-database-modules': [
@@ -223,7 +223,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'hub-does-not-reach-lake': [
-    'apps/server/src/modules/projects/x.ts',
+    'apps/server/src/platform/projects/x.ts',
     '../../modules/lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],

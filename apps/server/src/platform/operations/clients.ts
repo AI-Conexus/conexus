@@ -6,8 +6,8 @@ import type { CommandTx, Database, ReadTx, Scope } from '../../infra/database/da
 import { transactionLock, violatedConstraint } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
 import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
-import type { ProjectPorts } from '../../modules/projects/index.ts'
 import type { IdentityPorts, OperatorProof } from '../identity/index.ts'
+import type { ProjectPorts } from '../projects/index.ts'
 import { client } from './schema.ts'
 
 /**
