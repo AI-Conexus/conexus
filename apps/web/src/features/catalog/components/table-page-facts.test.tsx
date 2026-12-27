@@ -103,9 +103,12 @@ test('Execuções da Prata: cada rodada diz como ela terminou, não o frescor de
     view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
   })
   const page = await main()
-  expect(await page.findByText('Retida na última rodada')).toBeTruthy()
+  const held = await page.findByText('Retida na última rodada')
   expect(page.getByText(/^128\.402 linhas · tratada às /)).toBeTruthy()
-  expect(page.queryByText(/^Em dia/)).toBeNull()
+  // Only the runs: the header above them says today's freshness.
+  const runs = held.closest('ul, ol, table') as HTMLElement
+  expect(within(runs).getByText(/^128\.402 linhas/)).toBeTruthy()
+  expect(within(runs).queryByText(/Em dia/)).toBeNull()
 })
 
 test('o painel do Bronze traz Linhas, Atualizada e a Fonte com Gatilho, Próxima e Modo', async () => {

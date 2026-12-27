@@ -13,7 +13,8 @@ import { AccessLink } from '../../../components/access-link.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { AlertBox } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
-import { freshnessText } from '../../../lib/freshness.ts'
+import { cn } from '../../../lib/cn.ts'
+import { freshnessText, lastTone } from '../../../lib/freshness.ts'
 import { i18n, textOf } from '../../../lib/i18n.ts'
 import { levelName, sqlNameOf } from '../../../lib/lake-folders.ts'
 import { MissingBadge } from '../../connectors/components/run-badge.tsx'
@@ -254,6 +255,25 @@ export function FailureBanner(props: { companyId: CompanyId; view: TableView }) 
 
 const SEPARATOR = ' · '
 
+const DOT_OF = {
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+  neutral: 'bg-text-2',
+}
+
+/** The state's colour before its word, which says it too (design V35). */
+function StateDot(props: { tone: keyof typeof DOT_OF }) {
+  return (
+    <span
+      data-slot="state-dot"
+      data-tone={props.tone}
+      aria-hidden="true"
+      className={cn('size-1.5 shrink-0 rounded-pill', DOT_OF[props.tone])}
+    />
+  )
+}
+
 /** Why a marked Bronze table is not copied, when its source no longer has it. */
 export function missingOf(view: TableView): string | null {
   const bronze = view.bronze
@@ -271,9 +291,13 @@ export function TableDescription(props: { view: TableView; written: string | nul
       {missing === null ? (
         <p className="flex flex-wrap items-center gap-x-xs text-text-2">
           <LayerGlyph layer={view.layer} />
-          <span>
-            {SEPARATOR + freshnessText(view.freshness)}
-            {props.written !== null && SEPARATOR + common('grid.written', { clock: props.written })}
+          <span className="ml-xs inline-flex items-center gap-xs">
+            <StateDot tone={lastTone(view.freshness)} />
+            <span>
+              {freshnessText(view.freshness)}
+              {props.written !== null &&
+                SEPARATOR + common('grid.written', { clock: props.written })}
+            </span>
           </span>
         </p>
       ) : (
