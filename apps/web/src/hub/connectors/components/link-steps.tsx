@@ -1,5 +1,5 @@
 import type {
-  CompanyId,
+  Connection,
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
@@ -182,7 +182,8 @@ export function WhenStep(props: {
 
 /** "Ligado": the first load began, or the connection is linked and there is nothing here to copy. */
 export function LinkedStep(props: {
-  companyId: CompanyId
+  /** The new connection's address. */
+  slug: Connection['slug'] | undefined
   system: string
   stage: Extract<Stage, { step: 'LINKED' }>
   onClose: () => void
@@ -207,8 +208,18 @@ export function LinkedStep(props: {
       </DialogBody>
       <DialogFooter>
         <div className="flex flex-wrap gap-md">
-          {stage.outcome === 'STARTED' && (
-            <Button variant="primary" render={<Link from="/$company" to="/$company/data" />}>
+          {stage.outcome === 'STARTED' && props.slug !== undefined && (
+            <Button
+              variant="primary"
+              render={
+                <Link
+                  from="/$company"
+                  to="/$company/data/sources/$connection"
+                  params={{ connection: props.slug }}
+                />
+              }
+              onClick={props.onClose}
+            >
               {t('started.seeInData')}
             </Button>
           )}

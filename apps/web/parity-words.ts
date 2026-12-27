@@ -11,10 +11,12 @@ const WORDS = {
   consultas: 'https://github.com/AI-Conexus/conexus/issues/2260#issuecomment-7817473890',
   frame: 'https://github.com/AI-Conexus/conexus/issues/2265',
   finishing: 'https://github.com/AI-Conexus/conexus/issues/2313#issuecomment-8039461712',
+  newVisual: 'https://github.com/AI-Conexus/conexus/issues/2444#issuecomment-8077719532',
   runs: 'https://github.com/AI-Conexus/conexus/issues/2183#issuecomment-8045673299',
   peaks: 'https://github.com/AI-Conexus/conexus/issues/2183',
   today: 'https://github.com/AI-Conexus/conexus/issues/2195#issuecomment-8045673855',
   folder: 'https://github.com/AI-Conexus/conexus/issues/2210#issuecomment-8045674317',
+  connectors: 'https://github.com/AI-Conexus/conexus/issues/2445#issuecomment-8092498043',
 } as const
 
 const LIGHT: Accepted = {
@@ -178,15 +180,6 @@ export const MOVE_STAYS: Accepted = {
   keys: ['dialog'],
 }
 
-/** The founder's answer of 2026-12-25 to question 4 of the study of the connection's state. */
-export const COPY_AGAIN: Accepted = {
-  what: 'O botão da queda é "Copiar de novo", e não "Religar": "Conectar de novo" fica só para login recusado',
-  words:
-    'Sobre decisões pode seguir as recomendações seguindo /pstack:poteto-mode seus principios implementar corretamente de acordo com simplicidade, arquitetura, padrões da engenharia de software sempre buscando stack, bibliotecas e frameroks e analisando código de repositóios referencia para i9dentifcicar como atuaram sob o mesmo problema, lendo documentação e implementando como um todo e não especifico',
-  link: 'https://github.com/AI-Conexus/conexus/issues/2425#issuecomment-8074593424',
-  keys: ['sheet:Religar'],
-}
-
 /** The founder's "5. A" of 2026-12-24 on the three differences left when Dados closed. */
 export const SEGMENTED_FILTER: Accepted = {
   what: 'O filtro de Execuções é um controle segmentado, e não chips soltos',
@@ -212,4 +205,43 @@ export const TREATMENT_WITHOUT_PEAKS: Accepted = {
   words: 'D2.2: C',
   link: WORDS.peaks,
   keys: ['sheet:Memória no pico', 'sheet:CPU no pico'],
+}
+
+/**
+ * The shared pieces of card #2444 are drawn by its study's prototype, which these older captures are
+ * not: its new pictures come with the card's screens, and until then each capture names what moved.
+ */
+export function oneScale(keys: readonly string[]): Accepted {
+  return {
+    what: 'A escala única: linha de tabela de 40 px e linha de grade de 28, e não as alturas da captura (#2444)',
+    words: 'A. Sim, uma escala só no Hub.',
+    link: WORDS.newVisual,
+    keys,
+  }
+}
+
+export function noUnderline(keys: readonly string[]): Accepted {
+  return {
+    what: 'O link solto virou botão discreto, sem sublinhado, e não o link da captura (#2444)',
+    words: 'A. Sim, com o mesmo teste e fotos novas.',
+    link: WORDS.newVisual,
+    keys,
+  }
+}
+
+/** The founder's answer of 2026-12-25 to question 4 of the study of the connection's state. */
+export const COPY_AGAIN: Accepted = {
+  what: 'O botão da queda é "Copiar de novo", e não "Religar": "Conectar de novo" fica só para login recusado',
+  words:
+    'Sobre decisões pode seguir as recomendações seguindo /pstack:poteto-mode seus principios implementar corretamente de acordo com simplicidade, arquitetura, padrões da engenharia de software sempre buscando stack, bibliotecas e frameroks e analisando código de repositóios referencia para i9dentifcicar como atuaram sob o mesmo problema, lendo documentação e implementando como um todo e não especifico',
+  link: 'https://github.com/AI-Conexus/conexus/issues/2425#issuecomment-8074593424',
+  keys: ['sheet:Religar'],
+}
+
+/** Card #2445: the captures of Fontes and of a source are the new screens, with made-up data. */
+export const CONNECTOR_SCREENS: Accepted = {
+  what: 'Fontes em cartões e a página da fonte com as quatro abas, no lugar do protótipo do #2183',
+  words: '6.okay',
+  link: WORDS.connectors,
+  keys: [],
 }

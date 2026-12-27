@@ -139,7 +139,7 @@ function DatabaseForm(props: Props) {
       props.onClose()
       await navigate({
         from: '/$company',
-        to: '/$company/integrations/$connection',
+        to: '/$company/data/sources/$connection',
         params: { connection: connection.slug },
       })
     } catch (error) {

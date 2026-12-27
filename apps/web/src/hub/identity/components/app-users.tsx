@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { textLink } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { companyAppAccessQuery, revokeEveryApp } from '../api/queries.ts'
@@ -50,7 +51,7 @@ function Apps({ person }: { person: Person }) {
           from="/$company"
           to="/$company/projects/$project/access"
           params={{ project: app.projectAddressName ?? app.projectId }}
-          className="wrap-anywhere underline"
+          className={`${textLink} page-mark wrap-anywhere`}
         >
           {app.projectName}
           {app.role !== null &&

@@ -20,6 +20,8 @@ const sankhya = ConnectorEntry.parse({
   category: { id: 'erp', label: { 'pt-BR': 'ERP', en: 'Business system' } },
   database: null,
   auth: 'client_credentials',
+  tables: [],
+  available: true,
   lakeUnavailable: null,
   version: '1.0.0',
   summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },

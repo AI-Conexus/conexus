@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { CircleAlertIcon, CornerDownRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ChangedNotice } from '../../../components/changed-notice.tsx'
-import { Button } from '../../../components/ui/button.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
@@ -59,7 +59,7 @@ export function Reason(props: { error: HubFailure; readers: readonly TableReader
                 to="/$company/data/$layer/$table"
                 params={{ layer: 'gold', table: reader.name }}
                 aria-label={t('move.openNamed', { table: named })}
-                className="text-text-2 underline underline-offset-2"
+                className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
               >
                 {t('move.open')}
               </Link>

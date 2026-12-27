@@ -150,7 +150,7 @@ function useAccess(props: Props, state: State) {
   const attempt = useAttemptKey()
   const link = useMutation(sendLink)
   const reconnect = useMutation(sendReconnect)
-  const test = useMutation(sendTest)
+  const run = useMutation(sendTest)
   const form = useSchemaForm(schemaOf(entry), {
     [NAME]: suggestedName(entry, props.connections),
     ...Object.fromEntries(entry.fields.map((field) => [field.name, ''])),
@@ -182,6 +182,22 @@ function useAccess(props: Props, state: State) {
     setStage(afterRead(lake, may.manageCopies))
   }
 
+  async function test(target: Connection) {
+    setConnection(target)
+    setStage({ step: 'TESTING', phase: 'TEST' })
+    try {
+      const answer = await run.mutateAsync({ params: { companyId, connectionId: target.id } })
+      if (answer.result !== 'WORKING') {
+        setStage({ step: 'REFUSED', answer })
+        return
+      }
+      await read(target)
+    } catch (failure) {
+      setStage({ step: 'ACCESS' })
+      setServerError(form, failure)
+    }
+  }
+
   async function submit(values: Record<string, string>) {
     let target: Connection
     try {
@@ -201,22 +217,15 @@ function useAccess(props: Props, state: State) {
       )
       return
     }
-    setConnection(target)
-    setStage({ step: 'TESTING', phase: 'TEST' })
-    try {
-      const answer = await test.mutateAsync({ params: { companyId, connectionId: target.id } })
-      if (answer.result !== 'WORKING') {
-        setStage({ step: 'REFUSED', answer })
-        return
-      }
-      await read(target)
-    } catch (failure) {
-      setStage({ step: 'ACCESS' })
-      setServerError(form, failure)
-    }
+    await test(target)
   }
 
-  return { form, submit }
+  /** The other person sent the keys of a link: the window goes on from the test. */
+  async function arrive(target: Connection) {
+    await test(target)
+  }
+
+  return { form, submit, arrive }
 }
 
 /** "Ligar e copiar agora": the one `PUT` that sets the copy; a refused name sends the person back to choose. */

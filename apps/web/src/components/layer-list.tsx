@@ -44,8 +44,8 @@ export type LayerListProps<Row> = {
   folders?: readonly LayerFolder[]
 }
 
-/** A row is 48px, taller only when its words wrap. */
-const CELL = 'h-12 whitespace-normal py-xs'
+/** A row is `row-table` tall, taller only when its words wrap. */
+const CELL = 'whitespace-normal'
 
 const RowHref = createContext<string | undefined>(undefined)
 
@@ -53,7 +53,7 @@ const RowHref = createContext<string | undefined>(undefined)
 export function RowLink(props: { className?: string; children: ReactNode }) {
   const href = useContext(RowHref)
   return (
-    <Link to={href} className={cn('underline-offset-2 hover:underline', props.className)}>
+    <Link to={href} className={props.className}>
       {props.children}
     </Link>
   )
@@ -67,7 +67,7 @@ function folderCell(folder: LayerFolder, column: LayerColumn<never>): ReactNode 
         <Link
           to={folder.to}
           search={folder.search}
-          className="flex w-fit min-w-0 items-center gap-md font-medium underline-offset-2 hover:underline"
+          className="flex w-fit min-w-0 items-center gap-md font-medium"
         >
           <span className="grid size-6 shrink-0 place-items-center rounded-control bg-surface-3">
             {folder.plate}
@@ -109,7 +109,7 @@ export function LayerList<Row>(props: LayerListProps<Row>) {
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
-                <TableHead key={column.id} className={cn('h-9', column.align && 'text-right')}>
+                <TableHead key={column.id} className={cn(column.align && 'text-right')}>
                   {column.header}
                 </TableHead>
               ))}

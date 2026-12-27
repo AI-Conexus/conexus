@@ -16,7 +16,7 @@ export function InputGroup({ className, ...props }: ComponentProps<'div'>) {
       data-slot="input-group"
       data-focus-frame
       className={cn(
-        'group/input-group relative flex h-9 w-full min-w-0 items-center rounded-control border border-transparent bg-raised shadow-1 has-[[data-slot=input-group-control]:disabled]:opacity-50 not-data-busy:has-[[data-slot=input-group-control]:focus-visible]:focus-field data-busy:has-[[data-slot=input-group-control]:focus-visible]:focus-ring has-[[data-slot][aria-invalid=true]]:border-danger has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto',
+        'group/input-group relative flex h-control max-md:h-11 w-full min-w-0 items-center rounded-control border border-transparent bg-raised dark:in-data-raised:bg-surface-4 shadow-1 has-[[data-slot=input-group-control]:disabled]:opacity-50 not-data-busy:has-[[data-slot=input-group-control]:focus-visible]:focus-field data-busy:has-[[data-slot=input-group-control]:focus-visible]:focus-ring has-[[data-slot][aria-invalid=true]]:border-danger has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto',
         className,
       )}
       {...props}
