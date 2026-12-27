@@ -63,6 +63,19 @@ type Discovery = {
   ): Promise<Readonly<{ kind: string }>>
 }
 
+export type CopiedAccounts = Readonly<{
+  /** Undefined: no copy. `account` null: the copy is of the login's account. */
+  held(tx: ReadTx, connectionId: ConnectionId): Promise<{ account: string | null } | undefined>
+  note(
+    tx: CommandTx,
+    connectionId: ConnectionId,
+    change: Readonly<{
+      before: string
+      answer?: Readonly<{ account: string; same: boolean; by: PersonId }> | undefined
+    }>,
+  ): Promise<void>
+}>
+
 export type Deps = {
   database: Database
   identity: IdentityPorts
@@ -95,8 +108,8 @@ export type Deps = {
     at: { companyId: CompanyId; connectionId: ConnectionId },
     tx: CommandTx,
   ) => Promise<void>
-  /** The connection was signed in to another account, inside the transaction that writes the login; handed in by `main.ts`. */
-  accountChanged: (tx: CommandTx, connectionId: ConnectionId) => Promise<void>
+  /** Which account the connection's copy is of, kept inside the transaction that writes a new login; handed in by `main.ts`. */
+  accounts: CopiedAccounts
   /** What the copy owes AWS before that transaction, each delete committed through the person's own door. */
   emptyCopy: (
     at: { companyId: CompanyId; connectionId: ConnectionId },

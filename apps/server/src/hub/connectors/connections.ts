@@ -14,7 +14,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { allowIdle, transactionLock, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
-import { otherKeys } from './account-changed.ts'
+import { noteKeys } from './account-note.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
 import { recordConnection, recordRemoved } from './connection-records.ts'
 import { databaseEntryOf, relinkDatabase, withDatabase } from './database.ts'
@@ -172,6 +172,8 @@ export async function reconnect(
   input: OfConnection & {
     credential: Record<string, string>
     reach?: DatabaseReachKind | undefined
+    /** The person's answer to "É a mesma conta?", asked only when the Hub cannot tell. */
+    sameAccount?: boolean | undefined
   },
 ): Promise<Connection> {
   const source = await databaseSourceOf(deps, input)
@@ -197,10 +199,11 @@ export async function reconnect(
       const pasted = pastedOf(auth, input.credential)
       const id = input.connectionId
       const at = { id, companyId: input.companyId, connector }
-      // Keys sealed by an older shape of the connector cannot be told apart: they count as another.
-      const before = auth.credential.safeParse(JSON.parse(await sealedText(deps, tx, at)))
-      if (!before.success || otherKeys(auth.identifiedBy, before.data, pasted))
-        await deps.accountChanged(tx, id)
+      await noteKeys(deps, tx, {
+        ...{ id, auth, pasted, sameAccount: input.sameAccount },
+        before: await sealedText(deps, tx, at),
+        by: input.person.id,
+      })
       const sealed = seal(
         deps.sealKeys,
         sealContext({ id, companyId: input.companyId, connector }),

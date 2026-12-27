@@ -267,6 +267,7 @@ test('Conectar de novo com outra conta do Google recomeça a cópia; com a mesma
   }
   async function again(account: string | null) {
     await endRounds()
+    // Before the sign-in: the stored account is what the copy's rows are told by.
     if (account !== null)
       await on.hub.test.asOwner('update connectors.connection set account_ref = $1', [account])
     on.aws.seedTables(HELD)

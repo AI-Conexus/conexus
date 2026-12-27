@@ -276,6 +276,8 @@ export const reconnectConnection = defineOperation({
       credential: PastedCredential,
       // A database source alone; a reach other than the connection's is refused.
       reach: z.enum(DATABASE_REACH_KINDS).optional(),
+      // "É a mesma conta?", asked by CONNECTION_ACCOUNT_UNKNOWN and by nothing else.
+      sameAccount: z.boolean().optional(),
     }),
   },
   success: { status: 200, body: z.object({ connection: Connection }) },
@@ -283,6 +285,7 @@ export const reconnectConnection = defineOperation({
     ...READ_FAILURES,
     'CONNECTION_NOT_FOUND',
     'CONNECTION_REMOVING',
+    'CONNECTION_ACCOUNT_UNKNOWN',
     'CONNECTION_CREDENTIAL_INVALID',
     'CONNECTOR_UNKNOWN',
     'REACH_FIXED',

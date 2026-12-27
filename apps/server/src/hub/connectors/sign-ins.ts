@@ -16,7 +16,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { Secret } from '../../platform/secret.ts'
-import { noteOtherSignIn } from './account-changed.ts'
+import { noteSignIn } from './account-note.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { recordConnection } from './connection-records.ts'
@@ -311,7 +311,7 @@ async function written(
         // Conectar de novo keeps the connection: only a new one is a line.
         await recordConnection(tx, born, 'CONNECTION_LINKED', connector.id)
       } else {
-        await noteOtherSignIn(deps, tx, ofCompany(viewer, id), { id, ...got.account })
+        await noteSignIn(deps, tx, ofCompany(viewer, id), id)
         const [updated] = await tx
           .update(connection)
           .set({

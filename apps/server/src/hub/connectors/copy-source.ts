@@ -19,6 +19,7 @@ import { LAKE_TABLE_NAME_PATTERN } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import { accountIn, proven } from './account-proof.ts'
 import type { OAuthConnector } from './apps.ts'
 import type { CopyColumns, CopyRefused } from './copy-columns.ts'
 import { refusedBy } from './copy-columns.ts'
@@ -106,6 +107,10 @@ export type CopySource = {
     table: Readonly<{ source: string; label: string }>,
   ): CopyTable | null
   open(at: Where): Promise<CopyOpened>
+  /** Which account the connection's login is of, to compare with the one the rows are of. */
+  account(tx: ReadTx, at: Where): Promise<string>
+  /** Null when the login reaches the source; else why it does not. */
+  proves(at: Where): Promise<CopyRefused | null>
   /** The login and reach of a database connection's round; `GONE` for one that is not a database. */
   openDatabase(at: Where): Promise<DatabaseOpened>
   /** Asks the source for its tables' columns and keeps them: a round's, never a screen's. */
@@ -331,6 +336,14 @@ export function createCopySource(deps: Deps): CopySource {
       }
     },
     openDatabase: (at) => openDatabase(deps, at),
+    account: (tx, at) => accountIn(deps, tx, at),
+    proves: (at) =>
+      proven(deps, at, async () => {
+        const found = await opened(at)
+        if (found === null) return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
+        const login = await loginOf(deps, scopeOf(at), found)
+        return login.kind === 'LOGIN' ? null : login
+      }),
     taskRefused: (at, startedAt) => taskRefusedIn(deps, at, startedAt),
     replacedKeyWorks: (at, startedAt) => replacedKeyWorks(deps, at, startedAt),
     recovered: (at) => keyRecovered(deps, at),

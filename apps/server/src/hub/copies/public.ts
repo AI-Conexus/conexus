@@ -6,7 +6,7 @@ export { COPY_TIMEZONE } from './lake-due.ts'
 export { lakeFolderExists } from './lake-folders.ts'
 
 import { copiedColumns } from './lake-marked.ts'
-import { oweRestart } from './lake-restart.ts'
+import { heldAccount, noteAccount } from './lake-restart.ts'
 
 export {
   copiedColumns,
@@ -30,4 +30,4 @@ export {
 export { lakeCopiesOf } from './lake-wiring.ts'
 
 /** What the connectors ask of the copies, given at the Hub's start (subjects do not import each other). */
-export const copyPorts = { copiedColumns, accountChanged: oweRestart }
+export const copyPorts = { copiedColumns, accounts: { held: heldAccount, note: noteAccount } }

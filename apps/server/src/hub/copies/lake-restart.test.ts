@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { call } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import {
   DAILY,
   finished,
@@ -14,39 +15,114 @@ import {
 
 const HELD = ['raw', 'bronze', 'silver'].map((area) => `${area}/sankhya__parceiros`)
 
-/** A copy read once, its tables in the lake, and "Conectar de novo" with the keys changed by `change`. */
-async function reconnected(
-  t: Parameters<typeof lakeCopyOn>[0],
-  change: Readonly<Record<string, string>>,
-) {
+/** A copy read once, its tables in the lake. */
+async function copied(t: Parameters<typeof lakeCopyOn>[0]) {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   on.viewOf(await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY }))
   await finished(on, connection, NOTAS_E_PARCEIROS)
   on.aws.seedTables(...HELD)
-  // The double takes one key, so the other account is left again before the round that reads.
-  for (const credential of [{ ...on.fake.credential, ...change }, on.fake.credential]) {
-    const url = `${on.base}/${connection}/credential`
-    const answered = await call(on.hub, on.ana, 'PUT', url, { credential })
-    assert.equal(answered.statusCode, 200, answered.body)
-  }
-  assert.equal((await on.run(connection)).statusCode, 202)
-  await on.hub.lakeRuns.idle()
-  const [round] = (await runsOf(on, connection)).slice(-1)
-  return { on, whole: wholeOf(on, round?.id), history: (await runsOf(on, connection)).length }
+  return { on, connection }
 }
 
-test('conectar de novo com outra conta esvazia as tabelas e a rodada seguinte lê tudo do começo', async (t) => {
-  const { on, whole, history } = await reconnected(t, { clientId: 'outra-conta' })
+type Copied = Awaited<ReturnType<typeof copied>>
 
-  assert.deepEqual(on.aws.tables(), [])
-  assert.deepEqual([whole.sankhya__notas, whole.sankhya__parceiros], [true, true])
-  assert.equal(history, 2)
+/** "Conectar de novo" with the double's key changed by `change`, and the answer when one is given. */
+async function save(
+  { on, connection }: Copied,
+  change: Readonly<Record<string, string>>,
+  sameAccount?: boolean,
+) {
+  const url = `${on.base}/${connection}/credential`
+  const credential = { ...on.fake.credential, ...change }
+  return call(on.hub, on.ana, 'PUT', url, {
+    credential,
+    ...(sameAccount === undefined ? {} : { sameAccount }),
+  })
+}
+
+async function round({ on, connection }: Copied) {
+  assert.equal((await on.run(connection)).statusCode, 202)
+  await on.hub.lakeRuns.idle()
+  const [last] = (await runsOf(on, connection)).slice(-1)
+  return last
+}
+
+const held = ({ on }: Copied) => [...on.aws.tables()].sort()
+
+/** The double takes one key, so another account is told on the copy's side: its rows are of one the login is not. */
+function ofAnotherAccount({ on }: Copied) {
+  return on.hub.test.asOwner(`update copies.lake_copy set copied_account = 'outra'`)
+}
+
+test('uma chave de outra conta pede a resposta e nada é gravado sem ela', async (t) => {
+  const copy = await copied(t)
+
+  const asked = await save(copy, { clientId: 'outra' })
+
+  assert.deepEqual([asked.statusCode, codeOf(asked)], [409, 'CONNECTION_ACCOUNT_UNKNOWN'])
+  await finished(copy.on, copy.connection, NOTAS_E_PARCEIROS)
+  assert.deepEqual(held(copy), [...HELD].sort())
 })
 
-test('conectar de novo na mesma conta, só com o segredo novo, não apaga nem recomeça nada', async (t) => {
-  const { on, whole } = await reconnected(t, { clientSecret: 'segredo-novo' })
+test('outra conta: as tabelas saem e a rodada seguinte lê tudo do começo', async (t) => {
+  const copy = await copied(t)
+  await ofAnotherAccount(copy)
+  assert.equal((await save(copy, {}, false)).statusCode, 200)
 
-  assert.deepEqual([...on.aws.tables()].sort(), [...HELD].sort())
-  assert.equal(whole.sankhya__parceiros, false)
+  const last = await round(copy)
+
+  assert.deepEqual(held(copy), [])
+  const whole = wholeOf(copy.on, last?.id)
+  assert.deepEqual([whole.sankhya__notas, whole.sankhya__parceiros], [true, true])
+  assert.equal((await runsOf(copy.on, copy.connection)).length, 2, 'the history stays')
+})
+
+test('a mesma conta, respondido pela pessoa: nada sai e nada recomeça', async (t) => {
+  const copy = await copied(t)
+  await ofAnotherAccount(copy)
+  assert.equal((await save(copy, {}, true)).statusCode, 200)
+
+  const last = await round(copy)
+
+  assert.deepEqual(held(copy), [...HELD].sort())
+  assert.equal(wholeOf(copy.on, last?.id).sankhya__parceiros, false)
+  assert.deepEqual(
+    await copy.on.rows(
+      `select answered_same, answered_by = $1 as by_ana from copies.lake_copy`,
+      [copy.on.ana.id],
+    ),
+    [{ answered_same: true, by_ana: true }],
+  )
+})
+
+test('só o segredo novo não pergunta nem apaga', async (t) => {
+  const copy = await copied(t)
+  assert.equal((await save(copy, { clientSecret: 'segredo-novo' })).statusCode, 200)
+
+  await round(copy)
+
+  assert.deepEqual(held(copy), [...HELD].sort())
+  assert.deepEqual(
+    await copy.on.rows(`select copied_account, answered_same from copies.lake_copy`),
+    [{ copied_account: null, answered_same: null }],
+  )
+})
+
+test('com a chave errada as linhas ficam, e voltar à conta copiada não apaga nada', async (t) => {
+  const copy = await copied(t)
+  assert.equal((await save(copy, { clientId: 'errado' }, false)).statusCode, 200)
+
+  const refused = await round(copy)
+
+  const ended = await copy.on.rows(`select outcome, code from copies.lake_run where id = $1`, [
+    refused?.id,
+  ])
+  assert.deepEqual(ended, [{ outcome: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH' }])
+  assert.deepEqual(held(copy), [...HELD].sort())
+
+  assert.equal((await save(copy, {})).statusCode, 200)
+  const back = await round(copy)
+  assert.deepEqual(held(copy), [...HELD].sort())
+  assert.equal(wholeOf(copy.on, back?.id).sankhya__parceiros, false)
 })

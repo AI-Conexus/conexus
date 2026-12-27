@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d2025121-b349-4e09-8781-e9be14b8e032",
+  "id": "a8b726cf-4c17-455e-ae2d-1fbcd8d70038",
   "prevIds": ["62eab658-3621-4548-8e87-5aacbe7941e1"],
   "ddl": [
     {
@@ -3369,19 +3369,6 @@
       "generated": null,
       "identity": null,
       "name": "retry_due_at",
-      "entityType": "columns",
-      "schema": "copies",
-      "table": "lake_copy"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "restart_owed",
       "entityType": "columns",
       "schema": "copies",
       "table": "lake_copy"
@@ -14675,6 +14662,84 @@
       "name": "source",
       "entityType": "views",
       "schema": "ontology"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "copied_account",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_account",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_same",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_by",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_at",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "restarted_at",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_copy"
     }
   ],
   "renames": []

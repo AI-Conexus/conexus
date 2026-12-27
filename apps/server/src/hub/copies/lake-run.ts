@@ -23,7 +23,8 @@ import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { discoveryStarter } from './lake-discover.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
-import { settleRestart } from './lake-restart.ts'
+import { accountMoved } from './lake-restart.ts'
+import { restartedRound } from './lake-restart-round.ts'
 import { opened } from './lake-round-open.ts'
 import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
@@ -169,14 +170,17 @@ function unreadEnd(read: Unread): RunEnd {
   return { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH', table: null, system: read.system }
 }
 
-async function start(deps: LakeRunDeps, line: Line, started: Started) {
-  const { at, copy } = started
-  const run = LakeRunId.parse(started.run)
+async function start(deps: LakeRunDeps, line: Line, asked: Started) {
+  const { at } = asked
+  const run = LakeRunId.parse(asked.run)
   function ended(end: RunEnd) {
     return closeLakeRun(deps, at, { run, end, tables: [], cause: 'START' })
   }
-  if (copy.lake === null || !copy.lake.ready) return ended(UNAVAILABLE)
-  const { where, lakeId } = copy.lake
+  if (asked.copy.lake === null || !asked.copy.lake.ready) return ended(UNAVAILABLE)
+  const { where, lakeId } = asked.copy.lake
+  const restart = await restartedRound(deps, asked)
+  if (restart.kind !== 'READS') return ended(restart)
+  const { started } = restart
   const plan = await writeColumns(deps, started)
   if (plan.kind !== undefined) return ended(unreadEnd(plan))
   const { tables } = plan
@@ -185,13 +189,15 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
     if (started.whole) await owesNoWholeRead(deps, started)
     return ended({ kind: 'COMPLETE' })
   }
-  const asked = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
-  if (asked === null) return
-  if (asked.kind === 'FAILED') {
-    const { code, system } = asked
+  const round = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
+  if (round === null) return
+  if (round.kind === 'FAILED') {
+    const { code, system } = round
     return ended({ kind: 'ERROR', code, table: null, system })
   }
-  const { spec, reread, publish } = asked
+  // Connected to another account while this round waited: it would read it over the old rows.
+  if (await accountMoved(deps, at, started.connection)) return ended({ kind: 'INTERRUPTED' })
+  const { spec, reread, publish } = round
   const bytes = Buffer.byteLength(spec)
   if (bytes > PARAMETER_MAX_BYTES) {
     deps.log.error({ companyId: at.companyId, runId: run, bytes }, 'COPY_LAKE_START_FAILED')
@@ -281,7 +287,6 @@ export function createLakeRuns(input: LakeRunDeps) {
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
     await settleBeforeRound(deps, at, connection, starting)
-    await settleRestart(deps, at, connection)
     const copy = askedOf(await readCopy(deps.database, at, connection), only)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')

@@ -1,17 +1,19 @@
 /**
  * "Conectar de novo" with another account: what was copied is the old account's, and a whole read
- * alone would keep the rows of a table the new one has empty. So the save of the login only notes it
- * (`restart_owed`), and the next round first drops every table of the copy with its stopping point,
- * then reads each as a first load. The tables, their grants and the history of the rounds stay.
+ * alone would keep the rows of a table the new one has empty. The save of the login keeps which
+ * account was copied; the next round compares, proves the new login reaches the source, and only
+ * then drops every table of the copy with its stopping point and reads each as a first load. The
+ * tables, their grants and the history of the rounds stay.
  */
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
+import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
+import { and, eq, exists, sql } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
-import type { CommandTx, CompanyScope, Database } from '../../platform/database.ts'
+import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { allowIdle, transactionLock } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import type { CopyRefused, CopySource } from '../connectors/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
-import { lakeOf, openRoundOf } from './lake-close.ts'
+import { lakeOf } from './lake-close.ts'
 import { copyLock } from './lake-copy-rows.ts'
 import { dropTables } from './lake-drop.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
@@ -20,53 +22,118 @@ type Deps = Readonly<{
   database: Database
   tables: LakeTables
   log: FailureLog
+  source: Pick<CopySource, 'account' | 'proves'>
   treatment?: (() => Pick<TreatmentHooks, 'endMove'>) | undefined
 }>
 
 // A table's three areas and its stopping point, each AWS call given 3 s.
 const DROP_IDLE_MS = 30_000
 
+/** The account the rows are of, when the connection has a copy; `account` null: the login's. */
+export async function heldAccount(tx: ReadTx, connectionId: ConnectionId) {
+  const marked = tx
+    .select({ one: sql`1` })
+    .from(lakeTable)
+    .where(eq(lakeTable.connectionId, connectionId))
+  const [copy] = await tx
+    .select({ account: lakeCopy.copiedAccount })
+    .from(lakeCopy)
+    .where(and(eq(lakeCopy.connectionId, connectionId), exists(marked)))
+  return copy
+}
+
+export type Answer = Readonly<{ account: string; same: boolean; by: PersonId }>
+
 /** Inside the transaction that writes the new login, so neither stands without the other. */
-export async function oweRestart(tx: CommandTx, connectionId: ConnectionId): Promise<void> {
+export async function noteAccount(
+  tx: CommandTx,
+  connectionId: ConnectionId,
+  { before, answer }: Readonly<{ before: string; answer?: Answer | undefined }>,
+): Promise<void> {
+  const said =
+    answer === undefined
+      ? {}
+      : {
+          answeredAccount: answer.account,
+          answeredSame: answer.same,
+          answeredBy: answer.by,
+          answeredAt: sql`statement_timestamp()`,
+        }
   await tx
     .update(lakeCopy)
-    .set({ restartOwed: true })
+    .set({ copiedAccount: sql`coalesce(${lakeCopy.copiedAccount}, ${before})`, ...said })
     .where(eq(lakeCopy.connectionId, connectionId))
 }
 
-async function owed(tx: CommandTx, connectionId: ConnectionId) {
+/** What the rows are of against the login's account now. */
+async function standingIn(deps: Deps, tx: ReadTx, companyId: CompanyId, id: ConnectionId) {
   const [copy] = await tx
-    .select({ owed: lakeCopy.restartOwed })
+    .select({
+      copied: lakeCopy.copiedAccount,
+      answered: lakeCopy.answeredAccount,
+      same: lakeCopy.answeredSame,
+    })
     .from(lakeCopy)
-    .where(eq(lakeCopy.connectionId, connectionId))
-  return copy?.owed === true
+    .where(eq(lakeCopy.connectionId, id))
+  if (!copy?.copied) return { kind: 'CURRENT' as const }
+  const account = await deps.source.account(tx, { companyId, connectionId: id })
+  if (account === copy.copied) return { kind: 'BACK' as const, account }
+  const vouched = copy.same === true && copy.answered === account
+  return { kind: vouched ? ('VOUCHED' as const) : ('OTHER' as const), account }
 }
 
-async function restarted(deps: Deps, tx: CommandTx, companyId: CompanyId, id: ConnectionId) {
-  await transactionLock(tx, copyLock(id))
-  // An open round reads with the old login: the drop waits for it, and the next round does it.
-  if (!(await owed(tx, id)) || (await openRoundOf(tx, id)) !== undefined) return
+/** The login is of an account the rows are not of: the round that opened before it reads no further. */
+export async function accountMoved(deps: Deps, at: CompanyScope, id: ConnectionId) {
+  const standing = await deps.database.read(at, (tx) => standingIn(deps, tx, at.companyId, id))
+  return standing.kind !== 'CURRENT' && standing.kind !== 'BACK'
+}
+
+async function dropped(deps: Deps, tx: CommandTx, companyId: CompanyId, id: ConnectionId) {
   await deps.treatment?.().endMove(tx, companyId)
   const rows = await tx
     .select({ name: lakeTable.name, silverName: lakeTable.silverName })
     .from(lakeTable)
     .where(eq(lakeTable.connectionId, id))
   const lake = await lakeOf(tx, companyId)
-  if (lake !== null) {
-    for (const row of rows) {
-      await allowIdle(tx, DROP_IDLE_MS)
-      await dropTables(deps, { companyId, connectionId: id }, lake, [row])
-    }
+  for (const row of lake === null ? [] : rows) {
+    await allowIdle(tx, DROP_IDLE_MS)
+    await dropTables(deps, { companyId, connectionId: id }, lake as NonNullable<typeof lake>, [row])
   }
   await tx
     .update(lakeTable)
     .set({ rows: null, bytes: null, lastRunId: null, sourceState: null, headerChange: null })
     .where(eq(lakeTable.connectionId, id))
-  await tx.update(lakeCopy).set({ restartOwed: false }).where(eq(lakeCopy.connectionId, id))
+  await tx
+    .update(lakeCopy)
+    .set({ restartedAt: sql`statement_timestamp()` })
+    .where(eq(lakeCopy.connectionId, id))
   deps.log.info({ companyId, connectionId: id, tables: rows.length }, 'COPY_RESTARTED')
 }
 
-/** With AWS out it answers 503 and the copy stays owed, so no round reads over the old account. */
-export async function settleRestart(deps: Deps, at: CompanyScope, connectionId: ConnectionId) {
-  await deps.database.command(at, (tx) => restarted(deps, tx, at.companyId, connectionId))
+export type Restart = Readonly<{ kind: 'CURRENT' | 'RESTARTED' | 'MOVED' }> | CopyRefused
+
+/**
+ * Before the open round reads. A login that does not reach the source leaves the rows where they
+ * are and the copy owing, and the round ends with the source's refusal. With AWS out it answers 503.
+ */
+export async function settleRestart(deps: Deps, at: CompanyScope, id: ConnectionId) {
+  const found = await deps.database.read(at, (tx) => standingIn(deps, tx, at.companyId, id))
+  if (found.kind === 'CURRENT') return { kind: 'CURRENT' } satisfies Restart
+  if (found.kind !== 'BACK') {
+    const refused = await deps.source.proves({ companyId: at.companyId, connectionId: id })
+    if (refused !== null) return refused satisfies Restart
+  }
+  return deps.database.command(at, async (tx): Promise<Restart> => {
+    await transactionLock(tx, copyLock(id))
+    const standing = await standingIn(deps, tx, at.companyId, id)
+    // Connected again while the source was asked: what was proven is not this login.
+    if ('account' in standing && 'account' in found && standing.account !== found.account)
+      return { kind: 'MOVED' }
+    if (standing.kind === 'OTHER') await dropped(deps, tx, at.companyId, id)
+    await tx
+      .update(lakeCopy)
+      .set({ copiedAccount: null })
+      .where(eq(lakeCopy.connectionId, id))
+    return { kind: standing.kind === 'OTHER' ? 'RESTARTED' : 'CURRENT' }
+  })
 }

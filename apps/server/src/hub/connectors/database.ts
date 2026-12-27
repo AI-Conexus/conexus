@@ -16,7 +16,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { allowIdle, memberScope, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
-import { noteOtherDatabase } from './account-changed.ts'
+import { noteDatabase } from './account-note.ts'
 import { categoryOf } from './catalog-subjects.ts'
 import { recordConnection } from './connection-records.ts'
 import type { DatabaseLogin } from './database-address.ts'
@@ -260,7 +260,7 @@ export async function relinkDatabase(
       const token = Object.fromEntries(BRIDGE_FIELDS.map((name) => [name, before[name] ?? '']))
       fields = { ...pasted, ...token }
     } else await assertPublic(deps, pasted)
-    await noteOtherDatabase(deps, tx, id, { before, after: pasted })
+    await noteDatabase(deps, tx, id, before)
     await tx
       .update(connection)
       .set({
