@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { LakeCatalog, LakeFolder } from '@conexus/hub-api'
+import pg from 'pg'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, personOn, post } from '../identity/test-hub.ts'
@@ -135,4 +136,73 @@ test('o Ouro ainda não aprovado: quem lê tratamentos o vê, o membro com a cam
 
   await on.approved(id, version)
   assert.deepEqual(on.names((await on.catalog(member)).tables), ['gold.venda'])
+})
+
+// The size of a reading (#1755): the columns of every table are most of the lake's bytes, and the
+// catalog shows none. Refused the column, the database answers only a reading that does not ask it.
+test('o catálogo e as pastas não leem `columns` do banco', async (t) => {
+  const on = await catalogOn(t)
+  const [granted] = await on.rows(
+    `select string_agg(quote_ident(attname), ', ') as names from pg_attribute
+     where attrelid = 'copies.lake_table'::regclass and attnum > 0 and not attisdropped
+       and attname <> 'columns'`,
+  )
+  await on.rows('revoke select on copies.lake_table from hub_company')
+  await on.rows(`grant select (${String(granted?.names)}) on copies.lake_table to hub_company`)
+
+  const { tables } = await on.catalog()
+  const url = `/api/companies/${on.companyId}/lake-layers/bronze/folders`
+  const folders = await call(on.hub, on.ana, 'GET', url)
+
+  assert.ok(on.names(tables).includes('bronze.sankhya__notas'))
+  assert.equal(folders.statusCode, 200, folders.body)
+})
+
+/** Every row the database answers from here on, as one text: what a reading takes from it (#1755). */
+function answered(t: TestContext) {
+  const rows: unknown[] = []
+  const real = pg.Client.prototype.query
+  t.mock.method(pg.Client.prototype, 'query', function (this: pg.Client, ...args: unknown[]) {
+    const result: unknown = Reflect.apply(real, this, args)
+    if (result instanceof Promise) void result.then((read) => rows.push(Object(read).rows))
+    return result
+  })
+  return () => JSON.stringify(rows.splice(0))
+}
+
+test('as tratadas, a página da tabela e o catálogo tiram do banco só o que mostram', async (t) => {
+  const on = await catalogOn(t)
+  await on.copyEnded()
+  for (const [table, column] of [
+    ['sankhya__notas', 'fora_do_molde'],
+    ['sankhya__parceiros', 'de_outra_tabela'],
+  ])
+    await on.rows(
+      `update copies.lake_table set columns = columns || jsonb_build_array(
+         jsonb_build_object('name', $2::text, 'type', 'text', 'description', null)) where name = $1`,
+      [table, column],
+    )
+  await on.rows(
+    `insert into copies.lake_run select (jsonb_populate_record(r, jsonb_build_object(
+       'id', gen_random_uuid(), 'started_at', r.started_at - interval '1 day',
+       'trace_parent', 'rodada-antiga'))).* from copies.lake_run r`,
+  )
+  const taken = answered(t)
+  async function read(path: string) {
+    const url = `/api/companies/${on.companyId}/${path}`
+    const response = await call(on.hub, on.ana, 'GET', url)
+    assert.equal(response.statusCode, 200, response.body)
+    return taken()
+  }
+
+  const treated = await read('data/treated')
+  const silver = await read('lake-layers/silver/tables/sankhya__notas')
+  const bronze = await read('lake-layers/bronze/tables/sankhya__notas')
+  const catalog = await read('lake-catalog')
+
+  assert.ok(bronze.includes('fora_do_molde'), 'the reading of the database is seen')
+  assert.ok(!treated.includes('fora_do_molde'), 'the treated list takes a column no mold shows')
+  assert.ok(!silver.includes('fora_do_molde'), 'the silver page takes a column no mold shows')
+  assert.ok(!bronze.includes('de_outra_tabela'), 'the table page takes another table’s columns')
+  assert.ok(!catalog.includes('rodada-antiga'), 'the catalog takes a round older than the last')
 })

@@ -19,10 +19,11 @@ const buttonClasses = cva(
       variant: {
         primary:
           'lit hover:lit-bright disabled:bg-none disabled:bg-surface-4 disabled:text-text-2 disabled:opacity-100 disabled:shadow-none data-disabled:bg-none data-disabled:bg-surface-4 data-disabled:text-text-2 data-disabled:opacity-100 data-disabled:shadow-none',
-        default: 'bg-raised text-text shadow-1 hover:shadow-2',
+        default: 'bg-raised text-text shadow-1 hover:shadow-2 dark:in-data-raised:bg-surface-4',
         ghost: 'bg-transparent text-text-2 hover:bg-surface-3 hover:text-text',
         // A destructive action: neutral on the page, full danger only at its confirmation (V55).
-        danger: 'bg-raised text-danger-text shadow-1 hover:shadow-2',
+        danger:
+          'bg-raised text-danger-text shadow-1 hover:shadow-2 dark:in-data-raised:bg-surface-4',
         'danger-confirm': 'bg-danger text-on-ink',
       },
       size: {
@@ -41,6 +42,14 @@ const buttonClasses = cva(
     defaultVariants: { variant: 'default', size: 'default' },
   },
 )
+
+// No link is underlined (the founder, 2026-12-25). A link that stands alone is a ghost button.
+/** A value or a name that opens something: its own weight and ink, the fill of a row under the pointer. */
+export const quietLink = 'rounded-control hover:bg-surface-3 hover:text-text'
+/** A link inside a sentence, told from the words around it by ink at weight 500. */
+export const textLink = `${quietLink} font-medium text-text`
+/** A name that opens another page: a quiet link with a small "›" after it. */
+export const nameLink = `${quietLink} page-mark`
 
 /** A button's classes, merged, also for a link drawn as a button, which no `cn` reaches. */
 export function buttonVariants(props?: VariantProps<typeof buttonClasses>): string {

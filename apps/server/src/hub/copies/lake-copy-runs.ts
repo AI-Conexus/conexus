@@ -22,7 +22,7 @@ import {
 } from './lake-run-view.ts'
 import { lakeRun } from './tables.ts'
 
-type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>
+type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now' | 'runs'>
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
 /** The connector's declared tables, in the order a round copies them. */
 type Declared = readonly Readonly<{ source: string; label: LocalizedText }>[]

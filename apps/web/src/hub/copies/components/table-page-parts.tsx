@@ -1,5 +1,12 @@
-import type { CompanyId, LakeTableSummary, TableRef, TreatedTable } from '@conexus/hub-api'
-import { getRouteApi, Link, useParams } from '@tanstack/react-router'
+import type {
+  CompanyId,
+  LakeTableName,
+  LakeTableSummary,
+  MovedTableId,
+  TableRef,
+  TreatedTable,
+} from '@conexus/hub-api'
+import { Link, useParams } from '@tanstack/react-router'
 import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
@@ -19,8 +26,6 @@ import { Failed } from './lake-runs.tsx'
 import { RemedyLink } from './remedy-link.tsx'
 import { RunCopy, TreatedRun } from './table-page-run.tsx'
 import type { ListedView, TableView } from './table-page-view.ts'
-
-const route = getRouteApi('/_app/$company/data/$layer/$table')
 
 export function bronzeView(
   table: LakeTableSummary,
@@ -176,11 +181,11 @@ export function TableActions(props: {
   /** Whether the details panel is open: its button opens and closes it. */
   panel: boolean
   onPanel: () => void
+  onMove: (table: LakeTableName, tableId: MovedTableId) => void
 }) {
   const { t } = useTranslation('copies')
   const { companyId, view } = props
   const may = useMay()
-  const navigate = route.useNavigate()
   const consult = (
     <Link
       from="/$company"
@@ -199,11 +204,8 @@ export function TableActions(props: {
       {consult}
       {view.layer !== 'bronze' && (
         <MoveButton
-          companyId={companyId}
-          layer={view.layer}
-          table={view.name}
           tableId={view.treated?.id}
-          onMoved={(name) => void navigate({ params: { table: name }, search: {}, replace: true })}
+          onMove={(tableId) => props.onMove(view.name, tableId)}
         />
       )}
       {may.manageDataGrants && <AccessLink may layer={view.layer} table={view.name} phoneIcon />}

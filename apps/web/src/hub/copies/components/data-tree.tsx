@@ -41,7 +41,8 @@ import { Branching, useWhere } from './tree-branching.tsx'
 import { SPACE, TAIL } from './tree-line.ts'
 import { LakeFailure, SearchResults } from './tree-search-results.tsx'
 
-const ICON = '[&_svg]:size-4'
+// A row of the tree is `row-dense` (design V58); under a finger it keeps its 44.
+const ICON = 'h-row-dense [&_svg]:size-4'
 // A table's icon sits past its folder's, as a level below it, and in line with the folders beside it.
 const LEAF = cn(ICON, '[&>svg]:ml-5')
 
@@ -126,7 +127,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
   function link(toggle: () => void) {
     if (pick !== undefined) {
       return (
-        <SidebarMenuButton room="arrow" onClick={toggle}>
+        <SidebarMenuButton room="arrow" className={ICON} onClick={toggle}>
           {content}
         </SidebarMenuButton>
       )
@@ -162,7 +163,7 @@ function FolderItem(props: Branch & { folder: LakeFolder }) {
             <TableLeaf key={table.name} layer={layer} table={table} pick={pick} />
           ))}
           {inside.length === 0 && leaves.length === 0 && (
-            <SidebarMenuSubItem className="px-sm py-xs text-label text-text-2">
+            <SidebarMenuSubItem className="py-xs pr-sm pl-2xl text-label text-text-2">
               {t('emptyFolder')}
             </SidebarMenuSubItem>
           )}

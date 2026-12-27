@@ -238,6 +238,24 @@ function askedOf<
   return { ...copy, tables: copy.tables.filter((table) => only.includes(table.name)) }
 }
 
+/** The starts in the line and the work a save leaves to run after its answer, waited for alike. */
+function pendingWork(pending: Set<Promise<void>>, log: FailureLog) {
+  return {
+    /** `about` names whose work failed, since the person already saw their save succeed. */
+    afterAnswer(work: Promise<unknown>, about: Readonly<Record<string, string>>): void {
+      const job: Promise<void> = work
+        .then(() => undefined)
+        .catch((error: unknown) => logFailure(log, databaseFailure(error), about))
+        .finally(() => pending.delete(job))
+      pending.add(job)
+    },
+    /** Resolves when all of it has ended: a test's wait, and the Hub's end. */
+    async idle(): Promise<void> {
+      while (pending.size > 0) await Promise.all(pending)
+    },
+  }
+}
+
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -252,7 +270,6 @@ export function createLakeRuns(input: LakeRunDeps) {
   const starting = new Set<string>()
   const readOnly: ReadonlySet<string> = starting
   const pending = new Set<Promise<void>>()
-
   async function iniciarRodada(
     at: CompanyScope,
     connection: ConnectionId,
@@ -306,7 +323,6 @@ export function createLakeRuns(input: LakeRunDeps) {
   }
 
   const iniciarDescoberta = discoveryStarter(deps, discoveryLine(deps, line, starting, pending))
-
   return Object.freeze({
     ...{ iniciarRodada, iniciarDescoberta, leavingRound: consumer.leavingRound },
     /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
@@ -318,10 +334,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     watch: consumer.watch,
     /** The rounds whose start is still in the line: their parameter may be written again. */
     starting: readOnly,
-    /** Resolves when every start in the line has ended: a test's wait, and the Hub's end. */
-    async idle(): Promise<void> {
-      while (pending.size > 0) await Promise.all(pending)
-    },
+    ...pendingWork(pending, deps.log),
   })
 }
 

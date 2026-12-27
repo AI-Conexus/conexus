@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import {
+  AgentId,
   CompanyId,
   ConnectionId,
   OperationId,
@@ -66,14 +67,18 @@ async function read(
   person: Person,
   table: string,
   by: ReadEntry['by'] = 'explorer',
-  { projectId = null, outcome = 'TABLE' }: { projectId?: ProjectId | null; outcome?: string } = {},
+  {
+    projectId = null,
+    agentId = null,
+    outcome = 'TABLE',
+  }: { projectId?: ProjectId | null; agentId?: ReadEntry['agentId']; outcome?: string } = {},
 ) {
   const done = await on.recorded({
     companyId: on.companyId,
     personId: PersonId.parse(person.id),
     by,
     projectId,
-    agentId: null,
+    agentId,
     threadId: null,
     verb: 'SAMPLE',
     tables: [table],
@@ -116,6 +121,25 @@ test('quem leu o que vem da fonte: cada leitor uma vez, do mais novo ao mais vel
     { agent: 'EXPLORER', name: 'Bruno Reis' },
   ])
   assert.deepEqual(await listedBy(on, on.dora), await listedBy(on, on.ana))
+})
+
+// Criterion 3 of card #2334, "sem repetir": two readers the screen names alike are one line.
+test('dois agentes salvos, que a tela chama pelo mesmo nome, são uma linha só', async (t) => {
+  const on = await sourceOn(t)
+  for (const agentId of [AgentId.parse(randomUUID()), AgentId.parse(randomUUID())])
+    await read(on, on.bruno, 'gold.venda', 'agent', { agentId })
+  assert.deepEqual(await listedBy(on, on.ana), [{ agent: 'AGENT', name: null }])
+})
+
+test('duas pessoas de mesmo nome são dois leitores', async (t) => {
+  const on = await sourceOn(t)
+  await on.hub.test.asOwner(`update auth.user set name = 'Bruno Reis' where id = $1`, [on.dora.id])
+  await read(on, on.bruno, 'gold.venda')
+  await read(on, on.dora, 'gold.venda')
+  assert.deepEqual(await listedBy(on, on.ana), [
+    { agent: 'EXPLORER', name: 'Bruno Reis' },
+    { agent: 'EXPLORER', name: 'Bruno Reis' },
+  ])
 })
 
 test('fica de fora a leitura recusada, a de mais de sete dias e a de outra tabela', async (t) => {

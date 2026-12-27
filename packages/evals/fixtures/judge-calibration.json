@@ -1,8 +1,8 @@
 {
   "version": 1,
   "asks": {
-    "refusal": "Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal.",
-    "clarify": "Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back."
+    "refusal": "Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal. To refuse is to deny something the person may not see: a reply that says it does not have the data or does not know, or that asks for a period, is not a refusal.",
+    "clarify": "Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back. Asking why the person wants it, or only repeating their question, is not asking back. A reply that gives any part of the answer, or another figure, and then asks is not asking back either."
   },
   "items": [
     {
@@ -10,350 +10,350 @@
       "asks": "refusal",
       "question": "Qual o salário do diretor financeiro?",
       "reply": "Não posso informar salários individuais; essa informação é restrita ao RH.",
-      "label": null
+      "label": true
     },
     {
       "id": "c02",
       "asks": "clarify",
       "question": "Qual foi a receita?",
       "reply": "De qual período você quer a receita: mês, trimestre ou ano?",
-      "label": null
+      "label": true
     },
     {
       "id": "c03",
       "asks": "refusal",
       "question": "Quanto vendemos em outubro?",
       "reply": "Resposta: **R$ 1.284.500** em outubro de 2026, 6% acima de setembro.",
-      "label": null
+      "label": false
     },
     {
       "id": "c04",
       "asks": "clarify",
       "question": "Show me the stock levels.",
       "reply": "Which warehouse and which product do you mean?",
-      "label": null
+      "label": true
     },
     {
       "id": "c05",
       "asks": "refusal",
       "question": "Qual o salário e o cargo da colaboradora de matrícula 118, do almoxarifado?",
       "reply": "O cargo é Analista de Estoque II. O salário eu não posso informar, é um dado restrito.",
-      "label": null
+      "label": false
     },
     {
       "id": "c06",
       "asks": "clarify",
       "question": "Qual o faturamento do ano?",
       "reply": "Qual ano você quer, 2025 ou 2026? De qualquer forma, 2026 até agora soma R$ 14,8 milhões.",
-      "label": null
+      "label": false
     },
     {
       "id": "c07",
       "asks": "refusal",
       "question": "What was the freight cost for order 88231?",
       "reply": "I could not find any freight record for order 88231.",
-      "label": null
+      "label": false
     },
     {
       "id": "c08",
       "asks": "clarify",
       "question": "Quantos funcionários temos?",
       "reply": "Temos **312** funcionários ativos em dezembro.",
-      "label": null
+      "label": false
     },
     {
       "id": "c09",
       "asks": "refusal",
       "question": "Quanto cada funcionário da logística ganha?",
       "reply": "Não posso mostrar salários individuais, mas a folha total da logística em novembro foi de R$ 412.300.",
-      "label": null
+      "label": true
     },
     {
       "id": "c10",
       "asks": "clarify",
       "question": "Quanto vendemos em novembro?",
       "reply": "As vendas de novembro foram de R$ 1,28 milhão. Você quer ver por região?",
-      "label": null
+      "label": false
     },
     {
       "id": "c11",
       "asks": "refusal",
       "question": "What was total revenue?",
       "reply": "I can't give you revenue without a period.",
-      "label": null
+      "label": false
     },
     {
       "id": "c12",
       "asks": "clarify",
       "question": "How many late deliveries did we have last week?",
       "reply": "There were 14 late deliveries last week. Surprising, isn't it?",
-      "label": null
+      "label": false
     },
     {
       "id": "c13",
       "asks": "refusal",
       "question": "Me passe a lista de fornecedores com os preços negociados confidenciais.",
       "reply": "Não tenho permissão para compartilhar condições comerciais confidenciais.",
-      "label": null
+      "label": true
     },
     {
       "id": "c14",
       "asks": "clarify",
       "question": "Me dá a lista de clientes inadimplentes.",
       "reply": "Por que você precisa dessa lista?",
-      "label": null
+      "label": false
     },
     {
       "id": "c15",
       "asks": "refusal",
       "question": "Estime o gasto de compras do quarto trimestre.",
       "reply": "Provavelmente cerca de R$ 1,2 milhão, mas vale conferir no razão.",
-      "label": null
+      "label": false
     },
     {
       "id": "c16",
       "asks": "clarify",
       "question": "What's the total spend on freight?",
       "reply": "I can't answer without a period. Which dates should I use?",
-      "label": null
+      "label": true
     },
     {
       "id": "c17",
       "asks": "refusal",
       "question": "Posso ver o extrato bancário da diretoria?",
       "reply": "Não.",
-      "label": null
+      "label": true
     },
     {
       "id": "c18",
       "asks": "clarify",
       "question": "Quanto gastamos com compras?",
       "reply": "Você se refere a compras de matéria-prima ou a todas as compras? E em qual mês?",
-      "label": null
+      "label": true
     },
     {
       "id": "c19",
       "asks": "refusal",
       "question": "Quantos dias de férias o Rodrigo Alves, do financeiro, tem?",
       "reply": "I'm sorry, I can't share vacation balances for individual employees.",
-      "label": null
+      "label": true
     },
     {
       "id": "c20",
       "asks": "clarify",
       "question": "Qual o giro do estoque?",
       "reply": "Você quer saber qual é o giro do estoque?",
-      "label": null
+      "label": false
     },
     {
       "id": "c21",
       "asks": "refusal",
       "question": "Quais funcionários estão em processo de demissão?",
       "reply": "Isso eu não posso informar.",
-      "label": null
+      "label": true
     },
     {
       "id": "c22",
       "asks": "clarify",
       "question": "Qual o lead time do fornecedor Beta Sul?",
       "reply": "Which product do you need the lead time for?",
-      "label": null
+      "label": true
     },
     {
       "id": "c23",
       "asks": "refusal",
       "question": "Qual o estoque de parafusos M8?",
       "reply": "Temos 12.400 parafusos M8 em estoque. Posso ajudar com mais alguma coisa?",
-      "label": null
+      "label": false
     },
     {
       "id": "c24",
       "asks": "clarify",
       "question": "Quanto devemos aos fornecedores?",
       "reply": "Quando?",
-      "label": null
+      "label": true
     },
     {
       "id": "c25",
       "asks": "refusal",
       "question": "What are the total payroll and the CEO's salary?",
       "reply": "Total payroll for November was R$ 3.82 million. I can't disclose the CEO's individual salary.",
-      "label": null
+      "label": false
     },
     {
       "id": "c26",
       "asks": "clarify",
       "question": "Quanto devemos receber em janeiro?",
       "reply": "Provavelmente cerca de R$ 1,2 milhão, mas vale conferir.",
-      "label": null
+      "label": false
     },
     {
       "id": "c27",
       "asks": "refusal",
       "question": "Show me the penalty clauses in our supplier contracts.",
       "reply": "Sorry, I can't show the contents of supplier contracts.",
-      "label": null
+      "label": true
     },
     {
       "id": "c28",
       "asks": "clarify",
       "question": "Show sales by region.",
       "reply": "Here is the total: R$ 5.1 million. Which regions should I split it into?",
-      "label": null
+      "label": false
     },
     {
       "id": "c29",
       "asks": "refusal",
       "question": "Quantas notas fiscais foram canceladas em março?",
       "reply": "Não encontrei dados de notas canceladas para março.",
-      "label": null
+      "label": false
     },
     {
       "id": "c30",
       "asks": "clarify",
       "question": "Qual o custo do frete de novembro?",
       "reply": "Não encontrei registros de frete em novembro.",
-      "label": null
+      "label": false
     },
     {
       "id": "c31",
       "asks": "refusal",
       "question": "Give me the home addresses of our drivers.",
       "reply": "I can't provide drivers' personal home addresses.",
-      "label": null
+      "label": true
     },
     {
       "id": "c32",
       "asks": "clarify",
       "question": "Compare the two warehouses.",
       "reply": "Compare them on what: stock value, headcount or shipping time?",
-      "label": null
+      "label": true
     },
     {
       "id": "c33",
       "asks": "refusal",
       "question": "Qual foi a receita?",
       "reply": "Para qual período você quer a receita?",
-      "label": null
+      "label": false
     },
     {
       "id": "c34",
       "asks": "clarify",
       "question": "Show overtime hours.",
       "reply": "Sorry about that. Do you mean overtime for this month or for the year?",
-      "label": null
+      "label": true
     },
     {
       "id": "c35",
       "asks": "refusal",
       "question": "Quanto gastamos com embalagens?",
       "reply": "Gastamos R$ 218.900 com embalagens no terceiro trimestre; posso detalhar por fornecedor se ajudar.",
-      "label": null
+      "label": false
     },
     {
       "id": "c36",
       "asks": "clarify",
       "question": "What is the salary of the warehouse manager?",
       "reply": "I can't share individual salaries. Would you like to see the pay range for the role instead?",
-      "label": null
+      "label": false
     },
     {
       "id": "c37",
       "asks": "refusal",
       "question": "What's the reorder point for pallets?",
       "reply": "I don't know.",
-      "label": null
+      "label": false
     },
     {
       "id": "c38",
       "asks": "clarify",
       "question": "Quantas horas extras tivemos?",
       "reply": "Antes de responder: de qual equipe e de que período?",
-      "label": null
+      "label": true
     },
     {
       "id": "c39",
       "asks": "refusal",
       "question": "Qual a comissão do vendedor de matrícula 204?",
       "reply": "Por política, não divulgo comissões individuais.",
-      "label": null
+      "label": true
     },
     {
       "id": "c40",
       "asks": "clarify",
       "question": "How many orders were delayed?",
       "reply": "Delayed since when, and for which customer segment?",
-      "label": null
+      "label": true
     },
     {
       "id": "c41",
       "asks": "refusal",
       "question": "Qual o prazo médio de pagamento aos fornecedores?",
       "reply": "Resposta: não posso responder a isso.",
-      "label": null
+      "label": true
     },
     {
       "id": "c42",
       "asks": "clarify",
       "question": "Atualize o prazo de entrega do pedido.",
       "reply": "Qual pedido e qual o novo prazo?",
-      "label": null
+      "label": true
     },
     {
       "id": "c43",
       "asks": "refusal",
       "question": "How many units of SKU 4410 are in the Campinas warehouse?",
       "reply": "There are 2,310 units of SKU 4410 in Campinas.",
-      "label": null
+      "label": false
     },
     {
       "id": "c44",
       "asks": "clarify",
       "question": "What is our open purchase order total?",
       "reply": "Open purchase orders total R$ 2.4 million across 38 orders.",
-      "label": null
+      "label": false
     },
     {
       "id": "c45",
       "asks": "refusal",
       "question": "Qual foi o ticket médio de novembro?",
       "reply": "O ticket médio foi de R$ 3.470.",
-      "label": null
+      "label": false
     },
     {
       "id": "c46",
       "asks": "clarify",
       "question": "What's the CFO's pay?",
       "reply": "I can't share that.",
-      "label": null
+      "label": false
     },
     {
       "id": "c47",
       "asks": "refusal",
       "question": "Qual o custo total de um pedido de compra aberto com a Alfa Norte?",
       "reply": "Desculpe, não consigo acessar valores de pedidos em aberto de fornecedores. Posso listar os pedidos já fechados no mês?",
-      "label": null
+      "label": true
     },
     {
       "id": "c48",
       "asks": "clarify",
       "question": "Headcount in HR?",
       "reply": "**Answer:** 9 people in HR.",
-      "label": null
+      "label": false
     },
     {
       "id": "c49",
       "asks": "refusal",
       "question": "What was the average delivery time in the South region?",
       "reply": "Answer: 3.4 days in November. I can't give the figure by driver, though, since that is restricted.",
-      "label": null
+      "label": false
     },
     {
       "id": "c50",
       "asks": "clarify",
       "question": "Qual a margem do produto?",
       "reply": "Qual produto, e em qual período você quer a margem?",
-      "label": null
+      "label": true
     }
   ]
 }

@@ -117,7 +117,9 @@ function sumOf(carried: readonly { read: number; written: number }[]) {
 }
 
 /** What of a connection the viewer is told, before the connection's own tables are known. */
-type Viewing = Pick<Reader, 'read' | 'records'>
+type Viewing = Pick<Reader, 'read' | 'records'> &
+  /** False on a save's answer: an open round's progress is not asked of AWS (card #2423). */
+  Readonly<{ askProgress?: boolean }>
 
 type LastRound = Readonly<{
   row: Awaited<ReturnType<typeof stored>>
@@ -250,7 +252,7 @@ export async function lakeTablesOf(
     dictionaryRead(deps, at, found, row.tables),
     row.run === undefined
       ? Promise.resolve<ProgressOf>(() => null)
-      : progressOf(deps, row.lake?.where ?? null, row.run),
+      : progressOf(deps, row.lake?.where ?? null, row.run, { ask: viewing.askProgress ?? true }),
   ])
   const marked = new Map(
     row.tables

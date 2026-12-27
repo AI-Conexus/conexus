@@ -1,10 +1,12 @@
+import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import { Fragment } from 'react'
+import { cloneElement, Fragment } from 'react'
 import { cn } from '../platform/cn.ts'
 import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {
   Breadcrumb,
+  BreadcrumbBack,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -13,32 +15,56 @@ import {
 } from './ui/breadcrumb.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
 
+// The page's own name takes what is left, so it is cut first. Each is clipped across only, so the press area above and
+// below it stays.
+const ONE_LINE =
+  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:block max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:min-w-0 max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:overflow-x-clip max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:text-ellipsis max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:whitespace-nowrap max-md:[&_[data-slot=breadcrumb-link]]:leading-7 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1'
+
 /**
  * Where an object's page sits: a link for each step above it, then its own name, which a page
  * still loading does not have.
  */
-export function ObjectPath(props: { links: readonly ReactElement[]; here?: string | undefined }) {
+export function ObjectPath(props: {
+  links: readonly ReactElement[]
+  here?: string | undefined
+  /** Where the path shares its line, a phone cuts its names instead of wrapping them. */
+  oneLine?: true
+}) {
+  const above = props.links.at(-1)
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
-        {props.links.map((link, at) => (
-          <Fragment key={link.key}>
-            {at > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem>
-              <BreadcrumbLink render={link} />
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-        {props.here !== undefined && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{props.here}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        )}
-      </BreadcrumbList>
-    </Breadcrumb>
+    <div className={cn('flex min-w-0 items-center gap-sm', props.oneLine && ONE_LINE)}>
+      {above !== undefined && (
+        // The same address as the last step, so it takes no words of its own from the link, and it
+        // stands outside the path, which lists each step once.
+        <BreadcrumbBack
+          render={cloneElement(
+            above,
+            undefined,
+            <ArrowLeftIcon aria-hidden="true" className="size-4" />,
+          )}
+        />
+      )}
+      <Breadcrumb>
+        <BreadcrumbList>
+          {props.links.map((link, at) => (
+            <Fragment key={link.key}>
+              {at > 0 && <BreadcrumbSeparator />}
+              <BreadcrumbItem>
+                <BreadcrumbLink render={link} />
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+          {props.here !== undefined && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{props.here}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
   )
 }
 
@@ -107,8 +133,8 @@ export function ObjectTabs<Tab extends string>(
   return (
     <Tabs compact value={props.tab} onValueChange={(value: Tab) => props.onTab(value)}>
       {/* On a phone the strip takes the page's side padding: six tabs, one with a count, need it at 390px. */}
-      <div className="overflow-x-auto max-md:-mx-lg">
-        <TabsList className="min-w-full border-b border-line">
+      <div className="relative z-10 overflow-x-auto max-md:-mx-lg max-md:-my-1">
+        <TabsList>
           {props.tabs.map((one) => (
             <TabsTrigger key={one.id} value={one.id}>
               {one.label}
@@ -139,7 +165,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-lg max-md:pt-lg md:px-2xl">
+      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-md max-md:pt-lg md:px-2xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
@@ -150,8 +176,8 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="overflow-x-auto md:mx-2xl">
-          <TabsList className="min-w-full border-line border-b">
+        <div className="relative z-10 overflow-x-auto max-md:-my-1 md:mx-2xl">
+          <TabsList>
             {props.tabs.map((one) => (
               <TabsTrigger key={one.id} value={one.id}>
                 {one.label}

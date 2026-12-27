@@ -12,7 +12,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
-import { lakeOf, markedTablesOf } from '../copies/public.ts'
+import { lakeOf, markedColumnsOf, markedRowsOf } from '../copies/public.ts'
 import { businessModelsOf, readersOf } from './business-models.ts'
 import {
   lastBuiltOf,
@@ -39,7 +39,7 @@ export async function markedAndTemplatesOf(
   tx: ReadTx,
   companyId: CompanyId,
 ) {
-  const marked = await markedTablesOf(tx)
+  const marked = await markedRowsOf(tx)
   const treatedOf = await reads.source.treatedLookup(tx, companyId)
   const templates = marked
     .toSorted((a, b) => a.name.localeCompare(b.name))
@@ -55,7 +55,7 @@ function refOf(layer: TableRef['layer'], table: LakeTableName) {
 }
 
 export async function tablesAwaitingFirstCopy(tx: ReadTx): Promise<TableRef[]> {
-  return (await markedTablesOf(tx))
+  return (await markedRowsOf(tx))
     .filter((table) => !table.appliedToCurrent)
     .map((table) => TableRef.parse({ layer: 'bronze', table: table.name }))
 }
@@ -178,16 +178,28 @@ export async function treatmentLakeOf(
 
 type Template = Awaited<ReturnType<typeof markedAndTemplatesOf>>['templates'][number]
 
-/** A `silver` table's columns as the mold declares them; a kept column takes its copied type. */
-export function treatedColumnsOf({ columns, treated }: Template) {
-  return treated.columns.map(({ column, as, cast }) => {
-    const copied = columns.find((each) => each.name === column)
-    return {
-      name: as,
-      type: treatedColumnType(cast, copied?.type ?? null),
-      description: copied === undefined ? null : treated.columnDescription(copied),
-    }
-  })
+/**
+ * Each `silver` table's columns as its mold declares them, by the table's id; a kept column takes its
+ * copied type. Of the copy's columns, only the ones the molds take are read from the database.
+ */
+export async function treatedColumnsOf(tx: ReadTx, templates: readonly Template[]) {
+  const wanted = new Map(
+    templates.map(({ id, treated }) => [id, treated.columns.map(({ column }) => column)]),
+  )
+  const stored = await markedColumnsOf(tx, wanted)
+  return new Map(
+    templates.map(({ id, treated }) => [
+      id,
+      treated.columns.map(({ column, as, cast }) => {
+        const copied = stored.get(id)?.find((each) => each.name === column)
+        return {
+          name: as,
+          type: treatedColumnType(cast, copied?.type ?? null),
+          description: copied === undefined ? null : treated.columnDescription(copied),
+        }
+      }),
+    ]),
+  )
 }
 
 /** What a table shows of its runs: who reads it, its last run, its tests with their last results, and when it last built. */
@@ -233,6 +245,7 @@ export async function treatedTablesOf(
     ...business.map((model) => modelNameOf('gold', model.name)),
   ]
   const standing = await standingOf(tx, lake.lakeId, business, names)
+  const columns = await treatedColumnsOf(tx, templates)
   return {
     lake: lake.state,
     lastRun: await lastRunOf(tx, lake.lakeId),
@@ -247,7 +260,7 @@ export async function treatedTablesOf(
           created,
           label: treated.label,
           description: treated.description,
-          columns: treatedColumnsOf(template),
+          columns: columns.get(id) ?? [],
           ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
         }
       }),

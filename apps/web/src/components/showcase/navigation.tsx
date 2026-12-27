@@ -130,7 +130,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
         'Tabs.COMPACT',
         () => (
           <Tabs compact defaultValue="overview">
-            <TabsList className="w-full border-b border-line">
+            <TabsList>
               <TabsTrigger value="overview">Visão geral</TabsTrigger>
               <TabsTrigger value="columns">Colunas</TabsTrigger>
               <TabsTrigger value="runs">Rodadas</TabsTrigger>
@@ -158,6 +158,19 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
       />
     ),
     [
+      [
+        'bar.VERTICAL',
+        () => (
+          <StepBar
+            orientation="vertical"
+            label="Passos"
+            steps={['Acesso', 'O que copiar', 'Quando copiar']}
+            current={1}
+            doneLabel="feito"
+            phoneLine="Passo 2 de 3 · O que copiar"
+          />
+        ),
+      ],
       [
         'default',
         () => (

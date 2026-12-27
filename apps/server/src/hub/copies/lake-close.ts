@@ -9,7 +9,7 @@ import type {
   LakeTableName,
   SystemMessage,
 } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
+import { ConnectionId as ConnectionIdSchema, LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
@@ -26,6 +26,8 @@ import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
 import type { RunTableCounts } from './lake-counted.ts'
 import { counted } from './lake-counted.ts'
+import type { ProofSource } from './lake-proof.ts'
+import { provedLate } from './lake-proof.ts'
 import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTableRun } from './tables.ts'
@@ -166,7 +168,7 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  source: Pick<CopySource, 'taskRefused' | 'replacedKeyWorks' | 'recovered'>
+  source: Pick<CopySource, 'taskRefused' | 'replacedKeyWorks' | 'recovered'> & ProofSource
   /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
@@ -230,11 +232,12 @@ async function toldConnection(
 ): Promise<void> {
   const { connectionId, end, startedAt } = won
   const at = { companyId, connectionId }
-  const refused = end.kind === 'ERROR' && end.code === 'COPY_SOURCE_NEEDS_REAUTH'
+  const refused = end.kind === 'ERROR' && LAKE_REFUSED_LOGIN_CODES.some((code) => code === end.code)
   if (cause === 'RESULT' && refused) await deps.source.taskRefused(at, startedAt)
   // A working key that replaced the round's while it ran has had no round yet.
   const replaced = refused && (await deps.source.replacedKeyWorks(at, startedAt))
   if (won.recovered || replaced) await deps.source.recovered(at)
+  else await provedLate(deps, at)
 }
 
 /**

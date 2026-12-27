@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
-import { CompanyId, ConnectionId, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
+import {
+  CompanyId,
+  ConnectionId,
+  LakeRunId as LakeRunIdSchema,
+  SourceTableId,
+} from '@conexus/hub-api'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'
@@ -86,7 +91,7 @@ export async function discovering(t: TestContext, reach: 'CLOUDFLARE' | 'DIRECT'
     const all = await rounds()
     return LakeRunIdSchema.parse(Object(all.at(-1)).id)
   }
-  function ended(run: LakeRunId, end: Ending) {
+  function ended(run: LakeRunId, end: Ending, cause: 'RESULT' | 'SWEEP' = 'RESULT') {
     return hub.lakeRuns.closeLakeRun(companyScope(companyId), {
       run,
       end:
@@ -95,11 +100,59 @@ export async function discovering(t: TestContext, reach: 'CLOUDFLARE' | 'DIRECT'
           : { kind: 'ERROR', code: end.code, table: null, system: null },
       tables: [],
       ...(end.kind === 'COMPLETE' ? { discovered: end.tables } : {}),
-      cause: 'RESULT',
+      cause,
     })
   }
   return {
     ...{ hub, aws, ana, base, id, discover, rows, rounds, detail, started, ended, companyId },
     password: PASSWORD_SENTINEL,
   }
+}
+
+export function table(name: string, key: readonly string[], source = `public__${name}`) {
+  return { schema: 'public', table: name, source: SourceTableId.parse(source), key }
+}
+export const VENDAS = table('vendas', ['id'])
+export const LOG = table('log', [])
+export const TABLES = [
+  VENDAS,
+  LOG,
+  { schema: 'public', table: 'Itens Pedido', source: null, key: [] },
+]
+
+export async function discovered(t: Parameters<typeof discovering>[0]) {
+  const on = await discovering(t)
+  await on.ended(await on.started(), { kind: 'COMPLETE', tables: TABLES })
+  const lake = `${on.base}/${on.id}/lake-tables`
+  async function read() {
+    return Object((await call(on.hub, on.ana, 'GET', lake)).json())
+  }
+  async function mark(sources: readonly string[]) {
+    const { saved } = await read()
+    const set = {
+      tables: sources.map((source) => ({
+        source,
+        name: `postgresql__${source.replace('__', '_')}`,
+      })),
+      interval: '24h',
+      startDate: null,
+      fullRead: 'WEEKLY',
+    }
+    return call(on.hub, on.ana, 'PUT', `${on.base}/${on.id}/lake-copy`, { from: saved, set })
+  }
+  async function finish() {
+    await on.rows(
+      `update copies.lake_run set ended_at = now(), outcome = 'COMPLETE', parameter_left = false where ended_at is null`,
+    )
+  }
+  return { ...on, read, mark, finish }
+}
+
+/** A copy of one table with its round open. */
+export async function copying(t: Parameters<typeof discovering>[0]) {
+  const on = await discovered(t)
+  assert.equal((await on.mark(['public__vendas'])).statusCode, 200)
+  await on.hub.lakeRuns.idle()
+  const run = LakeRunIdSchema.parse(Object((await on.rounds()).at(-1)).id)
+  return { ...on, run }
 }

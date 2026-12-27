@@ -1,7 +1,7 @@
 import type { DayHour } from '@conexus/hub-api'
 import { DAY_ZONE } from '@conexus/hub-api'
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, Text, XAxis, YAxis } from 'recharts'
 import { ChartContainer } from '../../../components/ui/chart.tsx'
 
 const HOUR = new Intl.DateTimeFormat('en-US', {
@@ -12,6 +12,12 @@ const HOUR = new Intl.DateTimeFormat('en-US', {
 
 /** The hours the axis names, besides the current one. */
 const NAMED = [0, 6, 18]
+
+/** A label of the first or last hours grows inwards, so the strip's edge never cuts it. */
+function anchorOf(hour: number) {
+  if (hour < 3) return 'start'
+  return hour > 20 ? 'end' : 'middle'
+}
 
 /**
  * The day's 24 hours as bars, as Databricks' "Finished runs count": what worked in green, what
@@ -47,6 +53,11 @@ export function HourStrip({ hours, now = new Date() }: { hours: readonly DayHour
                 ? t('strip.hour', { hour: at })
                 : ''
             }}
+            tick={({ payload, tickFormatter, ...label }) => (
+              <Text {...label} textAnchor={anchorOf(payload.value)}>
+                {tickFormatter?.(payload.value, payload.index)}
+              </Text>
+            )}
           />
           <YAxis hide />
           <Bar dataKey="ok" stackId="runs" fill="var(--color-ok)" isAnimationActive={false} />
