@@ -16,8 +16,8 @@ to the copy is said in that row.
 
 ## Code from Mastra Code or Factory
 
-The house style applies to it (code C11, C18, C24, C25, C77). Adapt while copying:
+The house style applies to it (code C18, C24, C77). Adapt while copying:
 
-- `interface` becomes `type` (C25).
+- `interface` becomes `type`.
 - A file over 300 lines splits, and a function over 60 lines splits (C77).
-- Remove `as` casts (C24) and `export default` (C11), and a top-level function is a `function` (C18).
+- Remove `as` casts (C24) and `export default`, and a top-level function is a `function` (C18).

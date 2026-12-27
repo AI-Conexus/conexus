@@ -83,8 +83,7 @@ The rules apply to a new page, and to an existing page in the pull request that 
   ([Google highlights](https://developers.google.com/style/highlights)). [review]
 - **X13.** A page **should** speak to the reader as "you", in the active voice
   ([Google highlights](https://developers.google.com/style/highlights)). [review]
-- **X14.** A file in `docs/`, or one the site publishes, carries a one-line `description`, as
-  delivery L24 requires. It **should** say what the page gives the reader
+- **X14.** A file in `docs/`, or one the site publishes, carries a one-line `description`. It **should** say what the page gives the reader
   ([Mastra, description required](https://github.com/mastra-ai/mastra/blob/05cad114ab838c3248e21dd8673203c636611cb1/docs/styleguides/CHECKS.md), `CHECKS.md` line `87`).
   [check-docs, review]
 

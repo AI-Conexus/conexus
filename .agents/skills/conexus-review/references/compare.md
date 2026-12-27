@@ -1,6 +1,6 @@
 # Compare with the references
 
-Read in steps 3, 5 and 9, for every built piece, test and finding.
+Read in reading 2 and for every built piece, test and finding.
 
 - Two findings on one mechanism: should it exist, or does a library hold it?
 - Open the reference's own code at the trace (`file:line` at the shelf commit the card names), never
@@ -43,26 +43,32 @@ One verdict, posted on the pull request:
 
 ```markdown
 Rodada <n> de 3 (n: os vereditos que pediram mudanças, contando este se pedir). Rules read: <files> at <main commit>. Reviewed: <head commit>.
+O que foi pedido: <atendido | não>. Como foi feito: <bom | tem Bloqueia>.
 
 ## Meu desenho
 <required. Step 2, in lines>
 
-## Comparação com as referências
-<required. One line per reference table row, and per built piece it misses: the `file:line` opened,
-same or differs (why the card records it, or the finding)>
+## O que foi pedido
+<required. One line per criterion: met, missing, extra or wrong, with what was run or read>
 
-## Testes novos sobre a base
+### Testes novos sobre a base
 <each test: fails on the base, for what reason, or the finding>
 
-## Ran
+### Ran
 <the changed path on base and head, and its failure; then each other command or action, with what it
 showed>
 
-## Screens
-<only on a screen card's last pull request ([screen](screen.md)): each pair, the prototype's (or
-base's) capture and the build's, by path, and what differs; each new control clicked and what it did>
+### Screens
+<a change a person sees: each new control clicked and what it did, each state seen; on a screen
+card's last pull request ([screen](screen.md)) also each pair, the prototype's (or base's) capture
+and the build's, by path, and what differs>
 
-## Sweep table e Visão
+## Como foi feito
+### Comparação com as referências
+<required. One line per reference table row, and per built piece it misses: the `file:line` opened,
+same or differs (why the card records it, or the finding)>
+
+### Sweep table e Visão
 <the checklist's table; each rubric test the diff touches that no tool asks, with its answer; one
 line per vision section>
 

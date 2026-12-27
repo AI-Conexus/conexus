@@ -22,8 +22,7 @@ product decision, security boundary or operational prohibition.
   only proves a stage was done stays in the pull request. The site publishes only what `site/published.json` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]
 - **L23.** The Hub's visible text, accessible names and placeholders **must** come from the i18n
   catalogs (web W37); the README, roadmap, cards and founder's page **should** be in Portuguese. All else,
-  site documentation with `VISION.md` and `docs/product/` included, **must** be in English;
-  Portuguese comes later through the site's i18n. [review]
+  site documentation with `VISION.md` and `docs/product/` included, **must** be in English. [review]
 - **L24.** A file in `docs/`, or one the site publishes, **must** carry a one-line `description` in its front matter, except a
   decision record, whose `Status:` line serves; `knowledge/llms.txt` is generated and is the only
   map. A file **must** stay under its ceiling below, which counts no front matter outside
@@ -49,7 +48,7 @@ product decision, security boundary or operational prohibition.
 | `docs/guides/docs.md` | 1,500 |
 | `docs/guides/delivery.md` | 590 |
 | `.agents/references/delivery.md` | 1,710 |
-| `.agents/references/metodo.md` | none (L21) |
+| `.agents/references/metodo.md` | 600 |
 | `docs/decisions/<module>/*.md` | 350 |
 | A card, in its GitHub body | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
