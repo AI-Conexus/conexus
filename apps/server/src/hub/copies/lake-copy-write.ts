@@ -25,8 +25,9 @@ type Written = Readonly<{
 }>
 
 export async function dropCopy(tx: EditTx, connectionId: ConnectionId, existing: unknown) {
-  if (existing !== undefined)
-    await tx.delete(lakeCopy).where(eq(lakeCopy.connectionId, connectionId))
+  if (existing === undefined) return
+  await dropRetry(tx, connectionId)
+  await tx.delete(lakeCopy).where(eq(lakeCopy.connectionId, connectionId))
 }
 
 async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Written) {

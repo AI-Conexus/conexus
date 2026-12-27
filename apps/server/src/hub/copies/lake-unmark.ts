@@ -14,6 +14,7 @@ import type { TreatmentHooks } from './lake-close.ts'
 import { lakeOf, openRoundOf } from './lake-close.ts'
 import { copyLock } from './lake-copy-rows.ts'
 import { dropTables } from './lake-drop.ts'
+import { dropRetry } from './lake-retry.ts'
 import type { DrainDeps, WriteDoor } from './lake-sweep.ts'
 import { drainForExit, leavesNothing } from './lake-sweep.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
@@ -48,6 +49,7 @@ export async function unfinishedOf(tx: ReadTx) {
  * Drops what the connection's saves unmarked, under the copy's lock, in the caller's transaction:
  * with AWS out it answers 503 and the rows keep their mark for the next writer. The last table of a
  * copy takes the copy and its next time with it.
+ * The rounds stay: they are the connection's.
  */
 export async function finishUnmarked(deps: UnmarkDeps, tx: CommandTx, at: Of): Promise<void> {
   await transactionLock(tx, copyLock(at.connectionId))
@@ -70,6 +72,8 @@ export async function finishUnmarked(deps: UnmarkDeps, tx: CommandTx, at: Of): P
     .limit(1)
   if (left !== undefined) return
   await leavesNothing(tx, at.connectionId)
+  // The rounds stay without the copy, so none may go on promising a try.
+  await dropRetry(tx, at.connectionId)
   await tx.delete(lakeCopy).where(eq(lakeCopy.connectionId, at.connectionId))
 }
 

@@ -71,11 +71,19 @@ export async function counted(
           : {}),
       })
       .where(and(eq(lakeTable.connectionId, a.connectionId), eq(lakeTable.name, counts.name)))
-      .returning({ id: lakeTable.id, rows: lakeTable.rows })
+      .returning({
+        id: lakeTable.id,
+        rows: lakeTable.rows,
+        source: lakeTable.sourceTable,
+        label: lakeTable.label,
+      })
     if (table === undefined) continue
     await tx.insert(lakeTableRun).values({
       runId: a.run,
       tableId: table.id,
+      tableName: counts.name,
+      sourceTable: table.source,
+      tableLabel: table.label,
       companyId: a.at.companyId,
       read: counts.read,
       written: counts.written,

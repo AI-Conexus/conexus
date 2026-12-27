@@ -5,7 +5,7 @@ import {
   LakeTablesOfConnection,
   SourceTableId,
 } from '@conexus/contracts'
-import { and, desc, eq, inArray, or } from 'drizzle-orm'
+import { and, eq, or } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
@@ -15,16 +15,15 @@ import { lakeOf } from './lake-close.ts'
 import { copyStateOf } from './lake-copy-rows.ts'
 import type { ProgressDeps, ProgressOf, Reader } from './lake-run-view.ts'
 import {
-  askedFor,
   carriedTable,
-  latestRounds,
   progressOf,
-  RUN_COLUMNS,
   runViewOf,
   tableRunViewOf,
+  toldOfRound,
 } from './lake-run-view.ts'
+import { shownRounds } from './lake-shown-rounds.ts'
 import { dictionaryAnswer, isFirstLoad } from './lake-spec.ts'
-import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
+import { lakeCopy, lakeTable, stillMarked } from './tables.ts'
 
 export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
 export type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
@@ -52,49 +51,15 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
         source: lakeTable.sourceTable,
         name: lakeTable.name,
         lastRunId: lakeTable.lastRunId,
+        markedAt: lakeTable.markedAt,
         place: lakeTable.place,
         headerChange: lakeTable.headerChange,
       })
       .from(lakeTable)
       .where(and(eq(lakeTable.connectionId, at.connectionId), stillMarked))
-    // Only the rounds shown: a round's row holds the samples of its machine.
-    const ofConnection = tx
-      .select({ id: lakeRun.id })
-      .from(lakeRun)
-      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
-      .orderBy(desc(lakeRun.startedAt))
-      .limit(1)
-    const ofTables = latestRounds(
-      tx,
-      tables.map((table) => table.id),
-    )
-    const runs = await tx
-      .select(RUN_COLUMNS)
-      .from(lakeRun)
-      .where(or(inArray(lakeRun.id, ofConnection), inArray(lakeRun.id, ofTables)))
-      .orderBy(desc(lakeRun.startedAt))
-    const [run] = runs
-    // Each table's last round, which is not the connection's when that one was of new tables alone.
-    const lastOf = new Map(
-      tables.map((table) => [table.id, runs.find((each) => askedFor(each, table.name))]),
-    )
-    const shown = [run, ...lastOf.values()].flatMap((each) => (each === undefined ? [] : [each.id]))
-    const carried =
-      shown.length === 0
-        ? []
-        : await tx
-            .select({
-              run: lakeTableRun.runId,
-              table: lakeTableRun.tableId,
-              read: lakeTableRun.read,
-              written: lakeTableRun.written,
-              whole: lakeTableRun.whole,
-              applied: lakeTableRun.applied,
-            })
-            .from(lakeTableRun)
-            .where(inArray(lakeTableRun.runId, shown))
+    const rounds = await shownRounds(tx, at.connectionId, tables)
     const taken = named.map((row) => row.name.toLowerCase())
-    return { lake, copy, taken, tables, run, lastOf, carried }
+    return { lake, copy, taken, tables, ...rounds }
   })
 }
 
@@ -133,7 +98,7 @@ function settingsOf(row: Awaited<ReturnType<typeof stored>>, read: TablesRead, d
 function toldTo(row: Awaited<ReturnType<typeof stored>>, read: TablesRead) {
   const reads = row.tables.some((table) => readsTable(read, LakeTableId.parse(table.id)))
   if (read.kind === 'ALL' || reads) return row
-  return { ...row, copy: undefined, run: undefined, lastOf: new Map<string, undefined>() }
+  return { ...row, copy: undefined, runs: [], lastOf: new Map<string, undefined>() }
 }
 
 function sumOf(carried: readonly { read: number; written: number }[]) {
@@ -157,19 +122,20 @@ type LastRound = Readonly<{
 /** The last round as the viewer reads it: of one marked table, or of the connection, counting only the tables they read. */
 function lastRunOf(
   { row, viewing, progress }: LastRound,
-  table?: Readonly<{ id: string; name: string }>,
+  table?: Readonly<{ id: string; name: string; markedAt: Date }>,
 ): LakeRun | null {
-  const run = table === undefined ? row.run : row.lastOf.get(table.id)
-  if (run === undefined) return null
   const reader = { ...viewing, copied: row.tables }
+  const run =
+    table === undefined ? row.runs.find(toldOfRound(reader, row.carried)) : row.lastOf.get(table.id)
+  if (run === undefined) return null
   const { read } = viewing
-  const inRun = row.carried.filter((each) => each.run === run.id)
-  const own = inRun.find((each) => each.table === table?.id)
+  const inRun = row.carried.filter((each) => each.runId === run.id)
+  const own = inRun.find((each) => each.tableId === table?.id)
   if (own !== undefined && table !== undefined) return tableRunViewOf(run, own, table, reader)
-  if (table !== undefined && !carriedTable(run, own, table.name)) return null
+  if (table !== undefined && !carriedTable(run, own, table)) return null
   const summed =
     table === undefined
-      ? inRun.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
+      ? inRun.filter((each) => readsTable(read, LakeTableId.parse(each.tableId)))
       : []
   const carried = { ...sumOf(summed), whole: run.whole }
   return table === undefined
@@ -286,11 +252,12 @@ export async function lakeTablesOf(
     const lake = { kind: 'UNAVAILABLE', reason: unavailable }
     return LakeTablesOfConnection.parse({ lake, ...unread, tables: [] })
   }
+  const [latest] = row.runs
   const [{ read: dictionary, kit }, progress] = await Promise.all([
     dictionaryRead(deps, at, found, row.tables),
-    row.run === undefined
+    latest === undefined
       ? Promise.resolve<ProgressOf>(() => null)
-      : progressOf(deps, row.lake?.where ?? null, row.run, { ask: viewing.askProgress ?? true }),
+      : progressOf(deps, row.lake?.where ?? null, latest, { ask: viewing.askProgress ?? true }),
   ])
   const marked = new Map(
     row.tables

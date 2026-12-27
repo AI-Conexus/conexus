@@ -86,7 +86,7 @@ test('lida a fonte, marcar é recusado sem tocar a AWS, mesmo com uma desmarcaç
   assert.deepEqual(dropped, [])
 })
 
-test('a cópia marcada antes fica à mostra, a rodada fecha sem nova tentativa e sem tarefa, e desmarcar tudo a apaga', async (t) => {
+test('a cópia marcada antes fica à mostra, a rodada fecha sem nova tentativa e sem tarefa, e desmarcar tudo apaga a cópia e guarda as rodadas', async (t) => {
   const { on, dropped, connection } = await copiedBefore(t)
   const view = await on.readDictionary(connection)
   assert.equal(view.lake.kind, 'NOT_SERVED')
@@ -115,7 +115,8 @@ test('a cópia marcada antes fica à mostra, a rodada fecha sem nova tentativa e
   const unmarked = await on.put(connection, { tables: [], ...DAILY })
   assert.equal(unmarked.statusCode, 200, unmarked.body)
   assert.deepEqual(on.viewOf(unmarked).tables, [])
-  assert.deepEqual(await runsOf(on, connection), [])
+  assert.deepEqual(await on.rows('select 1 from copies.lake_copy'), [])
+  assert.ok((await runsOf(on, connection)).some((each) => each.id === run))
   assert.ok(dropped.includes(NOTAS.name))
 })
 

@@ -13,7 +13,7 @@ import { awsDown, dropTables } from './lake-drop.ts'
 import { requestTaskStop, silenceWriter } from './lake-stop.ts'
 import type { WriteDoor } from './lake-sweep.ts'
 import { DRAIN_MS, drainForExit, drainMarked, leavesNothing } from './lake-sweep.ts'
-import { lakeCopy, lakeTable } from './tables.ts'
+import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 type Open = NonNullable<Awaited<ReturnType<typeof openRoundOf>>>
@@ -142,6 +142,8 @@ async function erased(deps: LakeCopyDeps, companyId: CompanyId) {
   await deps.database.command(scope, async (tx) => {
     if (where !== null)
       for (const { connectionId } of found.each) await leavesNothing(tx, connectionId)
+    // The company's lake leaving takes its history too: the rounds do not hang from the copies.
+    await tx.delete(lakeRun).where(eq(lakeRun.companyId, companyId))
     await tx.delete(lakeCopy).where(eq(lakeCopy.companyId, companyId))
   })
 }

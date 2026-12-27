@@ -53,7 +53,7 @@ test('as contagens da rodada por tabela: uma por par, não negativas, da empresa
   )
   await assert.rejects(
     asOwner(counted(RUN_A1, TABLE_B1, A)),
-    { code: '23503' },
+    { code: '23503', constraint: 'lake_table_run_table_of_company' },
     'a tabela de outra empresa',
   )
   await assert.rejects(
