@@ -162,3 +162,27 @@ test('a conta muda com a rodada esperando: ela não lê por cima das linhas anti
   assert.deepEqual(ended, [{ outcome: 'INTERRUPTED' }])
   assert.deepEqual(held(copy), [...HELD].sort())
 })
+
+test('enquanto a cópia deve recomeçar, a conta já respondida não é perguntada de novo', async (t) => {
+  const copy = await copied(t)
+  await ofAnotherAccount(copy)
+  assert.equal((await save(copy, { clientSecret: 'errado' }, false)).statusCode, 200)
+
+  const corrected = await save(copy, {})
+
+  assert.equal(corrected.statusCode, 200, corrected.body)
+  await round(copy)
+  assert.deepEqual(held(copy), [])
+})
+
+test('a resposta sobre uma cópia que já passou não vale para a seguinte', async (t) => {
+  const copy = await copied(t)
+  await ofAnotherAccount(copy)
+  assert.equal((await save(copy, {}, true)).statusCode, 200)
+  await round(copy)
+  await ofAnotherAccount(copy)
+
+  const asked = await save(copy, {})
+
+  assert.deepEqual([asked.statusCode, codeOf(asked)], [409, 'CONNECTION_ACCOUNT_UNKNOWN'])
+})

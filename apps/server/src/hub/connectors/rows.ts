@@ -64,8 +64,11 @@ type Discovery = {
 }
 
 type CopiedAccounts = Readonly<{
-  /** Undefined: no copy. `account` null: the copy is of the login's account. */
-  held(tx: ReadTx, connectionId: ConnectionId): Promise<{ account: string | null } | undefined>
+  /** Undefined: no copy. `account` null: the copy is of the login's account. `answered`: already asked about. */
+  held(
+    tx: ReadTx,
+    connectionId: ConnectionId,
+  ): Promise<{ account: string | null; answered: string | null } | undefined>
   note(
     tx: CommandTx,
     connectionId: ConnectionId,

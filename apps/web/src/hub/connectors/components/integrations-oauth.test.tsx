@@ -216,3 +216,30 @@ test('chave que o Hub não sabe se é da mesma conta: pergunta sem resposta marc
   await waitFor(() => expect(bodies).toHaveLength(2))
   expect(bodies[1]).toMatchObject({ sameAccount: false })
 })
+
+test('a resposta vale para as chaves perguntadas: trocar um campo tira a pergunta e a resposta', async () => {
+  const refused = connectionOf({ state: 'NEEDS_REAUTH', name: 'Comercial' })
+  const hub = connectionsHub(viewOf({ connections: [refused] }))
+  const bodies: unknown[] = []
+  server.use(
+    http.put(`*/api/companies/${COMPANY.id}/connections/:id/credential`, async ({ request }) => {
+      bodies.push(await request.json())
+      return refusal('CONNECTION_ACCOUNT_UNKNOWN')
+    }),
+    ...hub.handlers,
+  )
+  mount(pageOf(refused))
+  fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
+  fill()
+  const send = within(dialog).getByRole('button', { name: 'Conectar de novo' })
+  fireEvent.click(send)
+  fireEvent.click(await within(dialog).findByRole('radio', { name: /Sim, é a mesma conta/ }))
+
+  fireEvent.change(within(dialog).getByLabelText('Client ID'), { target: { value: 'outra-chave' } })
+
+  await waitFor(() => expect(within(dialog).queryByText('É a mesma conta?')).toBeNull())
+  fireEvent.click(send)
+  await waitFor(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).not.toHaveProperty('sameAccount')
+})

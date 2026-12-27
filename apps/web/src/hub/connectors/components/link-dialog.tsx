@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { useId, useState } from 'react'
-import { useFormContext } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
   Form,
@@ -25,18 +25,22 @@ import { AccountQuestion, OtherAccount } from './account-question.tsx'
 import { DatabaseLinkDialog } from './database-link.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
-/** "É a mesma conta?": asked once the Hub says it cannot tell, then sent with the keys. */
-function useAccountQuestion() {
-  const [asked, setAsked] = useState(false)
-  const [same, setSame] = useState<SameAccount>('')
+/**
+ * "É a mesma conta?": asked once the Hub says it cannot tell, then sent with the keys. The question
+ * and its answer are of the keys in the fields: another value in any of them takes both away.
+ */
+function useAccountQuestion(keys: string) {
+  const [question, setQuestion] = useState<{ keys: string; same: SameAccount } | null>(null)
+  const standing = question?.keys === keys ? question : null
+  const same = standing?.same ?? ''
   return {
-    asked,
+    asked: standing !== null,
     same,
-    answer: setSame,
+    answer: (value: SameAccount) => setQuestion({ keys, same: value }),
     body: same === '' ? {} : { sameAccount: same === 'yes' },
     askedBy(error: unknown) {
       const unknown = error instanceof HubFailure && error.code === 'CONNECTION_ACCOUNT_UNKNOWN'
-      if (unknown) setAsked(true)
+      if (unknown) setQuestion({ keys, same: '' })
       return unknown
     },
   }
@@ -179,12 +183,12 @@ function LinkForm(props: {
   const go = useSignInStart(companyId)
   const oauth = entry.auth === 'oauth2_code'
   const [leaving, setLeaving] = useState(false)
-  const account = useAccountQuestion()
   const navigate = useNavigate()
   const form = useSchemaForm(schemaOf(entry), {
     [NAME]: reconnecting?.name ?? suggestedName(entry, props.connections),
     ...Object.fromEntries(entry.fields.map((field) => [field.name, ''])),
   })
+  const account = useAccountQuestion(JSON.stringify(useWatch({ control: form.control })))
 
   async function reconnect(target: Connection, credential: Record<string, string>) {
     await resend.mutateAsync({

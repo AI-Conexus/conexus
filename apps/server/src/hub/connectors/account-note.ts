@@ -33,7 +33,9 @@ export async function noteKeys(
   const old = auth.credential.safeParse(JSON.parse(input.before))
   const before = old.success ? keysAccount(auth, old.data) : 'unreadable'
   const account = keysAccount(auth, input.pasted)
-  if (account === (held.account ?? before)) return deps.accounts.note(tx, id, { before })
+  // The copied account, or one the person already answered about: the answer kept stands.
+  if (account === (held.account ?? before) || account === held.answered)
+    return deps.accounts.note(tx, id, { before })
   if (input.sameAccount === undefined) throw new Failure('CONNECTION_ACCOUNT_UNKNOWN')
   const answer = { account, same: input.sameAccount, by }
   await deps.accounts.note(tx, id, { before, answer })

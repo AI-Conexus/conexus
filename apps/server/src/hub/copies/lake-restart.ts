@@ -29,14 +29,17 @@ type Deps = Readonly<{
 // A table's three areas and its stopping point, each AWS call given 3 s.
 const DROP_IDLE_MS = 30_000
 
-/** The account the rows are of, when the connection has a copy; `account` null: the login's. */
+/**
+ * The account the rows are of, when the connection has a copy; `account` null: the login's.
+ * `answered` is the account the person answered about, while the copy still owes that answer.
+ */
 export async function heldAccount(tx: ReadTx, connectionId: ConnectionId) {
   const marked = tx
     .select({ one: sql`1` })
     .from(lakeTable)
     .where(eq(lakeTable.connectionId, connectionId))
   const [copy] = await tx
-    .select({ account: lakeCopy.copiedAccount })
+    .select({ account: lakeCopy.copiedAccount, answered: lakeCopy.answeredAccount })
     .from(lakeCopy)
     .where(and(eq(lakeCopy.connectionId, connectionId), exists(marked)))
   return copy
@@ -142,7 +145,11 @@ export async function settleRestart(deps: Deps, at: CompanyScope, id: Connection
     if ('account' in standing && 'account' in found && standing.account !== found.account)
       return { kind: 'MOVED' }
     if (standing.kind === 'OTHER') await dropped(deps, tx, at.companyId, id)
-    await tx.update(lakeCopy).set({ copiedAccount: null }).where(eq(lakeCopy.connectionId, id))
+    // Who answered what stays as the record; the answer no longer stands for an account.
+    await tx
+      .update(lakeCopy)
+      .set({ copiedAccount: null, answeredAccount: null })
+      .where(eq(lakeCopy.connectionId, id))
     return { kind: standing.kind === 'OTHER' ? 'RESTARTED' : 'CURRENT' }
   })
 }
