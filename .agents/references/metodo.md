@@ -25,5 +25,5 @@ junto", and the restriction while production is parked are written in L6, L13 an
 Em 2026-12-27, perguntado se aprovava quatro ajustes antes de construir o Lab (limpar os restos
 antigos, postar os vereditos de review nos pull requests, dizer em cada card qual módulo é dono da
 mudança, ligar as duas verificações contra código ruim), o fundador disse: "Aprovo fazer os quatro
-ajuste". Aqui entram os nomes que já não existem em `.agents/` e `docs/guides/`, as linhas do módulo
-dono no cartão, no estudo e na review, e o veredito sempre postado no pull request (L20).
+ajuste". Aqui entram os nomes que já não existem em `.agents/` e `docs/guides/` e o veredito sempre
+postado no pull request (L20); o módulo dono fica para o método novo, mais enxuto.

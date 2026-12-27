@@ -38,8 +38,7 @@ The verdict answers two questions apart, so that one does not hide the other.
 ### Reading 1: what was asked
 
 4. Per criterion and founder-page line: what is missing, what is extra, and what looks right and is
-   wrong. Check the diff against the cartão's owning module, its new interface and what `main.ts`
-   gains. **Run it**: the changed path on the base and on the head with the same input, then make it
+   wrong. **Run it**: the changed path on the base and on the head with the same input, then make it
    fail once. Try a counterexample to each criterion and run the refusal criteria on
    `teste.conexus.fun` or a real database, saying what you ran (a claim not run is "read").
 5. **A change a person sees is used**: run the head on the local Hub and click each new or changed
