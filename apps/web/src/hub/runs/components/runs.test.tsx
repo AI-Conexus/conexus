@@ -172,11 +172,12 @@ test('ligação recusada: a ação é conectar de novo, em vez de pedir outra c�
   expect(asked).toBe(0)
 })
 
-test('quem não gere cópias não vê Copiar de novo', async () => {
+test('quem não gere cópias vê Copiar de novo desligado', async () => {
   open(dayOfRuns([ran(FELL)]), PAGE, 'member')
   await page()
 
-  expect(detail().queryByRole('button', { name: 'Copiar de novo' })).toBeNull()
+  const again = await detail().findByRole('button', { name: 'Copiar de novo' })
+  expect(again.hasAttribute('disabled')).toBe(true)
 })
 
 test('nada rodou: a tela diz e leva a Integrações', async () => {
@@ -190,8 +191,8 @@ test('nada rodou: a tela diz e leva a Integrações', async () => {
   const main = await page()
 
   expect(await main.findByText('Nada rodou ainda')).toBeTruthy()
-  expect(main.getByRole('link', { name: 'Ir para Integrações' }).getAttribute('href')).toBe(
-    `/${COMPANY.nickname}/integrations`,
+  expect(main.getByRole('link', { name: 'Ir para Fontes' }).getAttribute('href')).toBe(
+    `/${COMPANY.nickname}/data/sources?view=connectors`,
   )
 })
 
@@ -202,7 +203,7 @@ test('quem não vê todas as execuções não lê que nada rodou, nem o que rodo
   expect(await main.findByText('Nada para você ver hoje')).toBeTruthy()
   expect(main.getByText('Aqui aparecem as execuções das tabelas que você pode ler.')).toBeTruthy()
   expect(main.queryByText('Nada rodou ainda')).toBeNull()
-  expect(main.queryByRole('link', { name: 'Ir para Integrações' })).toBeNull()
+  expect(main.queryByRole('link', { name: 'Ir para Fontes' })).toBeNull()
 })
 
 test('gatilho: quem pediu, pelo nome; sem pedido, o que a disparou', async () => {

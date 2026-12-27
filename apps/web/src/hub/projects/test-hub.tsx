@@ -37,7 +37,15 @@ const catalog = [
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
   },
-].map((one) => ConnectorEntry.parse({ ...one, lakeUnavailable: one.lake, ...SHARED }))
+].map((one) =>
+  ConnectorEntry.parse({
+    ...one,
+    lakeUnavailable: one.lake,
+    available: true,
+    tables: [],
+    ...SHARED,
+  }),
+)
 
 const LineShape = ListShape.shape.connectors.element.shape.connections.element
 type Line = ProjectConnections['connectors'][number]['connections'][number]

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../../connectors/test-hub.tsx'
-import { connectionsHub, mount, sourceOf, viewOf } from '../../connectors/test-hub.tsx'
+import { connectionsHub, mount, pageOf, viewOf } from '../../connectors/test-hub.tsx'
 import { MATRIZ } from '../../connectors/test-lake.tsx'
 import { copiedLake } from '../../connectors/utils/test-lake-fixtures.ts'
 import { lakeRun } from '../test-hub.tsx'
@@ -20,7 +20,7 @@ const FELL = lakeRun({
 /** The Matriz's page, and the strip around the one button that asks it to work again. */
 async function strip(fields: Partial<View>) {
   server.use(...connectionsHub(viewOf({ connections: [MATRIZ], ...fields })).handlers)
-  mount(sourceOf(MATRIZ))
+  mount(pageOf(MATRIZ))
   const button = await screen.findByRole('button', { name: /de novo$/ })
   const box = button.closest<HTMLElement>('[data-slot="alert-box"]')
   if (box === null) throw new Error('the button is outside the strip')
