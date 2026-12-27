@@ -154,6 +154,8 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.deepEqual(on.aws.tables(), [])
   assert.deepEqual(await copiesLeft(on), { copies: 0, tables: 0 })
   assert.equal(await nextDueOf(on, connection), null, 'the next time left with the lake')
+  // The rounds no longer hang from the copies, so the lake's leave takes them itself.
+  assert.deepEqual(await on.rows('select 1 from copies.lake_run'), [], 'the history left too')
   assert.equal(on.aws.stacks()[0]?.status, 'DELETE_IN_PROGRESS')
   await call(on.hub, operator, 'GET', url)
   const settled = await call(on.hub, operator, 'GET', url)

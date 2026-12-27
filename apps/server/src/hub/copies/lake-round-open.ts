@@ -1,7 +1,7 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import type { Writer } from '../../platform/database.ts'
-import { violatedConstraint } from '../../platform/database.ts'
+import { violatedConstraint, violatedReference } from '../../platform/database.ts'
 import { currentTraceParent } from '../../platform/trace.ts'
 import { isRemoving } from '../connectors/public.ts'
 import { takeRetry } from './lake-retry.ts'
@@ -12,7 +12,7 @@ type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
 
 /**
  * The round opened, its pending try taken with it; `started_at` is the database's clock. None when a
- * round is already open, or the connection is being disconnected.
+ * round is already open, the connection is being disconnected or it has no copy.
  */
 export async function opened(write: Writer, row: NewRound) {
   try {
@@ -38,6 +38,8 @@ export async function opened(write: Writer, row: NewRound) {
     })
   } catch (error) {
     if (violatedConstraint(error) === 'lake_run_open_key') return 'ALREADY_RUNNING'
+    // The database's own check: the copy left while the start was on its way.
+    if (violatedReference(error) === 'lake_run_copy_fkey') return 'NO_COPY'
     throw error
   }
 }

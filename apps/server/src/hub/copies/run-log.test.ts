@@ -20,6 +20,10 @@ async function ranWith(on: On, connection: string, task: string | null) {
     `update copies.lake_run set started_at = $2, task_arn = $3, ended_at = $2::timestamptz + interval '2 minutes' where id = $1`,
     [run, AT, task],
   )
+  // A table is marked before the round that carries it: moving the round back moves the mark too.
+  await on.rows(`update copies.lake_table set marked_at = $1::timestamptz - interval '1 hour'`, [
+    AT,
+  ])
   return run
 }
 
