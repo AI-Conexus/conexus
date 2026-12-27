@@ -1,7 +1,7 @@
 import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
 import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
 import { and, desc, eq, inArray, or } from 'drizzle-orm'
-import type { Database } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
 import { readsTable } from '../identity/public.ts'
@@ -26,6 +26,57 @@ export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
 export type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 /** The connection a list is made for: its connector, name and declared tables. */
 export type Listed = Omit<Extract<CopyConnection, { kind: 'FOUND' }>, 'kind'>
+
+/**
+ * The rounds the connection's page shows, the last of the connection and of each marked table, with
+ * the rows of those rounds.
+ */
+async function shownRounds(
+  tx: ReadTx,
+  connectionId: ConnectionId,
+  tables: readonly Readonly<{ id: string; name: string }>[],
+) {
+  // Only the rounds shown: a round's row holds the samples of its machine.
+  const ofConnection = tx
+    .select({ id: lakeRun.id })
+    .from(lakeRun)
+    .where(and(eq(lakeRun.connectionId, connectionId), eq(lakeRun.discovery, false)))
+    .orderBy(desc(lakeRun.startedAt))
+    .limit(1)
+  const ofTables = latestRounds(
+    tx,
+    tables.map((table) => table.id),
+  )
+  const runs = await tx
+    .select(RUN_COLUMNS)
+    .from(lakeRun)
+    .where(or(inArray(lakeRun.id, ofConnection), inArray(lakeRun.id, ofTables)))
+    .orderBy(desc(lakeRun.startedAt))
+  // Each table's last round, which is not the connection's when that one was of new tables alone.
+  const lastOf = new Map(
+    tables.map((table) => [table.id, runs.find((each) => askedFor(each, table.name))]),
+  )
+  const carried =
+    runs.length === 0
+      ? []
+      : await tx
+          .select({
+            runId: lakeTableRun.runId,
+            tableId: lakeTableRun.tableId,
+            read: lakeTableRun.read,
+            written: lakeTableRun.written,
+            whole: lakeTableRun.whole,
+            applied: lakeTableRun.applied,
+          })
+          .from(lakeTableRun)
+          .where(
+            inArray(
+              lakeTableRun.runId,
+              runs.map((run) => run.id),
+            ),
+          )
+  return { runs, lastOf, carried }
+}
 
 async function stored(database: Database, scope: CompanyScope, at: OfConnection) {
   return database.read(scope, async (tx) => {
@@ -54,47 +105,9 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
       })
       .from(lakeTable)
       .where(and(eq(lakeTable.connectionId, at.connectionId), stillMarked))
-    // Only the rounds shown: a round's row holds the samples of its machine.
-    const ofConnection = tx
-      .select({ id: lakeRun.id })
-      .from(lakeRun)
-      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
-      .orderBy(desc(lakeRun.startedAt))
-      .limit(1)
-    const ofTables = latestRounds(
-      tx,
-      tables.map((table) => table.id),
-    )
-    const runs = await tx
-      .select(RUN_COLUMNS)
-      .from(lakeRun)
-      .where(or(inArray(lakeRun.id, ofConnection), inArray(lakeRun.id, ofTables)))
-      .orderBy(desc(lakeRun.startedAt))
-    // Each table's last round, which is not the connection's when that one was of new tables alone.
-    const lastOf = new Map(
-      tables.map((table) => [table.id, runs.find((each) => askedFor(each, table.name))]),
-    )
-    const carried =
-      runs.length === 0
-        ? []
-        : await tx
-            .select({
-              runId: lakeTableRun.runId,
-              tableId: lakeTableRun.tableId,
-              read: lakeTableRun.read,
-              written: lakeTableRun.written,
-              whole: lakeTableRun.whole,
-              applied: lakeTableRun.applied,
-            })
-            .from(lakeTableRun)
-            .where(
-              inArray(
-                lakeTableRun.runId,
-                runs.map((run) => run.id),
-              ),
-            )
+    const rounds = await shownRounds(tx, at.connectionId, tables)
     const taken = named.map((row) => row.name.toLowerCase())
-    return { lake, copy, taken, tables, runs, lastOf, carried }
+    return { lake, copy, taken, tables, ...rounds }
   })
 }
 
