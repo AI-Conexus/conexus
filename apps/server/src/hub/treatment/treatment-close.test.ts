@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { TreatmentRunId } from '@conexus/hub-api'
 import { until } from '../../platform/test-until.ts'
+import { DAILY, PARCEIROS } from '../copies/test-lake-copy.ts'
+import { call } from '../identity/test-hub.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
 import {
   built,
   closedIn,
+  closedRun,
   OF_NOTAS,
   TreatTaskResult,
   treatmentOn,
@@ -180,3 +183,48 @@ test('uma versão aprovada no meio da rodada não é a que a rodada construiu: o
   )
   assert.deepEqual(rows, [{ number: 1 }])
 })
+
+function silverIn(on: TreatmentOn) {
+  return on.aws
+    .tables()
+    .filter((table) => table.startsWith('silver/'))
+    .sort()
+}
+
+/** The open run's task writes its two tables, as its swap does, and the run closes by its result. */
+async function writesAndEnds(t: TestContext, on: TreatmentOn, run: string) {
+  on.aws.seedTables('silver/sankhya__notas', 'silver/sankhya__parceiros')
+  on.leaves(
+    run,
+    treatResult(
+      run,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+  if (!on.hub.lakeRuns.queue.reading()) await consuming(t, on)
+  await closedRun(on, run)
+}
+
+for (const [exit, leave, left] of [
+  [
+    'tirada da cópia',
+    (on: TreatmentOn) => on.put(on.connection, { tables: [PARCEIROS], ...DAILY }),
+    ['silver/sankhya__parceiros'],
+  ],
+  [
+    'de uma ligação desligada',
+    (on: TreatmentOn) => call(on.hub, on.ana, 'DELETE', `/api/companies/${on.companyId}/connections/${on.connection}`),
+    [],
+  ],
+] as const) {
+  test(`uma tabela ${exit} com o tratamento aberto não volta ao lago quando ele termina`, async (t) => {
+    const on = await treatmentOn(t)
+    const run = await openRun(on)
+    const answered = await leave(on)
+    assert.equal(answered.statusCode, 200, answered.body)
+
+    await writesAndEnds(t, on, run.id)
+
+    assert.deepEqual(silverIn(on), left)
+  })
+}

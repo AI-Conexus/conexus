@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { call, post } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import {
   copying,
   discovered,
@@ -29,6 +30,24 @@ test('a aba de um banco lista as descobertas, com o nome sugerido, a sem chave d
       ['public__vendas', 'postgresql__public_vendas', false],
     ],
   )
+})
+
+test('quem não lê todas as tabelas não recebe os nomes das que a cópia não aceita', async (t) => {
+  const on = await discovered(t)
+  for (const [name, role] of [
+    ['Bia', 'member'],
+    ['Dan', 'developer'],
+  ] as const) {
+    const who = await memberOn(
+      on.hub,
+      on.companyId,
+      { name, email: `${name.toLowerCase()}@example.test` },
+      role,
+    )
+    const read = await call(on.hub, who, 'GET', `${on.base}/${on.id}/lake-tables`)
+    assert.equal(read.statusCode, 200, read.body)
+    assert.ok(!read.body.includes('Itens Pedido'), `${role}: ${read.body}`)
+  }
 })
 
 test('rodar um banco manda a fonte, o alcance, o login e as tabelas; nada mais do kit', async (t) => {
