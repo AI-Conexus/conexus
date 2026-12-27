@@ -52,6 +52,19 @@ export const ACTIONS: readonly ShowcaseEntry[] = [
     ),
     [
       [
+        'toggle.PILLS',
+        () => (
+          <ToggleGroup variant="pills" defaultValue={['todos']} aria-label="Tipo">
+            <ToggleGroupItem size="pill" value="todos">
+              Todos <span className="text-eyebrow tabular-nums">7</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem size="pill" value="erp">
+              ERP <span className="text-eyebrow tabular-nums">1</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        ),
+      ],
+      [
         'disabled',
         () => (
           <ToggleGroup disabled aria-label="Visão">

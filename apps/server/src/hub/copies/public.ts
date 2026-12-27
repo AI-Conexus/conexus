@@ -8,6 +8,8 @@ export {
   copiedColumns,
   copiedTablesOf,
   heldSilverNames,
+  markedColumnsOf,
+  markedRowsOf,
   markedTablesOf,
   renameSilverTable,
 } from './lake-marked.ts'

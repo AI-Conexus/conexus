@@ -16,14 +16,20 @@ export function StepBar(props: {
   doneLabel: string
   /** The one line that stands for the bar under `sm`. */
   phoneLine: string
+  /** `vertical` stacks the steps in a window's side column. */
+  orientation?: 'horizontal' | 'vertical'
   className?: string
 }) {
+  const vertical = props.orientation === 'vertical'
   const { steps, current } = props
   return (
     <div data-slot="step-bar" className={props.className}>
       <ol
         aria-label={props.label}
-        className="flex flex-wrap items-center gap-sm text-text-2 max-sm:hidden"
+        className={cn(
+          'flex gap-sm text-text-2 max-sm:hidden',
+          vertical ? 'flex-col' : 'flex-wrap items-center',
+        )}
       >
         {steps.map((name, at) => {
           const done = current === null || at < current
@@ -34,11 +40,12 @@ export function StepBar(props: {
               aria-current={now ? 'step' : undefined}
               className="flex items-center gap-sm"
             >
-              {at > 0 && <ChevronRightIcon aria-hidden="true" className="size-3.5" />}
+              {at > 0 && !vertical && <ChevronRightIcon aria-hidden="true" className="size-3.5" />}
               <span
                 className={cn(
                   'flex size-5 items-center justify-center rounded-pill border text-eyebrow tabular-nums',
                   now ? 'border-accent bg-surface text-text' : 'border-line bg-surface-3',
+                  done && 'border-transparent lit',
                 )}
               >
                 {done ? <CheckIcon aria-hidden="true" className="size-3" /> : at + 1}

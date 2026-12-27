@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, Loading } from '../../../components/states.tsx'
+import { quietLink } from '../../../components/ui/button.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
@@ -182,7 +183,7 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
                 from="/$company"
                 to="/$company/settings/access"
                 search={searchOf(table)}
-                className="underline-offset-2 hover:underline"
+                className={quietLink}
               >
                 {[layerName(table.layer), data.tableLabel(table)].join(' · ')}
               </Link>

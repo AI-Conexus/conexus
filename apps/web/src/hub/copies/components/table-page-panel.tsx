@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { GridSelection } from '../../../components/data-grid.tsx'
 import { PanelFact, PanelFactButton } from '../../../components/side-panel.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
+import { quietLink } from '../../../components/ui/button.tsx'
 import { count, createdOn, sizeOf } from '../../../platform/dates.ts'
 import { freshnessText } from '../../../platform/freshness.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -141,7 +142,7 @@ export function PanelBody(props: {
           from="/$company"
           to="/$company/settings/data-reads"
           search={{ table: view.sqlName }}
-          className="underline-offset-2 hover:underline"
+          className={quietLink}
         >
           {t('table.readsOfTable')}
         </Link>

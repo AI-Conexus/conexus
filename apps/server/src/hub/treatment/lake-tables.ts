@@ -76,7 +76,7 @@ async function tableFactsIn(
       name: template.silverName,
       label: template.treated.label,
       description: template.treated.description,
-      columns: treatedColumnsOf(template),
+      template,
       created: template.created,
     })),
     ...business
@@ -86,14 +86,14 @@ async function tableFactsIn(
         name,
         label: null,
         description,
-        columns: [],
+        template: null,
         created,
       })),
   ]
   const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
   const runs = await lastModelRunsOf(tx, lakeId, names)
   const built = await lastBuiltOf(tx, lakeId, names)
-  return tables.map(({ columns, created, ...table }) => {
+  return tables.map(({ template, created, ...table }) => {
     const model = modelNameOf(table.layer, table.name)
     const run = runs.find((each) => each.name === model)
     const last = run === undefined ? null : modelRunViewOf(run)
@@ -114,7 +114,7 @@ async function tableFactsIn(
       connection: null,
       next: null,
     }
-    return { row, more: { columns, bytes: build?.bytes ?? null, created } }
+    return { row, template, more: { bytes: build?.bytes ?? null, created } }
   })
 }
 
@@ -144,7 +144,10 @@ export async function catalogTableIn(
   const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
   const last = await lastRunOf(tx, lakeId)
   const treating = last?.state === 'STARTING' || last?.state === 'RUNNING'
-  return { ...found.row, ...found.more, treating }
+  const { template } = found
+  const columns =
+    template === null ? [] : ((await treatedColumnsOf(tx, [template])).get(template.id) ?? [])
+  return { ...found.row, columns, ...found.more, treating }
 }
 
 /** Each business model, with `active` the version that last built its table; none if never built. */

@@ -34,7 +34,7 @@ test('a 390 px, o botão abre a árvore por cima e a página não rola de lado',
   await page.close()
 })
 
-test('a árvore sem linha: nenhum ramo desenha borda à esquerda, e cada linha tem 32 px (critério 12)', async () => {
+test('a árvore sem linha: nenhum ramo desenha borda à esquerda, e cada linha tem 28 px', async () => {
   const state = FOLDER_STATES.find((one) => one.name === 'Dados, uma pasta da Prata com tabelas')
   assert.ok(state, 'no sweep state for a Silver folder')
   const page = await harness.open(state.path, { viewport: DESKTOP, replies: state.replies })
@@ -50,7 +50,7 @@ test('a árvore sem linha: nenhum ramo desenha borda à esquerda, e cada linha t
   const rows = await tree
     .locator('[data-slot=sidebar-menu-button], [data-slot=sidebar-menu-sub-button]')
     .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height))
-  assert.deepEqual(new Set(rows), new Set([32]))
+  assert.deepEqual(new Set(rows), new Set([28]))
   assert.deepEqual(page.problems, [])
   await page.close()
 })

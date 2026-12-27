@@ -70,7 +70,7 @@ function Pieces() {
           <h1 className="font-display text-title">Peças</h1>
           <nav aria-label="Grupos" className="flex flex-wrap gap-md">
             {GROUPS.map((group) => (
-              <a key={group} href={`#${group}`} className="text-label underline">
+              <a key={group} href={`#${group}`} className="text-label font-medium">
                 {group}
               </a>
             ))}
