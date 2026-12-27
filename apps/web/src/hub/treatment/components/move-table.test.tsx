@@ -39,7 +39,7 @@ test('Mover para vendas mostra o nome novo e, por nome, quem deixa e quem passa 
   await choose(dialog, 'vendas')
   await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
   const said = screen.getByRole('dialog').textContent
-  expect(said).toContain('O nome passa de silver.sankhya__notas para silver.vendas__notas.')
+  expect(said).toContain('Hojesilver.sankhya__notasDepoissilver.vendas__notas')
   expect(said).toContain(
     'Deixam de ler, porque liam pela pasta: Vendas, Caio Lima. Passam a ler: Empresa toda. Marca feita na própria tabela vai junto.',
   )

@@ -123,7 +123,8 @@
   "move.title": "Mover tabela",
   "move.lead": "{{table}}, dentro de {{layer}}. Mover muda o nome da tabela.",
   "move.to": "Para onde",
-  "move.rename": "O nome passa de <fact>{{from}}</fact> para <fact>{{to}}</fact>.",
+  "move.before": "Hoje",
+  "move.after": "Depois",
   "move.gains": "Passam a ler: {{names}}.",
   "move.loses": "Deixam de ler, porque liam pela pasta: {{names}}.",
   "move.marksGo": "Marca feita na própria tabela vai junto.",
@@ -144,6 +145,7 @@
   "move.readers_other": "{{count}} tratamentos leem esta tabela pelo nome, e o Conexus troca o nome no SQL de cada um:",
   "page.title": "Tratamentos",
   "page.lead": "O SQL que leva o Bronze à Prata e a Prata ao Ouro. Quem é técnico propõe; o dono ou o administrador aprova.",
+  "page.seeProposal": "Ver proposta",
   "page.waitsApproval": "Espera aprovação",
   "page.bronzeToSilver": "Do Bronze à Prata",
   "page.silverToGold": "Da Prata ao Ouro",
@@ -176,6 +178,6 @@
   "proposal.added": "+{{count}}",
   "proposal.removed": "−{{count}}",
   "proposal.approve": "Aprovar a v{{number}}",
-  "page.bronzeToSilverTitle": "Do <bronze/> à <silver/>",
-  "page.silverToGoldTitle": "Da <silver/> ao <gold/>"
+  "page.bronzeToSilverTitle": "<bronze/> <arrow/> <silver/>",
+  "page.silverToGoldTitle": "<silver/> <arrow/> <gold/>"
 }

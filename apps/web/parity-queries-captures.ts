@@ -25,13 +25,13 @@ const RECENT_RUNS = /^(select .*|\d{2}:\d{2}|ontem)$/
 function shared(name: string, newTitle: Region): Record<string, Region> {
   return {
     title: newTitle,
-    editor: inSheet('[data-slot=code-gutter] >> xpath=..', box(372, 104, 967, 143)),
-    run: inSheet('role=button[name=/^Rodar/]', box(372, 256, 153, 32)),
-    save: inSheet('role=button[name="Salvar"s]', box(534, 256, 89, 32)),
+    editor: inSheet('[data-slot=code-gutter] >> xpath=..', box(378, 61, 963, 144)),
+    run: inSheet('role=button[name=/^Rodar/]', box(385, 208, 151, 32)),
+    save: inSheet('role=button[name="Salvar"s]', box(544, 208, 85, 32)),
     tabs: { locator: `${PANEL} >> role=tablist`, box: box(82, 96, 263, 30) },
     ...(name === 'normal'
       ? {
-          pill: inSheet('[data-slot=badge]', box(548, 70, 43, 20)),
+          pill: inSheet('[data-slot=badge]', box(553, 20, 44, 20)),
           current: {
             locator: `${PANEL} >> ul >> [data-status=active]`,
             box: box(81, 168, 264, 50),
@@ -52,7 +52,7 @@ function capture(
     accepted?: Capture['accepted']
   },
 ): Capture {
-  return desktop(`r3-consultas-${name}-claro-1366x900`, state, 'r3', {
+  return desktop(`r3-consultas-${name}-claro-1366x900`, state, 'r4', {
     panel: PANEL_WORDS,
     own: true,
     data: [SAVED_NAMES, OWNERS, RECENT_RUNS],
@@ -67,7 +67,7 @@ export const QUERIES_CAPTURES: readonly Capture[] = [
   capture(
     'normal',
     'Consultas, uma salva aberta com o resultado na grade',
-    title(372, 72, 168, 17),
+    title(377, 17, 168, 26),
     {
       regions: {
         head: inSheet('thead', box(352, 298, 1006, 38)),
@@ -81,13 +81,12 @@ export const QUERIES_CAPTURES: readonly Capture[] = [
       accepted: [FOOT_NO_TABLE, oneScale(['head'])],
     },
   ),
-  capture('vazio', 'Consultas, a página em branco', title(372, 72, 101, 16), {
+  capture('vazio', 'Consultas, a página em branco', title(377, 17, 101, 26), {
     regions: {
       glyph: {
         locator: `${SHEET} >> [data-slot=grid-glyph]`,
-        box: box(713, 509, 284, 51),
+        box: box(844, 300, 32, 32),
         page: true,
-        centered: true,
       },
     },
     sheet: [
@@ -99,11 +98,11 @@ export const QUERIES_CAPTURES: readonly Capture[] = [
       'Escreva o SQL ou comece por uma salva. Para citar uma tabela, abra Tabelas no painel ao lado.',
     ],
   }),
-  capture('falha', 'Consultas, a consulta recusada', title(372, 72, 101, 16), {
+  capture('falha', 'Consultas, a consulta recusada', title(377, 17, 101, 26), {
     regions: {
-      alert: inSheet('[data-slot=alert-box]', box(372, 298, 966, 48)),
-      // The box is 10px shorter without "Trocar por from" (NO_ERROR_MARK): the icon keeps its middle.
-      alertIcon: inSheet('[data-slot=alert-box] svg', box(386, 309, 16, 16)),
+      alert: inSheet('[data-slot=alert-box]', box(377, 264, 965, 60)),
+      // The box is 22px shorter without "Trocar por from" (NO_ERROR_MARK): the icon keeps its middle.
+      alertIcon: inSheet('[data-slot=alert-box] svg', box(390, 275, 16, 16)),
     },
     sheet: ['Nova', RUN, 'Salvar', ...HINT],
     accepted: [NO_ERROR_MARK],

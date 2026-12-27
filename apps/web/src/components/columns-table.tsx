@@ -1,4 +1,10 @@
+import { typeIcon } from './data-grid.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from './ui/table.tsx'
+
+function TypeMark({ type }: { type: string | null }) {
+  const Icon = typeIcon(type)
+  return <Icon aria-hidden="true" className="size-3.5 shrink-0 text-text-2" />
+}
 
 /**
  * A table's columns as a framed table: the name, the type and the description; under 768 px the type
@@ -30,7 +36,10 @@ export function ColumnsTable(props: {
           <TableRow key={column.name}>
             <TableCell className={props.padded ? 'whitespace-normal px-sm' : 'whitespace-normal'}>
               <span className="flex flex-col">
-                <span className="font-mono text-fact">{column.name}</span>
+                <span className="flex items-center gap-sm">
+                  <TypeMark type={column.type} />
+                  <span className="font-mono text-fact">{column.name}</span>
+                </span>
                 <span className="text-text-2 md:hidden">
                   {[column.type, column.description]
                     .filter((part) => part !== null && part !== '')

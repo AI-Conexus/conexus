@@ -1,7 +1,8 @@
 import type { CompanyId, ReadAnswer, SavedQuery } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
+import { TerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { DataGrid } from '../../../components/data-grid.tsx'
+import { DataGrid, GridFoot } from '../../../components/data-grid.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
@@ -11,7 +12,7 @@ import { answerSentence } from '../../../platform/lake-read.ts'
 
 type Rows = Extract<ReadAnswer, { kind: 'ROWS' }>
 
-/** The rows a query brought as the grid of the table page, with the foot the approved capture draws. */
+/** The rows a query brought as the grid of the table page, under the line that says how many and how fresh. */
 function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   const { t, i18n } = useTranslation('queries')
   const seconds = new Intl.NumberFormat(i18n.language, {
@@ -20,24 +21,30 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   })
   const copiedAt = rows.copiedAt
   return (
-    <DataGrid
-      label={t('result.label')}
-      columns={rows.columns}
-      rows={rows.rows}
-      total={null}
-      size={[
-        t('result.rows', { count: rows.rows.length }),
-        t('result.seconds', { seconds: seconds.format(ms / 1000) }),
-      ].join(' · ')}
-      freshness={
-        copiedAt === null
-          ? t('result.copyUnknown')
-          : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
-      }
-      written={copiedAt === null ? null : clockOf(copiedAt)}
-      more={rows.more ? <span>{t('result.cut')}</span> : null}
-      onSelect={() => undefined}
-    />
+    <>
+      <GridFoot
+        className="justify-between px-lg md:px-xl"
+        total={null}
+        shown={rows.rows.length}
+        size={[
+          t('result.rows', { count: rows.rows.length }),
+          t('result.seconds', { seconds: seconds.format(ms / 1000) }),
+        ].join(' · ')}
+        freshness={
+          copiedAt === null
+            ? t('result.copyUnknown')
+            : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
+        }
+        written={copiedAt === null ? null : clockOf(copiedAt)}
+        more={rows.more ? <span>{t('result.cut')}</span> : null}
+      />
+      <DataGrid
+        label={t('result.label')}
+        columns={rows.columns}
+        rows={rows.rows}
+        onSelect={() => undefined}
+      />
+    </>
   )
 }
 
@@ -46,7 +53,7 @@ export function Answered({ answer, ms }: { answer: ReadAnswer; ms: number }) {
   const { t } = useTranslation('queries')
   if (answer.kind !== 'ROWS') {
     return (
-      <div className="px-lg md:px-5">
+      <div className="px-lg md:px-xl">
         <AlertBox>
           <Alert tone="danger">{answerSentence(answer, 'QUERY')}</Alert>
         </AlertBox>
@@ -55,7 +62,7 @@ export function Answered({ answer, ms }: { answer: ReadAnswer; ms: number }) {
   }
   if (answer.rows.length === 0) {
     return (
-      <div className="px-lg md:px-5">
+      <div className="px-lg md:px-xl">
         <Empty>{t('result.empty')}</Empty>
       </div>
     )
@@ -63,31 +70,24 @@ export function Answered({ answer, ms }: { answer: ReadAnswer; ms: number }) {
   return <Grid rows={answer} ms={ms} />
 }
 
-const CELLS = Array.from({ length: 24 }, (_, at) => ({ id: `cell-${at}`, head: at < 6 }))
-
-/** The shape of a result that is not here yet: a header row and three of cells, as the capture draws it. */
+/** The sign of a query not run yet, on a disc. */
 function GridGlyph() {
   return (
-    <div
+    <span
       aria-hidden="true"
       data-slot="grid-glyph"
-      className="grid w-71 max-w-full grid-cols-6 gap-1"
+      className="grid size-8 shrink-0 place-items-center rounded-pill bg-surface-3 text-text-2"
     >
-      {CELLS.map((cell) => (
-        <span
-          key={cell.id}
-          className={cn('rounded-xs', 'h-2.5', cell.head ? 'bg-text-2/40' : 'bg-text-2/15')}
-        />
-      ))}
-    </div>
+      <TerminalIcon className="size-4" />
+    </span>
   )
 }
 
-/** Before the first run: what to do, and the saved queries to start from, in the middle of the result's room. */
+/** Before the first run: what to do, and the saved queries to start from, at the top of the result's room. */
 export function Waiting(props: { companyId: CompanyId; saved: readonly SavedQuery[] }) {
   const { t } = useTranslation('queries')
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-sm px-lg py-2xl text-center">
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-sm px-lg py-2xl text-center">
       <GridGlyph />
       <p className="mt-sm font-medium text-text">{t('waiting.title')}</p>
       <p className="max-w-message text-text-2">{t('waiting.body')}</p>

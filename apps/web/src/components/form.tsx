@@ -190,6 +190,8 @@ export function CodeField(props: {
   /** The label names the field to a screen reader only: the page around it already says what it is. */
   labelHidden?: boolean
   inputRef?: Ref<HTMLTextAreaElement>
+  /** Inside a card that already draws the edge. */
+  flat?: boolean
 }) {
   const { register, watch } = useFormContext()
   const shown = useFieldError(props.name, props.invalid)
@@ -202,7 +204,12 @@ export function CodeField(props: {
       <FieldLabel htmlFor={shown.id} className={props.labelHidden ? 'sr-only' : undefined}>
         {props.label}
       </FieldLabel>
-      <div className="flex min-w-0 overflow-hidden rounded-control bg-raised shadow-1 focus-within:focus-field">
+      <div
+        className={cn(
+          'flex min-w-0 overflow-hidden rounded-control bg-raised focus-within:focus-field',
+          !props.flat && 'shadow-1',
+        )}
+      >
         <Gutter lines={lines} scrolled={scrolled} />
         <Textarea
           id={shown.id}

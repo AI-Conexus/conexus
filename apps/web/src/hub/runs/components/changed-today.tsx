@@ -2,11 +2,16 @@ import type { CompanyId, CompanyNickname, DataRun, TreatedTable } from '@conexus
 import { countedAs } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CircleCheckIcon, CircleIcon, GitPullRequestIcon, TriangleAlertIcon } from 'lucide-react'
+import {
+  ChevronRightIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  GitPullRequestIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../components/states.tsx'
-import { buttonVariants } from '../../../components/ui/button.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
@@ -65,7 +70,9 @@ function changesOf(
   runs: readonly DataRun[],
   proposals: readonly Gold[],
 ): readonly Change[] {
-  const open = buttonVariants({ variant: 'ghost', size: 'sm' })
+  // The link's press area is its whole row; its focus outline is drawn on itself.
+  const open =
+    'flex rounded-control p-xs text-text-2 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-accent'
   const ofRuns = runs.map((run) => ({
     key: idOf(run),
     at: startOf(run),
@@ -79,7 +86,8 @@ function changesOf(
         search={{ run: idOf(run) }}
         className={open}
       >
-        {i18n.t('runs:changed.open')}
+        <span className="sr-only">{i18n.t('runs:changed.open')}</span>
+        <ChevronRightIcon aria-hidden="true" className="size-4" />
       </Link>
     ),
   }))
@@ -104,7 +112,8 @@ function changesOf(
             params={{ company, name: model.name }}
             className={open}
           >
-            {i18n.t('runs:changed.openProposal')}
+            <span className="sr-only">{i18n.t('runs:changed.openProposal')}</span>
+            <ChevronRightIcon aria-hidden="true" className="size-4" />
           </Link>
         ),
       },
@@ -133,9 +142,12 @@ export function ChangedToday(props: {
         {t('changed.title')}
       </h2>
       {unread && <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />}
-      <ul className="flex min-w-0 flex-col divide-y divide-line rounded-card bg-raised shadow-1">
+      <ul className="flex min-w-0 flex-col rounded-card bg-raised p-xs shadow-1">
         {changes.map((change) => (
-          <li key={change.key} className="flex min-h-row flex-wrap items-center gap-md px-md py-sm">
+          <li
+            key={change.key}
+            className="relative flex min-h-row items-center gap-md rounded-card px-md py-sm hover:bg-surface-3"
+          >
             <span className="shrink-0 text-label text-text-2">{clockOf(change.at)}</span>
             {change.icon}
             <span className="min-w-0 flex-1 basis-32 text-label wrap-anywhere">{change.text}</span>

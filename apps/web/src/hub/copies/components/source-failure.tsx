@@ -71,7 +71,7 @@ export function SourceFailure(props: {
   return (
     <AlertBox>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-xs">
-        <Alert tone="danger">{said}</Alert>
+        <Alert tone="boxed">{said}</Alert>
         {why && <p className="text-label text-text-2">{why}</p>}
       </div>
       <SourceReconnect companyId={props.companyId} source={source} />

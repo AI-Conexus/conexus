@@ -113,6 +113,14 @@ export function lastText(table: TableFreshness): string {
   return state.kind === 'current' ? clockOf(state.at) : freshnessText(table)
 }
 
+/** The tone that goes with what "Última" says, so the state reads before the words. */
+export function lastTone(table: TableFreshness): 'success' | 'warning' | 'danger' | 'neutral' {
+  const { kind } = stateOf(table)
+  if (kind === 'current') return 'success'
+  if (kind === 'failed') return 'danger'
+  return kind === 'held' || kind === 'stopped' || kind === 'skipped' ? 'warning' : 'neutral'
+}
+
 type LayerFreshness = {
   /** How many tables the last run wrote. */
   current: number

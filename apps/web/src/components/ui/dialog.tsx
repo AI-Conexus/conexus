@@ -25,6 +25,9 @@ const SHAPE = {
     'inset-0 overflow-hidden sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-wide sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-object sm:border sm:border-transparent',
   // One field with a sentence: the card of `form` under sm, the window of `fields` above it.
   ask: 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-object border border-transparent sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-wide',
+  // A choice with its consequences, as Mover or Dar acesso: the window of `fields`, narrower.
+  window:
+    'inset-0 overflow-hidden sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-window sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-object sm:border sm:border-transparent',
   // The search of places: high on the screen, the field and its list filling the card edge to edge.
   palette:
     'top-[12vh] left-1/2 max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-message -translate-x-1/2 gap-0 overflow-hidden rounded-card p-0',
@@ -104,7 +107,7 @@ export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col gap-md border-t border-line pt-md', className)}
+      className={cn('flex flex-col gap-md pt-md', className)}
       {...props}
     />
   )

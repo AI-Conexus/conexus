@@ -59,7 +59,7 @@ test('o cartão Apps vem depois do Ouro e abre a camada Apps', async () => {
     layers
       .getByRole('link', { name: /^Ouro\b/ })
       .closest('section')
-      ?.querySelectorAll('svg.lucide-arrow-right'),
+      ?.querySelectorAll('[data-slot=layer-cable]'),
   ).toHaveLength(2)
 })
 

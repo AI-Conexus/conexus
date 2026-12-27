@@ -179,6 +179,9 @@ for (const [viewport, panel] of [
     const grid = page.locator('table').first()
     await grid.waitFor()
     if (panel) await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+    // At least 24 rows in sight at 1366x900 (criterion 2 of #2444).
+    const last = await page.locator('tbody tr').nth(23).boundingBox()
+    if (viewport === DESKTOP && !panel) assert.ok(last && last.y + last.height <= DESKTOP.height)
     const held = await grid.evaluate(async (table) => {
       const box = table.parentElement
       if (!(box instanceof HTMLElement)) throw new Error('the grid has no scrolling box')
@@ -263,7 +266,7 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
     return {
       // A healthy table has no notice: the grid starts right under the strip, as the capture draws.
       gridUnderStrip: box.top - strip.bottom >= 0 && box.top - strip.bottom < 16,
-      gridToFoot: under > 0 && under < 64,
+      gridToFoot: under >= 0 && under < 64,
       panelUnderStrip: Math.abs(aside.top - strip.bottom) <= 1,
       panelAtRight: Math.abs(aside.right - sheet.right) <= 1,
       panelToBottom: Math.abs(aside.bottom - sheet.bottom) <= 1,

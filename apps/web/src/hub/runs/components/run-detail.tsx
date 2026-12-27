@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Card } from '../../../components/ui/card.tsx'
 import { clockOf, count, lengthText } from '../../../platform/dates.ts'
@@ -29,6 +28,7 @@ import {
 import type { RunFailure } from './run-log.tsx'
 import { RunLog } from './run-log.tsx'
 import { RunName } from './run-name.tsx'
+import { RunState } from './run-state.tsx'
 
 const MIB = 1024
 
@@ -258,7 +258,7 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         <AlertBox>
           <div className="flex min-w-0 flex-col gap-xs">
             {sentences.map((sentence) => (
-              <Alert key={sentence} tone="danger">
+              <Alert key={sentence} tone="boxed">
                 {sentence}
               </Alert>
             ))}
@@ -270,10 +270,7 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         className="grid grid-cols-2 gap-sm sm:grid-cols-3"
       >
         <Stat label={t('detail.state')}>
-          {/* The state with its date is wider than the card. */}
-          <Badge tone={pill.tone} className="h-auto min-w-0 shrink whitespace-normal">
-            {pill.text}
-          </Badge>
+          <RunState pill={pill} />
         </Stat>
         <Stat label={t('detail.trigger')}>{triggerText(run)}</Stat>
         <Stat label={t('detail.duration')}>{durationText(run)}</Stat>

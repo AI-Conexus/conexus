@@ -6,11 +6,11 @@ import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pager } from '../../../components/pager.tsx'
+import { SidePanel } from '../../../components/side-panel.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Button, buttonVariants, textLink } from '../../../components/ui/button.tsx'
 import { Drawer, DrawerContent, DrawerTrigger } from '../../../components/ui/drawer.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
-import { Sheet, SheetContent } from '../../../components/ui/sheet.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
@@ -181,24 +181,30 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
   const rows = read.rows === null ? '–' : count(read.rows)
   const result = <span title={read.outcome}>{resultWord(read.outcome)}</span>
   const what = <span className="font-mono wrap-anywhere">{whatOf(read, names)}</span>
-  if (phone) {
-    return (
-      <TableRow>
-        <TableCell className="whitespace-normal px-sm">
-          <span className="flex min-w-0 flex-col gap-xs">
-            <span className="wrap-anywhere">
-              {when}
-              {SEPARATOR}
-              {read.person.name}
-              {SEPARATOR}
-              {agent}
-              {place && (
-                <span className="text-text-2">
-                  {SPACE}
-                  {place}
-                </span>
-              )}
-            </span>
+  // One row for both shapes: the link stays the same element when the open read narrows the list,
+  // so focus has somewhere to come back to.
+  return (
+    <TableRow>
+      <TableCell className={phone ? 'whitespace-normal px-sm' : 'px-sm'}>
+        <span className="flex min-w-0 flex-col gap-xs">
+          <span className="wrap-anywhere">
+            {when}
+            {phone && (
+              <>
+                {SEPARATOR}
+                {read.person.name}
+                {SEPARATOR}
+                {agent}
+                {place && (
+                  <span className="text-text-2">
+                    {SPACE}
+                    {place}
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+          {phone && (
             <span className="wrap-anywhere text-label text-text-2">
               {what}
               {SEPARATOR}
@@ -206,24 +212,23 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
               {SEPARATOR}
               {rows}
             </span>
-          </span>
-        </TableCell>
-      </TableRow>
-    )
-  }
-  return (
-    <TableRow>
-      <TableCell className="px-sm">{when}</TableCell>
-      <TableCell className="truncate px-sm">{read.person.name}</TableCell>
-      <TableCell className="whitespace-normal px-sm">
-        <span className="flex min-w-0 flex-col">
-          <span className="wrap-anywhere">{agent}</span>
-          {place && <span className="wrap-anywhere text-label text-text-2">{place}</span>}
+          )}
         </span>
       </TableCell>
-      <TableCell className="whitespace-normal px-sm">{what}</TableCell>
-      <TableCell className="px-sm">{result}</TableCell>
-      <TableCell className="px-sm text-right tabular-nums">{rows}</TableCell>
+      {!phone && (
+        <>
+          <TableCell className="truncate px-sm">{read.person.name}</TableCell>
+          <TableCell className="whitespace-normal px-sm">
+            <span className="flex min-w-0 flex-col">
+              <span className="wrap-anywhere">{agent}</span>
+              {place && <span className="wrap-anywhere text-label text-text-2">{place}</span>}
+            </span>
+          </TableCell>
+          <TableCell className="whitespace-normal px-sm">{what}</TableCell>
+          <TableCell className="px-sm">{result}</TableCell>
+          <TableCell className="px-sm text-right tabular-nums">{rows}</TableCell>
+        </>
+      )}
     </TableRow>
   )
 }
@@ -239,21 +244,17 @@ function OpenRead(props: {
   const { read: id } = route.useSearch()
   const navigate = route.useNavigate()
   const read = props.reads.find((one) => one.id === id)
+  const title = read === undefined ? t('reads.notFound') : readTitle(t, read, props.now)
   return (
-    <Sheet
+    <SidePanel
       open={id !== undefined}
-      onOpenChange={(open) => {
-        if (!open) void navigate({ search: (old) => ({ ...old, read: undefined }) })
-      }}
+      title={title}
+      heading={title}
+      takesFocus
+      onClose={() => void navigate({ search: (old) => ({ ...old, read: undefined }) })}
     >
-      <SheetContent
-        side="right"
-        closeLabel={t('reads.close')}
-        title={read === undefined ? t('reads.notFound') : readTitle(t, read, props.now)}
-      >
-        {read !== undefined && <ReadDetail read={read} names={props.lists.names} />}
-      </SheetContent>
-    </Sheet>
+      {read !== undefined && <ReadDetail read={read} names={props.lists.names} />}
+    </SidePanel>
   )
 }
 
@@ -271,44 +272,52 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
   const phone = useIsMobile()
   const now = new Date()
   const filtered = onCount(filters) > 0
+  // The open read takes a column beside the list, which then says each read in two lines.
+  const compact = phone || search.read !== undefined
   return (
-    <section className="flex min-w-0 flex-col gap-lg">
-      <div className="flex flex-wrap items-end justify-between gap-md">
-        <div className="flex min-w-0 flex-wrap items-end gap-md">
-          {phone ? (
-            <PhoneFilters lists={lists} filters={filters} />
-          ) : (
-            <>
-              <Filters lists={lists} filters={filters} />
-              {/* With rows on the screen; the empty state has its own (founder, "3. A"). */}
-              {filtered && data.reads.length > 0 && <ClearFilters inRow />}
-            </>
-          )}
+    <div className="flex min-w-0 items-stretch gap-lg">
+      <section className="flex min-w-0 flex-1 flex-col gap-lg">
+        <div className="flex flex-wrap items-end justify-between gap-md">
+          <div className="flex min-w-0 flex-wrap items-end gap-md">
+            {phone ? (
+              <PhoneFilters lists={lists} filters={filters} />
+            ) : (
+              <>
+                <Filters lists={lists} filters={filters} />
+                {/* With rows on the screen; the empty state has its own (founder, "3. A"). */}
+                {filtered && data.reads.length > 0 && <ClearFilters inRow />}
+              </>
+            )}
+          </div>
+          <ExportReads
+            companyId={companyId}
+            filters={filters}
+            names={lists.names}
+            disabled={data.reads.length === 0}
+          />
         </div>
-        <ExportReads
-          companyId={companyId}
-          filters={filters}
-          names={lists.names}
-          disabled={data.reads.length === 0}
-        />
-      </div>
-      {data.reads.length === 0 ? (
-        <div className="flex flex-col items-start gap-sm">
-          <Empty>{filtered ? t('reads.emptyFiltered') : t('reads.empty')}</Empty>
-          {filtered ? <ClearFilters /> : <p className="text-text-2">{t('reads.emptyMore')}</p>}
-        </div>
-      ) : (
-        <FramedTable aria-label={t('reads.label')} columns={columns(t)} showHeader={!phone}>
-          <TableBody>
-            {data.reads.map((read) => (
-              <ReadRow key={read.id} read={read} names={lists.names} phone={phone} now={now} />
-            ))}
-          </TableBody>
-        </FramedTable>
-      )}
-      <Pager next={data.next} param="page" page={search.page} list={t('reads.label')} />
+        {data.reads.length === 0 ? (
+          <div className="flex flex-col items-start gap-sm">
+            <Empty>{filtered ? t('reads.emptyFiltered') : t('reads.empty')}</Empty>
+            {filtered ? <ClearFilters /> : <p className="text-text-2">{t('reads.emptyMore')}</p>}
+          </div>
+        ) : (
+          <FramedTable
+            aria-label={t('reads.label')}
+            columns={compact ? [{ name: t('columns.when') }] : columns(t)}
+            showHeader={!compact}
+          >
+            <TableBody>
+              {data.reads.map((read) => (
+                <ReadRow key={read.id} read={read} names={lists.names} phone={compact} now={now} />
+              ))}
+            </TableBody>
+          </FramedTable>
+        )}
+        <Pager next={data.next} param="page" page={search.page} list={t('reads.label')} />
+      </section>
       <OpenRead reads={data.reads} companyId={companyId} lists={lists} now={now} />
-    </section>
+    </div>
   )
 }
 

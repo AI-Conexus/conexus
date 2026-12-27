@@ -8,14 +8,14 @@ import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
 import type { GridSelection } from '../../../components/data-grid.tsx'
-import { DataGrid } from '../../../components/data-grid.tsx'
+import { DataGrid, GridFoot } from '../../../components/data-grid.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants, quietLink } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf, count } from '../../../platform/dates.ts'
-import { freshnessText, neverText } from '../../../platform/freshness.ts'
+import { neverText } from '../../../platform/freshness.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { answerSentence, firstRowsQuery } from '../../../platform/lake-read.ts'
 import type { TableTab } from '../../../platform/table-search.ts'
@@ -61,6 +61,40 @@ function NoGrid(props: { view: TableView; rows: UseQueryResult<ReadAnswer> }) {
   return <div className="px-lg py-lg md:px-xl">{said}</div>
 }
 
+/** When the rows on screen were written, from what the Linhas tab read; it asks the lake nothing. */
+export function useWritten(companyId: CompanyId, view: TableView): string | null {
+  const rows = useQuery({ ...rowsQuery(companyId, view), enabled: false })
+  // The lake's copy time comes from the same record; it covers a table read older than its rows.
+  const copiedAt = rows.data?.kind === 'ROWS' ? rows.data.copiedAt : null
+  const writtenAt = view.writtenAt ?? copiedAt
+  return writtenAt === null ? null : clockOf(writtenAt)
+}
+
+/** Beside the tab strip while the rows are open: how many there are and the way to read more. */
+export function RowsSummary(props: { companyId: CompanyId; view: TableView }) {
+  const { t } = useTranslation('copies')
+  const { companyId, view } = props
+  const rows = useQuery(rowsQuery(companyId, view))
+  if (rows.data?.kind !== 'ROWS' || view.freshness.lastRun === null) return null
+  return (
+    <GridFoot
+      total={view.total}
+      shown={rows.data.rows.length}
+      more={
+        <Link
+          from="/$company"
+          to="/$company/data/queries"
+          search={{ table: view.sqlName }}
+          className={`${quietLink} inline-flex items-center`}
+        >
+          {t('table.moreInQueries')}
+          <ChevronRightIcon aria-hidden="true" className="inline size-3.5" />
+        </Link>
+      }
+    />
+  )
+}
+
 export function RowsTab(props: {
   companyId: CompanyId
   view: TableView
@@ -73,33 +107,12 @@ export function RowsTab(props: {
     return <NoGrid view={view} rows={rows} />
   }
   const answer = rows.data
-  // The lake's copy time comes from the same record; it covers a table read older than its rows.
-  const writtenAt = view.writtenAt ?? answer.copiedAt
   const columns = answer.columns.map((column) => {
     const known = view.columns.find((one) => one.name === column.name)
     return { name: column.name, type: known?.type ?? column.type }
   })
   return (
-    <DataGrid
-      label={view.sqlName}
-      columns={columns}
-      rows={answer.rows}
-      total={view.total}
-      freshness={freshnessText(view.freshness)}
-      written={writtenAt === null ? null : clockOf(writtenAt)}
-      more={
-        <Link
-          from="/$company"
-          to="/$company/data/queries"
-          search={{ table: view.sqlName }}
-          className={`${quietLink} inline-flex items-center`}
-        >
-          {t('table.moreInQueries')}
-          <ChevronRightIcon aria-hidden="true" className="inline size-3.5" />
-        </Link>
-      }
-      onSelect={props.onSelect}
-    />
+    <DataGrid label={view.sqlName} columns={columns} rows={answer.rows} onSelect={props.onSelect} />
   )
 }
 

@@ -1,6 +1,6 @@
 import type { Capture } from './parity.ts'
 import { box, desktop, inSheet, PLACES, title } from './parity-frame.ts'
-import { COPY_AGAIN, SEGMENTED_FILTER, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
+import { COPY_AGAIN, TREATMENT_WITHOUT_PEAKS } from './parity-words.ts'
 
 // The three captures of Execuções of card #2183, measured on the PNG in `conexus-notes`: the frame
 // is the r3's with its narrow panel, the page is the hour strip, the filters, the list and the detail.
@@ -36,23 +36,22 @@ function capture(
     accepted?: Capture['accepted']
   },
 ): Capture {
-  return desktop(`r3-execucoes-${name}-claro-1366x900`, state, 'r3-narrow', {
+  return desktop(`r3-execucoes-${name}-claro-1366x900`, state, 'r4', {
     panel: page.panel ?? PLACES,
     regions: {
-      title: title(332, 81, 93, 15),
+      title: name === 'vazio' ? title(385, 25, 93, 26) : title(377, 17, 93, 26),
       ...(name === 'vazio'
         ? {}
         : {
-            // The detail runs to the sheet's bottom, and the prototype's strip shortens it by 48px.
-            filters: inSheet('role=button[name=/^Todas/]', box(332, 212, 87, 32)),
+            filters: inSheet('role=button[name=/^Todas/]', box(381, 150, 81, 28)),
             detail: {
-              ...inSheet('role=complementary[name="Detalhe da execução"]', box(911, 257, 447, 683)),
+              ...inSheet('role=complementary[name="Detalhe da execução"]', box(926, 194, 440, 706)),
               docked: true as const,
             },
           }),
     },
     sheet: page.sheet,
-    accepted: [...(name === 'vazio' ? [] : [SEGMENTED_FILTER]), ...(page.accepted ?? [])],
+    accepted: page.accepted ?? [],
     waiting: page.waiting ?? {},
   })
 }

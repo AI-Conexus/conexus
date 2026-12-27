@@ -16,29 +16,18 @@ import {
   TREE_R3,
   title,
 } from './parity-frame.ts'
-import {
-  COPY_AGAIN,
-  MOVE_REFUSES_LESS,
-  MOVE_REWRITES,
-  MOVE_STAYS,
-  NO_WEEK,
-  oneScale,
-  P1,
-  P1_ROOT,
-  P1_TITLE_INSET,
-  R3,
-  TABLE_TABS_STAY,
-} from './parity-words.ts'
+import { COPY_AGAIN, NO_WEEK, P1, P1_ROOT, R3, TABLE_TABS_STAY } from './parity-words.ts'
 
 // The table pages, the move dialog, Tratamentos and the phone's captures of the parity sheet.
 
 const MOVE_LABELS = ['Mover tabela', 'Cancelar', 'Mover']
 
-/** The grid filling the sheet under its strip, and its first row, which says how tall a row is. */
-function grid(measured: ReturnType<typeof box>, first: ReturnType<typeof box>) {
+/** The grid filling the sheet under the table's header. */
+function grid(measured: ReturnType<typeof box>) {
+  const first = box(measured.x, measured.y + 32, measured.width, 28)
   return {
     grid: { ...inSheet(GRID, measured), stretched: true },
-    row: inSheet(GRID_ROW, first),
+    row: inSheet('role=grid >> tbody tr >> nth=0', first),
   } as const
 }
 
@@ -46,10 +35,10 @@ export const TABLE_CAPTURES: readonly Capture[] = [
   desktop(
     'p1-tabela-metas-claro-1366x900',
     'Dados, uma tabela da Prata de nome comprido em duas pastas',
-    'p1',
+    'r4',
     {
       panel: TREE_P1,
-      regions: { title: title(393, 124, 317, 19) },
+      regions: { title: title(377, 63, 213, 21) },
       sheet: [
         'Dados',
         'Prata',
@@ -68,37 +57,37 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       waiting: {},
     },
   ),
-  desktop('r3-tabela-tratada-claro-1366x900', 'Dados, a tabela tratada', 'r3', {
+  desktop('r3-tabela-tratada-claro-1366x900', 'Dados, a tabela tratada', 'r4', {
     panel: TREE_R3,
     regions: {
-      title: title(372, 135, 163, 14),
-      ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
+      title: title(377, 63, 213, 21),
+      ...grid(box(353, 193, 1013, 707)),
     },
     sheet: ['Catálogo', 'Abrir o tratamento', 'Consultar', ...TABS, 'Ver mais em Consultas'],
-    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET],
+    accepted: [P1_ROOT],
     waiting: {},
   }),
-  desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Paridade, uma tabela do Bronze', 'r3', {
+  desktop('r3-tabela-bruta-fechado-claro-1366x900', 'Paridade, uma tabela do Bronze', 'r4', {
     panel: TREE_R3,
     regions: {
-      title: title(373, 135, 193, 15),
-      ...grid(box(352, 251, 1006, 604), box(352, 289, 1006, 34)),
+      title: title(377, 63, 213, 21),
+      ...grid(box(353, 193, 1013, 707)),
     },
     sheet: ['Catálogo', 'Rodar agora', 'Consultar', ...TABS, 'Ver mais em Consultas'],
-    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET],
+    accepted: [P1_ROOT],
     waiting: {},
   }),
   desktop(
     'r3-tabela-bruta-aberto-claro-1366x900',
     'Paridade, uma tabela do Bronze, com o painel aberto',
-    'r3',
+    'r4',
     {
       panel: TREE_R3,
       regions: {
-        title: title(373, 135, 193, 15),
-        grid: { ...inSheet(GRID, box(352, 251, 670, 604)), stretched: true },
+        title: title(377, 63, 213, 21),
+        grid: { ...inSheet(GRID, box(353, 193, 677, 707)), stretched: true },
         details: {
-          ...inSheet('role=complementary', box(1022, 241, 336, 651)),
+          ...inSheet('role=complementary', box(1030, 184, 336, 716)),
           docked: true,
           stretched: true,
         },
@@ -114,71 +103,70 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Criada',
         'Fonte',
       ],
-      accepted: [NO_WEEK, P1_ROOT, P1_TITLE_INSET],
+      accepted: [NO_WEEK, P1_ROOT],
       waiting: {},
     },
   ),
-  desktop('r3-tabela-bruta-falha-claro-1366x900', 'Paridade, uma tabela do Bronze caída', 'r3', {
+  desktop('r3-tabela-bruta-falha-claro-1366x900', 'Paridade, uma tabela do Bronze caída', 'r4', {
     panel: TREE_R3,
     regions: {
-      title: title(372, 134, 184, 16),
-      ...grid(box(352, 310, 1006, 545), box(352, 348, 1006, 34)),
+      title: title(377, 63, 213, 21),
+      grid: { ...inSheet(GRID, box(353, 232, 1013, 668)), across: true },
     },
     sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar', 'Ver mais em Consultas'],
-    accepted: [oneScale(['row']), P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
+    accepted: [P1_ROOT, COPY_AGAIN],
     waiting: {},
   }),
-  desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {
+  desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r4', {
     panel: TREE_R3,
-    regions: { title: title(373, 134, 232, 16) },
+    regions: { title: title(377, 63, 174, 21) },
     sheet: ['Catálogo', ...TABS],
-    accepted: [P1_ROOT, P1_TITLE_INSET],
+    accepted: [P1_ROOT],
     waiting: {},
   }),
   desktop(
     'r3-tabela-qualidade-claro-1366x900',
     'Paridade, a Qualidade de uma tabela do Bronze caída',
-    'r3',
+    'r4',
     {
       panel: TREE_R3,
-      regions: { title: title(372, 134, 184, 16) },
+      regions: { title: title(377, 63, 300, 21) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
-      accepted: [P1_ROOT, P1_TITLE_INSET, COPY_AGAIN],
+      accepted: [P1_ROOT, COPY_AGAIN],
       waiting: {},
     },
   ),
   // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
-  // also drew, so the Hub moves a table its treatments read and refuses only SQL it cannot rewrite
-  // (MOVE_REWRITES).
+  // also drew, so the Hub moves a table its treatments read and refuses only SQL it cannot rewrite.
   ...(
     [
       [
         'p1-mover-normal-claro-1366x900',
         'Paridade, mover sem tratamento que leia',
-        box(298, 235, 770, 430),
+        box(443, 173, 480, 430),
         MOVE_LABELS,
         P1,
       ],
       [
         'p1-mover-avisa-claro-1366x900',
         'Paridade, mover com quem lê',
-        box(298, 211, 770, 479),
+        box(443, 173, 480, 479),
         MOVE_LABELS,
-        [...P1, MOVE_REWRITES],
+        [...P1],
       ],
       [
         'p1-mover-reescreve-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
-        box(298, 221, 770, 458),
+        box(443, 173, 480, 458),
         MOVE_LABELS,
-        [...P1, MOVE_STAYS],
+        [...P1],
       ],
       [
         'p1-mover-recusa-claro-1366x900',
         'Paridade, mover recusado',
-        box(298, 293, 770, 314),
+        box(443, 173, 480, 314),
         ['Mover tabela', 'Não dá para mover agora.', 'Entendi'],
-        [...P1, MOVE_REFUSES_LESS],
+        [...P1],
       ],
     ] as const
   ).map(
@@ -186,31 +174,27 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       name,
       viewport: DESKTOP,
       state,
-      regions: { dialog: { locator: DIALOG, box: measured } },
+      // Card 2444 drew the window 480 px wide; its height is the made-up folders'.
+      regions: { dialog: { locator: DIALOG, box: measured, across: true } },
       labels: { dialog: labels },
       accepted,
       waiting: {},
     }),
   ),
-  desktop(
-    'r3-tratamentos-claro-1366x900',
-    'Dados, Tratamentos com a proposta à espera',
-    'r3-narrow',
-    {
-      panel: PLACES,
-      regions: { title: title(344, 87, 111, 15) },
-      sheet: [
-        'Tratamentos',
-        'Novo tratamento',
-        'Rodar agora',
-        'Tratamento',
-        'Lê de',
-        'Versão',
-        'Última',
-      ],
-      waiting: {},
-    },
-  ),
+  desktop('r3-tratamentos-claro-1366x900', 'Dados, Tratamentos com a proposta à espera', 'r4', {
+    panel: PLACES,
+    regions: { title: title(385, 25, 111, 26) },
+    sheet: [
+      'Tratamentos',
+      'Novo tratamento',
+      'Rodar agora',
+      'Tratamento',
+      'Lê de',
+      'Versão',
+      'Última',
+    ],
+    waiting: {},
+  }),
   drawer('r3-catalogo-gaveta-aberta-claro-390x844', 'Dados, a raiz do Catálogo', TREE_R3, R3, {}),
   drawer(
     'p1-pasta-vendas-gaveta-claro-390x844',
@@ -226,8 +210,13 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     regions: {
       top: TOP,
       sheet: PHONE_SHEET,
-      title: title(16, 162, 66, 15),
-      tree: inSheet(':is(a, button):has-text("Ver a árvore do catálogo")', box(15, 248, 360, 34)),
+      title: title(64, 137, 60, 26),
+      // The prototype draws this button 44 px tall; the Hub's one button is drawn 32 and
+      // touched 44, so only its left edge and width are compared.
+      tree: {
+        ...inSheet(':is(a, button):has-text("Ver a árvore do catálogo")', box(16, 284, 358, 44)),
+        across: true,
+      },
     },
     labels: { sheet: ['Catálogo', 'Ver a árvore do catálogo'] },
     anchor: 'title',

@@ -37,7 +37,7 @@ export function ReadDetail(props: { read: DataReadEntry; names: ReadNames }) {
   const { read, names } = props
   const live = read.verb === 'LIVE'
   return (
-    <dl className="flex flex-col">
+    <dl className="flex flex-col rounded-card bg-raised px-md py-xs shadow-1">
       <Fact label={t('detail.who')}>{read.person.name}</Fact>
       <Fact label={t('detail.agent')}>{agentOf(read)}</Fact>
       {read.threadId !== null && (

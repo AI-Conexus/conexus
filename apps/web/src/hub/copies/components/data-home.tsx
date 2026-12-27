@@ -11,6 +11,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, GitPullRequestArrowIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LayerFlow } from '../../../components/layer-flow.tsx'
 import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
@@ -84,7 +85,8 @@ function RowPlate({ children }: { children: ReactNode }) {
 }
 
 // The row wraps before its words are squeezed out, on a phone at 200% zoom (design V18).
-const ROW = 'flex flex-wrap items-center gap-md px-md py-sm hover:bg-surface-3'
+const ROW =
+  'flex flex-wrap items-center gap-md rounded-object border border-transparent bg-raised px-md py-sm shadow-1 hover:bg-surface-3'
 
 /** When the newest of a system's failed copies ended. */
 function fellAt(failures: readonly LakeCatalogTable[]): string | undefined {
@@ -209,7 +211,8 @@ export function Attention(props: {
   if (nothing && props.onRetryProposals === undefined) return null
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <h2 id="data-attention" className="text-label font-semibold">
+      {/* The banners say it on their own; the heading stays for the screen reader. */}
+      <h2 id="data-attention" className={rows ? 'text-label font-semibold' : 'sr-only'}>
         {t('overview.needsYou')}
       </h2>
       <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-attention">
@@ -229,7 +232,7 @@ export function Attention(props: {
           <ReadFailure text={t('overview.reconnectUnread')} onRetry={props.onRetryConnections} />
         )}
         {((rows && systems.size > 0) || props.proposals.length > 0) && (
-          <div className="flex min-w-0 flex-col divide-y divide-line rounded-object border border-transparent bg-raised p-xs shadow-1">
+          <div className="flex min-w-0 flex-col gap-xs">
             {rows &&
               [...systems].map(([id, failures]) => (
                 <FailureRow
@@ -277,7 +280,7 @@ function Systems(props: {
       from="/$company"
       to="/$company/data/sources"
       params={{ company: props.company }}
-      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-control px-md py-sm hover:bg-surface-3"
+      className="flex min-h-row flex-wrap items-center justify-between gap-md rounded-card bg-surface-3 px-md py-sm hover:bg-surface-4"
     >
       <span className="text-label">
         {t('overview.systems', {
@@ -307,27 +310,10 @@ function OverviewLayers(props: {
   if (props.noSystem) return <NoSystem />
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
-        <h2 id="data-layers" className="text-label font-semibold">
-          {t('overview.layers')}
-        </h2>
-        <Link
-          from="/$company"
-          to="/$company/data/catalog"
-          params={{ company: props.company }}
-          className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
-        >
-          {t('overview.openCatalog')}
-        </Link>
-      </div>
-      <section
-        aria-labelledby="data-layers"
-        className={
-          props.appCompanyId === undefined
-            ? 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-3'
-            : 'grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4'
-        }
-      >
+      <h2 id="data-layers" className="sr-only">
+        {t('overview.layers')}
+      </h2>
+      <LayerFlow labelledBy="data-layers" apps={props.appCompanyId !== undefined}>
         {LAKE_LAYERS.map((layer) => (
           <LayerCountCard
             key={layer}
@@ -340,7 +326,7 @@ function OverviewLayers(props: {
         {props.appCompanyId !== undefined && (
           <AppsCard variant="overview" company={props.company} companyId={props.appCompanyId} />
         )}
-      </section>
+      </LayerFlow>
     </div>
   )
 }
@@ -370,6 +356,17 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       header={{
         title: t('overview.title'),
         description: <p className="text-text-2">{t('overview.intro', { company: companyName })}</p>,
+        actions:
+          noReadableTables || noSystem ? undefined : (
+            <Link
+              from="/$company"
+              to="/$company/data/catalog"
+              params={{ company }}
+              className={buttonVariants()}
+            >
+              {t('overview.openCatalog')}
+            </Link>
+          ),
       }}
     >
       <OverviewLayers
@@ -390,7 +387,7 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
         onRetryConnections={connections.isError ? () => void connections.refetch() : undefined}
       />
       {!noSystem && !noReadableTables && (
-        <div className="flex min-w-0 flex-col divide-y divide-line rounded-object bg-raised p-xs shadow-1">
+        <div className="grid min-w-0 gap-md md:grid-cols-2">
           <Systems companyId={companyId} company={company} unreadSaid={failures.length > 0} />
           <RunsToday companyId={companyId} company={company} />
         </div>

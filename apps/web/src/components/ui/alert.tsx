@@ -10,6 +10,8 @@ const alertVariants = cva('font-body text-label', {
   variants: {
     tone: {
       danger: 'text-danger-text',
+      // Inside an `AlertBox` on a list's ground: the box's icon carries the tone, the words are ink.
+      boxed: 'text-text',
     },
   },
 })

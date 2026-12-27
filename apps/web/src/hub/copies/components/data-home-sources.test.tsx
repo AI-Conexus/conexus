@@ -139,12 +139,14 @@ test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um
   function fill(layer: string) {
     const ring = screen
       .getByRole('heading', { name: layer })
-      .querySelector('[data-slot=layer-ring]')
+      .closest('a')
+      ?.querySelector('[data-slot=layer-ring]')
     return ring?.querySelector('path')?.getAttribute('d') ?? 'empty'
   }
   await screen.findByRole('heading', { name: 'Bronze' })
   expect(fill('Bronze')).toBe('empty')
-  expect(new Set([fill('Bronze'), fill('Prata'), fill('Ouro')]).size).toBe(3)
+  expect(fill('Prata')).toBe('M8 2a6 6 0 0 1 0 12Z')
+  expect(fill('Ouro')).toBe('M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12Z')
   const sources = await screen.findByRole('link', { name: /sistemas? ·/ })
   const runs = await screen.findByRole('link', { name: /execuç(ão|ões) hoje/ })
   expect(runs.parentElement).toBe(sources.parentElement)

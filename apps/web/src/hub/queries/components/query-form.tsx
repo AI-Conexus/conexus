@@ -84,44 +84,48 @@ export function QueryForm(props: {
   const rows = run.isSuccess && run.data.answer.kind === 'ROWS' ? run.data.answer.rows.length : 0
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-sm px-lg md:px-5">
-        <FormProvider {...form}>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+Enter is the shortcut the Run button's hint names, caught where the text is typed. */}
-          <div onKeyDown={runWithKeys}>
-            <CodeField
-              name="sql"
-              label={t('query.label')}
-              labelHidden
-              maxLength={QUERY_SQL_MAX}
-              placeholder={t('query.placeholder')}
-              inputRef={field}
-            />
-          </div>
-          {/* A button wider than a phone at 200% zoom wraps its words instead of the page (V18). */}
-          <div className="flex flex-wrap items-center gap-md max-[15rem]:[&_button]:h-auto max-[15rem]:[&_button]:whitespace-normal">
-            <Run running={run.isPending} onRun={() => void submit()} />
-            <SaveQuery companyId={companyId} sql={sql} />
-            {rows > 0 &&
-              may.proposeTreatment &&
-              props.treatmentButton({ sql, label: t('result.saveAsTreatment') })}
-            <p className="flex flex-wrap items-center gap-xs text-label text-text-2">
-              <kbd className="rounded-control bg-surface-3 px-xs font-mono text-eyebrow">
-                {t('query.keys')}
-              </kbd>
-              {t('query.hint')}
-            </p>
-          </div>
-        </FormProvider>
+      <div className="flex min-w-0 flex-col px-lg md:px-xl">
+        {/* The query and what runs it are one card. */}
+        <div className="flex min-w-0 flex-col gap-sm overflow-hidden rounded-object border border-transparent bg-raised shadow-1">
+          <FormProvider {...form}>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+Enter is the shortcut the Run button's hint names, caught where the text is typed. */}
+            <div onKeyDown={runWithKeys}>
+              <CodeField
+                name="sql"
+                label={t('query.label')}
+                labelHidden
+                flat
+                maxLength={QUERY_SQL_MAX}
+                placeholder={t('query.placeholder')}
+                inputRef={field}
+              />
+            </div>
+            {/* A button wider than a phone at 200% zoom wraps its words instead of the page (V18). */}
+            <div className="flex flex-wrap items-center gap-sm px-sm pb-sm max-[15rem]:[&_button]:h-auto max-[15rem]:[&_button]:whitespace-normal">
+              <Run running={run.isPending} onRun={() => void submit()} />
+              <SaveQuery companyId={companyId} sql={sql} />
+              {rows > 0 &&
+                may.proposeTreatment &&
+                props.treatmentButton({ sql, label: t('result.saveAsTreatment') })}
+              <p className="flex flex-wrap items-center gap-xs text-label text-text-2">
+                <kbd className="rounded-control bg-surface-3 px-xs font-mono text-eyebrow">
+                  {t('query.keys')}
+                </kbd>
+                {t('query.hint')}
+              </p>
+            </div>
+          </FormProvider>
+        </div>
       </div>
       {/* What the lake answered takes the rest of the sheet, the grid edge to edge. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {run.isPending && (
-          <div className="px-lg md:px-5">
+          <div className="px-lg md:px-xl">
             <Skeleton className="h-48 w-full" />
           </div>
         )}
         {run.isError && !run.isPending && (
-          <div className="px-lg md:px-5">
+          <div className="px-lg md:px-xl">
             <ReadFailure text={sentenceOf(run.error)} onRetry={() => run.mutate(run.variables)} />
           </div>
         )}

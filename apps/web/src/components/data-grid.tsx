@@ -23,7 +23,8 @@ type Cell = { row: number; column: number }
 
 const NUMBER = /número|numero|number|int|double|decimal|float|numeric/
 
-function typeIcon(type: string | null) {
+/** The mark of a column's type, before its name in a list and after it in the grid's head. */
+export function typeIcon(type: string | null) {
   const text = (type ?? '').toLowerCase()
   if (/data|date|time|hora|timestamp/.test(text)) return CalendarIcon
   if (NUMBER.test(text)) return HashIcon
@@ -63,12 +64,6 @@ type GridProps = {
   label: string
   columns: readonly GridColumn[]
   rows: readonly (readonly (string | null)[])[]
-  total: number | null
-  /** What the foot says of the size in place of the count and the rows shown: a read that has its own words for it. */
-  size?: string
-  freshness: string
-  written: string | null
-  more: ReactNode
   onSelect: (selection: GridSelection) => void
 }
 
@@ -104,12 +99,22 @@ function Head(props: { columns: readonly GridColumn[] }) {
   )
 }
 
-/** The grid's foot: how many rows and how many shown, how fresh, and the way to read more. */
-function Foot(
-  props: Pick<GridProps, 'total' | 'size' | 'rows' | 'freshness' | 'written' | 'more'>,
-) {
+type FootProps = {
+  total: number | null
+  /** How many rows the read brought. */
+  shown: number
+  /** What stands in place of the count and the rows shown: a read that has its own words for it. */
+  size?: string
+  freshness?: string
+  written?: string | null
+  more: ReactNode
+  className?: string
+}
+
+/** A read's size, how fresh it is, and the way to read more; each screen places it by its grid. */
+export function GridFoot(props: FootProps) {
   const { t } = useTranslation('common')
-  const shown = props.rows.length
+  const shown = props.shown
   const size =
     props.size === undefined
       ? [
@@ -121,15 +126,18 @@ function Foot(
       : [props.size]
   const fresh = [
     props.freshness,
-    props.written === null ? null : t('grid.written', { clock: props.written }),
-  ].filter((part) => part !== null)
+    props.written == null ? null : t('grid.written', { clock: props.written }),
+  ].filter((part) => part != null)
   return (
     <div
       data-slot="grid-foot"
-      className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs border-line border-t px-lg py-sm text-text-2 md:px-xl"
+      className={cn(
+        'flex flex-wrap items-center gap-x-md gap-y-xs text-label text-text-2',
+        props.className,
+      )}
     >
       {size.length > 0 && <span>{size.join(SEPARATOR)}</span>}
-      <span>{fresh.join(SEPARATOR)}</span>
+      {fresh.length > 0 && <span>{fresh.join(SEPARATOR)}</span>}
       {props.more}
     </div>
   )
@@ -257,14 +265,6 @@ export function DataGrid(props: GridProps) {
         </table>
         {props.rows.length === 0 && <p className="px-md py-md text-text-2">{t('grid.empty')}</p>}
       </div>
-      <Foot
-        total={props.total}
-        size={props.size}
-        rows={props.rows}
-        freshness={props.freshness}
-        written={props.written}
-        more={props.more}
-      />
     </div>
   )
 }

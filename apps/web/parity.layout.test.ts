@@ -98,16 +98,19 @@ function named(name: string): Capture {
   return found
 }
 
-// The sheet measures the block of cards; each card is as tall as the capture draws it (card #2273).
-test('os quatro cartões de camada da Visão geral têm a altura da captura', async () => {
+// The layers are one flow (card #2444): its four stages stand in one row, each as tall as the others.
+test('as quatro etapas das camadas da Visão geral ficam numa linha, da mesma altura', async () => {
   const { page } = await differences(named('r3-visao-a-normal-claro-1366x900'))
-  const heights = await page
-    .getByRole('region', { name: 'Camadas' })
-    .locator('[data-slot=card]')
-    .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().height))
-  assert.equal(heights.length, 4)
-  assert.equal(new Set(heights).size, 1, heights.join(', '))
-  assert.ok(Math.abs((heights[0] ?? 0) - 149) <= 4, heights.join(', '))
+  const stages = page.getByRole('region', { name: 'Camadas' }).getByRole('link')
+  await stages.nth(3).waitFor()
+  const boxes = await stages.evaluateAll((links) =>
+    links.map((link) => {
+      const { top, height } = link.getBoundingClientRect()
+      return `${top} ${height}`
+    }),
+  )
+  assert.equal(boxes.length, 4)
+  assert.equal(new Set(boxes).size, 1, boxes.join(', '))
   await page.close()
 })
 

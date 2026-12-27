@@ -8,6 +8,12 @@ import { cn } from '../../../platform/cn.ts'
 import { useTreatedTables } from '../api/queries.ts'
 import { levelName, resultText, ruleSentence } from '../utils/quality-sentences.ts'
 
+/** The colour of a rule's line: that of its sign when it is broken, else the quiet one. */
+function toneOf({ test, last }: TestView): string {
+  if (last === null || last.outcome === 'PASS') return 'text-text-2'
+  return test.level === 'BLOCK' ? 'text-danger-text' : 'text-warning-text'
+}
+
 /** The sign before a rule: kept, broken (red when it blocks, amber when it warns) or not yet run. */
 function Sign({ view }: { view: TestView }) {
   const { test, last } = view
@@ -40,7 +46,7 @@ function Line(props: { view: TestView; tables: readonly TreatedTable[] }) {
       </span>
       <span className="flex min-w-0 flex-wrap gap-x-sm">
         <span className="wrap-anywhere">{ruleSentence(test, props.tables)}</span>
-        <span className="text-text-2">{after.join(' · ')}</span>
+        <span className={toneOf(props.view)}>{after.join(' · ')}</span>
       </span>
     </li>
   )
@@ -73,7 +79,10 @@ export function Tests(props: {
     )
   }
   return (
-    <ul aria-label={t('tests.rules')} className="flex flex-col gap-sm">
+    <ul
+      aria-label={t('tests.rules')}
+      className="flex flex-col gap-md rounded-card bg-raised px-md py-md shadow-1"
+    >
       {tests.map((view) => (
         <Line key={view.test.id} view={view} tables={tables} />
       ))}

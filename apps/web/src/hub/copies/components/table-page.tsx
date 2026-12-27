@@ -27,9 +27,11 @@ import {
   ColumnsTab,
   LineageTab,
   QualityTab,
+  RowsSummary,
   RowsTab,
   RunsTab,
   useTabLabels,
+  useWritten,
 } from './table-page-tabs.tsx'
 import type { TableView } from './table-page-view.ts'
 import { factsView } from './table-page-view.ts'
@@ -99,6 +101,7 @@ function Page(props: {
   const navigate = route.useNavigate()
   const [selection, setSelection] = useState<GridSelection | null>(null)
   const labels = useTabLabels(companyId, view)
+  const written = useWritten(companyId, view)
   const contents = tabContents(companyId, view, unread, (next) => {
     setSelection(next)
     setPanel(true)
@@ -117,7 +120,7 @@ function Page(props: {
             onMove={props.onMove}
           />
         ),
-        description: <TableDescription view={view} />,
+        description: <TableDescription view={view} written={written} />,
       }}
       tabs={TableTab.options.map((id) => ({
         id,
@@ -128,9 +131,15 @@ function Page(props: {
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
       fill={{
         tab: 'rows',
+        aside: tab === 'rows' ? <RowsSummary companyId={companyId} view={view} /> : undefined,
         notice: view.failed ? <FailureBanner companyId={companyId} view={view} /> : undefined,
         side: (
-          <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
+          <SidePanel
+            open={panel}
+            title={t('table.panel')}
+            heading={t('table.details')}
+            onClose={() => setPanel(false)}
+          >
             <PanelBody
               view={view}
               unread={unread}

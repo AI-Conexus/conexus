@@ -23,6 +23,7 @@
   "actions.retry": "Tentar de novo",
   "actions.backHome": "Voltar ao início",
   "breadcrumb.label": "breadcrumb",
+  "breadcrumb.more": "Passos do meio",
   "copy.failed": "Não deu para copiar.",
   "actions.close": "Fechar",
   "notice.dismiss": "Fechar aviso",

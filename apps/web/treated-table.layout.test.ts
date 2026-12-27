@@ -250,8 +250,8 @@ test(`no celular, voltar, caminho e árvore cabem numa linha em ${PHONE.width}px
   const page = await harness.open(state.path, { viewport: PHONE, replies: state.replies })
   const back = page.getByRole('link', { name: 'Voltar', exact: true })
   const tree = page.getByRole('button', { name: 'Ver a árvore do catálogo' })
-  await tree.waitFor()
   const path = page.getByRole('navigation', { name: 'breadcrumb' })
+  for (const one of [back, tree, path]) await one.waitFor()
   const [backBox, treeBox, pathBox] = await Promise.all(
     [back, tree, path].map((one) => one.boundingBox()),
   )
@@ -263,5 +263,32 @@ test(`no celular, voltar, caminho e árvore cabem numa linha em ${PHONE.width}px
   assert.ok(Math.abs(middle(pathBox) - middle(treeBox)) <= 1, 'the path is beside the tree')
   assert.ok(pathBox.height <= 28, `the path is one line, not ${pathBox.height}px`)
   assert.ok(pathBox.x + pathBox.width <= PHONE.width, 'the path ends inside the screen')
+  await page.close()
+})
+
+test(`no celular, um caminho longo junta os passos do meio em "…", a ${PHONE.width}px`, async () => {
+  const state = FOLDER_STATES.find(
+    (one) => one.name === 'Dados, uma tabela da Prata de nome comprido em duas pastas',
+  )
+  assert.ok(state, 'no sweep state of the long path')
+  const page = await harness.open(state.path, { viewport: PHONE, replies: state.replies })
+  await touching(page)
+  const path = page.getByRole('navigation', { name: 'breadcrumb' })
+  const more = path.getByRole('button', { name: 'Passos do meio' })
+  await more.waitFor()
+  const first = path.getByRole('link', { name: 'Dados', exact: true })
+  for (const one of [first, more, page.getByRole('link', { name: 'Voltar', exact: true })]) {
+    const box = await one.boundingBox()
+    assert.ok(box, 'the step is drawn')
+    const reach = await reachOf(one)
+    assert.ok(box.height + reach.up + reach.down >= 44, 'the press reaches 44 px tall')
+    assert.ok(box.width + reach.left + reach.right >= 40, 'the press reaches across its step')
+  }
+  assert.equal(await first.evaluate((one) => one.scrollWidth <= one.clientWidth), true)
+  const drawn = await path.boundingBox()
+  assert.ok(drawn && drawn.height <= 28 && drawn.x + drawn.width <= PHONE.width, 'one line')
+  await more.press('Enter')
+  for (const name of ['Prata', 'vendas', 'norte'])
+    await page.getByRole('menuitem', { name, exact: true }).waitFor()
   await page.close()
 })

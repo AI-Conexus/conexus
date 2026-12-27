@@ -1,7 +1,8 @@
+import { XIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { quietLink } from './ui/button.tsx'
+import { Button, quietLink } from './ui/button.tsx'
 import { Sheet, SheetContent } from './ui/sheet.tsx'
 
 const NARROW = '(max-width: 1023px)'
@@ -40,22 +41,29 @@ export function PanelFactButton(props: { onClick: () => void; children: ReactNod
 }
 
 /**
- * Escape closes the docked column, as the sheet's own dialog does below 1024 px, and focus goes
- * back to the last place it had outside the panel: what opened it, or the cell chosen since. When
- * a tab change has taken that place off the page, focus goes to the tab now open. A layer that
- * took the key (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
+ * Closing the docked column, by Escape as the sheet's own dialog does below 1024 px or by Fechar,
+ * sends focus back to the last place it had outside the panel: what opened it, or the cell chosen
+ * since. When a tab change has taken that place off the page, focus goes to the tab now open. A
+ * layer that took Escape (a menu, a dialog) marks it `defaultPrevented`, so the panel stays.
  */
-function useDockedEscape(
+function useDockedClose(
   docked: boolean,
   panel: RefObject<HTMLElement | null>,
   onClose: () => void,
 ) {
-  const close = useEffectEvent(onClose)
+  const opener = useRef<HTMLElement | null>(null)
+  function close() {
+    const main = panel.current?.closest('main')
+    onClose()
+    if (opener.current?.isConnected) opener.current.focus()
+    else main?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus()
+  }
+  const closeOnEscape = useEffectEvent(close)
   useEffect(() => {
     if (!docked) return
-    let opener: HTMLElement | null = null
     function remember(target: EventTarget | null) {
-      if (target instanceof HTMLElement && panel.current?.contains(target) !== true) opener = target
+      if (target instanceof HTMLElement && panel.current?.contains(target) !== true)
+        opener.current = target
     }
     remember(document.activeElement)
     function onFocus(event: FocusEvent) {
@@ -64,10 +72,7 @@ function useDockedEscape(
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
-      const main = panel.current?.closest('main')
-      close()
-      if (opener?.isConnected) opener.focus()
-      else main?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus()
+      closeOnEscape()
     }
     document.addEventListener('focusin', onFocus)
     globalThis.addEventListener('keydown', onKeyDown)
@@ -76,23 +81,33 @@ function useDockedEscape(
       globalThis.removeEventListener('keydown', onKeyDown)
     }
   }, [docked, panel])
+  return close
 }
 
 /**
  * The panel beside a page: closed until asked, a column docked at the page's right on a wide
  * screen, which the button that opened it or Escape closes, and a sheet over the page below
- * 1024 px, with Fechar. `title` names it to a reader; the docked column draws none, as the approved capture.
+ * 1024 px. `title` names it; `heading` is what the docked column draws at its top, beside Fechar.
  */
 export function SidePanel(props: {
   open: boolean
   title: string
+  heading: string
   onClose: () => void
+  /** Focus moves into the docked column as it opens, as it does into the sheet. */
+  takesFocus?: true
   children: ReactNode
 }) {
   const { t } = useTranslation('common')
   const isNarrow = useSyncExternalStore(subscribe, narrow)
   const panel = useRef<HTMLElement>(null)
-  useDockedEscape(props.open && !isNarrow, panel, props.onClose)
+  const docked = props.open && !isNarrow
+  const close = useDockedClose(docked, panel, props.onClose)
+  const fechar = useRef<HTMLButtonElement>(null)
+  // After the effect above, which has noted what opened the panel.
+  useEffect(() => {
+    if (docked && props.takesFocus) fechar.current?.focus()
+  }, [docked, props.takesFocus])
   if (!props.open) return null
   if (isNarrow) {
     return (
@@ -107,8 +122,20 @@ export function SidePanel(props: {
     <aside
       ref={panel}
       aria-label={props.title}
-      className="flex w-84 shrink-0 flex-col gap-md overflow-y-auto border-line border-l p-lg"
+      className="flex w-84 shrink-0 flex-col gap-md overflow-y-auto border-line border-l bg-surface-3 p-lg"
     >
+      <div className="flex items-center justify-between gap-md">
+        <h2 className="font-semibold">{props.heading}</h2>
+        <Button
+          ref={fechar}
+          variant="ghost"
+          size="icon"
+          aria-label={t('actions.close')}
+          onClick={close}
+        >
+          <XIcon aria-hidden="true" />
+        </Button>
+      </div>
       {props.children}
     </aside>
   )

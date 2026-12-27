@@ -81,7 +81,7 @@ test('uma tabela sem falha não abre espaço vazio entre as abas e a grade', asy
     view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
   })
   const page = await main()
-  const strip = (await page.findByRole('tablist')).parentElement?.nextElementSibling
+  const strip = (await page.findByRole('tablist')).parentElement?.parentElement?.nextElementSibling
   expect(strip?.childElementCount).toBeGreaterThan(0)
 })
 

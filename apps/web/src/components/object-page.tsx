@@ -2,11 +2,13 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { cloneElement, Fragment } from 'react'
 import { cn } from '../platform/cn.ts'
+import { useIsMobile } from '../platform/use-mobile.ts'
 import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {
   Breadcrumb,
   BreadcrumbBack,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -15,10 +17,9 @@ import {
 } from './ui/breadcrumb.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
 
-// The page's own name takes what is left, so it is cut first. Each is clipped across only, so the press area above and
-// below it stays.
+// On a phone the steps keep their width and press area; only the page's own name is cut.
 const ONE_LINE =
-  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:block max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:min-w-0 max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:overflow-x-clip max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:text-ellipsis max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:whitespace-nowrap max-md:[&_[data-slot=breadcrumb-link]]:leading-7 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1'
+  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_li]:shrink-0 max-md:[&_li]:whitespace-nowrap max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:shrink max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1 max-md:[&_[data-slot=breadcrumb-page]]:truncate'
 
 /**
  * Where an object's page sits: a link for each step above it, then its own name, which a page
@@ -27,10 +28,13 @@ const ONE_LINE =
 export function ObjectPath(props: {
   links: readonly ReactElement[]
   here?: string | undefined
-  /** Where the path shares its line, a phone cuts its names instead of wrapping them. */
+  /** Where the path shares its line: a phone keeps the first step and gathers the rest under "…". */
   oneLine?: true
 }) {
   const above = props.links.at(-1)
+  // A long path: three steps or more above the page.
+  const phone = useIsMobile()
+  const gathered = phone && props.oneLine === true && props.links.length > 2
   return (
     <div className={cn('flex min-w-0 items-center gap-sm', props.oneLine && ONE_LINE)}>
       {above !== undefined && (
@@ -46,14 +50,25 @@ export function ObjectPath(props: {
       )}
       <Breadcrumb>
         <BreadcrumbList>
-          {props.links.map((link, at) => (
-            <Fragment key={link.key}>
-              {at > 0 && <BreadcrumbSeparator />}
-              <BreadcrumbItem>
-                <BreadcrumbLink render={link} />
-              </BreadcrumbItem>
-            </Fragment>
-          ))}
+          {props.links.map((link, at) =>
+            gathered && at > 0 ? (
+              at === 1 && (
+                <Fragment key="gathered">
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbEllipsis links={props.links.slice(1)} />
+                  </BreadcrumbItem>
+                </Fragment>
+              )
+            ) : (
+              <Fragment key={link.key}>
+                {at > 0 && <BreadcrumbSeparator />}
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={link} />
+                </BreadcrumbItem>
+              </Fragment>
+            ),
+          )}
           {props.here !== undefined && (
             <>
               <BreadcrumbSeparator />
@@ -94,10 +109,12 @@ export function ObjectColumn(props: { path: ReactNode; children: ReactNode; fill
 export function ListPage(props: {
   path?: ReactNode
   header: PageHeaderProps
+  /** Its blocks stand closer, as a layer's notes and list do. */
+  close?: true
   children: ReactNode
 }) {
   return (
-    <div className={cn(PAGE, PAGE_INSET)}>
+    <div className={cn(PAGE, PAGE_INSET, props.close && 'gap-lg')}>
       {props.path}
       <PageHeader {...props.header} />
       {props.children}
@@ -152,12 +169,18 @@ export function ObjectTabs<Tab extends string>(
 }
 
 /** What makes an object's page fill its sheet: the tab drawn to the edges, and what docks beside. */
-type ObjectFill<Tab extends string> = { tab: Tab; side: ReactNode; notice?: ReactNode }
+type ObjectFill<Tab extends string> = {
+  tab: Tab
+  side: ReactNode
+  notice?: ReactNode
+  /** Stands on the strip's line, at its far end; under it where the line is too narrow. */
+  aside?: ReactNode
+}
 
 /**
  * The page of one object that fills the sheet edge to edge, as the approved table page does: the
  * path, the header and the tab strip in the page's padding; under them the open tab, as tall as the
- * window leaves, with `side` docked at its right. The `fill.tab` draws to the edges (a grid); every
+ * window leaves, with `side` docked at its right and `aside` on the strip's line. The `fill.tab` draws to the edges (a grid); every
  * other tab keeps the padding. `notice` stands under the strip on every tab, in the padding. On a
  * phone the whole page scrolls.
  */
@@ -165,7 +188,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-md max-md:pt-lg md:px-2xl">
+      <div className="flex flex-col gap-md px-lg pt-lg md:px-xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
@@ -173,19 +196,24 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         compact
         value={props.tab}
         onValueChange={(value: Tab) => props.onTab(value)}
-        className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
+        className="mt-md flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="relative z-10 overflow-x-auto max-md:-my-1 md:mx-2xl">
-          <TabsList>
-            {props.tabs.map((one) => (
-              <TabsTrigger key={one.id} value={one.id}>
-                {one.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-x-lg md:mx-xl">
+          <div className="relative z-10 min-w-0 overflow-x-auto max-md:-my-1 max-md:w-full">
+            <TabsList>
+              {props.tabs.map((one) => (
+                <TabsTrigger key={one.id} value={one.id}>
+                  {one.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          {fill.aside != null && (
+            <div className="empty:hidden max-md:px-lg max-md:pt-sm">{fill.aside}</div>
+          )}
         </div>
-        {fill.notice != null && <div className="px-lg pt-md md:px-2xl">{fill.notice}</div>}
+        {fill.notice != null && <div className="px-lg pt-md md:px-xl">{fill.notice}</div>}
         <div className="flex min-h-0 flex-1">
           {props.tabs.map((one) => (
             <TabsContent

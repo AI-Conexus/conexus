@@ -6,6 +6,7 @@ import type {
   VersionView,
 } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
+import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { List, Row, SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -62,6 +63,15 @@ export function SqlTab(props: {
   )
 }
 
+/** The sign of a version: in use, waiting for the yes, or past. */
+function VersionSign({ active, waiting }: { active: boolean; waiting: boolean }) {
+  if (active)
+    return <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0 text-success-text" />
+  if (waiting)
+    return <CircleAlertIcon aria-hidden="true" className="size-4 shrink-0 text-warning-text" />
+  return <CircleIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+}
+
 /** Every version, newest first, as the card beside the tabs: the one in use, with who approved it, and the one waiting marked. */
 export function Versions({ data }: { data: TreatmentModel }) {
   const { t } = useTranslation('treatment')
@@ -75,6 +85,7 @@ export function Versions({ data }: { data: TreatmentModel }) {
         {data.versions.map((version) => {
           const active = version.number === data.active?.number
           const approved = active ? approvalLine(version) : null
+          const waiting = version.number === data.proposal?.number
           return (
             <li
               key={version.number}
@@ -85,13 +96,12 @@ export function Versions({ data }: { data: TreatmentModel }) {
               )}
             >
               <span className="flex flex-wrap items-center justify-between gap-sm">
-                <span className="font-medium">
+                <span className="flex items-center gap-sm font-medium">
+                  <VersionSign active={active} waiting={waiting} />
                   {t('version.number', { number: version.number })}
                 </span>
                 {active && <Badge tone="success">{t('active')}</Badge>}
-                {version.number === data.proposal?.number && (
-                  <Badge tone="warning">{t('page.proposalBadge')}</Badge>
-                )}
+                {waiting && <Badge tone="warning">{t('page.proposalBadge')}</Badge>}
               </span>
               <span className="text-label text-text-2">{versionLine(version)}</span>
               {approved !== null && <span className="text-label text-text-2">{approved}</span>}

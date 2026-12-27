@@ -261,7 +261,8 @@ export function missingOf(view: TableView): string | null {
   return missingText(bronze.missing, bronze, view.system ?? '')
 }
 
-export function TableDescription(props: { view: TableView }) {
+export function TableDescription(props: { view: TableView; written: string | null }) {
+  const { t: common } = useTranslation('common')
   const { t } = useTranslation('copies')
   const { view } = props
   const missing = missingOf(view)
@@ -270,7 +271,10 @@ export function TableDescription(props: { view: TableView }) {
       {missing === null ? (
         <p className="flex flex-wrap items-center gap-x-xs text-text-2">
           <LayerGlyph layer={view.layer} />
-          <span>{SEPARATOR + freshnessText(view.freshness)}</span>
+          <span>
+            {SEPARATOR + freshnessText(view.freshness)}
+            {props.written !== null && SEPARATOR + common('grid.written', { clock: props.written })}
+          </span>
         </p>
       ) : (
         <div className="flex flex-col items-start gap-xs">

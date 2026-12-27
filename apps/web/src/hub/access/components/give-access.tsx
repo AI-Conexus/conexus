@@ -84,7 +84,7 @@ function GiveForm(props: {
     <>
       <DialogBody>
         <div className="flex flex-col gap-md">
-          <ul className="flex flex-col divide-y divide-line">
+          <ul className="flex flex-col">
             {rows.map(({ target, note }) => (
               <li key={target.key} className="flex min-h-row items-center gap-sm">
                 <Checkbox
@@ -162,7 +162,7 @@ export function GiveAccess(props: {
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          size="fields"
+          size="window"
           title={t('give.title', { place: asked.name })}
           description={t(asked.place.kind === 'TABLE' ? 'give.thisTable' : 'give.insideToo')}
         >

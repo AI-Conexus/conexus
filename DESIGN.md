@@ -169,6 +169,7 @@ containers:
   message: "28rem"
   page: "64rem"
   wide: "48rem"
+  window: "30rem"
   sidebar-icon: "4.5rem"
   list: "17.5rem"
   sidebar: "22rem"
@@ -916,11 +917,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
   many tables it holds; the other cells empty), then the tables; the subject's own notice takes their place when there is neither. The name in
   each row opens its folder or table. A column that has no room on a phone leaves, and the subject
   says it under the name.
-- **Layer card** (`components/layer-card.tsx`). One layer of the lake: a `Card` that is one link to
-  the layer in the Catalog, as tall as the ones beside it, its state in text of the tone's colour (the
-  worst table decides). `overview` (Visão geral): the name, the count under it, the state, the hour of
-  the last successful write and the SQL schema in mono. `catalog` (the Catálogo's root): the count
-  beside the name, the state and the layer's sentence.
+- **Layer flow** (`components/layer-flow.tsx`). The lake's layers and Apps in one card, a row on a
+  wide screen and a column on a phone, each stage one link to its layer in the Catalog: its circle
+  joined to the next layer's by a line, its name, how many tables, and its state with a dot and text
+  of the tone's colour (the worst table decides). `overview` (Visão geral) adds the hour of the last
+  successful write and the SQL schema in mono; `catalog` (the Catálogo's root) the layer's sentence.
 - **Layer glyph** (`components/layer-glyph.tsx`). A layer's circle before its name, 12px: edged in `layer-rim` and filled from `layer-from`
   to `layer-to`, empty for Bronze, half for Prata, whole for Ouro. It marks a layer where a title or a
   state line names it (the Tratamentos lists, a table's state line); the name always follows it.
