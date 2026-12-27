@@ -2,6 +2,7 @@ export type { LakeClock } from './lake-clock.ts'
 export type { CompanyScope, TreatmentHooks } from './lake-close.ts'
 export { companyScope, lakeOf } from './lake-close.ts'
 export { discoveryOf } from './lake-discover.ts'
+export { awsDown } from './lake-drop.ts'
 export { COPY_TIMEZONE } from './lake-due.ts'
 export { lakeFolderExists } from './lake-folders.ts'
 export {

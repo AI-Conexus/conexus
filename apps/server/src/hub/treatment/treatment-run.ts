@@ -15,6 +15,7 @@ import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatm
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
+import { dropUnmarkedSilver } from './unmarked-silver.ts'
 
 export type { TreatmentEnd } from './treatment-rows.ts'
 export type { TreatmentRunDeps } from './treatment-start.ts'
@@ -104,6 +105,7 @@ async function close(
 ): Promise<'CLOSED' | 'ALREADY_CLOSED'> {
   const { deps } = line
   const { companyId } = at
+  await dropUnmarkedSilver(deps, companyId, run)
   const closed = await deps.database.command(at, (tx) =>
     closedIn(deps, tx, { companyId, run, end }),
   )

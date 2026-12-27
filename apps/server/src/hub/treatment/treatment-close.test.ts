@@ -213,7 +213,8 @@ for (const [exit, leave, left] of [
   ],
   [
     'de uma ligação desligada',
-    (on: TreatmentOn) => call(on.hub, on.ana, 'DELETE', `/api/companies/${on.companyId}/connections/${on.connection}`),
+    (on: TreatmentOn) =>
+      call(on.hub, on.ana, 'DELETE', `/api/companies/${on.companyId}/connections/${on.connection}`),
     [],
   ],
 ] as const) {
@@ -228,3 +229,32 @@ for (const [exit, leave, left] of [
     assert.deepEqual(silverIn(on), left)
   })
 }
+
+test('com a AWS recusando apagar a tabela tirada, a rodada fica aberta, e o fecho seguinte a apaga', async (t) => {
+  const aws = { silent: false }
+  const on = await treatmentOn(t, {
+    tables: (real) => ({
+      ...real,
+      drop: async (...asked) => (aws.silent ? { kind: 'NO_ANSWER' } : real.drop(...asked)),
+    }),
+  })
+  const run = await openRun(on)
+  assert.equal((await on.put(on.connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
+  on.aws.seedTables('silver/sankhya__notas')
+  on.leaves(
+    run.id,
+    treatResult(
+      run.id,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+
+  aws.silent = true
+  await on.hub.treatment.sweepAll()
+  assert.equal((await on.treatRuns())[0]?.state, 'RUNNING')
+  aws.silent = false
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'DONE')
+  assert.deepEqual(silverIn(on), [])
+})

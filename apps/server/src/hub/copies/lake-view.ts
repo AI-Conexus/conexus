@@ -223,13 +223,19 @@ async function dictionaryRead(
   return { read: await deps.source.columns(at, { marked, onlyMarked: false }), kit: null }
 }
 
+/** The names of the tables the copy refuses, only for who reads every table. */
+function refusedNamesOf(read: Viewing['read'], uncopyable: Listed['uncopyable']) {
+  return read.kind === 'ALL' && uncopyable !== undefined ? { uncopyable } : {}
+}
+
 /**
  * The connection's tables as the window and the section read them: the kit's
  * declaration passed through the contract's schema, what the kept dictionary says of each (its
  * column count, that it has no such table, or no answer), the company's names for each suggestion, and the copy's marks with the
  * last round. Read in the company's own login; the caller has admitted the person and says which
- * tables they read. Who does not read every table gets only the copied ones they read, and a last
- * round that counts only those. A source the copy cannot read lists only the copied ones too.
+ * tables they read. Who does not read every table gets only the copied ones they read, a last
+ * round that counts only those, and no name of a table the copy refuses. A source the copy cannot
+ * read lists only the copied ones too.
  */
 export async function lakeTablesOf(
   deps: ViewDeps,
@@ -296,7 +302,7 @@ export async function lakeTablesOf(
     ...(found.account === true
       ? { account: dictionary.kind === 'READ' ? 'LISTED' : 'UNANSWERED' }
       : {}),
-    ...(uncopyable === undefined ? {} : { uncopyable }),
+    ...refusedNamesOf(read, uncopyable),
     tables,
     lastRun: lastRunOf(last),
   })
