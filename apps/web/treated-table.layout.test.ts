@@ -250,8 +250,8 @@ test(`no celular, voltar, caminho e árvore cabem numa linha em ${PHONE.width}px
   const page = await harness.open(state.path, { viewport: PHONE, replies: state.replies })
   const back = page.getByRole('link', { name: 'Voltar', exact: true })
   const tree = page.getByRole('button', { name: 'Ver a árvore do catálogo' })
-  await back.waitFor()
   const path = page.getByRole('navigation', { name: 'breadcrumb' })
+  for (const one of [back, tree, path]) await one.waitFor()
   const [backBox, treeBox, pathBox] = await Promise.all(
     [back, tree, path].map((one) => one.boundingBox()),
   )
