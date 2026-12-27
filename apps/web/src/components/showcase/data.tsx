@@ -47,7 +47,12 @@ function SidePanelSample() {
       <Button aria-expanded={open} onClick={() => setOpen(!open)}>
         Detalhes
       </Button>
-      <SidePanel open={open} title="Detalhes" onClose={() => setOpen(false)}>
+      <SidePanel
+        open={open}
+        title="Detalhes da tabela"
+        heading="Detalhes"
+        onClose={() => setOpen(false)}
+      >
         <dl className="flex flex-col">
           <PanelFact label="Linhas">128.402</PanelFact>
           <PanelFact label="Última execução">

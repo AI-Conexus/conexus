@@ -23,7 +23,8 @@ type Cell = { row: number; column: number }
 
 const NUMBER = /número|numero|number|int|double|decimal|float|numeric/
 
-function typeIcon(type: string | null) {
+/** The mark of a column's type, before its name in a list and after it in the grid's head. */
+export function typeIcon(type: string | null) {
   const text = (type ?? '').toLowerCase()
   if (/data|date|time|hora|timestamp/.test(text)) return CalendarIcon
   if (NUMBER.test(text)) return HashIcon

@@ -16,6 +16,9 @@ import { useMay } from '../utils/member.ts'
 import { whenText } from './lake-state.tsx'
 import type { TableView } from './table-page-view.ts'
 
+/** A group of facts in its own white card. */
+const CARD = 'rounded-object border border-transparent bg-raised px-md py-xs shadow-1'
+
 /** When the copy reads the table next: by hand only, its retry when that comes first, or its time. */
 function nextText(table: LakeTableSummary): string {
   if (table.interval === 'MANUAL') return i18n.t('copies:manualNext')
@@ -42,8 +45,8 @@ function Source(props: { table: LakeTableSummary; system: string; last: ReactNod
   return (
     <section aria-label={t('table.source')} className="flex flex-col gap-sm">
       <h3 className="font-medium text-label text-text-2">{t('table.source')}</h3>
-      <div className="flex flex-col gap-xs rounded-card border border-line p-md">
-        <p className="font-medium">{props.system}</p>
+      <div className={`flex flex-col gap-xs ${CARD}`}>
+        <p className="pt-xs font-medium">{props.system}</p>
         <dl className="flex flex-col">
           <PanelFact label={t('table.trigger')}>{intervalText(table.interval)}</PanelFact>
           <PanelFact label={t('table.lastRun')}>{props.last}</PanelFact>
@@ -78,7 +81,7 @@ function Chosen({ selection }: { selection: GridSelection }) {
         })}
       </p>
       <h3 className="text-text-2">{t('table.record', { row: selection.row })}</h3>
-      <dl className="flex flex-col">
+      <dl className={`flex flex-col ${CARD}`}>
         {selection.columns.map((column, at) => (
           <PanelFact key={column} label={column}>
             {selection.record[at] ?? (
@@ -104,10 +107,9 @@ export function PanelBody(props: {
     <PanelFactButton onClick={props.onRuns}>{freshnessText(view.freshness)}</PanelFactButton>
   )
   return (
-    <div className="flex flex-col gap-lg">
+    <div className="flex flex-col gap-md">
       <section aria-label={t('table.details')} className="flex flex-col gap-sm">
-        <h3 className="font-medium text-label text-text-2">{t('table.details')}</h3>
-        <dl className="flex flex-col">
+        <dl className={`flex flex-col ${CARD}`}>
           <PanelFact label={t('table.rows')}>
             <span className="tabular-nums">
               {view.total === null ? NO_VALUE : count(view.total)}
@@ -126,11 +128,15 @@ export function PanelBody(props: {
           <PanelFact label={t('table.created')}>
             <span className="tabular-nums">{createdText(view.created)}</span>
           </PanelFact>
-          {view.layer !== 'bronze' && <PanelFact label={t('table.lastRun')}>{last}</PanelFact>}
-          {view.generatedBy !== null && (
-            <PanelFact label={t('table.generatedByLabel')}>{view.generatedBy}</PanelFact>
-          )}
         </dl>
+        {view.layer !== 'bronze' && (
+          <dl className={`flex flex-col ${CARD}`}>
+            <PanelFact label={t('table.lastRun')}>{last}</PanelFact>
+            {view.generatedBy !== null && (
+              <PanelFact label={t('table.generatedByLabel')}>{view.generatedBy}</PanelFact>
+            )}
+          </dl>
+        )}
       </section>
       {props.unread !== null && <ReadFailure text={t('catalogFailed')} onRetry={props.unread} />}
       {view.bronze !== null && (

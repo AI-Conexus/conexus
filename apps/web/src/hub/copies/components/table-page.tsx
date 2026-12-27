@@ -134,7 +134,12 @@ function Page(props: {
         aside: tab === 'rows' ? <RowsSummary companyId={companyId} view={view} /> : undefined,
         notice: view.failed ? <FailureBanner companyId={companyId} view={view} /> : undefined,
         side: (
-          <SidePanel open={panel} title={t('table.panel')} onClose={() => setPanel(false)}>
+          <SidePanel
+            open={panel}
+            title={t('table.panel')}
+            heading={t('table.details')}
+            onClose={() => setPanel(false)}
+          >
             <PanelBody
               view={view}
               unread={unread}

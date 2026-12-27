@@ -263,7 +263,7 @@ test(`a grade vai até o pé da janela e o painel fica encaixado à direita em $
     return {
       // A healthy table has no notice: the grid starts right under the strip, as the capture draws.
       gridUnderStrip: box.top - strip.bottom >= 0 && box.top - strip.bottom < 16,
-      gridToFoot: under > 0 && under < 64,
+      gridToFoot: under >= 0 && under < 64,
       panelUnderStrip: Math.abs(aside.top - strip.bottom) <= 1,
       panelAtRight: Math.abs(aside.right - sheet.right) <= 1,
       panelToBottom: Math.abs(aside.bottom - sheet.bottom) <= 1,

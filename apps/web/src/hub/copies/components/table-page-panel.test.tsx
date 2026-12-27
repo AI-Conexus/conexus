@@ -44,15 +44,18 @@ test.each([
   expect(page.queryByRole('link', { name: /Leituras desta tabela/ })).toBeNull()
 })
 
-test('painel: encaixado ao lado, sem título nem Fechar; o botão que o abre o fecha', async () => {
+test('painel: encaixado ao lado, com o título e Fechar; o botão que o abre o fecha', async () => {
   const { page } = await open()
   const button = page.getByRole('button', { name: 'Detalhes da tabela' })
   expect(button.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(button)
   const panel = await page.findByRole('complementary', { name: 'Detalhes da tabela' })
   expect(button.getAttribute('aria-expanded')).toBe('true')
-  expect(within(panel).queryByRole('button', { name: 'Fechar' })).toBeNull()
-  expect(within(panel).queryByText('Detalhes da tabela')).toBeNull()
+  expect(within(panel).getByRole('heading', { name: 'Detalhes' })).toBeTruthy()
+  fireEvent.click(within(panel).getByRole('button', { name: 'Fechar' }))
+  await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
+  fireEvent.click(button)
+  await page.findByRole('complementary')
   fireEvent.click(button)
   await waitFor(() => expect(page.queryByRole('complementary')).toBeNull())
 })
