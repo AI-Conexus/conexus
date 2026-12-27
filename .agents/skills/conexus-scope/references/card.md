@@ -22,7 +22,7 @@ remendo) e o como nativo numa linha; ou "nenhuma">
 **Fica de fora.** <o que não entra, e por quê>
 
 **A prova.** <o [plano de teste](use-script.md), num bloco `markdown`; o que você fornece antes; o que
-precisa existir antes do merge da nota de publicação, com cada variável nova do servidor>
+precisa existir antes do merge da nota de publicação, com cada variável nova do servidor, cada item conferido um a um>
 
 ### As unidades
 
