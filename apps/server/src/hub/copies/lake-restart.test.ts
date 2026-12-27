@@ -4,11 +4,13 @@ import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import {
   DAILY,
+  EXCLUIDAS,
   finished,
   lakeCopyOn,
   NOTAS,
   NOTAS_E_PARCEIROS,
   PARCEIROS,
+  PRODUTOS,
   runsOf,
   wholeOf,
 } from './test-lake-copy.ts'
@@ -126,4 +128,37 @@ test('com a chave errada as linhas ficam, e voltar à conta copiada não apaga n
   const back = await round(copy)
   assert.deepEqual(held(copy), [...HELD].sort())
   assert.equal(wholeOf(copy.on, back?.id).sankhya__parceiros, false)
+})
+
+test('a rodada só das tabelas novas, com a cópia a recomeçar, lê todas do começo', async (t) => {
+  const copy = await copied(t)
+  await ofAnotherAccount(copy)
+
+  const saved = await copy.on.put(copy.connection, {
+    tables: [NOTAS, EXCLUIDAS, PARCEIROS, PRODUTOS],
+    ...DAILY,
+  })
+  assert.equal(saved.statusCode, 200, saved.body)
+  await copy.on.hub.lakeRuns.idle()
+
+  const [last] = (await runsOf(copy.on, copy.connection)).slice(-1)
+  assert.deepEqual(
+    Object.values(wholeOf(copy.on, last?.id)).filter((whole) => !whole),
+    [],
+  )
+  assert.ok('sankhya__produtos' in wholeOf(copy.on, last?.id))
+})
+
+test('a conta muda com a rodada esperando: ela não lê por cima das linhas antigas', async (t) => {
+  const copy = await copied(t)
+  copy.on.fake.switches.delayMilliseconds = 500
+
+  assert.equal((await copy.on.run(copy.connection)).statusCode, 202)
+  await ofAnotherAccount(copy)
+  await copy.on.hub.lakeRuns.idle()
+
+  const [last] = (await runsOf(copy.on, copy.connection)).slice(-1)
+  const ended = await copy.on.rows(`select outcome from copies.lake_run where id = $1`, [last?.id])
+  assert.deepEqual(ended, [{ outcome: 'INTERRUPTED' }])
+  assert.deepEqual(held(copy), [...HELD].sort())
 })
