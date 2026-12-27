@@ -1,4 +1,4 @@
-import { getDataRunLog, listDataRuns } from '@conexus/hub-api'
+import { getDataRunLog, listDataRuns } from '@conexus/contracts'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

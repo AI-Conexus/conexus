@@ -4,7 +4,7 @@ import type {
   ConnectionList,
   ConnectionSlug,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   answerConnectionLink,
   completeConnectionSignIn,
@@ -25,10 +25,10 @@ import {
   TEST_LONGEST_MS,
   testConnection,
   unlinkConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
-/** The 100 s at which Cloudflare's edge cuts any answer (apps/server/src/platform/http.ts). */
+/** The 100 s at which Cloudflare's edge cuts any answer (apps/server/src/infra/http/http.ts). */
 export const EDGE_CUT_MS = 100_000
 /** What the browser adds to the longest a Testar takes: the round trip and the Hub's own reads. */
 const TEST_WAIT_MARGIN_MS = 10_000

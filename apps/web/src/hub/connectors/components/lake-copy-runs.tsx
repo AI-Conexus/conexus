@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/contracts'
 import { ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -8,7 +8,7 @@ import {
   listProjects,
   ModelAccount,
   setCompanyNickname,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import type { HttpHandler } from 'msw'

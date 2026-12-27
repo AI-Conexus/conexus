@@ -37,8 +37,8 @@ export const WRITER_GRANTS = ['SELECT', 'INSERT', 'DELETE', 'DESCRIBE', 'ALTER']
 export const WRITER_BUCKET_ACTIONS = ['s3tables:GetTableBucket', 's3tables:ListNamespaces']
 
 /**
- * The lake's areas by role. The server's list is `apps/server/src/platform/lake-areas.ts`, and
- * `apps/server/src/platform/lake-areas.test.ts` checks the two agree.
+ * The lake's areas by role. The server's list is `apps/server/src/infra/aws/lake-areas.ts`, and
+ * `apps/server/src/infra/aws/lake-areas.test.ts` checks the two agree.
  */
 export const COPY_AREAS = ['raw', 'bronze'] as const
 export const TREAT_AREAS = ['silver', 'gold'] as const

@@ -1,5 +1,5 @@
-import type { EditOperation, PlaceOf, StateOf } from '@conexus/hub-api'
-import { same } from '@conexus/hub-api'
+import type { EditOperation, PlaceOf, StateOf } from '@conexus/contracts'
+import { same } from '@conexus/contracts'
 import type { MutationKey } from '@tanstack/react-query'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'

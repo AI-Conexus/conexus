@@ -1,5 +1,5 @@
-import type { AppTableSummary, AppTables, CompanyId, ProjectId, RowCount } from '@conexus/hub-api'
-import { ROW_COUNT_CAP } from '@conexus/hub-api'
+import type { AppTableSummary, AppTables, CompanyId, ProjectId, RowCount } from '@conexus/contracts'
+import { ROW_COUNT_CAP } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

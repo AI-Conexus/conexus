@@ -12,7 +12,7 @@ import pyarrow as pa
 from pyiceberg.catalog import Catalog
 from pyiceberg.expressions import AlwaysTrue
 
-RECORDINGS = Path(__file__).parents[3] / "apps/server/src/platform/recordings/aws"
+RECORDINGS = Path(__file__).parents[3] / "apps/server/src/testing/recordings/aws"
 U1 = Path(__file__).parent / "recordings"
 DBT = '-- /* {"app": "dbt"'
 REFUSED_AT_START = "treat-syntax-error"

@@ -4,14 +4,14 @@ import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { FailureCode } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
 import {
   approveTreatmentVersion,
   cancelInvitation,
   createInvitation,
   FAILURES,
   listCompanies,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createHubClient, HubFailure } from './index.ts'
 
 // The client against a real socket, through a transport the test hands it. A mock of `fetch` cannot

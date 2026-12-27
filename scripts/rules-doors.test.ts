@@ -25,9 +25,9 @@ const BAD: Record<string, [string, string]> = {
   'subject-only-through-public': [`${SRC}/hub/a/nested.ts`, '../b/mail/public.ts'],
   'agents-and-apps-reach-data-only-through-the-contract': [
     'packages/agents/src/builder/x.ts',
-    '../../../../apps/server/src/hub/connectors/public.ts',
+    '../../../../apps/server/src/modules/connectors/index.ts',
   ],
-  'data-read-only-through-the-recorder': [`${SRC}/hub/data/other.ts`, './tables.ts'],
+  'data-read-only-through-the-recorder': [`${SRC}/modules/data/other.ts`, './schema.ts'],
 }
 /** A schema gatherer outside the server takes no table door, though its name is the server's. */
 const OUTSIDE_SCHEMA = 'packages/connectors/scripts/schema.ts'
@@ -36,7 +36,7 @@ const GOOD: Record<string, string> = {
   [`${SRC}/hub/a/mail.tsx`]: '../b/public-mail.tsx',
   [`${SRC}/hub/a/tables.ts`]: '../b/public-tables.ts',
   [`${SRC}/hub/a/ok.test.ts`]: '../b/test-thing.ts',
-  [`${SRC}/hub/data/record.ts`]: './tables.ts',
+  [`${SRC}/modules/data/record.ts`]: './schema.ts',
 }
 
 let violations: Violation[] = []
@@ -48,9 +48,9 @@ before(() => {
     [`${SRC}/hub/b/mail/public.ts`]: PUBLIC,
     [`${SRC}/hub/b/test-thing.ts`]: PUBLIC,
     [`${SRC}/hub/c/inner.ts`]: PUBLIC,
-    [`${SRC}/hub/connectors/public.ts`]: PUBLIC,
-    [`${SRC}/hub/connectors/test-connections.ts`]: PUBLIC,
-    [`${SRC}/hub/data/tables.ts`]: PUBLIC,
+    [`${SRC}/modules/connectors/index.ts`]: PUBLIC,
+    [`${SRC}/modules/connectors/test-connections.ts`]: PUBLIC,
+    [`${SRC}/modules/data/schema.ts`]: PUBLIC,
   }
   for (const [file, target] of [...Object.values(BAD), ...Object.entries(GOOD)]) {
     files[file] = importing(target)
@@ -93,7 +93,7 @@ test('dependency-cruiser aceita a raiz, o tables.ts, a porta .tsx, o ajudante te
 })
 
 /** The files that still reach the data directly today: the list only shrinks, and a name that leaves leaves here in the same commit. */
-const MIGRATION_TODAY: string[] = ['^packages/app/src/connectors\\.ts$']
+const MIGRATION_TODAY: string[] = ['^packages/app-sdk/src/connectors\\.ts$']
 
 function grown(listed: readonly string[]): string[] {
   return listed.filter((one) => !MIGRATION_TODAY.includes(one))
@@ -114,6 +114,6 @@ test('a lista de migração do contrato não cresce', () => {
 })
 
 test('um nome novo na lista falha', () => {
-  const added = '^apps/server/src/harness/tools/app-data/check\\.ts$'
+  const added = '^apps/server/src/modules/agents/tools/app-data/check\\.ts$'
   assert.deepEqual(grown([...MIGRATION_TODAY, added]), [added])
 })

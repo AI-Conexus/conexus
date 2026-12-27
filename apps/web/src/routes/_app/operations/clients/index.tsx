@@ -1,4 +1,4 @@
-import { listClients } from '@conexus/hub-api'
+import { listClients } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { clientsQuery } from '../../../../hub/operations/api/queries.ts'

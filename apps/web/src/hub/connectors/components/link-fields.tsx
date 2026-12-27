@@ -1,5 +1,5 @@
-import type { Connection, ConnectorEntry } from '@conexus/hub-api'
-import { ConnectionName } from '@conexus/hub-api'
+import type { Connection, ConnectorEntry } from '@conexus/contracts'
+import { ConnectionName } from '@conexus/contracts'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'

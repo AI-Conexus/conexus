@@ -3,7 +3,7 @@ import type {
   Connection,
   ConnectorEntry,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'

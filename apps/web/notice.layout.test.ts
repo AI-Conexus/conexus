@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { setDefaultModel } from '@conexus/hub-api'
+import { setDefaultModel } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { Reply } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok } from './layout-harness.ts'

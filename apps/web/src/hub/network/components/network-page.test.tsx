@@ -1,4 +1,4 @@
-import type { CompanyNetworkOpen } from '@conexus/hub-api'
+import type { CompanyNetworkOpen } from '@conexus/contracts'
 import {
   addNetworkDomain,
   CompanyNetworkDomain,
@@ -7,7 +7,7 @@ import {
   NetworkDomain,
   openAllNetwork,
   readOpenAllNetwork,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

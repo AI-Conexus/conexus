@@ -8,8 +8,8 @@ import type {
   LakeTablesOfConnection,
   LakeTableTotals,
   LocalizedText,
-} from '@conexus/hub-api'
-import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/contracts'
 import { clockOf, count } from '../../../platform/dates.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 

@@ -1,5 +1,5 @@
-import type { LakeTableProgress } from '@conexus/hub-api'
-import { LakeRun } from '@conexus/hub-api'
+import type { LakeTableProgress } from '@conexus/contracts'
+import { LakeRun } from '@conexus/contracts'
 import { within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'

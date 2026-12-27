@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry, DatabaseReachKind } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, DatabaseReachKind } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'

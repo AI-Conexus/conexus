@@ -4,7 +4,7 @@
 // Projetos, so no option reaches the production Hub. Step 1819.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import type { CompanyId, Role } from '@conexus/hub-api'
+import type { CompanyId, Role } from '@conexus/contracts'
 import {
   changeMemberRole,
   createProject,
@@ -20,7 +20,7 @@ import {
   registerClient,
   setCompanyNickname,
   TeamId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { request } from 'playwright-core'
 import { z } from 'zod'
 import type { Caller } from './hub-caller.ts'
@@ -55,7 +55,7 @@ const PEOPLE: readonly Person[] = [
 const GROUP = { name: 'Vendedores', member: 'caio' }
 
 type Hub = { url: string; headers: Record<string, string> }
-// The library's answers have no contract in `@conexus/hub-api`: these read what the command needs.
+// The library's answers have no contract in `@conexus/contracts`: these read what the command needs.
 const Members = z.object({
   members: z.array(
     z.object({

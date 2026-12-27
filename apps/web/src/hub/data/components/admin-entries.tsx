@@ -1,4 +1,4 @@
-import type { AdminEntryView, CompanyId } from '@conexus/hub-api'
+import type { AdminEntryView, CompanyId } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'

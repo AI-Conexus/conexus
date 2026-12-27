@@ -1,4 +1,4 @@
-import type { Connection, ConnectorEntry, LocalizedText } from '@conexus/hub-api'
+import type { Connection, ConnectorEntry, LocalizedText } from '@conexus/contracts'
 import { textOf } from '../../../platform/i18n.ts'
 import type { CopyFacts } from './connection-standing.ts'
 import { standingOf } from './connection-standing.ts'

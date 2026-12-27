@@ -1,4 +1,4 @@
-import type { TreatTest } from '@conexus/hub-api'
+import type { TreatTest } from '@conexus/contracts'
 import type { z } from 'zod'
 
 /** The tests a version of Venda runs, with the longest words a test can show. */

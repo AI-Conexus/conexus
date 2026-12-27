@@ -1,4 +1,4 @@
-import { ConnectorEntry } from '@conexus/hub-api'
+import { ConnectorEntry } from '@conexus/contracts'
 
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>'

@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import type { Browser, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import { TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import type { LiveDatabase, Mail } from './live-hub.ts'
 import {
   closeBrowser,

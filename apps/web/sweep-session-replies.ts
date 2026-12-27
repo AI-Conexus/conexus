@@ -1,4 +1,4 @@
-import { getStatus, listCompanies, listMyApps } from '@conexus/hub-api'
+import { getStatus, listCompanies, listMyApps } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok, sessionReply } from './layout-harness.ts'
 import { ANA } from './src/platform/fixtures.ts'

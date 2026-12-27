@@ -1,4 +1,4 @@
-import { LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import { LakeRun, LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'

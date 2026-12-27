@@ -1,4 +1,4 @@
-import { same } from '@conexus/hub-api'
+import { same } from '@conexus/contracts'
 import { useState } from 'react'
 
 export type Kept<T> = Readonly<{ item: T; gone: boolean }>

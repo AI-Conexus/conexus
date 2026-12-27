@@ -8,7 +8,7 @@ import {
   setAccountKinds,
   setModelFallback,
   startModelAccountSignIn,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { HttpHandler } from 'msw'
 import { HttpResponse, http } from 'msw'
 import type { Answers, Sent, View } from './test-view.ts'

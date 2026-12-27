@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LakeRun } from '@conexus/hub-api'
-import { LAKE_RUN_FAILURE_CODES, LakeRunId } from '@conexus/hub-api'
+import type { LakeRun } from '@conexus/contracts'
+import { LAKE_RUN_FAILURE_CODES, LakeRunId } from '@conexus/contracts'
 import { runFailureText } from './lake-run-sentences.ts'
 
 type Failed = Extract<LakeRun, { outcome: 'ERROR' }>

@@ -85,11 +85,11 @@ const PACKAGES: Record<string, Record<string, string>> = {
     typecheck: 'tsc -p tsconfig.json',
     test: 'LEASE=3000 node ../../scripts/test-run.ts --test-concurrency=1 $(node shards.ts)',
   },
-  'apps/edge': { typecheck: 'wrangler types && tsc -p tsconfig.json' },
+  'apps/app-dispatcher': { typecheck: 'wrangler types && tsc -p tsconfig.json' },
 }
 
 const DECLARED: Record<string, Record<string, Record<string, string>>> = {
-  'apps/server': { dependencies: { '@planted/edge': 'workspace:*' } },
+  'apps/server': { dependencies: { '@planted/app-dispatcher': 'workspace:*' } },
   'apps/web': { devDependencies: { '@planted/server': 'workspace:*' } },
 }
 
@@ -134,7 +134,8 @@ export function repository(changed: string[], rewritten: Record<string, string> 
     'tool.cjs': TOOL,
     'scripts/package.json': '{ "type": "module" }',
     'scripts/tsconfig.json': '{}',
-    'tests/e2e/tsconfig.json': '{ "include": ["../../apps/edge/worker-configuration.d.ts"] }',
+    'tests/e2e/tsconfig.json':
+      '{ "include": ["../../apps/app-dispatcher/worker-configuration.d.ts"] }',
     'scripts/test-run.ts': `import { appendFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 const root = join(import.meta.dirname, '..')

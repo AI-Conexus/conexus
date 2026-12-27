@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableName, TableRef, TreatmentModel } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TableRef, TreatmentModel } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'

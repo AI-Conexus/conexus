@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { addNetworkDomain, NETWORK_LIMITS, NetworkDomain } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { addNetworkDomain, NETWORK_LIMITS, NetworkDomain } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'

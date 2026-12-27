@@ -1,5 +1,5 @@
-import type { ClientLake } from '@conexus/hub-api'
-import { getClientLake } from '@conexus/hub-api'
+import type { ClientLake } from '@conexus/contracts'
+import { getClientLake } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { failure, ok } from './layout-harness.ts'
 import type { State } from './sweep-kit.ts'

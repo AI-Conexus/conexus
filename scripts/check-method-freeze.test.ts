@@ -83,7 +83,7 @@ test('recusa guia ao lado de código de produto, mesmo com a palavra', () => {
 test('aceita skill com a palavra ao lado do AGENTS.md de um pacote, que é documento', () => {
   const dir = branch([
     '.agents/skills/conexus-qa/SKILL.md',
-    'packages/app/AGENTS.md',
+    'packages/app-sdk/AGENTS.md',
     'apps/web/AGENTS.md',
     WORD,
   ])

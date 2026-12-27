@@ -1,5 +1,5 @@
-import type { CompanyId, Member } from '@conexus/hub-api'
-import { changeMemberRole, FIXED_ROLES, Role } from '@conexus/hub-api'
+import type { CompanyId, Member } from '@conexus/contracts'
+import { changeMemberRole, FIXED_ROLES, Role } from '@conexus/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

@@ -1,5 +1,5 @@
-import type { FailureCode } from '@conexus/hub-api'
-import { CAPACITY, PASSWORD_LENGTH } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
+import { CAPACITY, PASSWORD_LENGTH } from '@conexus/contracts'
 import type { authClient } from './auth-client.ts'
 import { failureAction, failurePhrase } from './failure-sentence.ts'
 import { i18n } from './i18n.ts'

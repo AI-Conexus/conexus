@@ -1,5 +1,5 @@
-import type { FailureCode } from '@conexus/hub-api'
-import { COMPANY_NAME_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
+import { COMPANY_NAME_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField, useSchemaForm } from '../../../components/form.tsx'

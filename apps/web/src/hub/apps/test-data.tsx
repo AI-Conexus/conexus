@@ -1,5 +1,5 @@
-import type { AppRows, AppTables } from '@conexus/hub-api'
-import { AppRows as RowsShape, AppTables as TablesShape } from '@conexus/hub-api'
+import type { AppRows, AppTables } from '@conexus/contracts'
+import { AppRows as RowsShape, AppTables as TablesShape } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

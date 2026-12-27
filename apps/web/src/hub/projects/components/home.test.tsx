@@ -1,5 +1,5 @@
-import type { ProjectSummary } from '@conexus/hub-api'
-import { FAILURES, listModelAccounts, listModelProviders, ProjectId } from '@conexus/hub-api'
+import type { ProjectSummary } from '@conexus/contracts'
+import { FAILURES, listModelAccounts, listModelProviders, ProjectId } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeFolder, ListedFolder } from '@conexus/hub-api'
+import { LakeFolder, ListedFolder } from '@conexus/contracts'
 import { tableCount } from './lake-folders.ts'
 
 test('a contagem de vendas não soma a pasta irmã vendasx', () => {

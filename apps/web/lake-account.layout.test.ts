@@ -6,7 +6,7 @@ import {
   listConnections,
   listLakeCopyRuns,
   listSourceReaders,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'

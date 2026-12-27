@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId } from '@conexus/contracts'
 import { readDatasetFile } from './dataset.ts'
 import { checkGoldOnLake, GoldCheckFailed, writeReceipt } from './gold-check.ts'
 import { hubLake } from './lake.ts'

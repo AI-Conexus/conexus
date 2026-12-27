@@ -1,4 +1,4 @@
-import { getDataRunLog, LakeRun, listDataRuns } from '@conexus/hub-api'
+import { getDataRunLog, LakeRun, listDataRuns } from '@conexus/contracts'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'

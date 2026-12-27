@@ -1,5 +1,5 @@
-import type { CompanyId, FailureCode, ModelAccount, Owner, Provider } from '@conexus/hub-api'
-import { ACCOUNT_LABEL_MAX_LENGTH, connectModelAccount } from '@conexus/hub-api'
+import type { CompanyId, FailureCode, ModelAccount, Owner, Provider } from '@conexus/contracts'
+import { ACCOUNT_LABEL_MAX_LENGTH, connectModelAccount } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {

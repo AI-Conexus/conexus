@@ -1,5 +1,5 @@
-import type { CompanyId, SavedQuery } from '@conexus/hub-api'
-import { QUERY_SQL_MAX } from '@conexus/hub-api'
+import type { CompanyId, SavedQuery } from '@conexus/contracts'
+import { QUERY_SQL_MAX } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { PlayIcon } from 'lucide-react'
 import type { KeyboardEvent } from 'react'

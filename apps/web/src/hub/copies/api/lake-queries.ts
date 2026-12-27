@@ -5,7 +5,7 @@ import type {
   LakeTableId,
   LakeTableName,
   LakeTableSummary,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   createLakeFolder,
   getLakeTable,
@@ -13,7 +13,7 @@ import {
   listLakeFolders,
   listLakeTableRuns,
   listLakeTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
 import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'

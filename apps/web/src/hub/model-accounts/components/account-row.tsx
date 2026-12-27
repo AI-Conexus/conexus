@@ -1,5 +1,5 @@
-import type { CompanyId, ModelAccount } from '@conexus/hub-api'
-import { changeModelAccount } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount } from '@conexus/contracts'
+import { changeModelAccount } from '@conexus/contracts'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

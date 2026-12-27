@@ -1,4 +1,4 @@
-import type { LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'

@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectionId, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectionId, ConnectorEntry } from '@conexus/contracts'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

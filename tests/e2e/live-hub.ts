@@ -10,29 +10,29 @@ import {
   createProject as createProjectOperation,
   Problem,
   REDIRECT_PATH,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hashPassword } from 'better-auth/crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { createIdentity } from '../../apps/server/src/hub/identity/public.ts'
-import { createStatus } from '../../apps/server/src/hub/status/public.ts'
+import { createAws, subjectPortsOf } from '../../apps/server/src/infra/aws/aws.ts'
+import { testAws } from '../../apps/server/src/infra/aws/test-aws.ts'
+import { awsServer } from '../../apps/server/src/infra/aws/test-aws-server.ts'
+import { createCloudflareApps } from '../../apps/server/src/infra/cloudflare/cloudflare.ts'
+import type { Config } from '../../apps/server/src/infra/config/config.ts'
+import { ConnectorApps } from '../../apps/server/src/infra/config/connectors.ts'
+import { closeListeners } from '../../apps/server/src/infra/lifecycle.ts'
+import { createMail } from '../../apps/server/src/infra/mail/mail.ts'
+import { createNeonProjects } from '../../apps/server/src/infra/neon/neon.ts'
+import { neonServer } from '../../apps/server/src/infra/neon/test-neon.ts'
 import { createEdgeHub, createHub, subjectsOf } from '../../apps/server/src/main.ts'
-import { createAws, subjectPortsOf } from '../../apps/server/src/platform/aws.ts'
-import { createCloudflareApps } from '../../apps/server/src/platform/cloudflare.ts'
-import { createCompanyPostgres } from '../../apps/server/src/platform/company-postgres.ts'
-import type { Config } from '../../apps/server/src/platform/config.ts'
-import { ConnectorApps } from '../../apps/server/src/platform/config-connectors.ts'
-import { closeListeners } from '../../apps/server/src/platform/lifecycle.ts'
-import { createMail } from '../../apps/server/src/platform/mail.ts'
-import { createNeonProjects } from '../../apps/server/src/platform/neon.ts'
-import { testAws } from '../../apps/server/src/platform/test-aws.ts'
-import { awsServer } from '../../apps/server/src/platform/test-aws-server.ts'
-import { pgTransport } from '../../apps/server/src/platform/test-company-postgres.ts'
+import { createCompanyPostgres } from '../../apps/server/src/modules/apps/postgres/company-postgres.ts'
+import { pgTransport } from '../../apps/server/src/modules/apps/postgres/test-company-postgres.ts'
+import { createIdentity } from '../../apps/server/src/platform/identity/index.ts'
+import { createStatus } from '../../apps/server/src/platform/status/index.ts'
 import {
   createTestDatabase,
   TEST_ORIGIN,
   testConfig,
-} from '../../apps/server/src/platform/test-database.ts'
-import { neonServer } from '../../apps/server/src/platform/test-neon.ts'
+} from '../../apps/server/src/testing/test-database.ts'
 
 // What the founder's journeys share: a real Hub on a real database, serving the built screens, and
 // the browser reaching it by its public name. Only the mail provider, Neon, Cloudflare and the

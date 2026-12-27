@@ -1,5 +1,5 @@
-import type { CompanyId, ModelAccount, PersonId } from '@conexus/hub-api'
-import { assignModelAccount } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount, PersonId } from '@conexus/contracts'
+import { assignModelAccount } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 import { useId } from 'react'

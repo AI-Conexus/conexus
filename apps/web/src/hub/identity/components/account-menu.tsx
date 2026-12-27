@@ -1,4 +1,4 @@
-import type { Person } from '@conexus/hub-api'
+import type { Person } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { BuildingIcon, ChevronsUpDownIcon, LogOutIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

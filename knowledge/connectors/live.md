@@ -6,13 +6,13 @@ packages:
   - "@conexus/connectors"
   - "@conexus/app-contract"
 code:
-  - apps/server/src/hub/connectors/
+  - apps/server/src/modules/connectors/
 ---
 
 # The live path
 
 A [live call](../../docs/glossary.md#live-call) is a read or a write made while someone waits. Every one goes through the [kit](../../docs/glossary.md#kit). A bare
-file name here is in `apps/server/src/hub/connectors/`.
+file name here is in `apps/server/src/modules/connectors/`.
 
 ## How it works
 
@@ -46,7 +46,7 @@ value does not return. A [copy](../../docs/glossary.md#copy)'s run leaves none.
 | [Door](../../docs/glossary.md#door) | File | Called today by |
 | --- | --- | --- |
 | An [app](../../docs/glossary.md#app)'s call | `app-calls.ts` | published and [preview](../../docs/glossary.md#preview) apps, on the [Hub](../../docs/glossary.md#hub)'s edge listener (`/api/app-connector-calls`) |
-| The [Assistant](../../docs/glossary.md#assistant) | `assistant-port.ts` | the [company](../../docs/glossary.md#company) data contract of [`hub/data`](../../apps/server/src/hub/data/); nothing reaches it |
+| The [Assistant](../../docs/glossary.md#assistant) | `assistant-port.ts` | the [company](../../docs/glossary.md#company) data contract of [`modules/data`](../../apps/server/src/modules/data/); nothing reaches it |
 
 An app's call reads only what its manifest declares. A published [version](../../docs/glossary.md#version) is held to what it declares,
 which publishing checked against who published; the preview is also held to the [role](../../docs/glossary.md#role) of who uses it.
@@ -87,7 +87,7 @@ notebook, which follows the read `consultar`. The answer `{ linhas, temMais }` i
 
 | Part | Where |
 | --- | --- |
-| Executor, session, limits | [`hub/connectors`](../../apps/server/src/hub/connectors/) |
+| Executor, session, limits | [`modules/connectors`](../../apps/server/src/modules/connectors/) |
 | The release of a connection to a [Projeto](../../docs/glossary.md#project) | `grants.ts` |
 | Publish check | `publish-check.ts` |
 

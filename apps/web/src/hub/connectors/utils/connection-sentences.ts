@@ -6,7 +6,7 @@ import type {
   NoteApproval,
   ProjectAccess,
   SignInCompleted,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { refusedWord } from './connection-standing.ts'

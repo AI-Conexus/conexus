@@ -1,5 +1,5 @@
-import type { RowCount } from '@conexus/hub-api'
-import { AppTableName, listAppRows, listAppTables, listCompanyAppTables } from '@conexus/hub-api'
+import type { RowCount } from '@conexus/contracts'
+import { AppTableName, listAppRows, listAppTables, listCompanyAppTables } from '@conexus/contracts'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'

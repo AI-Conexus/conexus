@@ -1,4 +1,4 @@
-import { SavedQueryId } from '@conexus/hub-api'
+import { SavedQueryId } from '@conexus/contracts'
 import { z } from 'zod'
 
 /**

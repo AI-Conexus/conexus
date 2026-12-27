@@ -1,4 +1,4 @@
-import type { LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeLayer, LakeTableName } from '@conexus/contracts'
 import { ArrowRightLeftIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'

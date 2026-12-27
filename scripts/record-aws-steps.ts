@@ -16,7 +16,7 @@ import {
 } from '@aws-sdk/client-s3tables'
 import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
 import { DeleteParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm'
-import { LakeRunId } from '@conexus/hub-api'
+import { LakeRunId } from '@conexus/contracts'
 import { z } from 'zod'
 import {
   putRunInput,
@@ -24,8 +24,8 @@ import {
   runTaskInput,
   stopTaskInput,
   TaskArn,
-} from '../apps/server/src/platform/aws-copy.ts'
-import type { AwsConfig } from '../apps/server/src/platform/config-aws.ts'
+} from '../apps/server/src/infra/aws/aws-copy.ts'
+import type { AwsConfig } from '../apps/server/src/infra/config/aws.ts'
 import type { World } from './record-aws-wire.ts'
 import { recorded } from './record-aws-wire.ts'
 

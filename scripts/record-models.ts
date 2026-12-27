@@ -3,16 +3,16 @@
 // CONEXUS_RECORD_OPENAI_KEY or CONEXUS_RECORD_GOOGLE_KEY). Moved out of record-provider.ts unchanged.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { z } from 'zod'
 import {
   AnthropicPage,
   GooglePage,
   listRequest,
   OpenAiList,
-} from '../apps/server/src/harness/model-accounts/public.ts'
-import type { Recording } from '../apps/server/src/platform/test-recordings.ts'
-import { LEAK, RECORDINGS } from '../apps/server/src/platform/test-recordings.ts'
+} from '../apps/server/src/modules/agents/model-accounts/index.ts'
+import type { Recording } from '../apps/server/src/testing/test-recordings.ts'
+import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 
 /** The whole call's budget (code C57). */
 const CALL_MS = 120_000

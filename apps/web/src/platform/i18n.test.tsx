@@ -1,4 +1,4 @@
-import { TEXT_LANGUAGES } from '@conexus/hub-api'
+import { TEXT_LANGUAGES } from '@conexus/contracts'
 import { afterEach, expect, test, vi } from 'vitest'
 
 afterEach(() => vi.restoreAllMocks())

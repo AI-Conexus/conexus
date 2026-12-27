@@ -1,5 +1,5 @@
-import type { LakeLayer, LakeTableName, ListedFolder } from '@conexus/hub-api'
-import { LakeFolder } from '@conexus/hub-api'
+import type { LakeLayer, LakeTableName, ListedFolder } from '@conexus/contracts'
+import { LakeFolder } from '@conexus/contracts'
 
 // What a lake name says about folders, which every subject that shows one reads here (web W4).
 

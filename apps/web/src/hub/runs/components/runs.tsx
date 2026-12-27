@@ -1,5 +1,5 @@
-import type { CompanyId, CompanyNickname, DataRun } from '@conexus/hub-api'
-import { countedAs } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, DataRun } from '@conexus/contracts'
+import { countedAs } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, ClockIcon, ListFilterIcon } from 'lucide-react'

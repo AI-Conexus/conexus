@@ -1,5 +1,5 @@
-import type { Operation } from '@conexus/hub-api'
-import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
+import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import { bodyOf, failureOf, HubFailure } from './failure.ts'
 import type { CallVariables, Output, Sent } from './request.ts'
 import { addressOf } from './request.ts'

@@ -33,7 +33,7 @@ from conexus_extraction.contract import Lake, Spec
 from tests.athena_double import AthenaDouble, recorded_answer
 
 REPO = Path(__file__).parents[3]
-RECORDINGS = REPO / "apps/server/src/platform/recordings/aws"
+RECORDINGS = REPO / "apps/server/src/testing/recordings/aws"
 TAP_DOUBLE = REPO / "apps/extraction/tap/src/test-double.ts"
 REGION = "us-east-2"
 COMPANY = "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk"
@@ -674,7 +674,7 @@ def loopback_reach(monkeypatch: pytest.MonkeyPatch, postgres_tls: Postgres) -> P
     """The seam of the test of a direct connection: the address guard accepts `127.0.0.1`, the only
     address the one server has, and the rest goes through the production guard; the port is the
     server's. The round, the checked address and the TLS mode are the production ones."""
-    from conexus_extraction import reach
+    from conexus_extraction.copy import reach
 
     guard = reach.is_public_address
     monkeypatch.setattr(reach, "is_public_address", lambda ip: ip == "127.0.0.1" or guard(ip))

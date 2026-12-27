@@ -1,4 +1,4 @@
-import type { Role } from '@conexus/hub-api'
+import type { Role } from '@conexus/contracts'
 import { roleLabel } from '../../../platform/role-label.ts'
 
 export function RoleBadge({ role }: { role: Role }) {

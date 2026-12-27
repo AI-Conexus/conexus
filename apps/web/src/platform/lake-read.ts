@@ -1,5 +1,5 @@
-import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
-import { readCompanyData } from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer } from '@conexus/contracts'
+import { readCompanyData } from '@conexus/contracts'
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { hubMutation } from './hub.ts'
 import { i18n } from './i18n.ts'

@@ -1,4 +1,4 @@
-import type { ChangedColumn } from '@conexus/hub-api'
+import type { ChangedColumn } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'

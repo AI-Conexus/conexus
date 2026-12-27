@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId, ProjectSummary } from '@conexus/hub-api'
-import { PROJECT_NAME_MAX_LENGTH, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectSummary } from '@conexus/contracts'
+import { PROJECT_NAME_MAX_LENGTH, ProjectId } from '@conexus/contracts'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { useState } from 'react'

@@ -3,7 +3,7 @@
 // becomes a recording that may enter the repository, every value replaced by an invented one of the
 // same shape, the same real value always by the same invented one (security S40). Nango keeps the
 // raw body and cleans nothing; the swap is our rule beyond theirs.
-import { LEAK } from '../apps/server/src/platform/test-recordings.ts'
+import { LEAK } from '../apps/server/src/testing/test-recordings.ts'
 
 /** A place in the body, as dotted keys (`results.0.buyer.nickname`), the way the kit names a path. */
 type Path = readonly string[]

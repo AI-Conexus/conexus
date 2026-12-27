@@ -1,4 +1,4 @@
-import { ProposedTreatment } from '@conexus/hub-api'
+import { ProposedTreatment } from '@conexus/contracts'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

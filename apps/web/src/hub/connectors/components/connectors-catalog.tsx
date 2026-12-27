@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { DatabaseIcon, ZapIcon } from 'lucide-react'

@@ -5,7 +5,7 @@ import type {
   LakeTableName,
   MovedTableId,
   TreatedTable,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { LayerColumn } from '../../../components/layer-list.tsx'

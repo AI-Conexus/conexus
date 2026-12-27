@@ -21,7 +21,7 @@ read a table's stage from its path ([layers][nekt]).
   nobody reads it.
 - Documents in English say Bronze, Silver and Gold; Portuguese text says Bronze, Prata and Ouro.
 - The path stays in English in every company: it is one name for the platform, not a locale's.
-- The server's one list is [`lake-areas.ts`](../../../apps/server/src/platform/lake-areas.ts).
+- The server's one list is [`lake-areas.ts`](../../../apps/server/src/infra/aws/lake-areas.ts).
 
 ## Criterion
 

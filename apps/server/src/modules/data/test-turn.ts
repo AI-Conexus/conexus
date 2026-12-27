@@ -1,0 +1,26 @@
+import { randomUUID } from 'node:crypto'
+import type { TestContext } from 'node:test'
+import type { PersonId } from '@conexus/contracts'
+import { ConversationId, OperationId, Role } from '@conexus/contracts'
+import { personOf } from '../../platform/identity/index.ts'
+import type { Principal } from '../access/index.ts'
+import { TurnKey } from '../connectors/index.ts'
+import { writing } from '../connectors/test-write.ts'
+import type { TurnBinding } from './index.ts'
+
+export const EMPRESAS = OperationId.parse('empresas')
+
+/** Ana, owner, in the write world's Projeto with the Sankhya double: the contract bound to a turn of a conversation, or to none. */
+export async function turnWorld(t: TestContext) {
+  const on = await writing(t)
+  const thread = ConversationId.parse(randomUUID())
+  const scope: Principal = on.scopeOf(on.ana.id)
+  function bindingOf(personId: PersonId, role: string): TurnBinding {
+    return { turn: TurnKey.parse(randomUUID()), speaker: personOf(personId, Role.parse(role)) }
+  }
+  const anaTurn = bindingOf(scope.personId, 'owner')
+  function bound(turn: TurnBinding | undefined, principal = scope) {
+    return on.hub.data(principal, { thread, ...(turn === undefined ? {} : { turn }) })
+  }
+  return { ...on, thread, scope, anaTurn, bindingOf, bound }
+}

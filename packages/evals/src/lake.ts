@@ -1,5 +1,5 @@
-import type { CompanyId, LakeReadRequest } from '@conexus/hub-api'
-import { Described, ReadAnswer } from '@conexus/hub-api'
+import type { CompanyId, LakeReadRequest } from '@conexus/contracts'
+import { Described, ReadAnswer } from '@conexus/contracts'
 import type { z } from 'zod'
 
 export type QueryRead = Extract<z.infer<typeof LakeReadRequest>, { kind: 'QUERY' }>

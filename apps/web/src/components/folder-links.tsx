@@ -1,4 +1,4 @@
-import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { dataSearchOf } from '../platform/data-search.ts'

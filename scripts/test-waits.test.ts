@@ -8,7 +8,7 @@ after(removePlanted)
 
 const WAIT = /\bwaitForTimeout\(|setTimeout\(.*,\s*(?:[1-9][0-9_]{3,}|[1-9][0-9]*e[0-9]+)\s*\)/
 
-const FILE = 'apps/server/src/platform/wait.test.ts'
+const FILE = 'apps/server/src/infra/wait.test.ts'
 function flaggedLines(body: string) {
   const run = biomeLint({ [FILE]: body })
   return [...run.output.matchAll(/^apps\/\S+\.ts:(\d+):\d+ plugin/gm)].map(([, line]) => line)
@@ -41,7 +41,7 @@ test('T20: a espera de 1 s ou mais com o porquê no biome-ignore passa, sem o po
 })
 
 test('T20: o que não é arquivo de teste fica fora da regra', () => {
-  const run = biomeLint({ 'apps/server/src/platform/wait.ts': 'setTimeout(() => {}, 5000)\n' })
+  const run = biomeLint({ 'apps/server/src/infra/wait.ts': 'setTimeout(() => {}, 5000)\n' })
   assert.doesNotMatch(run.output, /plugin/)
 })
 

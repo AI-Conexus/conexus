@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableName, TreatedTable, VersionView } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatedTable, VersionView } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router'
 import { useState } from 'react'

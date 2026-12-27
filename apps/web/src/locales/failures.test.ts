@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import english from './en/failures.json' with { type: 'json' }
 import portuguese from './pt-BR/failures.json' with { type: 'json' }
 
@@ -23,7 +23,7 @@ test('cada código de falha tem a sua frase nos dois idiomas, e a ação quando 
   }
 })
 
-test('o português da web é o da linha do hub-api, letra por letra', () => {
+test('o português da web é o da linha do contracts, letra por letra', () => {
   for (const [code, row] of Object.entries(FAILURES)) {
     assert.equal(catalogs['pt-BR'][`${code}.phrase`], written(row.phrase), `${code}.phrase`)
     if (row.action !== '') {

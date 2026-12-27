@@ -1,5 +1,5 @@
-import type { Client as ClientRecord } from '@conexus/hub-api'
-import { OPERATOR_INVITES_AS } from '@conexus/hub-api'
+import type { Client as ClientRecord } from '@conexus/contracts'
+import { OPERATOR_INVITES_AS } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

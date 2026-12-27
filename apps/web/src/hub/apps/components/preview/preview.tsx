@@ -1,5 +1,5 @@
-import type { Project } from '@conexus/hub-api'
-import { FrameEntry } from '@conexus/hub-api'
+import type { Project } from '@conexus/contracts'
+import { FrameEntry } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import {

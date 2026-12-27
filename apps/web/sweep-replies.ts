@@ -1,4 +1,4 @@
-import type { Role } from '@conexus/hub-api'
+import type { Role } from '@conexus/contracts'
 import {
   getAccountKinds,
   getClient,
@@ -16,7 +16,7 @@ import {
   listModelAccounts,
   listNotifications,
   listProjects,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'

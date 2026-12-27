@@ -1,5 +1,5 @@
-import type { FailureCode } from '@conexus/hub-api'
-import { FAILURES, Problem } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
+import { FAILURES, Problem } from '@conexus/contracts'
 
 export const ANA = { id: 'person-ana', name: 'Ana Lima', email: 'ana@example.test' }
 export const COMPANY = {

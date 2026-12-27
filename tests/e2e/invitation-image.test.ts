@@ -9,13 +9,13 @@ import { test } from 'node:test'
 import { promisify } from 'node:util'
 import { hashPassword } from 'better-auth/crypto'
 import { request } from 'playwright-core'
+import { hubPorts } from '../../apps/server/src/infra/http/test-port.ts'
+import { mailServer } from '../../apps/server/src/infra/mail/test-mail.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   TEST_ORIGIN,
-} from '../../apps/server/src/platform/test-database.ts'
-import { mailServer } from '../../apps/server/src/platform/test-mail.ts'
-import { hubPorts } from '../../apps/server/src/platform/test-port.ts'
+} from '../../apps/server/src/testing/test-database.ts'
 
 const IMAGE = 'conexus-hub:ci'
 const PASSWORD = 'senha-certa-1'
@@ -113,7 +113,7 @@ test('final image executes the mail bundle through HTTP without a runtime mail t
     // esbuild is not listed: @mastra/e2b (the Builder's machine) depends on it at run time.
     const packages = ['react-email', '@react-email/render', 'vitest', 'vite', 'msw', 'drizzle-kit'];
     const installed = packages.filter(name => { try { require.resolve(name); return true } catch { return false } });
-    console.log(JSON.stringify({ installed, bytes: statSync('apps/server/src/hub/identity/invitation-render.mjs').size }));`,
+    console.log(JSON.stringify({ installed, bytes: statSync('apps/server/src/platform/identity/invitation-render.mjs').size }));`,
     ]),
   )
   assert.deepEqual(measured.installed, [])

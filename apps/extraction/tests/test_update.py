@@ -13,17 +13,16 @@ import pyarrow.compute as pc
 import pytest
 from pyiceberg.types import DecimalType
 
-from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
-from conexus_extraction.update import (
+from conexus_extraction.copy.target import ARRIVAL, ROUND, ROUND_PREFIX
+from conexus_extraction.copy.update import (
     APPLIED,
-    Athena,
     ColumnTypeChanged,
     Mode,
     Removal,
     UpdateCounts,
     Updater,
-    size_of,
 )
+from conexus_extraction.lake.athena import Athena, size_of
 from tests.conftest import REGION, Task
 
 NOTAS = ("TGFCAB", "sankhya__notas")

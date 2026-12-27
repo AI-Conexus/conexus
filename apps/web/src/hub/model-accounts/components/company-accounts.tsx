@@ -1,4 +1,4 @@
-import type { ModelFallback } from '@conexus/hub-api'
+import type { ModelFallback } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef } from 'react'

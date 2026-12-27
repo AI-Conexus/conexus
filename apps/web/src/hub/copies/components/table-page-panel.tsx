@@ -1,4 +1,4 @@
-import type { LakeTableSummary } from '@conexus/hub-api'
+import type { LakeTableSummary } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -12,7 +12,12 @@ const KILLED: [tool: string, signal: string, changed: string, step: string][] = 
   ['biome', 'SIGTERM', 'docs/a.md', 'biome'],
   ['biome', 'SIGKILL', 'docs/a.md', 'biome'],
   ['tsc', 'SIGTERM', 'apps/web/src/a.ts', 'typecheck apps/web (tsc)'],
-  ['wrangler', 'SIGKILL', 'apps/edge/src/a.ts', 'typecheck apps/edge (wrangler)'],
+  [
+    'wrangler',
+    'SIGKILL',
+    'apps/app-dispatcher/src/a.ts',
+    'typecheck apps/app-dispatcher (wrangler)',
+  ],
 ]
 for (const [killed, signal, changed, step] of KILLED) {
   test(`um passo morto duas vezes por sinal é vermelho: ${killed}, ${signal}`, () => {

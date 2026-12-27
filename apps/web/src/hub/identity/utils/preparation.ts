@@ -1,4 +1,4 @@
-import type { ListedInvitation, Member } from '@conexus/hub-api'
+import type { ListedInvitation, Member } from '@conexus/contracts'
 
 /** A team is another person in the company or an invitation still open (web W33). */
 export function teamDone(input: {

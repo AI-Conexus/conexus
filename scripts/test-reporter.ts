@@ -5,14 +5,14 @@
 // (scripts/test-budget.ts) and that takes too long with no `// slow: <why>` is warned about, never
 // refused, and the run prints the seconds of the new tests it ran.
 // Everything else is the spec reporter's output. A spawned Hub's pipes reach no reporter, so
-// `startHub` in apps/server/src/platform/test-database.ts holds the same line rule for them, both
+// `startHub` in apps/server/src/testing/test-database.ts holds the same line rule for them, both
 // through `parseLogLine` in scripts/log-line.ts.
 // The refusals are proved by planting each one in test-reporter.test.ts.
 // When GITHUB_STEP_SUMMARY names a file, the run also appends its slowest tests there, so a slow
 // run shows where its time went; the test "a lista dos mais lentos" holds that. It appends and
 // prints the time of each test file too: scripts/server-shards.ts reads those lines from a job's
 // log to balance the shards (test "o tempo de cada arquivo"). A test that a shared runner registers
-// (runDataConformance in packages/hub-api) reports the runner as its file, not the file that ran it;
+// (runDataConformance in packages/contracts) reports the runner as its file, not the file that ran it;
 // the time of such a runner goes to the file whose summary follows it (test "o tempo de um corredor
 // compartilhado").
 // When CONEXUS_FAILURES_FILE names a file, each failed test is appended there as one JSON line, for

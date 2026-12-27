@@ -1,4 +1,4 @@
-import { listAppVersions } from '@conexus/hub-api'
+import { listAppVersions } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { NO_PROJECTS_TITLE } from './src/hub/projects/utils/project-state.ts'

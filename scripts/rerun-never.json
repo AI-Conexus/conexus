@@ -1,59 +1,59 @@
 {
   "files": [
-    "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
-    "apps/server/src/hub/access/conformance.test.ts",
-    "apps/server/src/hub/access/data-grants-concurrent.test.ts",
-    "apps/server/src/hub/access/data-grants-place.test.ts",
-    "apps/server/src/hub/access/data-grants.test.ts",
-    "apps/server/src/hub/access/granted-reach.test.ts",
-    "apps/server/src/hub/access/isolation-access.test.ts",
-    "apps/server/src/hub/access/principal.test.ts",
-    "apps/server/src/hub/access/tables.test.ts",
-    "apps/server/src/hub/apps/app-access-journey.test.ts",
-    "apps/server/src/hub/apps/company-app-tables.test.ts",
-    "apps/server/src/hub/apps/read-notice.test.ts",
-    "apps/server/src/hub/audit/routes.test.ts",
-    "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
-    "apps/server/src/hub/connectors/hubspot-door.test.ts",
-    "apps/server/src/hub/connectors/app-preview-role.test.ts",
-    "apps/server/src/hub/copies/lake-copy-concurrent.test.ts",
-    "apps/server/src/hub/copies/lake-copy-saved.test.ts",
-    "apps/server/src/hub/copies/lake-day-runs-records.test.ts",
-    "apps/server/src/hub/copies/lake-day-runs.test.ts",
-    "apps/server/src/hub/copies/lake-refused.test.ts",
-    "apps/server/src/hub/copies/lake-unmark-history.test.ts",
-    "apps/server/src/hub/data/catalog-role.test.ts",
-    "apps/server/src/hub/data/conformance-lake.test.ts",
-    "apps/server/src/hub/data/conformance-project.test.ts",
-    "apps/server/src/hub/data/conformance.test.ts",
-    "apps/server/src/hub/data/funnel.test.ts",
-    "apps/server/src/hub/data/lake.test.ts",
-    "apps/server/src/hub/data/live.test.ts",
-    "apps/server/src/hub/data/record.test.ts",
-    "apps/server/src/hub/data/reads.test.ts",
-    "apps/server/src/hub/data/routes.test.ts",
-    "apps/server/src/hub/identity/access-declared.test.ts",
-    "apps/server/src/hub/identity/door.test.ts",
-    "apps/server/src/hub/identity/edit-cases.test.ts",
-    "apps/server/src/hub/identity/isolation-teams.test.ts",
-    "apps/server/src/hub/identity/library-isolation.test.ts",
-    "apps/server/src/hub/identity/write-declared.test.ts",
-    "apps/server/src/hub/projects/app-access-backfill.test.ts",
-    "apps/server/src/hub/projects/app-access-races.test.ts",
-    "apps/server/src/hub/projects/app-access-change.test.ts",
-    "apps/server/src/hub/projects/app-access.test.ts",
-    "apps/server/src/hub/treatment/tables.test.ts",
-    "apps/server/src/hub/treatment/treatment-access.test.ts",
-    "apps/server/src/hub/treatment/versions-concurrent.test.ts",
-    "apps/server/src/platform/access.test.ts",
-    "apps/server/src/platform/isolation-apps.test.ts",
-    "apps/server/src/platform/isolation-conversations.test.ts",
-    "apps/server/src/platform/isolation-model-accounts.test.ts",
-    "apps/server/src/platform/isolation-ontology.test.ts",
-    "apps/server/src/platform/isolation-projects.test.ts",
-    "apps/server/src/platform/isolation-versions.test.ts",
-    "apps/server/src/platform/isolation.test.ts",
-    "apps/server/src/platform/secret.test.ts",
+    "apps/server/src/modules/agents/model-accounts/openai/sign-in-refusals.test.ts",
+    "apps/server/src/modules/access/conformance.test.ts",
+    "apps/server/src/modules/access/data-grants-concurrent.test.ts",
+    "apps/server/src/modules/access/data-grants-place.test.ts",
+    "apps/server/src/modules/access/data-grants.test.ts",
+    "apps/server/src/modules/access/granted-reach.test.ts",
+    "apps/server/src/modules/access/isolation-access.test.ts",
+    "apps/server/src/modules/access/principal.test.ts",
+    "apps/server/src/modules/access/tables.test.ts",
+    "apps/server/src/modules/apps/app-access-journey.test.ts",
+    "apps/server/src/modules/apps/company-app-tables.test.ts",
+    "apps/server/src/modules/apps/read-notice.test.ts",
+    "apps/server/src/platform/audit/routes.test.ts",
+    "apps/server/src/modules/connectors/connections-oauth-logs.test.ts",
+    "apps/server/src/modules/connectors/hubspot-door.test.ts",
+    "apps/server/src/modules/connectors/app-preview-role.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-copy-concurrent.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-copy-saved.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-day-runs-records.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-day-runs.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-refused.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-unmark-history.test.ts",
+    "apps/server/src/modules/data/catalog-role.test.ts",
+    "apps/server/src/modules/data/conformance-lake.test.ts",
+    "apps/server/src/modules/data/conformance-project.test.ts",
+    "apps/server/src/modules/data/conformance.test.ts",
+    "apps/server/src/modules/data/funnel.test.ts",
+    "apps/server/src/modules/data/lake.test.ts",
+    "apps/server/src/modules/data/live.test.ts",
+    "apps/server/src/modules/data/record.test.ts",
+    "apps/server/src/modules/data/reads.test.ts",
+    "apps/server/src/modules/data/routes.test.ts",
+    "apps/server/src/platform/identity/access-declared.test.ts",
+    "apps/server/src/platform/identity/door.test.ts",
+    "apps/server/src/platform/identity/edit-cases.test.ts",
+    "apps/server/src/platform/identity/isolation-teams.test.ts",
+    "apps/server/src/platform/identity/library-isolation.test.ts",
+    "apps/server/src/platform/identity/write-declared.test.ts",
+    "apps/server/src/platform/projects/app-access-backfill.test.ts",
+    "apps/server/src/platform/projects/app-access-races.test.ts",
+    "apps/server/src/platform/projects/app-access-change.test.ts",
+    "apps/server/src/platform/projects/app-access.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/tables.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/treatment-access.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/versions-concurrent.test.ts",
+    "apps/server/src/infra/http/access.test.ts",
+    "apps/server/src/infra/database/isolation-apps.test.ts",
+    "apps/server/src/infra/database/isolation-conversations.test.ts",
+    "apps/server/src/infra/database/isolation-model-accounts.test.ts",
+    "apps/server/src/infra/database/isolation-ontology.test.ts",
+    "apps/server/src/infra/database/isolation-projects.test.ts",
+    "apps/server/src/infra/database/isolation-versions.test.ts",
+    "apps/server/src/infra/database/isolation.test.ts",
+    "apps/server/src/infra/crypto/secret.test.ts",
     "apps/web/access.layout.test.ts",
     "apps/web/app-access-gone.layout.test.ts",
     "apps/web/src/hub/treatment/components/move-table-refusals.test.tsx",
@@ -66,7 +66,7 @@
     "apps/web/refusal-view.layout.test.ts",
     "apps/web/gone-target.layout.test.ts",
     "apps/web/src/hub/model-accounts/components/rename-refusal.test.tsx",
-    "packages/hub-api/src/lake-marks.test.ts",
+    "packages/contracts/src/access/lake-marks.test.ts",
     "apps/web/src/hub/access/utils/reach.test.ts",
     "apps/web/src/hub/apps/components/app-refused.test.tsx",
     "apps/web/src/hub/connectors/components/lake-copied-changed.test.tsx",
@@ -79,655 +79,655 @@
     "scripts/workflows-server.test.ts",
     "tests/e2e/refusals.test.ts",
     "tests/e2e/test-company.test.ts",
-    "apps/server/src/hub/data/source-readers.test.ts"
+    "apps/server/src/modules/data/source-readers.test.ts"
   ],
   "tests": [
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: a recusa do PostgreSQL leva só o código"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: chamado depois do prazo da chamada"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: query só lê"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "a consulta recusada avisa"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "o aviso vai depois"
     },
     {
-      "file": "apps/edge/src/dispatcher-clone.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-clone.test.ts",
       "name": "a entrada do despachante"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "GET de outro site"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "escrita: Sec-Fetch-Site"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "escrita: sem Origin"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "os 303"
     },
     {
-      "file": "apps/edge/src/dispatcher-limits.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-limits.test.ts",
       "name": "limites: a versão e o exemplo recebem"
     },
     {
-      "file": "apps/edge/src/dispatcher-limits.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-limits.test.ts",
       "name": "prazo: o app que não responde em 10 s"
     },
     {
-      "file": "apps/edge/src/dispatcher-log.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-log.test.ts",
       "name": "log do Hub sem resposta: NETWORK"
     },
     {
-      "file": "apps/edge/src/dispatcher-log.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-log.test.ts",
       "name": "log do Hub sem resposta: TIMEOUT"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "sem versão no ar: o exemplo, com props só caller"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "versão no ar cujo Worker sumiu"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "versão no ar: o Worker dela"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: a CSP do app"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: escrita de outro site"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: não recebe /__conexus/"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: não recebe os cookies"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: o Set-Cookie dele"
     },
     {
-      "file": "apps/edge/src/outbound.test.ts",
+      "file": "apps/app-dispatcher/src/outbound.test.ts",
       "name": "o muro"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/claude/claude.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/claude/claude.test.ts",
       "name": "troca recusada: 422 e nada gravado, e a entrada acaba; fornecedor fora: 502; tarde ou de outro: 410"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/model-accounts-order.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/model-accounts-order.test.ts",
       "name": "ordenar uma fila com todos os seus ids grava; velha, incompleta ou de outro fornecedor dá 409"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/openai/sign-in.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/openai/sign-in.test.ts",
       "name": "a entrada de outra empresa: a espera diz que venceu, sem chamar a OpenAI"
     },
     {
-      "file": "apps/server/src/hub/apps/app-access-journey.test.ts",
+      "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
       "name": "outra empresa não tira o acesso a um app da empresa"
     },
     {
-      "file": "apps/server/src/hub/apps/app-access-journey.test.ts",
+      "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
       "name": "quem sai da empresa leva a linha que estava inerte"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "antes do primeiro Publicar"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "checagem: 200 com quem chama"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "checagem: o Projeto apagado e criado de novo"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "resgate: duas trocas juntas"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "resgate: outro vínculo"
     },
     {
-      "file": "apps/server/src/hub/apps/frame-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/frame-handoff.test.ts",
       "name": "passagem do iframe: outra empresa, host desconhecido ou Projeto apagado 404; sem sessão 401; de fora 403; nenhum passe"
     },
     {
-      "file": "apps/server/src/hub/apps/handoff-route.test.ts",
+      "file": "apps/server/src/modules/apps/handoff-route.test.ts",
       "name": "passagem: um fetch ou uma moldura de outro site 403, nenhum passe; HEAD e POST, nenhum passe"
     },
     {
-      "file": "apps/server/src/hub/apps/prune.test.ts",
+      "file": "apps/server/src/modules/apps/prune.test.ts",
       "name": "poda: a publicada fica"
     },
     {
-      "file": "apps/server/src/hub/apps/prune.test.ts",
+      "file": "apps/server/src/modules/apps/prune.test.ts",
       "name": "poda: o arquivo que outro Projeto nomeia no mesmo instante fica"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "publicar: as recusas, e o envio em curso não atrapalha"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "quem publica"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "não há como passar o app publicado a outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/apps/send-data.test.ts",
+      "file": "apps/server/src/modules/apps/send-data.test.ts",
       "name": "o apelido que a Prévia lia de outra tabela"
     },
     {
-      "file": "apps/server/src/hub/apps/repair.test.ts",
+      "file": "apps/server/src/modules/apps/repair.test.ts",
       "name": "a reparação sobe a publicada também"
     },
     {
-      "file": "apps/server/src/hub/apps/send-migrations.test.ts",
+      "file": "apps/server/src/modules/apps/send-migrations.test.ts",
       "name": "a tabela de outro esquema com nome longo recusa com o motivo inteiro"
     },
     {
-      "file": "apps/server/src/hub/apps/send-migrations.test.ts",
+      "file": "apps/server/src/modules/apps/send-migrations.test.ts",
       "name": "o envio com GRANT não entra"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port-note.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port-note.test.ts",
       "name": "a anotação recusada"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port-operation.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port-operation.test.ts",
       "name": "operationOf: uma leitura de uma ligação que o Projeto recebeu dá a entrada do kit; uma operação que não é leitura, uma ligação não recebida e outra empresa, nada; o membro lê como a dona"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista, sem leitura alguma"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "o Início: a dona e a administradora leem uma ligação ACTIVE escolhida, sem liberação de Projeto, e o membro dá NOT_IN_ROLE; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "quem saiu da empresa recebe a lista vazia e NOT_GRANTED"
     },
     {
-      "file": "apps/server/src/hub/connectors/connection-link-table.test.ts",
+      "file": "apps/server/src/modules/connectors/connection-link-table.test.ts",
       "name": "o link: a empresa o faz, o lê e o gasta, e nunca lê o resumo nem o link de outra"
     },
     {
-      "file": "apps/server/src/hub/connectors/connection-link-table.test.ts",
+      "file": "apps/server/src/modules/connectors/connection-link-table.test.ts",
       "name": "o link: o login do Hub o acha só por connectors.link_of, vivo, pelo resumo"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-bridge.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-bridge.test.ts",
       "name": "um registro que aponta para o recurso de outro não apaga nada"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-database.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-database.test.ts",
       "name": "só dono ou administrador liga um banco; outra empresa não o encontra"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-several.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-several.test.ts",
       "name": "o id de outra empresa dá 404 no Testar, no Desligar e no getConnection"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections.test.ts",
+      "file": "apps/server/src/modules/connectors/connections.test.ts",
       "name": "a dona de outra empresa não testa nem desliga a ligação de Ana"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections.test.ts",
+      "file": "apps/server/src/modules/connectors/connections.test.ts",
       "name": "ligar: quem pode, e as recusas"
     },
     {
-      "file": "apps/server/src/hub/connectors/executor.test.ts",
+      "file": "apps/server/src/modules/connectors/executor.test.ts",
       "name": "a origem, o redirecionamento e o teto"
     },
     {
-      "file": "apps/server/src/hub/connectors/project-connection.test.ts",
+      "file": "apps/server/src/modules/connectors/project-connection.test.ts",
       "name": "a liberação: a empresa lê, libera e tira as suas, e nenhuma de outra empresa"
     },
     {
-      "file": "apps/server/src/hub/connectors/sign-ins.test.ts",
+      "file": "apps/server/src/modules/connectors/sign-ins.test.ts",
       "name": "outra empresa: a mesma conta, sem nomear quem a tem"
     },
     {
-      "file": "apps/server/src/hub/connectors/write-grant.test.ts",
+      "file": "apps/server/src/modules/connectors/write-grant.test.ts",
       "name": "uma ligação de outro Projeto ou de outra empresa dá NOT_GRANTED, sem pedido ao dublê \\(T10\\)"
     },
     {
-      "file": "apps/server/src/hub/connectors/write-returned.test.ts",
+      "file": "apps/server/src/modules/connectors/write-returned.test.ts",
       "name": "o token que ele ecoa"
     },
     {
-      "file": "apps/server/src/hub/connectors/write.test.ts",
+      "file": "apps/server/src/modules/connectors/write.test.ts",
       "name": "o pedido sem resposta \\(a\\): uma linha SENDING de outra chamada faz WRITE_OPEN com a marca dela, sem gravar nem enviar"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-tables-owned.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-tables-owned.test.ts",
       "name": "a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "fora: o membro"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "fora: o operador"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "um convite vencido fica em"
     },
     {
-      "file": "apps/server/src/hub/identity/database-down.test.ts",
+      "file": "apps/server/src/platform/identity/database-down.test.ts",
       "name": "banco fora"
     },
     {
-      "file": "apps/server/src/hub/identity/developer.test.ts",
+      "file": "apps/server/src/platform/identity/developer.test.ts",
       "name": "o desenvolvedor"
     },
     {
-      "file": "apps/server/src/hub/identity/developer.test.ts",
+      "file": "apps/server/src/platform/identity/developer.test.ts",
       "name": "o que a pessoa pode"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person-rows.test.ts",
+      "file": "apps/server/src/platform/identity/first-person-rows.test.ts",
       "name": "id vazio"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person.test.ts",
+      "file": "apps/server/src/platform/identity/first-person.test.ts",
       "name": "ao mesmo tempo"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person.test.ts",
+      "file": "apps/server/src/platform/identity/first-person.test.ts",
       "name": "com a pessoa ainda sem senha"
     },
     {
-      "file": "apps/server/src/hub/identity/identity.test.ts",
+      "file": "apps/server/src/platform/identity/identity.test.ts",
       "name": "limite: a 11ª tentativa"
     },
     {
-      "file": "apps/server/src/hub/identity/invitation-link.test.ts",
+      "file": "apps/server/src/platform/identity/invitation-link.test.ts",
       "name": "o link com a sessão do convidado"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "convidar: o administrador pedindo dono"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "convidar: o membro, ou quem é de outra empresa, 404 e nenhuma linha"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo com a mesma chave: depois do correio fora"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: a mesma chave"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: o anterior com um id fora de forma"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: o anterior vencido"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 100 vivos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 100 vivos atrás de 100 vencidos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 99 vivos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: o 11º convite"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "renovar: o administrador renovando o convite de um dono"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "renovar: o prazo novo do plugin cai|renovar: o administrador renovando o convite de um dono"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: o dono e o administrador gravam os de outro membro, e cada um vê o que pode"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: quem não pode mudar papel recebe NOT_IN_ROLE ao gravar os de outro, e nada muda"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: quem é de outra empresa, quem não é membro e quem não entrou recebem a recusa da tabela"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships.test.ts",
+      "file": "apps/server/src/platform/identity/memberships.test.ts",
       "name": "papel: cada célula"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships.test.ts",
+      "file": "apps/server/src/platform/identity/memberships.test.ts",
       "name": "quem tira quem"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: administrador, membro e quem é de outra empresa recebem 404 \\(S10\\)"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: duas escolhas juntas"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: o dono escolhe uma vez"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: tomado por outra empresa 409, reservado 422, fora da forma 400"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "fora: o serviço com erro"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "fora: sem resposta"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "link primeiro"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "vazada em PUT"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "vazada no convite"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "correio: o e-mail sai"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "limite: o quarto"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "pedido: 202 vazio"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "sessões: trocar a senha"
     },
     {
-      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "file": "apps/server/src/platform/identity/password-write.test.ts",
       "name": "as escritas do convite recusam"
     },
     {
-      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "file": "apps/server/src/platform/identity/password-write.test.ts",
       "name": "senha que não grava"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "prazo total"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "sair falha"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "versão anterior"
     },
     {
-      "file": "apps/server/src/hub/identity/sign-up.test.ts",
+      "file": "apps/server/src/platform/identity/sign-up.test.ts",
       "name": "apagar só pela Central"
     },
     {
-      "file": "apps/server/src/hub/identity/sign-up.test.ts",
+      "file": "apps/server/src/platform/identity/sign-up.test.ts",
       "name": "empresa só pela Central"
     },
     {
-      "file": "apps/server/src/hub/lake/tables.test.ts",
+      "file": "apps/server/src/modules/lakehouse/provisioning/tables.test.ts",
       "name": "a empresa lê a sua linha"
     },
     {
-      "file": "apps/server/src/hub/notifications/notifications.test.ts",
+      "file": "apps/server/src/platform/notifications/notifications.test.ts",
       "name": "quem não é da empresa"
     },
     {
-      "file": "apps/server/src/hub/notifications/tables.test.ts",
+      "file": "apps/server/src/platform/notifications/tables.test.ts",
       "name": "a política"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
       "name": "com banco: o Neon apaga o id e todo final -<id>, cx-<id> incluído; saem tudo da 5, os Projetos e o banco; a outra empresa fica"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
       "name": "exclusão em andamento: o Neon fora"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion.test.ts",
       "name": "apagar: concorrência com o link"
     },
     {
-      "file": "apps/server/src/hub/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/client-reads.test.ts",
       "name": "corrigir: aguardando dá 200 com a revisão \\+1 e o nome novo no convite; revisão velha, 412 CLIENT_STALE; CNPJ de outro, 409 CLIENT_EXISTS; ativo, 409 CLIENT_ACTIVE"
     },
     {
-      "file": "apps/server/src/hub/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/client-reads.test.ts",
       "name": "corrigir: contra a renovação do convite de dono"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "a chave"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "recusas"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "sem membro"
     },
     {
-      "file": "apps/server/src/hub/operations/owner-invitation.test.ts",
+      "file": "apps/server/src/platform/operations/owner-invitation.test.ts",
       "name": "empresa ativa"
     },
     {
-      "file": "apps/server/src/hub/projects/app-invitations.test.ts",
+      "file": "apps/server/src/platform/projects/app-invitations.test.ts",
       "name": "o link de outro e-mail não abre"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "apagar com app"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "apagar: dono e administrador"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/platform/projects/projects-delete.test.ts",
       "name": "empresa marcada"
     },
     {
-      "file": "apps/server/src/hub/conversations/conversations.test.ts",
+      "file": "apps/server/src/modules/agents/conversations/conversations.test.ts",
       "name": "a pessoa só alcança as conversas dela"
     },
     {
-      "file": "apps/server/src/hub/projects/projects.test.ts",
+      "file": "apps/server/src/platform/projects/projects.test.ts",
       "name": "criar: membro de outra empresa, quem não é membro e a Central recebem 404 nas quatro rotas"
     },
     {
-      "file": "apps/server/src/hub/projects/tables.test.ts",
+      "file": "apps/server/src/platform/projects/tables.test.ts",
       "name": "mesmo nome em outra caixa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "a consulta de outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "apagar a consulta da empresa de outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "uma consulta da empresa não aparece em outra empresa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/saved-query-table.test.ts",
+      "file": "apps/server/src/modules/saved-queries/saved-query-table.test.ts",
       "name": "a linha de outra pessoa"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "borda: uma rota edge na escuta pública"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "entrada: recusa a escrita de outro site"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "passagem: só uma navegação de documento; um fetch"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "tipo: a rota handoff só GET"
     },
     {
-      "file": "apps/server/src/platform/aws-leftover.test.ts",
+      "file": "apps/server/src/infra/aws/aws-leftover.test.ts",
       "name": "aws: o depósito de outra empresa recusa o resto"
     },
     {
-      "file": "apps/server/src/platform/aws-leftover.test.ts",
+      "file": "apps/server/src/infra/aws/aws-leftover.test.ts",
       "name": "aws: o depósito sem área sai logo, e a lista de outra empresa é recusada"
     },
     {
-      "file": "apps/server/src/platform/cloudflare.test.ts",
+      "file": "apps/server/src/infra/cloudflare/cloudflare.test.ts",
       "name": "quem a pediu desiste"
     },
     {
-      "file": "apps/server/src/platform/company-postgres.test.ts",
+      "file": "apps/server/src/modules/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: logins por SQL"
     },
     {
-      "file": "apps/server/src/platform/company-postgres.test.ts",
+      "file": "apps/server/src/modules/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: os logins de um app não leem"
     },
     {
-      "file": "apps/server/src/platform/config.test.ts",
+      "file": "apps/server/src/infra/config/config.test.ts",
       "name": "configuração: a origem do dublê é só local"
     },
     {
-      "file": "apps/server/src/platform/database-type.test.ts",
+      "file": "apps/server/src/infra/database/database-type.test.ts",
       "name": "o tipo"
     },
     {
-      "file": "apps/server/src/platform/http.test.ts",
+      "file": "apps/server/src/infra/http/http.test.ts",
       "name": "mídia da própria página, text/plain"
     },
     {
-      "file": "apps/server/src/platform/isolation-apps.test.ts",
+      "file": "apps/server/src/infra/database/isolation-apps.test.ts",
       "name": "a função dá ao login do Hub"
     },
     {
-      "file": "apps/server/src/platform/isolation-apps.test.ts",
+      "file": "apps/server/src/infra/database/isolation-apps.test.ts",
       "name": "um apelido e um endereço valem"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: a B não vê a A"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: a P1 no banco"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: o atual e o da revisão N"
     },
     {
-      "file": "apps/server/src/platform/isolation-projects.test.ts",
+      "file": "apps/server/src/infra/database/isolation-projects.test.ts",
       "name": "projetos: sem filtro"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "um Projeto marcado para apagar não tem mais endereço"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: a Central lê e apaga só as da empresa do escopo"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: o login do Hub lista só as empresas com app"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: sem filtro, a empresa lê só as suas"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: uma versão em envio sempre tem a trava"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "filtro esquecido"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "operador sem papel"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "positivo"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "sessões"
     },
     {
-      "file": "apps/server/src/platform/neon.test.ts",
+      "file": "apps/server/src/infra/neon/neon.test.ts",
       "name": "find devolve só o final exato"
     },
     {
@@ -799,15 +799,15 @@
       "name": "recusado antes de qualquer chamada"
     },
     {
-      "file": "packages/hub-api/src/address.test.ts",
+      "file": "packages/contracts/src/identity/address.test.ts",
       "name": "endereço: o nome sem acento, minúsculo, cada trecho de outro caractere um hífen"
     },
     {
-      "file": "packages/hub-api/src/company-data.test.ts",
+      "file": "packages/contracts/src/data/company-data.test.ts",
       "name": "uma tabela que o papel não lê não aparece no catálogo e pedir pelo nome responde NOT_IN_CATALOG sem pedir linhas"
     },
     {
-      "file": "packages/hub-api/src/company-data.test.ts",
+      "file": "packages/contracts/src/data/company-data.test.ts",
       "name": "uma consulta que nomeia a tabela que o papel não lê responde NOT_IN_CATALOG e não devolve linha"
     },
     {
@@ -935,7 +935,7 @@
       "name": "acesso: um nome já usado por outra pessoa lê a lista de novo atrás da janela"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-list-stopped.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-list-stopped.test.ts",
       "name": "as rodadas de uma tabela: nenhuma rodada de outra ligação nem anterior à cópia aparece, qualquer que seja o resultado"
     },
     {
@@ -943,31 +943,31 @@
       "name": "uma ligação de outro sistema não tem abas nem a seção"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-stop.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-stop.test.ts",
       "name": "parar é de quem gerencia cópias: membro, desenvolvedor, estranho e ligação desconhecida recebem 404 sem tocar a rodada; o administrador para"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "as políticas de linha: outra empresa não lê, outra pessoa não lê a conversa"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "liberar pede o papel de agora: o desenvolvedor só na conversa"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "o papel é segurado até gravar: rebaixado durante a liberação, nada se grava"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "só o dono liga a internet toda"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "só o dono desliga"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "o dono rebaixado durante o pedido não liga a internet toda"
     },
     {
@@ -983,7 +983,7 @@
       "name": "a página que já releu a mudança de outra pessoa mantém a janela, que a diz"
     },
     {
-      "file": "apps/server/src/hub/treatment/table-moved.test.ts",
+      "file": "apps/server/src/modules/lakehouse/transformation/table-moved.test.ts",
       "name": "sem forward: nome que nunca existiu, nome de hoje, Bronze, quem não lê o tratamento e outra empresa recebem 404"
     }
   ]

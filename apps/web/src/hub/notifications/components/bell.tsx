@@ -1,5 +1,5 @@
-import type { CompanyId, CompanyNickname, NotificationRow } from '@conexus/hub-api'
-import { noticedConnectionPath, noticedTablePath } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, NotificationRow } from '@conexus/contracts'
+import { noticedConnectionPath, noticedTablePath } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { BellIcon } from 'lucide-react'

@@ -18,7 +18,7 @@ from unittest.mock import ANY
 
 import pytest
 
-from conexus_extraction.target import ROUND_PREFIX
+from conexus_extraction.copy.target import ROUND_PREFIX
 from tests.conftest import COMPANY, Task
 
 NOTAS = ("TGFCAB", "sankhya__notas")
@@ -204,7 +204,7 @@ def test_a_gravacao_pelo_tempo_do_sdk_recomeca_a_conta_de_paginas(task: Task) ->
     program = [
         sys.executable,
         "-c",
-        "from conexus_extraction.target import TargetConexus\n"
+        "from conexus_extraction.copy.target import TargetConexus\n"
         "TargetConexus._MAX_RECORD_AGE_IN_MINUTES = 0\n"
         "TargetConexus.cli()\n",
     ]
@@ -223,7 +223,7 @@ def _slow_append(started: Path, slowed: int) -> str:
         f"#!{sys.executable}\n"
         "import itertools, pathlib, time\n"
         "from pyiceberg.table import Table\n"
-        "from conexus_extraction.target import TargetConexus\n"
+        "from conexus_extraction.copy.target import TargetConexus\n"
         "appends, append = itertools.count(1), Table.append\n"
         "def slow(self, *args, **kwargs):\n"
         f"    if next(appends) == {slowed}:\n"
@@ -271,7 +271,7 @@ def _closed() -> dict[str, t.Any]:
 
 
 def _wrapped(*lines: str) -> str:
-    starts = "from conexus_extraction.target import TargetConexus"
+    starts = "from conexus_extraction.copy.target import TargetConexus"
     return "\n".join([f"#!{sys.executable}", *lines, starts, "TargetConexus.cli()", ""])
 
 
@@ -279,7 +279,7 @@ def test_o_ponto_nao_passa_a_frente_dos_meses_relidos(task: Task) -> None:
     script = task.dumps / "failing-mark"
     script.write_text(
         _wrapped(
-            "from conexus_extraction.target import LakeSink",
+            "from conexus_extraction.copy.target import LakeSink",
             "mark = LakeSink.mark",
             "def failing(self, **said):",
             "    if 'reread' in said:",
@@ -303,7 +303,7 @@ def test_o_ponto_vem_depois_do_registro(task: Task) -> None:
     script.write_text(
         _wrapped(
             "import json, pathlib",
-            "from conexus_extraction.target import TargetConexus as Noted",
+            "from conexus_extraction.copy.target import TargetConexus as Noted",
             "write = Noted._write_state_message",
             "def noting(self, state):",
             f"    raw = self.catalog.load_table(('raw', {STREAM!r}))",

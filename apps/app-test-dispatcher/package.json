@@ -1,0 +1,17 @@
+{
+  "name": "@conexus/app-test-dispatcher",
+  "description": "The Worker of the test link, which forwards a test host to that app's test Worker.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "typecheck": "wrangler types && tsc -p tsconfig.json",
+    "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@conexus/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "4.151.1"
+  }
+}

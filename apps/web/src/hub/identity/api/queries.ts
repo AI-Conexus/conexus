@@ -1,4 +1,4 @@
-import type { CompanyNickname, ListedInvitation, Next } from '@conexus/hub-api'
+import type { CompanyNickname, ListedInvitation, Next } from '@conexus/contracts'
 import {
   acceptInvitation,
   CAPACITY,
@@ -25,7 +25,7 @@ import {
   revokeAllAppAccess,
   setCompanyNickname,
   setMemberProfile,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
 import { z } from 'zod'
 import { authClient } from '../../../platform/auth-client.ts'

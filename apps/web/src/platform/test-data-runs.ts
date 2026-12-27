@@ -1,4 +1,4 @@
-import { DAY_HOURS, listDataRuns } from '@conexus/hub-api'
+import { DAY_HOURS, listDataRuns } from '@conexus/contracts'
 
 /** A day on which nothing ran, as `listDataRuns` answers it. */
 export function noRuns() {

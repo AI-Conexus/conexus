@@ -200,10 +200,9 @@
 - [Product](/PRODUCT.md)
 
 ## Not documented yet
-- apps/server/src/harness/model-accounts
-- apps/server/src/harness/network
-- apps/server/src/harness/schema
-- apps/server/src/hub/conversations
+- apps/server/src/modules/agents/conversations
+- apps/server/src/modules/agents/model-accounts
+- apps/server/src/modules/agents/network
 - apps/web/src/hub/apps
 - apps/web/src/hub/copies
 - apps/web/src/hub/model-accounts

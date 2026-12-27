@@ -1,4 +1,4 @@
-import { listAppTables, listProjectConnections } from '@conexus/hub-api'
+import { listAppTables, listProjectConnections } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 

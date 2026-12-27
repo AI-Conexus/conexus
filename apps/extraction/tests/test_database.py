@@ -26,10 +26,12 @@ from jsonschema import Draft202012Validator, FormatChecker
 from pyiceberg.types import DecimalType
 from singer_sdk.sql import SQLStream
 
-from conexus_extraction import entry, reach
+from conexus_extraction import entry
 from conexus_extraction.contract import Spec, SpecInvalid, parse_spec
-from conexus_extraction.database_tap import TapConexusBanco
-from conexus_extraction.update import Athena, Mode, Updater
+from conexus_extraction.copy import reach
+from conexus_extraction.copy.database_tap import TapConexusBanco
+from conexus_extraction.copy.update import Mode, Updater
+from conexus_extraction.lake.athena import Athena
 from tests.conftest import REGION, Postgres, Task, certificate, free_port
 
 OWNER = os.environ.get("CONEXUS_TEST_DATABASE_URL", "")

@@ -1,5 +1,5 @@
-import type { NotificationRow } from '@conexus/hub-api'
-import { listNotifications, NotificationId } from '@conexus/hub-api'
+import type { NotificationRow } from '@conexus/contracts'
+import { listNotifications, NotificationId } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import {
   cleanup,

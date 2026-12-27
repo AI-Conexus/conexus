@@ -4,8 +4,8 @@ import type {
   DataReadEntry,
   DataReadResult,
   SourceReader,
-} from '@conexus/hub-api'
-import { resultOf } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { resultOf } from '@conexus/contracts'
 import { clockOf, dayAndHour, dayGroupOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

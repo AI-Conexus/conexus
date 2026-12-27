@@ -1,4 +1,4 @@
-import { ConnectionId, ConnectionList, DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
+import { ConnectionId, ConnectionList, DAY_HOURS, DataRun, listDataRuns } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { assert, expect, test } from 'vitest'

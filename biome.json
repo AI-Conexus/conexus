@@ -129,17 +129,17 @@
         "apps/extraction/tap/src/pass.ts",
         "apps/extraction/tap/src/source.ts",
         "apps/extraction/tap/src/tries.ts",
-        "apps/server/src/harness/model-accounts/subscription-store.ts",
-        "apps/server/src/hub/connectors/test-app-calls.ts",
-        "apps/server/src/hub/copies/lake-run-oauth.test.ts",
-        "apps/server/src/mastra/logger.ts",
-        "apps/server/src/platform/mail.ts",
-        "apps/server/src/platform/test-anthropic-body.ts",
-        "apps/server/src/platform/test-anthropic.ts",
-        "apps/server/src/platform/test-aws-server.ts",
-        "apps/server/src/platform/test-bucket.ts",
-        "apps/server/src/platform/test-cloudflare-bridges.ts",
-        "apps/server/src/platform/test-neon.ts",
+        "apps/server/src/modules/agents/model-accounts/subscription-store.ts",
+        "apps/server/src/modules/connectors/test-app-calls.ts",
+        "apps/server/src/modules/lakehouse/ingestion/lake-run-oauth.test.ts",
+        "apps/server/src/modules/agents/mastra/logger.ts",
+        "apps/server/src/infra/mail/mail.ts",
+        "apps/server/src/testing/test-anthropic-body.ts",
+        "apps/server/src/testing/test-anthropic.ts",
+        "apps/server/src/infra/aws/test-aws-server.ts",
+        "apps/server/src/infra/aws/test-bucket.ts",
+        "apps/server/src/infra/cloudflare/test-cloudflare-bridges.ts",
+        "apps/server/src/infra/neon/test-neon.ts",
         "apps/web/access.layout.test.ts",
         "apps/web/layout-harness.ts",
         "apps/web/parity.ts",
@@ -187,8 +187,8 @@
     {
       "includes": [
         "scripts/**",
-        "apps/server/src/platform/config.ts",
-        "apps/server/src/platform/config-tracing.ts"
+        "apps/server/src/infra/config/config.ts",
+        "apps/server/src/infra/config/tracing.ts"
       ],
       "linter": {
         "rules": {
@@ -217,7 +217,7 @@
     },
     {
       "includes": [
-        "packages/app/src/client.ts",
+        "packages/app-sdk/src/client.ts",
         "packages/client/**",
         "scripts/**",
         "apps/server/**",
@@ -235,8 +235,8 @@
     },
     {
       "includes": [
-        "apps/server/src/harness/**",
-        "!apps/server/src/harness/model-accounts/subscription-store.ts",
+        "apps/server/src/modules/agents/**",
+        "!apps/server/src/modules/agents/model-accounts/subscription-store.ts",
         "!**/*.test.ts",
         "!**/test-*.ts"
       ],
@@ -250,8 +250,8 @@
                   "vitest": "Only screen files use Vitest (decision 0034).",
                   "msw": "Only screen files use MSW (decision 0034).",
                   "@testing-library/react": "Only screen files use Testing Library (decision 0034).",
-                  "node:timers": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
-                  "node:timers/promises": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
+                  "node:timers": "modules/agents/ starts no timer of its own: the lake's copy clock is modules/lakehouse/ingestion/lake-clock.ts.",
+                  "node:timers/promises": "modules/agents/ starts no timer of its own: the lake's copy clock is modules/lakehouse/ingestion/lake-clock.ts."
                 },
                 "patterns": [
                   {
@@ -265,8 +265,8 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "setTimeout": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
-                  "setInterval": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
+                  "setTimeout": "modules/agents/ starts no timer of its own: the lake's copy clock is modules/lakehouse/ingestion/lake-clock.ts.",
+                  "setInterval": "modules/agents/ starts no timer of its own: the lake's copy clock is modules/lakehouse/ingestion/lake-clock.ts."
                 }
               }
             }
@@ -340,7 +340,7 @@
         "scripts/**",
         "!**/*.test.ts",
         "!**/test-*.ts",
-        "!apps/server/src/platform/neon.ts"
+        "!apps/server/src/infra/neon/neon.ts"
       ],
       "plugins": ["./scripts/neon-names.grit"]
     },
@@ -357,7 +357,7 @@
       "includes": [
         "**/*.test.ts",
         "**/*.test.tsx",
-        "!apps/server/src/hub/connectors/limits.test.ts",
+        "!apps/server/src/modules/connectors/limits.test.ts",
         "!scripts/test-reporter.test.ts"
       ],
       "plugins": ["./scripts/test-waits.grit"]

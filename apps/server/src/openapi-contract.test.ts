@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Operation } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
 import {
   answerConnectionLink,
   getConnection,
@@ -12,11 +12,11 @@ import {
   runLakeCopy,
   testConnection,
   unlinkConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { emitOpenApi, operations } from '../../../scripts/emit-openapi.ts'
-import { hubOn } from './hub/identity/test-hub.ts'
-import { TEST_ORIGIN, WRITE_HEADERS } from './platform/test-database.ts'
+import { TEST_ORIGIN, WRITE_HEADERS } from './testing/test-database.ts'
+import { hubOn } from './testing/test-hub.ts'
 
 const Document = z.object({
   paths: z.record(
