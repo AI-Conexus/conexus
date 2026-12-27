@@ -92,7 +92,8 @@ async function asked(
 
 /**
  * The connection's turn is taken by each of the reading's calls alone, so a Testar or an app's call
- * goes between two of them. A call whose turn does not come is the source out of reach.
+ * goes between two of them. A call whose turn does not come is the source out of reach, and so is
+ * one after the session closed: the connection's key changed or left while the reading ran.
  */
 function turnByCall(deps: Deps, at: Where, found: OpenedConnection): ConnectionSession {
   const session = sessionFor(deps, scopeOf(at), found)
@@ -100,6 +101,7 @@ function turnByCall(deps: Deps, at: Where, found: OpenedConnection): ConnectionS
     ...session,
     async call(work, signal) {
       async function taken() {
+        if (session.closed()) return { value: { kind: 'UNREACHABLE', native: null } as const }
         return { value: await session.call(work, signal) }
       }
       const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, taken, signal)
