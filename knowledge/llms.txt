@@ -88,6 +88,8 @@
 - [0061 A turn carries its activation as a Mastra agent scope](/docs/decisions/agents/0061-turn-carries-its-activation-as-a-scope.md): Accepted
 - [0068 Mastra's native tracing, kept in Mastra's database](/docs/decisions/agents/0068-mastra-tracing-in-its-own-database.md): Accepted
 - [0086 The Assistant and the agent builder share the Builder's harness and machine](/docs/decisions/agents/0086-assistant-and-agent-builder-share-the-builders-harness.md): Accepted
+- [0099 A conversation's machine starts only when the work asks](/docs/decisions/agents/0099-a-conversation-machine-starts-only-when-the-work-asks.md): Accepted
+- [0100 Five rules before people use the agents](/docs/decisions/agents/0100-five-rules-before-people-use-the-agents.md): Accepted
 - [0011 Runs and model accounts in the Hub's database](/docs/decisions/apps/0011-builder-space-in-hub-database.md): Accepted
 - [0018 Generated apps run on Cloudflare Workers for Platforms](/docs/decisions/apps/0018-apps-on-workers-for-platforms.md): Accepted
 - [0019 The generated app's handler contract](/docs/decisions/apps/0019-handler-contract.md): Accepted
