@@ -1,14 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "62eab658-3621-4548-8e87-5aacbe7941e1",
-  "prevIds": [
-    "09b77eb5-7c13-4446-ba54-725709245308",
-    "3f18d1d9-3cab-4ade-baee-fd2d5d701003",
-    "59e385d5-39e4-41b7-b2f0-25c55c5dfde6",
-    "acbae7ca-1d2d-4628-a6bf-566c3f61a1a7",
-    "b788c748-285a-44b4-a365-1fe99359ec32"
-  ],
+  "id": "99451453-719f-468a-a41c-e99f9152c5b5",
+  "prevIds": ["e419d33b-7a04-4ddd-860c-992e52cee470"],
   "ddl": [
     {
       "name": "builder",
@@ -495,16 +489,16 @@
       "schema": "treatment"
     },
     {
+      "schema": "notifications",
       "isRlsEnabled": true,
       "name": "alert_recipient",
-      "entityType": "tables",
-      "schema": "notifications"
+      "entityType": "tables"
     },
     {
+      "schema": "notifications",
       "isRlsEnabled": true,
       "name": "notification",
-      "entityType": "tables",
-      "schema": "notifications"
+      "entityType": "tables"
     },
     {
       "type": "text",
@@ -8563,6 +8557,8 @@
       "table": "version"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -8571,11 +8567,11 @@
       "generated": null,
       "identity": null,
       "name": "id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8584,11 +8580,11 @@
       "generated": null,
       "identity": null,
       "name": "company_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8597,11 +8593,11 @@
       "generated": null,
       "identity": null,
       "name": "email",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -8610,11 +8606,11 @@
       "generated": null,
       "identity": null,
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -8623,11 +8619,11 @@
       "generated": null,
       "identity": null,
       "name": "id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8636,11 +8632,11 @@
       "generated": null,
       "identity": null,
       "name": "company_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8649,11 +8645,11 @@
       "generated": null,
       "identity": null,
       "name": "person_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8662,11 +8658,11 @@
       "generated": null,
       "identity": null,
       "name": "kind",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -8675,11 +8671,11 @@
       "generated": null,
       "identity": null,
       "name": "automation_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -8688,11 +8684,11 @@
       "generated": null,
       "identity": null,
       "name": "automation_name",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -8701,11 +8697,11 @@
       "generated": null,
       "identity": null,
       "name": "model_name",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -8714,11 +8710,11 @@
       "generated": null,
       "identity": null,
       "name": "project_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "uuid",
       "typeSchema": null,
       "notNull": false,
@@ -8727,11 +8723,11 @@
       "generated": null,
       "identity": null,
       "name": "conversation_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -8740,11 +8736,11 @@
       "generated": null,
       "identity": null,
       "name": "failure_code",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -8753,11 +8749,11 @@
       "generated": null,
       "identity": null,
       "name": "run_id",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -8766,11 +8762,11 @@
       "generated": null,
       "identity": null,
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
@@ -8779,9 +8775,7 @@
       "generated": null,
       "identity": null,
       "name": "read_at",
-      "entityType": "columns",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "columns"
     },
     {
       "type": "uuid",
@@ -9644,6 +9638,8 @@
       "table": "run"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "nameExplicit": true,
       "columns": [
         {
@@ -9667,11 +9663,11 @@
       "method": "btree",
       "concurrently": false,
       "name": "alert_recipient_key",
-      "entityType": "indexes",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "indexes"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "nameExplicit": true,
       "columns": [
         {
@@ -9695,11 +9691,11 @@
       "method": "btree",
       "concurrently": false,
       "name": "notification_automation_run_key",
-      "entityType": "indexes",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "indexes"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "nameExplicit": true,
       "columns": [
         {
@@ -9737,11 +9733,11 @@
       "method": "btree",
       "concurrently": false,
       "name": "notification_treatment_key",
-      "entityType": "indexes",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "indexes"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "nameExplicit": true,
       "columns": [
         {
@@ -9779,9 +9775,7 @@
       "method": "btree",
       "concurrently": false,
       "name": "notification_person_created",
-      "entityType": "indexes",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "indexes"
     },
     {
       "nameExplicit": true,
@@ -10876,6 +10870,8 @@
       "table": "version"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "nameExplicit": true,
       "columns": ["company_id"],
       "schemaTo": "auth",
@@ -10884,11 +10880,11 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "alert_recipient_company_id_fkey",
-      "entityType": "fks",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "fks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "nameExplicit": true,
       "columns": ["company_id"],
       "schemaTo": "auth",
@@ -10897,11 +10893,11 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "notification_company_id_fkey",
-      "entityType": "fks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "fks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "nameExplicit": true,
       "columns": ["company_id", "person_id"],
       "schemaTo": "auth",
@@ -10910,9 +10906,7 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "notification_member_fkey",
-      "entityType": "fks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "fks"
     },
     {
       "nameExplicit": true,
@@ -11488,19 +11482,19 @@
       "entityType": "pks"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "columns": ["id"],
       "nameExplicit": false,
       "name": "alert_recipient_pkey",
-      "schema": "notifications",
-      "table": "alert_recipient",
       "entityType": "pks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "columns": ["id"],
       "nameExplicit": false,
       "name": "notification_pkey",
-      "schema": "notifications",
-      "table": "notification",
       "entityType": "pks"
     },
     {
@@ -13268,46 +13262,32 @@
       "table": "version"
     },
     {
-      "value": "\"kind\" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK', 'CONNECTION_REFUSED')",
-      "name": "notification_kind",
-      "entityType": "checks",
       "schema": "notifications",
-      "table": "notification"
-    },
-    {
-      "value": "(kind like 'AUTOMATION_%') = (\"automation_id\" is not null and \"automation_name\" is not null) and (kind like 'AUTOMATION_%' or (\"automation_id\" is null and \"automation_name\" is null))",
-      "name": "notification_automation",
-      "entityType": "checks",
-      "schema": "notifications",
-      "table": "notification"
-    },
-    {
+      "table": "notification",
       "value": "(kind like 'TREATMENT_%') = (\"model_name\" is not null and \"model_name\" ~ '^(silver|gold)__(?=.{1,60}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*(?:__[a-z][a-z0-9]*(?:_[a-z0-9]+)*){0,2}$')\n        and (kind like 'AUTOMATION_%' or (\"project_id\" is null and \"conversation_id\" is null and \"failure_code\" is null))",
       "name": "notification_treatment",
-      "entityType": "checks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "checks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "value": "\"kind\" <> 'AUTOMATION_DONE' or (\"conversation_id\" is not null and \"failure_code\" is null)",
       "name": "notification_done",
-      "entityType": "checks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "checks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "value": "\"kind\" <> 'AUTOMATION_FAILED' or (\"failure_code\" is not null and \"failure_code\" in ('MODEL_NO_ACCOUNT', 'MODEL_ACCOUNTS_LIMITED', 'MODEL_ACCOUNTS_NO_CREDIT', 'MODEL_ACCOUNTS_REFUSED', 'MODEL_CALL_FAILED', 'MODEL_REFUSED', 'MODEL_ANSWER_CUT', 'MACHINE_UNAVAILABLE', 'MACHINE_LOST', 'HUB_UPDATED', 'INTERNAL_UNEXPECTED', 'DATABASE_UNAVAILABLE', 'INTERRUPTED', 'SCHEDULE_PUBLISH_FAILED'))",
       "name": "notification_failed",
-      "entityType": "checks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "checks"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "value": "\"kind\" <> 'AUTOMATION_PAUSED' or (\"conversation_id\" is null and \"failure_code\" is null)",
       "name": "notification_paused",
-      "entityType": "checks",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "checks"
     },
     {
       "value": "(\"kind\" like 'CONNECTION_%') = (\"connection_id\" is not null)",
@@ -13315,6 +13295,20 @@
       "entityType": "checks",
       "schema": "notifications",
       "table": "notification"
+    },
+    {
+      "value": "\"kind\" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK', 'CONNECTION_REFUSED')",
+      "name": "notification_kind",
+      "schema": "notifications",
+      "table": "notification",
+      "entityType": "checks"
+    },
+    {
+      "value": "(kind like 'AUTOMATION_%') = (\"automation_id\" is not null and \"automation_name\" is not null) and (kind like 'AUTOMATION_%' or (\"automation_id\" is null and \"automation_name\" is null))",
+      "name": "notification_automation",
+      "schema": "notifications",
+      "table": "notification",
+      "entityType": "checks"
     },
     {
       "as": "PERMISSIVE",
@@ -14440,6 +14434,17 @@
     },
     {
       "as": "PERMISSIVE",
+      "for": "SELECT",
+      "roles": ["hub_treatment_companies"],
+      "using": "ended_at is null",
+      "withCheck": null,
+      "name": "companies_select",
+      "entityType": "policies",
+      "schema": "treatment",
+      "table": "run"
+    },
+    {
+      "as": "PERMISSIVE",
       "for": "ALL",
       "roles": ["hub_company"],
       "using": "company_id = nullif(current_setting('conexus.company_id', true), '')",
@@ -14483,26 +14488,26 @@
       "table": "version"
     },
     {
+      "schema": "notifications",
+      "table": "alert_recipient",
       "as": "PERMISSIVE",
       "for": "ALL",
       "roles": ["hub_company"],
       "using": "company_id = nullif(current_setting('conexus.company_id', true), '')",
       "withCheck": "company_id = nullif(current_setting('conexus.company_id', true), '')",
       "name": "company_all",
-      "entityType": "policies",
-      "schema": "notifications",
-      "table": "alert_recipient"
+      "entityType": "policies"
     },
     {
+      "schema": "notifications",
+      "table": "notification",
       "as": "PERMISSIVE",
       "for": "ALL",
       "roles": ["hub_company"],
       "using": "company_id = nullif(current_setting('conexus.company_id', true), '') and person_id = nullif(current_setting('conexus.person_id', true), '')",
       "withCheck": "company_id = nullif(current_setting('conexus.company_id', true), '') and person_id = nullif(current_setting('conexus.person_id', true), '')",
       "name": "company_all",
-      "entityType": "policies",
-      "schema": "notifications",
-      "table": "notification"
+      "entityType": "policies"
     },
     {
       "definition": "select distinct on (\"ontology\".\"code_version\".\"company_id\", \"ontology\".\"code_version\".\"concept\", \"ontology\".\"code_version\".\"field\", \"ontology\".\"code_version\".\"value\") \"company_id\", \"concept\", \"field\", \"value\", \"revision\", \"label\", \"description\", \"origin\", \"state\" from \"ontology\".\"code_version\" order by \"ontology\".\"code_version\".\"company_id\", \"ontology\".\"code_version\".\"concept\", \"ontology\".\"code_version\".\"field\", \"ontology\".\"code_version\".\"value\", \"ontology\".\"code_version\".\"revision\" desc",
