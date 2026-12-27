@@ -59,7 +59,7 @@ function ofAnotherAccount({ on }: Copied) {
   return on.hub.test.asOwner(`update copies.lake_copy set copied_account = 'outra'`)
 }
 
-test('uma chave de outra conta pede a resposta e nada é gravado sem ela', async (t) => {
+test('uma chave que não é a da conta copiada pede a resposta, e nada é gravado sem ela', async (t) => {
   const copy = await copied(t)
 
   const asked = await save(copy, { clientId: 'outra' })
