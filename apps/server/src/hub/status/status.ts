@@ -1,5 +1,5 @@
 import type { HubStatus, Start, Version } from '@conexus/contracts'
-import type { Database } from '../../platform/database.ts'
+import type { Database } from '../../infra/database/database.ts'
 import type { StartRow } from './store.ts'
 import { insertStart, lastStarts } from './store.ts'
 

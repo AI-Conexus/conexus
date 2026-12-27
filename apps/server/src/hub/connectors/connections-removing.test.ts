@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
-import { until } from '../../platform/test-until.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import { until } from '../../testing/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
 import {
   DAILY,

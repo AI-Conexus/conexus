@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 import {
   A,
   ANA,

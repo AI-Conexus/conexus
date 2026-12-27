@@ -1,7 +1,7 @@
 import type { LakeRunFailureCode, LakeRunId } from '@conexus/contracts'
 import { ConnectionId, LAKE_ATTEMPTS, LAKE_RETRIED_CODES } from '@conexus/contracts'
 import { and, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { NEXT_FULL, NOW } from './lake-due.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 

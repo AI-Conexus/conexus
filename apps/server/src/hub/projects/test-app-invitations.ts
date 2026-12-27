@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

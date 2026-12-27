@@ -22,10 +22,10 @@ export { hubspotFake, MERCADO_LIVRE_FACTS, mercadoLivreFake }
 import type { CompanyId } from '@conexus/contracts'
 import { ConnectionId, REDIRECT_PATH } from '@conexus/contracts'
 import { z } from 'zod'
-import type { Config } from '../../platform/config.ts'
-import { ConnectorApps } from '../../platform/config-connectors.ts'
-import { parseSealKeys } from '../../platform/seal.ts'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import type { Config } from '../../infra/config/config.ts'
+import { ConnectorApps } from '../../infra/config/connectors.ts'
+import { parseSealKeys } from '../../infra/crypto/seal.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import {
   ANA_OWNER,

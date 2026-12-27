@@ -8,17 +8,17 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { Email } from '@conexus/contracts'
+import { mailServer, testMail } from '../../infra/mail/test-mail.ts'
 import { createHub, subjectsOf } from '../../main.ts'
-import { testAppPorts } from '../../platform/test-app-ports.ts'
-import type { TestDatabase } from '../../platform/test-database.ts'
+import { testAppPorts } from '../../testing/test-app-ports.ts'
+import type { TestDatabase } from '../../testing/test-database.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   silent,
   testConfig,
   WRITE_HEADERS,
-} from '../../platform/test-database.ts'
-import { mailServer, testMail } from '../../platform/test-mail.ts'
+} from '../../testing/test-database.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
 

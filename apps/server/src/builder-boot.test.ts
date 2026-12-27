@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createIdentity } from './hub/identity/public.ts'
+import { testMail } from './infra/mail/test-mail.ts'
 import { subjectsOf } from './main.ts'
-import { testAppPorts } from './platform/test-app-ports.ts'
-import type { TestDatabase } from './platform/test-database.ts'
-import { createTestDatabase, silent, testConfig } from './platform/test-database.ts'
-import { testMail } from './platform/test-mail.ts'
+import { testAppPorts } from './testing/test-app-ports.ts'
+import type { TestDatabase } from './testing/test-database.ts'
+import { createTestDatabase, silent, testConfig } from './testing/test-database.ts'
 
 let shared: TestDatabase
 const cleanups: (() => Promise<void> | void)[] = []

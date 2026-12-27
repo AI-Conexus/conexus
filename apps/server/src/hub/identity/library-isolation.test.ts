@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { WRITE_HEADERS } from '../../platform/test-database.ts'
+import { WRITE_HEADERS } from '../../testing/test-database.ts'
 import type { Hub } from './test-hub.ts'
 import { hubOn, PASSWORD } from './test-hub.ts'
 import { allAttacks, worldOn } from './test-library-attacks.ts'

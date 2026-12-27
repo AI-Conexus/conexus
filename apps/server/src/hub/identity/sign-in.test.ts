@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { InjectOptions } from 'fastify'
-import { TEST_ORIGIN, WRITE_HEADERS } from '../../platform/test-database.ts'
+import { TEST_ORIGIN, WRITE_HEADERS } from '../../testing/test-database.ts'
 import {
   ANA_ACCOUNT,
   hubWithAna,

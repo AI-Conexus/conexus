@@ -1,6 +1,6 @@
 import type { Statement } from '@conexus/app-contract'
 import type { AgentId, CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/contracts'
-import type { AppRead } from '../../platform/company-postgres.ts'
+import type { AppRead } from './postgres/company-postgres.ts'
 
 /**
  * What a read of the app's schema, by an agent or by the app itself, hands the Registry's writer:

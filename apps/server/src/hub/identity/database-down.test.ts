@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { hashPassword } from 'better-auth/crypto'
+import { testMastraPool } from '../../infra/database/test-mastra-database.ts'
+import { testMail } from '../../infra/mail/test-mail.ts'
 import { createHub, subjectsOf } from '../../main.ts'
-import { testAppPorts } from '../../platform/test-app-ports.ts'
-import type { TestDatabase } from '../../platform/test-database.ts'
+import { testAppPorts } from '../../testing/test-app-ports.ts'
+import type { TestDatabase } from '../../testing/test-database.ts'
 import {
   createTestDatabase,
   silent,
@@ -14,9 +16,7 @@ import {
   testWebRoot,
   unreachableDatabase,
   WRITE_HEADERS,
-} from '../../platform/test-database.ts'
-import { testMail } from '../../platform/test-mail.ts'
-import { testMastraPool } from '../../platform/test-mastra-database.ts'
+} from '../../testing/test-database.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
 

@@ -13,9 +13,9 @@ import {
   recordAppRead,
 } from '@conexus/contracts'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { Failure, logFailure } from '../../platform/failure.ts'
-import { answer, serve } from '../../platform/http.ts'
-import { sendPage } from '../../platform/screens.ts'
+import { Failure, logFailure } from '../../infra/failure.ts'
+import { answer, serve } from '../../infra/http/http.ts'
+import { sendPage } from '../../infra/http/screens.ts'
 import type { AppData } from './app-data.ts'
 import type { RecordAppRead } from './app-data-record.ts'
 import type { AppVersions } from './app-versions.ts'

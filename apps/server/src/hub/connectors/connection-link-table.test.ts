@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 const A = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAA')
 const B = CompanyId.parse('companyBBBBBBBBBBBBBBBBBBBBBBBBB')

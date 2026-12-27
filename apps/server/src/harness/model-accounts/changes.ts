@@ -10,11 +10,11 @@ import type {
 } from '@conexus/contracts'
 import { ModelAccountId } from '@conexus/contracts'
 import { and, asc, eq, inArray } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
-import { transactionLock, violatedReference } from '../../platform/database.ts'
-import type { Compared, Edit } from '../../platform/edit.ts'
-import { asSent, noRule } from '../../platform/edit.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { transactionLock, violatedReference } from '../../infra/database/database.ts'
+import type { Compared, Edit } from '../../infra/edit/edit.ts'
+import { asSent, noRule } from '../../infra/edit/edit.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { Deps, Viewer } from './accounts.ts'
 import {
   AccountRow,

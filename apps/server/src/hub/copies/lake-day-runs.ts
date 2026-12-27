@@ -11,7 +11,7 @@ import type {
 import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/contracts'
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import { personNameColumn, readsRecords, readsTable, requesterOf } from '../identity/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'

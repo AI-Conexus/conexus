@@ -26,7 +26,7 @@ Ask the company for a read-only user. Through the internet, also TLS and a publi
 - **Through the internet:** the Hub refuses an address that is not public IPv4 when linking.
 - **Through the Cloudflare bridge:** the Hub makes a service token, a tunnel whose one rule is
   `tcp://<host>:<port>`, a `CNAME` `ponte-<connection id>`, an Access policy and an application
-  (`apps/server/src/platform/cloudflare-bridges.ts`). It keeps their ids in
+  (`apps/server/src/infra/cloudflare/cloudflare-bridges.ts`). It keeps their ids in
   `connectors.database_reach` (`apps/server/src/hub/connectors/database-reach.ts`) and the service
   token sealed with the login. The task runs `cloudflared access tcp`
   (`apps/extraction/src/conexus_extraction/reach.py`).

@@ -1,6 +1,6 @@
 import type { CompanyId, LakeTableName, TreatTest } from '@conexus/contracts'
-import type { ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { TreatmentReads } from './models.ts'
 import { knownTablesOf, refusedUnknown } from './models.ts'
 import { readModelSql } from './sql.ts'

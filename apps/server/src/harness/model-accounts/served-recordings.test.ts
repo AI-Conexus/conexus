@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { z } from 'zod'
-import { LEAK, RECORDINGS, Recording } from '../../platform/test-recordings.ts'
+import { LEAK, RECORDINGS, Recording } from '../../testing/test-recordings.ts'
 import { AnthropicPage, GooglePage, OpenAiList } from './public.ts'
 
 const LISTS = new Map<string, z.ZodType>([

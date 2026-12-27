@@ -10,7 +10,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { connection } from '../connectors/public-tables.ts'
 import { lakeTable } from '../copies/public-tables.ts'
 import { policy } from '../identity/public.ts'

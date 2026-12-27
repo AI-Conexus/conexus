@@ -12,8 +12,8 @@ code:
   - packages/app-authoring/starter/
   - apps/server/src/conversations-of.ts
   - apps/server/src/mastra/
-  - apps/server/src/platform/publish-test-app.ts
-  - apps/server/src/platform/config-studio.ts
+  - apps/server/src/infra/cloudflare/publish-test-app.ts
+  - apps/server/src/infra/config/studio.ts
   - apps/app-test-dispatcher/
 ---
 
@@ -172,7 +172,7 @@ const sandbox = new E2BSandbox({
 2. It runs `npm run build` in `/home/user/app`, with a five-minute limit. A failed build throws
    the last 4,000 characters of its output, so the model sees the error and can fix it.
 3. It reads every file under `dist/`.
-4. The Hub's [`testAppSender`](../../apps/server/src/platform/publish-test-app.ts) uploads them as
+4. The Hub's [`testAppSender`](../../apps/server/src/infra/cloudflare/publish-test-app.ts) uploads them as
    the Worker `teste-<label>` in the apps' namespace, served from its static assets.
 5. The tool returns `https://<label>--teste.<appsDomain>/`.
 
@@ -201,7 +201,7 @@ conversation row, and deleting a conversation clears Mastra's session, thread an
 
 `mountStudio` ([`mastra/studio.ts`](../../apps/server/src/mastra/studio.ts)) serves Mastra's
 routes from the Hub only when `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` names a company and the public
-origin is local ([`config-studio.ts`](../../apps/server/src/platform/config-studio.ts)). It signs in
+origin is local ([`config-studio.ts`](../../apps/server/src/infra/config/studio.ts)). It signs in
 with the Hub's own Better Auth, with sign-up off, and maps each user to
 `company:<company>:person:<id>`. The Hub refuses to start when `MASTRA_DEV` is on, because that
 flag lets unauthenticated requests through.
@@ -215,7 +215,7 @@ flag lets unauthenticated requests through.
 | Tools and `publish` | [`builder/tools/`](../../packages/agents/src/builder/tools/) |
 | Machines | [`builder/sandboxes.ts`](../../packages/agents/src/builder/sandboxes.ts), [`e2b/`](../../packages/agents/src/e2b/) |
 | The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
-| Upload of the test app | [`platform/publish-test-app.ts`](../../apps/server/src/platform/publish-test-app.ts) |
+| Upload of the test app | [`infra/cloudflare/publish-test-app.ts`](../../apps/server/src/infra/cloudflare/publish-test-app.ts) |
 
 ## What exists today
 

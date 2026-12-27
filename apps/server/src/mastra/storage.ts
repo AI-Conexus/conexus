@@ -1,6 +1,6 @@
 import { MastraCompositeStore } from '@mastra/core/storage'
 import { ObservabilityStoragePostgresVNext, PostgresStore } from '@mastra/pg'
-import type { MastraPool } from '../platform/database.ts'
+import type { MastraPool } from '../infra/database/database.ts'
 
 /** The age of the Mastra rows the daily prune drops (decision 0068). */
 export const RETENTION_DAYS = 14

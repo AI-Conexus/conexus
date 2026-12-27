@@ -2,7 +2,7 @@
 // accepted, and the other person's change is lost without a word (card #2379).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { BRUNO, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'

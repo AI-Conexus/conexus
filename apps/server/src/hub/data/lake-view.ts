@@ -1,6 +1,6 @@
 import type { CatalogTable, LakeLayer, LakeTableName, TableRef } from '@conexus/contracts'
-import type { LakeContainer, ReaderAccess, ReaderWhere } from '../../platform/aws.ts'
-import { policyOf } from '../../platform/aws.ts'
+import type { LakeContainer, ReaderAccess, ReaderWhere } from '../../infra/aws/aws.ts'
+import { policyOf } from '../../infra/aws/aws.ts'
 import type { Principal } from '../access/public.ts'
 import type { LakeReach } from '../identity/public.ts'
 import { holding, reachesTable } from '../identity/public.ts'

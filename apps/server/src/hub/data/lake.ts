@@ -1,5 +1,5 @@
 import type { DataSources, LakeAnswer, TableRef } from '@conexus/contracts'
-import type { LakeQueryAnswer, ReadScreen } from '../../platform/aws.ts'
+import type { LakeQueryAnswer, ReadScreen } from '../../infra/aws/aws.ts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'
 import type { LakeRead, LakeView, ListedTable } from './lake-view.ts'

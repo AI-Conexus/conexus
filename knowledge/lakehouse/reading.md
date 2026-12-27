@@ -8,8 +8,8 @@ packages:
 code:
   - apps/server/src/hub/data/
   - apps/server/src/hub/saved-queries/
-  - apps/server/src/platform/aws-athena.ts
-  - apps/server/src/platform/aws-reader.ts
+  - apps/server/src/infra/aws/aws-athena.ts
+  - apps/server/src/infra/aws/aws-reader.ts
   - apps/web/src/hub/data/
   - apps/web/src/hub/queries/
   - apps/web/src/platform/lake-read.ts
@@ -43,7 +43,7 @@ SQL, where a name with no layer reads `bronze`). The route
 company's Assistant would. A read is held to 30 a minute per person and company.
 
 A read through the route waits 10 s for a table and 30 s for a query. The contract asked by an agent
-waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).
+waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/infra/aws/aws-session.ts)).
 
 A table is named by its layer and its name, and its [folder](folders.md) is the start of the name:
 `silver.vendas__pedidos`. The catalog lists the tables of the three layers that the person's reach
@@ -52,7 +52,7 @@ reaches all. `label` names a table in Portuguese; `localizedLabel` adds English,
 
 Each read enters the company's reader role with a session policy built from that reach, one Glue
 table pattern per layer, folder or table
-([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)). An owner or an administrator
+([`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts)). An owner or an administrator
 enters with no policy. A reach whose policy passes 2,048 characters is narrowed to the table asked,
 or to what covers the tables the query names; the narrowing only removes, so a name the Hub misses
 in the SQL is refused.
@@ -139,7 +139,7 @@ Consultas keeps a query by name (`hub/saved-queries`); its owner may share it wi
 | Part | Where |
 | --- | --- |
 | Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
-| Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
+| Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/infra/aws/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |

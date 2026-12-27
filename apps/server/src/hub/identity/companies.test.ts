@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../testing/test-database.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubOn, id, personOn, post } from './test-hub.ts'
 import { codeOf, LIST_INVITATIONS, libraryCall, plantCompany } from './test-library.ts'

@@ -11,7 +11,7 @@ import {
   refusal,
 } from '../../hub/identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../../hub/identity/test-library.ts'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { EDU, networkCompany } from './test-network.ts'
 
 const API = { domain: 'api.exemplo.com', reason: 'Ler o catálogo de preços' }

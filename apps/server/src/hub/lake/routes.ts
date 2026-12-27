@@ -1,6 +1,6 @@
 import { createClientLake, deleteClientLake, getClientLake } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answer, serve } from '../../platform/http.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import type { createLake } from './lake.ts'
 
 /** The lake's three routes in the Central, only the operator's (decision A, security S10). */

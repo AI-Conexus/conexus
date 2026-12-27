@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/contracts'
-import { silent, testConfig } from '../../platform/test-database.ts'
+import { silent, testConfig } from '../../testing/test-database.ts'
 import { libraryCommandOn, organizationAdapter } from './auth.ts'
 import { createAuth } from './public.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithMail, personOn } from './test-hub.ts'

@@ -1,4 +1,4 @@
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { ReachOf } from './may-use.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import type { ProjectApps } from './project-apps.ts'

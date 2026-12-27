@@ -10,12 +10,15 @@ import { createEdgeHub } from './edge-hub.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
-import type { Apps, Ungranted } from './hub/apps/public.ts'
+import type { Apps, CompanyPostgres, Ungranted } from './hub/apps/public.ts'
 import {
   appAccessOf,
   appsPublishedBy,
   createAppRemoval,
   createApps,
+  createCompanyPostgres,
+  loadMigrationRule,
+  neonTransport,
   versionNumbersOf,
 } from './hub/apps/public.ts'
 import { createAudit } from './hub/audit/public.ts'
@@ -33,39 +36,36 @@ import { savedQueriesOf } from './hub/saved-queries/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { copiesReadsOf, createTreatment, lakeNamesOf } from './hub/treatment/public.ts'
-import type { BuilderDeps } from './mastra/index.ts'
-import { mountStudio } from './mastra/index.ts'
-import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './platform/aws.ts'
-import { createAws, subjectPortsOf } from './platform/aws.ts'
-import type { CloudflareApps } from './platform/cloudflare.ts'
-import { createCloudflareApps } from './platform/cloudflare.ts'
-import type { CloudflareBridges } from './platform/cloudflare-bridges.ts'
-import { createCloudflareBridges } from './platform/cloudflare-bridges.ts'
-import type { CompanyPostgres } from './platform/company-postgres.ts'
-import { createCompanyPostgres, neonTransport } from './platform/company-postgres.ts'
-import type { Config } from './platform/config.ts'
-import { readConfig } from './platform/config.ts'
-import type { Database, MastraPool } from './platform/database.ts'
+import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './infra/aws/aws.ts'
+import { createAws, subjectPortsOf } from './infra/aws/aws.ts'
+import type { CloudflareApps } from './infra/cloudflare/cloudflare.ts'
+import { createCloudflareApps } from './infra/cloudflare/cloudflare.ts'
+import type { CloudflareBridges } from './infra/cloudflare/cloudflare-bridges.ts'
+import { createCloudflareBridges } from './infra/cloudflare/cloudflare-bridges.ts'
+import type { Config } from './infra/config/config.ts'
+import { readConfig } from './infra/config/config.ts'
+import type { Database, MastraPool } from './infra/database/database.ts'
 import {
   assertMigrated,
   assertRuntimeLogin,
   databaseFailure,
   openDatabase,
   openMastraPool,
-} from './platform/database.ts'
-import type { FailureLog } from './platform/failure.ts'
-import { Failure, logFailure } from './platform/failure.ts'
-import { registerHealth } from './platform/health.ts'
-import { answer, createServer, serve } from './platform/http.ts'
-import { bootLog, closeListeners, listenQuietly, shutDownOnSignal } from './platform/lifecycle.ts'
-import type { SendMail } from './platform/mail.ts'
-import { createMail } from './platform/mail.ts'
-import { watchMemory } from './platform/memory.ts'
-import { migrateExitCode } from './platform/migrate.ts'
-import { loadMigrationRule } from './platform/migration-rule.ts'
-import type { NeonProjects } from './platform/neon.ts'
-import { createNeonProjects } from './platform/neon.ts'
-import { stopTracing } from './platform/tracing-sdk.ts'
+} from './infra/database/database.ts'
+import { migrateExitCode } from './infra/database/migrate.ts'
+import type { FailureLog } from './infra/failure.ts'
+import { Failure, logFailure } from './infra/failure.ts'
+import { registerHealth } from './infra/http/health.ts'
+import { answer, createServer, serve } from './infra/http/http.ts'
+import { bootLog, closeListeners, listenQuietly, shutDownOnSignal } from './infra/lifecycle.ts'
+import type { SendMail } from './infra/mail/mail.ts'
+import { createMail } from './infra/mail/mail.ts'
+import { watchMemory } from './infra/memory.ts'
+import type { NeonProjects } from './infra/neon/neon.ts'
+import { createNeonProjects } from './infra/neon/neon.ts'
+import { stopTracing } from './infra/tracing/tracing-sdk.ts'
+import type { BuilderDeps } from './mastra/index.ts'
+import { mountStudio } from './mastra/index.ts'
 import { runReseal } from './reseal.ts'
 
 const WEB_ROOT = join(import.meta.dirname, '..', '..', 'web', 'dist')

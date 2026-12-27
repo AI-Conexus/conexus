@@ -9,7 +9,7 @@ import {
 } from '@conexus/contracts'
 import { createAuthEndpoint } from 'better-auth/api'
 import { z } from 'zod'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 
 export const INVITATION_PASSWORD_PATH = '/invitation/password'
 export const INVITATION_DECLINE_PATH = '/invitation/decline'

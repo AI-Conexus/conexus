@@ -10,9 +10,9 @@ import {
   TreatTest,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import { AwsRegion } from '../../platform/config-aws.ts'
-import { LakeArea } from '../../platform/lake-areas.ts'
-import { taskOutcome } from '../../platform/task-outcome.ts'
+import { LakeArea } from '../../infra/aws/lake-areas.ts'
+import { taskOutcome } from '../../infra/aws/task-outcome.ts'
+import { AwsRegion } from '../../infra/config/aws.ts'
 
 export const ModelName = z.string().regex(MODEL_NAME_PATTERN).brand('ModelName')
 export type ModelName = z.infer<typeof ModelName>

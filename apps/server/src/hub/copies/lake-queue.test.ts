@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { until } from '../../platform/test-until.ts'
+import { until } from '../../testing/test-until.ts'
 import type { CopyQueue } from './test-lake-queue.ts'
 import {
   consumerOn,

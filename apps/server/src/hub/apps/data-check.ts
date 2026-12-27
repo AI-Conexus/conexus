@@ -1,6 +1,6 @@
 import type { Dataset, Manifest } from '@conexus/app-contract'
 import type { CompanyId, LakeTableId, MigrationCause, PersonId } from '@conexus/contracts'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { readsTable, speakerOf } from '../identity/public.ts'
 import type { DataSet } from './data-set.ts'

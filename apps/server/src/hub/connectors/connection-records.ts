@@ -1,5 +1,5 @@
 import { ConnectorId } from '@conexus/contracts'
-import type { CommandTx } from '../../platform/database.ts'
+import type { CommandTx } from '../../infra/database/database.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { OfConnection } from './rows.ts'
 

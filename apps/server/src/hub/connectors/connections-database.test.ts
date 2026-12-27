@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
-import { testSealKeyLine } from '../../platform/test-database.ts'
+import { testSealKeyLine } from '../../testing/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

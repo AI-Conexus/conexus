@@ -27,9 +27,9 @@ write those.
    @conexus/server run generate` to write the migration. `pnpm run migrations` checks it.
 5. **The grants.** The role and grant list changes in a pull request of its own, with the founder's
    word ([data D11](../guides/data.md)), and `apps/server/database-grants.sql` follows. The catalog
-   snapshot test `apps/server/src/platform/catalog.test.ts` fails when they differ.
+   snapshot test `apps/server/src/infra/database/catalog.test.ts` fails when they differ.
 6. **The isolation test.** One test that two companies never read each other's rows, as
-   `platform/isolation-ontology.test.ts` does. Nothing refuses its absence.
+   `infra/database/isolation-ontology.test.ts` does. Nothing refuses its absence.
 7. **The door.** `hub/<subject>/public.ts` exports what other subjects may use, and
    `public-tables.ts` only when another owner needs a foreign key to a table
    (`identity/public-tables.ts`). dependency-cruiser refuses an import that goes around them

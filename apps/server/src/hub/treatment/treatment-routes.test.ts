@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { ANA_OWNER, BRUNO } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { OF_NOTAS, refusalOf, tableOf, treatmentOn } from './test-treatment.ts'

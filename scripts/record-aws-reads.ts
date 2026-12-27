@@ -1,5 +1,5 @@
 // `pnpm run record-aws reads` records the Athena answers of the lake's reads
-// (`apps/server/src/platform/aws-athena.ts`, card #1647): StartQueryExecution, GetQueryExecution,
+// (`apps/server/src/infra/aws/aws-athena.ts`, card #1647): StartQueryExecution, GetQueryExecution,
 // GetQueryResults and StopQueryExecution, each called as a reader session entered as the Hub enters
 // it: the Hub's session tagged with the company and the lake, then the lake's reader role with the
 // company, the person and the session policy of the person's reach.
@@ -21,8 +21,8 @@ import {
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers'
 import { LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
-import { athenaCatalogName, LakeId, workgroupName } from '../apps/server/src/platform/aws-names.ts'
-import { policyOf } from '../apps/server/src/platform/aws-reader.ts'
+import { athenaCatalogName, LakeId, workgroupName } from '../apps/server/src/infra/aws/aws-names.ts'
+import { policyOf } from '../apps/server/src/infra/aws/aws-reader.ts'
 import type { Captured, World } from './record-aws-wire.ts'
 import { CapturingHandler, Inventor, keep, recorded } from './record-aws-wire.ts'
 

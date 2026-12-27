@@ -10,18 +10,18 @@ import type {
 } from '@conexus/contracts'
 import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/contracts'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
-import type { AppsDomain } from '../../platform/config.ts'
-import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import type { AppsDomain } from '../../infra/config/config.ts'
+import type { CommandTx, Database, ReadTx } from '../../infra/database/database.ts'
 import {
   databaseFailure,
   memberScope,
   transactionLock,
   violatedConstraint,
-} from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { Failure, logFailure } from '../../platform/failure.ts'
-import type { NeonProjects } from '../../platform/neon.ts'
-import { after, pageKey, pageOf } from '../../platform/pages.ts'
+} from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { Failure, logFailure } from '../../infra/failure.ts'
+import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
+import type { NeonProjects } from '../../infra/neon/neon.ts'
 import type { Door, IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
 import { liveProjectOf, projectAccess } from './hosts.ts'

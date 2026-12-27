@@ -8,7 +8,7 @@ import {
   SourceTableId,
 } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { queued as waitingOnLock } from '../../platform/test-database.ts'
+import { queued as waitingOnLock } from '../../testing/test-database.ts'
 import { call } from '../identity/test-hub.ts'
 import {
   clockOn,

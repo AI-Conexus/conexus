@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTestDatabase, serveEnvironment, urlFile } from '../../platform/test-database.ts'
-import { startHub } from '../../platform/test-hub-process.ts'
+import { createTestDatabase, serveEnvironment, urlFile } from '../../testing/test-database.ts'
+import { startHub } from '../../testing/test-hub-process.ts'
 
 test('catálogo: o esquema auth tem as tabelas da biblioteca e as cinco do plugin de organização', async (t) => {
   const { asOwner } = await createTestDatabase(t)

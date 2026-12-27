@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { pgSchema, timestamp } from 'drizzle-orm/pg-core'
-import { scoped } from '../../platform/database.ts'
+import { scoped } from '../../infra/database/database.ts'
 
 // The Builder's own schema in the Hub's database (decision 0011, data D1), shared by every table
 // the Builder keeps there.

@@ -1,6 +1,6 @@
 import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answer } from '../../platform/http.ts'
+import { answer } from '../../infra/http/http.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { serveMember } from '../identity/public.ts'
 import type { SavedQueries } from './saved-queries.ts'

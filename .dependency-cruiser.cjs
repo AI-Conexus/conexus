@@ -5,23 +5,23 @@
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
 // The restructure lands block by block: until its last one, each pattern takes the old folder and the new.
-const SUBJECTS = `${SERVER}/(hub|harness|modules)`
+const SUBJECTS = `${SERVER}/(hub|harness|platform|modules)`
 // One folder per subject. Two areas hold more than one: the lakehouse's and the agents'.
 const SUBJECT = '((?:lakehouse|agents)/[^/]+|[^/]+)'
-const INFRA = `${SERVER}/(platform|infra)`
+const INFRA = `${SERVER}/infra`
 // The door of a subject is the public.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so public.ts cannot re-export one); a file deeper in is the inside (C4).
 const PUBLIC_DOOR =
-  '(^|/)(hub|harness|modules)/((lakehouse|agents)/)?[^/]+/(public\\.ts|index\\.ts|public-[a-z]+\\.tsx)$|^apps/server/src/mastra/index\\.ts$'
+  '(^|/)(hub|harness|platform|modules)/((lakehouse|agents)/)?[^/]+/(public\\.ts|index\\.ts|public-[a-z]+\\.tsx)$|^apps/server/src/mastra/index\\.ts$'
 // The door of a subject's tables: only a tables.ts (a foreign key) imports it (C8).
 const TABLE_DOOR =
-  '(^|/)(hub|harness|modules)/((lakehouse|agents)/)?[^/]+/public-(tables|schema)\\.ts$'
+  '(^|/)(hub|harness|platform|modules)/((lakehouse|agents)/)?[^/]+/public-(tables|schema)\\.ts$'
 // The helpers a test shares are the files named test-*.ts, in any folder of the server (T5).
 const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.ts$`
 const BASE_UI = '(^|node_modules/)@base-ui/'
 // The two pages that mount Base UI's CSPProvider.
 const CSP_MOUNTS = `${WEB}/(main|components/showcase/pieces-fixture)\\.tsx$`
 const MASTRA_EE = 'node_modules/@mastra/(core/dist/(agent-builder|auth)/ee|editor)'
-const DRIVER_MODULES = `${SERVER}/(platform|infra/database)/(database|migrate|test-database|test-mastra-database)\\.ts$`
+const DRIVER_MODULES = `${SERVER}/(infra/database/(database|migrate|test-mastra-database)|testing/test-database)\\.ts$`
 // The access contract (founder's decision 2A, 2026-11-14): the apps reach the data
 // only through packages/contracts/src/data/company-data.ts. Data is the data track's code; the agents and
 // apps are their packages.
@@ -87,7 +87,7 @@ module.exports = {
         'The access door reads the owners through the ports main.ts hands it (AccessSources), never by import.',
       severity: 'error',
       from: {
-        path: `${SERVER}/hub/access/`,
+        path: `${SERVER}/(hub|platform)/access/`,
         pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
       // A foreign key's table object comes by public-tables.ts, which only a tables.ts imports (below).
@@ -102,7 +102,7 @@ module.exports = {
         "A subject of hub/ outside the lake's own does not import the lake. A foreign key's table object comes by public-tables.ts (C8).",
       severity: 'error',
       from: {
-        path: `${SERVER}/(hub|modules)/`,
+        path: `${SERVER}/(hub|platform|modules)/`,
         pathNot: [LAKE, `${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
       to: { path: LAKE, pathNot: TABLE_DOOR },
@@ -110,7 +110,7 @@ module.exports = {
     {
       name: 'knowledge-reaches-platform-and-identity-only',
       comment:
-        "The company's knowledge, hub/ontology, imports of the server only platform/, hub/identity and itself.",
+        "The company's knowledge, hub/ontology, imports of the server only infra/, identity and itself.",
       severity: 'error',
       from: {
         path: `${SERVER}/(hub|modules)/ontology/`,
@@ -118,7 +118,7 @@ module.exports = {
       },
       to: {
         path: `${SERVER}/`,
-        pathNot: `${SERVER}/(infra|platform|hub/identity|(hub|modules)/ontology)/`,
+        pathNot: `${SERVER}/(infra|(hub|platform)/identity|(hub|modules)/ontology)/`,
       },
     },
     {
@@ -157,12 +157,12 @@ module.exports = {
       name: 'hub-does-not-import-harness',
       comment: 'C4: the Hub does not import harness/; main.ts hands it over.',
       severity: 'error',
-      from: { path: `${SERVER}/(hub|modules)/(?!agents/)` },
+      from: { path: `${SERVER}/(hub|platform|modules)/(?!agents/)` },
       to: { path: `${SERVER}/(harness|modules/agents/(model-accounts|network))/` },
     },
     {
-      name: 'platform-does-not-import-subject',
-      comment: 'C7: platform/ holds no subject and imports none.',
+      name: 'infra-does-not-import-subject',
+      comment: 'C7: infra/ holds no subject and imports none.',
       severity: 'error',
       from: { path: `${INFRA}/` },
       to: { path: `${SUBJECTS}/` },
@@ -179,15 +179,15 @@ module.exports = {
       comment:
         'T5: a server test imports main.ts, a public.ts or the test database, never the inside.',
       severity: 'error',
-      from: { path: `${SERVER}/(?!platform/|infra/).*\\.test\\.tsx?$` },
+      from: { path: `${SERVER}/(?!infra/).*\\.test\\.tsx?$` },
       to: { path: `${SERVER}/`, pathNot: [`${SERVER}/main\\.ts$`, PUBLIC_DOOR, TEST_HELPER] },
     },
     {
-      name: 'platform-test-enters-through-its-own-file',
+      name: 'infra-test-enters-through-its-own-file',
       comment:
-        'T5: a platform test imports main.ts, a public.ts, the test database or the file beside it.',
+        'T5: an infra test imports main.ts, a public.ts, the test database or the file beside it.',
       severity: 'error',
-      from: { path: `${SERVER}/(platform|infra|infra/[a-z]+)/([^/]+)\\.test\\.tsx?$` },
+      from: { path: `${SERVER}/(infra|infra/[a-z]+)/([^/]+)\\.test\\.tsx?$` },
       to: {
         path: `${SERVER}/`,
         pathNot: [`${SERVER}/main\\.ts$`, PUBLIC_DOOR, TEST_HELPER, `${SERVER}/$1/$2\\.tsx?$`],

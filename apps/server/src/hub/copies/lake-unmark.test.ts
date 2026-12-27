@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { ConnectionId, LakeTableName, LakeTablesOfConnection } from '@conexus/contracts'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { codeOf } from '../identity/test-library.ts'
 import {
   DAILY,

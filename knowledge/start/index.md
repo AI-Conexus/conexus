@@ -11,12 +11,12 @@ code:
   - apps/server/src/main.ts
   - apps/server/src/conversations-of.ts
   - apps/server/src/mastra/index.ts
-  - apps/server/src/platform/http.ts
-  - apps/server/src/platform/database.ts
-  - apps/server/src/platform/config.ts
-  - apps/server/src/platform/neon.ts
-  - apps/server/src/platform/company-postgres.ts
-  - apps/server/src/platform/cloudflare.ts
+  - apps/server/src/infra/http/http.ts
+  - apps/server/src/infra/database/database.ts
+  - apps/server/src/infra/config/config.ts
+  - apps/server/src/infra/neon/neon.ts
+  - apps/server/src/hub/apps/postgres/company-postgres.ts
+  - apps/server/src/infra/cloudflare/cloudflare.ts
   - apps/server/src/hub/notifications/routes.ts
   - apps/server/src/hub/identity/member-doors.ts
   - apps/web/src/hub/notifications/api/queries.ts
@@ -71,7 +71,7 @@ two Fastify listeners:
 | `createEdgeHub` | `HUB_EDGE_PORT` | Only the routes the apps' dispatcher calls (security S48) |
 
 The program refuses to start when the two ports are equal
-([`config.ts`](../../apps/server/src/platform/config.ts)). `main.ts` also runs three commands
+([`config.ts`](../../apps/server/src/infra/config/config.ts)). `main.ts` also runs three commands
 instead of the server: `migrate`, `reseal` and `first-person`. When a release's image carries the
 `conexus.migrate` label, the deploy runs `migrate` in its own container before the Hub
 ([`deploy.sh`](../../infra/deploy.sh), [`compose.yaml`](../../infra/compose.yaml)).
@@ -112,7 +112,7 @@ export function notificationsQuery(companyId: CompanyId) {
 ```
 
 On the server, `serve` registers the same operation in Fastify
-([`http.ts`](../../apps/server/src/platform/http.ts)). It parses the parts with the operation's
+([`http.ts`](../../apps/server/src/infra/http/http.ts)). It parses the parts with the operation's
 schemas and checks the reply before it is sent:
 
 ```ts title="apps/server/src/hub/notifications/routes.ts"
@@ -135,12 +135,12 @@ A member's operation may also declare `access`, and then `serveMember` registers
 A member's request goes through identity's doors, in
 [`member-doors.ts`](../../apps/server/src/hub/identity/member-doors.ts): identity admits the person
 and opens the transaction with a `Scope` from
-[`database.ts`](../../apps/server/src/platform/database.ts). The server's own work on a company calls
+[`database.ts`](../../apps/server/src/infra/database/database.ts). The server's own work on a company calls
 the database with a `Scope` too. The
 scope's kind (`COMPANY`, `INVITATION` or `OPERATOR`) picks a Postgres role, and its ids become
 transaction settings:
 
-```ts title="apps/server/src/platform/database.ts"
+```ts title="apps/server/src/infra/database/database.ts"
 await tx.execute(sql.raw(`set local role ${SCOPE_ROLES[scope.kind]}`))
 await tx.execute(sql`select set_config(${SETTINGS.companyId}, ${companyId}, true),
   set_config(${SETTINGS.personId}, ${scope.personId ?? ''}, true),
@@ -173,9 +173,9 @@ Builder's machines and then calls `mastra.shutdown()`.
 | --- | --- | --- |
 | Server program and its screens | One container on the server, behind a `cloudflared` tunnel | [`apps/server`](../../apps/server/), [`apps/web`](../../apps/web/), [`compose.yaml`](../../infra/compose.yaml) |
 | Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/app-dispatcher`](../../apps/app-dispatcher/), [`wrangler.jsonc`](../../apps/app-dispatcher/wrangler.jsonc) |
-| Generated apps | One Worker per version, in a Workers for Platforms namespace | [`platform/cloudflare.ts`](../../apps/server/src/platform/cloudflare.ts) |
-| Hub and Mastra databases | Postgres, each reached by its own URL and login | [`platform/database.ts`](../../apps/server/src/platform/database.ts), [`platform/config.ts`](../../apps/server/src/platform/config.ts) |
-| Each company's app data | One Neon project per company | [`platform/neon.ts`](../../apps/server/src/platform/neon.ts), [`platform/company-postgres.ts`](../../apps/server/src/platform/company-postgres.ts) |
+| Generated apps | One Worker per version, in a Workers for Platforms namespace | [`infra/cloudflare/cloudflare.ts`](../../apps/server/src/infra/cloudflare/cloudflare.ts) |
+| Hub and Mastra databases | Postgres, each reached by its own URL and login | [`infra/database/database.ts`](../../apps/server/src/infra/database/database.ts), [`infra/config/config.ts`](../../apps/server/src/infra/config/config.ts) |
+| Each company's app data | One Neon project per company | [`infra/neon/neon.ts`](../../apps/server/src/infra/neon/neon.ts), [`hub/apps/postgres/company-postgres.ts`](../../apps/server/src/hub/apps/postgres/company-postgres.ts) |
 | Build machines | E2B | [`packages/agents/src/e2b`](../../packages/agents/src/e2b/) |
 | Copy tasks and the lake | AWS | [`apps/extraction`](../../apps/extraction/), [`infra/aws`](../../infra/aws/) |
 

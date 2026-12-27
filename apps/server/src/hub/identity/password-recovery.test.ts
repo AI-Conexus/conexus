@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { serveEnvironment, WRITE_HEADERS } from '../../platform/test-database.ts'
-import { spawnHub } from '../../platform/test-hub-process.ts'
-import { until } from '../../platform/test-until.ts'
+import { serveEnvironment, WRITE_HEADERS } from '../../testing/test-database.ts'
+import { spawnHub } from '../../testing/test-hub-process.ts'
+import { until } from '../../testing/test-until.ts'
 import type { MailHub } from './test-hub.ts'
 import {
   ANA_OWNER,

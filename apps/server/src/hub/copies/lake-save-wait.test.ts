@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { withOwnerLock } from '../../platform/test-database.ts'
-import { until } from '../../platform/test-until.ts'
+import { withOwnerLock } from '../../testing/test-database.ts'
+import { until } from '../../testing/test-until.ts'
 import {
   DAILY,
   EXCLUIDAS,

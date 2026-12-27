@@ -5,7 +5,7 @@
 // (scripts/test-budget.ts) and that takes too long with no `// slow: <why>` is warned about, never
 // refused, and the run prints the seconds of the new tests it ran.
 // Everything else is the spec reporter's output. A spawned Hub's pipes reach no reporter, so
-// `startHub` in apps/server/src/platform/test-database.ts holds the same line rule for them, both
+// `startHub` in apps/server/src/testing/test-database.ts holds the same line rule for them, both
 // through `parseLogLine` in scripts/log-line.ts.
 // The refusals are proved by planting each one in test-reporter.test.ts.
 // When GITHUB_STEP_SUMMARY names a file, the run also appends its slowest tests there, so a slow

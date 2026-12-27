@@ -1,5 +1,5 @@
 import type { Email } from '@conexus/contracts'
-import type { MailMessage } from '../../platform/mail.ts'
+import type { MailMessage } from '../../infra/mail/mail.ts'
 import type { TreatmentMailProps } from './notification-render.mjs'
 import { renderTreatment } from './notification-render.mjs'
 

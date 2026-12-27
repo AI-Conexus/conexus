@@ -28,9 +28,9 @@ import {
   sql,
 } from 'drizzle-orm'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { after } from '../../platform/pages.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
+import { after } from '../../infra/http/pages.ts'
 import type { Consumer } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'
 import { dataRead } from './tables.ts'

@@ -1,7 +1,7 @@
 import type { CompanyId } from '@conexus/contracts'
 import { CompanyId as CompanyIdSchema } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import type { Database } from '../../platform/database.ts'
+import type { Database } from '../../infra/database/database.ts'
 
 /**
  * The companies with an open run, read by the Hub's own login: not by their connections, since a run

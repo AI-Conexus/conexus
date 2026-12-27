@@ -1,5 +1,5 @@
 import type { CompanyId } from '@conexus/contracts'
-import type { AwsAnswer, LakeId, LakeTables, Where } from '../../platform/aws.ts'
+import type { AwsAnswer, LakeId, LakeTables, Where } from '../../infra/aws/aws.ts'
 
 type Dropping = {
   tables: LakeTables

@@ -6,7 +6,7 @@ import type {
   LakeTableTotals,
 } from '@conexus/contracts'
 import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
-import type { CommandTx, CompanyScope } from '../../platform/database.ts'
+import type { CommandTx, CompanyScope } from '../../infra/database/database.ts'
 import { lastWritingRounds } from './lake-marked.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 

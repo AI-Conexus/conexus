@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { listMembers, MEMBER_PROFILE_MAX, setMemberProfile } from '@conexus/contracts'
-import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, TEST_ORIGIN, withOwnerLock } from '../../testing/test-database.ts'
 import { call, personOn } from './test-hub.ts'
 import { codeOf, plantCompany } from './test-library.ts'
 import type { World } from './test-roles.ts'

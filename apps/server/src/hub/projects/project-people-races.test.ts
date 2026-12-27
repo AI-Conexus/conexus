@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import { projectPeople } from './test-project-people.ts'
 

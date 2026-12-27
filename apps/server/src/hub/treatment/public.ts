@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedNamesOf } from './lake-names.ts'
 import type { TreatedTable } from './lake-tables.ts'

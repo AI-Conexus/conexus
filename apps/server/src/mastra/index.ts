@@ -5,7 +5,7 @@ import { SpanType } from '@mastra/core/observability'
 import type { MastraCompositeStore } from '@mastra/core/storage'
 import type { AnyWorkflow, SchedulerConfig } from '@mastra/core/workflows'
 import { MastraStorageExporter, Observability } from '@mastra/observability'
-import type { FailureLog } from '../platform/failure.ts'
+import type { FailureLog } from '../infra/failure.ts'
 import { HubLogger } from './logger.ts'
 import { RETENTION_WORKFLOW, retentionOf } from './workflows/retention.ts'
 

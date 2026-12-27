@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises'
 import { BlockList, isIPv4 } from 'node:net'
 import type { DatabaseSource } from '@conexus/connectors'
 import { z } from 'zod'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 
 // The IPv4 ranges no host of the internet has (IANA's special-purpose registry, multicast and reserved).
 const NOT_PUBLIC = new BlockList()

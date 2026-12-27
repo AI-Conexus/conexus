@@ -1,10 +1,10 @@
 import type { CompanyId, ModelAccountId, PersonId, SignInId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import type { SealKeys } from '../../platform/seal.ts'
-import { open } from '../../platform/seal.ts'
+import type { SealKeys } from '../../infra/crypto/seal.ts'
+import { open } from '../../infra/crypto/seal.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 
 export function sealContext(row: {
   id: ModelAccountId | SignInId

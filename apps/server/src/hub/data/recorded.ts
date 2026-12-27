@@ -8,7 +8,7 @@ import type {
   TableRef,
 } from '@conexus/contracts'
 import { companyData } from '@conexus/contracts'
-import type { ReadScreen } from '../../platform/aws.ts'
+import type { ReadScreen } from '../../infra/aws/aws.ts'
 import type { Principal } from '../access/public.ts'
 import { catalogOf } from './catalog.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'

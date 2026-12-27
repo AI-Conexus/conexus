@@ -7,9 +7,9 @@ packages:
 code:
   - apps/server/src/hub/apps/
   - apps/server/src/hub/projects/
-  - apps/server/src/platform/cloudflare.ts
-  - apps/server/src/platform/migration-outcome.ts
-  - apps/server/src/platform/migration-rule.ts
+  - apps/server/src/infra/cloudflare/cloudflare.ts
+  - apps/server/src/hub/apps/postgres/migration-outcome.ts
+  - apps/server/src/hub/apps/postgres/migration-rule.ts
 ---
 
 # The Hub side of an app
@@ -48,7 +48,7 @@ attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersio
 1. One transaction stores the blobs, the version as `sending` and the files, and takes the app's
    send claim. A second send while a live claim exists is refused with `APP_VERSION_SENDING`.
 2. With no transaction open, the Hub uploads the Worker `v-<versionId>` to the Workers for
-   Platforms namespace (`apps/server/src/platform/cloudflare.ts`). The upload carries no binding,
+   Platforms namespace (`apps/server/src/infra/cloudflare/cloudflare.ts`). The upload carries no binding,
    the CPU limit, tags naming the company and the Project, and the screens as static assets. A
    module that throws at start fails the send as `APP_VERSION_NOT_STARTING`, before any database
    is touched.
@@ -125,10 +125,10 @@ logins (`appLogin` in `packages/contracts/src/apps/app-login.ts`):
 The Prévia and the published app use the same schema and the same run login. A version that
 reaches the Prévia migrates the tables the published app is reading. That is why each migration
 batch runs an outcome check inside its one transaction, around the migrations
-(`apps/server/src/platform/migration-outcome.ts`). It copies every table first and rolls back if
+(`apps/server/src/hub/apps/postgres/migration-outcome.ts`). It copies every table first and rolls back if
 a column disappears, a type changes incompatibly, or a value or a row is lost, so the previous
 version keeps reading and writing. Before running, a parser allows only a fixed list of statement
-kinds (`apps/server/src/platform/migration-rule.ts`). A migration already applied whose SHA-256
+kinds (`apps/server/src/hub/apps/postgres/migration-rule.ts`). A migration already applied whose SHA-256
 changed is refused.
 
 No password is stored. Each is an HMAC-SHA-256 of the login name under the installation's app

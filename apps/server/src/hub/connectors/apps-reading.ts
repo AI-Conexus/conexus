@@ -1,7 +1,7 @@
 import type { AppReading, CompanyId, ConnectorId, LakeTableId } from '@conexus/contracts'
 import { ConnectionId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import { publishedAppsOf, tablesReadBy } from '../apps/public.ts'
 import { projectConnection } from './tables.ts'
 

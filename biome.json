@@ -133,13 +133,13 @@
         "apps/server/src/hub/connectors/test-app-calls.ts",
         "apps/server/src/hub/copies/lake-run-oauth.test.ts",
         "apps/server/src/mastra/logger.ts",
-        "apps/server/src/platform/mail.ts",
-        "apps/server/src/platform/test-anthropic-body.ts",
-        "apps/server/src/platform/test-anthropic.ts",
-        "apps/server/src/platform/test-aws-server.ts",
-        "apps/server/src/platform/test-bucket.ts",
-        "apps/server/src/platform/test-cloudflare-bridges.ts",
-        "apps/server/src/platform/test-neon.ts",
+        "apps/server/src/infra/mail/mail.ts",
+        "apps/server/src/testing/test-anthropic-body.ts",
+        "apps/server/src/testing/test-anthropic.ts",
+        "apps/server/src/infra/aws/test-aws-server.ts",
+        "apps/server/src/infra/aws/test-bucket.ts",
+        "apps/server/src/infra/cloudflare/test-cloudflare-bridges.ts",
+        "apps/server/src/infra/neon/test-neon.ts",
         "apps/web/access.layout.test.ts",
         "apps/web/layout-harness.ts",
         "apps/web/parity.ts",
@@ -187,8 +187,8 @@
     {
       "includes": [
         "scripts/**",
-        "apps/server/src/platform/config.ts",
-        "apps/server/src/platform/config-tracing.ts"
+        "apps/server/src/infra/config/config.ts",
+        "apps/server/src/infra/config/tracing.ts"
       ],
       "linter": {
         "rules": {
@@ -340,7 +340,7 @@
         "scripts/**",
         "!**/*.test.ts",
         "!**/test-*.ts",
-        "!apps/server/src/platform/neon.ts"
+        "!apps/server/src/infra/neon/neon.ts"
       ],
       "plugins": ["./scripts/neon-names.grit"]
     },

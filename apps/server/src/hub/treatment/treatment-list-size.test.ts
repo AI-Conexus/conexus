@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { until } from '../../platform/test-until.ts'
+import { until } from '../../testing/test-until.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { built, plantRun, tableOf, treatmentOn, treatResult } from './test-treatment.ts'
 

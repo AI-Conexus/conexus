@@ -4,7 +4,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, LakeRunId, LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
-import { until } from '../../platform/test-until.ts'
+import { until } from '../../testing/test-until.ts'
 import { TEST_LAKE } from '../copies/test-lake-run.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import {

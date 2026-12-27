@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TEST_APPS_DOMAIN } from '../../platform/test-database.ts'
+import { TEST_APPS_DOMAIN } from '../../testing/test-database.ts'
 import { ANA_OWNER, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
 import { plantCompany } from '../identity/test-library.ts'
 

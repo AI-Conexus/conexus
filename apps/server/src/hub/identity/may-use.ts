@@ -7,7 +7,7 @@ import type {
   PersonId,
   Role,
 } from '@conexus/contracts'
-import type { Database, ReadTx } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../infra/database/database.ts'
 import { roleOf } from './admission.ts'
 import type { LakeReach } from './lake-reach.ts'
 import { roleAllows } from './roles.ts'

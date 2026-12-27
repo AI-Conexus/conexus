@@ -1,7 +1,7 @@
 import type { CompanyId, PersonId } from '@conexus/contracts'
 import { LakeFolder, LakeTableId, TreatmentModelId } from '@conexus/contracts'
 import { and, eq, inArray, or } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import type { GrantedReach, LakeContainer, Target } from '../identity/public.ts'
 import { lakeReachOf, reachesTable } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'

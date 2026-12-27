@@ -6,7 +6,7 @@ import {
   registerClient,
 } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answer, serve } from '../../platform/http.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { Clients } from './clients.ts'
 

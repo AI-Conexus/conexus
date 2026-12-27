@@ -45,15 +45,15 @@
     "apps/server/src/hub/treatment/tables.test.ts",
     "apps/server/src/hub/treatment/treatment-access.test.ts",
     "apps/server/src/hub/treatment/versions-concurrent.test.ts",
-    "apps/server/src/platform/access.test.ts",
-    "apps/server/src/platform/isolation-apps.test.ts",
-    "apps/server/src/platform/isolation-conversations.test.ts",
-    "apps/server/src/platform/isolation-model-accounts.test.ts",
-    "apps/server/src/platform/isolation-ontology.test.ts",
-    "apps/server/src/platform/isolation-projects.test.ts",
-    "apps/server/src/platform/isolation-versions.test.ts",
-    "apps/server/src/platform/isolation.test.ts",
-    "apps/server/src/platform/secret.test.ts",
+    "apps/server/src/infra/http/access.test.ts",
+    "apps/server/src/infra/database/isolation-apps.test.ts",
+    "apps/server/src/infra/database/isolation-conversations.test.ts",
+    "apps/server/src/infra/database/isolation-model-accounts.test.ts",
+    "apps/server/src/infra/database/isolation-ontology.test.ts",
+    "apps/server/src/infra/database/isolation-projects.test.ts",
+    "apps/server/src/infra/database/isolation-versions.test.ts",
+    "apps/server/src/infra/database/isolation.test.ts",
+    "apps/server/src/infra/crypto/secret.test.ts",
     "apps/web/access.layout.test.ts",
     "apps/web/app-access-gone.layout.test.ts",
     "apps/web/src/hub/treatment/components/move-table-refusals.test.tsx",
@@ -619,115 +619,115 @@
       "name": "a linha de outra pessoa"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "borda: uma rota edge na escuta pública"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "entrada: recusa a escrita de outro site"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "passagem: só uma navegação de documento; um fetch"
     },
     {
-      "file": "apps/server/src/platform/access.test.ts",
+      "file": "apps/server/src/infra/http/access.test.ts",
       "name": "tipo: a rota handoff só GET"
     },
     {
-      "file": "apps/server/src/platform/aws-leftover.test.ts",
+      "file": "apps/server/src/infra/aws/aws-leftover.test.ts",
       "name": "aws: o depósito de outra empresa recusa o resto"
     },
     {
-      "file": "apps/server/src/platform/aws-leftover.test.ts",
+      "file": "apps/server/src/infra/aws/aws-leftover.test.ts",
       "name": "aws: o depósito sem área sai logo, e a lista de outra empresa é recusada"
     },
     {
-      "file": "apps/server/src/platform/cloudflare.test.ts",
+      "file": "apps/server/src/infra/cloudflare/cloudflare.test.ts",
       "name": "quem a pediu desiste"
     },
     {
-      "file": "apps/server/src/platform/company-postgres.test.ts",
+      "file": "apps/server/src/hub/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: logins por SQL"
     },
     {
-      "file": "apps/server/src/platform/company-postgres.test.ts",
+      "file": "apps/server/src/hub/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: os logins de um app não leem"
     },
     {
-      "file": "apps/server/src/platform/config.test.ts",
+      "file": "apps/server/src/infra/config/config.test.ts",
       "name": "configuração: a origem do dublê é só local"
     },
     {
-      "file": "apps/server/src/platform/database-type.test.ts",
+      "file": "apps/server/src/infra/database/database-type.test.ts",
       "name": "o tipo"
     },
     {
-      "file": "apps/server/src/platform/http.test.ts",
+      "file": "apps/server/src/infra/http/http.test.ts",
       "name": "mídia da própria página, text/plain"
     },
     {
-      "file": "apps/server/src/platform/isolation-apps.test.ts",
+      "file": "apps/server/src/infra/database/isolation-apps.test.ts",
       "name": "a função dá ao login do Hub"
     },
     {
-      "file": "apps/server/src/platform/isolation-apps.test.ts",
+      "file": "apps/server/src/infra/database/isolation-apps.test.ts",
       "name": "um apelido e um endereço valem"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: a B não vê a A"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: a P1 no banco"
     },
     {
-      "file": "apps/server/src/platform/isolation-ontology.test.ts",
+      "file": "apps/server/src/infra/database/isolation-ontology.test.ts",
       "name": "ontologia: o atual e o da revisão N"
     },
     {
-      "file": "apps/server/src/platform/isolation-projects.test.ts",
+      "file": "apps/server/src/infra/database/isolation-projects.test.ts",
       "name": "projetos: sem filtro"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "um Projeto marcado para apagar não tem mais endereço"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: a Central lê e apaga só as da empresa do escopo"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: o login do Hub lista só as empresas com app"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: sem filtro, a empresa lê só as suas"
     },
     {
-      "file": "apps/server/src/platform/isolation-versions.test.ts",
+      "file": "apps/server/src/infra/database/isolation-versions.test.ts",
       "name": "versões: uma versão em envio sempre tem a trava"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "filtro esquecido"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "operador sem papel"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "positivo"
     },
     {
-      "file": "apps/server/src/platform/isolation.test.ts",
+      "file": "apps/server/src/infra/database/isolation.test.ts",
       "name": "sessões"
     },
     {
-      "file": "apps/server/src/platform/neon.test.ts",
+      "file": "apps/server/src/infra/neon/neon.test.ts",
       "name": "find devolve só o final exato"
     },
     {

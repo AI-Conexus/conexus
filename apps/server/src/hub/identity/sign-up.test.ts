@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { hashPassword } from 'better-auth/crypto'
-import { createTestDatabase, silent, testConfig } from '../../platform/test-database.ts'
+import { createTestDatabase, silent, testConfig } from '../../testing/test-database.ts'
 import { createAuth } from './public.ts'
 import { ANA, BRUNO, hubOn, PASSWORD, personOn } from './test-hub.ts'
 import { NO_APPS, NO_MAIL, NO_PERSON, NO_RELEASE } from './test-kit.ts'

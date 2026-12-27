@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { LakeId } from '../../platform/aws.ts'
+import { LakeId } from '../../infra/aws/aws.ts'
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const LENGTH = 12

@@ -3,14 +3,19 @@ import type { CompanyId } from '@conexus/contracts'
 import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/contracts'
 import { eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'
-import { TaskArn } from '../../platform/aws.ts'
-import { COPY_CONTAINER } from '../../platform/aws-names.ts'
-import type { Database } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { logFailure } from '../../platform/failure.ts'
-import { currentTraceParent, inTrace, noteOnSpan, outsideRequest } from '../../platform/trace.ts'
+import type { CopyQueue, CopyTasks } from '../../infra/aws/aws.ts'
+import { TaskArn } from '../../infra/aws/aws.ts'
+import { COPY_CONTAINER } from '../../infra/aws/aws-names.ts'
+import type { Database } from '../../infra/database/database.ts'
+import { databaseFailure } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { logFailure } from '../../infra/failure.ts'
+import {
+  currentTraceParent,
+  inTrace,
+  noteOnSpan,
+  outsideRequest,
+} from '../../infra/tracing/trace.ts'
 import type { CloseDeps, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, companyScope, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeRun } from './tables.ts'

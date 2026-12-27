@@ -1,6 +1,9 @@
 import { once } from 'node:events'
 import { createConversations } from './hub/conversations/public.ts'
 import type { LakeClock, LakeRuns } from './hub/copies/public.ts'
+import type { Config } from './infra/config/config.ts'
+import type { MastraPool } from './infra/database/database.ts'
+import type { FailureLog } from './infra/failure.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import {
   BUILDER_ID,
@@ -10,9 +13,6 @@ import {
   createMastraStorage,
   storageOf,
 } from './mastra/index.ts'
-import type { Config } from './platform/config.ts'
-import type { MastraPool } from './platform/database.ts'
-import type { FailureLog } from './platform/failure.ts'
 
 type ConversationsDeps = {
   mastraPool: MastraPool

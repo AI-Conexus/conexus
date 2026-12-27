@@ -2,10 +2,10 @@ import type { Statement } from '@conexus/app-contract'
 import type { RowCount } from '@conexus/contracts'
 import { ROW_COUNT_CAP } from '@conexus/contracts'
 import { z } from 'zod'
-import { columnTypeName } from '../../platform/company-postgres.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { askApp } from './app-database.ts'
 import type { AppReadInput } from './app-tables.ts'
+import { columnTypeName } from './postgres/company-postgres.ts'
 
 /**
  * What a check of a read says of it: how many rows it gives, its columns with their types and the

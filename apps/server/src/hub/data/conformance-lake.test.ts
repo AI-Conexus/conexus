@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PROBES } from '../../platform/test-aws-reads.ts'
+import { PROBES } from '../../infra/aws/test-aws-reads.ts'
 import { lakeReadingOn } from './test-lake-world.ts'
 
 // The thirteen ways to look at one table (EST M3), as SQL over X: a table the reader holds, one

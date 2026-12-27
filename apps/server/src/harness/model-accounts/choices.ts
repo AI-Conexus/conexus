@@ -1,5 +1,5 @@
 import type { Owner, PersonId, Provider } from '@conexus/contracts'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import type { AccountRow, Context, Viewer } from './accounts.ts'
 import { accountsOf, partOf } from './accounts.ts'
 import { keyProviderOf } from './providers.ts'

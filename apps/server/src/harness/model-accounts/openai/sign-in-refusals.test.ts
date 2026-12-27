@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { post } from '../../../hub/identity/test-hub.ts'
 import { codeOf } from '../../../hub/identity/test-library.ts'
-import { ACCESS, planted, REFRESH } from '../../../platform/test-openai-codex.ts'
+import { ACCESS, planted, REFRESH } from '../../../testing/test-openai-codex.ts'
 import { opened } from './test-sign-in.ts'
 
 test('tipo desligado: recusa sem chamar a OpenAI', async (t) => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 // Two companies with a Sankhya connection and a Projeto each; the checks of step 20's U2, the
 // grant of a connection to a Projeto and the connection's notes, as the company's login sees them.

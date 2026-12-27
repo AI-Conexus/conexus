@@ -15,7 +15,7 @@ import type {
   TreatmentModelId,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import type { Declared } from '../identity/public.ts'
 
 export type Place = Readonly<{ kind: 'COMPANY' } | { kind: 'PROJECT'; projectId: ProjectId }>

@@ -7,8 +7,8 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CompanyId, ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
-import { testAws } from '../../platform/test-aws.ts'
-import { awsServer } from '../../platform/test-aws-server.ts'
+import { testAws } from '../../infra/aws/test-aws.ts'
+import { awsServer } from '../../infra/aws/test-aws-server.ts'
 import {
   completeOf,
   consentAt,

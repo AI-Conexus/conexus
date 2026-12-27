@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Version } from '@conexus/contracts'
+import { testMastraPool } from '../../infra/database/test-mastra-database.ts'
+import { testMail } from '../../infra/mail/test-mail.ts'
 import { createHub, subjectsOf } from '../../main.ts'
-import { testAppPorts } from '../../platform/test-app-ports.ts'
+import { testAppPorts } from '../../testing/test-app-ports.ts'
 import {
   createTestDatabase,
   serveEnvironment,
@@ -10,10 +12,8 @@ import {
   testConfig,
   unreachableDatabase,
   unreachableDatabaseUrl,
-} from '../../platform/test-database.ts'
-import { spawnHub } from '../../platform/test-hub-process.ts'
-import { testMail } from '../../platform/test-mail.ts'
-import { testMastraPool } from '../../platform/test-mastra-database.ts'
+} from '../../testing/test-database.ts'
+import { spawnHub } from '../../testing/test-hub-process.ts'
 import { createIdentity } from '../identity/public.ts'
 import { createStatus } from './public.ts'
 

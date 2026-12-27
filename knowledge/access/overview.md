@@ -8,7 +8,7 @@ packages:
 code:
   - apps/server/src/hub/identity/
   - apps/web/src/hub/identity/
-  - apps/server/src/platform/access.ts
+  - apps/server/src/infra/http/access.ts
 ---
 
 # Access
@@ -38,7 +38,7 @@ A session ends after 30 minutes idle and is renewed on use, and a hook and a sec
 read finds the row. The library limits attempts on sign-in, invitations and password recovery in the database; the
 password and decline routes of an [app](../../docs/glossary.md#app) invitation are limited in the Hub process's memory. The HTTP answers of sign-in and of the session read carry no token.
 
-[`platform/access.ts`](../../apps/server/src/platform/access.ts) is the browser boundary of the
+[`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) is the browser boundary of the
 Hub's own API: it refuses requests of another site, checks the origin of writes and, by default,
 requires a session on every route.
 
@@ -122,7 +122,7 @@ such as a member's `mayRemove` ([permissions](permissions.md)).
 | --- | --- |
 | Better Auth setup, session, hooks | [`hub/identity`](../../apps/server/src/hub/identity/) (`auth.ts`, `auth-hooks.ts`, `session.ts`) |
 | Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder; saved queries (`readSavedQueries`, `keepSavedQueries`) are every member's, and a query marked shared reaches only the members who read some lake table |
-| Browser boundary | [`platform/access.ts`](../../apps/server/src/platform/access.ts) |
+| Browser boundary | [`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) |
 | Tables | [`tables.ts`](../../apps/server/src/hub/identity/tables.ts) |
 | Screens | [`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) |
 

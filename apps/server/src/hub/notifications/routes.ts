@@ -1,7 +1,7 @@
 import { listNotifications, markNotificationsRead, NotificationId } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answer, serve } from '../../platform/http.ts'
-import { pageKey } from '../../platform/pages.ts'
+import { answer, serve } from '../../infra/http/http.ts'
+import { pageKey } from '../../infra/http/pages.ts'
 import type { Notifications } from './notifications.ts'
 
 /** The bell's two routes: the person's own notifications, and marking them read. */

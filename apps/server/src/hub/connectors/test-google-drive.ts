@@ -3,7 +3,7 @@ import type { Connector } from '@conexus/connectors'
 import { CONNECTORS } from '@conexus/connectors'
 import { googleDriveFake } from '@conexus/connectors/testing'
 import { REDIRECT_PATH } from '@conexus/contracts'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 
 /**
  * The kit's Google Drive double on this machine, and the catalog that serves its lake copy: the

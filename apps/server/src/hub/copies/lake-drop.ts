@@ -1,8 +1,8 @@
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
-import type { AwsAnswer, LakeId, LakeTables, Where } from '../../platform/aws.ts'
-import type { FailureLog, Scalar } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
-import type { LakeArea } from '../../platform/lake-areas.ts'
+import type { AwsAnswer, LakeId, LakeTables, Where } from '../../infra/aws/aws.ts'
+import type { LakeArea } from '../../infra/aws/lake-areas.ts'
+import type { FailureLog, Scalar } from '../../infra/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { Row } from './lake-copy-write.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>

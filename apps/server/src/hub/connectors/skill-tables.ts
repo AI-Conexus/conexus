@@ -8,7 +8,7 @@ import {
 import type { CompanyId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 
 const Row = z.object({
   connection_id: z.uuid(),

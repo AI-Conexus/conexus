@@ -6,7 +6,7 @@ import {
   PersonId,
   ProjectId as ProjectIdSchema,
 } from '@conexus/contracts'
-import type { Config } from '../../platform/config.ts'
+import type { Config } from '../../infra/config/config.ts'
 import { linkSankhya, testOf } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-sales.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithLog, personOn, post } from '../identity/test-hub.ts'

@@ -3,8 +3,8 @@ import { mock, test } from 'node:test'
 import { CompanyId } from '@conexus/contracts'
 import { CARLA, post } from '../../../hub/identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../../../hub/identity/test-library.ts'
-import { ACCESS, ACCOUNT_ID, REFRESH, USER_CODE } from '../../../platform/test-openai-codex.ts'
-import { testOpened } from '../../../platform/test-seal.ts'
+import { testOpened } from '../../../infra/crypto/test-seal.ts'
+import { ACCESS, ACCOUNT_ID, REFRESH, USER_CODE } from '../../../testing/test-openai-codex.ts'
 import { opened } from './test-sign-in.ts'
 
 test('a partida mostra o código', async (t) => {

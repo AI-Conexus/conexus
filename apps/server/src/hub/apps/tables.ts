@@ -16,7 +16,7 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core'
-import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { ADMINISTRATOR, policy } from '../identity/public.ts'
 import { session } from '../identity/public-tables.ts'
 import { project } from '../projects/public-tables.ts'

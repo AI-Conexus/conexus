@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, PersonId, QUERY_SQL_MAX } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 const A = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAAAAA'.slice(0, 32))
 const B = CompanyId.parse('companyBBBBBBBBBBBBBBBBBBBBBBBBBBBB'.slice(0, 32))

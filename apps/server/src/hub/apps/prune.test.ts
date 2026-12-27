@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { call, post, TEST_PRUNE_BUDGET_MS } from '../identity/test-hub.ts'
 import type { Turned } from './test-versions.ts'
 import { companyForVersions, folder, send, versionNumbered } from './test-versions.ts'

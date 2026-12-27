@@ -1,7 +1,7 @@
 import type { CompanyId, ModelFallback } from '@conexus/contracts'
 import { ModelFallback as ModelFallbackSchema } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import { companyModelFallback } from './tables.ts'
 
 /** The company's automatic switch as saved: off with no models until someone sets it. */

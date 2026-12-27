@@ -1,6 +1,6 @@
 import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import { z } from 'zod'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 
 export const ResourceId = z.string().brand('ResourceId')
 export type ResourceId = z.infer<typeof ResourceId>

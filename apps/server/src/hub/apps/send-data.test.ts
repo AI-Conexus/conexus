@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Dataset } from '@conexus/app-contract'
 import { appLogin, ProjectId } from '@conexus/contracts'
-import { queryAsLogin } from '../../platform/test-app-logins.ts'
-import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { CARLA, call } from '../identity/test-hub.ts'
+import { queryAsLogin } from './postgres/test-app-logins.ts'
+import { appTablesOf } from './postgres/test-company-postgres.ts'
 import { confer } from './test-conference.ts'
 import {
   companyForVersions,

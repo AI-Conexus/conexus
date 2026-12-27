@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, TEST_ORIGIN, withOwnerLock } from '../../testing/test-database.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { post } from '../identity/test-hub.ts'
 import type { On } from './test-connection-links.ts'

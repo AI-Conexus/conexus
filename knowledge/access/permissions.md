@@ -118,7 +118,7 @@ and `gold`, the same whatever the grants say
 ([`lake.ts`](../../infra/aws/lib/lake.ts)). The person's fence is an STS session policy:
 [`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts) `readerAccessOf` turns the reach into
 `ALL` (no policy) or the policy of its containers
-([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts) `policyOf`, at most 2,048 characters).
+([`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts) `policyOf`, at most 2,048 characters).
 When the whole reach does not fit, a table read takes only the table asked, and a query the container
 of each table it names inside the reach; a query still too large is `QUERY_REFUSED`. `readersOf`
 keeps one Athena client per lake, person and policy, so each session names its own reader in AWS's

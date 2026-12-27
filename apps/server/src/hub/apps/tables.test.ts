@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 const TS = 'timestamp with time zone'
 

@@ -1,6 +1,6 @@
 import { getCompany, listSavedQueries } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { serve } from '../../platform/http.ts'
+import { serve } from '../../infra/http/http.ts'
 import type { Door } from './door.ts'
 import { serveMember } from './door.ts'
 import type { memberDoors } from './member-doors.ts'

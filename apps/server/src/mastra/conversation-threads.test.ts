@@ -8,7 +8,7 @@ import { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
 import { Memory } from '@mastra/memory'
 import { resourceIdOf } from '../hub/conversations/public.ts'
-import { createTestDatabase } from '../platform/test-database.ts'
+import { createTestDatabase } from '../testing/test-database.ts'
 import { conversationThreads, createMastraStorage } from './index.ts'
 
 const RESOURCE = resourceIdOf({

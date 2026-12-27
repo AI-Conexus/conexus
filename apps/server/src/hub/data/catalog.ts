@@ -1,5 +1,5 @@
 import type { Described } from '@conexus/contracts'
-import { Failure, logFailure } from '../../platform/failure.ts'
+import { Failure, logFailure } from '../../infra/failure.ts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'
 import { lakeViewOf } from './lake-view.ts'

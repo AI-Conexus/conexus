@@ -11,7 +11,7 @@ import {
   ProjectId,
   SourceReader,
 } from '@conexus/contracts'
-import { silent } from '../../platform/test-database.ts'
+import { silent } from '../../testing/test-database.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { BRUNO, call, post } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'

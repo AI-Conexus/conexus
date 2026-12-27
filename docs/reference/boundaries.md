@@ -313,7 +313,7 @@ changes, reread the line it names.
   `listMembers` pages by offset (`:188`).
 - **Hand-made piece.** `readMemberships` and `readMembers` in
   `apps/server/src/hub/identity/companies.ts`, `readInvitations` and `readReceived` in
-  `invitation-reads.ts`, with `pageOf` and `pageKey` of `platform/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
+  `invitation-reads.ts`, with `pageOf` and `pageKey` of `infra/http/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
   starts after the last row's id.
 - **Why.** A list past 100 rows would lose rows silently, and a page by offset shifts when a row
   arrives. The plugin's `getInvitation` also refuses an invitation that is no longer pending
@@ -327,7 +327,7 @@ changes, reread the line it names.
   `left(("c")::text, n)` for the cut. Neither pages by a key's value: a table of an app may have no
   key, or a composite one of any type, and the page token is 64 characters.
 - **Hand-made piece.** `apps/server/src/hub/apps/app-rows.ts` with `pageOf` and `pageKey` of
-  `platform/pages.ts`: the offset travels inside the token (`Offset`, a positive whole number of at
+  `infra/http/pages.ts`: the offset travels inside the token (`Offset`, a positive whole number of at
   most nine digits), 51 rows are read for a page of 50, ordered by the primary key in key order or,
   with none, by `ctid`. The table's name comes from the catalog (`app-tables.ts`), quoted, and the
   count is a `union all` of `count(*)` over a `limit` of the cap plus one.
@@ -522,8 +522,8 @@ changes, reread the line it names.
 - **Hand-made piece.** None: `haveIBeenPwned()` is installed as is. The Hub maps the library's
   `PASSWORD_COMPROMISED` to its own failure for the invitation's password, which it writes itself.
 - **Why.** [Security S36, S41](../guides/security.md). No test reaches the real service. In-process
-  tests use the `fetch` that `createTestDatabase` plants (`platform/test-password-service.ts`).
-  Hubs that tests spawn load `platform/test-password-preload.ts`. The Docker image test
+  tests use the `fetch` that `createTestDatabase` plants (`testing/test-password-service.ts`).
+  Hubs that tests spawn load `testing/test-password-preload.ts`. The Docker image test
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
   the database. The password-check tests cover the protections.
 
@@ -556,7 +556,7 @@ changes, reread the line it names.
   opened with no context and returned the plaintext.
 - **Hand-made piece.** `seal.ts` (AES-256-GCM from `node:crypto`, the seal bound to its row),
   `secret.ts` (the value that never prints) and `reseal.ts` (moves one sealed value to the current
-  key), all in `apps/server/src/platform/`. `apps/server/src/reseal.ts` runs it after each deploy's
+  key), all in `apps/server/src/infra/`. `apps/server/src/reseal.ts` runs it after each deploy's
   migrations.
 - **Why.** [Security S32](../guides/security.md): copying the ciphertext to another row must change
   its identity, and the library does not bind a blob to a row. Carrying the context inside the
@@ -668,8 +668,8 @@ changes, reread the line it names.
 - **Library line.** `fastify/types/type-provider.d.ts:9-13` and `:69-77`. A type provider types a
   request's parts from the route's schema, and `setValidatorCompiler` and `setSerializerCompiler`
   (`fastify/fastify.js:727`, `:740`) let a Zod schema validate the body and serialize the reply.
-- **Hand-made piece.** `serve` in `apps/server/src/platform/http.ts` and `routeOf` in
-  `apps/server/src/platform/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
+- **Hand-made piece.** `serve` in `apps/server/src/infra/http/http.ts` and `routeOf` in
+  `apps/server/src/infra/http/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
   the operation (path parameters, query, body, the `Idempotency-Key` header and a reply per status)
   and `fastify-type-provider-zod` 7.0.0 validates it: `baseServer` sets its `validatorCompiler` and
   `serializerCompiler`. Fastify reads the path parameters first and the route's `errorHandler`
@@ -687,7 +687,7 @@ changes, reread the line it names.
 
 - **Library line.** `fastify/lib/request.js:218-229`. `request.signal` aborts on the request's
   `close`, which Node emits once the body is read, not when the client leaves.
-- **Hand-made piece.** `untilClientLeaves` in `apps/server/src/platform/reply-lifetime.ts`. It aborts when the
+- **Hand-made piece.** `untilClientLeaves` in `apps/server/src/infra/http/reply-lifetime.ts`. It aborts when the
   reply closes before it finished; `whenReplyEnds` runs `Answer.afterReply` on `close`, since `finish`
   never comes for a client that left (the test "desconexão" covers it).
 - **Why.** With `request.signal`, every e-mail a write sends after reading its body is aborted
@@ -701,7 +701,7 @@ changes, reread the line it names.
 - **Library line.** `drizzle-orm/sql/expressions/conditions.js:101`. `gt(left, right)` renders
   `left > right` for any `SQLWrapper`, and a select builder as `right` renders as a parenthesized
   subquery. The builder has no row value, so the pair `(name, id)` cannot be built from columns.
-- **Hand-made piece.** `after` in `apps/server/src/platform/pages.ts` and its four callers,
+- **Hand-made piece.** `after` in `apps/server/src/infra/http/pages.ts` and its four callers,
   `readMemberships` and `readMembers` in `hub/identity/companies.ts`, `readInvitations` in
   `invitation-reads.ts` and the client list in `hub/operations/clients.ts`. The pair
   is a `sql` template over the tables' own columns; the anchor row is a Drizzle select, scoped as
@@ -719,7 +719,7 @@ changes, reread the line it names.
   a setting for one transaction. Better Auth's adapter runs on the transaction it is handed
   (`@better-auth/core/dist/context/transaction.mjs`). PostgreSQL offers `SET LOCAL ROLE` and
   `set_config(name, value, true)`, both undone at the transaction's end.
-- **Hand-made piece.** `enter` in `apps/server/src/platform/database.ts`. `read` and `command`
+- **Hand-made piece.** `enter` in `apps/server/src/infra/database/database.ts`. `read` and `command`
   take a `Scope`; the transaction first switches to the scope's role, a constant of
   the program, and sets `conexus.company_id`, `conexus.person_id` and `conexus.invitation_id` as
   bound values, which the row policies of decision 0039 read through `scoped`. A failure there
@@ -758,7 +758,7 @@ changes, reread the line it names.
   connection open with the query still running, and `pg-pool/index.js:392` returns such a client to
   the pool. `statement_timeout` and `idle_in_transaction_session_timeout`, set on `hub_runtime`, are
   the server's and cannot fire across a dead network.
-- **Hand-made piece.** `openDatabase` in `apps/server/src/platform/database.ts`. On the pool's
+- **Hand-made piece.** `openDatabase` in `apps/server/src/infra/database/database.ts`. On the pool's
   `acquire`, a 15 s timer destroys the client's socket, and `release` clears it. The release itself
   is the library's: `pg-pool/index.js:392` removes a client whose socket is gone
   (`!client._queryable`), and Drizzle's `transaction` commits or rolls back before it returns
@@ -774,7 +774,7 @@ changes, reread the line it names.
 - **Library line.** `drizzle-orm/pg-core/async/session.js:136`. `migrate()` compares the shipped
   migrations with `drizzle.__drizzle_migrations` inside itself and exports no check; only
   `readMigrationFiles` is public.
-- **Hand-made piece.** `assertMigrated` in `apps/server/src/platform/database.ts`. It reads the name
+- **Hand-made piece.** `assertMigrated` in `apps/server/src/infra/database/database.ts`. It reads the name
   and hash of each applied migration from that table and compares them with the shipped files.
 - **Why.** The Hub runs as `hub_runtime`, which may not migrate, and a Hub on an older schema must
   stop with `DATABASE_BEHIND` or `DATABASE_MIGRATION_CHANGED`. The piece depends on the table's
@@ -788,7 +788,7 @@ changes, reread the line it names.
   `onRequest` hooks (`@fastify/helmet/index.js:36`, `:52`), which a request that matches no route
   never runs.
 - **Hand-made piece.** `answerClientError` and the `frameworkErrors` option in
-  `apps/server/src/platform/http.ts`. Both answer `REQUEST_MALFORMED` in problem+json, apply the
+  `apps/server/src/infra/http/http.ts`. Both answer `REQUEST_MALFORMED` in problem+json, apply the
   helmet middleware by hand and log the line of C54.
 - **Why.** [Code C51](../guides/code.md) and [security S24](../guides/security.md). The tests
   "Content-Length errado", "linha malformada" and "caminho com porcentagem malformada responde 400
@@ -798,7 +798,7 @@ changes, reread the line it names.
 
 - **Library line.** `fastify/lib/log-controller.js:50` and `:68`. Fastify's request logging
   writes two prose lines per request, "incoming request" and "request completed".
-- **Hand-made piece.** `logServed` in `apps/server/src/platform/http.ts`, with
+- **Hand-made piece.** `logServed` in `apps/server/src/infra/http/http.ts`, with
   `disableRequestLogging`. It writes `REQUEST_SERVED` with the route, the status and the duration;
   `genReqId` and `requestIdLogLabel` stay native.
 - **Why.** [Code C54 and C50](../guides/code.md): one line per request, and a message is a code. The
@@ -810,7 +810,7 @@ changes, reread the line it names.
   `Agent({ maxResponseSize })` has one, but the `undici` bundled with Node refuses that dispatcher
   through the global `fetch` (`UND_ERR_INVALID_ARG`), so the cap would need a separate `undici`
   dependency. The Cloudflare SDK 7.3.0 reads the whole body and retries twice.
-- **Hand-made piece.** `cappedText` in `apps/server/src/platform/capped-text.ts`, which `mail.ts`
+- **Hand-made piece.** `cappedText` in `apps/server/src/infra/http/capped-text.ts`, which `mail.ts`
   calls with 16 KiB. It reads the reply stream and stops at the cap.
 - **Why.** [Code C59](../guides/code.md), and no dependency for about 12 lines. The test "correio:
   resposta acima de 16 KiB é MAIL_UNAVAILABLE, num só pedido" in `mail.test.ts` covers the cap.
@@ -828,7 +828,7 @@ changes, reread the line it names.
   metadata into fields (`metadata[main_module]`, `metadata[tags][]`). The code sends one `metadata`
   part with JSON, the shape decision 0043 measured. `wrangler` 4.151.1 uploads from a command line,
   not from the Hub's process.
-- **Hand-made piece.** `createCloudflareApps` in `apps/server/src/platform/cloudflare.ts`: the asset
+- **Hand-made piece.** `createCloudflareApps` in `apps/server/src/infra/cloudflare/cloudflare.ts`: the asset
   upload session, its buckets and the script's multipart `PUT`, the `GET` and the `DELETE`, over
   `fetch` with one `AbortSignal` per call and `cappedText` at 1 MiB. A `10021` is a version that
   does not start (decision 0046); a `10007` is a script already gone.
@@ -885,7 +885,7 @@ changes, reread the line it names.
   reporter that does; the `junit` and `tap` reporters carry the durations but need a second script
   to read them. The test "a lista dos mais lentos" in `test-reporter.test.ts` covers the table.
 - **Why.** [Testing T4](../guides/testing.md). It cannot see the pipes of a Hub spawned by a test,
-  so `startHub` in `apps/server/src/platform/test-database.ts` is a second entry point. Both decide
+  so `startHub` in `apps/server/src/testing/test-database.ts` is a second entry point. Both decide
   what a log line is through one `parseLogLine` (`scripts/log-line.ts`, the row below). The test
   "linha crua: recusa" in `scripts/test-reporter.test.ts` covers the raw-line refusal, "linha crua:
   um Hub iniciado que imprime" in `test-database.test.ts` the spawned Hub's, and the other tests in
@@ -905,7 +905,7 @@ changes, reread the line it names.
   valid JSON, where every string closes, so it ends. The tests in `scripts/log-line.test.ts` (a
   repeated `level` or `msg` refused, also when one is written with an escape; a nested `level`, with
   and without spaces around `:`, and a single escaped key accepted) and the nested case in
-  `apps/server/src/platform/test-database.test.ts` cover it. Revalidate by 2027-04-13,
+  `apps/server/src/testing/test-database.test.ts` cover it. Revalidate by 2027-04-13,
   or when `JSON.parse` reports duplicate keys.
 
 ## remark-validate-links 13.1.0
@@ -957,7 +957,7 @@ changes, reread the line it names.
   export of the same shape that did not pass through `defineOperation`, the `security` of each
   access, the refused schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success,
   401, 403, 413, 415 and 400 matched to the document's status and media type) cover it, and
-  `pnpm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
+  `pnpm run typecheck` fails on `apps/server/src/infra/http/http.check.ts` when `serve` takes an
   operation `defineOperation` did not declare. Revalidate by 2027-04-16, the only date, or when the
   Operation type gains a field.
 
@@ -968,7 +968,7 @@ changes, reread the line it names.
 - **Library line.** `node_modules/@neon/sdk/dist/client/client/client.gen.js:84,102` reads each
   reply whole with the `fetch` it is given; it has no byte cap. A body that fails to read comes back
   as a `NeonApiError` with a 2xx status.
-- **Hand-made piece.** `capReplies` in `apps/server/src/platform/neon.ts`, the SDK's own `fetch`
+- **Hand-made piece.** `capReplies` in `apps/server/src/infra/neon/neon.ts`, the SDK's own `fetch`
   option. It ends a body past 1 MiB with an error, and `mapped` reads that error as `NO_ANSWER`: the
   call may have taken effect, so a creation keeps its claim.
 - **Why.** [Code C59](../guides/code.md). The test "resposta maior que o teto" in `neon.test.ts` fails
@@ -1018,14 +1018,14 @@ changes, reread the line it names.
 ## @aws-sdk/client-cloudformation and @aws-sdk/client-s3tables 3.1175.0: what a failed lake creation leaves (O lago da empresa nasce e some)
 
 - **Library line.** `CreateStack` with `OnFailure: DELETE` (`createStack` in
-  `apps/server/src/platform/aws.ts`) undoes a failed stack, but CloudFormation deletes only what it
+  `apps/server/src/infra/aws/aws.ts`) undoes a failed stack, but CloudFormation deletes only what it
   finished creating: one table bucket was left behind in eight creations at once in the lab proof
   of 2026-11-20, and a removed bucket's name stays held for minutes (lab run 45081093044).
   No reference checks for a leftover: SaaS Builder Toolkit 0.9.5 has no rollback or cleanup,
   ParallelCluster 3.16.3 removes only its own files (`pcluster/models/cluster.py:408-410`), and SAM
   CLI 1.174.0 passes `--on-failure DELETE` (`samcli/lib/deploy/deployer.py:906-913`).
 - **Hand-made piece.** `leftover` of `LakeStacks` (`bucketMayBeLeft` and `clearLeftover` in
-  `apps/server/src/platform/aws.ts`), which `failure` in `apps/server/src/hub/lake/lake.ts` calls
+  `apps/server/src/infra/aws/aws.ts`), which `failure` in `apps/server/src/hub/lake/lake.ts` calls
   after it reads the first failed event. It reads the stack's `DescribeStackEvents` by its id: no
   bucket event, or a `CREATE_COMPLETE` with `DELETE_COMPLETE` the newest, means nothing is left;
   anything else, a `CREATE_FAILED` included, searches. The search is `GetTableBucket`,

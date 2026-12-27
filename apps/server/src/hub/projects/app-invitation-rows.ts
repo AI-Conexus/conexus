@@ -1,7 +1,7 @@
 import type { CompanyId, PersonId } from '@conexus/contracts'
 import { AppAccessInvitation, ProjectId } from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { appInvitation } from './tables.ts'
 
 /** Still open by the database's clock, as the company's invitations are read. */

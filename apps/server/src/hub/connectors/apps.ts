@@ -1,6 +1,6 @@
 import type { AppKeys, Connector, ConnectorId, OAuth2CodeAuth } from '@conexus/connectors'
-import type { ConnectorApp } from '../../platform/config-connectors.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { ConnectorApp } from '../../infra/config/connectors.ts'
+import { Failure } from '../../infra/failure.ts'
 
 /** A connector the company links by a trip to the provider. */
 export type OAuthConnector = Connector & Readonly<{ auth: OAuth2CodeAuth }>

@@ -8,8 +8,8 @@ import {
 } from '@conexus/contracts'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Database, ReadTx } from '../../platform/database.ts'
-import { after, pageKey, pageOf } from '../../platform/pages.ts'
+import type { Database, ReadTx } from '../../infra/database/database.ts'
+import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
 import { adminEntry } from './tables.ts'
 
 /** What the record asks of identity, which `main.ts` hands it: identity writes here too (code C4). */

@@ -7,9 +7,9 @@ import type {
   LocalizedText,
   TableRef,
 } from '@conexus/contracts'
-import type { LakeId, LakeReads, Where } from '../../platform/aws.ts'
-import type { Database, ReadTx } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
+import type { LakeId, LakeReads, Where } from '../../infra/aws/aws.ts'
+import type { Database, ReadTx } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
 import type { Access } from '../access/public.ts'
 import type { Connectors, TurnKey } from '../connectors/public.ts'
 import type { IdentityPorts, PersonSpeaker, Speaker } from '../identity/public.ts'

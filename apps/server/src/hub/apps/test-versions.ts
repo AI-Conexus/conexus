@@ -13,12 +13,12 @@ import {
   RunId,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import { queryAsLogin } from '../../platform/test-app-logins.ts'
-import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { copyOf, tableOf } from '../copies/test-lake-tables.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, BRUNO, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
 import { memberOn, plantCompany } from '../identity/test-library.ts'
+import { queryAsLogin } from './postgres/test-app-logins.ts'
+import { createCompanyDatabase } from './postgres/test-company-postgres.ts'
 
 import type { Folder } from './test-version-folder.ts'
 import { folder, MIGRATION } from './test-version-folder.ts'

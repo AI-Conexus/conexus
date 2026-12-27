@@ -6,8 +6,8 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../../hub/identity/test-hub.ts'
 import { plantCompany } from '../../hub/identity/test-library.ts'
-import { serveEnvironment, TEST_ORIGIN, testSealKeyLine } from '../../platform/test-database.ts'
-import { spawnHub, startHub } from '../../platform/test-hub-process.ts'
+import { serveEnvironment, TEST_ORIGIN, testSealKeyLine } from '../../testing/test-database.ts'
+import { spawnHub, startHub } from '../../testing/test-hub-process.ts'
 
 const KEY = 'sk-reseal-key-for-tests-Rr42'
 

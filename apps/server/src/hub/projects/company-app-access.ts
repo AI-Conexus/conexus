@@ -7,8 +7,8 @@ import {
   projectAddressNameOf,
 } from '@conexus/contracts'
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
-import { after, pageKey, pageOf } from '../../platform/pages.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
 import type { AccessDeps } from './app-access.ts'
 import { whoOf } from './app-access.ts'
 import { appAccess, project } from './tables.ts'

@@ -1,8 +1,8 @@
 import type { MastraCompositeStore } from '@mastra/core/storage'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
-import type { FailureLog } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import { RETENTION_DAYS } from '../storage.ts'
 
 /** Mastra keeps the schedule under this workflow id: a new id is a new schedule. */

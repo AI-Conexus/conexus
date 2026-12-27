@@ -8,9 +8,9 @@ import type {
   ProjectConnections,
 } from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { violatedConstraint, violatedReference } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
+import { violatedConstraint, violatedReference } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { MemberProof } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'

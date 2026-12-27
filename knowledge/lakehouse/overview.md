@@ -11,9 +11,9 @@ code:
   - apps/server/src/hub/runs/
   - apps/server/src/hub/lake/
   - apps/server/src/hub/treatment/
-  - apps/server/src/platform/aws-copy.ts
-  - apps/server/src/platform/aws-session.ts
-  - apps/server/src/platform/lake-areas.ts
+  - apps/server/src/infra/aws/aws-copy.ts
+  - apps/server/src/infra/aws/aws-session.ts
+  - apps/server/src/infra/aws/lake-areas.ts
   - apps/server/src/hub/connectors/copy-source.ts
   - apps/extraction/
   - infra/aws/lib/
@@ -109,7 +109,7 @@ discovered columns show source text in either language. Identifiers stay unchang
 
 ## The four areas
 
-[`lake-areas.ts`](../../apps/server/src/platform/lake-areas.ts) lists them. The layers are
+[`lake-areas.ts`](../../apps/server/src/infra/aws/lake-areas.ts) lists them. The layers are
 Bronze, Silver and Gold (on screen Bronze, Prata, Ouro;
 [0090](../../docs/decisions/lakehouse/0090-the-layers-are-bronze-silver-gold.md)):
 
@@ -144,7 +144,7 @@ the app's Neon schema ([reading](reading.md)).
 
 - **One company per lake.** Each company has its own stack, bucket and roles, tagged
   `conexus-empresa`. The Hub reaches AWS through a role session tagged with the company
-  ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).
+  ([`aws-session.ts`](../../apps/server/src/infra/aws/aws-session.ts)).
 - **Each role touches its areas only.** The writer reaches `raw` and `bronze`; the treater reads
   `bronze` and creates tables in `silver` and `gold`; the reader reads `bronze`, `silver` and `gold`.
 - **Which connectors copy.** A connector with an exclusive credential or no declared tables is
@@ -170,7 +170,7 @@ table's rows through the lake read route; no agent reads them yet.
 A new copyable source declares its tables in the connector kit. A new area changes
 `lake-areas.ts`, the lake template and `infra/aws/lib/actions.ts` together; `lake-areas.test.ts`
 checks they agree. A template change makes older lakes `LAKE_OUTDATED` to copy and treatment,
-unless [`config-aws.ts`](../../apps/server/src/platform/config-aws.ts) lists their recipe.
+unless [`config-aws.ts`](../../apps/server/src/infra/config/aws.ts) lists their recipe.
 
 ## Decisions and rules
 

@@ -9,7 +9,7 @@ import type { SQSClient } from '@aws-sdk/client-sqs'
 import type { SSMClient } from '@aws-sdk/client-ssm'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
 import { z } from 'zod'
-import { LEAK, RECORDINGS } from '../apps/server/src/platform/test-recordings.ts'
+import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 
 const INVENTED_ACCOUNT = '111122223333'
 const INVENTED_LAKE = 'k3x9a0b1c2d3'

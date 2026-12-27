@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CLIENT, serveEnvironment, WRITE_HEADERS } from '../../platform/test-database.ts'
-import { spawnHub } from '../../platform/test-hub-process.ts'
-import { whenIdle } from '../../platform/test-idle.ts'
+import { whenIdle } from '../../infra/database/test-idle.ts'
+import { CLIENT, serveEnvironment, WRITE_HEADERS } from '../../testing/test-database.ts'
+import { spawnHub } from '../../testing/test-hub-process.ts'
 import {
   ANA_ACCOUNT,
   hubWithAna,

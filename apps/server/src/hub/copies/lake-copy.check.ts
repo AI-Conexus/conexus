@@ -1,8 +1,8 @@
 import type { ConnectionId } from '@conexus/contracts'
 import { setLakeCopy } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import type { CommandTx } from '../../platform/database.ts'
-import { answer, serve } from '../../platform/http.ts'
+import type { CommandTx } from '../../infra/database/database.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import { addRows } from './lake-copy-rows.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
 

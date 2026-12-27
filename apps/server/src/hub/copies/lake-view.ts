@@ -6,7 +6,7 @@ import {
   SourceTableId,
 } from '@conexus/contracts'
 import { and, eq, or } from 'drizzle-orm'
-import type { Database } from '../../platform/database.ts'
+import type { Database } from '../../infra/database/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
 import { readsTable } from '../identity/public.ts'

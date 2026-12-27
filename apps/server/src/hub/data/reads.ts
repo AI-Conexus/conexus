@@ -16,9 +16,9 @@ import {
   SOURCE_READERS_DAYS,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import type { ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { pageKey, pageOf } from '../../platform/pages.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
+import { pageKey, pageOf } from '../../infra/http/pages.ts'
 import type { Door } from '../identity/public.ts'
 import type { DataDeps } from './deps.ts'
 import type { StoredRead } from './record.ts'

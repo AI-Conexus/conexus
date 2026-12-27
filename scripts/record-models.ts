@@ -11,8 +11,8 @@ import {
   listRequest,
   OpenAiList,
 } from '../apps/server/src/harness/model-accounts/public.ts'
-import type { Recording } from '../apps/server/src/platform/test-recordings.ts'
-import { LEAK, RECORDINGS } from '../apps/server/src/platform/test-recordings.ts'
+import type { Recording } from '../apps/server/src/testing/test-recordings.ts'
+import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 
 /** The whole call's budget (code C57). */
 const CALL_MS = 120_000

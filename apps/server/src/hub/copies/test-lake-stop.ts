@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
-import { until } from '../../platform/test-until.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import { until } from '../../testing/test-until.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { rowOf } from './test-lake-copy.ts'
 

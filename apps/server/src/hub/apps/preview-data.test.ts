@@ -8,11 +8,11 @@ import {
   ProjectId,
   publishLogin,
 } from '@conexus/contracts'
-import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { changeRoleOf, memberOn } from '../identity/test-library.ts'
+import { queryAsLogin } from './postgres/test-app-logins.ts'
 import { builderDataOn } from './test-builder-data.ts'
 import { opened } from './test-conference.ts'
 import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA, redeem } from './test-handoff.ts'

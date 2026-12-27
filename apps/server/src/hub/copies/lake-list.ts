@@ -18,9 +18,9 @@ import {
   or,
 } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
-import type { ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { answer, serve } from '../../platform/http.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import { readsRecords, readsTable } from '../identity/public.ts'
 import { besideRounds, lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'

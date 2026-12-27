@@ -8,11 +8,11 @@ import type {
   ProjectId,
 } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
-import type { AppRead, AppReadAnswer, CompanyPostgres } from '../../platform/company-postgres.ts'
-import type { Database, DatabaseUrl, Scope } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import type { NeonProjects } from '../../platform/neon.ts'
+import type { Database, DatabaseUrl, Scope } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import type { NeonProjects } from '../../infra/neon/neon.ts'
 import type { ProjectPorts } from '../projects/public.ts'
+import type { AppRead, AppReadAnswer, CompanyPostgres } from './postgres/company-postgres.ts'
 import { app } from './tables.ts'
 
 export type AppDatabaseDeps = {

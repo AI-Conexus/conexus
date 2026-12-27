@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { headersOf } from '../../platform/access.ts'
-import type { Config } from '../../platform/config.ts'
+import type { Config } from '../../infra/config/config.ts'
+import { headersOf } from '../../infra/http/access.ts'
 import type { Auth } from './auth.ts'
 import { withRequestLog } from './auth.ts'
 import { inLibrary } from './auth-refusals.ts'

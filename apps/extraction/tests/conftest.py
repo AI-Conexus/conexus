@@ -33,7 +33,7 @@ from conexus_extraction.contract import Lake, Spec
 from tests.athena_double import AthenaDouble, recorded_answer
 
 REPO = Path(__file__).parents[3]
-RECORDINGS = REPO / "apps/server/src/platform/recordings/aws"
+RECORDINGS = REPO / "apps/server/src/testing/recordings/aws"
 TAP_DOUBLE = REPO / "apps/extraction/tap/src/test-double.ts"
 REGION = "us-east-2"
 COMPANY = "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk"

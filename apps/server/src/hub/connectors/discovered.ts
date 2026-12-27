@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, SourceTableId } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { acceptKeyIn } from './key-state.ts'
 import { connection, discoveredTable } from './tables.ts'
 

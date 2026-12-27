@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { Database } from '../../platform/database.ts'
-import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import type { Database } from '../../infra/database/database.ts'
+import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { memberDoors } from './member-doors.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { changeRoleOf } from './test-library.ts'

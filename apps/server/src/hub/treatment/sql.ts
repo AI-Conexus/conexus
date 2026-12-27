@@ -1,7 +1,7 @@
 import type { LakeTableName } from '@conexus/contracts'
 import { TableRef } from '@conexus/contracts'
 import { z } from 'zod'
-import type { Named } from '../../platform/failure.ts'
+import type { Named } from '../../infra/failure.ts'
 import {
   EntityContextType,
   TableDeclareType,

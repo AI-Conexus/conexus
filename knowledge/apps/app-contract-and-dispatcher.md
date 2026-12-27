@@ -72,7 +72,7 @@ holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub
 2. It reads the app session cookie `__Host-conexus-app`. Without one, it starts the handoff below.
 3. With one, it asks the Hub `GET /api/app-sessions/current` over Workers VPC (`hubOf`,
    `apps/app-dispatcher/src/hub.ts`). A second Fastify listener serves the routes marked `edge: true` and
-   nothing else (`apps/server/src/platform/edge-server.ts`).
+   nothing else (`apps/server/src/infra/http/edge-server.ts`).
 4. The Hub checks everything again, now (`admitCall` in `apps/server/src/hub/apps/handoff.ts`):
    the session matches a row, the Hub session it hangs from is live, the host names the same
    Project, and the person is still admitted, as in [who uses the app](hub-apps.md). Outside the
@@ -87,7 +87,7 @@ holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub
 7. It strips its own cookies from the request and forces the content security policy,
    `nosniff` and `no-referrer` on the answer (`apps/app-dispatcher/src/headers.ts`). A throw, a CPU cut or
    a missing Worker gives a 502 page. Static files go up with the version as Workers static assets,
-   `run_worker_first: false`, so the [platform](../../docs/glossary.md#platform) answers them first (`platform/cloudflare.ts`).
+   `run_worker_first: false`, so the [platform](../../docs/glossary.md#platform) answers them first (`infra/cloudflare/cloudflare.ts`).
 
 #### The one-use handoff
 

@@ -8,9 +8,9 @@ import {
 } from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Database, ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { after, pageKey, pageOf } from '../../platform/pages.ts'
+import type { Database, ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
+import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
 import { INSTALLATION_ADMINISTRATOR } from './admission.ts'
 import { storedAddress } from './auth.ts'
 import {

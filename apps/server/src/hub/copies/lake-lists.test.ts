@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { silent } from '../../platform/test-database.ts'
+import { silent } from '../../testing/test-database.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { clockOn } from './test-lake-clock.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'

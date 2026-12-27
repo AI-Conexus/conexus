@@ -1,9 +1,9 @@
 import type { Company, PendingInvitation } from '@conexus/contracts'
 import { ROLE_LABELS } from '@conexus/contracts'
-import type { Config } from '../../platform/config.ts'
-import type { Database } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import type { SendMail } from '../../platform/mail.ts'
+import type { Config } from '../../infra/config/config.ts'
+import type { Database } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import type { SendMail } from '../../infra/mail/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, roleOf } from './admission.ts'
 

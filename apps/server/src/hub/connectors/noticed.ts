@@ -1,7 +1,7 @@
 import type { CompanyId, ConnectionId, NoticedConnection } from '@conexus/contracts'
 import { ConnectionSlug } from '@conexus/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import { connection } from './tables.ts'
 
 /** Each of the company's connections `ids` names, as a bell notice names and opens it. */

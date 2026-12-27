@@ -7,10 +7,10 @@ packages:
   - "@conexus/contracts"
   - "@conexus/client"
 code:
-  - apps/server/src/platform/http.ts
-  - apps/server/src/platform/screens.ts
-  - apps/server/src/platform/trace.ts
-  - apps/server/src/platform/tracing-sdk.ts
+  - apps/server/src/infra/http/http.ts
+  - apps/server/src/infra/http/screens.ts
+  - apps/server/src/infra/tracing/trace.ts
+  - apps/server/src/infra/tracing/tracing-sdk.ts
   - apps/server/src/main.ts
 ---
 
@@ -26,7 +26,7 @@ The Hub is a Fastify server. Its subjects are folders under
 `src/harness/`. Each offers a `public.ts` ([code C4](../../docs/guides/code.md)), except
 `ontology`, which holds only tables so far, and [`main.ts`](../../apps/server/src/main.ts) hands each
 one the ports it needs. Shared code with no subject lives in
-[`apps/server/src/platform/`](../../apps/server/src/platform/): the HTTP server and its failures,
+[`apps/server/src/infra/`](../../apps/server/src/infra/): the HTTP server and its failures,
 the database [scopes](../../docs/glossary.md#scope), the settings and the clients of outside services.
 
 One page each:
@@ -37,7 +37,7 @@ One page each:
 
 A request has one id, its OpenTelemetry trace id: it is in each log line, on the round the request
 opens, and on the error screen when the failure is ours. The server's code speaks only the
-OpenTelemetry API; [`tracing-sdk.ts`](../../apps/server/src/platform/tracing-sdk.ts) records and
+OpenTelemetry API; [`tracing-sdk.ts`](../../apps/server/src/infra/tracing/tracing-sdk.ts) records and
 sends, lets out only the attributes and names on its allow-list, and is loaded by `--import`. With no
 store named in `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` the ids exist and nothing is sent. A queue poll
 and the clock start outside any request's trace.
@@ -46,7 +46,7 @@ and the clock start outside any request's trace.
 
 | Part | Code |
 | --- | --- |
-| The server's shared code | [`apps/server/src/platform/`](../../apps/server/src/platform/) |
+| The server's shared code | [`apps/server/src/infra/`](../../apps/server/src/infra/) |
 | The operations | [`packages/contracts/`](../../packages/contracts/) |
 | The screens | [`apps/web/`](../../apps/web/) |
 

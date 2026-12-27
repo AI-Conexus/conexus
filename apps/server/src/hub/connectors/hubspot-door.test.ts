@@ -11,7 +11,7 @@ import {
   ProjectId,
   REDIRECT_PATH,
 } from '@conexus/contracts'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

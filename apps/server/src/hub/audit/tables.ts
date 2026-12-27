@@ -10,7 +10,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { ADMINISTRATOR, company, policy } from '../identity/public-tables.ts'
 
 // The administration record's own schema: who changed people, access, connections and publication.

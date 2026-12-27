@@ -1,7 +1,7 @@
-import type { Config } from '../../platform/config.ts'
-import type { Database } from '../../platform/database.ts'
-import type { SendMail } from '../../platform/mail.ts'
-import { silent } from '../../platform/test-database.ts'
+import type { Config } from '../../infra/config/config.ts'
+import type { Database } from '../../infra/database/database.ts'
+import type { SendMail } from '../../infra/mail/mail.ts'
+import { silent } from '../../testing/test-database.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { createIdentity } from './public.ts'
 

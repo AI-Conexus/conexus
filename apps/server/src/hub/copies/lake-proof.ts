@@ -1,9 +1,9 @@
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { and, eq, gte } from 'drizzle-orm'
-import type { Database } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { logFailure } from '../../platform/failure.ts'
+import type { Database } from '../../infra/database/database.ts'
+import { databaseFailure } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { logFailure } from '../../infra/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { lakeRun } from './tables.ts'
 

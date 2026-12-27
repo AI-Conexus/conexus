@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { until } from '../../platform/test-until.ts'
+import { until } from '../../testing/test-until.ts'
 import { bornAtNoon, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import {
   DAILY,

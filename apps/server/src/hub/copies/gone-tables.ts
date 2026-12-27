@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import type { Database } from '../../platform/database.ts'
+import type { Database } from '../../infra/database/database.ts'
 import type { CopyConnection, CopySource, CopyTable } from '../connectors/public.ts'
 import { databaseTableOf } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'

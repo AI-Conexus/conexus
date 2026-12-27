@@ -7,9 +7,9 @@
 
 import { ProviderId } from '@conexus/contracts'
 import { z } from 'zod'
-import { cappedText } from '../../../platform/capped-text.ts'
-import { Failure } from '../../../platform/failure.ts'
-import { Credential } from '../../../platform/seal.ts'
+import { Credential } from '../../../infra/crypto/seal.ts'
+import { Failure } from '../../../infra/failure.ts'
+import { cappedText } from '../../../infra/http/capped-text.ts'
 import type { DeviceSignInFlow } from '../sign-ins.ts'
 import type { Renewal, SubscriptionTokens } from '../subscription-store.ts'
 import { SubscriptionRefusal, vendorRefused } from '../subscription-store.ts'

@@ -8,8 +8,8 @@ import {
   removeNetworkDomain,
 } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { Failure } from '../../platform/failure.ts'
-import { answer, serve } from '../../platform/http.ts'
+import { Failure } from '../../infra/failure.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import type { CompanyList } from './store.ts'
 
 export function registerNetworkRoutes(app: FastifyInstance, store: CompanyList): void {

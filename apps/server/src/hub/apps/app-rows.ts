@@ -1,13 +1,13 @@
 import type { AppCell, AppTableName, Next } from '@conexus/contracts'
 import { CELL_CHARACTERS, PAGE_SIZE } from '@conexus/contracts'
 import { z } from 'zod'
-import { quoted } from '../../platform/app-sql.ts'
-import { Failure } from '../../platform/failure.ts'
-import { pageKey, pageOf } from '../../platform/pages.ts'
+import { Failure } from '../../infra/failure.ts'
+import { pageKey, pageOf } from '../../infra/http/pages.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { readAppData } from './app-database.ts'
 import type { AppDataFailed, AppReadInput, AppTable } from './app-tables.ts'
 import { appTableOf } from './app-tables.ts'
+import { quoted } from './postgres/app-sql.ts'
 
 export type AppRowsRead =
   | { kind: 'ROWS'; columns: { name: string }[]; rows: AppCell[][]; next: Next }

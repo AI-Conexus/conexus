@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queued } from '../../platform/test-database.ts'
+import { queued } from '../../testing/test-database.ts'
 import { counts, DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS } from '../copies/test-lake-copy.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

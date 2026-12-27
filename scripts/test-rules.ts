@@ -52,14 +52,14 @@ export function importing(target: string): string {
 /** One planted file per dependency-cruiser rule: the file, what it imports, and the files that import needs. */
 export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>]> = {
   'no-circular': [
-    'apps/server/src/platform/a.ts',
+    'apps/server/src/infra/a.ts',
     './b.ts',
-    { 'apps/server/src/platform/b.ts': importing('./a.ts') },
+    { 'apps/server/src/infra/b.ts': importing('./a.ts') },
   ],
   'no-loose-file-in-a-subject': [
     'apps/server/src/hub/loose.ts',
-    '../platform/config.ts',
-    { 'apps/server/src/platform/config.ts': PUBLIC },
+    '../infra/config/config.ts',
+    { 'apps/server/src/infra/config/config.ts': PUBLIC },
   ],
   'subject-only-through-public': [
     'apps/server/src/hub/a/x.ts',
@@ -76,8 +76,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../../harness/c/public.ts',
     { 'apps/server/src/harness/c/public.ts': PUBLIC },
   ],
-  'platform-does-not-import-subject': [
-    'apps/server/src/platform/p.ts',
+  'infra-does-not-import-subject': [
+    'apps/server/src/infra/p.ts',
     '../hub/a/public.ts',
     { 'apps/server/src/hub/a/public.ts': PUBLIC },
   ],
@@ -91,20 +91,20 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     './store.ts',
     { 'apps/server/src/hub/a/store.ts': PUBLIC },
   ],
-  'platform-test-enters-through-its-own-file': [
-    'apps/server/src/platform/access.test.ts',
+  'infra-test-enters-through-its-own-file': [
+    'apps/server/src/infra/http/access.test.ts',
     './http.ts',
-    { 'apps/server/src/platform/http.ts': PUBLIC },
+    { 'apps/server/src/infra/http/http.ts': PUBLIC },
   ],
   'the-edit-piece-is-opened-for-the-route': [
     'apps/server/src/hub/a/opens.ts',
     '../../platform/edit-open.ts',
-    { 'apps/server/src/platform/edit-open.ts': PUBLIC },
+    { 'apps/server/src/infra/edit/edit-open.ts': PUBLIC },
   ],
   'the-pieces-of-a-route-are-built-by-http': [
     'apps/server/src/hub/a/builds.ts',
     '../../platform/write-piece.ts',
-    { 'apps/server/src/platform/write-piece.ts': PUBLIC },
+    { 'apps/server/src/infra/edit/write-piece.ts': PUBLIC },
   ],
   'driver-only-in-the-database-modules': [
     'apps/server/src/hub/a/store.ts',

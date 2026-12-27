@@ -1,10 +1,10 @@
 import type { CompanyId, PersonId, ProjectId, RowCount } from '@conexus/contracts'
 import { AppTableName, ROW_COUNT_CAP } from '@conexus/contracts'
 import { z } from 'zod'
-import { quoted } from '../../platform/app-sql.ts'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { readAppData } from './app-database.ts'
+import { quoted } from './postgres/app-sql.ts'
 
 /** A column as the catalog names it. */
 type AppColumn = { name: string }

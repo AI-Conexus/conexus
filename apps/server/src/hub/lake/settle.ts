@@ -1,4 +1,4 @@
-import type { StackId, StackStatus } from '../../platform/aws.ts'
+import type { StackId, StackStatus } from '../../infra/aws/aws.ts'
 
 export type LakeState = 'creating' | 'ready' | 'failed' | 'deleting' | 'delete_failed'
 type Row = { state: LakeState; stackId: StackId | null }

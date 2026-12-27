@@ -10,7 +10,7 @@ import type {
 } from '@conexus/contracts'
 import { ProjectId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import { appRowsOf } from './app-rows.ts'
 import type { AppReadInput, AppTable } from './app-tables.ts'
 import { appTablesOf, rowCountsOf } from './app-tables.ts'

@@ -15,8 +15,8 @@ import {
   SystemMessage,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import { AwsRegion } from '../../platform/config-aws.ts'
-import { taskOutcome } from '../../platform/task-outcome.ts'
+import { taskOutcome } from '../../infra/aws/task-outcome.ts'
+import { AwsRegion } from '../../infra/config/aws.ts'
 import { AccountRef, DATABASE_DIALECTS } from '../connectors/public.ts'
 
 /** One lake table into one app's published data (N3): which, where, and the rows its window keeps. */

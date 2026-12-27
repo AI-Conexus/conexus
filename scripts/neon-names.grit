@@ -1,5 +1,5 @@
 // Defect: the names Neon gives each company's project ('neondb' and 'neondb_owner') were written
-// as literals beside the one file that owns them. Only apps/server/src/platform/neon.ts spells them
+// as literals beside the one file that owns them. Only apps/server/src/infra/neon/neon.ts spells them
 // out; everything else imports the name from there (C56).
 // Refusals are proved by planting each one in conexus-code.test.ts.
 // biome.json wires it to production code in apps, packages and scripts, leaving out tests, test
@@ -13,5 +13,5 @@ JsStringLiteralExpression() as $text where {
     r"\"neondb_owner\"",
     r"'neondb_owner'"
   },
-  register_diagnostic(span=$text, message="C56: do not spell a Neon project's database or owner name; import COMPANY_DATABASE (or the owner) from apps/server/src/platform/neon.ts.")
+  register_diagnostic(span=$text, message="C56: do not spell a Neon project's database or owner name; import COMPANY_DATABASE (or the owner) from apps/server/src/infra/neon/neon.ts.")
 }

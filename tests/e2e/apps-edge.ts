@@ -11,7 +11,7 @@ import pg from 'pg'
 import example from '../../apps/app-dispatcher/example/src/index.ts'
 import type { DbProps } from '../../apps/app-dispatcher/src/db.ts'
 import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
-import type { DatabaseUrl } from '../../apps/server/src/platform/database.ts'
+import type { DatabaseUrl } from '../../apps/server/src/infra/database/database.ts'
 import { threads } from './app-threads.ts'
 
 // The apps' side of the journey without Cloudflare: its API of memory at its HTTP door, the

@@ -1,6 +1,6 @@
-import { databaseFailure } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { statusOf } from '../../platform/http.ts'
+import { databaseFailure } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
+import { statusOf } from '../../infra/http/http.ts'
 
 /**
  * Runs a call into the library. Its one outside system is the database, so a failure it cannot

@@ -21,7 +21,7 @@ import {
   unlinkConnection,
 } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answer, serve } from '../../platform/http.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import type { AppCalls } from './app-calls.ts'
 import { detailBySlug } from './connection-by-slug.ts'
 import { answerLink, createLink, readLink } from './connection-links.ts'

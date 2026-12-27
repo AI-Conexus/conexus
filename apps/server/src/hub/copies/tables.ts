@@ -30,7 +30,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { connection } from '../connectors/public-tables.ts'
 import { policy } from '../identity/public.ts'
 import { company } from '../identity/public-tables.ts'

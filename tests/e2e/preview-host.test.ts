@@ -15,7 +15,7 @@ import type { Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
 import type { Exports } from '../../apps/app-dispatcher/src/dispatch.ts'
 import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
-import { AppsDomain, PublicOrigin } from '../../apps/server/src/platform/config.ts'
+import { AppsDomain, PublicOrigin } from '../../apps/server/src/infra/config/config.ts'
 import {
   closeBrowser,
   liveHub,

@@ -1,8 +1,8 @@
 import type { Grant, Session } from '@conexus/connectors'
 import { RENEW_BEFORE_MS, sessionOf } from '@conexus/connectors'
 import type { ConnectionId } from '@conexus/contracts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { Failure, logFailure } from '../../platform/failure.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { Failure, logFailure } from '../../infra/failure.ts'
 import type { Executor, LoginFailure, OpenedConnection } from './executor.ts'
 
 type PastedSession = Session<LoginFailure>

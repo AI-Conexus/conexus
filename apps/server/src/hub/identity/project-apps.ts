@@ -8,7 +8,7 @@ import type {
   PersonId,
   ProjectId,
 } from '@conexus/contracts'
-import type { CommandTx } from '../../platform/database.ts'
+import type { CommandTx } from '../../infra/database/database.ts'
 
 /**
  * What a member's removal and a company's invitation ask of Projects (code C4), which owns the

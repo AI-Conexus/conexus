@@ -4,8 +4,8 @@ import type { TestContext } from 'node:test'
 import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import { post } from '../../../hub/identity/test-hub.ts'
 import { companyOn } from '../../../hub/identity/test-library.ts'
-import { TEST_ORIGIN } from '../../../platform/test-database.ts'
-import { plantCodex } from '../../../platform/test-openai-codex.ts'
+import { TEST_ORIGIN } from '../../../testing/test-database.ts'
+import { plantCodex } from '../../../testing/test-openai-codex.ts'
 
 /** Empresa Teste with the ChatGPT subscription open, the vendor doubled, and the sign-in's routes. */
 export async function opened(t: TestContext) {

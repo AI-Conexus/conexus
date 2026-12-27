@@ -1,6 +1,6 @@
 import type { AppHost, recordAppRead } from '@conexus/contracts'
 import type { z } from 'zod'
-import { Failure } from '../../platform/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { RecordAppRead } from './app-data-record.ts'
 import type { AppDoor } from './handoff.ts'
 

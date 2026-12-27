@@ -11,7 +11,7 @@ code:
   - apps/web/src/platform/
   - apps/web/src/main.tsx
   - apps/web/vite.config.ts
-  - apps/server/src/platform/screens.ts
+  - apps/server/src/infra/http/screens.ts
 ---
 
 # The screens

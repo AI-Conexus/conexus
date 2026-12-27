@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, TEST_ORIGIN, withOwnerLock } from '../../testing/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA, hubWithMail, PASSWORD, personOn, post, signIn } from '../identity/test-hub.ts'
 import {

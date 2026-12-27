@@ -1,10 +1,10 @@
 import type { AppVersionId, CompanyId, ProjectId } from '@conexus/contracts'
 import { appWorkerOf, AppVersionId as VersionId } from '@conexus/contracts'
 import { and, desc, eq, inArray, notExists, notInArray } from 'drizzle-orm'
-import type { CloudflareApps } from '../../platform/cloudflare.ts'
-import { removeWorkers } from '../../platform/cloudflare.ts'
-import type { CommandTx, Database, Scope } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
+import type { CloudflareApps } from '../../infra/cloudflare/cloudflare.ts'
+import { removeWorkers } from '../../infra/cloudflare/cloudflare.ts'
+import type { CommandTx, Database, Scope } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
 import { app, appVersion, blob, versionFile } from './tables.ts'
 
 /** The versions kept besides the Prévia's and the published one, so Publicar has somewhere to go (founder, 6C). */

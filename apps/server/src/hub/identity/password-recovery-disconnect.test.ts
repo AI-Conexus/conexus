@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { connect } from 'node:net'
 import { test } from 'node:test'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
-import { until } from '../../platform/test-until.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import { until } from '../../testing/test-until.ts'
 import { ANA_OWNER, hubWithMail, personOn } from './test-hub.ts'
 
 test('desconexão: quem some antes da resposta ainda recebe o link, e o próximo pedido não é recusado pelo ritmo', async (t) => {

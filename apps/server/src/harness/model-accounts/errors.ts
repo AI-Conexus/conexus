@@ -1,7 +1,7 @@
 import { classifyProviderError } from '@mastra/core/error'
 import { z } from 'zod'
-import { causeChain } from '../../platform/failure.ts'
-import { retryAfterMs } from '../../platform/retry-after.ts'
+import { causeChain } from '../../infra/failure.ts'
+import { retryAfterMs } from '../../infra/http/retry-after.ts'
 
 /** What a provider's refusal of one call means for its account (code C52, study D3). */
 export type CallFailure =

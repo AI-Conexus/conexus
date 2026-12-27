@@ -1,5 +1,5 @@
 // The platform's one owner of the names the Hub also uses (C26). The server never imports from
-// infra/: platform/aws.ts repeats these and its test checks them against lake.template.json.
+// infra/: infra/aws/aws.ts repeats these and its test checks them against lake.template.json.
 
 /** A company's lake stack: conexus-lago-<lakeId>. */
 export const STACK_PREFIX = 'conexus-lago-'

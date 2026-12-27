@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queued, serveEnvironment, withOwnerLock } from '../../platform/test-database.ts'
-import { startHub } from '../../platform/test-hub-process.ts'
-import { hubPorts } from '../../platform/test-port.ts'
+import { hubPorts } from '../../infra/http/test-port.ts'
+import { queued, serveEnvironment, withOwnerLock } from '../../testing/test-database.ts'
+import { startHub } from '../../testing/test-hub-process.ts'
 import { clockOn, dueIn, dueOf, NEXT_STEP } from './test-lake-clock.ts'
 import { lakeRunOn, roundsOf } from './test-lake-run.ts'
 

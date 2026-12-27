@@ -1,6 +1,6 @@
 import type { Native, Numbers, ProviderAnswer, Unread } from '@conexus/connectors'
 import { isOk, locateOf, parseJson, responseHeaders } from '@conexus/connectors'
-import { cappedBytes } from '../../platform/capped-text.ts'
+import { cappedBytes } from '../../infra/http/capped-text.ts'
 
 /**
  * A provider's answer is read up to this many bytes and no further. Measured on a real Sankhya

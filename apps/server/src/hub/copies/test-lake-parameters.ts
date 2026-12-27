@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import type { CompanyId } from '@conexus/contracts'
 import { LakeRunId } from '@conexus/contracts'
-import type { CopyTasks } from '../../platform/aws.ts'
-import { createAws, RunParameter, runParameterName } from '../../platform/aws.ts'
-import type { Config } from '../../platform/config.ts'
-import { silent } from '../../platform/test-database.ts'
+import type { CopyTasks } from '../../infra/aws/aws.ts'
+import { createAws, RunParameter, runParameterName } from '../../infra/aws/aws.ts'
+import type { Config } from '../../infra/config/config.ts'
+import { silent } from '../../testing/test-database.ts'
 
 type On = Readonly<{
   companyId: CompanyId

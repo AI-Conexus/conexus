@@ -1,8 +1,8 @@
 import type { LakeRunId, TreatmentRunId } from '@conexus/contracts'
-import type { AwsAnswer, CopyTasks, Where } from '../../platform/aws.ts'
-import { TaskArn } from '../../platform/aws.ts'
-import { databaseFailure } from '../../platform/database.ts'
-import type { FailureLog, Scalar } from '../../platform/failure.ts'
+import type { AwsAnswer, CopyTasks, Where } from '../../infra/aws/aws.ts'
+import { TaskArn } from '../../infra/aws/aws.ts'
+import { databaseFailure } from '../../infra/database/database.ts'
+import type { FailureLog, Scalar } from '../../infra/failure.ts'
 
 const TRIES = 3
 const RETRY_WAIT_MS = 1_000

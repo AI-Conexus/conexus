@@ -17,8 +17,8 @@ import {
   startModelAccountSignIn,
 } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import { answering } from '../../platform/edit.ts'
-import { answer, serve } from '../../platform/http.ts'
+import { answering } from '../../infra/edit/edit.ts'
+import { answer, serve } from '../../infra/http/http.ts'
 import type { Deps } from './accounts.ts'
 import { readKinds, setKinds } from './kinds.ts'
 import { registerObservationalMemoryModelRoutes } from './observational-memory-settings.ts'

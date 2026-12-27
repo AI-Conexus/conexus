@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { LakeRunId, LakeTableName } from '@conexus/contracts'
-import type { CopyTasks, LakeTables } from '../../platform/aws.ts'
+import type { CopyTasks, LakeTables } from '../../infra/aws/aws.ts'
 import type { RunEnd } from './lake-close.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { DAILY, EXCLUIDAS, lakeCopyOn, NOTAS, runsOf, wholeOf } from './test-lake-copy.ts'

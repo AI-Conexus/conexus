@@ -15,11 +15,11 @@ import {
   ProjectId as ProjectIdSchema,
 } from '@conexus/contracts'
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { AppsDomain } from '../../platform/config.ts'
-import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
-import type { Compared, Edit } from '../../platform/edit.ts'
-import { asSent, noRule } from '../../platform/edit.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { AppsDomain } from '../../infra/config/config.ts'
+import type { CommandTx, Database, ReadTx } from '../../infra/database/database.ts'
+import type { Compared, Edit } from '../../infra/edit/edit.ts'
+import { asSent, noRule } from '../../infra/edit/edit.ts'
+import { Failure } from '../../infra/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts, MemberProof, ProjectApps } from '../identity/public.ts'
 import {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { exported, trace, tracing } from '../../platform/test-tracing.ts'
-import { until } from '../../platform/test-until.ts'
+import { exported, trace, tracing } from '../../infra/tracing/test-tracing.ts'
+import { until } from '../../testing/test-until.ts'
 
 // Loaded after recording starts, as `--import` loads them in the program.
 const { lakeCopyOn, NOTAS, runsOf } = await import('./test-lake-copy.ts')

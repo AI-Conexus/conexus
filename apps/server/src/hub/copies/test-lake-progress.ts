@@ -1,4 +1,4 @@
-import { runProgressKey, stateBucketName } from '../../platform/aws.ts'
+import { runProgressKey, stateBucketName } from '../../infra/aws/aws.ts'
 import { CopyTaskProgress } from './lake-task.ts'
 import type { On } from './test-lake-list.ts'
 

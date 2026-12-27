@@ -11,10 +11,10 @@ import type {
 import { isDeviceKind, SignInId } from '@conexus/contracts'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { MemberProof } from '../../hub/identity/public.ts'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import type { Credential } from '../../platform/seal.ts'
-import { open, seal } from '../../platform/seal.ts'
+import type { Credential } from '../../infra/crypto/seal.ts'
+import { open, seal } from '../../infra/crypto/seal.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { Deps, Viewer } from './accounts.ts'
 import {
   accountView,

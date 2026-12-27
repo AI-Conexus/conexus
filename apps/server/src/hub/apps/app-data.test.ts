@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { AppTables, CELL_CHARACTERS, dataSchema, ProjectId } from '@conexus/contracts'
-import { schemasOfAppLogins } from '../../platform/test-company-postgres.ts'
-import { unreachableDatabaseUrl } from '../../platform/test-database.ts'
+import { unreachableDatabaseUrl } from '../../testing/test-database.ts'
 import { personOn, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
+import { schemasOfAppLogins } from './postgres/test-company-postgres.ts'
 import { CLIENTES, dataOn, QUOTED, WIDE_TEXT } from './test-data.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }

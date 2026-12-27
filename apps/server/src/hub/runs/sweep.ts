@@ -2,8 +2,8 @@ import type { LakeRunId, TreatmentRunId } from '@conexus/contracts'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { CopyTasks, Where } from '../../platform/aws.ts'
-import type { FailureLog, Scalar } from '../../platform/failure.ts'
+import type { CopyTasks, Where } from '../../infra/aws/aws.ts'
+import type { FailureLog, Scalar } from '../../infra/failure.ts'
 import { taskOf } from './launch.ts'
 
 /** A round's task as it stopped: its container's exit and the object it left in the state bucket. */

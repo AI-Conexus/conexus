@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ADMIN_ENTRY_KINDS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 async function companyWithRecord(t: Parameters<typeof createTestDatabase>[0]) {
   const { asOwner } = await createTestDatabase(t)

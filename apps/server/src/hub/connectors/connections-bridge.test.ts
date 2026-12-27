@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { limitIdle } from '../../platform/test-idle.ts'
+import { limitIdle } from '../../infra/database/test-idle.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { databasesOn, fields } from './test-database-connections.ts'
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from '../../platform/test-aws.ts'
-import { awsAt, session } from '../../platform/test-aws-wire.ts'
+import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from '../../infra/aws/test-aws.ts'
+import { awsAt, session } from '../../infra/aws/test-aws-wire.ts'
 import { lakeIn, lakeLines, lakeWorld, readLake, TEST_STACK } from './test-lake.ts'
 
 /** How long the screen waits for the Hub (`DEADLINE_MS` in web platform/hub.ts). */

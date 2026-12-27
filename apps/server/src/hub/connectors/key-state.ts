@@ -1,9 +1,9 @@
 import type { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
-import type { CommandTx, Database, Scope } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { logFailure } from '../../platform/failure.ts'
+import type { CommandTx, Database, Scope } from '../../infra/database/database.ts'
+import { databaseFailure } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { logFailure } from '../../infra/failure.ts'
 import { NOT_REMOVING } from './removing.ts'
 import { connection, databaseReach } from './tables.ts'
 

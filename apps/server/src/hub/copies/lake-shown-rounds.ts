@@ -1,6 +1,6 @@
 import type { ConnectionId } from '@conexus/contracts'
 import { and, desc, eq, inArray, or } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 import { askedFor, latestRounds, RUN_COLUMNS } from './lake-run-view.ts'
 import { lakeRun, lakeTableRun } from './tables.ts'
 

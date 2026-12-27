@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

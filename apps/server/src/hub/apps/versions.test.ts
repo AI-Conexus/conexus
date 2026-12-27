@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import { ProjectId } from '@conexus/contracts'
-import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn, removeMemberOf } from '../identity/test-library.ts'
+import { appTablesOf } from './postgres/test-company-postgres.ts'
 import { companyForVersions, folder, listed, MIGRATION, send } from './test-versions.ts'
 
 test('envio: a versão do Builder vai ao ar com o número dele, enviada por dono ou membro; a rota de envio saiu (35)', async (t) => {

@@ -7,11 +7,11 @@ import {
   LakeRunId as LakeRunIdSchema,
   SourceTableId,
 } from '@conexus/contracts'
-import { createAws, LakeId } from '../../platform/aws.ts'
-import { testAws } from '../../platform/test-aws.ts'
-import { awsServer } from '../../platform/test-aws-server.ts'
-import { fakeBridges } from '../../platform/test-cloudflare-bridges.ts'
-import { silent } from '../../platform/test-database.ts'
+import { createAws, LakeId } from '../../infra/aws/aws.ts'
+import { testAws } from '../../infra/aws/test-aws.ts'
+import { awsServer } from '../../infra/aws/test-aws-server.ts'
+import { fakeBridges } from '../../infra/cloudflare/test-cloudflare-bridges.ts'
+import { silent } from '../../testing/test-database.ts'
 import type { Discovered } from '../connectors/public.ts'
 import { NAMES, PASSWORD_SENTINEL } from '../connectors/test-database-connections.ts'
 import { ANA_OWNER, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'

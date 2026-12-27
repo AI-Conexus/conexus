@@ -14,7 +14,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { scoped } from '../../platform/database.ts'
+import { scoped } from '../../infra/database/database.ts'
 
 // The models of @better-auth/core 1.7.28 (db/get-tables) and of its organization() and admin()
 // plugins: object keys are the library's field names.

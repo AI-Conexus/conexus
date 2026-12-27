@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { Mastra } from '@mastra/core/mastra'
 import type { WorkflowRunState } from '@mastra/core/workflows'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 import { COPY_WORKFLOW, createMastraStorage, RETENTION_DAYS, retentionOf } from '../index.ts'
 import { pruneCopyRuns } from './test-retention.ts'
 

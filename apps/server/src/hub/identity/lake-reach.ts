@@ -1,5 +1,5 @@
 import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/contracts'
-import type { LakeContainer } from '../../platform/aws.ts'
+import type { LakeContainer } from '../../infra/aws/aws.ts'
 
 export type { LakeContainer }
 

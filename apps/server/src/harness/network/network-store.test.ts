@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm'
 import { call, hubOn, personOn } from '../../hub/identity/test-hub.ts'
 import { plantCompany, removeMemberOf } from '../../hub/identity/test-library.ts'
 import { clientOn } from '../../hub/lake/test-lake.ts'
-import { queued, silent, withOwnerLock } from '../../platform/test-database.ts'
+import { queued, silent, withOwnerLock } from '../../testing/test-database.ts'
 import { createNetwork } from './public.ts'
 import { EDU, networkCompany } from './test-network.ts'
 

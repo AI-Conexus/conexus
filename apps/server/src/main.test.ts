@@ -8,18 +8,18 @@ import { after, before, test } from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { createIdentity } from './hub/identity/public.ts'
 import { createStatus } from './hub/status/public.ts'
+import { hubPorts } from './infra/http/test-port.ts'
+import { testMail } from './infra/mail/test-mail.ts'
 import { createHub, subjectsOf } from './main.ts'
-import { testAppPorts } from './platform/test-app-ports.ts'
-import type { TestDatabase } from './platform/test-database.ts'
+import { testAppPorts } from './testing/test-app-ports.ts'
+import type { TestDatabase } from './testing/test-database.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   silent,
   testConfig,
-} from './platform/test-database.ts'
-import { spawnHub, startHub } from './platform/test-hub-process.ts'
-import { testMail } from './platform/test-mail.ts'
-import { hubPorts } from './platform/test-port.ts'
+} from './testing/test-database.ts'
+import { spawnHub, startHub } from './testing/test-hub-process.ts'
 
 const apps: FastifyInstance[] = []
 const dirs: string[] = []

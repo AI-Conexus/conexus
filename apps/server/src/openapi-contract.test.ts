@@ -16,7 +16,7 @@ import {
 import { z } from 'zod'
 import { emitOpenApi, operations } from '../../../scripts/emit-openapi.ts'
 import { hubOn } from './hub/identity/test-hub.ts'
-import { TEST_ORIGIN, WRITE_HEADERS } from './platform/test-database.ts'
+import { TEST_ORIGIN, WRITE_HEADERS } from './testing/test-database.ts'
 
 const Document = z.object({
   paths: z.record(

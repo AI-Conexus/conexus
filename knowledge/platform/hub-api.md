@@ -8,11 +8,11 @@ packages:
 code:
   - packages/contracts/src/
   - packages/client/
-  - apps/server/src/platform/operation-route.ts
-  - apps/server/src/platform/http.ts
-  - apps/server/src/platform/edit.ts
-  - apps/server/src/platform/edit-open.ts
-  - apps/server/src/platform/write-piece.ts
+  - apps/server/src/infra/http/operation-route.ts
+  - apps/server/src/infra/http/http.ts
+  - apps/server/src/infra/edit/edit.ts
+  - apps/server/src/infra/edit/edit-open.ts
+  - apps/server/src/infra/edit/write-piece.ts
   - apps/web/src/platform/use-edit.ts
   - scripts/emit-openapi.ts
 ---
@@ -40,8 +40,8 @@ the label of a refused check read, copy and treatment metadata, and table labels
 
 ### The route
 
-`serve`, in [`http.ts`](../../apps/server/src/platform/http.ts), registers an operation in
-Fastify. [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts) turns the
+`serve`, in [`http.ts`](../../apps/server/src/infra/http/http.ts), registers an operation in
+Fastify. [`operation-route.ts`](../../apps/server/src/infra/http/operation-route.ts) turns the
 declaration into the route's `schema`: Fastify validates the parts and checks the reply before it
 is sent. A path id that cannot parse answers the same `NOT_FOUND` as one that does not exist. The
 handler receives the parsed parts and the signed-in person, and returns `answer(body)`.
@@ -74,7 +74,7 @@ replaces something read: its `state` are the parts a person decides together, an
 its reason. A declaration that does not hold fails at typecheck
 ([`write.check.ts`](../../packages/contracts/src/core/write.check.ts)).
 
-The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/edit-open.ts): in
+The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/infra/edit/edit-open.ts): in
 the command's transaction it takes the lock, reads what stands, compares it with `from` in one
 canonical form, checks the summed state and calls the resource's write. The canonical form may leave
 out only what stands as sent. A part that already stands is not written again, so a repeat succeeds;
@@ -82,8 +82,8 @@ a part that changed since `from` answers 412 `WRITE_STALE`, and so does a read u
 no longer finds the target, such as a removed model account: a resource's `read` answers `undefined`
 for it. A handler cannot answer without it, and a writer that takes its transaction runs nowhere
 else. A resource imports
-[`edit.ts`](../../apps/server/src/platform/edit.ts);
-[`write-piece.ts`](../../apps/server/src/platform/write-piece.ts) opens the piece from the request,
+[`edit.ts`](../../apps/server/src/infra/edit/edit.ts);
+[`write-piece.ts`](../../apps/server/src/infra/edit/write-piece.ts) opens the piece from the request,
 and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
 any of this: review is. Each edit has its case in
 [`edit-cases.test.ts`](../../apps/server/src/hub/identity/edit-cases.test.ts): two saves from one
@@ -152,7 +152,7 @@ the public one for every other.
 | --- | --- |
 | Operations, schemas and failure rows, by [subject](../../docs/glossary.md#subject) | [`packages/contracts/src/`](../../packages/contracts/src/) |
 | The client | [`packages/client/src/`](../../packages/client/src/) |
-| The route | [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts), [`http.ts`](../../apps/server/src/platform/http.ts) |
+| The route | [`operation-route.ts`](../../apps/server/src/infra/http/operation-route.ts), [`http.ts`](../../apps/server/src/infra/http/http.ts) |
 | The emitter | [`emit-openapi.ts`](../../scripts/emit-openapi.ts) |
 
 ## What exists today

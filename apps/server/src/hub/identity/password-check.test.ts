@@ -2,15 +2,15 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { Email } from '@conexus/contracts'
+import { testMail } from '../../infra/mail/test-mail.ts'
 import { createHub, subjectsOf } from '../../main.ts'
-import { testAppPorts } from '../../platform/test-app-ports.ts'
+import { testAppPorts } from '../../testing/test-app-ports.ts'
 import {
   createTestDatabase,
   silent,
   testConfig,
   WRITE_HEADERS,
-} from '../../platform/test-database.ts'
-import { testMail } from '../../platform/test-mail.ts'
+} from '../../testing/test-database.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
 import { INVITEE } from './test-hub.ts'

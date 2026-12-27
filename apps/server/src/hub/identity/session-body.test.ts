@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { WRITE_HEADERS } from '../../platform/test-database.ts'
+import { WRITE_HEADERS } from '../../testing/test-database.ts'
 import { ANA_ACCOUNT, hubWithAna, PASSWORD, signedIn } from './test-hub.ts'
 
 const SESSION_TOKEN = /"token"/

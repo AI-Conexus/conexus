@@ -1,8 +1,8 @@
 import type { ModelAccountId, Owner, ProviderId, ProviderOrder } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
-import { memberScope, transactionLock } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
-import { Credential } from '../../platform/seal.ts'
+import { Credential } from '../../infra/crypto/seal.ts'
+import { memberScope, transactionLock } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { Context, Deps, Viewer } from './accounts.ts'
 import {
   AccountRow,

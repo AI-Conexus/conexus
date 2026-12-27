@@ -11,13 +11,17 @@ import {
   LAKE_INTERVAL_DEFAULT,
 } from '@conexus/contracts'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
-import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
-import { StackName, stackName } from '../../platform/aws.ts'
-import type { CommandTx, Database, Writer } from '../../platform/database.ts'
-import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'
-import type { Compared, Edit, EditTx, Open } from '../../platform/edit.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { CopyTasks, LakeStacks, LakeTables } from '../../infra/aws/aws.ts'
+import { StackName, stackName } from '../../infra/aws/aws.ts'
+import type { CommandTx, Database, Writer } from '../../infra/database/database.ts'
+import {
+  transactionLock,
+  violatedConstraint,
+  violatedReference,
+} from '../../infra/database/database.ts'
+import type { Compared, Edit, EditTx, Open } from '../../infra/edit/edit.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { refuseRemoving } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'

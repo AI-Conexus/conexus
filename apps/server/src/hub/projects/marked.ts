@@ -1,8 +1,8 @@
 import type { CompanyId } from '@conexus/contracts'
 import { ProjectId } from '@conexus/contracts'
 import { and, eq, isNotNull } from 'drizzle-orm'
-import type { Database, ReadTx, Scope } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { Database, ReadTx, Scope } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import type { ProjectConversationRelease } from './ports.ts'
 import { project } from './tables.ts'
 

@@ -4,14 +4,16 @@ import type { TestContext } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import { hashPassword } from 'better-auth/crypto'
+import type { LakeStacks } from '../../infra/aws/aws.ts'
+import { fakeAws } from '../../infra/aws/test-aws.ts'
+import { fakeCloudflare } from '../../infra/cloudflare/test-cloudflare.ts'
+import type { Config } from '../../infra/config/config.ts'
+import type { FailureLog } from '../../infra/failure.ts'
+import { closeListeners } from '../../infra/lifecycle.ts'
+import { mailServer, testMail } from '../../infra/mail/test-mail.ts'
+import { fakeNeon } from '../../infra/neon/test-neon.ts'
 import { createEdgeHub, createHub, subjectsOf } from '../../main.ts'
-import type { LakeStacks } from '../../platform/aws.ts'
-import type { Config } from '../../platform/config.ts'
-import type { FailureLog } from '../../platform/failure.ts'
-import { closeListeners } from '../../platform/lifecycle.ts'
-import { heldCompanyPostgres, testAppPorts } from '../../platform/test-app-ports.ts'
-import { fakeAws } from '../../platform/test-aws.ts'
-import { fakeCloudflare } from '../../platform/test-cloudflare.ts'
+import { heldCompanyPostgres, testAppPorts } from '../../testing/test-app-ports.ts'
 import {
   createTestDatabase,
   silent,
@@ -19,14 +21,12 @@ import {
   testConfig,
   testWebRoot,
   WRITE_HEADERS,
-} from '../../platform/test-database.ts'
-import { mailServer, testMail } from '../../platform/test-mail.ts'
-import { fakeNeon } from '../../platform/test-neon.ts'
+} from '../../testing/test-database.ts'
 import type { ConnectorTuning } from '../connectors/public.ts'
 import { createStatus } from '../status/public.ts'
 import { testIdentity } from './test-kit.ts'
 
-export { Failure } from '../../platform/failure.ts'
+export { Failure } from '../../infra/failure.ts'
 export { testIdentity } from './test-kit.ts'
 
 export const PASSWORD = 'senha-certa-1'
@@ -59,7 +59,7 @@ const TEST_CALL_DEADLINE_MS = 1_000
 /** The budget of a send's prune in tests: a Cloudflare that answers late is given up on quickly. */
 export const TEST_PRUNE_BUDGET_MS = 1_000
 
-/** Production's shutdown deadline (`SHUTDOWN_DEADLINE_MS` in platform/lifecycle.ts). */
+/** Production's shutdown deadline (`SHUTDOWN_DEADLINE_MS` in infra/lifecycle.ts). */
 const CLOSE_DEADLINE_MS = 15_000
 
 async function hubServing(

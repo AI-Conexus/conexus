@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test'
 import type { Role } from '@conexus/contracts'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithMail, id, personOn } from './test-hub.ts'
 import { plantCompany } from './test-library.ts'

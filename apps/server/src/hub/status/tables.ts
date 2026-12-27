@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, check, pgPolicy, pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
-import { RUNTIME_LOGIN } from '../../platform/database.ts'
+import { RUNTIME_LOGIN } from '../../infra/database/database.ts'
 
 export const hub = pgSchema('hub')
 

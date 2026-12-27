@@ -5,8 +5,8 @@ import { createIdentity } from '../../hub/identity/public.ts'
 import type { Hub } from '../../hub/identity/test-hub.ts'
 import { ANA_ACCOUNT, hubWithAna, signedIn } from '../../hub/identity/test-hub.ts'
 import { ageTo } from '../../hub/identity/test-session-age.ts'
-import { silent, unreachableDatabase } from '../../platform/test-database.ts'
-import { testMail } from '../../platform/test-mail.ts'
+import { testMail } from '../../infra/mail/test-mail.ts'
+import { silent, unreachableDatabase } from '../../testing/test-database.ts'
 
 type Auth = Hub['auth']
 

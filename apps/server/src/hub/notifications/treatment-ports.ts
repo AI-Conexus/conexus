@@ -1,7 +1,7 @@
 // The notifications' side of what they exchange with the treatment. They do not import the lake
 // (the `hub-does-not-reach-lake` wall): main.ts joins the two, and the compiler checks the shapes.
 import type { CompanyId, NoticedTable, PersonId, TreatmentRunId } from '@conexus/contracts'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../infra/database/database.ts'
 
 /** A model that held or came back, for the people who may approve treatments to be told. */
 export type TreatmentNews = Readonly<{

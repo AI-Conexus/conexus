@@ -1,8 +1,8 @@
 import { classifyProviderError, providerRequestId } from '@mastra/core/error'
 import type { LoggerAdapterContext } from '@mastra/core/logger'
 import { buildLogRecordData, exportTrackedException, MastraLogger } from '@mastra/core/logger'
-import type { FailureLog, Scalar } from '../platform/failure.ts'
-import { causeChain } from '../platform/failure.ts'
+import type { FailureLog, Scalar } from '../infra/failure.ts'
+import { causeChain } from '../infra/failure.ts'
 
 /** Mastra's closed reading of a provider's failure and the provider's request id (security S41). */
 function providerFieldsOf(error: unknown): Record<string, Scalar> {

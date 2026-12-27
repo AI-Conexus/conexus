@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Email } from '@conexus/contracts'
-import { createTestDatabase, testConfig } from '../../platform/test-database.ts'
-import { testMail } from '../../platform/test-mail.ts'
+import { testMail } from '../../infra/mail/test-mail.ts'
+import { createTestDatabase, testConfig } from '../../testing/test-database.ts'
 import { createIdentity } from './public.ts'
 
 const ANA = { name: 'Ana Lima', email: 'ana@example.test' }

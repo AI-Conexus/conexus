@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EXITED } from '../../platform/test-aws-scripts.ts'
-import { until } from '../../platform/test-until.ts'
+import { EXITED } from '../../infra/aws/test-aws-scripts.ts'
+import { until } from '../../testing/test-until.ts'
 import type { LifecycleEnd, LifecycleOn } from './test-lifecycle.ts'
 import { KINDS } from './test-lifecycle.ts'
 

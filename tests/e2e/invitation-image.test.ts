@@ -9,13 +9,13 @@ import { test } from 'node:test'
 import { promisify } from 'node:util'
 import { hashPassword } from 'better-auth/crypto'
 import { request } from 'playwright-core'
+import { hubPorts } from '../../apps/server/src/infra/http/test-port.ts'
+import { mailServer } from '../../apps/server/src/infra/mail/test-mail.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   TEST_ORIGIN,
-} from '../../apps/server/src/platform/test-database.ts'
-import { mailServer } from '../../apps/server/src/platform/test-mail.ts'
-import { hubPorts } from '../../apps/server/src/platform/test-port.ts'
+} from '../../apps/server/src/testing/test-database.ts'
 
 const IMAGE = 'conexus-hub:ci'
 const PASSWORD = 'senha-certa-1'

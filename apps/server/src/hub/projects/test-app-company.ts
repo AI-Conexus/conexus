@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
+import { createCompanyDatabase } from '../apps/postgres/test-company-postgres.ts'
 import { folder, send } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, BRUNO, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'

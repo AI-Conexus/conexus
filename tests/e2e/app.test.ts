@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import example from '../../apps/app-dispatcher/example/src/index.ts'
 import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
-import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import { Jar } from './apps-edge.ts'
 import { liveHub, openOnHub, PASSWORD, personWithPassword, plantCompany } from './live-hub.ts'
 

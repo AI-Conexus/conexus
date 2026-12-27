@@ -2,7 +2,7 @@ import { Version } from '@conexus/contracts'
 import { desc } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import type { z } from 'zod'
-import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { starts } from './tables.ts'
 
 const StartRow = createSelectSchema(starts).extend({ version: Version })

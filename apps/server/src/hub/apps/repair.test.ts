@@ -9,17 +9,17 @@ import {
   ProjectId,
   publishLogin,
 } from '@conexus/contracts'
-import { forgetPublishedPlace, queryAsLogin } from '../../platform/test-app-logins.ts'
+import { whenIdle } from '../../infra/database/test-idle.ts'
+import { call, post } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
+import { forgetPublishedPlace, queryAsLogin } from './postgres/test-app-logins.ts'
 import {
   appLoginsOf,
   appLoginTimeoutsOf,
   appTablesOf,
   forgetApp,
   pgTransport,
-} from '../../platform/test-company-postgres.ts'
-import { whenIdle } from '../../platform/test-idle.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+} from './postgres/test-company-postgres.ts'
 import { PEDIDOS, sessionOf } from './test-handoff.ts'
 import {
   companyForVersions,

@@ -1,5 +1,5 @@
 import type { Email } from '@conexus/contracts'
-import type { MailMessage } from '../../platform/mail.ts'
+import type { MailMessage } from '../../infra/mail/mail.ts'
 import type { InvitedAs } from './invitation-render.mjs'
 import { renderInvitation, renderPasswordRecovery } from './invitation-render.mjs'
 

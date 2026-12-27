@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import { createTestDatabase } from '../../platform/test-database.ts'
+import { createTestDatabase } from '../../testing/test-database.ts'
 
 // Two companies; Ana and Bruno are members of the first, and the first has a Mercado Livre
 // connection, which is what a Conectar de novo points at.

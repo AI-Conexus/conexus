@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { AdminEntry, CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
-import type { CommandTx, Database } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
+import type { CommandTx, Database } from '../../infra/database/database.ts'
+import type { FailureLog } from '../../infra/failure.ts'
 import { adminEntry } from './tables.ts'
 
 /** Who did the act, and how they entered. */

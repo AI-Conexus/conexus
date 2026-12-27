@@ -1,7 +1,7 @@
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { and, eq, ne } from 'drizzle-orm'
-import type { CommandTx } from '../../platform/database.ts'
-import { Failure } from '../../platform/failure.ts'
+import type { CommandTx } from '../../infra/database/database.ts'
+import { Failure } from '../../infra/failure.ts'
 import { connection } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>

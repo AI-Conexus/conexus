@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Email } from '@conexus/contracts'
+import { testMail } from '../../infra/mail/test-mail.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   silent,
   testConfig,
   WRITE_HEADERS,
-} from '../../platform/test-database.ts'
-import { spawnHub } from '../../platform/test-hub-process.ts'
-import { testMail } from '../../platform/test-mail.ts'
+} from '../../testing/test-database.ts'
+import { spawnHub } from '../../testing/test-hub-process.ts'
 import { createIdentity } from './public.ts'
 
 import { INVITEE, personOn, signIn, signOut } from './test-hub.ts'
