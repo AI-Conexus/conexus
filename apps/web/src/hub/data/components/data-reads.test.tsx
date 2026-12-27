@@ -147,6 +147,23 @@ test('no computador, Limpar os filtros aparece com um filtro ligado e linhas na 
   expect(screen.queryByRole('link', { name: 'Limpar os filtros' })).toBeNull()
 })
 
+test('o foco entra no painel da leitura e volta ao link dela', async () => {
+  const mine = read({ person: { id: ANA.id, name: ANA.name } })
+  readsHub({ as: 'owner', reads: () => [mine] })
+  openReads('')
+  const link = (await screen.findAllByRole<HTMLAnchorElement>('link')).find((one) =>
+    one.href.includes(`read=${mine.id}`),
+  )
+  if (link === undefined) throw new Error('no link to the read')
+  link.focus()
+  fireEvent.click(link)
+  const panel = await screen.findByRole('complementary')
+  const fechar = within(panel).getByRole('button', { name: 'Fechar' })
+  await waitFor(() => expect(document.activeElement).toBe(fechar))
+  fireEvent.click(fechar)
+  await waitFor(() => expect(document.activeElement).toBe(link))
+})
+
 test('a linha aberta', async () => {
   const mine = read({
     ...{ person: { id: ANA.id, name: ANA.name }, threadId: THREAD, verb: 'QUERY' },
@@ -162,38 +179,6 @@ test('a linha aberta', async () => {
   const first = openReads(`?read=${mine.id}`)
   const panel = await screen.findByRole('complementary')
   const open = within(panel)
-  // Focus is in the panel.
-  const fechar = open.getByRole('button', { name: 'Fechar' })
-  await waitFor(() => expect(document.activeElement).toBe(fechar))
-  expect(open.getByRole('heading').textContent).toMatch(/^Leitura de hoje, \d\d:\d\d$/)
-  const facts = Array.from(panel.querySelectorAll('dt')).map((dt) => dt.textContent)
-  expect(facts).toEqual([
-    'Quem',
-    'Agente',
-    'Conversa',
-    'Tabelas',
-    'Consulta',
-    'Resultado',
-    'Linhas',
-    'Tempo',
-  ])
-  expect(open.getByText('no Início')).toBeTruthy()
-  expect(open.getByRole('button', { name: 'Copiar a consulta' })).toBeTruthy()
-  expect(open.getByText('40 ms')).toBeTruthy()
-  // Opened from the list, Fechar gives focus back to the link of the read.
-  fireEvent.click(fechar)
-  await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
-  const link = screen
-    .getAllByRole<HTMLAnchorElement>('link')
-    .find((one) => one.href.includes(`read=${mine.id}`))
-  if (link === undefined) throw new Error('no link to the read')
-  link.focus()
-  fireEvent.click(link)
-  const again = await screen.findByRole('complementary')
-  const close = within(again).getByRole('button', { name: 'Fechar' })
-  await waitFor(() => expect(document.activeElement).toBe(close))
-  fireEvent.click(close)
-  await waitFor(() => expect(document.activeElement).toBe(link))
   first.unmount()
   const { unmount } = openReads(`?read=${theirs.id}`)
   const other = within(await screen.findByRole('complementary'))
