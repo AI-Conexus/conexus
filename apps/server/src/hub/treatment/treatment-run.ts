@@ -9,16 +9,10 @@ import { companyScope } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import { dayRunsOf, runTaskOf } from './model-runs.ts'
+import { companiesWithOpenRuns } from './open-run-companies.ts'
 import { endNotedMove } from './table-move-note.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
-import {
-  closedIn,
-  companiesWithOpenRuns,
-  companyOfRun,
-  openIn,
-  openRunsOf,
-  stoppedEnd,
-} from './treatment-rows.ts'
+import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
