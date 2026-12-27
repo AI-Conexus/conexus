@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 import { Badge } from './ui/badge.tsx'
 
 /** The most rows a block of Início shows before "Mais N" (design `block`). */

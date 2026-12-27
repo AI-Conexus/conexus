@@ -1,8 +1,8 @@
 import { ConnectionId, TreatedTables } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { connection, LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 // Dados: the systems of the connections, the empty sentence, the layers in the address.

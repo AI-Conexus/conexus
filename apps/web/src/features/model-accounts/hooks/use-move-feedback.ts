@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 export type Move = 'up' | 'down'
 

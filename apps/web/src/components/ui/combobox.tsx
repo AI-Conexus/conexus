@@ -1,6 +1,6 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input-group.tsx'
 
 // Copied from shadcn's base-nova `combobox`, painted with brand tokens: the list, its items and

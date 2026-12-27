@@ -3,8 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
+import { COMPANY } from '../../../lib/fixtures.ts'
 import {
   hubServer,
   PEDIDOS,
@@ -12,8 +11,9 @@ import {
   PEDIDOS_PREVIEW_ADDRESS,
   projectsRead,
   refusal,
-} from '../../../platform/test-hub.tsx'
-import { publishedVersion, versionView } from '../../../platform/test-hub-versions.tsx'
+} from '../../../lib/test-hub.tsx'
+import { publishedVersion, versionView } from '../../../lib/test-hub-versions.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 import { NO_PROJECTS_TITLE } from '../utils/project-state.ts'
 
 const server = hubServer()

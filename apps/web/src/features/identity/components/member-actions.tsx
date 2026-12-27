@@ -22,10 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../components/ui/select.tsx'
-import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { roleLabel } from '../../../platform/role-label.ts'
-import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { roleLabel } from '../../../lib/role-label.ts'
+import { shownOnScreen, useEdit } from '../../../lib/use-edit.ts'
 import {
   forgetCompany,
   leaveCompany,

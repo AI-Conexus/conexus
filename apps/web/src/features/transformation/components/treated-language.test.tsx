@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { LIST, listOf, notas, openTreatment } from '../test-hub.tsx'
 
 const server = hubServer()

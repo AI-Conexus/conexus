@@ -3,17 +3,17 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import type { within } from '@testing-library/react'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
 import {
   hubServer,
   libraryInvitations,
   memberView,
   refusal,
   sessionRead,
-} from '../../platform/test-hub.tsx'
-import { companyAppAccessRead } from '../../platform/test-hub-access.tsx'
-import { mayOf } from '../../platform/test-may.ts'
+} from '../../lib/test-hub.tsx'
+import { companyAppAccessRead } from '../../lib/test-hub-access.tsx'
+import { mayOf } from '../../lib/test-may.ts'
+import { Conexus, createConexus } from '../../main.tsx'
 
 export const server = hubServer()
 

@@ -1,7 +1,7 @@
 import type { CompanyId, DataRun } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { SquareFunctionIcon } from 'lucide-react'
-import { cn } from '../../../platform/cn.ts'
+import { cn } from '../../../lib/cn.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { nameOf } from '../utils/run-sentences.ts'

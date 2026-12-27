@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { BLOCK_ROWS, Block, BlockSentence, blockRow, Stamp } from '../../../components/block.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { projectsQuery } from '../api/queries.ts'
 import {
   NO_PROJECTS,

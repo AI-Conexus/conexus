@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../../../components/ui/dropdown-menu.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { accountText, linkedText, stateBadge } from '../utils/connection-sentences.ts'
 import { standingOf, standingText } from '../utils/connection-standing.ts'

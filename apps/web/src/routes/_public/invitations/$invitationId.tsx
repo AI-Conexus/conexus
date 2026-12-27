@@ -5,7 +5,7 @@ import {
   InvitationEntry,
   InvitationNotFound,
 } from '../../../features/identity/components/invitation.tsx'
-import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
+import { idOrNotFound, readOrNotFound } from '../../../lib/hub.ts'
 
 export const Route = createFileRoute('/_public/invitations/$invitationId')({
   params: {

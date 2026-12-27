@@ -1,7 +1,7 @@
 import type { CompanyId, ProjectId } from '@conexus/contracts'
 import { createAppFrameHandoff, getProject } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
-import { hubMutation, hubQueryPrefix } from '../../../../platform/hub.ts'
+import { hubMutation, hubQueryPrefix } from '../../../../lib/hub.ts'
 
 // The pass changes no Hub data, so it keeps the cache the other writes refresh.
 export const sendFrameHandoff = {

@@ -10,8 +10,8 @@ import type {
   LocalizedText,
 } from '@conexus/contracts'
 import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/contracts'
-import { clockOf, count } from '../../../platform/dates.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { clockOf, count } from '../../../lib/dates.ts'
+import { i18n, textOf } from '../../../lib/i18n.ts'
 
 // The hours and minutes read the same in both languages.
 const INTERVAL_HOURS = {

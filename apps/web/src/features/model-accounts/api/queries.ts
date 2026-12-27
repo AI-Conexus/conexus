@@ -18,7 +18,7 @@ import {
   startModelAccountSignIn,
 } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 export function accountsQuery(companyId: CompanyId) {
   return hubQuery(listModelAccounts, { params: { companyId } })

@@ -3,7 +3,7 @@ import { ProjectAddressName, ProjectId } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ParsedLocation } from '@tanstack/react-router'
 import { notFound, redirect } from '@tanstack/react-router'
-import { idOrNotFound, readOrMissing, readOrNotFound } from '../../../platform/hub.ts'
+import { idOrNotFound, readOrMissing, readOrNotFound } from '../../../lib/hub.ts'
 import { projectByNameQuery, projectQuery } from '../api/queries.ts'
 
 /** What a Projeto's address holds: its address name, or its id (from before, or with no name). */

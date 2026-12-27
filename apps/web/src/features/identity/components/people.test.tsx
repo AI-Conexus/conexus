@@ -3,16 +3,16 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { PEDIDOS, refusal, sessionRead } from '../../../platform/test-hub.tsx'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { PEDIDOS, refusal, sessionRead } from '../../../lib/test-hub.tsx'
 import {
   CARLA,
   COMPANY_ACCESS_NONE,
   carlaOfCompany,
   companyAppAccessRead,
-} from '../../../platform/test-hub-access.tsx'
+} from '../../../lib/test-hub-access.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 import { bodyRows, hub, open, sectionOf, server } from '../test-people.tsx'
 
 test('dono: os membros com o papel, os convites pendentes e o formulário "Convidar pessoa"', async () => {

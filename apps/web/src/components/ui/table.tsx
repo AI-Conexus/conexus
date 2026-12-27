@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
-import { useIsMobile } from '../../platform/use-mobile.ts'
+import { cn } from '../../lib/cn.ts'
+import { useIsMobile } from '../../lib/use-mobile.ts'
 
 // Copied from shadcn's base-nova `table`, painted with brand tokens: a header band and no hairline between rows. The rows keep their
 // table display at every width, so a screen reader still hears a table on a phone.

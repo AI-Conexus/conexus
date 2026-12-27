@@ -6,8 +6,8 @@ import type {
   ProjectId,
   TeamId,
 } from '@conexus/contracts'
-import { i18n } from '../../../platform/i18n.ts'
-import { roleLabel } from '../../../platform/role-label.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { roleLabel } from '../../../lib/role-label.ts'
 
 /** The names the sentences read from their owners; one gone has none. */
 export type AdminNames = Readonly<{

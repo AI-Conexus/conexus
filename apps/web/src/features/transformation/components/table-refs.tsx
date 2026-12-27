@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { nameLink } from '../../../components/ui/button.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
 import { refText } from '../utils/run-sentences.ts'
 

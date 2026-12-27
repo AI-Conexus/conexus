@@ -3,8 +3,8 @@ import { NotFound, RouteReadFailure } from '../../../components/states.tsx'
 import { useLastCopies } from '../../../features/catalog/api/sources.ts'
 import { connectionsQuery } from '../../../features/connectors/api/queries.ts'
 import { ConnectorPage } from '../../../features/connectors/components/connector-page.tsx'
-import { readOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/connectors/$connector')({
   staticData: { place: i18n.t('common:nav.sources') },

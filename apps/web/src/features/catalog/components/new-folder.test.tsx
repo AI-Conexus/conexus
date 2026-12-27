@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import {
   LIST,
   listOf,

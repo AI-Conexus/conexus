@@ -2,7 +2,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 import { TriangleAlertIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Adapted from shadcn's base-nova `alert`: one line of text, no box. Colour carries the tone and
 // the words carry the meaning (design V35); the role is what makes a reader announce it (web W23).

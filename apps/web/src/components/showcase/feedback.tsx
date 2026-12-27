@@ -1,4 +1,4 @@
-import { HubFailure } from '../../platform/hub.ts'
+import { HubFailure } from '../../lib/hub.ts'
 import { ChangedNotice } from '../changed-notice.tsx'
 import { Empty, Loading, ReadFailure } from '../states.tsx'
 import { Alert, AlertBox } from '../ui/alert.tsx'

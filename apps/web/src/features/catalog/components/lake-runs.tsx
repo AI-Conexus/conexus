@@ -12,8 +12,8 @@ import {
 } from '../../../components/ui/collapsible.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
-import { count, lengthText } from '../../../platform/dates.ts'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { count, lengthText } from '../../../lib/dates.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { nativeText } from '../../connectors/utils/connection-sentences.ts'
 import {

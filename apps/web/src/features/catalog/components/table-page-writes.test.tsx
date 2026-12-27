@@ -1,8 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { failed, listOf, notas, openTreatment, refused } from '../../transformation/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 

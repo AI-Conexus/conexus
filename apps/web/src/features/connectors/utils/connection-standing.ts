@@ -7,8 +7,8 @@ import type {
   LakeRun,
 } from '@conexus/contracts'
 import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/contracts'
-import { whenOf } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { whenOf } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 // What a connection and its last copy say and ask of a person: one table for Integrações, Fontes,
 // the connection's page and a run's (card #2425). A refused login asks to connect again; a copy that

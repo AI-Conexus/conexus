@@ -2,8 +2,8 @@ import { CompanyId, PersonId } from '@conexus/contracts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { PEDIDOS } from '../../../platform/test-hub.tsx'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { PEDIDOS } from '../../../lib/test-hub.tsx'
 import { rememberProject, useRecentProjects } from './recent-projects.tsx'
 
 const companyId = CompanyId.parse(COMPANY.id)

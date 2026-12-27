@@ -10,9 +10,9 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { SidebarMenuButton } from '../../../components/ui/sidebar.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip.tsx'
-import { count } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { count } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { appTablesQuery } from '../api/queries.ts'
 
 const NO_APP = i18n.t('apps:data.noApp')

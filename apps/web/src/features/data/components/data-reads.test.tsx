@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { PEDIDOS, refusal } from '../../../platform/test-hub.tsx'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { PEDIDOS, refusal } from '../../../lib/test-hub.tsx'
 import { BRUNO, MATRIZ, openReads, read, readsHub, server, THREAD } from '../test-hub.tsx'
 
 // Configurações, Registro de dados (`p4-04` a `p4-06`): only an owner or an administrator (D1 (a)).

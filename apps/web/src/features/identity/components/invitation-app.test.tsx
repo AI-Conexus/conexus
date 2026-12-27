@@ -3,10 +3,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, sessionRead } from '../../../lib/test-hub.tsx'
+import { ENCOMENDAS } from '../../../lib/test-hub-access.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, sessionRead } from '../../../platform/test-hub.tsx'
-import { ENCOMENDAS } from '../../../platform/test-hub-access.tsx'
 
 const DAVI = { id: 'person-davi', name: 'Davi Costa', email: 'davi@example.test' }
 const ID = 'i'.repeat(32)

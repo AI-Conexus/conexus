@@ -3,9 +3,9 @@ import { FAILURES } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { sentenceOfCode } from '../../../platform/hub.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { sentenceOfCode } from '../../../lib/hub.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { NOTAS_SQL, openQueries, QUERIES, rows, savedQuery } from '../test-hub.tsx'
 
 const server = hubServer()

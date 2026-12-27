@@ -11,7 +11,7 @@ import {
 } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { COMPANY, problemOf } from '../../platform/fixtures.ts'
+import { COMPANY, problemOf } from '../../lib/fixtures.ts'
 
 type Answer = () => Response | undefined | Promise<Response | undefined>
 

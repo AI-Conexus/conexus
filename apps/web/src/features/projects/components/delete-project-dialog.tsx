@@ -17,10 +17,10 @@ import {
   AlertDialogTrigger,
 } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { keepsAttemptKey } from '../../../platform/attempt-key.ts'
-import { failurePhrase } from '../../../platform/failure-sentence.ts'
-import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { keepsAttemptKey } from '../../../lib/attempt-key.ts'
+import { failurePhrase } from '../../../lib/failure-sentence.ts'
+import { HubFailure, unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { projectQuery, sendProjectDeletion } from '../api/queries.ts'
 
 const UNCONFIRMED = unconfirmedText(

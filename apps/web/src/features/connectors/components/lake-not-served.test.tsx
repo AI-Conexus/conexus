@@ -1,8 +1,8 @@
 import { LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
 import { isMarked } from '../utils/lake-pick.ts'
 import {

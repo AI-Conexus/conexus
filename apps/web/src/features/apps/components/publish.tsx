@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
 } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
 import { publishVersion } from '../api/queries.ts'
 
 type PublishProps = {

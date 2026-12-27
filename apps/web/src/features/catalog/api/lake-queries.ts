@@ -15,8 +15,8 @@ import {
   listLakeTables,
 } from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
-import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { WHILE_QUIET, WHILE_RUNNING } from '../../../lib/follow-run.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 /** The copies' clock opens a round at its time; the screen asks this long after. */
 const AFTER_DUE = 5_000

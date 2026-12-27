@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { LIST, openData } from '../test-hub.tsx'
 
 // The Apps line of the tree of Dados: what it counts and what it opens.

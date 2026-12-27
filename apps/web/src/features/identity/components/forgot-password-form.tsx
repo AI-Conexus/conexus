@@ -16,8 +16,8 @@ import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
-import { HubFailure } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { HubFailure } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { requestRecovery } from '../api/queries.ts'
 
 const RECOVERY = z.object({ email: Email })

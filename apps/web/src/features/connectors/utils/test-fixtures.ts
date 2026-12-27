@@ -1,7 +1,7 @@
 import type { Connection as ConnectionOf } from '@conexus/contracts'
 import { Connection, ConnectorEntry, TestResult } from '@conexus/contracts'
-import { ANA } from '../../../platform/fixtures.ts'
-import { SANKHYA_SUBJECTS } from '../../../platform/test-kit.ts'
+import { ANA } from '../../../lib/fixtures.ts'
+import { SANKHYA_SUBJECTS } from '../../../lib/test-kit.ts'
 
 const KEYS_GUIDE = 'https://developer.example.test/chaves'
 

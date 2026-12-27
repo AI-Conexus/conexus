@@ -2,8 +2,8 @@ import { listDataGrants, listTeams } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import {
   bound,
   built,

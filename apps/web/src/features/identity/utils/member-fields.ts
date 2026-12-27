@@ -1,7 +1,7 @@
 import type { Member } from '@conexus/contracts'
 import { MEMBER_PROFILE_MAX } from '@conexus/contracts'
 import { z } from 'zod'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 /** The sentence under a field that holds more than the Hub keeps. */
 export const TOO_LONG = i18n.t('identity:profile.tooLong', { memberProfileMax: MEMBER_PROFILE_MAX })

@@ -70,7 +70,7 @@
     "apps/web/src/features/access/utils/reach.test.ts",
     "apps/web/src/features/apps/components/app-refused.test.tsx",
     "apps/web/src/features/connectors/components/lake-copied-changed.test.tsx",
-    "apps/web/src/platform/use-edit.test.tsx",
+    "apps/web/src/lib/use-edit.test.tsx",
     "apps/web/src/features/catalog/components/data-access.test.tsx",
     "apps/web/src/features/projects/components/access-conflict.test.tsx",
     "apps/web/src/features/transformation/components/new-treatment-conflict.test.tsx",

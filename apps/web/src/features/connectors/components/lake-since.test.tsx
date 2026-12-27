@@ -1,7 +1,7 @@
 import type { LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
 import { copiedLake } from '../utils/test-lake-fixtures.ts'
 

@@ -8,7 +8,7 @@ packages:
 code:
   - apps/web/src/routes/
   - apps/web/src/components/
-  - apps/web/src/platform/
+  - apps/web/src/lib/
   - apps/web/src/main.tsx
   - apps/web/vite.config.ts
   - apps/server/src/infra/http/screens.ts
@@ -61,7 +61,7 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | `routes/` | Who enters, what loads, which screen opens |
 | `features/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
 | `components/` | Pieces with no subject: shadcn primitives in `ui/`, frames in `layouts/`, composed pieces beside them |
-| `platform/` | The call to the [Hub](../../docs/glossary.md#hub), the cache, the attempt key, dates, theme |
+| `lib/` | The call to the [Hub](../../docs/glossary.md#hub), the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |
 
 [Web W1 and W4 to W6](../../docs/guides/web.md) say who may import whom. A route imports any subject; a subject imports only the ones [`.dependency-cruiser-web-subjects.cjs`](../../.dependency-cruiser-web-subjects.cjs) lists for it.
@@ -77,9 +77,9 @@ reads again what is behind first. A "not there" answer counts as what stands onl
 screen names in `left`, those of a table that moved or left; any other holds the screen and says so.
 
 A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
-only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject
+only in [`lib/lake-folders.ts`](../../apps/web/src/lib/lake-folders.ts), which every subject
 that shows a folder imports. The folder open in Dados is a value of the address, written by
-[`platform/data-search.ts`](../../apps/web/src/platform/data-search.ts). A table's page builds its path
+[`lib/data-search.ts`](../../apps/web/src/lib/data-search.ts). A table's page builds its path
 through the folders with `components/folder-links.tsx`, shows its whole SQL name with copy with
 `components/sql-name.tsx`, and links Settings › Acessos at a layer, a folder or a table with
 `components/access-link.tsx`, whose address names the layer by the lake's word (`silver`). On a phone a table's header keeps its actions in one
@@ -97,11 +97,11 @@ a ready image of the same state stands in.
 
 ### Data
 
-[`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's [operations](../../docs/glossary.md#operation);
+[`lib/hub.ts`](../../apps/web/src/lib/hub.ts) is the one way to the Hub's [operations](../../docs/glossary.md#operation);
 sign-in goes through the Better Auth client in
-[`platform/auth-client.ts`](../../apps/web/src/platform/auth-client.ts). `hubQuery` and
+[`lib/auth-client.ts`](../../apps/web/src/lib/auth-client.ts). `hubQuery` and
 `hubMutation` take an operation: the query key comes from its id and input, so no screen writes a
-key. [`platform/cache.ts`](../../apps/web/src/platform/cache.ts) builds the one `QueryClient`:
+key. [`lib/cache.ts`](../../apps/web/src/lib/cache.ts) builds the one `QueryClient`:
 
 - After a write, every query is stale, unless the write's `meta` says `keepCache`.
 - A failed read is shown and not retried.
@@ -109,11 +109,11 @@ key. [`platform/cache.ts`](../../apps/web/src/platform/cache.ts) builds the one 
   to return to.
 
 A read that follows a run repeats every 5 s while a run is open; those that use `follow-run.ts`
-also repeat for 30 s after the person's own request ([`follow-run.ts`](../../apps/web/src/platform/follow-run.ts)).
+also repeat for 30 s after the person's own request ([`follow-run.ts`](../../apps/web/src/lib/follow-run.ts)).
 The open table page of a Prata or Ouro table repeats while its read says a treatment run is open
 (`treating`), so a person who does not read the treatments sees it end too.
 
-[`platform/i18n.ts`](../../apps/web/src/platform/i18n.ts) exports `textOf` for connector texts
+[`lib/i18n.ts`](../../apps/web/src/lib/i18n.ts) exports `textOf` for connector texts
 that already arrive in both languages. It picks `en` in an English screen and `pt-BR` otherwise.
 The surrounding interface copy still comes from the translation catalogs via `t`.
 A Portuguese sentence that puts an article before a source's name asks for it as a format
@@ -133,7 +133,7 @@ schema exists.
 | The router, the cache and the providers | [`main.tsx`](../../apps/web/src/main.tsx) |
 | Routes | [`apps/web/src/routes/`](../../apps/web/src/routes/) |
 | Pieces | [`apps/web/src/components/`](../../apps/web/src/components/); the showcase is `apps/web/pieces.html` |
-| The data layer | [`apps/web/src/platform/`](../../apps/web/src/platform/) |
+| The data layer | [`apps/web/src/lib/`](../../apps/web/src/lib/) |
 
 ## What exists today
 

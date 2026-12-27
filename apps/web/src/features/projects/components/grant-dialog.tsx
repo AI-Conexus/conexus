@@ -2,7 +2,7 @@ import type { CompanyId, ConnectionId, ProjectId } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { sendGrant } from '../../connectors/api/queries.ts'
 import { ActionDialog } from '../../identity/components/member-actions.tsx'
 

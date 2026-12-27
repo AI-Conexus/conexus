@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group.tsx'
-import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { sqlNameOf } from '../../../lib/lake-folders.ts'
 import { useMay } from '../utils/member.ts'
 
 function Choice({ layer, name }: { layer: LakeLayer; name: LakeTableName }) {

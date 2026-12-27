@@ -1,7 +1,7 @@
 import type { DataRun, DataTreatmentRun } from '@conexus/contracts'
 import { countedAs, LAKE_ATTEMPTS } from '@conexus/contracts'
-import { clockOf, count, lengthText, whenOf } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { clockOf, count, lengthText, whenOf } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { intervalText } from '../../connectors/utils/lake-run-sentences.ts'
 
 // What one run of the day says (card #2183, criteria 15 and 6): one pill per state, its name, how

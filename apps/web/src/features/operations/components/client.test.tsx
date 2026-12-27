@@ -2,14 +2,14 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
 import {
   ACTIVE_CLIENT,
   centralHub,
   DELETING_CLIENT,
   hubServer,
   refusal,
-} from '../../../platform/test-hub.tsx'
+} from '../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
 const DETAIL = `/operations/clients/${DELETING_CLIENT.companyId}`

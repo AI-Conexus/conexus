@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { MATRIZ, openTables } from '../test-lake.tsx'
 import { copiedLake } from '../utils/test-lake-fixtures.ts'
 

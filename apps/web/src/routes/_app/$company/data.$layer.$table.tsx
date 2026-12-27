@@ -8,9 +8,9 @@ import {
   TablePage,
   TableReadFailure,
 } from '../../../features/catalog/components/table-page.tsx'
-import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { TableSearch } from '../../../platform/table-search.ts'
+import { idOrNotFound, readOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { TableSearch } from '../../../lib/table-search.ts'
 
 const Layer = z.enum(LAKE_LAYERS)
 

@@ -1,9 +1,9 @@
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { accountOf, modelHub, pickFromMenu } from '../test-hub.tsx'
 
@@ -31,7 +31,7 @@ function open(shown: View, answers: Answers = {}, path = PAGE) {
 
 /**
  * The item once it can be pressed: a write stays pending until its reads come back
- * (`platform/cache.ts`), so the new word shows a moment before the menu is enabled.
+ * (`lib/cache.ts`), so the new word shows a moment before the menu is enabled.
  */
 async function pickWhenFree(label: string, item: string) {
   const trigger = await screen.findByRole('button', { name: `Mais ações para ${label}` })

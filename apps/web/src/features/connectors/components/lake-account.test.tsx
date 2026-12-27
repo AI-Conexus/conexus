@@ -1,7 +1,7 @@
 import { LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import type { View } from '../test-hub.tsx'
 import { AUTHORIZE_URL, connectionsHub, mount, openSources, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf, GOOGLE_DRIVE } from '../utils/test-fixtures.ts'

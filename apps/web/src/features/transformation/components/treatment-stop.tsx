@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { sendTreatmentStop } from '../api/queries.ts'
 
 /**

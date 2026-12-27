@@ -2,7 +2,7 @@ import { AdminEntryView, listAdminEntries } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
-import { PEDIDOS, refusal } from '../../../platform/test-hub.tsx'
+import { PEDIDOS, refusal } from '../../../lib/test-hub.tsx'
 import { BRUNO, MATRIZ, openReads, readsHub } from '../test-hub.tsx'
 
 // Configurações, Registro de dados, aba **Administração**: only the owner (card of step C, C1.4).

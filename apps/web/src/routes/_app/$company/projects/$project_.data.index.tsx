@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { i18n } from '../../../../platform/i18n.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 // No table is open: on a computer, an empty space beside the list; on a phone, the list alone.
 export const Route = createFileRoute('/_app/$company/projects/$project_/data/')({

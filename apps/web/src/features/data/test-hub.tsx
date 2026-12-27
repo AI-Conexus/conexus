@@ -10,10 +10,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import type { z } from 'zod'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
+import { hubServer, memberView, PEDIDOS, sessionRead } from '../../lib/test-hub.tsx'
+import { mayOf } from '../../lib/test-may.ts'
 import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, memberView, PEDIDOS, sessionRead } from '../../platform/test-hub.tsx'
-import { mayOf } from '../../platform/test-may.ts'
 
 export const server = hubServer()
 

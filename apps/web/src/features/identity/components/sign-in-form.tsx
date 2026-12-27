@@ -15,8 +15,8 @@ import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
-import { failureAction, failurePhrase } from '../../../platform/failure-sentence.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { failureAction, failurePhrase } from '../../../lib/failure-sentence.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { sessionQuery, signIn } from '../api/queries.ts'
 
 const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })

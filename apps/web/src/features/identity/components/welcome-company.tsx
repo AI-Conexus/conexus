@@ -19,7 +19,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
-import { HubFailure } from '../../../platform/hub.ts'
+import { HubFailure } from '../../../lib/hub.ts'
 import { chooseNickname, companyQuery } from '../api/queries.ts'
 
 const route = getRouteApi('/_app/welcome/$companyId/company')

@@ -16,12 +16,7 @@ import {
   unshareProject,
 } from '@conexus/contracts'
 import { infiniteQueryOptions } from '@tanstack/react-query'
-import {
-  hubMutation,
-  hubQuery,
-  hubQueryPrefix,
-  keepWhileTextChanges,
-} from '../../../platform/hub.ts'
+import { hubMutation, hubQuery, hubQueryPrefix, keepWhileTextChanges } from '../../../lib/hub.ts'
 
 export function projectsQuery(companyId: CompanyId, page: string | undefined) {
   return hubQuery(listProjects, { params: { companyId }, query: { page } })

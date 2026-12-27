@@ -13,9 +13,9 @@ import { Drawer, DrawerContent, DrawerTrigger } from '../../../components/ui/dra
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { count } from '../../../platform/dates.ts'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { cn } from '../../../lib/cn.ts'
+import { count } from '../../../lib/dates.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { dataReadsQuery } from '../api/queries.ts'
 import type { ReadNames } from '../utils/read-sentences.ts'
 import {

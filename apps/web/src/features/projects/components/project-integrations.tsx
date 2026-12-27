@@ -10,8 +10,8 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
+import { i18n, textOf } from '../../../lib/i18n.ts'
 import {
   connectionsQuery,
   projectConnectionsQuery,

@@ -3,8 +3,8 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
+import { hubServer, refusal, sessionRead } from '../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../main.tsx'
-import { hubServer, refusal, sessionRead } from '../../platform/test-hub.tsx'
 
 // A card that draws and then cannot keep up. jsdom has none, so only the test below turns it on.
 vi.mock('./entry/entry-controller.ts', () => ({

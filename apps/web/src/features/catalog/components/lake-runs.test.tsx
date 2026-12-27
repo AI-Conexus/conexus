@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // What a round that did not complete says on the page of a lake table: the sentence of its code, the system's answer and the kind of read.

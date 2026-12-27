@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `card` (the shape: a surface, its content and its footer),
 // painted with brand tokens: white, its edge a shadow (design V19).

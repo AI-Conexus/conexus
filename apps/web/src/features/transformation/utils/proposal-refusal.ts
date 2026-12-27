@@ -1,5 +1,5 @@
-import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import type { TestReason } from './quality-sentences.ts'
 import { contractReason, testRefusal, tooManyTests } from './quality-sentences.ts'
 import { tableSentence } from './run-sentences.ts'

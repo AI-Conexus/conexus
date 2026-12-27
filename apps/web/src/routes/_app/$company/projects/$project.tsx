@@ -8,7 +8,7 @@ import { projectQuery } from '../../../../features/projects/api/queries.ts'
 import { ProjectArea } from '../../../../features/projects/components/area.tsx'
 import { enterProject, projectEntry } from '../../../../features/projects/utils/params.ts'
 import { View } from '../../../../features/projects/utils/search.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
 
 // The Prévia's view is in the address (web W18); a value that is not one of ours is the default.
 // The address before step 20 kept Sobre, Versões and Quem usa o app under `?lens=project`

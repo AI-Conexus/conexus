@@ -1,10 +1,10 @@
 import type { LakeFolder, LakeLayer } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { dataSearchOf } from '../platform/data-search.ts'
-import { i18n } from '../platform/i18n.ts'
-import { levelName, stepsOf } from '../platform/lake-folders.ts'
-import { layerName } from '../platform/lake-layers.ts'
+import { dataSearchOf } from '../lib/data-search.ts'
+import { i18n } from '../lib/i18n.ts'
+import { levelName, stepsOf } from '../lib/lake-folders.ts'
+import { layerName } from '../lib/lake-layers.ts'
 
 export function folderLinks(props: {
   layer: LakeLayer

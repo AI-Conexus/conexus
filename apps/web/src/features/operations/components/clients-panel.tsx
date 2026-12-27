@@ -12,7 +12,7 @@ import {
   SidebarMenu,
   SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { clientsQuery } from '../api/queries.ts'
 import { stateText } from './clients.tsx'
 

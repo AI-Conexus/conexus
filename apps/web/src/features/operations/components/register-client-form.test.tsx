@@ -3,7 +3,6 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
 import {
   awaitingClient,
   centralHub,
@@ -11,7 +10,8 @@ import {
   pageMain,
   refusal,
   undecided,
-} from '../../../platform/test-hub.tsx'
+} from '../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
 const CLIENT = awaitingClient()

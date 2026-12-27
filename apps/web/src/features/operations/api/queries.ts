@@ -12,7 +12,7 @@ import {
   renewInvitation,
 } from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 export function clientsQuery(page: string | undefined) {
   return hubQuery(listClients, { query: { page } })

@@ -1,6 +1,6 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { CheckIcon } from 'lucide-react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `dropdown-menu`, keeping the parts the account menu uses. The
 // popup takes a hairline instead of shadcn's shadow, since the brand has no shadow token (V3).

@@ -1,7 +1,7 @@
 import { ConnectionId } from '@conexus/contracts'
 import { screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { connection, LIST, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 const server = hubServer()

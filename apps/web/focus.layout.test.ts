@@ -11,7 +11,7 @@ import {
   presses,
   sessionReply,
 } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { central, companies, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 const SIGNED_OUT: Replies = {

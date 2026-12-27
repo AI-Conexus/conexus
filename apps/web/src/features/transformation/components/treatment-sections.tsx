@@ -19,8 +19,8 @@ import {
   CodeBlockTitle,
 } from '../../../components/ui/code-block.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
+import { cn } from '../../../lib/cn.ts'
+import { dayMonthAndHour, lengthText } from '../../../lib/dates.ts'
 import { treatedTableRunsQuery } from '../api/queries.ts'
 import { approvalLine, runText, versionLine } from '../utils/run-sentences.ts'
 import { Tests } from './treated-tests.tsx'

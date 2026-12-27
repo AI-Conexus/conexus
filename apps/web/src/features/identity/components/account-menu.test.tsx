@@ -3,9 +3,9 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test } from 'vitest'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { companyRead, hubServer, refusal, sessionRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { companyRead, hubServer, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect } from 'vitest'
-import { pickOption } from '../../platform/test-hub-access.tsx'
+import { pickOption } from '../../lib/test-hub-access.tsx'
 import { bound, LIST, listOf, MODEL_ID, modelOf, venda } from './test-hub.tsx'
 import { accepted, notNull } from './test-tests.ts'
 

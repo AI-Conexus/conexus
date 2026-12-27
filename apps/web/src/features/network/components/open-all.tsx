@@ -7,9 +7,9 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Switch } from '../../../components/ui/switch.tsx'
-import { dayOf } from '../../../platform/dates.ts'
-import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { dayOf } from '../../../lib/dates.ts'
+import { unconfirmedText, writeFailureText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import {
   closeAllNetworkMutation,
   openAllNetworkMutation,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { getDataRunLog, listDataRuns } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 
 // The hour the day is in is named whole, at the first and at the last bar of the strip (card #2472).

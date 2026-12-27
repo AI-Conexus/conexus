@@ -2,7 +2,7 @@ import type { CompanyId, Connection, ConnectionId, ConnectorEntry } from '@conex
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HubFailure } from '../../../platform/hub.ts'
+import { HubFailure } from '../../../lib/hub.ts'
 import { lakeTablesQuery } from '../api/lake-queries.ts'
 import { connectionQuery, REREAD_MS, sendDiscover, sendTest } from '../api/queries.ts'
 import { DatabaseLinkDialog } from './database-link.tsx'

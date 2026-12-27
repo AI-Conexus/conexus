@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'

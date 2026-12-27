@@ -3,8 +3,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { clientsQuery } from '../../../../features/operations/api/queries.ts'
 import { Clients } from '../../../../features/operations/components/clients.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/operations/clients/')({
   staticData: { place: i18n.t('operations:list.title') },

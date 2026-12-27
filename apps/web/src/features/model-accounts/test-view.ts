@@ -1,6 +1,6 @@
 import type { ModelFallback as Fallback, ProviderOrder, SignInKind } from '@conexus/contracts'
 import { ATTEMPT_KEY_HEADER, ModelAccount } from '@conexus/contracts'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
 
 type Offered = { id: string; name: string; models: { id: string; efforts: string[] }[] }
 type Chosen = { model: string; effort: string }

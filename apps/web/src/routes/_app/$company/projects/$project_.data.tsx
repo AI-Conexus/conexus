@@ -3,8 +3,8 @@ import { RouteReadFailure } from '../../../../components/states.tsx'
 import { appTablesQuery } from '../../../../features/apps/api/queries.ts'
 import { DataPage } from '../../../../features/apps/components/data.tsx'
 import { projectEntry } from '../../../../features/projects/utils/params.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 /** A list read this recently is not read again when the person moves between its tables. */
 const LIST_FRESH_MS = 30_000

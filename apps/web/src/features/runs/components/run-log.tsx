@@ -3,7 +3,7 @@ import { DAY_ZONE } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { CircleIcon, CircleXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../../platform/cn.ts'
+import { cn } from '../../../lib/cn.ts'
 import { runLogQuery } from '../api/queries.ts'
 
 /** The codes that say the run failed, whose lines stand out. */

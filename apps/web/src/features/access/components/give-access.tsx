@@ -10,7 +10,7 @@ import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { changesBetween } from '../../../platform/use-edit.ts'
+import { changesBetween } from '../../../lib/use-edit.ts'
 import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import { NO_LAKE, PLACE_GONE, useAccessData } from '../hooks/use-access-data.ts'
@@ -71,7 +71,7 @@ function GiveForm(props: {
           })
         setChosen((before) => before.filter((key) => key !== target.key))
       } catch {
-        // Every write, refused or not, has the grants read again (platform/cache.ts): who was given shows given.
+        // Every write, refused or not, has the grants read again (lib/cache.ts): who was given shows given.
         setGiving(false)
         return
       }

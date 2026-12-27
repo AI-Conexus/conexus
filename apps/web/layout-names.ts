@@ -1,5 +1,5 @@
 import { FAILURES } from '@conexus/contracts'
-import { problemOf } from './src/platform/fixtures.ts'
+import { problemOf } from './src/lib/fixtures.ts'
 
 /** A fake Hub's reply, as the layout harness gives one: a status and a JSON body. */
 type Reply = { status: number; json?: unknown }

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../components/ui/select.tsx'
-import { writeFailureText } from '../../../platform/hub.ts'
+import { writeFailureText } from '../../../lib/hub.ts'
 import { accountsQuery } from '../../model-accounts/api/queries.ts'
 import { modelLabel } from '../../model-accounts/utils/model-label.ts'
 import {

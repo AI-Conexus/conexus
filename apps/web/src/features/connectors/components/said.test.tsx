@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { nativeText } from '../utils/connection-sentences.ts'
 import { connectionOf, REFUSAL } from '../utils/test-fixtures.ts'
 import { Refused } from './said.tsx'

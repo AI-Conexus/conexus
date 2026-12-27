@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody, SectionTitle } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { companyAppsQuery } from '../api/queries.ts'
 
 function AppRows({ companyId }: { companyId: CompanyId }) {

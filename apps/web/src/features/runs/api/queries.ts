@@ -1,8 +1,8 @@
 import type { CompanyId, DataRun, DataRuns } from '@conexus/contracts'
 import { countedAs, DAY_ZONE, getDataRunLog, listDataRuns } from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
-import { hubQuery } from '../../../platform/hub.ts'
+import { WHILE_QUIET, WHILE_RUNNING } from '../../../lib/follow-run.ts'
+import { hubQuery } from '../../../lib/hub.ts'
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: DAY_ZONE })
 

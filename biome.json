@@ -84,7 +84,7 @@
           "level": "error",
           "options": {
             "deniedGlobals": {
-              "fetch": "The web calls the Hub only through platform/hub.ts (web W9)."
+              "fetch": "The web calls the Hub only through lib/hub.ts (web W9)."
             }
           }
         },
@@ -277,10 +277,10 @@
     {
       "includes": [
         "apps/web/**/*.test.tsx",
-        "apps/web/src/platform/test-hub.tsx",
-        "apps/web/src/platform/test-hub-access.tsx",
-        "apps/web/src/platform/test-hub-names.tsx",
-        "apps/web/src/platform/test-hub-versions.tsx",
+        "apps/web/src/lib/test-hub.tsx",
+        "apps/web/src/lib/test-hub-access.tsx",
+        "apps/web/src/lib/test-hub-names.tsx",
+        "apps/web/src/lib/test-hub-versions.tsx",
         "apps/web/src/features/model-accounts/test-hub.tsx",
         "apps/web/src/features/model-accounts/test-writes.tsx",
         "apps/web/src/features/identity/test-hub.tsx",

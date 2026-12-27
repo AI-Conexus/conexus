@@ -1,9 +1,9 @@
 import { LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { TreatmentPage } from '../../../features/transformation/components/treatment-page.tsx'
-import { idOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { TableSearch } from '../../../platform/table-search.ts'
+import { idOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { TableSearch } from '../../../lib/table-search.ts'
 
 // One treatment, by the Ouro table's whole SQL name, on its SQL, Origem e linhagem or Execuções
 // tab (#2193).

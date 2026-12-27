@@ -3,10 +3,9 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { Conexus, createConexus } from '../../../../main.tsx'
-import { COMPANY } from '../../../../platform/fixtures.ts'
-import { sentenceOfCode } from '../../../../platform/hub.ts'
-import type { ProjectsView } from '../../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../../lib/fixtures.ts'
+import { sentenceOfCode } from '../../../../lib/hub.ts'
+import type { ProjectsView } from '../../../../lib/test-hub.tsx'
 import {
   hubServer,
   PEDIDOS,
@@ -14,7 +13,8 @@ import {
   PEDIDOS_PREVIEW_ADDRESS,
   projectsRead,
   refusal,
-} from '../../../../platform/test-hub.tsx'
+} from '../../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../../main.tsx'
 import { previewChanged } from './queries.ts'
 
 const server = hubServer()

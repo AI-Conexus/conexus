@@ -22,7 +22,7 @@ import {
   SidebarMenuItem,
 } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { projectQuery } from '../api/queries.ts'
 import { ProjectPicker } from './project-picker.tsx'
 

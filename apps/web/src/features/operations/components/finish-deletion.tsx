@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
 import { sendDeletion } from '../api/queries.ts'
 import { useLeaveClient } from '../utils/leave-client.ts'
 

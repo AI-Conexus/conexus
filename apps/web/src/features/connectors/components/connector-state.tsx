@@ -1,6 +1,6 @@
 import type { Connection, ConnectorEntry, LakeRun } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../../platform/cn.ts'
+import { cn } from '../../../lib/cn.ts'
 import { stateBadge } from '../utils/connection-sentences.ts'
 import { standingOf, standingText } from '../utils/connection-standing.ts'
 

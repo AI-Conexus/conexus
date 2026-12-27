@@ -2,8 +2,8 @@ import { CalendarIcon, HashIcon, ToggleLeftIcon, TypeIcon } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../platform/cn.ts'
-import { count } from '../platform/dates.ts'
+import { cn } from '../lib/cn.ts'
+import { count } from '../lib/dates.ts'
 
 type GridColumn = {
   name: string

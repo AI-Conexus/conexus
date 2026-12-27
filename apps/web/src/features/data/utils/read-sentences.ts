@@ -6,8 +6,8 @@ import type {
   SourceReader,
 } from '@conexus/contracts'
 import { resultOf } from '@conexus/contracts'
-import { clockOf, dayAndHour, dayGroupOf } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { clockOf, dayAndHour, dayGroupOf } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 const AGENT_WORDS = {
   ASSISTANT: 'data:agent.assistant',

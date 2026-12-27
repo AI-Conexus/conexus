@@ -13,8 +13,8 @@ import {
   stopLakeCopyRun,
 } from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { useFollowRun } from '../../../platform/follow-run.ts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { useFollowRun } from '../../../lib/follow-run.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 /** A connection's tables. `useLakeTables` is the one reader that follows a round. */
 export function lakeTablesQuery(companyId: CompanyId, connectionId: ConnectionId) {

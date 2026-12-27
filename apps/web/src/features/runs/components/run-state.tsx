@@ -1,5 +1,5 @@
 import { CircleAlertIcon, CircleCheckIcon, CircleIcon, CircleXIcon } from 'lucide-react'
-import { cn } from '../../../platform/cn.ts'
+import { cn } from '../../../lib/cn.ts'
 import type { Pill } from '../utils/run-sentences.ts'
 
 const MARKS = {

@@ -2,8 +2,8 @@ import { ConnectionId, ConnectionSlug, TreatedTables } from '@conexus/contracts'
 import { screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { connection, lakeRun, lakeTable, openData, treatedTable } from '../test-hub.tsx'
 
 const server = hubServer()

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { built, LIST, listOf, notas, openTreatment } from '../test-hub.tsx'
 
 // Tratamentos reads on while a run is open, so the list shows the result without a reload.

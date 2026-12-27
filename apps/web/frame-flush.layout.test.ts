@@ -4,7 +4,7 @@ import type { Locator, Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import { owner } from './frame-replies.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
 import { OWNER, PROJECT_ADDRESS_NAME, projectsPage } from './sweep-replies.ts'
 

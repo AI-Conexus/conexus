@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { notas, venda } from '../../transformation/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 

@@ -4,8 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
-import { createCache } from '../../../platform/cache.ts'
+import { createCache } from '../../../lib/cache.ts'
 import {
   centralHub,
   homeHub,
@@ -13,7 +12,8 @@ import {
   NO_COMPANIES,
   pageMain,
   refusal,
-} from '../../../platform/test-hub.tsx'
+} from '../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 import { StatusPage } from './status-page.tsx'
 
 const server = hubServer()

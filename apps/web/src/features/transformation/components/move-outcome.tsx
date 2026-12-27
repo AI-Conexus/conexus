@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { InfoIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 /** Who stops and who starts reading the table with the move, by name, as the Hub works it out. */
 function reachText(

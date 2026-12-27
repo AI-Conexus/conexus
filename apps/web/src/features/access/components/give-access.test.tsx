@@ -2,7 +2,7 @@ import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { MODEL_ID } from '../../transformation/test-hub.tsx'
 import { accessHub, BRUNO, GIL, NO_LAKE, openAccess, rowTexts, vendasWorld } from '../test-hub.tsx'
 

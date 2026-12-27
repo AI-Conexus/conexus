@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { buttonVariants } from '../../../../components/ui/button.tsx'
 import { accountsQuery, providersQuery } from '../../../../features/model-accounts/api/queries.ts'
 import { LinkAccount } from '../../../../features/model-accounts/components/link-account.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 /** Step 2: a model account for the company, in step 11's three ways, or "Fazer depois". */
 function Step() {

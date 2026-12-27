@@ -2,7 +2,7 @@ import { TreatedTables } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { catalogOf } from '../test-catalog.ts'
 import { LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER, treatedTable } from '../test-hub.tsx'
 

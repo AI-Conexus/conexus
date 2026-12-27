@@ -3,9 +3,9 @@ import { CompanyId, CompanyNickname } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ParsedLocation } from '@tanstack/react-router'
 import { redirect } from '@tanstack/react-router'
-import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
-import type { RememberedList } from '../../../platform/remembered.ts'
-import { recall, remember } from '../../../platform/remembered.ts'
+import { idOrNotFound, readOrNotFound } from '../../../lib/hub.ts'
+import type { RememberedList } from '../../../lib/remembered.ts'
+import { recall, remember } from '../../../lib/remembered.ts'
 import { companyByNicknameQuery, companyQuery } from '../api/queries.ts'
 
 type Context = { queryClient: QueryClient }

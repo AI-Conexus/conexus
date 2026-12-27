@@ -4,15 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { Card } from '../../../components/ui/card.tsx'
-import { cn } from '../../../platform/cn.ts'
-import {
-  clockOf,
-  dayAndMonth,
-  dayMonthAndHour,
-  dayOf,
-  lengthText,
-} from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { cn } from '../../../lib/cn.ts'
+import { clockOf, dayAndMonth, dayMonthAndHour, dayOf, lengthText } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { everyText } from '../../connectors/utils/lake-run-sentences.ts'
 
 /** The hour of a time today, and the day with it for any other. */

@@ -1,11 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 // A route names its place when its module loads, so the language is English before the app is
 // imported.
 await i18n.changeLanguage('en')
-const { hubServer } = await import('../../../platform/test-hub.tsx')
+const { hubServer } = await import('../../../lib/test-hub.tsx')
 const { openQueries } = await import('../test-hub.tsx')
 
 const server = hubServer()

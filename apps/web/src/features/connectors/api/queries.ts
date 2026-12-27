@@ -26,7 +26,7 @@ import {
   testConnection,
   unlinkConnection,
 } from '@conexus/contracts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 /** The 100 s at which Cloudflare's edge cuts any answer (apps/server/src/infra/http/http.ts). */
 export const EDGE_CUT_MS = 100_000

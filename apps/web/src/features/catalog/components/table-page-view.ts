@@ -8,10 +8,10 @@ import type {
   TableRef,
   TreatedTable,
 } from '@conexus/contracts'
-import type { TableFreshness } from '../../../platform/freshness.ts'
-import { freshnessOf } from '../../../platform/freshness.ts'
-import { textOf } from '../../../platform/i18n.ts'
-import { levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
+import type { TableFreshness } from '../../../lib/freshness.ts'
+import { freshnessOf } from '../../../lib/freshness.ts'
+import { textOf } from '../../../lib/i18n.ts'
+import { levelName, sqlNameOf } from '../../../lib/lake-folders.ts'
 import type { Place } from '../../access/utils/reach.ts'
 import type { Notice } from '../../transformation/utils/quality-sentences.ts'
 

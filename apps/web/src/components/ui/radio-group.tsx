@@ -1,6 +1,6 @@
 import { Radio as RadioPrimitive } from '@base-ui/react/radio'
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { touchArea } from './button.tsx'
 
 // Copied from shadcn's base-nova `radio-group`, in the checkbox's dress: the lit ipê when on

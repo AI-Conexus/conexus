@@ -3,10 +3,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { authRefusal, refusal } from '../../../lib/test-hub.tsx'
+import { pickOption } from '../../../lib/test-hub-access.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { authRefusal, refusal } from '../../../platform/test-hub.tsx'
-import { pickOption } from '../../../platform/test-hub-access.tsx'
 import { hub, server } from '../test-people.tsx'
 
 // Configurações, Grupos (card of step C, C2.9): every member reads, who manages writes.

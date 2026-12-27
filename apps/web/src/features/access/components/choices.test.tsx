@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { accessHub, choose, GIL, NO_LAKE, NOTAS, openAccess, vendasWorld } from '../test-hub.tsx'
 
 // Por grupo ou pessoa: each layer's tree of folders and tables to mark (#2147, criterion 20).

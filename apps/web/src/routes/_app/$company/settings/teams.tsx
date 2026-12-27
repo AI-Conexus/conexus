@@ -4,8 +4,8 @@ import { ReadFailure } from '../../../../components/states.tsx'
 import { companyQuery, everyMemberQuery } from '../../../../features/identity/api/queries.ts'
 import { teamsQuery } from '../../../../features/identity/api/team-queries.ts'
 import { TEAMS_TEXT, Teams, TeamsPending } from '../../../../features/identity/components/teams.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/settings/teams')({
   staticData: {

@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { built, failed, listOf, notas, openTreatment } from '../../transformation/test-hub.tsx'
 import { connection, LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 

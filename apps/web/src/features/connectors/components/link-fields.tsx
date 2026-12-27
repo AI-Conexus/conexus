@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
 import { textLink } from '../../../components/ui/button.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
+import { cn } from '../../../lib/cn.ts'
+import { i18n, textOf } from '../../../lib/i18n.ts'
 
 export const NAME = 'name'
 

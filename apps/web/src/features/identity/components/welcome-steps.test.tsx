@@ -2,8 +2,8 @@ import { FAILURES } from '@conexus/contracts'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { COMPANY_PATH, companyHub, companyView, openAt } from '../test-hub.tsx'
 
 const server = hubServer()

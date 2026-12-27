@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { ChangedNotice } from '../../../components/changed-notice.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
+import { sqlNameOf } from '../../../lib/lake-folders.ts'
 
 /** Whether the Hub answered that it will not move; a call with no answer is not a refusal. */
 export function isRefusal(error: unknown): error is HubFailure {

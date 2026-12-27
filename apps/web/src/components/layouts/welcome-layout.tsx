@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../../brand/mark.tsx'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { PageHeader } from '../page-header.tsx'
 
 const STEPS = [1, 2, 3] as const

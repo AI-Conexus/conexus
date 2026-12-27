@@ -1,9 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, PEDIDOS, refusal } from '../../../platform/test-hub.tsx'
-import { versionsRead } from '../../../platform/test-hub-versions.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, PEDIDOS, refusal } from '../../../lib/test-hub.tsx'
+import { versionsRead } from '../../../lib/test-hub-versions.tsx'
 import type { View } from '../test-hub.tsx'
 import {
   API,

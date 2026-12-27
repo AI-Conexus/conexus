@@ -15,9 +15,9 @@ import {
 import { useEntryArt } from '../../../components/layouts/entry/entry-scene.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
-import { AUTH_FAILURES } from '../../../platform/auth-failures.ts'
-import { HubFailure } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { AUTH_FAILURES } from '../../../lib/auth-failures.ts'
+import { HubFailure } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { choosePassword } from '../api/queries.ts'
 
 const PASSWORD = z

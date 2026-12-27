@@ -1,7 +1,7 @@
 import type { CompanyId, PersonId, TeamId } from '@conexus/contracts'
 import { listTeams } from '@conexus/contracts'
-import { authClient } from '../../../platform/auth-client.ts'
-import { authData, hubQuery } from '../../../platform/hub.ts'
+import { authClient } from '../../../lib/auth-client.ts'
+import { authData, hubQuery } from '../../../lib/hub.ts'
 
 /** The company's groups and who is in each, as the Hub lists them for every member. */
 export function teamsQuery(companyId: CompanyId) {

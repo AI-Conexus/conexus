@@ -10,7 +10,7 @@ import type {
   TeamView,
   TreatmentModelId,
 } from '@conexus/contracts'
-import { folderOf, stepsOf } from '../../../platform/lake-folders.ts'
+import { folderOf, stepsOf } from '../../../lib/lake-folders.ts'
 
 // The web's copy of the server's rule of what a mark holds (`apps/server/src/platform/identity/lake-reach.ts`,
 // `holds`), which `apps/web` may not import; reach.test.ts runs the server's own cases against it.

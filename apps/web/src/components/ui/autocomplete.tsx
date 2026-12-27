@@ -1,5 +1,5 @@
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Base UI's `Autocomplete` parts, painted with the brand as `combobox.tsx` paints shadcn's Base UI
 // `combobox` (`apps/v4/registry/bases/base/ui/combobox.tsx`), part by part: most parts are

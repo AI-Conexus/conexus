@@ -1,8 +1,8 @@
 import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/contracts'
 import { TREATMENT_TESTS_MAX } from '@conexus/contracts'
-import { clockOf, count } from '../../../platform/dates.ts'
-import { i18n, textOf } from '../../../platform/i18n.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+import { clockOf, count } from '../../../lib/dates.ts'
+import { i18n, textOf } from '../../../lib/i18n.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
 import { runText } from './run-sentences.ts'
 
 export function testNumber(number: number): string {

@@ -19,8 +19,8 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { companyQuery, everyMemberQuery } from '../api/queries.ts'
 import {
   addToGroup,

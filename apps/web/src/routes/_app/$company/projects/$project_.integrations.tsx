@@ -7,8 +7,8 @@ import {
 import { projectQuery } from '../../../../features/projects/api/queries.ts'
 import { ProjectIntegrations } from '../../../../features/projects/components/project-integrations.tsx'
 import { projectEntry } from '../../../../features/projects/utils/params.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 // Like Sobre and Quem usa o app, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute('/_app/$company/projects/$project_/integrations')({

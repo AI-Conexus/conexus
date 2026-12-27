@@ -7,7 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 import { busyText, nativeText, reasonText } from '../utils/connection-sentences.ts'
 
 /**

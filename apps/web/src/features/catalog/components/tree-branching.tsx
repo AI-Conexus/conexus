@@ -4,8 +4,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import { Collapsible, CollapsibleContent } from '../../../components/ui/collapsible.tsx'
 import { SidebarMenuArrow } from '../../../components/ui/sidebar-tree.tsx'
-import { DataSearch } from '../../../platform/data-search.ts'
-import { folderOf } from '../../../platform/lake-folders.ts'
+import { DataSearch } from '../../../lib/data-search.ts'
+import { folderOf } from '../../../lib/lake-folders.ts'
 import type { TreeTable } from '../hooks/use-tree-layers.ts'
 
 // What the catalog tree's items share: where the open page sits, and the arrow that opens a branch.

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { sessionQuery } from '../features/identity/api/queries.ts'
-import { initialActionOf } from '../platform/initial.ts'
+import { initialActionOf } from '../lib/initial.ts'
 
 export type RouterContext = { queryClient: QueryClient }
 

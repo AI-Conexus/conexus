@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { UserRoundIcon } from 'lucide-react'
 import { MyProfile } from '../../../../features/identity/components/member-profile.tsx'
 import { MyAccount } from '../../../../features/identity/components/my-account.tsx'
-import { i18n } from '../../../../platform/i18n.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/settings/account')({
   staticData: {

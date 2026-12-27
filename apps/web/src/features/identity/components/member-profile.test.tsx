@@ -3,17 +3,11 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { sentenceOfCode } from '../../../lib/hub.ts'
+import { companyRead, hubServer, memberView, refusal, sessionRead } from '../../../lib/test-hub.tsx'
+import { COMPANY_ACCESS_NONE } from '../../../lib/test-hub-access.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { sentenceOfCode } from '../../../platform/hub.ts'
-import {
-  companyRead,
-  hubServer,
-  memberView,
-  refusal,
-  sessionRead,
-} from '../../../platform/test-hub.tsx'
-import { COMPANY_ACCESS_NONE } from '../../../platform/test-hub-access.tsx'
 
 const server = hubServer()
 const ACCOUNT = `/${COMPANY.nickname}/settings/account`

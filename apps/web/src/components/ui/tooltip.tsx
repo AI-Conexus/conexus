@@ -1,5 +1,5 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `tooltip`, painted ink on on-ink.
 export function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {

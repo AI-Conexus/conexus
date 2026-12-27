@@ -2,8 +2,8 @@ import { AppTables as TablesShape } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { refusal } from '../../../platform/test-hub.tsx'
-import { versionsRead } from '../../../platform/test-hub-versions.tsx'
+import { refusal } from '../../../lib/test-hub.tsx'
+import { versionsRead } from '../../../lib/test-hub-versions.tsx'
 import { asked, LONG, open, PROJECT, rowsOf, server, TABLES } from '../test-data.tsx'
 
 beforeEach(() => server.use(versionsRead({ versions: [] })))

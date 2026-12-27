@@ -9,8 +9,8 @@ import {
   membersQuery,
 } from '../../../../features/identity/api/queries.ts'
 import { People } from '../../../../features/identity/components/people.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 const Search = z.object({
   members: listMembers.input.query.shape.page.catch(undefined),

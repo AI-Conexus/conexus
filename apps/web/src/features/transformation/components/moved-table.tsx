@@ -4,7 +4,7 @@ import { Navigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
 import { movedTableQuery } from '../api/queries.ts'
 
 /**

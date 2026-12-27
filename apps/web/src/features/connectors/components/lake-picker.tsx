@@ -9,7 +9,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '../../../components/ui/input-group.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import {
   groupsOf,

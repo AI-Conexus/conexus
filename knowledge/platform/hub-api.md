@@ -13,7 +13,7 @@ code:
   - apps/server/src/infra/edit/edit.ts
   - apps/server/src/infra/edit/edit-open.ts
   - apps/server/src/infra/edit/write-piece.ts
-  - apps/web/src/platform/use-edit.ts
+  - apps/web/src/lib/use-edit.ts
   - scripts/emit-openapi.ts
 ---
 
@@ -89,7 +89,7 @@ any of this: review is. Each edit has its case in
 [`edit-cases.test.ts`](../../apps/server/src/platform/identity/edit-cases.test.ts): two saves from one
 reading, released together.
 
-On the screen, [`use-edit.ts`](../../apps/web/src/platform/use-edit.ts) is the only maker of an
+On the screen, [`use-edit.ts`](../../apps/web/src/lib/use-edit.ts) is the only maker of an
 edit's body. `useEdit` keeps what the person saw at their first change, sends only the changed
 parts, and on a refusal keeps their choice; a control with no draft of its own sends
 `changesBetween` what it showed and what was asked. Either refusal shows in `SeenNotice`, from
@@ -105,7 +105,7 @@ the company, a table is moved. A screen then calls `useEdit` above its choice of
 passes `there` as `false`: a draft turns `gone` on, which says what a changed value says, and
 "Ver como está agora" lets the draft go. With nothing typed the screen only updates. A list whose
 rows each hold their own draft keeps the rows that left with
-[`use-kept.ts`](../../apps/web/src/platform/use-kept.ts); a proposal of a change, a command and not
+[`use-kept.ts`](../../apps/web/src/lib/use-kept.ts); a proposal of a change, a command and not
 an edit, stands above what its page shows for the same reason.
 
 [`write-not-declared.json`](../../apps/server/src/platform/identity/write-not-declared.json) lists the
@@ -134,7 +134,7 @@ sends the body and the attempt key, and parses the success with the operation's 
 end is a thrown `HubFailure`; `outcomeUnknown` is `false` only when the [Hub](../../docs/glossary.md#hub)'s whole answer settles
 what happened. A call has a 10 s deadline unless it names another, and the client never retries.
 The screens reach it only through
-[`platform/hub.ts`](../../apps/web/src/platform/hub.ts).
+[`lib/hub.ts`](../../apps/web/src/lib/hub.ts).
 
 ### The OpenAPI document
 

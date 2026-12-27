@@ -6,7 +6,7 @@ import {
   listCompanyAppTables,
   publishAppVersion,
 } from '@conexus/contracts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 export function versionsQuery(companyId: CompanyId, projectId: ProjectId) {
   return hubQuery(listAppVersions, { params: { companyId, projectId } })

@@ -1,5 +1,5 @@
 import type { ProjectSummary } from '@conexus/contracts'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 /** What a Projeto's app is, in the words a person reads: published, still being built, or not begun. */
 export type ProjectState =

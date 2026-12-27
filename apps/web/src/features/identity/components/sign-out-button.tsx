@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { useSignOut } from '../utils/sign-out.ts'
 
 /** "Sair do Conexus" as a button, for a page with no account menu; a failure says why beside it. */

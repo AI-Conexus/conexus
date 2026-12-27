@@ -2,8 +2,8 @@ import { exportDataReads } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { refusal } from '../../../lib/test-hub.tsx'
 import { openReads, read, readsHub, server } from '../test-hub.tsx'
 
 // Exportar (criterion 80): the period, the file and the cut at 5,000.

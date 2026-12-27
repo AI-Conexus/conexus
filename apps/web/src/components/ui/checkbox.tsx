@@ -1,6 +1,6 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
 import { CheckIcon, MinusIcon } from 'lucide-react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { touchArea } from './button.tsx'
 
 // Modelled on shadcn's base-nova `checkbox`: the lit ipê when on (design V5), a grey box with a

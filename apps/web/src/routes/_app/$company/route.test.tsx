@@ -6,9 +6,9 @@ import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
 import { connectionsHub, pageOf, viewOf } from '../../../features/connectors/test-hub.tsx'
 import { connectionOf, MERCADO_LIVRE } from '../../../features/connectors/utils/test-fixtures.ts'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, projectsRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, projectsRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}`

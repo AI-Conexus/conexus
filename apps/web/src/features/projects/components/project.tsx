@@ -2,7 +2,7 @@ import type { CompanyId, ProjectId } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
-import { dayOf } from '../../../platform/dates.ts'
+import { dayOf } from '../../../lib/dates.ts'
 import { projectQuery } from '../api/queries.ts'
 import { DeleteProjectDialog } from './delete-project-dialog.tsx'
 

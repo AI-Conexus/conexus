@@ -1,5 +1,5 @@
 import type { Connection, ConnectorEntry, LocalizedText } from '@conexus/contracts'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 import type { CopyFacts } from './connection-standing.ts'
 import { standingOf } from './connection-standing.ts'
 

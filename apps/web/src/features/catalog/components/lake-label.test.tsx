@@ -1,7 +1,7 @@
 import { fireEvent, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, pageMain } from '../../../platform/test-hub.tsx'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer, pageMain } from '../../../lib/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 
 // The founder's amendment on #1943: the sentence names the table the round stopped on by its label.

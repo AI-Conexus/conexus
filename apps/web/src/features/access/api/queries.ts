@@ -7,7 +7,7 @@ import {
   setConnectionAccess,
   setLakeAccess,
 } from '@conexus/contracts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 /** Every grant of data of the company, by target, for an owner or an administrator. */
 export function dataGrantsQuery(companyId: CompanyId) {

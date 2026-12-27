@@ -1,4 +1,4 @@
-import { freshnessText } from '../../../platform/freshness.ts'
+import { freshnessText } from '../../../lib/freshness.ts'
 import { standingOf, standingText } from '../../connectors/utils/connection-standing.ts'
 import type { Source } from '../api/sources.ts'
 

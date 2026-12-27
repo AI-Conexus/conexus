@@ -6,7 +6,7 @@ import {
 } from '@conexus/contracts'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { dataTreeReplies } from './sweep-data-tree-replies.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'

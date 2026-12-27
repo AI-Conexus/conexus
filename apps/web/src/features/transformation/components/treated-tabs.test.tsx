@@ -1,7 +1,7 @@
 // The tab of a treated table or a treatment lives in the address.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer, pageMain } from '../../../platform/test-hub.tsx'
+import { hubServer, pageMain } from '../../../lib/test-hub.tsx'
 import { LIST, listOf, MODEL_ID, modelOf, notas, openTreatment, venda } from '../test-hub.tsx'
 
 const server = hubServer()

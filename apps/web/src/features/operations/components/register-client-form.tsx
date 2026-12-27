@@ -13,9 +13,9 @@ import {
   useSchemaForm,
 } from '../../../components/form.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { useAttemptKey } from '../../../lib/attempt-key.ts'
+import { unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { sendRegistration } from '../api/queries.ts'
 import { ClientFields, fieldOf, undecided } from './client-fields.tsx'
 

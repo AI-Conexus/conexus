@@ -14,8 +14,8 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
-import { sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { sentenceOfCode, unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { addNetworkDomainMutation } from '../api/queries.ts'
 import { Fact } from './domain-words.tsx'
 

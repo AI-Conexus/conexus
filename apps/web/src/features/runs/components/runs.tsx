@@ -19,8 +19,8 @@ import {
   TableRow,
 } from '../../../components/ui/table.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../components/ui/toggle-group.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { clockOf, count } from '../../../platform/dates.ts'
+import { cn } from '../../../lib/cn.ts'
+import { clockOf, count } from '../../../lib/dates.ts'
 import { useMay } from '../../connectors/utils/may.ts'
 import { dataRunsQuery } from '../api/queries.ts'
 import {

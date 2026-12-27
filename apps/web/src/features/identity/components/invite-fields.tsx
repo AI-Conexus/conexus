@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../components/ui/select.tsx'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { HubFailure } from '../../../platform/hub.ts'
+import { useAttemptKey } from '../../../lib/attempt-key.ts'
+import { HubFailure } from '../../../lib/hub.ts'
 
 export type RoleOption = { value: string; label: string }
 

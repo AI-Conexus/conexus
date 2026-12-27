@@ -2,8 +2,8 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
+import { homeHub, hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { homeHub, hubServer, refusal } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 const OPEN = `/apps/open?host=pedidos--empresa-teste&binding=${'b'.repeat(43)}`

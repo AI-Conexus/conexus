@@ -3,7 +3,7 @@ import { ConnectionId, ConnectionSlug } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ParsedLocation } from '@tanstack/react-router'
 import { notFound, redirect } from '@tanstack/react-router'
-import { HubFailure, idOrNotFound } from '../../../platform/hub.ts'
+import { HubFailure, idOrNotFound } from '../../../lib/hub.ts'
 import { connectionBySlugQuery, connectionQuery } from '../api/queries.ts'
 
 /** What a connection's address holds: its slug, or its id (from before, or a list without slugs). */

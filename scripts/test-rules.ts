@@ -202,8 +202,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'web-tree-shape': [
     'apps/web/src/widgets/button.ts',
-    '../platform/hub.ts',
-    { 'apps/web/src/platform/hub.ts': PUBLIC },
+    '../lib/hub.ts',
+    { 'apps/web/src/lib/hub.ts': PUBLIC },
   ],
   'base-ui-only-in-components-ui': [
     'apps/web/src/features/catalog/components/x.tsx',
@@ -212,8 +212,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'web-subject-shape': [
     'apps/web/src/features/status/loose.ts',
-    '../../platform/hub.ts',
-    { 'apps/web/src/platform/hub.ts': PUBLIC },
+    '../../lib/hub.ts',
+    { 'apps/web/src/lib/hub.ts': PUBLIC },
   ],
   // The newest support folder, config/ (W36): the places import no subject.
   'web-support-does-not-import-subject': [

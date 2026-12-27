@@ -1,6 +1,6 @@
 import type { DataReadEntry } from '@conexus/contracts'
-import { saveBlob } from '../../../platform/download.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { saveBlob } from '../../../lib/download.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import type { ReadNames } from './read-sentences.ts'
 import { agentOf, placeOf, resultWord, whatOf } from './read-sentences.ts'
 

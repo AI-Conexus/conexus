@@ -4,7 +4,7 @@ import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
 import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { useSidebar } from './sidebar.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
 

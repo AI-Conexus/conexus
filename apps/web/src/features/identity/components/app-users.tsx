@@ -8,7 +8,7 @@ import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { textLink } from '../../../components/ui/button.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { companyAppAccessQuery, revokeEveryApp } from '../api/queries.ts'
 import { ActionDialog, isGone } from './member-actions.tsx'
 

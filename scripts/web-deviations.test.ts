@@ -225,7 +225,7 @@ const DEVIATIONS: Deviation[] = [
     ceiling: 0,
     find: (tree) =>
       tree.files
-        .filter((file) => isSource(file) && file !== 'platform/fixtures.ts')
+        .filter((file) => isSource(file) && file !== 'lib/fixtures.ts')
         .filter((file) => readsFailureText(file, tree.read(file))),
   },
 ]
@@ -293,7 +293,7 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       'features/a/other.ts': 'export const a = (form: { action: string }) => form.action\n',
       'features/a/own.ts': PHRASE_READ.replace('@conexus/contracts', './rows.ts'),
       'features/a/phrase.test.ts': PHRASE_READ,
-      'platform/fixtures.ts': PHRASE_READ,
+      'lib/fixtures.ts': PHRASE_READ,
     }),
   )
   assert.deepEqual(

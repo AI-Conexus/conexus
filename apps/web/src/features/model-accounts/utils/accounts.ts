@@ -9,10 +9,10 @@ import type {
   StartSource,
 } from '@conexus/contracts'
 import { providerOfModel, runningEffort } from '@conexus/contracts'
-import { hourOf } from '../../../platform/dates.ts'
-import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import type { Kept } from '../../../platform/use-kept.ts'
+import { hourOf } from '../../../lib/dates.ts'
+import { unconfirmedText, writeFailureText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import type { Kept } from '../../../lib/use-kept.ts'
 import { modelLabel } from './model-label.ts'
 
 export const KIND_NAMES = {

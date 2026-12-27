@@ -23,8 +23,8 @@ import {
   stopTreatmentRun,
 } from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { useFollowRun } from '../../../platform/follow-run.ts'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { useFollowRun } from '../../../lib/follow-run.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 export function isOpen(run: TreatedTables['lastRun']): run is NonNullable<typeof run> & {
   state: 'STARTING' | 'RUNNING'

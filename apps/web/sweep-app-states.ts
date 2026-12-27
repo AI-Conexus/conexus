@@ -8,8 +8,8 @@ import {
 } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
-import { mayOf } from './src/platform/test-may.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
+import { mayOf } from './src/lib/test-may.ts'
 import type { State } from './sweep-kit.ts'
 import { createRefused, waitFor } from './sweep-kit.ts'
 import {

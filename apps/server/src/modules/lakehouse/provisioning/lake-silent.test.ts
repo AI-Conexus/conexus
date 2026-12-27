@@ -4,7 +4,7 @@ import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from '../../../infra/
 import { awsAt, session } from '../../../infra/aws/test-aws-wire.ts'
 import { lakeIn, lakeLines, lakeWorld, readLake, TEST_STACK } from './test-lake.ts'
 
-/** How long the screen waits for the Hub (`DEADLINE_MS` in web platform/hub.ts). */
+/** How long the screen waits for the Hub (`DEADLINE_MS` in web lib/hub.ts). */
 const SCREEN_DEADLINE_MS = 10_000
 
 test('lago: a AWS calada não derruba a leitura, dentro do prazo da tela', async (t) => {

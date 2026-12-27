@@ -9,9 +9,9 @@ import { LayerList } from '../../../components/layer-list.tsx'
 import { ListPage, ObjectPath } from '../../../components/object-page.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { i18n } from '../../../platform/i18n.ts'
-import { folderOf, stepsOf, tableCount } from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { folderOf, stepsOf, tableCount } from '../../../lib/lake-folders.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
 import {
   RowMoveMenu,
   useMoveWindow,

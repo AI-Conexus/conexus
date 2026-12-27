@@ -1,6 +1,6 @@
 import type { LakeRun } from '@conexus/contracts'
-import { count } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { count } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { attemptText } from '../../connectors/utils/lake-run-sentences.ts'
 
 /** What a cell with nothing to say shows, in both languages. */

@@ -7,8 +7,8 @@ import type {
   ProjectAccess,
   SignInCompleted,
 } from '@conexus/contracts'
-import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { clockOf, dayAndMonth } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { refusedWord } from './connection-standing.ts'
 
 type Auth = ConnectorEntry['auth']

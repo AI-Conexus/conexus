@@ -25,9 +25,9 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { DataSearch, dataSearchOf } from '../../../platform/data-search.ts'
-import { layerFreshness } from '../../../platform/freshness.ts'
+import { cn } from '../../../lib/cn.ts'
+import { DataSearch, dataSearchOf } from '../../../lib/data-search.ts'
+import { layerFreshness } from '../../../lib/freshness.ts'
 import {
   folderOf,
   foldersIn,
@@ -35,8 +35,8 @@ import {
   sqlNameOf,
   stepsOf,
   tableCount,
-} from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+} from '../../../lib/lake-folders.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
 import type { TreeLayer, TreeTable } from '../hooks/use-tree-layers.ts'
 import { useTreeLayers } from '../hooks/use-tree-layers.ts'
 import { useMay } from '../utils/member.ts'

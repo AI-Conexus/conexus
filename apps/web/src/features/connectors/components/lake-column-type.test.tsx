@@ -3,7 +3,7 @@ import { LakeCopyRun, LakeRun, LakeTablesOfConnection } from '@conexus/contracts
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ, openTables } from '../test-lake.tsx'
 import { columnKindText } from '../utils/lake-run-sentences.ts'

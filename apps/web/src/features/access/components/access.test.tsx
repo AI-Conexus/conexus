@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, pageMain, refusal } from '../../../platform/test-hub.tsx'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer, pageMain, refusal } from '../../../lib/test-hub.tsx'
 import { MODEL_ID } from '../../transformation/test-hub.tsx'
 import {
   accessHub,

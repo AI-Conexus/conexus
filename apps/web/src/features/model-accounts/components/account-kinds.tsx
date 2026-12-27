@@ -7,7 +7,7 @@ import { SeenNotice } from '../../../components/changed-notice.tsx'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
-import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
+import { shownOnScreen, useEdit } from '../../../lib/use-edit.ts'
 import { kindsQuery, sendKinds } from '../api/queries.ts'
 import { KIND_NAMES, refusalText } from '../utils/accounts.ts'
 

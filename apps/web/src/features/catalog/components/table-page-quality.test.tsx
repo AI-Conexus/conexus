@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { built, listOf, notas, openTreatment } from '../../transformation/test-hub.tsx'
 import { endOf, moldView, notNull } from '../../transformation/test-tests.ts'
 import { LIST } from '../test-hub.tsx'

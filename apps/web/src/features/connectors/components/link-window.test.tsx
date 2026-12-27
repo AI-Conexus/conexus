@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http } from 'msw'
 import { expect, test } from 'vitest'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, refusal, undecided } from '../../../platform/test-hub.tsx'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer, refusal, undecided } from '../../../lib/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import {
   connectionsHub,

@@ -18,7 +18,7 @@ import {
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
 import { sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
 import type { useCopyEdit } from '../hooks/use-copy-edit.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'

@@ -9,9 +9,9 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { REFUSAL, SANKHYA } from '../utils/test-fixtures.ts'
 
 const server = hubServer()

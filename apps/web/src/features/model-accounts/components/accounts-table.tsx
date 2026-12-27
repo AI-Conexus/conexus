@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { FramedTable } from '../../../components/ui/table.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 const COLUMNS = [
   { name: i18n.t('model-accounts:table.order'), width: 'lg:w-14' },

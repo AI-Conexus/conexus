@@ -2,7 +2,7 @@ import { listAppVersions } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { NO_PROJECTS_TITLE } from './src/features/projects/utils/project-state.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { createRefused, waitFor } from './sweep-kit.ts'
 import {

@@ -4,8 +4,8 @@ import { RouteReadFailure } from '../../../../components/states.tsx'
 import { everyMemberQuery } from '../../../../features/identity/api/queries.ts'
 import { accountsQuery, providersQuery } from '../../../../features/model-accounts/api/queries.ts'
 import { ModelAccounts } from '../../../../features/model-accounts/components/model-accounts.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/settings/model-accounts')({
   staticData: {

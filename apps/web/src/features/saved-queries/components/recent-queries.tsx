@@ -4,8 +4,8 @@ import { HistoryIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../components/states.tsx'
 import { SidebarMenuButton } from '../../../components/ui/sidebar.tsx'
-import { clockOf, dayGroupOf, relativeDayOf } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { clockOf, dayGroupOf, relativeDayOf } from '../../../lib/dates.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { ownQueriesQuery } from '../api/queries.ts'
 
 /** The hour of a run of today, and how many days back an older one was. */

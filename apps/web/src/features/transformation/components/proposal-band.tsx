@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, CircleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { dayMonthAndHour } from '../../../platform/dates.ts'
+import { dayMonthAndHour } from '../../../lib/dates.ts'
 
 /** A proposal waiting for the yes, as one band that opens it: the table, the version, who and when. */
 export function ProposalBand(props: {

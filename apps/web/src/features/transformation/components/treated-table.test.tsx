@@ -1,8 +1,8 @@
 import { FAILURES } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import {
   bound,
   built,

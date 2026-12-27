@@ -3,7 +3,7 @@ import { LakeRun, LakeTablesOfConnection as View } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http } from 'msw'
 import { expect, test } from 'vitest'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
 import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 

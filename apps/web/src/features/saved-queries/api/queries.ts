@@ -1,8 +1,8 @@
 import type { CompanyId, ReadAnswer } from '@conexus/contracts'
 import { deleteSavedQuery, listOwnQueries, listSavedQueries, saveQuery } from '@conexus/contracts'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
-import { lakeRead } from '../../../platform/lake-read.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
+import { lakeRead } from '../../../lib/lake-read.ts'
 
 type Ran = { answer: ReadAnswer; ms: number }
 

@@ -22,11 +22,11 @@ import { NotFound } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
-import { dayAndHour } from '../../../platform/dates.ts'
-import { failureAction } from '../../../platform/failure-sentence.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { roleLabel } from '../../../platform/role-label.ts'
+import { dayAndHour } from '../../../lib/dates.ts'
+import { failureAction } from '../../../lib/failure-sentence.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { roleLabel } from '../../../lib/role-label.ts'
 import {
   acceptCompanyInvitation,
   acceptReceivedInvitation,

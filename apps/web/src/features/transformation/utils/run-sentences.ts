@@ -1,9 +1,9 @@
 import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/contracts'
 import { TreatmentRunFailure } from '@conexus/contracts'
-import { clockOf, count, dayMonthAndHour } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { sqlNameOf } from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+import { clockOf, count, dayMonthAndHour } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { sqlNameOf } from '../../../lib/lake-folders.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
 
 /** What a run's failure says: a closed set, so a new code of the Hub does not typecheck until it has its words (code C22). */
 const RUN_REASONS = {

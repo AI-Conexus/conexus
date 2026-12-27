@@ -11,9 +11,9 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
-import { dataSearchOf } from '../../../platform/data-search.ts'
-import { sqlNameOf, stepsOf } from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
+import { dataSearchOf } from '../../../lib/data-search.ts'
+import { sqlNameOf, stepsOf } from '../../../lib/lake-folders.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
 import { lakeCatalogQuery } from '../api/lake-queries.ts'
 import type { TreeLayer } from '../hooks/use-tree-layers.ts'
 import { FolderPlate } from './layer-folders.tsx'

@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronRightIcon } from 'lucide-react'
-import { cn } from '../platform/cn.ts'
-import { i18n } from '../platform/i18n.ts'
+import { cn } from '../lib/cn.ts'
+import { i18n } from '../lib/i18n.ts'
 
 // The wizard's bar as the Nekt draws it (numbered steps, the done ones ticked, the current one
 // marked), built from the sheet's tokens; no library has the piece. It is a list to read, not a

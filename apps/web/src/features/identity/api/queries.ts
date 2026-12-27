@@ -28,19 +28,9 @@ import {
 } from '@conexus/contracts'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
 import { z } from 'zod'
-import { authClient } from '../../../platform/auth-client.ts'
-import {
-  INVITE_TOO_MANY,
-  RECOVERY_TOO_MANY,
-  SIGN_IN_TOO_MANY,
-} from '../../../platform/auth-failures.ts'
-import {
-  authData,
-  HubFailure,
-  hubMutation,
-  hubQuery,
-  hubQueryPrefix,
-} from '../../../platform/hub.ts'
+import { authClient } from '../../../lib/auth-client.ts'
+import { INVITE_TOO_MANY, RECOVERY_TOO_MANY, SIGN_IN_TOO_MANY } from '../../../lib/auth-failures.ts'
+import { authData, HubFailure, hubMutation, hubQuery, hubQueryPrefix } from '../../../lib/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
 const KEEP_CACHE = { keepCache: true } as const

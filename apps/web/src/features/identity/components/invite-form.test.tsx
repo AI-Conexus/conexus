@@ -2,15 +2,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import type { LibraryRow } from '../../../lib/fixtures.ts'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { companyRead, hubServer, libraryInvitations, sessionRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import type { LibraryRow } from '../../../platform/fixtures.ts'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import {
-  companyRead,
-  hubServer,
-  libraryInvitations,
-  sessionRead,
-} from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 

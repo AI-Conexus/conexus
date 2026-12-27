@@ -1,5 +1,5 @@
 import { AppTableName } from '@conexus/contracts'
-import { idOrNotFound } from '../../../platform/hub.ts'
+import { idOrNotFound } from '../../../lib/hub.ts'
 
 /** The `$table` of the Dados routes: a name the contract would never issue is the not-found page. */
 export const tableParams = {

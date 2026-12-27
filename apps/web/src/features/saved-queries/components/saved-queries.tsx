@@ -10,9 +10,9 @@ import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { SidebarMenuButton } from '../../../components/ui/sidebar.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { relativeDayOf } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { cn } from '../../../lib/cn.ts'
+import { relativeDayOf } from '../../../lib/dates.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { deleteSavedQueryMutation, savedQueriesQuery } from '../api/queries.ts'
 
 function DeleteQuery({ companyId, query }: { companyId: CompanyId; query: SavedQuery }) {

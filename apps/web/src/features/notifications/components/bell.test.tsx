@@ -12,10 +12,10 @@ import {
 } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 // O sino: o número de não lidas e o painel (step 24.2, criterion 21).
 const server = hubServer()

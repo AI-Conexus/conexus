@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { clockOf, dayAndMonth } from '../../../lib/dates.ts'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import { built, failed, listOf, notas, openTreatment } from '../../transformation/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
 

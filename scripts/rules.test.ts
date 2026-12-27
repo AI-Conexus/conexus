@@ -54,17 +54,17 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/infra/database/migrate.ts': 'drizzle-orm/node-postgres',
   'apps/server/src/infra/database/database.test.ts': '../../testing/test-database.ts',
   'apps/server/src/hub/a/ok2.test.ts': '../../testing/test-database.ts',
-  'apps/web/src/components/ui/button.ts': '../../platform/hub.ts',
+  'apps/web/src/components/ui/button.ts': '../../lib/hub.ts',
   'apps/web/src/components/ui/dialog.ts': '@base-ui/react/dialog',
   'apps/web/src/main.tsx': '@base-ui/react/csp-provider',
   'apps/web/src/routes/ok.ts': '../features/b/utils/inner.ts',
   // A pair of the allowed list of web subjects.
   'apps/web/src/features/catalog/utils/ok.ts': '../../connectors/api/queries.ts',
   // The one kind of file that stays at a subject's root.
-  'apps/web/src/features/status/test-hub.ts': '../../platform/hub.ts',
+  'apps/web/src/features/status/test-hub.ts': '../../lib/hub.ts',
   'apps/web/src/features/a/api/queries.ts': '@conexus/contracts',
-  'apps/web/src/platform/hub.ts': '@conexus/client',
-  'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
+  'apps/web/src/lib/hub.ts': '@conexus/client',
+  'apps/web/src/routeTree.gen.ts': './lib/hub.ts',
   'apps/server/src/modules/agents/model-accounts/agent.ts': '@mastra/core/agent',
   'apps/server/src/modules/agents/mastra/index.ts': '@mastra/core/mastra',
   'apps/server/src/modules/agents/mastra/storage.test.ts': './index.ts',
@@ -113,7 +113,7 @@ before(() => {
   files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/hub/a/public.ts')
   for (const [file, target] of Object.entries(MASTRA_EE)) files[file] = importing(target)
   for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
-    files[file] = importing('../../platform/hub.ts')
+    files[file] = importing('../../lib/hub.ts')
   }
   for (const file of [
     'apps/server/src/hub/b/public.ts',
@@ -126,7 +126,7 @@ before(() => {
   ]) {
     files[file] ??= PUBLIC
   }
-  files['apps/web/src/platform/hub.ts'] ??= PUBLIC
+  files['apps/web/src/lib/hub.ts'] ??= PUBLIC
   violations = cruise(plant(files))
 })
 
@@ -295,7 +295,7 @@ test('Biome aceita classe em ui e style fora das peças próprias', () => {
   const run = biomeLint({
     'apps/web/src/components/ui/tokens.tsx':
       'export const tokens = <div className="text-text" />\n',
-    'apps/web/src/platform/vendor.tsx': 'export const vendor = <div style={{ color: "red" }} />\n',
+    'apps/web/src/lib/vendor.tsx': 'export const vendor = <div style={{ color: "red" }} />\n',
   })
   assert.equal(run.status, 0, run.output)
 })

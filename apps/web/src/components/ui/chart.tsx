@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { ResponsiveContainer, Tooltip } from 'recharts'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from the app starter's shadcn `chart` (packages/app-authoring/starter), painted with brand
 // tokens and cut to what the Hub draws. The colours go on the container's `style`: shadcn's

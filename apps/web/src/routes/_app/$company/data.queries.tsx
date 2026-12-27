@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Queries } from '../../../features/saved-queries/components/queries.tsx'
 import { QueriesSearch } from '../../../features/saved-queries/utils/search.ts'
 import { NewTreatment } from '../../../features/transformation/components/new-treatment.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/queries')({
   staticData: { place: i18n.t('common:nav.queries'), sheet: 'fill' },

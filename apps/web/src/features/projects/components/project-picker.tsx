@@ -10,8 +10,8 @@ import type {
   PickerRead,
 } from '../../../components/ui/picker.tsx'
 import { matches, Picker, SEARCH_FROM } from '../../../components/ui/picker.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { projectQuery, projectsPagedQuery } from '../api/queries.ts'
 import { NO_PROJECTS } from '../utils/project-state.ts'
 import { useRecentProjects } from './recent-projects.tsx'

@@ -20,10 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from '../../../components/ui/table.tsx'
-import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { clockOf, count, dayMonthAndHour, lengthText } from '../../../lib/dates.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
+import { textOf } from '../../../lib/i18n.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { useLakeCopyRuns } from '../api/lake-queries.ts'
 import {
   attemptText,

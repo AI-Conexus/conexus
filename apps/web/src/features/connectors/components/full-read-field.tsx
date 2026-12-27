@@ -2,7 +2,7 @@ import type { LakeFullRead } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { Field } from '../../../components/ui/field.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
-import { weekdayAndHour } from '../../../platform/dates.ts'
+import { weekdayAndHour } from '../../../lib/dates.ts'
 import { fullReadItems } from '../utils/lake-run-sentences.ts'
 
 /** When the next whole read comes, or that nothing runs by itself; nothing when it is not known. */

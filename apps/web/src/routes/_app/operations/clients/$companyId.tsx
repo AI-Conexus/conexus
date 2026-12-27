@@ -6,8 +6,8 @@ import { kindsQuery } from '../../../../features/model-accounts/api/queries.ts'
 import { AccountKinds } from '../../../../features/model-accounts/components/account-kinds.tsx'
 import { clientLakeQuery, clientQuery } from '../../../../features/operations/api/queries.ts'
 import { Client } from '../../../../features/operations/components/client.tsx'
-import { idOrNotFound, readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { idOrNotFound, readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 function ClientWithKinds() {
   return <Client kinds={<AccountKinds />} />

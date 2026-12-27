@@ -6,7 +6,7 @@ import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { atApps, atHome, harness, runsOf, slowed } from './motion-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import {
   OWNER,
   PROJECT_ADDRESS_NAME,

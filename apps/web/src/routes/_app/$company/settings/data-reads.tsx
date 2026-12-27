@@ -14,8 +14,8 @@ import { DataReads, DataReadsPending } from '../../../../features/data/component
 import { companyQuery, everyMemberQuery } from '../../../../features/identity/api/queries.ts'
 import { teamsQuery } from '../../../../features/identity/api/team-queries.ts'
 import { projectsQuery } from '../../../../features/projects/api/queries.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 const filters = listDataReads.input.query.shape
 

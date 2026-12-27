@@ -3,10 +3,10 @@ import { ConnectionList, ConnectorEntry, ProjectConnections as ListShape } from 
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import { COMPANY } from '../../lib/fixtures.ts'
+import type { hubServer } from '../../lib/test-hub.tsx'
+import { PEDIDOS, projectsRead } from '../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../main.tsx'
-import { COMPANY } from '../../platform/fixtures.ts'
-import type { hubServer } from '../../platform/test-hub.tsx'
-import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 
 const PROJECT = `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}`
 export const API = `*/api/companies/${COMPANY.id}`

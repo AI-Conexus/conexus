@@ -1,5 +1,5 @@
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Shaped after shadcn's base-nova `slider`, drawn as the old Raciocínio control
 // (`composer.css`, `.cx-effort-slider`): a thick pill with a dot at each stop, filled in the accent

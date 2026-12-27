@@ -2,7 +2,7 @@
 // read again during the edit moves what they saw, so the refusal never happens (card #2350).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { hubServer, refusal } from '../../../lib/test-hub.tsx'
 import type { Answers } from '../test-hub.tsx'
 import { connectionsHub, mark, mount, next, pageOf, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'

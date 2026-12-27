@@ -4,7 +4,7 @@ import type {
   LakeTableMissing,
   LakeTablesOfConnection,
 } from '@conexus/contracts'
-import { textOf } from '../../../platform/i18n.ts'
+import { textOf } from '../../../lib/i18n.ts'
 
 export type Table = LakeTablesOfConnection['tables'][number]
 /** A table the lake already copies: its name in the lake is fixed. */

@@ -2,9 +2,8 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../lib/test-hub.tsx'
 import {
   accessRead,
   accessView,
@@ -12,7 +11,8 @@ import {
   changedAccess,
   changedRole,
   pickOption,
-} from '../../../platform/test-hub-access.tsx'
+} from '../../../lib/test-hub-access.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
 const ACCESS = `/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}/access`

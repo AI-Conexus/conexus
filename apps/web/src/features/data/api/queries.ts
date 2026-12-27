@@ -6,7 +6,7 @@ import {
   listSourceReaders,
 } from '@conexus/contracts'
 import { mutationOptions } from '@tanstack/react-query'
-import { hubMutation, hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
 /** One page of the company's Registro de dados under the filters of the address. */
 export function dataReadsQuery(

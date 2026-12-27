@@ -10,9 +10,9 @@ import {
   TextField,
   useSchemaForm,
 } from '../../../components/form.tsx'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { useAttemptKey } from '../../../lib/attempt-key.ts'
+import { unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { sendConnection } from '../api/queries.ts'
 import { ProviderChoice } from './provider-choice.tsx'
 

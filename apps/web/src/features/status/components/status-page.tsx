@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { failurePhrase } from '../../../platform/failure-sentence.ts'
-import { HubFailure } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { failurePhrase } from '../../../lib/failure-sentence.ts'
+import { HubFailure } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { statusQuery } from '../api/queries.ts'
 
 const PHRASE = i18n.t('status:up')

@@ -9,7 +9,7 @@ import {
 } from '@conexus/contracts'
 import { failure, ok } from './layout-harness.ts'
 import { SANKHYA } from './src/features/connectors/utils/test-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { FOLDER_STATES } from './sweep-folder-states.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'

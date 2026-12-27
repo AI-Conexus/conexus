@@ -18,7 +18,7 @@ import {
   readyLake,
   TABLES,
 } from './src/features/connectors/utils/test-lake-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 import { OWNER } from './sweep-replies.ts'
 

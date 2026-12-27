@@ -14,9 +14,9 @@ import {
   useSchemaForm,
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { useAttemptKey } from '../../../lib/attempt-key.ts'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { allProjectsQueryKey, sendProject } from '../api/queries.ts'
 
 const UNCONFIRMED = unconfirmedText(

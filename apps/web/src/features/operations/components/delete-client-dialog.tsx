@@ -9,9 +9,9 @@ import {
   AlertDialogTrigger,
 } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { failurePhrase } from '../../../platform/failure-sentence.ts'
-import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { failurePhrase } from '../../../lib/failure-sentence.ts'
+import { HubFailure, unconfirmedText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { sendDeletion } from '../api/queries.ts'
 import { useLeaveClient } from '../utils/leave-client.ts'
 import { undecided, useNameConfirmation } from './client-fields.tsx'

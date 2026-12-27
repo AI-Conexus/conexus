@@ -6,9 +6,9 @@ import { DataGrid, GridFoot } from '../../../components/data-grid.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
-import { cn } from '../../../platform/cn.ts'
-import { clockOf, lengthText } from '../../../platform/dates.ts'
-import { answerSentence } from '../../../platform/lake-read.ts'
+import { cn } from '../../../lib/cn.ts'
+import { clockOf, lengthText } from '../../../lib/dates.ts'
+import { answerSentence } from '../../../lib/lake-read.ts'
 
 type Rows = Extract<ReadAnswer, { kind: 'ROWS' }>
 

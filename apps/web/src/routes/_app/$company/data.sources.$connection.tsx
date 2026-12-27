@@ -12,8 +12,8 @@ import {
 } from '../../../features/connectors/components/connection-page.tsx'
 import { connectionEntry } from '../../../features/connectors/utils/params.ts'
 import { SourceReaders } from '../../../features/data/components/source-readers.tsx'
-import { readOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 // `testar` is how "Ligar e testar" hands the new connection to its page, and `copiar` how the
 // provider's return asks for what to copy next; the page clears both.

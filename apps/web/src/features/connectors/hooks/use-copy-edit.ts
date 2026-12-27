@@ -8,7 +8,7 @@ import type {
 } from '@conexus/contracts'
 import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/contracts'
 import { useState } from 'react'
-import { useEdit } from '../../../platform/use-edit.ts'
+import { useEdit } from '../../../lib/use-edit.ts'
 import { sendLakeCopy } from '../api/lake-queries.ts'
 import type { Picks } from '../utils/lake-pick.ts'
 import { chosenOf, isMarked, markedOf, prefixOf, sourcesOf, tablesOf } from '../utils/lake-pick.ts'

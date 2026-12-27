@@ -15,9 +15,9 @@ import {
   CodeBlockTitle,
 } from '../../../components/ui/code-block.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { dayMonthAndHour } from '../../../platform/dates.ts'
-import { HubFailure } from '../../../platform/hub.ts'
-import { levelName } from '../../../platform/lake-folders.ts'
+import { dayMonthAndHour } from '../../../lib/dates.ts'
+import { HubFailure } from '../../../lib/hub.ts'
+import { levelName } from '../../../lib/lake-folders.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { sqlDiff } from '../utils/sql-diff.ts'

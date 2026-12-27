@@ -3,11 +3,11 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { unconfirmedText } from '../../../lib/hub.ts'
+import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../lib/test-hub.tsx'
+import { versionsRead } from '../../../lib/test-hub-versions.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { unconfirmedText } from '../../../platform/hub.ts'
-import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
-import { versionsRead } from '../../../platform/test-hub-versions.tsx'
 
 // Tirar in a Projeto's Integrações: it asks first, as Apagar does, and says what stops working.
 const server = hubServer()

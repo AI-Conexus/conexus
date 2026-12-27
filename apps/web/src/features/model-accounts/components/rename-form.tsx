@@ -7,7 +7,7 @@ import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { Label } from '../../../components/ui/label.tsx'
-import { shownOnScreen, useEdit } from '../../../platform/use-edit.ts'
+import { shownOnScreen, useEdit } from '../../../lib/use-edit.ts'
 import { sendChange } from '../api/queries.ts'
 import { refusalText } from '../utils/accounts.ts'
 

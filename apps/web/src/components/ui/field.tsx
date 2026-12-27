@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { Label } from './label.tsx'
 
 // Copied from shadcn's base-nova `field`, keeping only the parts a form of step 3 uses; a field

@@ -1,6 +1,6 @@
 import { within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hubServer } from '../../../platform/test-hub.tsx'
+import { hubServer } from '../../../lib/test-hub.tsx'
 import type { Page } from '../test-form.tsx'
 import { choose, openForm, save, type, withTests } from '../test-form.tsx'
 import { openTreatment, refused } from '../test-hub.tsx'

@@ -6,7 +6,7 @@ import { ChevronRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { cn } from '../../../platform/cn.ts'
+import { cn } from '../../../lib/cn.ts'
 import { dataRunsQuery } from '../api/queries.ts'
 
 /** The Visão geral's line of today's runs, which leads to Execuções (card #2183, criterion 8). */

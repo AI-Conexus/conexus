@@ -5,9 +5,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test } from 'vitest'
 import type { z } from 'zod'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { companyRead, hubServer, refusal, sessionRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { companyRead, hubServer, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 
 const DAVI = { id: 'person-davi', name: 'Davi Costa', email: 'davi@example.test' }
 const ID = 'i'.repeat(32)

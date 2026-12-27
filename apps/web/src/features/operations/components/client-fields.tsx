@@ -3,7 +3,7 @@ import { COMPANY_NAME_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@conexus/contrac
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField, useSchemaForm } from '../../../components/form.tsx'
-import { HubFailure } from '../../../platform/hub.ts'
+import { HubFailure } from '../../../lib/hub.ts'
 
 /** The refusals that belong on a field of the registration or the correction (web W23). */
 const FIELD_OF: Partial<Record<FailureCode, 'cnpj' | 'ownerEmail'>> = {

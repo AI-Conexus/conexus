@@ -4,14 +4,14 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
 import {
   ACTIVE_CLIENT,
   centralHub,
   DELETING_CLIENT,
   hubServer,
   refusal,
-} from '../../../platform/test-hub.tsx'
+} from '../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
 const AT = '2026-11-22T10:42:00.000-03:00'

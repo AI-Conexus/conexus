@@ -30,10 +30,9 @@ module.exports = [
   },
   {
     name: 'web-calls-the-client-only-from-hub',
-    comment:
-      'W9: the web calls the Hub only through platform/hub.ts, so it alone imports the client.',
+    comment: 'W9: the web calls the Hub only through lib/hub.ts, so it alone imports the client.',
     severity: 'error',
-    from: { path: '^apps/web/', pathNot: '^apps/web/src/platform/hub\\.ts$' },
+    from: { path: '^apps/web/', pathNot: '^apps/web/src/lib/hub\\.ts$' },
     to: { path: '^packages/client/' },
   },
   {

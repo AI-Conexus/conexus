@@ -23,8 +23,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '../../../components/ui/sidebar.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { THEME_LABELS, ThemeChoice, useTheme } from '../../../platform/theme.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
+import { THEME_LABELS, ThemeChoice, useTheme } from '../../../lib/theme.ts'
 import { useCompanies } from '../hooks/use-companies.ts'
 import { useSignOut } from '../utils/sign-out.ts'
 

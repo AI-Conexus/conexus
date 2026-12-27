@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { ListedFolder, listDataGrants, listLakeFolders } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { ACCESS_STATES } from './sweep-access-states.ts'
 
 // Configurações, Acessos in a real browser: the small follow-ups of the folders card (#2174).

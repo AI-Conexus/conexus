@@ -15,9 +15,9 @@ import {
   TableHeader,
   TableRow,
 } from '../../../components/ui/table.tsx'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { useIsMobile } from '../../../platform/use-mobile.ts'
+import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { useIsMobile } from '../../../lib/use-mobile.ts'
 import { appRowsQuery } from '../api/queries.ts'
 
 const NO_ROWS = i18n.t('apps:rows.empty')

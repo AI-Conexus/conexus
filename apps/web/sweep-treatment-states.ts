@@ -12,7 +12,7 @@ import {
 } from '@conexus/contracts'
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/features/connectors/utils/test-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'

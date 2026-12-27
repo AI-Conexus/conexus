@@ -12,7 +12,7 @@ code:
   - apps/server/src/infra/aws/aws-reader.ts
   - apps/web/src/features/data/
   - apps/web/src/features/saved-queries/
-  - apps/web/src/platform/lake-read.ts
+  - apps/web/src/lib/lake-read.ts
 ---
 
 # Reading company data
@@ -141,7 +141,7 @@ Consultas keeps a query by name (`modules/saved-queries`); its owner may share i
 | Contract binding, lake read, record and their routes | [`modules/data`](../../apps/server/src/modules/data/) |
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/infra/aws/aws-athena.ts) |
 | Registro screen | [`apps/web/src/features/data`](../../apps/web/src/features/data/) |
-| Consultas | [`apps/web/src/features/saved-queries`](../../apps/web/src/features/saved-queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
+| Consultas | [`apps/web/src/features/saved-queries`](../../apps/web/src/features/saved-queries/), [`lake-read.ts`](../../apps/web/src/lib/lake-read.ts) |
 | App data: reads, reach, publication plan | [`modules/apps`](../../apps/server/src/modules/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-list.ts), [`lake-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-close.ts) |

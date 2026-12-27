@@ -13,10 +13,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import type { HttpHandler } from 'msw'
 import { HttpResponse, http } from 'msw'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
+import { libraryInvitations, memberView, refusal, sessionRead } from '../../lib/test-hub.tsx'
+import { mayOf } from '../../lib/test-may.ts'
 import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { libraryInvitations, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { mayOf } from '../../platform/test-may.ts'
 
 const BASE = `*/api/companies/${COMPANY.id}`
 const ROLES = {

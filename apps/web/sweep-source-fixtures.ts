@@ -11,7 +11,7 @@ import {
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/features/connectors/utils/test-fixtures.ts'
 import { copiedLake } from './src/features/connectors/utils/test-lake-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 
 // The one source of Fontes' states, which Execuções' failure also draws, for the panel's count.

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 import { Card } from './ui/card.tsx'
 
 /** The class of a `SystemCard`'s link: its name, whose target stretches over the whole card. */

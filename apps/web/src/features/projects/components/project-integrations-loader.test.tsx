@@ -2,10 +2,10 @@ import { CompanyId, ConnectionList, ProjectConnections, ProjectId } from '@conex
 import { createMemoryHistory } from '@tanstack/react-router'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, PEDIDOS, projectsRead } from '../../../lib/test-hub.tsx'
+import { versionsRead } from '../../../lib/test-hub-versions.tsx'
 import { createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx'
-import { versionsRead } from '../../../platform/test-hub-versions.tsx'
 import { connectionsQuery, projectConnectionsQuery } from '../../connectors/api/queries.ts'
 
 const server = hubServer()

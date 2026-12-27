@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { nameLink } from '../../../components/ui/button.tsx'
-import { sqlNameOf } from '../../../platform/lake-folders.ts'
+import { sqlNameOf } from '../../../lib/lake-folders.ts'
 import { useTreatedTables } from '../api/queries.ts'
 import { RunBar } from './run-bar.tsx'
 

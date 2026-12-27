@@ -23,7 +23,7 @@ import { assertInView, atBottomEdge, boxOf, clearance, many, reach } from './ref
 import { MODEL_ACCOUNT_WRITES } from './refusal-model-accounts.ts'
 import { SANKHYA } from './src/features/connectors/utils/test-fixtures.ts'
 import { copiedLake } from './src/features/connectors/utils/test-lake-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 import { dayReplies } from './sweep-runs-states.ts'

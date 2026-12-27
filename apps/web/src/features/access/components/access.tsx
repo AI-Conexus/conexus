@@ -10,8 +10,8 @@ import { quietLink } from '../../../components/ui/button.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
-import { layerName } from '../../../platform/lake-layers.ts'
-import { useKept } from '../../../platform/use-kept.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
+import { useKept } from '../../../lib/use-kept.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
 import {
   keyOf,

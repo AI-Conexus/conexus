@@ -10,7 +10,7 @@ import {
   CodeBlockCopyButton,
   CodeBlockLine,
 } from '../../../components/ui/code-block.tsx'
-import { sentenceOf } from '../../../platform/hub.ts'
+import { sentenceOf } from '../../../lib/hub.ts'
 import { sendBridgeCommand } from '../api/queries.ts'
 import { discoveryFailureText } from '../utils/lake-run-sentences.ts'
 

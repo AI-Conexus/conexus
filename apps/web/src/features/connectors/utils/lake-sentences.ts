@@ -4,9 +4,9 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/contracts'
 import { CONNECTION_LINK_MINUTES } from '@conexus/contracts'
-import { count, lengthText } from '../../../platform/dates.ts'
-import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { count, lengthText } from '../../../lib/dates.ts'
+import { unconfirmedText, writeFailureText } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 import { isoDayText } from './lake-run-sentences.ts'
 
 /** What a cell with nothing to say shows, in both languages. */

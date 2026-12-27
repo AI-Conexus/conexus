@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { ANA } from '../../../platform/fixtures.ts'
-import { companyRead, hubServer, memberView } from '../../../platform/test-hub.tsx'
+import { ANA } from '../../../lib/fixtures.ts'
+import { companyRead, hubServer, memberView } from '../../../lib/test-hub.tsx'
 import { accessHub, choose, GIL, MATRIZ, NO_LAKE, openAccess } from '../test-hub.tsx'
 
 // Another administrator changes an access while this screen is open (code C38).

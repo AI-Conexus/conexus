@@ -32,11 +32,11 @@ import {
   sentenceOf,
   unconfirmedText,
   writeFailureText,
-} from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { folderOf, levelName, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
-import { GONE } from '../../../platform/use-edit.ts'
+} from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { folderOf, levelName, nameIn, sqlNameOf } from '../../../lib/lake-folders.ts'
+import { layerName } from '../../../lib/lake-layers.ts'
+import { GONE } from '../../../lib/use-edit.ts'
 import {
   sendTableMove,
   tableFoldersQuery,

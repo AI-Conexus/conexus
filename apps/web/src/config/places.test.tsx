@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { NetworkIcon } from 'lucide-react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
+import { COMPANY } from '../lib/fixtures.ts'
+import { i18n } from '../lib/i18n.ts'
+import { hubServer, projectsRead } from '../lib/test-hub.tsx'
+import { mayOf } from '../lib/test-may.ts'
 import { Conexus, createConexus } from '../main.tsx'
-import { COMPANY } from '../platform/fixtures.ts'
-import { i18n } from '../platform/i18n.ts'
-import { hubServer, projectsRead } from '../platform/test-hub.tsx'
-import { mayOf } from '../platform/test-may.ts'
 import type { LivePlace, Place } from './places.ts'
 import {
   PLACES,

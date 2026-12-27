@@ -4,8 +4,8 @@ import {
   libraryInvitationsQuery,
 } from '../../../../features/identity/api/queries.ts'
 import { WelcomeTeam } from '../../../../features/identity/components/welcome-team.tsx'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/welcome/$companyId/team')({
   staticData: { place: i18n.t('identity:welcomeTeam.title'), step: 3 },
