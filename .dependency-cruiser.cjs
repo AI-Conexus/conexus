@@ -42,9 +42,7 @@ const GRAPH_WALLS = require('./.dependency-cruiser-graph.cjs')({
   SERVER,
   WEB,
 })
-const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
-  .map((file) => `${SERVER}/${file}\\.ts$`)
-  .concat('^packages/app-sdk/src/connectors\\.ts$')
+const APP_SDK_CONNECTORS = '^packages/app-sdk/src/connectors\\.ts$'
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -74,11 +72,11 @@ module.exports = {
     {
       name: 'agents-and-apps-reach-data-only-through-the-contract',
       comment:
-        'Decision 2A: the agents and apps import nothing of the data but the access contract in @conexus/contracts; CONTRACT_MIGRATION lists the files still to move. Their tests drive the test Hub (T5).',
+        'Decision 2A: the agents and apps import nothing of the data but the access contract in @conexus/contracts. Their tests drive the test Hub (T5).',
       severity: 'error',
       from: {
         path: AGENTS_AND_APPS,
-        pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER, ...CONTRACT_MIGRATION],
+        pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER, APP_SDK_CONNECTORS],
       },
       to: { path: DATA },
     },

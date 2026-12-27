@@ -10,8 +10,6 @@ import type { Principal } from '../access/index.ts'
 import { chosenIn } from '../access/index.ts'
 import { shaped } from './cut.ts'
 import { readOf } from './grants.ts'
-import type { KitRead } from './kit-reads.ts'
-import { kitReadsOf } from './kit-reads.ts'
 import type { NoteSaved } from './notes.ts'
 import { Notes, provedAndSaved } from './notes.ts'
 import type { GrantedConnection, ShapedRead, Spent } from './offered.ts'
@@ -100,11 +98,6 @@ export type AssistantConnectors = {
     scope: Principal,
     target: { connectionId: ConnectionId; operation: string },
   ): Promise<WriteShape | undefined>
-  /**
-   * The kit's typed reads of every connection the place offers, the read door's left out: what a
-   * version written before decision E4 reads as its connections' tools.
-   */
-  kitReads(scope: Principal): Promise<readonly KitRead[]>
 }
 
 /**
@@ -332,10 +325,6 @@ export function createAssistantConnectors(deps: Deps, turnsKept?: number): Assis
       const connector = row === undefined ? undefined : connectorOf(row.connector)
       const input = connector && readOf(connector, target.operation)?.input
       return input instanceof z.ZodObject ? input : undefined
-    },
-
-    async kitReads(scope) {
-      return kitReadsOf((await offeredTo(deps, scope))?.rows ?? [])
     },
 
     async notes(scope, connectionId) {

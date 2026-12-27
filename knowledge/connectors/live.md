@@ -54,8 +54,8 @@ Every refusal of admission is the same `NOT_GRANTED`. The app receives the provi
 message, never the body of a refusal. The app's types come from
 [`calls.ts`](../../packages/connectors/src/calls.ts), for `sankhya` and `mercado-livre`.
 
-What the Assistant's door lists (`offered.ts`) and the live kit's offered reads (`kit-reads.ts`)
-use `portugueseOf` for labels and summaries. The Hub's screen catalog sends both languages instead.
+What the Assistant's door lists (`offered.ts`)
+uses `portugueseOf` for labels and summaries. The Hub's screen catalog sends both languages instead.
 Neither path changes the operation id.
 
 In the agent doors a turn calls at most 50 times (`CONNECTOR_CALLS_PER_TURN`); an app's calls
