@@ -11,7 +11,7 @@ import { answerSentence } from '../../../platform/lake-read.ts'
 
 type Rows = Extract<ReadAnswer, { kind: 'ROWS' }>
 
-/** The rows a query brought as the grid of the table page, with the foot the approved capture draws. */
+/** The rows a query brought as the grid of the table page, under the line that says how many and how fresh. */
 function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   const { t, i18n } = useTranslation('queries')
   const seconds = new Intl.NumberFormat(i18n.language, {
@@ -21,14 +21,8 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   const copiedAt = rows.copiedAt
   return (
     <>
-      <DataGrid
-        label={t('result.label')}
-        columns={rows.columns}
-        rows={rows.rows}
-        onSelect={() => undefined}
-      />
       <GridFoot
-        className="justify-between border-line border-t px-lg py-sm md:px-xl"
+        className="justify-between px-lg py-sm md:px-5"
         total={null}
         shown={rows.rows.length}
         size={[
@@ -42,6 +36,12 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
         }
         written={copiedAt === null ? null : clockOf(copiedAt)}
         more={rows.more ? <span>{t('result.cut')}</span> : null}
+      />
+      <DataGrid
+        label={t('result.label')}
+        columns={rows.columns}
+        rows={rows.rows}
+        onSelect={() => undefined}
       />
     </>
   )
