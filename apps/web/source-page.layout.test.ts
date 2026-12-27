@@ -59,40 +59,50 @@ for (const viewport of [DESKTOP, PHONE]) {
   })
 }
 
-// Card #2444: the fixed columns of a round's tables left the name too narrow, over the start time.
-test(`em ${DESKTOP.width}: o nome de cada tabela da rodada cabe na sua coluna`, async () => {
-  const table = {
-    id: '33333333-3333-4333-8333-333333333333',
-    name: 'sankhya__clientes',
-    label: { 'pt-BR': 'public.clientes', en: 'public.clientes' },
-    state: 'UPDATING' as const,
-    read: 45,
-    startedAt: DONE.startedAt,
-    endedAt: DONE.startedAt,
-    totals: null,
-  }
-  const page = await harness.open(PAGE, {
-    viewport: DESKTOP,
-    replies: {
-      ...sourcePageReplies(DONE),
-      [`GET /api/companies/${COMPANY.id}/connections/${SHOP.id}/lake-copy/runs`]: ok(
-        listLakeCopyRuns,
-        [{ run: DONE, tables: [table] }],
-      ),
-    },
+// Card #2444: the fixed columns of a round's tables left the name no room, over the start time.
+for (const width of [1024, 1180, 1280, DESKTOP.width]) {
+  test(`em ${width}: o nome de cada tabela da rodada tem a sua coluna`, async () => {
+    const table = {
+      id: '33333333-3333-4333-8333-333333333333',
+      name: 'sankhya__clientes',
+      label: { 'pt-BR': 'public.clientes', en: 'public.clientes' },
+      state: 'UPDATING' as const,
+      read: 45,
+      startedAt: DONE.startedAt,
+      endedAt: DONE.startedAt,
+      totals: null,
+    }
+    const page = await harness.open(PAGE, {
+      viewport: { ...DESKTOP, width },
+      replies: {
+        ...sourcePageReplies(DONE),
+        [`GET /api/companies/${COMPANY.id}/connections/${SHOP.id}/lake-copy/runs`]: ok(
+          listLakeCopyRuns,
+          [{ run: DONE, tables: [table] }],
+        ),
+      },
+    })
+    await pointAndClick(page, page.getByRole('tab', { name: /^Execuções/ }))
+    await pointAndClick(page, page.getByRole('button', { name: /^\d\d\/\d\d \d\d:\d\d$/ }))
+    const name = page.getByText('public.clientes', { exact: true })
+    // Every cell of the round's table: the name, and the longest state word too.
+    await name.waitFor()
+    const spills = await page
+      .getByRole('table', { name: /^Tabelas/ })
+      .locator('td')
+      .evaluateAll((cells) => cells.map((cell) => cell.scrollWidth - cell.clientWidth))
+    assert.deepEqual(
+      spills.filter((spill) => spill > 0),
+      [],
+    )
+    // A column of no width cannot spill, since the name wraps a letter a line: measure it too.
+    const column = await name.evaluate((element) => element.closest('td')?.clientWidth ?? 0)
+    assert.ok(column >= 128, `the name column is ${column}px wide`)
+    const overflow = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-slot=sidebar-inset]') ?? document.body
+      return sheet.scrollWidth - sheet.clientWidth
+    })
+    assert.ok(overflow <= 0, `${overflow}px wider than the screen`)
+    await page.close()
   })
-  await pointAndClick(page, page.getByRole('tab', { name: /^Execuções/ }))
-  await pointAndClick(page, page.getByRole('button', { name: /^\d\d\/\d\d \d\d:\d\d$/ }))
-  const name = page.getByText('public.clientes', { exact: true })
-  // Every cell of the round's table: the name, and the longest state word too.
-  await name.waitFor()
-  const spills = await page
-    .getByRole('table', { name: /^Tabelas/ })
-    .locator('td')
-    .evaluateAll((cells) => cells.map((cell) => cell.scrollWidth - cell.clientWidth))
-  assert.deepEqual(
-    spills.filter((spill) => spill > 0),
-    [],
-  )
-  await page.close()
-})
+}

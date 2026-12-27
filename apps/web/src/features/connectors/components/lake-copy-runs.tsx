@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '../../../components/ui/table.tsx'
+import { cn } from '../../../lib/cn.ts'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
 import { textOf } from '../../../lib/i18n.ts'
@@ -152,7 +153,8 @@ function RoundTables(props: Said & { round: LakeCopyRun }) {
             aria-label={t('runs.tablesOf', {
               startedAt: dayMonthAndHour(run.startedAt),
             })}
-            className="table-fixed"
+            // Never narrower than the fixed columns and a name: below that it scrolls sideways.
+            className={cn('table-fixed', !phone && 'min-w-148')}
           >
             <colgroup>
               {shown.map((column) => (
