@@ -83,7 +83,7 @@ Rule C13; minimize-reader-load, model-the-domain.
 - a. A file's name says its subject: no `-more`, `-parts`, `-rest`, `-2`, `utils`, `helpers`,
   `common`.
 - b. No exported function whose body is one call that passes its own parameters on.
-- c. A module's door (`public.ts` today, `index.ts` in decision 0095's layout) only re-exports and
+- c. A module's door (`index.ts`) only re-exports and
   assembles: no SQL, no rule.
 - d. A file split to fit the line limit gives each part a subject name. Does a comment or the history
   say "moved out of X unchanged" or "to stay under 300 lines"? Yes fails. The 300-line limit stays;
@@ -131,8 +131,8 @@ and company-data operations derive `z.enum(LAKE_LAYERS)` from it. Fails: the con
 `ConnectorId` is declared in `packages/connector-sdk/src/definition.ts` and again in
 `connectors.ts` of the contract package, and its regular expression is also written in
 `packages/app-contract/src/manifest.ts`, `config.ts` of the server,
-the server's connectors configuration (`config-connectors.ts`, or `connectors.ts` of `config` after the restructure) and twice in
-the `connectors` tables file on the server (`tables.ts`, or `schema.ts` after the restructure).
+the server's connectors configuration (`connectors.ts` of `config`) and twice in
+the `connectors` tables file on the server (`schema.ts`).
 
 Enforced by: a conformance test per known fact, and the compiler for a derived type. A new copy, the
 reviewer: a textual clone detector does not see a repeated expression.

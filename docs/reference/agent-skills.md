@@ -6,8 +6,7 @@ description: Which installed pstack skills this repository uses, which to turn o
 # Agent skills
 
 Our skills are in `.agents/skills/`. The pstack plugin is installed by each person and adds its
-own. This page says which of pstack's this repository does without. Nothing here is applied: each
-person chooses.
+own. This page says which of pstack's our agents do without.
 
 ## Used
 
@@ -31,28 +30,12 @@ person chooses.
 | `make-pr-easy-to-review` | the pull request text has one shape, in `conexus-build` |
 | `benchmark-checklist` | `conexus-eval` owns measurement; turn it on for a performance card |
 
-## The setting
+## Where they are turned off
 
-Claude Code cannot turn off one skill of a plugin by hiding it: `skillOverrides` does not affect
-plugin skills, which `/plugin` enables or disables with the whole plugin
-([skills](https://code.claude.com/docs/en/skills), read 2026-12-27). A permission rule does block
-one skill from running, and its name stays listed
-([permissions](https://code.claude.com/docs/en/permissions)):
+Only in the agents firstmate opens for Conexus. Firstmate keeps that setting; nothing in this
+repository turns a skill off, and each partner's own sessions keep every skill.
 
-```json
-{
-  "permissions": {
-    "deny": [
-      "Skill(pstack:sharpen)",
-      "Skill(pstack:sharpen *)"
-    ]
-  }
-}
-```
-
-Add one pair per skill of the table. Put it in your local project settings (`settings.local.json`) to apply it
-to yourself, or in `.claude/settings.json` to apply it to both partners. Check it once: ask for a
-denied skill and see the call refused.
-
-To hide the `/` menu entries and save context, disable the whole plugin, which also removes the
-skills in use.
+A plugin skill cannot be hidden alone: `skillOverrides` does not affect it
+([skills](https://code.claude.com/docs/en/skills), read 2026-12-27). A permission deny rule,
+`Skill(pstack:<name>)` and `Skill(pstack:<name> *)`, blocks its call while its name stays listed
+([permissions](https://code.claude.com/docs/en/permissions)).

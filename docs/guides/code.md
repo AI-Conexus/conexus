@@ -19,24 +19,24 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 ## 1. Modules and owners
 
 - **C3.** Inside a subject, imports **must** be relative and end in `.ts`. [dependency-cruiser]
-- **C4.** On the server, another subject or module **must** be reached only through its `{public,index}.ts`, the one at
+- **C4.** On the server, another subject or module **must** be reached only through its `index.ts`, the one at
   the root of the subject (a folder inside a subject has no door of its own; a
   `public-<name>.tsx` at the root is a door too, for what Node cannot re-export from
-  `{public,index}.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
+  `index.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
   root of the server too. The contract (`@conexus/{hub-api,contracts}`) is the common vocabulary of the programs
   and the subjects: the Hub may use its types, the Builder's included, without that counting as
-  importing the Builder. The one exception is `apps/server/src/{mastra,modules/agents/mastra}/`, whose door is `index.ts`
+  importing the Builder. The one exception is `apps/server/src/modules/agents/mastra/`, whose door is `index.ts`
   (founder, 2026-11-29).
   [dependency-cruiser]
 - **C5.** Between programs, code **must** import by package name, such as `@conexus/{hub-api,contracts}`, never
   by path. [dependency-cruiser]
-- **C6.** There **must not** be an import cycle, or a file loose in `hub`, or, after the
-  restructure, in `platform` or `modules`, outside a subject. [dependency-cruiser]
-- **C7.** `{platform,infra}/` as shared technical code **must not** import a subject or hold a subject file. [dependency-cruiser]
+- **C6.** There **must not** be an import cycle, or a file loose in `platform` or
+  `modules`, outside a subject, or a server file in a folder other than `infra`, `platform`, `modules` or `testing`. [dependency-cruiser]
+- **C7.** `infra/` as shared technical code **must not** import a subject or hold a subject file. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
   operation, in the same transaction when needed. The exceptions are a foreign key and the file that
-  gathers the schema for migrations. The tables of an owner leave by its tables door (`public-tables.ts`;
-  `public-schema.ts` after the restructure), which only a tables file (`tables.ts`; `schema.ts` after the restructure) imports
+  gathers the schema for migrations. The tables of an owner leave by its tables door (`public-schema.ts`),
+  which only a tables file (`schema.ts`) imports
   for the foreign key; the schema is gathered by reading every such file. Hand-written SQL that reads another owner's table is for
   the reader. [dependency-cruiser, review]
 - **C12.** Code **must not** export a mutable binding (`export let`). [review]
@@ -234,11 +234,11 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   failed, while the test world used the same name and saw nothing.
   [review]
 - **C81.** Every list of data or of connections that the Assistant, the Builder or an agent reads **must**
-  come from the access door, `{hub,modules}/access` (`principalFor`, then `AccessView.list`), and a new
+  come from the access door, `modules/access` (`principalFor`, then `AccessView.list`), and a new
   consumer is a new scenario of its conformance test, never a filter of its own beside the door.
   Failure: the describe tool listed a system the role does not reach because its catalog read
   the connectors directly (issue 1138); the company summary did it again (issue 1145).
-  [`{hub,modules}/access/conformance.test.ts`, dependency-cruiser `describe-lists-only-through-access`, review]
+  [`modules/access/conformance.test.ts`, dependency-cruiser `describe-lists-only-through-access`, review]
 
 ## 12. One way, and no leftovers
 

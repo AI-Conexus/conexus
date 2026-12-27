@@ -12,8 +12,7 @@ own each stage's procedure.
   Apps** or **Redesenho** (only the Hub's shell and pieces). The platform is maintenance, not a
   track: its defects follow L4 in the finding track. Once the contract file lands, Agentes e Apps
   reaches company data only through it, changed through an issue labelled `contrato`. A unit
-  touching another track's file waits for its units on it. Study, scope and draft method changes, with no product code, can run beside construction. A dependent step waits; its card writes the dependency, the board's track position
-  shows it. A change
+  touching another track's file waits for its units on it. Study, scope and draft method changes, with no product code, can run beside construction. A dependent step waits and its card writes the dependency. A change
   [AGENTS.md](../../AGENTS.md) exempts from a card is not a step. [review]
 - **L2.** A step **should** be usable within a few days, with about 4,000 changed code lines,
   tests and generated files excluded; split before build past that. [review]
@@ -35,21 +34,22 @@ own each stage's procedure.
 
   Full keeps every step. Low risk takes a short issue (the founder's words, the screen test as
   acceptance, and the files,
-  [conexus-align](../skills/conexus-align/SKILL.md)'s summary when mandatory), one L9 review approving its head, `ci`, `processo` and the Argo's
-  merge on the founder's word (L14); the Argo closes it: no study, cartão, unit, approval, QA or
+  [conexus-align](../skills/conexus-align/SKILL.md)'s summary when mandatory), one L9 review approving its head, `ci`, `processo` and firstmate's
+  merge on the founder's yes (L14); firstmate closes it: no study, cartão, unit, approval, QA or
   L17 proof. [review]
 
 - **L5.** A card **must** be a GitHub issue on the Projects board, carried by no pull request. A
   full-risk card's body holds the cartão; each unit is a sub-issue. Tracks, the board's Trilha
   field, run in parallel; a milestone is when each track's part is ready. [review]
-- **L6.** The founder **must** approve the cartão, screen texts included, in Portuguese. The Argo
-  records his words and date in a sealed card comment, which also holds amendments, his mid-step
+- **L6.** The founder **must** approve the cartão, screen texts included, in Portuguese. Firstmate
+  records his words and date in a card comment, which also holds amendments, his mid-step
   decisions (no new approval) and the proof's line (L17); a later edit of the cartão or a unit is
-  an amendment he approves again. The Argo's manager decides reversible technical calls on every
+  an amendment he approves again. Each product or architecture decision goes to him
+  alone, with options. Firstmate decides reversible technical calls on every
   track, except L28, with evidence and undo, and words an approved text that passes a ceiling by a
   few words, saying so in its report; the founder keeps product, spend, security, table
   permissions, live
-  use, merge words and his own decisions. The manager **must** write his other decisions on a track, dated and in his words, on the
+  use, merge words and his own decisions. Firstmate **must** write his other decisions on a track, dated and in his words, on the
   request's card that day. [review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring in the build
   report direct consequences of an approved contract or guard instead of stopping for a missing
@@ -93,23 +93,22 @@ own each stage's procedure.
   the border, a loss in the use script, screen test or operation is Bloqueia; a loss only after a
   later code change is Fechamento unless two owners can diverge. [review]
 - **L29.** A pushed commit **must** pass `pnpm run check:local`, which reruns alone a step the
-  memory guard kills; killed twice, it **may** go to CI, named in the pull request. CI runs the
-  full typecheck and suites (L15). [review]
+  memory guard kills; killed twice, it **may** go to CI, named in the pull request. [review]
 
 ## 4. Merge and proof
 
-- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. The
-  Argo merges a founder-approved card's with a current seal, a review approving its head, green CI
+- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. Firstmate
+  merges it only with his yes, a review approving its head, green CI
   on a head up to date with `main`, and the browser agent's proof, or his word on one that lacked
-  environment; his approval covers the card's units. A proof's decision record carries documents
-  only. [the Argo]
+  environment; merges of what he approved, reviewed and green, **may** share one yes. A proof's decision record carries documents
+  only. [firstmate]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci`
-  and `processo` are green and the branch is up to date with `main`. Only the Argo **may** merge a
+  and `processo` are green and the branch is up to date with `main`. Only firstmate **may** merge a
   card's pull request, any other only on a person's word, and only after both checks reported
   green on that exact commit. After the opening commit nobody **may** push to `main` directly.
-  [`main` ruleset, the Argo, review]
+  [`main` ruleset, firstmate, review]
 - **L15.** CI **must** have one check, `ci`, that fails when a code job fails, is skipped or is
-  cancelled, and a second, `processo`, always present, that holds L20's gate. A CONFLICTING pull
+  cancelled, and a second, `processo`, that holds L20's gate. A CONFLICTING pull
   request starts no `pull_request` run, so it **must not** wait on CI. No paid or larger runner.
   [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request; the review asks whether one
@@ -118,10 +117,11 @@ own each stage's procedure.
   on `teste.conexus.fun` with the card's
   [use script](../skills/conexus-qa/SKILL.md#the-use-script), report on the card and put the
   result, version and address in the approval record (L6). Only a passed proof closes the card and unblocks a dependent step.
+  While production is parked, only Reiniciar o Hub and Voltar atrás **may** run on it.
   Publishing, on his order only, is the merge of a pull request that changes only
   releases/note.md, whose first line names the version; Publish then creates the tag and the
   Release with the note on the merge commit and puts it live, in one run. It **may** leave at once:
-  L14 merges only a head up to date with `main`, and CI runs on no push to `main`. Its names: `v0.N.0` for step N,
+  CI runs on no push to `main` (L14). Its names: `v0.N.0` for step N,
   `v0.N.P` for its fix, `v1.0.0` with the first company [0035]. A proof **must not** spend a name
   of this scheme; the card names the releases its proof creates. [CI for the names and the note
   alone, review]

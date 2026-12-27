@@ -42,7 +42,8 @@ it and say so.
    subject (listed in [the map of documents](../../../knowledge/llms.txt)) and the code it touches.
 2. Ask in one round every question that can be decided now. A question that depends on another still
    open waits for the next round.
-3. Each question is in Portuguese, plain words, with one concrete example, your recommendation first
+3. Each product or architecture decision is its own question with options, never bundled into
+   another. Each question is in Portuguese, plain words, with one concrete example, your recommendation first
    and its reason.
 4. Use the harness's options tool (`AskUserQuestion` in Claude Code), splitting a long round into
    several calls. Without one, number the questions and say which answer is yours, so "sim" accepts

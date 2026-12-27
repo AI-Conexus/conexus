@@ -14,3 +14,8 @@ as que julgar que tem overlap ou não vamos usar". He confirmed the method page 
 mandatory conversation for what changes something; four kinds of decision are his; a one-page spec;
 2 or 3 prototypes for a new screen; the heavy review only when he asks; a retrospective at each
 milestone; this log out of the reading path (L20).
+
+On the same day, to the questions of the review, he answered "Inglês na skill", "Só nos nossos
+agentes" (pstack) and "Sim, corrigir" (L6, L13, L14: firstmate records his words and merges only
+with his yes, an approved review and green CI). His round 3 choice, "Decisão separada, merge
+junto", and the restriction while production is parked are written in L6, L13 and L17 (L20).
