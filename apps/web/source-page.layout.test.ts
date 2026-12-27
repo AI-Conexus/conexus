@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { listLakeCopyRuns } from '@conexus/contracts'
+import { LakeRun, listLakeCopyRuns } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
 import { COMPANY } from './src/lib/fixtures.ts'
@@ -78,7 +78,12 @@ for (const width of [1024, 1180, 1280, DESKTOP.width]) {
         ...sourcePageReplies(DONE),
         [`GET /api/companies/${COMPANY.id}/connections/${SHOP.id}/lake-copy/runs`]: ok(
           listLakeCopyRuns,
-          [{ run: { ...DONE, endedAt: '2026-11-02T12:22:08.000Z' }, tables: [table] }],
+          [
+            {
+              run: LakeRun.parse({ ...DONE, endedAt: '2026-11-02T12:22:08.000Z' }),
+              tables: [table],
+            },
+          ],
         ),
       },
     })
