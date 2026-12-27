@@ -53,7 +53,7 @@ function SourceRoute() {
     <ConnectionPage
       lastCopies={useLastCopiesWith(companyId, connectionId)}
       mayCopy={may.manageCopies}
-      renderFailure={({ connection, entry }) => connectionFailure({ companyId, connection, entry })}
+      renderFailure={(of) => connectionFailure({ companyId, ...of })}
       renderCopies={({ connection, entry, access, arrived, choose }) => (
         <SourceCopies
           arrived={arrived}

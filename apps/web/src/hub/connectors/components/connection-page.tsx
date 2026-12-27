@@ -176,14 +176,18 @@ function Notices(props: {
   may: { manage: boolean; act: boolean; copy: boolean }
   memberOnly: string
   /** The strip of a fallen copy, which says why and holds the remedy; a system the lake copies has one. */
-  renderFailure: (of: { connection: Connection; entry: ConnectorEntry }) => ReactNode
+  renderFailure: (of: {
+    connection: Connection
+    entry: ConnectorEntry
+    lastRun: LakeRun | null | undefined
+  }) => ReactNode
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection, may } = props
   const copyFailed = standingOf(connection, props.lastRun).kind === 'COPY_FAILED'
   const failure =
     entry !== undefined && entry.lakeUnavailable === null
-      ? props.renderFailure({ connection, entry })
+      ? props.renderFailure({ connection, entry, lastRun: props.lastRun })
       : null
   return (
     <>
@@ -290,7 +294,11 @@ export function ConnectionPage(
       choose: boolean
     }) => ReactNode
     /** The strip at the top of a system the lake copies, when its copy or its login fell. */
-    renderFailure: (of: { connection: Connection; entry: ConnectorEntry }) => ReactNode
+    renderFailure: (of: {
+      connection: Connection
+      entry: ConnectorEntry
+      lastRun: LakeRun | null | undefined
+    }) => ReactNode
   },
 ) {
   const { companyId, connectionId } = route.useRouteContext()

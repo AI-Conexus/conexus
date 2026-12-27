@@ -18,12 +18,15 @@ type LoginRefusedRead = Readonly<{
  * sources it answered without; a table in neither is one the source did not answer. `NOT_SERVED`:
  * the copy cannot read this source, so its dictionary was not asked.
  */
-export type CopyColumns =
+export type CopyColumns = DictionaryRead<readonly CopyColumn[]>
+
+/** `CopyColumns`, with what each table holds told as `Columns`. */
+export type DictionaryRead<Columns> =
   | Extract<SourceServed, { kind: 'NOT_SERVED' }>
   | LoginRefusedRead
   | Readonly<{
       kind: 'READ'
-      columns: ReadonlyMap<string, readonly CopyColumn[]>
+      columns: ReadonlyMap<string, Columns>
       missing: ReadonlySet<string>
       /** `columns` lists every table the source has, so a table not in it is gone. */
       complete?: true

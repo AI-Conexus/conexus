@@ -1041,11 +1041,11 @@ changes, reread the line it names.
   kind, on a table-bucket quota refusal no live lake explains, or when CloudFormation deletes what a
   failed creation began.
 
-## Mastra 1.86.0: a step's answer without the body of its request
+## Mastra 1.91.0: a step's answer without the body of its request
 
-- **Library line.** `@mastra/core` 1.86.0 keeps every step's output, `request.body` included, until
-  the session's next run (`MastraModelOutput` `#bufferedSteps[].request`, `dist/stream-Coth7KQ4.js:6999`;
-  it joins equal requests only when it serializes, `:4730-4760`), so a conversation's last
+- **Library line.** `@mastra/core` 1.91.0 keeps every step's output, `request.body` included, until
+  the session's next run (`MastraModelOutput` `#bufferedSteps[].request`, `dist/trip-wire-fe247716.js:8266`;
+  it joins equal requests only when it serializes, `:7204`), so a conversation's last
   turn holds every prompt it sent. Nothing of ours or Mastra's reads the body back. The AI SDK's
   own `experimental_include.requestBody: false` (`ai@6.0.309` `generateText` and `streamText`) is
   not reachable here: Mastra's loop reads the provider's `stream.request` itself and takes no
@@ -1057,10 +1057,10 @@ changes, reread the line it names.
 - **Proof.** `prompt-cache.test.ts` "cada passo do modelo da conta volta sem o corpo do pedido…".
 - **Revisit when** Mastra passes an include option to its loop, or stops keeping the request.
 
-## Mastra 1.86.0: a model's output is read from its name
+## Mastra 1.91.0: a model's output is read from its name
 
 - **Library line.** The provider registry says of a model only `attachment`, `temperature`,
-  `structuredOutput` and `reasoning` (`@mastra/core` 1.86.0 `dist/llm/model/capability-file.d.ts:1-8`),
+  `structuredOutput` and `reasoning` (`@mastra/core` 1.91.0 `dist/llm/model/capability-file.d.ts:1-8`),
   nothing of what the model outputs.
 - **Hand-made piece.** `NOT_CHAT` in `apps/server/src/harness/model-accounts/providers.ts` leaves out
   a model whose name says it draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks
@@ -1345,9 +1345,9 @@ reference tool checks a read against its documentation.
   declared table does so today.
 - **Revisit when** the kit can be read from Python, or Meltano changes how it calls a tap.
 
-## Mastra 1.86.0: the sign-in kinds an operator opens to a company (Assinatura ChatGPT)
+## Mastra 1.91.0: the sign-in kinds an operator opens to a company (Assinatura ChatGPT)
 
-- **Library line.** None. At `@mastra/core` 1.86.0 the model router reaches every provider of
+- **Library line.** None. At `@mastra/core` 1.91.0 the model router reaches every provider of
   `dist/provider-registry.json`, and Mastra Code's `auth/storage.ts` (`@mastra/code-sdk` 1.18.0)
   keeps one person's credentials. Neither has a switch per company for a kind of sign-in, and the
   Codex CLI has no company at all.
@@ -1365,13 +1365,13 @@ reference tool checks a read against its documentation.
   OpenAI"; `openai/sign-in.test.ts` "tipo desligado no meio".
 - **Revisit when** Mastra or an auth library ships a per-tenant switch of providers or sign-in kinds.
 
-## @aws-sdk/client-ecs, client-ssm and client-sqs 3.1175.0, Mastra 1.86.0: the lake copy's start and its end (A primeira cópia chega ao lago)
+## @aws-sdk/client-ecs, client-ssm and client-sqs 3.1175.0, Mastra 1.91.0: the lake copy's start and its end (A primeira cópia chega ao lago)
 
 ### The start: one door, `iniciarRodada`, with a start line of its own
 
 - **Library line.** `@aws-sdk/client-ecs` 3.1175.0 `dist-types/models/models_1.d.ts:3243-3343`
   (`RunTask`, its `clientToken` and `overrides`) and `:2858`. The library runs a task; it keeps no schedule, no run record and no pace.
-  `@mastra/core` 1.86.0 `mastra.schedules` keeps a cron and its next fire in Mastra's own database,
+  `@mastra/core` 1.91.0 `mastra.schedules` keeps a cron and its next fire in Mastra's own database,
   apart from the copy's row, and claims a fire before the workflow's step runs, so a Hub killed after
   the claim, or a database that refuses at the fire, loses that hour.
   The eight systems the study of the clock read keep the schedule in their own control plane, not in
@@ -1567,7 +1567,7 @@ reference tool checks a read against its documentation.
   `.dependency-cruiser-web-subjects.cjs`.
 - **Revisit when** every item reaches its target and a lint rule or a folder rule can hold it.
 
-## Mastra 1.86.0 datasets: the answer key comes from our generator (A régua)
+## Mastra 1.91.0 datasets: the answer key comes from our generator (A régua)
 
 - **Library line.** A Mastra dataset item holds a `groundTruth` someone supplies (the datasets
   page of Mastra's documentation); nothing in Mastra derives one from data. BIRD and Spider
@@ -1584,7 +1584,7 @@ reference tool checks a read against its documentation.
   and `test_same_seed_same_bytes`. U3's check on the lake proves the same SQL on Athena.
 - **Revisit when** Mastra or a public benchmark ships keyed questions over a company's own tables.
 
-## Mastra 1.86.0 experiments: the paired statistics are ours (A régua)
+## Mastra 1.91.0 experiments: the paired statistics are ours (A régua)
 
 - **Library line.** `compareExperiments(mastra, { experimentIdA, experimentIdB })` from
   `@mastra/core/datasets` gives each side its own `avgScore`, a `passRate` at a fixed 0.5, an

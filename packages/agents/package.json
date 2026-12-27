@@ -17,16 +17,16 @@
     "@conexus/app-authoring": "workspace:*",
     "@conexus/app-contract": "workspace:*",
     "@conexus/hub-api": "workspace:*",
-    "@mastra/e2b": "0.18.1",
+    "@mastra/e2b": "0.20.0",
     "e2b": "2.63.0",
     "zod": "4.6.5"
   },
   "peerDependencies": {
-    "@mastra/core": "1.86.0",
-    "@mastra/memory": "1.41.3"
+    "@mastra/core": "1.91.0",
+    "@mastra/memory": "1.45.0"
   },
   "devDependencies": {
-    "@mastra/core": "1.86.0",
-    "@mastra/memory": "1.41.3"
+    "@mastra/core": "1.91.0",
+    "@mastra/memory": "1.45.0"
   }
 }
