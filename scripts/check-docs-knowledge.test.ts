@@ -30,7 +30,11 @@ function accepted(changes: Record<string, string>) {
 test('aceita a página com os quatro campos e o índice em dia', () => accepted({}))
 
 test('aceita em code um arquivo, e uma pasta com ou sem a barra do fim', () => {
-  accepted({ [PAGE]: page({ code: `code: [${CODE}public.ts, apps/server/src/hub/lake]` }) })
+  accepted({
+    [PAGE]: page({
+      code: `code: [${CODE}index.ts, apps/server/src/modules/lakehouse/provisioning]`,
+    }),
+  })
 })
 
 const BAD_FIELDS: [string, Partial<typeof FIELDS>, string][] = [
@@ -68,9 +72,9 @@ test('recusa knowledge-package: um pacote que nenhum workspace tem', () => {
 for (const gone of [
   'apps/server/src/hub/sumiu/',
   'apps/server/src/hub/lak',
-  `${CODE}public.ts/`,
-  'hub/lake/public.ts',
-  './apps/server/src/hub/lake/',
+  `${CODE}index.ts/`,
+  'modules/lakehouse/provisioning/index.ts',
+  './apps/server/src/modules/lakehouse/provisioning/',
 ]) {
   test(`recusa knowledge-code: ${gone}`, () => {
     refused(

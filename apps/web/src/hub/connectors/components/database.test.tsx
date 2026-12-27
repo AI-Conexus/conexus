@@ -1,5 +1,5 @@
-import type { Connection } from '@conexus/hub-api'
-import { ConnectorEntry } from '@conexus/hub-api'
+import type { Connection } from '@conexus/contracts'
+import { ConnectorEntry } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'

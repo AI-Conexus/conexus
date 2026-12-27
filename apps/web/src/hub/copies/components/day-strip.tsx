@@ -1,4 +1,4 @@
-import type { CompanyId, LakeRun, LakeTableName, LakeTableSummary } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, LakeTableName, LakeTableSummary } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Empty, ReadFailure } from '../../../components/states.tsx'

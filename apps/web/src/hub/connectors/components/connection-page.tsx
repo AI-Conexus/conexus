@@ -5,7 +5,7 @@ import type {
   ConnectionId,
   ConnectorEntry,
   LakeRun,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

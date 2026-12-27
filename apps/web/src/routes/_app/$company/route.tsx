@@ -1,4 +1,10 @@
-import type { CompanyId, CompanyMay, CompanyNickname, PersonId, ProjectId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  CompanyMay,
+  CompanyNickname,
+  PersonId,
+  ProjectId,
+} from '@conexus/contracts'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { createFileRoute, Link, Outlet, useLocation, useMatches } from '@tanstack/react-router'

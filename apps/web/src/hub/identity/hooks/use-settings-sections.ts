@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { SectionMeta, SettingsSection } from '../../../components/layouts/settings-index.tsx'

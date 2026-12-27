@@ -3,7 +3,7 @@ import type {
   LakeCopyState,
   LakeTableMissing,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { textOf } from '../../../platform/i18n.ts'
 
 export type Table = LakeTablesOfConnection['tables'][number]

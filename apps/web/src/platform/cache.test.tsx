@@ -20,7 +20,7 @@ test('montar a página e ler uma resposta do Hub não compilam código em tempo 
   document.body.innerHTML = '<div id="root"></div>'
   await import('../main.tsx')
   // Zod probes on the first object it parses, in whichever copy built the contract's schemas.
-  const { HubStatus } = await import('@conexus/hub-api')
+  const { HubStatus } = await import('@conexus/contracts')
   HubStatus.parse({
     version: 'v0.1.0',
     lastStart: { state: 'NONE' },
@@ -77,7 +77,7 @@ test('401: duas leituras que acham a sessão terminada em momentos diferentes le
     const conexus = createConexus(createMemoryHistory({ initialEntries: [here] }))
     const page = within(render(<Conexus conexus={conexus} />).container)
     expect(await page.findByText('Sua sessão terminou. Entre de novo para continuar.')).toBeTruthy()
-    const { CompanyId, getCompany } = await import('@conexus/hub-api')
+    const { CompanyId, getCompany } = await import('@conexus/contracts')
     const { hubQuery } = await import('./hub.ts')
     // Another read, already in flight when the first 401 landed, answers later: on /login now.
     await conexus.queryClient

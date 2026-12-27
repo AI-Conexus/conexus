@@ -4,7 +4,7 @@ import type {
   ConnectorEntry,
   DataRun,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { CheckIcon, ChevronRightIcon, CircleDashedIcon, TriangleAlertIcon } from 'lucide-react'

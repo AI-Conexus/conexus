@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { NewSavedQuery, SAVED_QUERY_NAME_MAX } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { NewSavedQuery, SAVED_QUERY_NAME_MAX } from '@conexus/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SaveIcon } from 'lucide-react'
 import { useId, useState } from 'react'

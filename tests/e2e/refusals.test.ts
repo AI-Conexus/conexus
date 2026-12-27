@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appLogin } from '@conexus/hub-api'
+import { appLogin } from '@conexus/contracts'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import type { DatabaseUrl } from '../../apps/server/src/platform/database.ts'
+import type { DatabaseUrl } from '../../apps/server/src/infra/database/database.ts'
 import { visitApp } from './apps-edge.ts'
 import type { Scenario } from './apps-journey.ts'
 import {

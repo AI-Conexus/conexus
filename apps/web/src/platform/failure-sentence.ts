@@ -1,4 +1,4 @@
-import type { FailureCode } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
 import { resources } from '../locales/resources.ts'
 import { i18n } from './i18n.ts'
 

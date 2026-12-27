@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useLakeTables } from '../../../hub/connectors/api/lake-queries.ts'

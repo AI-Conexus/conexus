@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId, TeamId } from '@conexus/hub-api'
-import { listTeams } from '@conexus/hub-api'
+import type { CompanyId, PersonId, TeamId } from '@conexus/contracts'
+import { listTeams } from '@conexus/contracts'
 import { authClient } from '../../../platform/auth-client.ts'
 import { authData, hubQuery } from '../../../platform/hub.ts'
 

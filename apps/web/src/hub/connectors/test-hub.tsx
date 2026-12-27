@@ -1,4 +1,4 @@
-import type { Connection, ConnectionNote, ConnectorEntry, TestResult } from '@conexus/hub-api'
+import type { Connection, ConnectionNote, ConnectorEntry, TestResult } from '@conexus/contracts'
 import {
   ATTEMPT_KEY_HEADER,
   ConnectionDetail,
@@ -9,7 +9,7 @@ import {
   RunLakeCopyAnswer,
   StopLakeCopyRunAnswer,
   setLakeCopy,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { HttpHandler } from 'msw'

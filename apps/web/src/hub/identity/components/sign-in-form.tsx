@@ -1,4 +1,4 @@
-import { APP_OPEN_PATH, Email, PASSWORD_LENGTH } from '@conexus/hub-api'
+import { APP_OPEN_PATH, Email, PASSWORD_LENGTH } from '@conexus/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'

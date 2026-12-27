@@ -12,7 +12,7 @@ import {
   listLakeTables,
   listTeams,
   TeamId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Locator, Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies } from './layout-harness.ts'

@@ -38,7 +38,7 @@ changes, reread the line it names.
   session once `updateAge` (60 s) has passed since the last renewal, to `expiresIn` (1800 s) from
   now. The library has no total deadline. It tests the stored expiry (`session.mjs:156`) before it
   renews, so a renewal it shortens into the past still returns the session it read.
-- **Hand-made piece.** `capAtTotalLifetime` in `apps/server/src/hub/identity/auth.ts`, the
+- **Hand-made piece.** `capAtTotalLifetime` in `apps/server/src/platform/identity/auth.ts`, the
   library's own `databaseHooks.session.update.before`. It caps a renewal's `expiresAt` at
   `createdAt` plus 8 h; the library then ends the session on its idle deadline (`session.mjs:156`).
   `createSessionReader` in `session.ts` also answers "signed out" to a session read at `createdAt`
@@ -67,7 +67,7 @@ changes, reread the line it names.
   a SQLSTATE; a refused connection carries none. `auth.handler` throws a raw query error, because
   `onAPIError: { throw: true }` keeps the router from printing it, row values and all, to stderr
   (`better-call/dist/router.mjs:94`).
-- **Hand-made piece.** `inLibrary` in `apps/server/src/hub/identity/auth.ts`. It wraps the session
+- **Hand-made piece.** `inLibrary` in `apps/server/src/platform/identity/auth.ts`. It wraps the session
   read (`session.ts`) and the route calls (`routes.ts`), mapping a failure through
   `databaseFailure` and a 5xx it cannot name, a refused connection among them, to
   `DATABASE_UNAVAILABLE`. A library command goes through `database.command`, which
@@ -85,7 +85,7 @@ changes, reread the line it names.
   `ctx.context.adapter`, the library's own connection
   (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:295`), and on a failure resets the
   invitation in a second write (`:332-339`).
-- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/hub/identity/auth.ts`, kept for the
+- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/platform/identity/auth.ts`, kept for the
   Operations Central's writes through `getOrgAdapter`. It opens one `database.command` in the
   caller's scope and runs the work in `runWithTransaction` on `adapterOver`, the library's adapter
   over that transaction, so every call the library makes inside, nested ones included, writes
@@ -104,7 +104,7 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/api/routes/session.mjs:12,155`. `getSession` reads the session
   through `findSession` on the library's own connection, outside the caller's transaction, and
   nothing native holds the row until the caller's commit.
-- **Hand-made piece.** `holdSession` in `apps/server/src/hub/identity/session.ts`. Inside the
+- **Hand-made piece.** `holdSession` in `apps/server/src/platform/identity/session.ts`. Inside the
   command, it reads the `auth.session` row `for share` and refuses a session that is gone or expired
   with `SESSION_REQUIRED`. Its callers are the acceptance of an app invitation
   (`projects/app-invitations.ts`) and the operator's cancel and renewal of an owner's invitation
@@ -122,12 +122,12 @@ changes, reread the line it names.
   resend, `:435-439` to cancel). `getOrgAdapter`, exported by the plugin (`index.mjs:1-5`), writes
   the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
-- **Hand-made piece.** `organizationAdapter` in `apps/server/src/hub/identity/auth.ts`, on the
+- **Hand-made piece.** `organizationAdapter` in `apps/server/src/platform/identity/auth.ts`, on the
   operator's path: `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
   decides who writes (`admitOperator`, `admitCompany`), the role is only owner
-  (`OPERATOR_INVITES_AS` in `hub-api`, read by the Hub and by the Central's form), and a renewal writes
+  (`OPERATOR_INVITES_AS` in `@conexus/contracts`, read by the Hub and by the Central's form), and a renewal writes
   its expiry from the plugin's option (`invitationExpiry` in `auth.ts`). A member's invitation,
   cancel and renewal go through the endpoints, `auth.api.createInvitation`, `cancelInvitation` and
   `createInvitation` with `resend: true`, which own the roles, the member check and the expiry.
@@ -149,7 +149,7 @@ changes, reread the line it names.
   member's renewal skips the endpoint. A member's cancel has no such test: the admission already
   requires `invitation: ["create"]`, every default role that holds it also holds `cancel`, and the
   endpoint writes the same status, so no test can tell the endpoint from the adapter there. The test
-  "sem membro" in `hub/operations/clients.test.ts` fails when the company is created by the
+  "sem membro" in `platform/operations/clients.test.ts` fails when the company is created by the
   endpoint; "recusas" guards that the adapter writes inside the Hub's transaction, which it joins
   through `runWithTransaction`. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
@@ -160,7 +160,7 @@ changes, reread the line it names.
   `createInvitation` refuses an address with any open invitation in the company
   (`findPendingInvitation`, `adapter.mjs:762-777`). `:329`: the acceptance always writes the
   member. The library knows no invitation that does not make a member.
-- **Hand-made piece.** `projects.app_invitation` (`projects/tables.ts`), written, read, accepted and
+- **Hand-made piece.** `projects.app_invitation` (`projects/schema.ts`), written, read, accepted and
   canceled by `projects/app-invitations.ts`; the library's `auth.invitation` row keeps only the
   company's invitation. A company invitation leaves the address's open app invitations open; putting
   a member on an app's list closes the one open to their address on that Projeto
@@ -215,7 +215,7 @@ changes, reread the line it names.
   the proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
   runs no organization hook (`:404-434`).
 - **Hand-made piece.** A member removes and leaves through those endpoints.
-  `memberHooks` in `apps/server/src/hub/identity/member-hooks.ts` adds what the Hub owes a person
+  `memberHooks` in `apps/server/src/platform/identity/member-hooks.ts` adds what the Hub owes a person
   who leaves: `beforeRemoveMember`, and `beforeLeave` through the Hub's `hooks.before`, release the
   conversations, then cancel the invitations the person sent and take their app access;
   `afterRemoveMember` and the after hook end their app sessions. `oneRoleHooks` in `one-role.ts`
@@ -249,7 +249,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176`. The attempt limit runs in the
   router's `onRequest`; `customRules` sets sign-in to 10 per minute per address.
-- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/hub/identity/auth-route.ts` hands the
+- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/platform/identity/auth-route.ts` hands the
   `/api/auth/*` request to `auth.handler`; `hooks.before` for `/sign-out` deletes the session row
   first and fails loud when the database is down, and `hooks.after` logs the session's life without
   the token.
@@ -262,7 +262,7 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/db/internal-adapter.mjs:853`. The library deletes a link only
   by its identifier, which it stores as a hash of the token, so a link whose token is gone cannot be
   addressed.
-- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth-hooks.ts`. It deletes the
+- **Hand-made piece.** `forgetLinks` in `apps/server/src/platform/identity/auth-hooks.ts`. It deletes the
   person's links by their stored value, the person's id, with Drizzle's `delete`, in the caller's
   transaction: the reset hook's own, which commits before the library writes the new link, or the
   invitation command's.
@@ -274,7 +274,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/sign-out.mjs:49-54`. `signOut` logs and swallows a
   failed delete of the session row, then expires the cookies anyway.
-- **Hand-made piece.** `apps/server/src/hub/identity/auth-hooks.ts`, `beforeHook`. It deletes
+- **Hand-made piece.** `apps/server/src/platform/identity/auth-hooks.ts`, `beforeHook`. It deletes
   the session row first, which fails the request when the database refuses. Only after that does the
   library's `signOut` run, which expires the cookies.
 - **Why.** [Security S13](../guides/security.md). With the library's order, a database failure
@@ -289,7 +289,7 @@ changes, reread the line it names.
   (`/organization/list-members`, `/organization/list-invitations`) answer an outsider 403 and read
   the company's whole roster.
 - **Hand-made piece.** `admit`, `admitCompany`, `admitOperatorOnCompany` and `admitOperator` in
-  `apps/server/src/hub/identity/admission.ts`, through one table of actions. `admit` reads the
+  `apps/server/src/platform/identity/admission.ts`, through one table of actions. `admit` reads the
   person's member row, shared-locked when the action writes, and asks the access plugin's own
   `authorize` (`roleAllows` in `roles.ts`) over the table the plugin's routes read, so the two
   answer alike. The proof keeps the answers (`MemberProof.may`). The operator is
@@ -312,8 +312,8 @@ changes, reread the line it names.
   invitations that way, in no order (`better-auth/dist/plugins/organization/adapter.mjs:793`), and
   `listMembers` pages by offset (`:188`).
 - **Hand-made piece.** `readMemberships` and `readMembers` in
-  `apps/server/src/hub/identity/companies.ts`, `readInvitations` and `readReceived` in
-  `invitation-reads.ts`, with `pageOf` and `pageKey` of `platform/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
+  `apps/server/src/platform/identity/companies.ts`, `readInvitations` and `readReceived` in
+  `invitation-reads.ts`, with `pageOf` and `pageKey` of `infra/http/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
   starts after the last row's id.
 - **Why.** A list past 100 rows would lose rows silently, and a page by offset shifts when a row
   arrives. The plugin's `getInvitation` also refuses an invitation that is no longer pending
@@ -326,8 +326,8 @@ changes, reread the line it names.
   `readOnly` (`index.d.ts:489-504`; `transaction()` at `:521-522` and `:892-893`); PostgreSQL 18 gives `limit` and `offset` as bound values and
   `left(("c")::text, n)` for the cut. Neither pages by a key's value: a table of an app may have no
   key, or a composite one of any type, and the page token is 64 characters.
-- **Hand-made piece.** `apps/server/src/hub/apps/app-rows.ts` with `pageOf` and `pageKey` of
-  `platform/pages.ts`: the offset travels inside the token (`Offset`, a positive whole number of at
+- **Hand-made piece.** `apps/server/src/modules/apps/app-rows.ts` with `pageOf` and `pageKey` of
+  `infra/http/pages.ts`: the offset travels inside the token (`Offset`, a positive whole number of at
   most nine digits), 51 rows are read for a page of 50, ordered by the primary key in key order or,
   with none, by `ctid`. The table's name comes from the catalog (`app-tables.ts`), quoted, and the
   count is a `union all` of `count(*)` over a `limit` of the cap plus one.
@@ -350,7 +350,7 @@ changes, reread the line it names.
   plugin's `invitationLimit` (`identity/organization.ts`), which counts
   `findPendingInvitations` with no lock (`organization/routes/crud-invites.mjs:171-176`), and the
   router's pace (below).
-- **Hand-made piece.** `checkRoom` in `apps/server/src/hub/projects/app-invitation-invite.ts`.
+- **Hand-made piece.** `checkRoom` in `apps/server/src/platform/projects/app-invitation-invite.ts`.
   With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
   invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
   invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
@@ -388,7 +388,7 @@ changes, reread the line it names.
   for no application. Creating a person has the public `auth.api.createUser` of the admin plugin
   (`better-auth/dist/plugins/admin/routes.mjs:196-214`, which runs inside `runWithTransaction` and so
   joins the command's open transaction), and the Hub uses it.
-- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts` and `hasPassword` in
+- **Hand-made piece.** `createFirstPerson` in `apps/server/src/platform/identity/first-person.ts` and `hasPassword` in
   `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
   transaction, and parse each row as [code C27](../guides/code.md) says: a person against the
@@ -404,7 +404,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/password.mjs:82`. `requestPasswordReset` answers
   only a status and hands the token to `emailAndPassword.sendResetPassword` alone.
-- **Hand-made piece.** `linkTokenOf` in `apps/server/src/hub/identity/auth.ts`. The configured
+- **Hand-made piece.** `linkTokenOf` in `apps/server/src/platform/identity/auth.ts`. The configured
   `sendResetPassword` gives the token to the `AsyncLocalStorage` slot of the call that asked, and
   the first-person command builds its link; the invitation command spends the token immediately.
 - **Why.** [Security S36](../guides/security.md): the token reaches only the command, never an
@@ -422,7 +422,7 @@ changes, reread the line it names.
   `sendInvitationEmail` (`identity/invitation-hooks.ts`) writes the words and the link, logs a send
   that fails and marks nothing. For the operator's invitation of an owner and for an app invitation,
   which the Hub writes itself, `mailInvitation` in
-  `apps/server/src/hub/identity/invitation-mail.ts` sends
+  `apps/server/src/platform/identity/invitation-mail.ts` sends
   after the commit and sets `mailed_at` once the provider answers delivered, queued or a permanent
   bounce, and answers which (`MailOutcome`). The Hub's route answers `MAIL_BOUNCED` to an
   invitation to a refused address; a client's registration still answers 201 with `mailBounced`, and the Central
@@ -522,8 +522,8 @@ changes, reread the line it names.
 - **Hand-made piece.** None: `haveIBeenPwned()` is installed as is. The Hub maps the library's
   `PASSWORD_COMPROMISED` to its own failure for the invitation's password, which it writes itself.
 - **Why.** [Security S36, S41](../guides/security.md). No test reaches the real service. In-process
-  tests use the `fetch` that `createTestDatabase` plants (`platform/test-password-service.ts`).
-  Hubs that tests spawn load `platform/test-password-preload.ts`. The Docker image test
+  tests use the `fetch` that `createTestDatabase` plants (`testing/test-password-service.ts`).
+  Hubs that tests spawn load `testing/test-password-preload.ts`. The Docker image test
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
   the database. The password-check tests cover the protections.
 
@@ -538,7 +538,7 @@ changes, reread the line it names.
   its `$context.adapter` being invariant there (`tsc` at `@mastra/core` 1.83 and
   `better-auth` 1.7.28).
 - **Hand-made piece.** `auth` in the object `createIdentity` returns, read only by the Mastra host,
-  never by a subject. `harness/routes/mastra-login.test.ts` builds the provider over it with one
+  never by a subject. `modules/agents/mastra/mastra-login.test.ts` builds the provider over it with one
   `@ts-expect-error` at that boundary, as `auth.ts` does for `getOrgAdapter`; it breaks the day the
   library's type fits, and then goes.
 - **Why.** [Code C75](../guides/code.md): the native provider reads the session the Hub already
@@ -556,7 +556,7 @@ changes, reread the line it names.
   opened with no context and returned the plaintext.
 - **Hand-made piece.** `seal.ts` (AES-256-GCM from `node:crypto`, the seal bound to its row),
   `secret.ts` (the value that never prints) and `reseal.ts` (moves one sealed value to the current
-  key), all in `apps/server/src/platform/`. `apps/server/src/reseal.ts` runs it after each deploy's
+  key), all in `apps/server/src/infra/`. `apps/server/src/reseal.ts` runs it after each deploy's
   migrations.
 - **Why.** [Security S32](../guides/security.md): copying the ciphertext to another row must change
   its identity, and the library does not bind a blob to a row. Carrying the context inside the
@@ -571,7 +571,7 @@ changes, reread the line it names.
   and `createdAt` for each member, with no extra field, and adding someone to it asks
   `member: update` (`organization/routes/crud-team.mjs:633-639`).
 - **Hand-made piece.** The table `projects.project_member` in
-  `apps/server/src/hub/projects/tables.ts`: one row per person in a Projeto, with `creator`.
+  `apps/server/src/platform/projects/schema.ts`: one row per person in a Projeto, with `creator`.
 - **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
   another Projeto's id, the same answer as without one, and refuses a resource named
   `project:<id>` as unknown. The library has no permission per Projeto. A team could keep who
@@ -590,7 +590,7 @@ changes, reread the line it names.
   (`organizationRole`) belongs to the company, and a member holds one role.
   `plugins/access/access.mjs:47-58`: `authorize` takes only a resource and its actions, never the id
   of a connection or a table.
-- **Hand-made piece.** The table `access.data_grant` (`apps/server/src/hub/access/tables.ts`), a
+- **Hand-made piece.** The table `access.data_grant` (`apps/server/src/modules/access/schema.ts`), a
   grant to a person, a group or the whole company over a connection, a tool, a lake layer, a lake
   table or a treatment's model, and `reachOfOn` in `access/granted-reach.ts`, which adds up what one
   person's grants reach, read in the caller's transaction.
@@ -604,7 +604,7 @@ changes, reread the line it names.
 - **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
   `access`, until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
   the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
-  reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; those
+  reader, `apps/builder-data.ts:46` and `apps/index.ts:125`, turn `SILENT` into `NOT_FOUND`; those
   cards pass them through `reachFailureOf` when they wire them.
 - **Why.** The contract is the one the other track reads ([delivery L1](../../.agents/references/delivery.md)), so
   it stays until #1691, the first reader of company data by an agent.
@@ -668,8 +668,8 @@ changes, reread the line it names.
 - **Library line.** `fastify/types/type-provider.d.ts:9-13` and `:69-77`. A type provider types a
   request's parts from the route's schema, and `setValidatorCompiler` and `setSerializerCompiler`
   (`fastify/fastify.js:727`, `:740`) let a Zod schema validate the body and serialize the reply.
-- **Hand-made piece.** `serve` in `apps/server/src/platform/http.ts` and `routeOf` in
-  `apps/server/src/platform/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
+- **Hand-made piece.** `serve` in `apps/server/src/infra/http/http.ts` and `routeOf` in
+  `apps/server/src/infra/http/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
   the operation (path parameters, query, body, the `Idempotency-Key` header and a reply per status)
   and `fastify-type-provider-zod` 7.0.0 validates it: `baseServer` sets its `validatorCompiler` and
   `serializerCompiler`. Fastify reads the path parameters first and the route's `errorHandler`
@@ -687,7 +687,7 @@ changes, reread the line it names.
 
 - **Library line.** `fastify/lib/request.js:218-229`. `request.signal` aborts on the request's
   `close`, which Node emits once the body is read, not when the client leaves.
-- **Hand-made piece.** `untilClientLeaves` in `apps/server/src/platform/reply-lifetime.ts`. It aborts when the
+- **Hand-made piece.** `untilClientLeaves` in `apps/server/src/infra/http/reply-lifetime.ts`. It aborts when the
   reply closes before it finished; `whenReplyEnds` runs `Answer.afterReply` on `close`, since `finish`
   never comes for a client that left (the test "desconexão" covers it).
 - **Why.** With `request.signal`, every e-mail a write sends after reading its body is aborted
@@ -701,9 +701,9 @@ changes, reread the line it names.
 - **Library line.** `drizzle-orm/sql/expressions/conditions.js:101`. `gt(left, right)` renders
   `left > right` for any `SQLWrapper`, and a select builder as `right` renders as a parenthesized
   subquery. The builder has no row value, so the pair `(name, id)` cannot be built from columns.
-- **Hand-made piece.** `after` in `apps/server/src/platform/pages.ts` and its four callers,
-  `readMemberships` and `readMembers` in `hub/identity/companies.ts`, `readInvitations` in
-  `invitation-reads.ts` and the client list in `hub/operations/clients.ts`. The pair
+- **Hand-made piece.** `after` in `apps/server/src/infra/http/pages.ts` and its four callers,
+  `readMemberships` and `readMembers` in `platform/identity/companies.ts`, `readInvitations` in
+  `invitation-reads.ts` and the client list in `platform/operations/clients.ts`. The pair
   is a `sql` template over the tables' own columns; the anchor row is a Drizzle select, scoped as
   its list is. Only the pair is hand-written.
 - **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
@@ -719,7 +719,7 @@ changes, reread the line it names.
   a setting for one transaction. Better Auth's adapter runs on the transaction it is handed
   (`@better-auth/core/dist/context/transaction.mjs`). PostgreSQL offers `SET LOCAL ROLE` and
   `set_config(name, value, true)`, both undone at the transaction's end.
-- **Hand-made piece.** `enter` in `apps/server/src/platform/database.ts`. `read` and `command`
+- **Hand-made piece.** `enter` in `apps/server/src/infra/database/database.ts`. `read` and `command`
   take a `Scope`; the transaction first switches to the scope's role, a constant of
   the program, and sets `conexus.company_id`, `conexus.person_id` and `conexus.invitation_id` as
   bound values, which the row policies of decision 0039 read through `scoped`. A failure there
@@ -745,7 +745,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `auth.is_installation_administrator(person)`, migration
   `installation_administrator_check`: `SECURITY DEFINER`, `search_path` fixed, owned by
   `hub_administrators`, which cannot log in and reads only the administrators' `id` and `role`
-  through its own policy; only `hub_operator` executes it. `ADMINISTRATOR` in `identity/tables.ts`
+  through its own policy; only `hub_operator` executes it. `ADMINISTRATOR` in `identity/schema.ts`
   puts it in every operator policy. Firstmate chose it provisionally on 2026-10-17; it waits for the
   founder's word, beside the U2 list.
 - **Why.** The card's rule that every operator policy needs an installation administrator
@@ -758,7 +758,7 @@ changes, reread the line it names.
   connection open with the query still running, and `pg-pool/index.js:392` returns such a client to
   the pool. `statement_timeout` and `idle_in_transaction_session_timeout`, set on `hub_runtime`, are
   the server's and cannot fire across a dead network.
-- **Hand-made piece.** `openDatabase` in `apps/server/src/platform/database.ts`. On the pool's
+- **Hand-made piece.** `openDatabase` in `apps/server/src/infra/database/database.ts`. On the pool's
   `acquire`, a 15 s timer destroys the client's socket, and `release` clears it. The release itself
   is the library's: `pg-pool/index.js:392` removes a client whose socket is gone
   (`!client._queryable`), and Drizzle's `transaction` commits or rolls back before it returns
@@ -774,7 +774,7 @@ changes, reread the line it names.
 - **Library line.** `drizzle-orm/pg-core/async/session.js:136`. `migrate()` compares the shipped
   migrations with `drizzle.__drizzle_migrations` inside itself and exports no check; only
   `readMigrationFiles` is public.
-- **Hand-made piece.** `assertMigrated` in `apps/server/src/platform/database.ts`. It reads the name
+- **Hand-made piece.** `assertMigrated` in `apps/server/src/infra/database/database.ts`. It reads the name
   and hash of each applied migration from that table and compares them with the shipped files.
 - **Why.** The Hub runs as `hub_runtime`, which may not migrate, and a Hub on an older schema must
   stop with `DATABASE_BEHIND` or `DATABASE_MIGRATION_CHANGED`. The piece depends on the table's
@@ -788,7 +788,7 @@ changes, reread the line it names.
   `onRequest` hooks (`@fastify/helmet/index.js:36`, `:52`), which a request that matches no route
   never runs.
 - **Hand-made piece.** `answerClientError` and the `frameworkErrors` option in
-  `apps/server/src/platform/http.ts`. Both answer `REQUEST_MALFORMED` in problem+json, apply the
+  `apps/server/src/infra/http/http.ts`. Both answer `REQUEST_MALFORMED` in problem+json, apply the
   helmet middleware by hand and log the line of C54.
 - **Why.** [Code C51](../guides/code.md) and [security S24](../guides/security.md). The tests
   "Content-Length errado", "linha malformada" and "caminho com porcentagem malformada responde 400
@@ -798,7 +798,7 @@ changes, reread the line it names.
 
 - **Library line.** `fastify/lib/log-controller.js:50` and `:68`. Fastify's request logging
   writes two prose lines per request, "incoming request" and "request completed".
-- **Hand-made piece.** `logServed` in `apps/server/src/platform/http.ts`, with
+- **Hand-made piece.** `logServed` in `apps/server/src/infra/http/http.ts`, with
   `disableRequestLogging`. It writes `REQUEST_SERVED` with the route, the status and the duration;
   `genReqId` and `requestIdLogLabel` stay native.
 - **Why.** [Code C54 and C50](../guides/code.md): one line per request, and a message is a code. The
@@ -810,7 +810,7 @@ changes, reread the line it names.
   `Agent({ maxResponseSize })` has one, but the `undici` bundled with Node refuses that dispatcher
   through the global `fetch` (`UND_ERR_INVALID_ARG`), so the cap would need a separate `undici`
   dependency. The Cloudflare SDK 7.3.0 reads the whole body and retries twice.
-- **Hand-made piece.** `cappedText` in `apps/server/src/platform/capped-text.ts`, which `mail.ts`
+- **Hand-made piece.** `cappedText` in `apps/server/src/infra/http/capped-text.ts`, which `mail.ts`
   calls with 16 KiB. It reads the reply stream and stops at the cap.
 - **Why.** [Code C59](../guides/code.md), and no dependency for about 12 lines. The test "correio:
   resposta acima de 16 KiB é MAIL_UNAVAILABLE, num só pedido" in `mail.test.ts` covers the cap.
@@ -828,7 +828,7 @@ changes, reread the line it names.
   metadata into fields (`metadata[main_module]`, `metadata[tags][]`). The code sends one `metadata`
   part with JSON, the shape decision 0043 measured. `wrangler` 4.151.1 uploads from a command line,
   not from the Hub's process.
-- **Hand-made piece.** `createCloudflareApps` in `apps/server/src/platform/cloudflare.ts`: the asset
+- **Hand-made piece.** `createCloudflareApps` in `apps/server/src/infra/cloudflare/cloudflare.ts`: the asset
   upload session, its buckets and the script's multipart `PUT`, the `GET` and the `DELETE`, over
   `fetch` with one `AbortSignal` per call and `cappedText` at 1 MiB. A `10021` is a version that
   does not start (decision 0046); a `10007` is a script already gone.
@@ -855,10 +855,10 @@ changes, reread the line it names.
   `safeParse`; and, in `apps/web/src/platform/hub.ts`, `sentenceOf`, `readOrNotFound`,
   `idOrNotFound` and `hubQuery`'s keys.
 - **Why.** [Web W9](../guides/web.md) and [code C28](../guides/code.md): the screens call the
-  operations of `packages/hub-api` and no second contract; a client generated from the OpenAPI
+  operations of `packages/contracts` and no second contract; a client generated from the OpenAPI
   document would be that second copy and would drop the reply's Zod parse. A native HTTP status
   cannot say whether a write committed, so each row of the failure table says whether a whole answer
-  with its code settles the outcome (`settles` in `packages/hub-api/src/failures.ts`). The tests in
+  with its code settles the outcome (`settles` in `packages/contracts/src/core/failures.ts`). The tests in
   `packages/client/src/client.test.ts` (cut body, deadline, edge HTML, definite and uncertain
   failure) cover it, with "resposta que não decide" for a failure that does not settle the outcome.
 
@@ -885,7 +885,7 @@ changes, reread the line it names.
   reporter that does; the `junit` and `tap` reporters carry the durations but need a second script
   to read them. The test "a lista dos mais lentos" in `test-reporter.test.ts` covers the table.
 - **Why.** [Testing T4](../guides/testing.md). It cannot see the pipes of a Hub spawned by a test,
-  so `startHub` in `apps/server/src/platform/test-database.ts` is a second entry point. Both decide
+  so `startHub` in `apps/server/src/testing/test-database.ts` is a second entry point. Both decide
   what a log line is through one `parseLogLine` (`scripts/log-line.ts`, the row below). The test
   "linha crua: recusa" in `scripts/test-reporter.test.ts` covers the raw-line refusal, "linha crua:
   um Hub iniciado que imprime" in `test-database.test.ts` the spawned Hub's, and the other tests in
@@ -905,7 +905,7 @@ changes, reread the line it names.
   valid JSON, where every string closes, so it ends. The tests in `scripts/log-line.test.ts` (a
   repeated `level` or `msg` refused, also when one is written with an escape; a nested `level`, with
   and without spaces around `:`, and a single escaped key accepted) and the nested case in
-  `apps/server/src/platform/test-database.test.ts` cover it. Revalidate by 2027-04-13,
+  `apps/server/src/testing/test-database.test.ts` cover it. Revalidate by 2027-04-13,
   or when `JSON.parse` reports duplicate keys.
 
 ## remark-validate-links 13.1.0
@@ -934,17 +934,17 @@ changes, reread the line it names.
 - **Library line.** `@fastify/swagger` 9.9.5 reads the `schema` of every route (`app.swagger()`)
   and `fastify-type-provider-zod` 7.0.0 converts the Zod schemas (`jsonSchemaTransform`,
   `jsonSchemaTransformObject`; peers `fastify ^5.5.0`, `zod >=4.1.5`).
-- **Hand-made piece.** `defineOperation` in `packages/hub-api/src/operation.ts` and
+- **Hand-made piece.** `defineOperation` in `packages/contracts/src/core/operation.ts` and
   `scripts/emit-openapi.ts`. `defineOperation` marks an operation with the `DECLARED` symbol; the
   emitter registers only the exports `isDeclaredOperation` accepts, each through `routeOf` (the
   same route `serve` registers) on a Fastify with no handlers, and prints `app.swagger()`. The mark
   opts an operation in; it does not register it: a declared operation passed to `serve` but not
-  exported by `@conexus/hub-api` answers and is not in the document. The route's `schema` carries the
+  exported by `@conexus/contracts` answers and is not in the document. The route's `schema` carries the
   `operationId`, the `security` from the operation's access (the `cookieSession` apiKey scheme for
   `session`, `security: []` for every other access), the parameters, the request body, the success
   and the failures grouped by their status in the failure table, with one `Problem` component. A
   reply with no body is added by the emitter, since Fastify has no schema to check for it. The failures are the operation's
-  own and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
+  own and the platform's (`failuresOf` in `packages/contracts/src/core/operation.ts`: origin, malformed
   request, media type, size and unexpected error, for every operation). The plugin turns a schema
   with no JSON form into `{}`; the emitter passes `unrepresentable: 'throw'` and stops with the
   operation's id and exit code 1 (a planted `z.date()` in `emit-openapi.test.ts`); a transform
@@ -957,7 +957,7 @@ changes, reread the line it names.
   export of the same shape that did not pass through `defineOperation`, the `security` of each
   access, the refused schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success,
   401, 403, 413, 415 and 400 matched to the document's status and media type) cover it, and
-  `pnpm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
+  `pnpm run typecheck` fails on `apps/server/src/infra/http/http.check.ts` when `serve` takes an
   operation `defineOperation` did not declare. Revalidate by 2027-04-16, the only date, or when the
   Operation type gains a field.
 
@@ -968,7 +968,7 @@ changes, reread the line it names.
 - **Library line.** `node_modules/@neon/sdk/dist/client/client/client.gen.js:84,102` reads each
   reply whole with the `fetch` it is given; it has no byte cap. A body that fails to read comes back
   as a `NeonApiError` with a 2xx status.
-- **Hand-made piece.** `capReplies` in `apps/server/src/platform/neon.ts`, the SDK's own `fetch`
+- **Hand-made piece.** `capReplies` in `apps/server/src/infra/neon/neon.ts`, the SDK's own `fetch`
   option. It ends a body past 1 MiB with an error, and `mapped` reads that error as `NO_ANSWER`: the
   call may have taken effect, so a creation keeps its claim.
 - **Why.** [Code C59](../guides/code.md). The test "resposta maior que o teto" in `neon.test.ts` fails
@@ -981,7 +981,7 @@ changes, reread the line it names.
   (`node_modules/@neon/sdk/dist/neon/resources/projects.js`): two calls with one name make two
   projects. PostgreSQL's native waits are a row lock or an advisory lock held across the call, which
   [data D22 and D25](../guides/data.md) forbid.
-- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/hub/projects/company-database.ts`.
+- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/platform/projects/company-database.ts`.
   The first transaction writes `creating` with `claimed_until`, the Neon call runs with no
   transaction open, and the second records `ready`. A claim past its time is taken over; the project
   a cut reply left is found by the exact `-<companyId>` ending of its name (`find`, decision 0048)
@@ -1018,14 +1018,14 @@ changes, reread the line it names.
 ## @aws-sdk/client-cloudformation and @aws-sdk/client-s3tables 3.1175.0: what a failed lake creation leaves (O lago da empresa nasce e some)
 
 - **Library line.** `CreateStack` with `OnFailure: DELETE` (`createStack` in
-  `apps/server/src/platform/aws.ts`) undoes a failed stack, but CloudFormation deletes only what it
+  `apps/server/src/infra/aws/aws.ts`) undoes a failed stack, but CloudFormation deletes only what it
   finished creating: one table bucket was left behind in eight creations at once in the lab proof
   of 2026-11-20, and a removed bucket's name stays held for minutes (lab run 45081093044).
   No reference checks for a leftover: SaaS Builder Toolkit 0.9.5 has no rollback or cleanup,
   ParallelCluster 3.16.3 removes only its own files (`pcluster/models/cluster.py:408-410`), and SAM
   CLI 1.174.0 passes `--on-failure DELETE` (`samcli/lib/deploy/deployer.py:906-913`).
 - **Hand-made piece.** `leftover` of `LakeStacks` (`bucketMayBeLeft` and `clearLeftover` in
-  `apps/server/src/platform/aws.ts`), which `failure` in `apps/server/src/hub/lake/lake.ts` calls
+  `apps/server/src/infra/aws/aws.ts`), which `failure` in `apps/server/src/modules/lakehouse/provisioning/lake.ts` calls
   after it reads the first failed event. It reads the stack's `DescribeStackEvents` by its id: no
   bucket event, or a `CREATE_COMPLETE` with `DELETE_COMPLETE` the newest, means nothing is left;
   anything else, a `CREATE_FAILED` included, searches. The search is `GetTableBucket`,
@@ -1051,7 +1051,7 @@ changes, reread the line it names.
   not reachable here: Mastra's loop reads the provider's `stream.request` itself and takes no
   such option.
 - **Hand-made piece.** `bodylessMiddleware` in
-  `apps/server/src/harness/model-accounts/claude/models.ts`, a `wrapStream` that drops `request`
+  `apps/server/src/modules/agents/model-accounts/claude/models.ts`, a `wrapStream` that drops `request`
   from `doStream()`'s answer.
 - **Why.** The Hub's heap grew with the prompts of the last turn of every open conversation.
 - **Proof.** `prompt-cache.test.ts` "cada passo do modelo da conta volta sem o corpo do pedido…".
@@ -1062,7 +1062,7 @@ changes, reread the line it names.
 - **Library line.** The provider registry says of a model only `attachment`, `temperature`,
   `structuredOutput` and `reasoning` (`@mastra/core` 1.91.0 `dist/llm/model/capability-file.d.ts:1-8`),
   nothing of what the model outputs.
-- **Hand-made piece.** `NOT_CHAT` in `apps/server/src/harness/model-accounts/providers.ts` leaves out
+- **Hand-made piece.** `NOT_CHAT` in `apps/server/src/modules/agents/model-accounts/providers.ts` leaves out
   a model whose name says it draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks
   live.
 - **Why.** The model picker would list models that cannot hold a conversation.
@@ -1104,7 +1104,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
   deadline (`AbortSignal.timeout`), and has no cap on the body. Nango's `buildValuesToFilter`
   removes a credential's values from what it logs; Mastra Connect's proxy keeps the credential
   outside the caller. Neither runs inside the Hub.
-- **Hand-made piece.** `createExecutor` in `apps/server/src/hub/connectors/executor.ts`. `bodyOf`
+- **Hand-made piece.** `createExecutor` in `apps/server/src/modules/connectors/executor.ts`. `bodyOf`
   reads the answer in pieces up to 2 MiB (`RESPONSE_CAP_BYTES`, `wire.ts`) and cancels past it; `redacted` replaces every secret of
   the request, as it is and as JSON writes it, in every body before the answer is read;
   `unreachableCause` turns only what `fetch` documents for an unreachable provider into
@@ -1136,7 +1136,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   `RENEW_BEFORE_MS` (60 s) before its end with the old one logged out first, opens a new token and
   repeats once when the provider ends one (a second end is `NEEDS_REAUTH`), and logs out at `close`.
   A token source says where tokens come from: the kit's login of pasted fields, or the Hub's leased
-  refresh of an exclusive grant (`oauthSource` in `apps/server/src/hub/connectors/tokens.ts`), whose
+  refresh of an exclusive grant (`oauthSource` in `apps/server/src/modules/connectors/tokens.ts`), whose
   renewal serves once. The Hub keeps one session per pasted-key connection and ends each token before
   it expires (`createSessions` in `limits.ts`).
 - **Why.** An expired Sankhya token's logout is refused and its session hangs (measured 2026-10-30),
@@ -1232,7 +1232,7 @@ reference tool checks a read against its documentation.
   in its bookmark the first and last month it reread, with its version, and the target writes that
   on the raw table (`conexus.janela_relida`). After the `MERGE` statements,
   `Updater._delete_older_in_reread`
-  (`apps/extraction/src/conexus_extraction/update.py`) deletes, in those months, the current rows
+  (`apps/extraction/src/conexus_extraction/copy/update.py`) deletes, in those months, the current rows
   of an older version, even when the pass brought no row: a row or a whole month the source dropped
   from the re-read leaves the lake. A month after the current one is not reread and stays. A whole
   pass deletes the current rows of an older version, in a window table only in the months since the
@@ -1266,7 +1266,7 @@ reference tool checks a read against its documentation.
   cases from about 230 to 337 columns and runs one case with 450 (`EST/achados-auditoria:49`,
   `:321`). Here `boto3` 1.44.6 sends each statement to Athena and `pyiceberg` 0.12.0 adds a new
   column to the current table.
-- **Hand-made piece.** `Updater._merges` in `apps/extraction/src/conexus_extraction/update.py`:
+- **Hand-made piece.** `Updater._merges` in `apps/extraction/src/conexus_extraction/copy/update.py`:
   two `MERGE` statements over the rows the pass added to the raw table, one case each. The first
   updates the rows that match, the second inserts what does not match. No connector marks a row
   deleted (`_sdc_deleted_at`): Airbyte and dlt have a delete case only when the source brings the
@@ -1351,7 +1351,7 @@ reference tool checks a read against its documentation.
   `dist/provider-registry.json`, and Mastra Code's `auth/storage.ts` (`@mastra/code-sdk` 1.18.0)
   keeps one person's credentials. Neither has a switch per company for a kind of sign-in, and the
   Codex CLI has no company at all.
-- **Hand-made piece.** `builder.company_account_kind` (`apps/server/src/harness/model-accounts/tables.ts`)
+- **Hand-made piece.** `builder.company_account_kind` (`apps/server/src/modules/agents/model-accounts/schema.ts`)
   and `openKindsOf` in `kinds.ts`, read by `checkOpen` in `sign-ins.ts` when a sign-in starts, when a
   pasted code completes it and on every device-code poll (`sign-in-poll.ts`). The API key is open to
   every company; `claude_subscription` and `openai_codex` start off.
@@ -1377,16 +1377,16 @@ reference tool checks a read against its documentation.
   The eight systems the study of the clock read keep the schedule in their own control plane, not in
   a cloud scheduler. SSM `PutParameter` answers at most 3 writes a second by default (the study of
   the start).
-- **Hand-made piece.** `iniciarRodada` in `apps/server/src/hub/copies/lake-run.ts` is the one door the
+- **Hand-made piece.** `iniciarRodada` in `apps/server/src/modules/lakehouse/ingestion/lake-run.ts` is the one door the
   clock, "Rodar agora" and "Ler de novo desde a data" all call. It sweeps the connection's open
-  rounds (`lake-sweep.ts`, over `hub/runs/sweep.ts`), opens the round (the open-round index refuses a second one), then
+  rounds (`lake-sweep.ts`, over `modules/lakehouse/orchestration/sweep.ts`), opens the round (the open-round index refuses a second one), then
   queues the start: one start at a time, at most 3 `PutParameter` a second, then `RunTask` with
-  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `hub/copies/lake-clock.ts` says only
+  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `modules/lakehouse/ingestion/lake-clock.ts` says only
   when: `copies.lake_copy.next_due_at`, whole intervals from the copy's birth minute in São Paulo
   time, written in the save's transaction; one timer until the earliest; and the due time moved in the
   transaction that opens the round. `MANUAL` holds no time. At a normal stop the Hub waits for the
   starts in hand. The start line and the machine sizes have one owner each in `lake-run.ts`; the `RunTask` token
-  (`hub/runs/launch.ts`) and a round's 48 hours (`hub/runs/sweep.ts`) are the copy's and the
+  (`modules/lakehouse/orchestration/launch.ts`) and a round's 48 hours (`modules/lakehouse/orchestration/sweep.ts`) are the copy's and the
   treatment's alike.
 - **Why.** The libraries have no start order and no rate keeper, and Mastra's schedule cannot be
   claimed in the transaction that opens the round: its row is in another database. Ten starts in a
@@ -1414,7 +1414,7 @@ reference tool checks a read against its documentation.
   exits (`apps/extraction/src/conexus_extraction/entry.py`, `_put`); its address comes in the spec
   (`resultObject`). `lake-queue.ts` reads the queue only while a round is open and, for each `STOPPED`,
   reads that object and closes the round through `closeLakeRun` in `lake-close.ts` (`stoppedEnd`,
-  by `resultLeft` of `hub/runs/sweep.ts`, which the treatment's `closedIn` closes by too): the
+  by `resultLeft` of `modules/lakehouse/orchestration/sweep.ts`, which the treatment's `closedIn` closes by too): the
   result when there is one, unless it says complete and the container did not exit 0; lost when there
   is none, or interrupted when the Hub stopped the task. The message leaves the queue after the close is
   written. `UPDATE ... WHERE ended_at IS NULL` keeps the first close the only one, so a repeated `STOPPED`
@@ -1543,7 +1543,7 @@ reference tool checks a read against its documentation.
   `@mastra/code-sdk/src/auth/providers/openai-codex.ts` and
   `@mastra/code-sdk/src/providers/openai-codex.ts` (1.18.0), and the token
   budgets of `@mastra/code-sdk/src/providers/anthropic-thinking.ts` (1.14.0). Each file's header names its source.
-- **Hand-made piece.** 781 lines in five files of `apps/server/src/harness/model-accounts/`:
+- **Hand-made piece.** 781 lines in five files of `apps/server/src/modules/agents/model-accounts/`:
   `claude/sign-in.ts`, `claude/models.ts`, `openai/sign-in.ts`, `openai/models.ts` and
   `thinking.ts`. The package is not a dependency.
 - **Why.** Measured on 2026-12-07: `@mastra/code-sdk` 1.21.0 with `@mastra/core` 1.86.0 installs

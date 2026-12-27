@@ -117,12 +117,12 @@ const GOOD: Record<string, string> = {
     '',
   ].join('\n'),
   'apps/web/src/hub/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
-  'apps/server/src/platform/neon.ts':
+  'apps/server/src/infra/neon/neon.ts':
     "export const COMPANY_DATABASE = 'neondb'\nexport const OWNER_ROLE = 'neondb_owner'\n",
   [`${SERVER}/ok7.test.ts`]: "export const db = 'neondb'\nexport const owner = 'neondb_owner'\n",
   [`${SERVER}/ok5.test.ts`]: 'export const v = JSON.parse("1")\n',
   [`${SERVER}/ok6.test.ts`]: [
-    "import { nativeRecording } from '../../platform/test-recordings.ts'",
+    "import { nativeRecording } from '../../testing/test-recordings.ts'",
     "const { events } = nativeRecording('cited')",
     "export const hub = { type: 'turnEnd', reason: 'complete' }",
     "export const text = { type: 'text', delta: 'oi' }",

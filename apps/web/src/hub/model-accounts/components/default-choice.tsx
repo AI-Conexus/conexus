@@ -1,5 +1,5 @@
-import type { CompanyId, Defaults, Effort, ModelId, Provider } from '@conexus/hub-api'
-import { runningEffort } from '@conexus/hub-api'
+import type { CompanyId, Defaults, Effort, ModelId, Provider } from '@conexus/contracts'
+import { runningEffort } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import type { RefObject } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'

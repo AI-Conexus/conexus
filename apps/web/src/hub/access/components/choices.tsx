@@ -1,5 +1,5 @@
-import type { CompanyId, ConnectionAccess, OperationId } from '@conexus/hub-api'
-import { setConnectionAccess } from '@conexus/hub-api'
+import type { CompanyId, ConnectionAccess, OperationId } from '@conexus/contracts'
+import { setConnectionAccess } from '@conexus/contracts'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'

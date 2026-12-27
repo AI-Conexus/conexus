@@ -1,4 +1,4 @@
-import { getCompany } from '@conexus/hub-api'
+import { getCompany } from '@conexus/contracts'
 import { createMemoryHistory, createRoute } from '@tanstack/react-router'
 import type { BoundFunctions, queries } from '@testing-library/react'
 import { fireEvent, render, screen, within } from '@testing-library/react'

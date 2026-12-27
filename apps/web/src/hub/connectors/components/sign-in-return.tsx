@@ -1,5 +1,5 @@
-import type { SignInCompleted } from '@conexus/hub-api'
-import { CompanyId, ConnectionSignInId } from '@conexus/hub-api'
+import type { SignInCompleted } from '@conexus/contracts'
+import { CompanyId, ConnectionSignInId } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'

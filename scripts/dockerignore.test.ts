@@ -16,7 +16,7 @@ const PLANTED = [
   'apps/server/.env',
   'apps/server/.env.production',
   'apps/server/secrets/key',
-  'packages/hub-api/node_modules/x',
+  'packages/contracts/node_modules/x',
   'apps/web/dist/x',
 ]
 const KEPT = ['apps/server/src/main.ts']

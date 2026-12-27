@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry } from '@conexus/contracts'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReadFailure } from '../../../components/states.tsx'

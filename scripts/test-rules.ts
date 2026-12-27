@@ -52,14 +52,14 @@ export function importing(target: string): string {
 /** One planted file per dependency-cruiser rule: the file, what it imports, and the files that import needs. */
 export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>]> = {
   'no-circular': [
-    'apps/server/src/platform/a.ts',
+    'apps/server/src/infra/a.ts',
     './b.ts',
-    { 'apps/server/src/platform/b.ts': importing('./a.ts') },
+    { 'apps/server/src/infra/b.ts': importing('./a.ts') },
   ],
   'no-loose-file-in-a-subject': [
     'apps/server/src/hub/loose.ts',
-    '../platform/config.ts',
-    { 'apps/server/src/platform/config.ts': PUBLIC },
+    '../infra/config/config.ts',
+    { 'apps/server/src/infra/config/config.ts': PUBLIC },
   ],
   'subject-only-through-public': [
     'apps/server/src/hub/a/x.ts',
@@ -71,40 +71,45 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../identity/api/queries.ts',
     { 'apps/web/src/hub/identity/api/queries.ts': PUBLIC },
   ],
-  'hub-does-not-import-harness': [
+  'subject-does-not-import-the-agents-settings': [
     'apps/server/src/hub/a/h.ts',
-    '../../harness/c/public.ts',
-    { 'apps/server/src/harness/c/public.ts': PUBLIC },
+    '../../modules/agents/network/index.ts',
+    { 'apps/server/src/modules/agents/network/index.ts': PUBLIC },
   ],
-  'platform-does-not-import-subject': [
-    'apps/server/src/platform/p.ts',
+  'infra-does-not-import-subject': [
+    'apps/server/src/infra/p.ts',
     '../hub/a/public.ts',
+    { 'apps/server/src/hub/a/public.ts': PUBLIC },
+  ],
+  'platform-does-not-import-module': [
+    'apps/server/src/platform/audit/x.ts',
+    '../../hub/a/public.ts',
     { 'apps/server/src/hub/a/public.ts': PUBLIC },
   ],
   'program-imports-program-by-name': [
     'apps/web/src/hub/a/w.ts',
-    '../../../../../packages/hub-api/src/index.ts',
-    { 'packages/hub-api/src/index.ts': PUBLIC },
+    '../../../../../packages/contracts/src/index.ts',
+    { 'packages/contracts/src/index.ts': PUBLIC },
   ],
   'test-enters-through-the-public-door': [
     'apps/server/src/hub/a/a.test.ts',
     './store.ts',
     { 'apps/server/src/hub/a/store.ts': PUBLIC },
   ],
-  'platform-test-enters-through-its-own-file': [
-    'apps/server/src/platform/access.test.ts',
+  'infra-test-enters-through-its-own-file': [
+    'apps/server/src/infra/http/access.test.ts',
     './http.ts',
-    { 'apps/server/src/platform/http.ts': PUBLIC },
+    { 'apps/server/src/infra/http/http.ts': PUBLIC },
   ],
   'the-edit-piece-is-opened-for-the-route': [
     'apps/server/src/hub/a/opens.ts',
-    '../../platform/edit-open.ts',
-    { 'apps/server/src/platform/edit-open.ts': PUBLIC },
+    '../../infra/edit/edit-open.ts',
+    { 'apps/server/src/infra/edit/edit-open.ts': PUBLIC },
   ],
   'the-pieces-of-a-route-are-built-by-http': [
     'apps/server/src/hub/a/builds.ts',
-    '../../platform/write-piece.ts',
-    { 'apps/server/src/platform/write-piece.ts': PUBLIC },
+    '../../infra/edit/write-piece.ts',
+    { 'apps/server/src/infra/edit/write-piece.ts': PUBLIC },
   ],
   'driver-only-in-the-database-modules': [
     'apps/server/src/hub/a/store.ts',
@@ -118,15 +123,15 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     {},
   ],
   // @mastra/core resolves (rules.test.ts links it), as a real import does: the cruise keeps Mastra's packages as leaves.
-  'mastra-only-in-harness-and-its-folder': [
+  'mastra-only-in-its-folder-and-model-accounts': [
     'apps/web/src/hub/a/agent.ts',
     '@mastra/core/agent',
     {},
   ],
   'mastra-only-through-index': [
     'apps/server/src/hub/a/m.ts',
-    '../../mastra/storage.ts',
-    { 'apps/server/src/mastra/storage.ts': PUBLIC },
+    '../../modules/agents/mastra/storage.ts',
+    { 'apps/server/src/modules/agents/mastra/storage.ts': PUBLIC },
   ],
   'agent-test-enters-through-its-folder': [
     'packages/agents/src/builder/x.test.ts',
@@ -164,7 +169,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
   ],
   'kit-doubles-only-in-tests': [
-    'apps/server/src/hub/connectors/uses-double.ts',
+    'apps/server/src/modules/connectors/uses-double.ts',
     '../../../../../packages/connectors/src/testing.ts',
     { 'packages/connectors/src/testing.ts': PUBLIC },
   ],
@@ -173,12 +178,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '@conexus/connectors/hubspot',
     {},
   ],
-  'app-reads-kit-types-only': ['packages/app/src/run.ts', '@conexus/connectors/calls', {}],
+  'app-reads-kit-types-only': ['packages/app-sdk/src/run.ts', '@conexus/connectors/calls', {}],
   'app-reads-only-the-kit-calls': [
-    'packages/app/src/kit.ts',
+    'packages/app-sdk/src/kit.ts',
     '@conexus/connectors',
     {
-      'packages/app/src/kit.ts':
+      'packages/app-sdk/src/kit.ts':
         "import type { x } from '@conexus/connectors'\nexport type y = typeof x\n",
     },
   ],
@@ -213,23 +218,23 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/web/src/hub/identity/inner.ts': PUBLIC },
   ],
   'access-reaches-no-owner': [
-    'apps/server/src/hub/access/x.ts',
-    '../copies/public.ts',
-    { 'apps/server/src/hub/copies/public.ts': PUBLIC },
+    'apps/server/src/modules/access/x.ts',
+    '../lakehouse/ingestion/index.ts',
+    { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'hub-does-not-reach-lake': [
-    'apps/server/src/hub/projects/x.ts',
-    '../copies/public.ts',
-    { 'apps/server/src/hub/copies/public.ts': PUBLIC },
+    'apps/server/src/platform/projects/x.ts',
+    '../../modules/lakehouse/ingestion/index.ts',
+    { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'knowledge-reaches-platform-and-identity-only': [
-    'apps/server/src/hub/ontology/versions/x.ts',
-    '../../connectors/public.ts',
-    { 'apps/server/src/hub/connectors/public.ts': PUBLIC },
+    'apps/server/src/modules/ontology/versions/x.ts',
+    '../../../modules/connectors/index.ts',
+    { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],
   'describe-lists-only-through-access': [
-    'apps/server/src/hub/data/catalog.ts',
-    '../connectors/public.ts',
-    { 'apps/server/src/hub/connectors/public.ts': PUBLIC },
+    'apps/server/src/modules/data/catalog.ts',
+    '../../modules/connectors/index.ts',
+    { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],
 }

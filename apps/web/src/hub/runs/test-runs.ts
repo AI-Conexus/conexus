@@ -1,5 +1,5 @@
-import type { DataRuns } from '@conexus/hub-api'
-import { countedAs, DAY_HOURS, DataRun, listDataRuns } from '@conexus/hub-api'
+import type { DataRuns } from '@conexus/contracts'
+import { countedAs, DAY_HOURS, DataRun, listDataRuns } from '@conexus/contracts'
 import { lakeRun } from '../copies/test-hub.tsx'
 
 // The day's runs as the Hub answers them, in São Paulo's morning (13:00Z is 10:00 there).

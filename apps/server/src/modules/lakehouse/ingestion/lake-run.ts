@@ -1,0 +1,346 @@
+import { randomUUID } from 'node:crypto'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeTableName,
+  PersonId,
+  RunLakeCopy,
+} from '@conexus/contracts'
+import { LakeRunId } from '@conexus/contracts'
+import { and, eq, isNull, sql } from 'drizzle-orm'
+import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../../infra/aws/aws.ts'
+import {
+  bucketName,
+  RunParameter,
+  runParameterName,
+  writerRoleArn,
+} from '../../../infra/aws/aws.ts'
+import type { Database, Writer } from '../../../infra/database/database.ts'
+import { databaseFailure } from '../../../infra/database/database.ts'
+import type { FailureLog } from '../../../infra/failure.ts'
+import { logFailure } from '../../../infra/failure.ts'
+import type { PublicationsOf } from '../../apps/index.ts'
+import type { CopySource } from '../../connectors/index.ts'
+import type { StartClock } from '../orchestration/index.ts'
+import { launch, MACHINE_CLOCK, tried } from '../orchestration/index.ts'
+import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
+import { closeLakeRun, deleteParameter } from './lake-close.ts'
+import { discoveryStarter } from './lake-discover.ts'
+import { NEXT_FULL } from './lake-due.ts'
+import { createLakeQueue } from './lake-queue.ts'
+import { opened } from './lake-round-open.ts'
+import type { Started, Unread } from './lake-spec.ts'
+import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
+import { sweepCopy } from './lake-sweep.ts'
+import { PARAMETER_MAX_BYTES } from './lake-task.ts'
+import { settleBeforeRound } from './lake-unmark.ts'
+import { lakeCopy, lakeRun } from './schema.ts'
+import type { Line } from './start-line.ts'
+import { startLine } from './start-line.ts'
+
+/** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
+/**
+ * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
+ * first load or reads every table, 1 vCPU and 2 GB otherwise, the task definition's own.
+ */
+const MACHINES = {
+  LARGE: { cpu: 2_048, memory: 4_096 },
+  SMALL: { cpu: 1_024, memory: 2_048 },
+} as const
+const UNAVAILABLE: RunEnd = {
+  kind: 'ERROR',
+  code: 'COPY_LAKE_UNAVAILABLE',
+  table: null,
+  system: null,
+}
+const NOT_SERVED: RunEnd = {
+  kind: 'ERROR',
+  code: 'COPY_SOURCE_NOT_SERVED',
+  table: null,
+  system: null,
+}
+
+export type StartAnswer =
+  | Readonly<{ kind: 'QUEUED'; run: LakeRunId }>
+  | Readonly<{ kind: 'ALREADY_RUNNING' }>
+  | Readonly<{ kind: 'NO_COPY' }>
+  | Readonly<{ kind: 'LAKE_OUTDATED' }>
+  | Readonly<{ kind: 'REMOVING' }>
+
+export type LakeRunDeps = {
+  database: Database
+  tasks: CopyTasks
+  tables: LakeTables
+  /** The recipes whose lakes have the areas a round writes (`AwsConfig.treatable`). */
+  treatable: ReadonlySet<string>
+  source: CopySource
+  /** What the round publishes to the company's apps after the lake's update (apps). */
+  publications: PublicationsOf
+  log: FailureLog
+  /** The companies with a connection, read by the Hub's own login, for the queue's open rounds. */
+  companies: () => Promise<readonly CompanyId[]>
+  clock?: StartClock
+  /** Where ECS's stop of a task arrives: its consumer is the rounds' end. */
+  queue: CopyQueue
+  /** The copies' clock, made after the rounds: woken when a close sets a next try. */
+  retrySet?: () => void
+  /** The treatment, made after the copies: its rounds end through the same queue. */
+  treatment?: () => TreatmentHooks
+}
+
+/** What a start needs of its round: whose, and which. */
+type Round = Pick<Started, 'at' | 'connection' | 'run'>
+
+async function startFailed(
+  deps: LakeRunDeps,
+  started: Round,
+  call: string,
+  answer: AwsAnswer<unknown>,
+) {
+  const { at, connection } = started
+  const run = LakeRunId.parse(started.run)
+  const fields = { companyId: at.companyId, connectionId: connection, runId: run }
+  const said = { ...fields, call, answer: answer.kind }
+  const named = answer.kind === 'REFUSED' ? { ...said, code: answer.code } : said
+  deps.log.error(named, 'COPY_LAKE_START_FAILED')
+  await closeLakeRun(deps, at, { run, end: UNAVAILABLE, tables: [], cause: 'START' })
+}
+
+type Launching = Readonly<{ where: Where; writer: string; spec: string; large: boolean }>
+
+/** A start's turn in the line: the round's parameter written, then its task started. */
+async function launched(deps: LakeRunDeps, line: Line, started: Round, a: Launching) {
+  const { at, connection } = started
+  const run = LakeRunId.parse(started.run)
+  const fields = { companyId: at.companyId, connectionId: connection, runId: run }
+  const parameter = RunParameter.parse(runParameterName(at.companyId, run))
+  const spec = { name: parameter, spec: a.spec }
+  const put = await tried(line.clock, () => deps.tasks.putRun(a.where, spec), line.writeTurn)
+  if (put.kind !== 'DONE') return startFailed(deps, started, 'PutParameter', put)
+  const machine = a.large ? MACHINES.LARGE : MACHINES.SMALL
+  const asked = { startedBy: run, writer: a.writer, parameter, machine }
+  const task = await launch({
+    ...{ tasks: deps.tasks, log: deps.log, clock: line.clock, where: a.where },
+    ...{ run, attempt: 1, fields },
+    said: {
+      unrecorded: 'COPY_TASK_UNRECORDED',
+      undone: 'COPY_START_UNDONE',
+      left: 'COPY_TASK_LEFT',
+    },
+    start: (token) => deps.tasks.start(a.where, { ...asked, token }),
+    keep: (task) =>
+      deps.database.command(at, (tx) =>
+        tx
+          .update(lakeRun)
+          .set({ taskArn: task })
+          .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
+          .returning({ id: lakeRun.id }),
+      ),
+  })
+  // The close that beat the start deleted a parameter the start then wrote again.
+  if (task.kind === 'UNDONE') return deleteParameter(deps, a.where, fields)
+  if (task.kind !== 'STARTED') return startFailed(deps, started, 'RunTask', task)
+}
+
+async function forgotStoppingPoints(
+  deps: LakeRunDeps,
+  line: Line,
+  started: Started,
+  where: Where,
+  tables: readonly LakeTableName[],
+): Promise<boolean> {
+  for (const table of tables) {
+    const forgot = await tried(line.clock, () =>
+      deps.tables.forget(where, started.connection, table),
+    )
+    if (forgot.kind === 'DONE') continue
+    await startFailed(deps, started, 'ForgetStoppingPoint', forgot)
+    return false
+  }
+  return true
+}
+
+/** The whole read is done being owed: the places are cleared, so any later round finishes it. */
+async function owesNoWholeRead(deps: LakeRunDeps, { at, connection }: Started) {
+  await deps.database.command(at, (tx) =>
+    tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(eq(lakeCopy.connectionId, connection)),
+  )
+}
+
+/** How a round ends when the dictionary reading says it cannot go on. */
+function unreadEnd(read: Unread): RunEnd {
+  if (read.kind === 'NOT_SERVED') return NOT_SERVED
+  return { kind: 'ERROR', code: 'COPY_SOURCE_NEEDS_REAUTH', table: null, system: read.system }
+}
+
+async function start(deps: LakeRunDeps, line: Line, started: Started) {
+  const { at, copy } = started
+  const run = LakeRunId.parse(started.run)
+  function ended(end: RunEnd) {
+    return closeLakeRun(deps, at, { run, end, tables: [], cause: 'START' })
+  }
+  if (copy.lake === null || !copy.lake.ready) return ended(UNAVAILABLE)
+  const { where, lakeId } = copy.lake
+  const plan = await writeColumns(deps, started)
+  if (plan.kind !== undefined) return ended(unreadEnd(plan))
+  const { tables } = plan
+  // A round with no table the source has reads nothing and fails nothing: no task.
+  if (tables.length === 0) {
+    if (started.whole) await owesNoWholeRead(deps, started)
+    return ended({ kind: 'COMPLETE' })
+  }
+  const asked = await specOf(deps, started, tables, { where, bucket: bucketName(lakeId) })
+  if (asked === null) return
+  if (asked.kind === 'FAILED') {
+    const { code, system } = asked
+    return ended({ kind: 'ERROR', code, table: null, system })
+  }
+  const { spec, reread, publish } = asked
+  const bytes = Buffer.byteLength(spec)
+  if (bytes > PARAMETER_MAX_BYTES) {
+    deps.log.error({ companyId: at.companyId, runId: run, bytes }, 'COPY_LAKE_START_FAILED')
+    return ended(UNAVAILABLE)
+  }
+  if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
+  if (started.whole) await owesNoWholeRead(deps, started)
+  if (publish !== null) {
+    const body = JSON.stringify(publish.plan)
+    const put = await tried(line.clock, () =>
+      deps.tasks.putObject(where, { key: publish.key, body }),
+    )
+    if (put.kind !== 'DONE') return startFailed(deps, started, 'PutObject', put)
+  }
+  const writer = writerRoleArn(where.account, lakeId)
+  const inTheLake = { ...where, lake: lakeId }
+  const large = started.whole || tables.some((table) => table.firstLoad)
+  await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec, large }))
+}
+
+/** What the discovery's starter takes of this file's line of starts. */
+function discoveryLine(
+  deps: LakeRunDeps,
+  line: Line,
+  starting: Set<string>,
+  pending: Set<Promise<void>>,
+): Parameters<typeof discoveryStarter>[1] {
+  return {
+    sweep: (at, connection, where) => sweepCopy(deps, { at, connection, where, starting }),
+    launch: (started, a) => line.inLine(() => launched(deps, line, started, a)),
+    starting,
+    pending,
+  }
+}
+
+/** What a round is asked; `only`, the tables a save just marked, which no route sends. */
+type Asked = RunLakeCopy & Readonly<{ only?: readonly string[] | undefined }>
+
+/** The copy as a round reads it: every marked table, or only the ones asked. */
+function askedOf<
+  T extends Readonly<{ name: string }>,
+  C extends Readonly<{ tables: readonly T[] }>,
+>(copy: C | null, only: Asked['only']) {
+  if (copy === null || only === undefined) return copy
+  return { ...copy, tables: copy.tables.filter((table) => only.includes(table.name)) }
+}
+
+/** The starts in the line and the work a save leaves to run after its answer, waited for alike. */
+function pendingWork(pending: Set<Promise<void>>, log: FailureLog) {
+  return {
+    /** `about` names whose work failed, since the person already saw their save succeed. */
+    afterAnswer(work: Promise<unknown>, about: Readonly<Record<string, string>>): void {
+      const job: Promise<void> = work
+        .then(() => undefined)
+        .catch((error: unknown) => logFailure(log, databaseFailure(error), about))
+        .finally(() => pending.delete(job))
+      pending.add(job)
+    },
+    /** Resolves when all of it has ended: a test's wait, and the Hub's end. */
+    async idle(): Promise<void> {
+      while (pending.size > 0) await Promise.all(pending)
+    },
+  }
+}
+
+/**
+ * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
+ * its open round, the round opened (the open-round index refuses a second), then the start in the
+ * line, with the company's writer role and the round's token, and the task's ARN kept. It answers
+ * when the start is in the line, never waiting for the copy. The round is opened by `write`: the
+ * clock's in the company's scope, a person's inside the admission that holds their role (S8).
+ */
+export function createLakeRuns(input: LakeRunDeps) {
+  const consumer = createLakeQueue(input)
+  const deps = { ...input, watch: consumer.watch }
+  const line = startLine(deps.clock ?? MACHINE_CLOCK)
+  const starting = new Set<string>()
+  const readOnly: ReadonlySet<string> = starting
+  const pending = new Set<Promise<void>>()
+  async function iniciarRodada(
+    at: CompanyScope,
+    connection: ConnectionId,
+    cause: 'CLOCK' | 'NOW',
+    { whole, mayEmpty, wholeTable, only }: Asked = { whole: false },
+    write: Writer = (work) => deps.database.command(at, work),
+    requestedBy: PersonId | null = null,
+  ): Promise<StartAnswer> {
+    const fields = { companyId: at.companyId, connectionId: connection, cause }
+    await settleBeforeRound(deps, at, connection, starting)
+    const copy = askedOf(await readCopy(deps.database, at, connection), only)
+    if (copy === null || copy.tables.length === 0) {
+      deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
+      return { kind: 'NO_COPY' }
+    }
+    if (copy.lake !== null && !deps.treatable.has(copy.lake.template)) {
+      deps.log.info({ ...fields, reason: 'LAKE_OUTDATED' }, 'COPY_RUN_SKIPPED')
+      return { kind: 'LAKE_OUTDATED' }
+    }
+    await sweepCopy(deps, { at, connection, where: copy.lake?.where ?? null, starting })
+    const run = LakeRunId.parse(randomUUID())
+    const retryable = mayRetry({ mayEmpty, wholeTable }, copy.tables)
+    const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
+    const round = await opened(write, { ...row, requestedBy, onlyTables: only ? [...only] : null })
+    if (typeof round === 'string') {
+      deps.log.info({ ...fields, reason: round }, 'COPY_RUN_SKIPPED')
+      return { kind: round }
+    }
+    deps.watch.opened(at.companyId, run)
+    starting.add(run)
+    const job: Promise<void> = start(deps, line, {
+      at,
+      connection,
+      run,
+      order: round.startedAt.getTime(),
+      whole: round.whole,
+      mayEmpty,
+      wholeTable,
+      copy,
+    })
+      .then(() => undefined)
+      .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
+      .finally(() => {
+        starting.delete(run)
+        pending.delete(job)
+      })
+    pending.add(job)
+    const queued = { ...fields, runId: run, whole: round.whole, waiting: line.waiting() }
+    deps.log.info(queued, 'COPY_RUN_QUEUED')
+    return { kind: 'QUEUED', run }
+  }
+
+  const iniciarDescoberta = discoveryStarter(deps, discoveryLine(deps, line, starting, pending))
+  return Object.freeze({
+    ...{ iniciarRodada, iniciarDescoberta, leavingRound: consumer.leavingRound },
+    /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
+    closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
+      closeLakeRun(deps, at, close),
+    /** The rounds' end: `start` reads the open rounds once, then the queue while one is open (D27). */
+    queue: { start: consumer.start, stop: consumer.stop, reading: consumer.reading },
+    /** The consumer told of a treatment round opened and closed, so it reads the queue meanwhile. */
+    watch: consumer.watch,
+    /** The rounds whose start is still in the line: their parameter may be written again. */
+    starting: readOnly,
+    ...pendingWork(pending, deps.log),
+  })
+}
+
+export type LakeRuns = ReturnType<typeof createLakeRuns>

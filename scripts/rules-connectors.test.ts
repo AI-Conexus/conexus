@@ -32,9 +32,9 @@ const STANDS_ALONE = 'connector-sdk-stands-alone'
 /** [rule, planted file, what it imports] */
 const REFUSED: [string, string, string][] = [
   [EXECUTOR_ONLY, 'apps/web/src/hub/a/core.ts', CORE],
-  [EXECUTOR_ONLY, 'apps/server/src/hub/copies/core.ts', CORE],
-  ['app-reads-only-the-kit-calls', 'packages/app/src/core.ts', CORE],
-  ['app-reads-kit-types-only', 'packages/app/src/core.ts', CORE],
+  [EXECUTOR_ONLY, 'apps/server/src/modules/lakehouse/ingestion/core.ts', CORE],
+  ['app-reads-only-the-kit-calls', 'packages/app-sdk/src/core.ts', CORE],
+  ['app-reads-kit-types-only', 'packages/app-sdk/src/core.ts', CORE],
   [
     'agents-and-apps-reach-data-only-through-the-contract',
     'packages/agents/src/builder/a.ts',
@@ -46,12 +46,12 @@ const REFUSED: [string, string, string][] = [
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-an-app.ts', '../../../apps/server/src/main.ts'],
   // The driver does not resolve in the planted folder; one that resolves leaves the main graph.
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-a-driver.ts', 'pg'],
-  [DOUBLES_ONLY, 'apps/server/src/hub/connectors/uses-double.ts', CORE_TESTING],
+  [DOUBLES_ONLY, 'apps/server/src/modules/connectors/uses-double.ts', CORE_TESTING],
   [DOUBLES_ONLY, 'packages/connectors/src/acme/definition.ts', CORE_TESTING],
 ]
 
 const ACCEPTED: Record<string, string> = {
-  'apps/server/src/hub/connectors/executor.ts': CORE,
+  'apps/server/src/modules/connectors/executor.ts': CORE,
   'packages/connectors/src/acme/operations.ts': CORE,
   'packages/connectors/src/acme/fake.ts': CORE_TESTING,
   'packages/connectors/src/acme/acme.test.ts': CORE_TESTING,

@@ -1,4 +1,4 @@
-import type { CompanyId, CompanyMay, CompanyNickname } from '@conexus/hub-api'
+import type { CompanyId, CompanyMay, CompanyNickname } from '@conexus/contracts'
 import type { ReactNode } from 'react'
 import { SectionPanel } from '../../../components/section-panel.tsx'
 import type { Place, SectionId, SectionPanelSpec } from '../../../config/places.ts'

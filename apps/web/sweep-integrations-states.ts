@@ -5,7 +5,7 @@ import {
   TestResult,
   testConnection,
   unlinkConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { REFUSAL, workingOf } from './src/hub/connectors/utils/test-fixtures.ts'

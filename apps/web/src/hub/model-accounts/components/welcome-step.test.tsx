@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'

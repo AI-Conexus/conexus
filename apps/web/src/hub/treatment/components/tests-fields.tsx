@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { TREATMENT_TESTS_MAX } from '@conexus/contracts'
 import { useId } from 'react'
 import { get, useController, useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'

@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import {
   assignModelAccount,
   changeModelAccount,
@@ -16,7 +16,7 @@ import {
   setModelFallback,
   setMyModelDefault,
   startModelAccountSignIn,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 

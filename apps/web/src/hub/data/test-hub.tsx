@@ -1,11 +1,11 @@
-import type { DataReadEntry } from '@conexus/hub-api'
+import type { DataReadEntry } from '@conexus/contracts'
 import {
   DataReadEntry as Entry,
   getCompany,
   listConnections,
   listMembers,
   listProjects,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

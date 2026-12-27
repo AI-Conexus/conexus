@@ -1,4 +1,4 @@
-import type { PersonId } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/contracts'
 import { useSyncExternalStore } from 'react'
 import type { z } from 'zod'
 import { pageStorage } from './storage.ts'

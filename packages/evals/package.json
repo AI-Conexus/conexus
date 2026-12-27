@@ -17,7 +17,7 @@
     "judge:calibrate": "node src/calibrate-cli.ts"
   },
   "dependencies": {
-    "@conexus/hub-api": "workspace:*",
+    "@conexus/contracts": "workspace:*",
     "@mastra/core": "1.91.0",
     "@mastra/evals": "1.10.15",
     "zod": "4.6.5"

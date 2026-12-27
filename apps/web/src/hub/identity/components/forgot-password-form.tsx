@@ -1,4 +1,4 @@
-import { Email } from '@conexus/hub-api'
+import { Email } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'

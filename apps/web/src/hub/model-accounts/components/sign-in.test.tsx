@@ -1,4 +1,4 @@
-import type { SignInKind } from '@conexus/hub-api'
+import type { SignInKind } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'

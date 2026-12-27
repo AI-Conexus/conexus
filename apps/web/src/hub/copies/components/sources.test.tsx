@@ -1,5 +1,5 @@
-import type { DataRun } from '@conexus/hub-api'
-import { PersonId, DataRun as Run } from '@conexus/hub-api'
+import type { DataRun } from '@conexus/contracts'
+import { PersonId, DataRun as Run } from '@conexus/contracts'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

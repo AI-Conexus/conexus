@@ -87,7 +87,7 @@ test('a contagem de fatias mantém cada uma em metade do tempo limite, arredonda
 
 test('um arquivo que roda sozinho pesa o que os três ao mesmo tempo ocupariam', () => {
   // 298 s mais a partida, vezes três, são 899,1 s: uma fatia. Um segundo a mais passa de 900 s.
-  const alone = 'src/platform/migrate.test.ts'
+  const alone = 'src/infra/database/migrate.test.ts'
   assert.equal(shardCount([alone], { [alone]: 298 }, 10), 1)
   assert.equal(shardCount([alone], { [alone]: 299 }, 10), 2)
 })

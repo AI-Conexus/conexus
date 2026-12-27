@@ -18,8 +18,8 @@ import type {
   TeamView,
   TreatedTable,
   TreatmentModelId,
-} from '@conexus/hub-api'
-import { OperationId as OperationIdSchema } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { OperationId as OperationIdSchema } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { HubFailure } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'

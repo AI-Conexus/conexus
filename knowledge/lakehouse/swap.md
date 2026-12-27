@@ -3,13 +3,13 @@ title: How a treated table swaps
 description: How a treatment run builds each Silver or Gold table beside the published one, tests it, and swaps it in only when no blocking test fails; what a held, failed or skipped model leaves.
 packages:
   - "@conexus/server"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
-  - apps/extraction/src/conexus_extraction/swap.py
-  - apps/extraction/src/conexus_extraction/treat.py
-  - apps/server/src/hub/treatment/treat-task.ts
-  - packages/hub-api/src/treatment.ts
-  - packages/hub-api/src/treatment-tests.ts
+  - apps/extraction/src/conexus_extraction/treat/swap.py
+  - apps/extraction/src/conexus_extraction/treat/treat.py
+  - apps/server/src/modules/lakehouse/transformation/treat-task.ts
+  - packages/contracts/src/lakehouse/treatment.ts
+  - packages/contracts/src/lakehouse/treatment-tests.ts
 ---
 
 # How a treated table swaps
@@ -19,12 +19,12 @@ tests that one, and only then gives it the name.
 
 ## How it works
 
-1. The Hub sends the [task](../../apps/server/src/hub/treatment/treat-task.ts) each model's SQL, its
+1. The Hub sends the [task](../../apps/server/src/modules/lakehouse/transformation/treat-task.ts) each model's SQL, its
    tests, the models it comes after and its `reads`: where the SQL writes the name of each of those
    models.
 2. One `dbt build` creates each selected model as `0n_<table>`, the candidate, and runs its tests.
    Where a model reads another one rebuilt in the same run, the
-   [task](../../apps/extraction/src/conexus_extraction/treat.py) replaces that name, at the position
+   [task](../../apps/extraction/src/conexus_extraction/treat/treat.py) replaces that name, at the position
    in `reads`, with the other's candidate.
 3. Each model then ends one of four ways, parents first:
 
@@ -44,7 +44,7 @@ the model ends `FAILED` with the new table already published.
 ## The swap
 
 `S3 Tables` has no `ALTER TABLE RENAME`, so the
-[task](../../apps/extraction/src/conexus_extraction/swap.py) renames through the `S3 Tables` API:
+[task](../../apps/extraction/src/conexus_extraction/treat/swap.py) renames through the `S3 Tables` API:
 the published table to `0v_<table>`, then the candidate to `<table>`, and drops `0v_<table>`. Each
 rename names the table's version, so it moves only the version it looked at. If the second rename
 fails, the old table gets its name back. A lake table's name starts with a letter, so no table of a
@@ -56,7 +56,7 @@ swaps alone: there is no transaction over two.
 
 ## What the Hub shows
 
-A [table's view](../../packages/hub-api/src/treatment.ts) carries the last run, each test with its
+A [table's view](../../packages/contracts/src/lakehouse/treatment.ts) carries the last run, each test with its
 last result and, while that run is `HELD`, when the table last built. A run asks again for every
 model that did not end `BUILT`, once a copy touches some model's input. Who may approve treatments
 [is told](../platform/central.md#the-bell) when a model holds and when it builds again.

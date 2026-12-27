@@ -1,4 +1,4 @@
-import type { FailureCode } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
@@ -22,7 +22,7 @@ import {
 } from './ui/input-group.tsx'
 import { Textarea } from './ui/textarea.tsx'
 
-/** A form checked by the operation's own body schema from `packages/hub-api` (web W23). */
+/** A form checked by the operation's own body schema from `packages/contracts` (web W23). */
 export function useSchemaForm<I extends FieldValues, O>(
   schema: z.ZodType<O, I>,
   defaultValues: DefaultValues<I>,

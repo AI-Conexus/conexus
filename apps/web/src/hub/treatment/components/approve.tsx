@@ -1,4 +1,4 @@
-import type { CompanyId, TreatmentModelId, VersionView } from '@conexus/hub-api'
+import type { CompanyId, TreatmentModelId, VersionView } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'

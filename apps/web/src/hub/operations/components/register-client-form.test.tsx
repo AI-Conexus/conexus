@@ -1,4 +1,4 @@
-import { Client, FAILURES, registerClient } from '@conexus/hub-api'
+import { Client, FAILURES, registerClient } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

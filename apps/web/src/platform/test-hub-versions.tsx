@@ -1,4 +1,4 @@
-import { AppVersion, listAppVersions, publishAppVersion } from '@conexus/hub-api'
+import { AppVersion, listAppVersions, publishAppVersion } from '@conexus/contracts'
 import { HttpResponse, http } from 'msw'
 import { COMPANY } from './fixtures.ts'
 import { PEDIDOS } from './test-hub.tsx'

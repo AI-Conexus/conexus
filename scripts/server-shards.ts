@@ -37,7 +37,10 @@ export const SERVER_CONCURRENCY = 3
  * isolates: `migrate.test.ts` sets and clears the passwords of the Hub's logins, and
  * `isolation.test.ts` takes a membership from `hub_runtime`. They run one at a time.
  */
-export const SERVER_WIDE = ['src/platform/isolation.test.ts', 'src/platform/migrate.test.ts']
+export const SERVER_WIDE = [
+  'src/infra/database/isolation.test.ts',
+  'src/infra/database/migrate.test.ts',
+]
 
 /** A file's seconds with its start; a file the record lacks weighs the average of the others. */
 function weightsOf(files: string[], seconds: Record<string, number>): (file: string) => number {

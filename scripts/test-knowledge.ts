@@ -6,7 +6,7 @@ import { OTHER, STACK_TREE, stack } from './test-check-docs.ts'
 export const GENERATOR = resolve(import.meta.dirname, 'knowledge-index.ts')
 export const PAGE = 'knowledge/data/lake.md'
 export const INDEX = 'knowledge/llms.txt'
-export const CODE = 'apps/server/src/hub/lake/'
+export const CODE = 'apps/server/src/modules/lakehouse/provisioning/'
 
 export const FIELDS = {
   title: 'title: Lake',
@@ -51,7 +51,7 @@ export const TREE: Record<string, string> = {
   ...STACK_TREE,
   'docs/reference/stack.md': stack('fastify', 'yaml', ...OTHER),
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
-  [`${CODE}public.ts`]: '',
+  [`${CODE}index.ts`]: '',
   [PAGE]: page(),
   'site/published.json': '["packages/*/README.md"]',
   [INDEX]: index({

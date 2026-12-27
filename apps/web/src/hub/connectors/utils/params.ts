@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { ConnectionId, ConnectionSlug } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { ConnectionId, ConnectionSlug } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ParsedLocation } from '@tanstack/react-router'
 import { notFound, redirect } from '@tanstack/react-router'

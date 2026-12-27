@@ -12,20 +12,20 @@ test('os arquivos que mudam as roles do servidor inteiro rodam sozinhos, depois 
     runsOf([
       '--test-concurrency=3',
       'src/a.test.ts',
-      'src/platform/migrate.test.ts',
+      'src/infra/database/migrate.test.ts',
       'src/b.test.ts',
     ]),
     [
       ['--test-concurrency=3', 'src/a.test.ts', 'src/b.test.ts'],
-      ['--test-concurrency=3', '--test-concurrency=1', 'src/platform/migrate.test.ts'],
+      ['--test-concurrency=3', '--test-concurrency=1', 'src/infra/database/migrate.test.ts'],
     ],
   )
 })
 
 test('uma fatia sem arquivo de um dos dois tipos faz uma chamada só, e sem arquivo nenhum é erro', () => {
   assert.deepEqual(runsOf(['src/a.test.ts']), [['src/a.test.ts']])
-  assert.deepEqual(runsOf(['src/platform/isolation.test.ts']), [
-    ['--test-concurrency=1', 'src/platform/isolation.test.ts'],
+  assert.deepEqual(runsOf(['src/infra/database/isolation.test.ts']), [
+    ['--test-concurrency=1', 'src/infra/database/isolation.test.ts'],
   ])
   assert.throws(() => runsOf(['--test-concurrency=3']), /no test file/)
 })

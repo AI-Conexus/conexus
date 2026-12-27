@@ -1,4 +1,4 @@
-import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { CompanyNickname, LakeFolder, LakeTableName } from '@conexus/contracts'
 import { LayersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'

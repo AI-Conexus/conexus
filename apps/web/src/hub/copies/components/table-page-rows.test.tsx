@@ -1,4 +1,4 @@
-import { readCompanyData } from '@conexus/hub-api'
+import { readCompanyData } from '@conexus/contracts'
 import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

@@ -1,4 +1,4 @@
-import type { LakeLayer, TableReader } from '@conexus/hub-api'
+import type { LakeLayer, TableReader } from '@conexus/contracts'
 import {
   createLakeFolder,
   FAILURES,
@@ -8,7 +8,7 @@ import {
   moveLakeTable,
   PROBLEM_MEDIA_TYPE,
   TreatedTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'

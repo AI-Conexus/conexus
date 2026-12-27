@@ -4,7 +4,7 @@ import type {
   TreatmentModel,
   TreatmentModelId,
   VersionView,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { List, Row, SectionTitle } from '../../../components/list.tsx'

@@ -9,11 +9,11 @@ import {
   listProjectPeople,
   listProjects,
   listTeams,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { APIRequestContext } from 'playwright-core'
 import { request } from 'playwright-core'
 import { z } from 'zod'
-import { TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import type { Logins } from '../../scripts/test-company.ts'
 import { resetTestCompany } from '../../scripts/test-company.ts'
 import { liveHub, mailProvider, PASSWORD, personWithPassword, plantCompany } from './live-hub.ts'

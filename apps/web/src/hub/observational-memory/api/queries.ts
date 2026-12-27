@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { readObservationalMemoryModels, setObservationalMemoryModel } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { readObservationalMemoryModels, setObservationalMemoryModel } from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 export function observationalMemoryModelsQuery(companyId: CompanyId) {

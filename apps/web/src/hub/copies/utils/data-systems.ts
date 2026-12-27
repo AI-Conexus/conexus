@@ -1,4 +1,4 @@
-import type { Connection, ConnectorEntry, LakeCatalogTable } from '@conexus/hub-api'
+import type { Connection, ConnectorEntry, LakeCatalogTable } from '@conexus/contracts'
 
 /**
  * The connector of a connection the lake can copy from: what makes it a source, wherever sources are

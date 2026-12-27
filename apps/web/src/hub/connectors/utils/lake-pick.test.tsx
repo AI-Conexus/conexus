@@ -1,4 +1,4 @@
-import { LakeTableName } from '@conexus/hub-api'
+import { LakeTableName } from '@conexus/contracts'
 import { expect, test } from 'vitest'
 import type { Table } from './lake-pick.ts'
 import { isFuture, prefixOf, shownPrefix, tablesOf } from './lake-pick.ts'

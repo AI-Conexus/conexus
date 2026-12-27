@@ -10,7 +10,7 @@ import pytest
 from pyiceberg.serializers import FromInputFile
 from pyiceberg.table import Table
 
-from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
+from conexus_extraction.copy.target import ARRIVAL, ROUND, ROUND_PREFIX
 from tests.conftest import Task
 
 NOTAS = ("TGFCAB", "sankhya__notas")

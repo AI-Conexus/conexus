@@ -50,7 +50,10 @@ test('a volta da borda instala uma versão pnpm com a ação, e uma anterior com
   const npm = steps.filter((step) => step.if?.includes("hashFiles('package-lock.json')"))
   assert.ok(npm.some((step) => step.run === 'npm ci'))
   for (const step of [pnpm, ...npm]) {
-    assert.match(step?.if ?? '', /hashFiles\('apps\/edge\/package\.json'\) != ''/)
+    assert.match(
+      step?.if ?? '',
+      /hashFiles\('apps\/app-dispatcher\/package\.json', 'apps\/edge\/package\.json'\) != ''/,
+    )
   }
 })
 

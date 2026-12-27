@@ -1,5 +1,5 @@
-import type { Client } from '@conexus/hub-api'
-import { correctClient } from '@conexus/hub-api'
+import type { Client } from '@conexus/contracts'
+import { correctClient } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'

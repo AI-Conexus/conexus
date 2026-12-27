@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve } from 'node:path'
 import type { Connector, ProviderRequest } from '@conexus/connectors'
 import { AccountRef, requestOf, toRequest } from '@conexus/connectors'
 import { z } from 'zod'
-import { bodyOf } from '../apps/server/src/hub/connectors/wire.ts'
+import { bodyOf } from '../apps/server/src/modules/connectors/wire.ts'
 
 /** The reads the card names: orders by changed date, the listing scan's two pages and the questions scan. */
 export const CASES = [

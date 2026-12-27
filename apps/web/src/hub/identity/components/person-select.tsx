@@ -1,4 +1,4 @@
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import type { FieldName } from '../../../components/ui/select.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'

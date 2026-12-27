@@ -1,10 +1,10 @@
-import type { Native } from '@conexus/hub-api'
+import type { Native } from '@conexus/contracts'
 import {
   answerConnectionLink,
   ConnectionLinkAnswered,
   ConnectionLinkPage,
   readConnectionLink,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'

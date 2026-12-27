@@ -1,4 +1,4 @@
-import type { CompanyId, ModelAccount } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount } from '@conexus/contracts'
 import { EllipsisIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

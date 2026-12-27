@@ -1,4 +1,4 @@
-import type { AppAccessList, PersonId } from '@conexus/hub-api'
+import type { AppAccessList, PersonId } from '@conexus/contracts'
 import { useState } from 'react'
 
 type Person = AppAccessList['people'][number]

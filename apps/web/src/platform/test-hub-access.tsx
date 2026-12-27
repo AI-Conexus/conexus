@@ -4,7 +4,7 @@ import {
   inviteToApp,
   listCompanyAppAccess,
   listMyApps,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { BoundFunctions, queries } from '@testing-library/react'
 import { fireEvent, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

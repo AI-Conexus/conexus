@@ -1,4 +1,4 @@
-import type { ConnectorEntry } from '@conexus/hub-api'
+import type { ConnectorEntry } from '@conexus/contracts'
 
 /** The Sankhya's subjects as the catalog serves them: the door's read is the free query. */
 export const SANKHYA_SUBJECTS: ConnectorEntry['subjects'] = [

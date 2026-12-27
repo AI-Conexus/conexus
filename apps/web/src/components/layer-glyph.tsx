@@ -1,4 +1,4 @@
-import type { LakeLayer } from '@conexus/hub-api'
+import type { LakeLayer } from '@conexus/contracts'
 import { useId } from 'react'
 import { cn } from '../platform/cn.ts'
 import { layerName } from '../platform/lake-layers.ts'

@@ -1,4 +1,4 @@
-import { LAKE_LAYERS } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/contracts'
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

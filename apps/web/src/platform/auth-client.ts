@@ -1,4 +1,4 @@
-import type { COMPANY_CODES, INVITATION_CODES, Role } from '@conexus/hub-api'
+import type { COMPANY_CODES, INVITATION_CODES, Role } from '@conexus/contracts'
 import type { BetterAuthClientPlugin } from 'better-auth/client'
 import { organizationClient } from 'better-auth/client/plugins'
 import type { haveIBeenPwned } from 'better-auth/plugins'

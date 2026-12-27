@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/contracts'
 import { useLakeTables } from '../../connectors/api/lake-queries.ts'
 import { summaryOfLake } from '../api/sources.ts'
 import { isFallen } from '../utils/source-state.ts'

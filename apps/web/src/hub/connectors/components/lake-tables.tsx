@@ -4,7 +4,7 @@ import type {
   ConnectorEntry,
   LakeTablesOfConnection,
   LocalizedText,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'

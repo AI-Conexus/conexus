@@ -1,4 +1,4 @@
-"""Records the Athena answers the update step reads (`src/conexus_extraction/update.py`).
+"""Records the Athena answers the update step reads (`src/conexus_extraction/copy/update.py`).
 
     AWS_PROFILE=conexus-lab AWS_REGION=us-east-2 uv run --with "botocore[crt]" \
         python tests/record_athena.py <lake id of the laboratory>
@@ -7,7 +7,7 @@ It runs two read-only queries in the laboratory lake's workgroup (StartQueryExec
 GetQueryExecution, GetQueryResults): a `SELECT count(*)` that succeeds and a `SELECT` of a column
 that does not exist, which Athena fails. Nothing is written or created in AWS. Each answer is kept
 as AWS sent it, with the account and every id and name changed for invented ones (security S40),
-in `apps/server/src/platform/recordings/aws/`.
+in `apps/server/src/testing/recordings/aws/`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import boto3
 
-FOLDER = Path(__file__).parents[3] / "apps/server/src/platform/recordings/aws"
+FOLDER = Path(__file__).parents[3] / "apps/server/src/testing/recordings/aws"
 INVENTED_LAKE = "k3x9a0b1c2d3"
 INVENTED_COUNT = "7"
 TIMESTAMP = re.compile(r"(\d\.\d{3})\d+E9")

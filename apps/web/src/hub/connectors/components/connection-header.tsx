@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry, LakeRun } from '@conexus/contracts'
 import { MoreHorizontalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'

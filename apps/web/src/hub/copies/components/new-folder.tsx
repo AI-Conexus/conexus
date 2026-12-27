@@ -1,5 +1,5 @@
-import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { LAKE_FOLDER_MAX } from '@conexus/hub-api'
+import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/contracts'
+import { LAKE_FOLDER_MAX } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { FolderPlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'

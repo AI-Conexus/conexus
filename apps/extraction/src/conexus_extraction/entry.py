@@ -42,21 +42,14 @@ from conexus_extraction.contract import (
     parse_treat_spec,
     reply_address,
 )
+from conexus_extraction.copy.publish import publish
+from conexus_extraction.copy.reach import Endpoint, Refused, open_reach
+from conexus_extraction.copy.update import ColumnTypeChanged, Mode, Removal, UpdateCounts, Updater
+from conexus_extraction.lake.athena import Athena, UpdateFailed
 from conexus_extraction.machine import Meter
 from conexus_extraction.progress import Beat, times_of
-from conexus_extraction.publish import publish
-from conexus_extraction.reach import Endpoint, Refused, open_reach
-from conexus_extraction.swap import Swap
-from conexus_extraction.treat import database_of, refused, treated, workgroup_of
-from conexus_extraction.update import (
-    Athena,
-    ColumnTypeChanged,
-    Mode,
-    Removal,
-    UpdateCounts,
-    UpdateFailed,
-    Updater,
-)
+from conexus_extraction.treat.swap import Swap
+from conexus_extraction.treat.treat import database_of, refused, treated, workgroup_of
 
 MELTANO = str(Path(sys.executable).with_name("meltano"))
 RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"

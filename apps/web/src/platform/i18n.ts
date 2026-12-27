@@ -1,4 +1,4 @@
-import type { LocalizedText } from '@conexus/hub-api'
+import type { LocalizedText } from '@conexus/contracts'
 import type { i18n as I18nInstance } from 'i18next'
 import { createInstance } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'

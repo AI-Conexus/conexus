@@ -9,7 +9,7 @@ const ROOT = resolve(import.meta.dirname, '..')
 
 test('um arquivo da lista inteiro, e um teste da lista pelo seu nome ou pelo de uma suíte em volta', () => {
   assert.equal(
-    neverRerun({ file: 'apps/server/src/platform/isolation.test.ts', names: ['x'] }),
+    neverRerun({ file: 'apps/server/src/infra/database/isolation.test.ts', names: ['x'] }),
     true,
   )
   const [entry] = NEVER_RERUN.tests

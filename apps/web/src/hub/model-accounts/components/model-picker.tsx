@@ -1,5 +1,5 @@
-import type { Effort, ModelId, Provider } from '@conexus/hub-api'
-import { runningEffort } from '@conexus/hub-api'
+import type { Effort, ModelId, Provider } from '@conexus/contracts'
+import { runningEffort } from '@conexus/contracts'
 import { ChevronDownIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useMemo, useState } from 'react'

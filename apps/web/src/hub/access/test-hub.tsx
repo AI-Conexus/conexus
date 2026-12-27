@@ -6,7 +6,7 @@ import {
   listTeams,
   setConnectionAccess,
   setLakeAccess,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

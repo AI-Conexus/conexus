@@ -1,4 +1,4 @@
-import type { Client, ClientLake } from '@conexus/hub-api'
+import type { Client, ClientLake } from '@conexus/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'

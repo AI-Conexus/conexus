@@ -1,4 +1,4 @@
-import type { Operation } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
 import type { z } from 'zod'
 
 type Part = 'params' | 'query' | 'body'

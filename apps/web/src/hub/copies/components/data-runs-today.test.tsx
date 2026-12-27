@@ -1,4 +1,4 @@
-import type { DataRun } from '@conexus/hub-api'
+import type { DataRun } from '@conexus/contracts'
 import { cleanup, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

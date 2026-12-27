@@ -1,4 +1,4 @@
-import { Client } from '@conexus/hub-api'
+import { Client } from '@conexus/contracts'
 
 const COMPANY_ID = 'b'.repeat(32)
 

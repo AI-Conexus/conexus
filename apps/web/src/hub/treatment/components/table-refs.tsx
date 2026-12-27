@@ -1,4 +1,4 @@
-import type { CompanyId, TableRef, TreatedTable } from '@conexus/hub-api'
+import type { CompanyId, TableRef, TreatedTable } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'

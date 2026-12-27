@@ -1,4 +1,4 @@
-import { LakeFolder } from '@conexus/hub-api'
+import { LakeFolder } from '@conexus/contracts'
 import { PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'

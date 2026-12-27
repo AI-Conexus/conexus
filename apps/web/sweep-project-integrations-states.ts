@@ -4,7 +4,7 @@ import {
   listLakeTables,
   listProjectConnections,
   ProjectConnections,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { ok } from './layout-harness.ts'
 import { MERCADO_LIVRE, SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'

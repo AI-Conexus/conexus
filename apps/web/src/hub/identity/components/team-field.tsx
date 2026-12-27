@@ -1,4 +1,4 @@
-import type { CompanyId, TeamId } from '@conexus/hub-api'
+import type { CompanyId, TeamId } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'

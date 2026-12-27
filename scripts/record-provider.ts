@@ -2,7 +2,7 @@
 // a part the screen wants and the real stream breaks it (testing T24, PR 191).
 // `pnpm run record-provider --provider anthropic --case cited|thinking|tool-error|abort`
 // runs one model call through the same model the Hub builds for the account kind, Claude's
-// subscription (`subscriptionModel`), and saves the body the installed SDK received in apps/server/src/platform/recordings/, with the
+// subscription (`subscriptionModel`), and saves the body the installed SDK received in apps/server/src/testing/recordings/, with the
 // provider, API, SDK version and date beside it. The credential comes from the environment only
 // and never reaches a file or the output (security S40): CONEXUS_RECORD_CLAUDE_TOKEN for Claude.
 // Every prompt is invented.
@@ -18,12 +18,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { APICallError } from 'ai'
 import { z } from 'zod'
-import { codexModel, subscriptionModel } from '../apps/server/src/harness/model-accounts/public.ts'
-import type { Recording } from '../apps/server/src/platform/test-recordings.ts'
-import { LEAK, RECORDINGS } from '../apps/server/src/platform/test-recordings.ts'
+import {
+  codexModel,
+  subscriptionModel,
+} from '../apps/server/src/modules/agents/model-accounts/index.ts'
+import type { Recording } from '../apps/server/src/testing/test-recordings.ts'
+import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 import { ModelsArgs, recordModels } from './record-models.ts'
 
 const ROOT = join(import.meta.dirname, '..')

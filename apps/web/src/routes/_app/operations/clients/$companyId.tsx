@@ -1,4 +1,4 @@
-import { CompanyId, InvitationId, listInvitations, listMembers } from '@conexus/hub-api'
+import { CompanyId, InvitationId, listInvitations, listMembers } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { invitationsQuery, membersQuery } from '../../../../hub/identity/api/queries.ts'

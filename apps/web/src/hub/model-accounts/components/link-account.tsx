@@ -1,4 +1,4 @@
-import type { CompanyId, ModelAccount, Owner, Provider, SignInKind } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount, Owner, Provider, SignInKind } from '@conexus/contracts'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

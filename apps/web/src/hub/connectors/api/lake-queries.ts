@@ -1,4 +1,9 @@
-import type { CompanyId, ConnectionId, LakeCopyRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  LakeCopyRun,
+  LakeTablesOfConnection,
+} from '@conexus/contracts'
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
@@ -6,7 +11,7 @@ import {
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useFollowRun } from '../../../platform/follow-run.ts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'

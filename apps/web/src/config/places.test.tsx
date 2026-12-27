@@ -1,4 +1,4 @@
-import { ConnectionList } from '@conexus/hub-api'
+import { ConnectionList } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NetworkIcon } from 'lucide-react'

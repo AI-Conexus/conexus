@@ -4,7 +4,7 @@ import {
   listModelAccounts,
   listModelProviders,
   PAGE_SIZE,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { fireEvent, screen } from '@testing-library/react'
 import type { HttpHandler } from 'msw'
 import { HttpResponse, http } from 'msw'

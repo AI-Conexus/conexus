@@ -1,5 +1,5 @@
-import type { InvitationView } from '@conexus/hub-api'
-import { FAILURES, getInvitation, listProjects } from '@conexus/hub-api'
+import type { InvitationView } from '@conexus/contracts'
+import { FAILURES, getInvitation, listProjects } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

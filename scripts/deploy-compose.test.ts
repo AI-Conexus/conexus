@@ -8,7 +8,7 @@ import {
   SHUTDOWN_DEADLINE_MS,
   SHUTDOWN_GRACE_MS,
   TURN_SETTLE_MS,
-} from '../apps/server/src/platform/lifecycle.ts'
+} from '../apps/server/src/infra/lifecycle.ts'
 
 const INFRA = resolve(import.meta.dirname, '../infra')
 

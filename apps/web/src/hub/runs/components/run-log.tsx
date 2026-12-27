@@ -1,5 +1,5 @@
-import type { CompanyId, DataRun, RunLogCode, RunLogLine } from '@conexus/hub-api'
-import { DAY_ZONE } from '@conexus/hub-api'
+import type { CompanyId, DataRun, RunLogCode, RunLogLine } from '@conexus/contracts'
+import { DAY_ZONE } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../platform/cn.ts'

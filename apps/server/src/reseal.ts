@@ -1,8 +1,8 @@
-import { resealModelAccounts } from './harness/model-accounts/public.ts'
-import { resealConnections } from './hub/connectors/public.ts'
-import { readConfig } from './platform/config.ts'
-import { assertMigrated, assertRuntimeLogin, openDatabase } from './platform/database.ts'
-import { bootLog } from './platform/lifecycle.ts'
+import { readConfig } from './infra/config/config.ts'
+import { assertMigrated, assertRuntimeLogin, openDatabase } from './infra/database/database.ts'
+import { bootLog } from './infra/lifecycle.ts'
+import { resealModelAccounts } from './modules/agents/model-accounts/index.ts'
+import { resealConnections } from './modules/connectors/index.ts'
 
 /** Each deploy's step after migrate: moves the credentials off keys that only open (security S32). */
 export async function runReseal(): Promise<void> {

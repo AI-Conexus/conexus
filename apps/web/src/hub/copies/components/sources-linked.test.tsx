@@ -1,5 +1,5 @@
-import type { LakeTableSummary } from '@conexus/hub-api'
-import { ConnectionId } from '@conexus/hub-api'
+import type { LakeTableSummary } from '@conexus/contracts'
+import { ConnectionId } from '@conexus/contracts'
 import { screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

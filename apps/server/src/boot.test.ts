@@ -6,14 +6,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { hubPorts } from './infra/http/test-port.ts'
 import {
   createTestDatabase,
   serveEnvironment,
   unreachableDatabaseUrl,
   urlFile,
-} from './platform/test-database.ts'
-import { spawnHub, startHub } from './platform/test-hub-process.ts'
-import { hubPorts } from './platform/test-port.ts'
+} from './testing/test-database.ts'
+import { spawnHub, startHub } from './testing/test-hub-process.ts'
 
 type Line = Record<string, unknown>
 
@@ -33,7 +33,7 @@ async function configEnv(t: TestContext) {
   return serveEnvironment(t, await unreachableDatabaseUrl(), ports)
 }
 
-// Every refusal is proven inside the process by `readConfig` (platform/config.test.ts); these two
+// Every refusal is proven inside the process by `readConfig` (infra/config/config.test.ts); these two
 // prove only that the program turns a refusal into exit code 1 and the CONFIG_INVALID line.
 test('configuração: recusa subir sem uma variável', async (t) => {
   const env = await configEnv(t)

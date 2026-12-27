@@ -1,4 +1,4 @@
-import type { Provider } from '@conexus/hub-api'
+import type { Provider } from '@conexus/contracts'
 import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { getProject } from '@conexus/hub-api'
+import { getProject } from '@conexus/contracts'
 import type { Locator } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import { NOW, owner } from './frame-replies.ts'

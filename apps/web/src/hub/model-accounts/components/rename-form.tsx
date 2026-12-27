@@ -1,5 +1,5 @@
-import type { CompanyId, ModelAccount } from '@conexus/hub-api'
-import { ACCOUNT_LABEL_MAX_LENGTH, changeModelAccount } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount } from '@conexus/contracts'
+import { ACCOUNT_LABEL_MAX_LENGTH, changeModelAccount } from '@conexus/contracts'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'

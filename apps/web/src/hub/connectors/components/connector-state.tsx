@@ -1,4 +1,4 @@
-import type { Connection, ConnectorEntry, LakeRun } from '@conexus/hub-api'
+import type { Connection, ConnectorEntry, LakeRun } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../platform/cn.ts'
 import { stateBadge } from '../utils/connection-sentences.ts'

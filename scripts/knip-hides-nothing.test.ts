@@ -19,8 +19,8 @@ test('knip reports an export nothing imports, in the model accounts too', () => 
     'package.json': '{ "name": "planted", "workspaces": ["apps/*"] }',
     'apps/server/package.json': '{ "name": "server", "type": "module", "main": "src/main.ts" }',
     'apps/server/src/main.ts':
-      "import { used } from './harness/model-accounts/public.ts'\nconsole.log(used)\n",
-    'apps/server/src/harness/model-accounts/public.ts':
+      "import { used } from './modules/agents/model-accounts/index.ts'\nconsole.log(used)\n",
+    'apps/server/src/modules/agents/model-accounts/index.ts':
       'export const used = 1\nexport const gone = 2\n',
   }
   for (const [path, content] of Object.entries(files)) {
@@ -34,5 +34,5 @@ test('knip reports an export nothing imports, in the model accounts too', () => 
     { encoding: 'utf8', timeout: 120_000 },
   )
   assert.equal(run.status, 1, run.stdout + run.stderr)
-  assert.match(run.stdout, /gone\s+apps\/server\/src\/harness\/model-accounts\/public\.ts/)
+  assert.match(run.stdout, /gone\s+apps\/server\/src\/modules\/agents\/model-accounts\/index\.ts/)
 })

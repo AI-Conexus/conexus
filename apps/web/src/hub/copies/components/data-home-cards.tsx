@@ -1,4 +1,4 @@
-import type { CompanyId, CompanyNickname, LakeCatalog, LakeLayer } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, LakeCatalog, LakeLayer } from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { SquareIcon } from 'lucide-react'

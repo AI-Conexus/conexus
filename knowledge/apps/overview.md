@@ -3,11 +3,11 @@ title: Apps and the Builder
 description: What an app is made of, from the code its author writes to the version the Hub publishes, and the coding agent that writes it.
 packages:
   - "@conexus/server"
-  - "@conexus/app"
+  - "@conexus/app-sdk"
   - "@conexus/agents"
 code:
-  - apps/server/src/hub/apps/
-  - packages/app/
+  - apps/server/src/modules/apps/
+  - packages/app-sdk/
   - packages/agents/src/builder/
 ---
 
@@ -27,8 +27,8 @@ can write it too, with the same [skills](../../docs/glossary.md#skill). One page
 
 ## Where it lives
 
-[`packages/app/`](../../packages/app/) is the SDK,
-[`apps/server/src/hub/apps/`](../../apps/server/src/hub/apps/) the Hub side and
+[`packages/app-sdk/`](../../packages/app-sdk/) is the SDK,
+[`apps/server/src/modules/apps/`](../../apps/server/src/modules/apps/) the Hub side and
 [`packages/agents/src/builder/`](../../packages/agents/src/builder/) the Builder. Each page names
 the rest of its files.
 

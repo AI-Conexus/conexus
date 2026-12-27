@@ -5,7 +5,7 @@ import {
   listCompanyApps,
   listMyApps,
   listProjectPeople,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

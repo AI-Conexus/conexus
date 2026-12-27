@@ -18,8 +18,8 @@ from pyiceberg.catalog import load_catalog
 
 from conexus_extraction import entry
 from conexus_extraction.contract import Lake, Read, TreatModel, TreatSpec, TreatTest
-from conexus_extraction.treat import _measure
-from conexus_extraction.update import Athena
+from conexus_extraction.lake.athena import Athena
+from conexus_extraction.treat.treat import _measure
 from tests.athena_double import AthenaDouble, Refusal
 from tests.conftest import COMPANY, REGION, STATE, Aws
 

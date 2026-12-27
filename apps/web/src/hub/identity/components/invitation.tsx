@@ -1,5 +1,5 @@
-import type { AppEntry, AppInvitationView, InvitationView } from '@conexus/hub-api'
-import { createInvitationPassword } from '@conexus/hub-api'
+import type { AppEntry, AppInvitationView, InvitationView } from '@conexus/contracts'
+import { createInvitationPassword } from '@conexus/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

@@ -1,4 +1,4 @@
-import type { CompanyId, SavedQuery, SavedQueryId } from '@conexus/hub-api'
+import type { CompanyId, SavedQuery, SavedQueryId } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PanelLeftIcon, PlusIcon } from 'lucide-react'

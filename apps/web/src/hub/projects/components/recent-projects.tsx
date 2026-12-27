@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId, ProjectSummary } from '@conexus/hub-api'
-import { ProjectId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectSummary } from '@conexus/contracts'
+import { ProjectId } from '@conexus/contracts'
 import { useQueries } from '@tanstack/react-query'
 import { HubFailure } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
