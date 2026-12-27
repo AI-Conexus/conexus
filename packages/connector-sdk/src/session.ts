@@ -76,6 +76,10 @@ function isExpired<T>(value: T | Expired): value is Expired {
   )
 }
 
+function tokenIn<F extends Failed>(opened: Grant | F): string | F {
+  return isGrant(opened) ? opened.token : opened
+}
+
 /** The session over a token source: `now` is the clock the margin reads. */
 export function sessionOf<F extends Failed>(source: TokenSource<F>, now: () => number): Session<F> {
   let state: State<F> =
@@ -129,10 +133,7 @@ export function sessionOf<F extends Failed>(source: TokenSource<F>, now: () => n
   }
 
   return {
-    async token(signal) {
-      const opened = await grant(signal)
-      return isGrant(opened) ? opened.token : opened
-    },
+    token: async (signal) => tokenIn(await grant(signal)),
 
     async call(work, signal) {
       const first = await grant(signal)
