@@ -8,12 +8,12 @@ What firstmate does once with the founder's approval, then how the edge is publi
 
 ## Create once
 
-Run `wrangler` from `apps/edge` with the installed version, using a token of your own that can create these; delete that token afterwards.
+Run `wrangler` from `apps/app-dispatcher` with the installed version, using a token of your own that can create these; delete that token afterwards.
 
 1. The namespace: `wrangler dispatch-namespace create conexus-apps`. It needs Workers for Platforms on the account.
 2. The VPC service, over the server's existing tunnel (cloudflared reaches Cloudflare on QUIC, UDP 7844, so no inbound port opens):
    `wrangler vpc service create conexus-hub-borda --type http --tunnel-id <tunnel id> --hostname hub --http-port 8081`.
-   Copy the id it prints into `vpc_services` in `apps/edge/wrangler.jsonc`, and commit that.
+   Copy the id it prints into `vpc_services` in `apps/app-dispatcher/wrangler.jsonc`, and commit that.
    `infra/compose.yaml` keeps 8081 off `ports:`.
 3. The DNS record in the apps' zone: `*`, type `AAAA`, value `100::`, proxied. It sends every
    host to the dispatcher's route `*.<apps domain>/*`.
@@ -78,7 +78,7 @@ is fixed; publishing the same code again changes nothing. The log never has the 
 
 Actions, Voltar atrás, with a recorded version. The edge goes first, publishing that
 version's code with the same script, then the Hub. A version before `v0.8.0` has no
-`apps/edge`: the run says so, leaves the edge as it is, and puts the Hub back.
+`apps/app-dispatcher`: the run says so, leaves the edge as it is, and puts the Hub back.
 
 ## Para o fundador
 

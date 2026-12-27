@@ -14,7 +14,7 @@ code:
   - apps/server/src/mastra/
   - apps/server/src/platform/publish-test-app.ts
   - apps/server/src/platform/config-studio.ts
-  - apps/edge-teste/
+  - apps/app-test-dispatcher/
 ---
 
 # The Builder
@@ -177,7 +177,7 @@ const sandbox = new E2BSandbox({
 5. The tool returns `https://<label>--teste.<appsDomain>/`.
 
 The Cloudflare credential stays on the Hub; the machine never sees it. The link opens through the
-test door, [`apps/edge-teste`](../../apps/edge-teste/), with no sign-in. This is a test link, not
+test door, [`apps/app-test-dispatcher`](../../apps/app-test-dispatcher/), with no sign-in. This is a test link, not
 a publication: publishing a Projeto's app goes through the Hub's requests.
 
 ## Models and memory

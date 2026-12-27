@@ -82,95 +82,95 @@
   ],
   "tests": [
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: a recusa do PostgreSQL leva só o código"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: chamado depois do prazo da chamada"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "db: query só lê"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "a consulta recusada avisa"
     },
     {
-      "file": "apps/edge/src/db.test.ts",
+      "file": "apps/app-dispatcher/src/db.test.ts",
       "name": "o aviso vai depois"
     },
     {
-      "file": "apps/edge/src/dispatcher-clone.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-clone.test.ts",
       "name": "a entrada do despachante"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "GET de outro site"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "escrita: Sec-Fetch-Site"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "escrita: sem Origin"
     },
     {
-      "file": "apps/edge/src/dispatcher-guards.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-guards.test.ts",
       "name": "os 303"
     },
     {
-      "file": "apps/edge/src/dispatcher-limits.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-limits.test.ts",
       "name": "limites: a versão e o exemplo recebem"
     },
     {
-      "file": "apps/edge/src/dispatcher-limits.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-limits.test.ts",
       "name": "prazo: o app que não responde em 10 s"
     },
     {
-      "file": "apps/edge/src/dispatcher-log.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-log.test.ts",
       "name": "log do Hub sem resposta: NETWORK"
     },
     {
-      "file": "apps/edge/src/dispatcher-log.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-log.test.ts",
       "name": "log do Hub sem resposta: TIMEOUT"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "sem versão no ar: o exemplo, com props só caller"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "versão no ar cujo Worker sumiu"
     },
     {
-      "file": "apps/edge/src/dispatcher-versions.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher-versions.test.ts",
       "name": "versão no ar: o Worker dela"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: a CSP do app"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: escrita de outro site"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: não recebe /__conexus/"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: não recebe os cookies"
     },
     {
-      "file": "apps/edge/src/dispatcher.test.ts",
+      "file": "apps/app-dispatcher/src/dispatcher.test.ts",
       "name": "app: o Set-Cookie dele"
     },
     {
-      "file": "apps/edge/src/outbound.test.ts",
+      "file": "apps/app-dispatcher/src/outbound.test.ts",
       "name": "o muro"
     },
     {

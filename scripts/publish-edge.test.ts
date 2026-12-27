@@ -24,6 +24,7 @@ if [ "$(wc -l < "$CALLS")" = "\${STUB_FAIL_AT:-0}" ]; then echo "the upload fail
 function publish(
   options: {
     edge?: boolean
+    folder?: string
     content?: string
     mode?: number
     failAt?: number
@@ -34,7 +35,7 @@ function publish(
 ) {
   const root = mkdtempSync(join(dir, 'release-'))
   if (options.edge !== false) {
-    mkdirSync(join(root, 'apps/edge'), { recursive: true })
+    mkdirSync(join(root, options.folder ?? 'apps/app-dispatcher'), { recursive: true })
     mkdirSync(join(root, 'node_modules/.bin'), { recursive: true })
     writeFileSync(join(root, 'node_modules/.bin/wrangler'), WRANGLER)
     chmodSync(join(root, 'node_modules/.bin/wrangler'), 0o755)
@@ -122,11 +123,17 @@ test('um passo que falha para os seguintes e falha a publicação', () => {
   assert.doesNotMatch(run.stdout, /edge published/)
 })
 
-test('um Release sem apps/edge deixa a borda como está e diz isso', () => {
+test('um Release sem despachante deixa a borda como está e diz isso', () => {
   const { run, recorded } = publish({ edge: false })
   assert.equal(run.status, 0, run.stderr)
-  assert.equal(run.stdout, 'this release has no apps/edge; the edge stays as it is\n')
+  assert.equal(run.stdout, 'this release has no dispatcher; the edge stays as it is\n')
   assert.deepEqual(recorded, [])
+})
+
+test('um Release de antes da pasta nova publica a partir de apps/edge', () => {
+  const { run, recorded } = publish({ folder: 'apps/edge' })
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(recorded.length, publish().recorded.length)
 })
 
 test('recusa um arquivo legível por outros, vazio ou sem a chave', () => {

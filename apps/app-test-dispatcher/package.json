@@ -1,5 +1,5 @@
 {
-  "name": "@conexus/edge-teste",
+  "name": "@conexus/app-test-dispatcher",
   "description": "The Worker of the test link, which forwards a test host to that app's test Worker.",
   "private": true,
   "license": "UNLICENSED",

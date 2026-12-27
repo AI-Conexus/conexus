@@ -5,7 +5,7 @@ packages:
   - "@conexus/server"
   - "@conexus/web"
   - "@conexus/hub-api"
-  - "@conexus/edge"
+  - "@conexus/app-dispatcher"
   - "@conexus/agents"
 code:
   - apps/server/src/main.ts
@@ -22,7 +22,7 @@ code:
   - apps/web/src/hub/notifications/api/queries.ts
   - packages/hub-api/src/operation.ts
   - infra/compose.yaml
-  - apps/edge/wrangler.jsonc
+  - apps/app-dispatcher/wrangler.jsonc
 ---
 
 # Conexus from the inside
@@ -172,7 +172,7 @@ Builder's machines and then calls `mastra.shutdown()`.
 | Part | Runs on | Code |
 | --- | --- | --- |
 | Server program and its screens | One container on the server, behind a `cloudflared` tunnel | [`apps/server`](../../apps/server/), [`apps/web`](../../apps/web/), [`compose.yaml`](../../infra/compose.yaml) |
-| Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/edge`](../../apps/edge/), [`wrangler.jsonc`](../../apps/edge/wrangler.jsonc) |
+| Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/app-dispatcher`](../../apps/app-dispatcher/), [`wrangler.jsonc`](../../apps/app-dispatcher/wrangler.jsonc) |
 | Generated apps | One Worker per version, in a Workers for Platforms namespace | [`platform/cloudflare.ts`](../../apps/server/src/platform/cloudflare.ts) |
 | Hub and Mastra databases | Postgres, each reached by its own URL and login | [`platform/database.ts`](../../apps/server/src/platform/database.ts), [`platform/config.ts`](../../apps/server/src/platform/config.ts) |
 | Each company's app data | One Neon project per company | [`platform/neon.ts`](../../apps/server/src/platform/neon.ts), [`platform/company-postgres.ts`](../../apps/server/src/platform/company-postgres.ts) |

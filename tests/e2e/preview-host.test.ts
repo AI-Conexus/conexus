@@ -13,8 +13,8 @@ import { Manifest } from '@conexus/app-contract'
 import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import type { Exports } from '../../apps/edge/src/dispatch.ts'
-import { serveDispatch } from '../../apps/edge/src/dispatch.ts'
+import type { Exports } from '../../apps/app-dispatcher/src/dispatch.ts'
+import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
 import { AppsDomain, PublicOrigin } from '../../apps/server/src/platform/config.ts'
 import {
   closeBrowser,

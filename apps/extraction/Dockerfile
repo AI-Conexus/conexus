@@ -21,7 +21,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-COPY apps/edge/package.json apps/edge/
+COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY apps/extraction/tap/package.json apps/extraction/tap/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/

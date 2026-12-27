@@ -20,7 +20,7 @@ COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
-COPY apps/edge/package.json apps/edge/
+COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   /opt/pnpm/pnpm install --store-dir /var/cache/pnpm --frozen-lockfile
@@ -45,7 +45,7 @@ COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
-COPY apps/edge/package.json apps/edge/
+COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   /opt/pnpm/pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --prod --no-optional --filter @conexus/server...

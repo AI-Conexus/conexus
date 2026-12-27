@@ -7,7 +7,7 @@ packages:
   - "@conexus/server"
 code:
   - packages/app-contract/
-  - apps/edge/
+  - apps/app-dispatcher/
   - apps/server/src/hub/apps/
   - apps/server/src/hub/connectors/
 ---
@@ -15,7 +15,7 @@ code:
 # The app contract and the dispatcher
 
 A generated [app](../../docs/glossary.md#app) is a Cloudflare Worker with no binding, no secret and no network. Everything it
-can do arrives through three objects the [dispatcher](../../docs/glossary.md#dispatcher) (`apps/edge`) hands it on each call, under the
+can do arrives through three objects the [dispatcher](../../docs/glossary.md#dispatcher) (`apps/app-dispatcher`) hands it on each call, under the
 contract in `packages/app-contract`. Its writing is in
 [the app package](app-package.md); its storage and publishing in [the Hub side](hub-apps.md).
 
@@ -65,13 +65,13 @@ Zod.
 
 ### One request, from the browser to the version
 
-Every host under the apps' domain reaches the dispatcher Worker (`apps/edge/wrangler.jsonc`). It
-holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub) on every call (`apps/edge/src/dispatch.ts`):
+Every host under the apps' domain reaches the dispatcher Worker (`apps/app-dispatcher/wrangler.jsonc`). It
+holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub) on every call (`apps/app-dispatcher/src/dispatch.ts`):
 
 1. It parses the host into a label and refuses a write from another `Origin`.
 2. It reads the app session cookie `__Host-conexus-app`. Without one, it starts the handoff below.
 3. With one, it asks the Hub `GET /api/app-sessions/current` over Workers VPC (`hubOf`,
-   `apps/edge/src/hub.ts`). A second Fastify listener serves the routes marked `edge: true` and
+   `apps/app-dispatcher/src/hub.ts`). A second Fastify listener serves the routes marked `edge: true` and
    nothing else (`apps/server/src/platform/edge-server.ts`).
 4. The Hub checks everything again, now (`admitCall` in `apps/server/src/hub/apps/handoff.ts`):
    the session matches a row, the Hub session it hangs from is live, the host names the same
@@ -85,7 +85,7 @@ holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub
    namespace and passes `caller`, a `db` and a `connectors`, both `WorkerEntrypoint` stubs of the
    dispatcher itself, so the database key and the session token stay there.
 7. It strips its own cookies from the request and forces the content security policy,
-   `nosniff` and `no-referrer` on the answer (`apps/edge/src/headers.ts`). A throw, a CPU cut or
+   `nosniff` and `no-referrer` on the answer (`apps/app-dispatcher/src/headers.ts`). A throw, a CPU cut or
    a missing Worker gives a 502 page. Static files go up with the version as Workers static assets,
    `run_worker_first: false`, so the [platform](../../docs/glossary.md#platform) answers them first (`platform/cloudflare.ts`).
 
@@ -96,7 +96,7 @@ sets a random binding cookie and redirects to the Hub's `/apps/open` with the bi
 Hub, holding the person's session, creates a pass that expires in 60 seconds and redirects to the
 app's `/__conexus/passagem`. Inside the Prévia's frame, the dispatcher serves a small entry page
 that posts the host and binding to the Hub page, which calls `POST /api/apps/frame-handoff`
-(`apps/edge/src/entry.ts`). The dispatcher then redeems the pass: the Hub deletes the pass row
+(`apps/app-dispatcher/src/entry.ts`). The dispatcher then redeems the pass: the Hub deletes the pass row
 only when the code, the binding, the host and the deadline all match, and creates the app session
 in the same transaction, bound to that host. `/apps/open` makes passes only for the published app's
 host and `createAppFrameHandoff` only for the Prévia's, each by its schema (`HostLabel`,
@@ -105,12 +105,12 @@ Prévia's serves it only to a frame (`Sec-Fetch-Dest: iframe`), and elsewhere a 
 the Hub ([security S24](../../docs/guides/security.md)).
 
 A browser that does not keep the session cookie gets a 401 page with a link that starts over
-(`EDGE_SESSION_NOT_KEPT`, `apps/edge/src/dispatch.ts`).
+(`EDGE_SESSION_NOT_KEPT`, `apps/app-dispatcher/src/dispatch.ts`).
 
 ### The database path
 
 The dispatcher's `Db` entrypoint holds the run login's name, host and database, and the call's
-deadline (`apps/edge/src/db.ts`). It derives the password on each call as an HMAC-SHA-256 of the
+deadline (`apps/app-dispatcher/src/db.ts`). It derives the password on each call as an HMAC-SHA-256 of the
 login name under `APP_LOGIN_KEY` (`packages/hub-api/src/app-login.ts`), as the Hub does when it
 creates the login, so no password is stored or sent. Each `db` call is a new HTTP transaction
 through Neon's serverless driver, and the stub aborts a request in flight at the deadline.
@@ -143,7 +143,7 @@ An app declares the reads it calls with `defineConnectors` and calls them throug
 typed from `@conexus/connectors/calls`, which holds types only (`packages/app/src/connectors.ts`).
 
 A call travels from the app to the dispatcher's `Connectors` stub, then to the Hub's
-`POST /api/app-connector-calls` with the app session (`apps/edge/src/connectors.ts`). The Hub
+`POST /api/app-connector-calls` with the app session (`apps/app-dispatcher/src/connectors.ts`). The Hub
 admits the session again and reads the manifest of the session's version
 (`apps/server/src/hub/connectors/app-calls.ts`). It answers `NOT_GRANTED` when the version did not
 declare that read, the operation is not a read, or the Project has no usable [connection](../../docs/glossary.md#connection) of that
@@ -160,13 +160,13 @@ An app reaches reads only; publishing refuses a version that declares anything e
 ### The outbound wall
 
 Both Workers for Platforms namespaces send every `fetch` a Worker makes to the outbound Worker,
-which logs `EDGE_OUTBOUND_REFUSED` and answers 403 (`apps/edge/src/outbound.ts`). In the browser,
+which logs `EDGE_OUTBOUND_REFUSED` and answers 403 (`apps/app-dispatcher/src/outbound.ts`). In the browser,
 the content security policy allows only the app's own origin (`packages/app-contract/src/page.ts`).
 
 ## Where it lives
 
 The contract is in [`packages/app-contract/src/`](../../packages/app-contract/src/), the dispatcher
-and its stubs in [`apps/edge/src/`](../../apps/edge/src/), the Hub's side in
+and its stubs in [`apps/app-dispatcher/src/`](../../apps/app-dispatcher/src/), the Hub's side in
 [`handoff.ts`](../../apps/server/src/hub/apps/handoff.ts) and
 [`app-calls.ts`](../../apps/server/src/hub/connectors/app-calls.ts).
 

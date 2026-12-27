@@ -282,7 +282,7 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
 
-  apps/edge:
+  apps/app-dispatcher:
     dependencies:
       '@conexus/app-contract':
         specifier: workspace:*
@@ -301,7 +301,7 @@ importers:
         specifier: 4.151.1
         version: 4.151.1(@types/node@24.19.2)
 
-  apps/edge-teste:
+  apps/app-test-dispatcher:
     dependencies:
       '@conexus/hub-api':
         specifier: workspace:*

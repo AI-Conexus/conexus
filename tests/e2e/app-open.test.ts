@@ -12,8 +12,8 @@ import { test } from 'node:test'
 import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import example from '../../apps/edge/example/src/index.ts'
-import { serveDispatch } from '../../apps/edge/src/dispatch.ts'
+import example from '../../apps/app-dispatcher/example/src/index.ts'
+import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
 import { AppsDomain, PublicOrigin } from '../../apps/server/src/platform/config.ts'
 import {
   closeBrowser,

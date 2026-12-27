@@ -24,18 +24,18 @@ test('o typecheck que inclui os tipos gerados de um Worker os gera antes', () =>
   assert.equal(run.status, 0, run.stderr)
   assert.deepEqual(
     run.calls.filter((call) => /^(tsc|wrangler) /.test(call)),
-    ['wrangler apps/edge types', 'tsc . -p tests/e2e/tsconfig.json'],
+    ['wrangler apps/app-dispatcher types', 'tsc . -p tests/e2e/tsconfig.json'],
   )
 })
 
 const DEPENDENTS: [field: string, changed: string, typechecked: string[]][] = [
   [
     'dependencies',
-    'apps/edge/src/a.ts',
+    'apps/app-dispatcher/src/a.ts',
     [
-      'tsc apps/edge -p tsconfig.json',
+      'tsc apps/app-dispatcher -p tsconfig.json',
       'tsc apps/server -p tsconfig.json',
-      'wrangler apps/edge types',
+      'wrangler apps/app-dispatcher types',
     ],
   ],
   [
@@ -109,9 +109,9 @@ const REFUSED: [what: string, repo: () => string, args: string[], why: RegExp][]
   ],
   [
     'um pacote cujo teste não roda test-run.ts',
-    () => repository(['apps/edge/a.test.ts']),
-    ['apps/edge/a.test.ts'],
-    /@planted\/edge: its test script does not run test-run\.ts/,
+    () => repository(['apps/app-dispatcher/a.test.ts']),
+    ['apps/app-dispatcher/a.test.ts'],
+    /@planted\/app-dispatcher: its test script does not run test-run\.ts/,
   ],
   [
     'uma ferramenta de typecheck desconhecida',

@@ -410,7 +410,7 @@ jobs:
         run: pnpm run test:image
         env:
           CONEXUS_NEW_TESTS: ${{ needs.scope.outputs.new_tests }}
-      - run: pnpm --filter './packages/*' --filter ./apps/edge --filter ./apps/edge-teste --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
+      - run: pnpm --filter './packages/*' --filter ./apps/app-dispatcher --filter ./apps/app-test-dispatcher --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
         if: ${{ !cancelled() }}
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl

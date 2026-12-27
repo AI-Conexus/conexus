@@ -6,7 +6,7 @@ packages:
   - "@conexus/web"
   - "@conexus/hub-api"
   - "@conexus/agents"
-  - "@conexus/edge"
+  - "@conexus/app-dispatcher"
   - "@conexus/infra-aws"
 code:
   - package.json

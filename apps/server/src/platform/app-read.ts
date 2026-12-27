@@ -27,7 +27,7 @@ export type AppReadAnswer =
   | (Extract<AppRead, { kind: 'FAILED' }> & { cause?: string })
   | { kind: 'NO_LOGIN' }
 
-/** Where the dispatcher reaches the read login, as the edge does (`apps/edge/src/db.ts`), with no call to Neon. */
+/** Where the dispatcher reaches the read login, as the edge does (`apps/app-dispatcher/src/db.ts`), with no call to Neon. */
 export async function readAddress(context: Context, host: string, projectId: ProjectId) {
   const { readLogin } = appLogin(projectId)
   const url = new URL(`postgresql://${host}/${COMPANY_DATABASE}?sslmode=require`)

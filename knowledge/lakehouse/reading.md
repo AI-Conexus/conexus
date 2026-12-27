@@ -115,7 +115,7 @@ the time, never a row. Row policy keeps it to the company.
 Rows an agent or the Builder reads from app data, and a contract read, a lake read included, leave
 their line before they return; without it they do not return. A live call that reaches the system is recorded by the
 connectors. The Builder's count-only check, a read stopped before the provider and some refusals
-leave none. The edge ([`db.ts`](../../apps/edge/src/db.ts)) tells the Hub of an app's `db.query` after the app has
+leave none. The edge ([`db.ts`](../../apps/app-dispatcher/src/db.ts)) tells the Hub of an app's `db.query` after the app has
 its answer, once more if the first may not have landed; the Hub writes it
 ([`read-notice.ts`](../../apps/server/src/hub/apps/read-notice.ts)); a conference's query leaves no
 line.
