@@ -170,6 +170,27 @@ test('quem não lê o lago inteiro não sabe de rodada anterior às tabelas que 
   assert.equal((await rounds(on, id)).length, 4)
 })
 
+test('quem não lê tabela nenhuma da ligação não faz o Hub perguntar nada da rodada à AWS', async (t) => {
+  let asked = 0
+  const on = await lakeCopyOn(t, {
+    tasks: (real) => ({
+      ...real,
+      progress: (...of) => {
+        asked += 1
+        return real.progress(...of)
+      },
+    }),
+  })
+  const id = await on.linked()
+  await mark(on, id, [NOTAS])
+  const bia = await on.member('Bia', 'member')
+
+  assert.equal(on.viewOf(await on.get(id, bia)).lastRun, null)
+  assert.equal(asked, 0)
+  on.viewOf(await on.get(id))
+  assert.ok(asked > 0, 'the open round is asked about for who reads it')
+})
+
 test('o nome fica livre e a tabela nova não herda o histórico da antiga', async (t) => {
   const { on, id } = await copied(t)
   const old = await idOf(on, PARCEIROS.name)
