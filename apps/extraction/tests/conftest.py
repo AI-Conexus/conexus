@@ -558,7 +558,9 @@ def company() -> Iterator[Company]:
         reader=_as(owner_url, reader, "segredo", database),
     )
     with psycopg.connect(owner_url, autocommit=True) as admin:
-        admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
+        # Without FORCE: DROP DATABASE ends an autovacuum worker by itself, and FORCE refuses
+        # with 42501 because the owner holds no privileges of that worker.
+        admin.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(database)))
         for login in (publisher, reader):
             admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(login)))
 
