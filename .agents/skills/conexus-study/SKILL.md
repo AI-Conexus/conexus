@@ -27,8 +27,8 @@ in the recommendation after.
    bind; a deleted page, the data track's included, is history. Each one marked *holds*, *went
    stale* or *contradicts the native*. A decision of the founder never falls alone: it becomes a question to him, with the
    native how beside it ([delivery L6](../../references/delivery.md)).
-5. **Two really different ways**, structurally distinct (pstack `architect`), with the recommended
-   one: what to write from zero and what of `main` it deletes.
+5. **Two really different ways**, structurally distinct (pstack `architect`; its panel of
+   reviewers only when the founder asks), with the recommended one: what to write from zero and what of `main` it deletes.
 6. **The contract for the cartão.** The screen test that proves it done, the blast radius, what
    stays out, and the founder's questions.
 
@@ -43,6 +43,8 @@ the labels, are in [sources](references/sources.md).
 
 - The brief has the study shape of [the brief](../../references/brief.md). Take its first step
   before your first run.
+- pstack owns the method: `how` for what the code does today, `why` for why it is so, `architect`
+  for the two shapes.
 - Start from the question a person asks and its premise, the card's knowledge page, and the
   maintainers' skill of each touched library ([stack](../../../docs/reference/stack.md)).
 - Native wins until a run says otherwise: a claim that the native path does not fit is settled by
@@ -59,8 +61,9 @@ the labels, are in [sources](references/sources.md).
 - Decide and record: a fork where one way is clearly right becomes a written assumption. Only what
   is the founder's stays a question: cut technical ones and premature ones, such as pricing or
   limits of what does not exist.
-- A big card opens with the design map (decided, proven, reference, divergences) and an interview
-  with the founder in rounds, each screen script compared step by step with the reference's flow.
+- An open direction goes to [conexus-align](../conexus-align/SKILL.md) before part 6; large foggy
+  work to its [decision map](../conexus-align/references/map.md). Each screen script is compared
+  step by step with the reference's flow.
 - A refactor study maps the whole execution: per unit, the reference `file:line`, what leaves, what
   enters, and the check list.
 - A limit a test finds critical is first suspected to be our implementation, the wrong framework or

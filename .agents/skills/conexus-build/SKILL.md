@@ -19,10 +19,11 @@ test that fails without the change, every reference row used as its verdict says
 
 - The brief has the build shape of [the brief](../../references/brief.md). Take its first step
   before your first edit.
-- A build brief carries `pstack:poteto-mode` (founder, 2026-12-05): load it. Redo the affected part
-  as if the new requirement had been there from the start, model it in the domain (a table, a type,
-  a state machine) instead of a loose condition, and hardcode nothing that belongs to config or to
-  one map. No patch.
+- Load `pstack:poteto-mode` and follow its playbook for the task (feature, bug fix, refactoring)
+  (founder, 2026-12-05). It reaches `how` (before changing unfamiliar code), `why` (before undoing a
+  choice) and `architect` (a shape the unit leaves open). The change sits in the right flow, as if
+  the requirement had been there from the start: no patch, nothing hardcoded that belongs to
+  config or one map.
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
   cites; explore the radius, then load the skills it names and `typescript-best-practices`, and no
   other stack skill; the pull request text lists the skills loaded.
@@ -36,14 +37,10 @@ test that fails without the change, every reference row used as its verdict says
 
 - Delete before adding: what the card removes leaves with every caller; no shim or parallel path.
 - A screen starts from `components/` and the showcase ([design V62](../../../docs/guides/design.md)).
-- Start from the test that exists: extend its table or assertion before adding a test
-  ([testing T32](../../../docs/guides/testing.md)). Write each test or case first, from the unit's
-  stated behaviour, through the public door (T5) with negative cases (T10) and recorded doubles
-  (T24, T29); show it red for the reason its
-  criterion names. Do not special-case code to pass a test; a reviewer will read it.
-- For each guard or branch the unit adds, break it once and watch its test go red (T27). A
-  survivor goes into the owning test or a table row, a new test only if none fits (T32), or leaves
-  as dead code.
+- Tests first, from the unit's stated behaviour, as [testing](../../../docs/guides/testing.md) says
+  (T32 the existing test first, T5 the public door, T10 negative cases, T24 and T29 doubles, T27 a
+  hand mutation per guard); show each red for the reason its criterion names. Do not special-case
+  code to pass a test; a reviewer will read it.
 - Comment only a reason the code cannot show (C70). Update the `knowledge/` page whose `code` the
   diff touches, in this pull request or the next one
   ([delivery L21](../../../docs/guides/delivery.md)).

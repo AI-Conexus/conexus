@@ -10,24 +10,19 @@ The cartão text:
 ```markdown
 ### A página do fundador
 
-**No fim desta etapa** você <ação, pelo que uma pessoa vê>.
+**O problema.** <o que a pessoa vê hoje e o que falta, com um exemplo; as linhas da `VISION.md` que
+a etapa serve, pela frase (cruzar uma pede antes a mudança ao fundador)>
 
-**O roteiro de uso.** <o [plano de teste](use-script.md), num bloco `markdown`>
+**O que a pessoa vai fazer.** No fim desta etapa você <ação, pelo que uma pessoa vê>. <os textos de
+tela novos ou mudados, por tela; ou "nenhum texto novo">
 
-**O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. Um agente prova o roteiro.
-
-**Os textos das telas.** <novos ou mudados, por tela; ou "nenhum">
-
-**Antes do merge.** <o que precisa existir antes do merge da nota de publicação, com cada variável
-nova do servidor escrita antes dele; cada item é conferido um a um; ou "nada">
-
-**A visão.** <as linhas da `VISION.md` que a etapa serve, pela frase; cruzar uma pede antes a
-mudança ao fundador>
+**As decisões suas.** <cada uma com letras, um exemplo, a recomendação, o veredito (nativo ou
+remendo) e o como nativo numa linha; ou "nenhuma">
 
 **Fica de fora.** <o que não entra, e por quê>
 
-**As decisões suas nesta etapa.** <cada uma com letras, um exemplo, a recomendação, o veredito
-(nativo ou remendo) e o como nativo numa linha; ou "nenhuma">
+**A prova.** <o [plano de teste](use-script.md), num bloco `markdown`; o que você fornece antes; o que
+precisa existir antes do merge da nota de publicação, com cada variável nova do servidor>
 
 ### As unidades
 

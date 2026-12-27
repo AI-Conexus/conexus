@@ -60,7 +60,7 @@ own each stage's procedure.
 
 - **L9.** A card (block) **must** be one pull request, or several only when each is independent of
   the others, all from `main`, never stacked. One commit per unit; a unit never spans two. Beside
-  CI, one Opus reviewer who built none of it reads each pull request at its exact head by
+  CI, one reviewer who built none of it reads each pull request at its exact head by
   [`conexus-review`](../skills/conexus-review/SKILL.md), and
   [re-reviews](../skills/conexus-review/references/rereview.md) a changed head. Before a screen
   card's last pull request merges, that review [compares it with the

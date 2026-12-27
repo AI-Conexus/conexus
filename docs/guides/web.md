@@ -36,12 +36,6 @@ config/           the Hub's places, read by the sidebar, the drawer and the pale
 brand/            tokens, fonts, mark
 ```
 
-The shape follows Bulletproof React's project structure and shadcn's `components.json`
-([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)).
-
-The router plugin owns the generated tree and route tokens. [Code C26](code.md) owns shared
-behavior and [testing T6](testing.md) tests beside the owner.
-
 ## 2. Walls
 
 - **W4.** A subject **must** import another only when the pair is on its allowed list, which only
@@ -71,9 +65,6 @@ behavior and [testing T6](testing.md) tests beside the owner.
   write whose effect appears later (Rodar agora, Ligar) **must** be followed for a bounded time: its
   own re-read can come first, so `refetchInterval` also watches the person's request. [review]
 - **W13.** `{platform,lib}/hub.ts` **must not** know a subject. [dependency-cruiser]
-
-One declaration supplies address, schema and query identity. Better Auth's own session atom is a
-second owner, so its `useSession` is not a substitute for the shared cache.
 
 ## 4. Routes and state
 
@@ -118,9 +109,6 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   Brazilian in both until a card adds a format per language. A connector's declared names follow
   it through the kit; lake names never change. Failure: a phrase in a `.tsx` stays Portuguese in
   an English browser. [rule to write: oxlint `react/jsx-no-literals`, #2047; review]
-
-[Design V23](design.md) owns style reuse and the width-token collision; its existing GritQL plugin
-stays enabled. [Code C37](code.md) owns attempt identity end to end.
 
 ## 6. Information architecture
 
@@ -172,8 +160,7 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   permissão' beside its other states. Loading shows the frame at once and a skeleton only in the
   content; an error stays in the content area with "Tentar de novo"; not found offers "Voltar ao
   início" ([code C48](code.md)). A missing permission takes two
-  forms, as references do (Mastra 1.86 Studio's `filterItem`,
-  `packages/playground/src/components/ui/app-sidebar.tsx:64-77`; GitHub's organization roles). An
+  forms. An
   administration area the person's role never uses is hidden from the navigation and its address
   answers not found (S10): Automações, Agentes and Cópias for the member, Papéis for the developer and the member; the developer sees Automações,
   Agentes and Cópias. On a page the person uses, an action

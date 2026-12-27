@@ -192,6 +192,7 @@
 - [Vision](/VISION.md): What Conexus is for, who it serves, what it owns and what it refuses.
 
 ## In the repository, not on the site
+- [Agent skills](/docs/reference/agent-skills.md): Which installed pstack skills this repository uses, which to turn off and the setting that does it.
 - [Impeccable in Conexus](/docs/reference/impeccable.md): What Conexus allows of the Impeccable front-end skill.
 - [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 - [Conexus: instructions for agents](/AGENTS.md)

@@ -1,7 +1,7 @@
 # The code rubric
 
 The standing test for clean code, architecture and system design, adopted by the founder on
-2026-12-24 (`metodo.md`). It swaps each of those words for a question two readers answer the same
+2026-12-24. It swaps each of those words for a question two readers answer the same
 way: a number with a limit, a command, or a yes or no. The rules stay in the guides; an item here
 adds the test and one example of each answer.
 
@@ -19,14 +19,11 @@ adds the test and one example of each answer.
 
 `C`, `T` and `W` rules are those of [code](../../docs/guides/code.md),
 [testing](../../docs/guides/testing.md) and [web](../../docs/guides/web.md). The pstack principles
-are named by their skill. **The books and articles are cited from memory, by name and chapter, and
-were not reread or checked.** They show that an item is common engineering practice; no test depends
-on them.
+are named by their skill.
 
 ## R1. A function does one thing, and its signature says which
 
-Rules C18, C19, C77; minimize-reader-load. From memory: Martin, *Clean Code*, ch. 3; Ousterhout,
-*A Philosophy of Software Design*, ch. 9; Campbell, *Cognitive Complexity* (SonarSource, 2018).
+Rules C18, C19, C77; minimize-reader-load.
 
 - a. Cognitive complexity of 15 or less.
 - b. 60 lines or fewer.
@@ -46,8 +43,7 @@ reviewer, who decides whether a parameter is a mode or data.
 
 ## R2. A type has the domain's shape and admits no invalid state
 
-Rules C21, C22, C23, C24; type-system-discipline, model-the-domain. From memory: Minsky, "Effective
-ML" (2011); King, "Parse, don't validate" (2019); Evans, *Domain-Driven Design*, ch. 5.
+Rules C21, C22, C23, C24; type-system-discipline, model-the-domain.
 
 - a. No `any`, no `!`, no `as` other than `as const`.
 - b. An id that crosses a function is a branded type, never `string` (C23).
@@ -65,8 +61,7 @@ Enforced by: Biome for a; GritQL C23 for b in server code; c and d, the reviewer
 
 ## R3. Data from outside is read once, at the boundary
 
-Rules C14, C27, C31; boundary-discipline. From memory: King, "Parse, don't validate". Fastify's
-"Validation and Serialization" and TanStack Router's `validateSearch`, not reread.
+Rules C14, C27, C31; boundary-discipline.
 
 - a. Every read from outside (request, raw SQL row, environment variable, vendor reply, file, command
   line argument, `postMessage`, model output) goes through a schema's `parse` or `safeParse` in the
@@ -83,9 +78,7 @@ Enforced by: GritQL C27 for `JSON.parse` and `.json()` in TypeScript; Python, b 
 
 ## R4. A module has one reason to change and hides more than it shows
 
-Rule C13; minimize-reader-load, model-the-domain. From memory: Parnas, "On the Criteria To Be Used in
-Decomposing Systems into Modules" (1972); Ousterhout, ch. 4, 5 and 7; Martin, *Clean Architecture*,
-ch. 7.
+Rule C13; minimize-reader-load, model-the-domain.
 
 - a. A file's name says its subject: no `-more`, `-parts`, `-rest`, `-2`, `utils`, `helpers`,
   `common`.
@@ -106,7 +99,7 @@ Enforced by: the reviewer.
 
 ## R5. Code depends in one direction, and reaches another subject as its guide says
 
-Rules C3 to C8, W4 to W6. From memory: Martin, *Clean Architecture*, ch. 14 and 22; Evans, ch. 4.
+Rules C3 to C8, W4 to W6.
 
 - a. `pnpm run deps` has no violation.
 - b. Applies once the folders move to decision 0095's layout (pull request 2387): nothing in `infra`
@@ -126,8 +119,7 @@ Enforced by: dependency-cruiser for a, c and d; b, its rule lands with the folde
 
 ## R6. Each fact is written in one place
 
-Rules C26, C28; type-system-discipline. From memory: Hunt and Thomas, *The Pragmatic Programmer*,
-topic 9; Parnas; Evans, ch. 14.
+Rules C26, C28; type-system-discipline.
 
 The test: `git grep` the literal fact (the list, the expression, the number). One definition passes;
 two or more fail. To tell a copy from a coincidence: if one changes, must the other change too? Yes
@@ -147,8 +139,7 @@ reviewer: a textual clone detector does not see a repeated expression.
 
 ## R7. One concept has one name, and each file is where the layout says
 
-Rules C69, W1. From memory: Evans, ch. 2; Ousterhout, ch. 14 and 17; Martin, *Clean Architecture*,
-ch. 21.
+Rules C69, W1.
 
 - a. One subject has the same folder name in the server, the web and the contract: compare
   the server's subject folders with the web's.
@@ -167,8 +158,7 @@ Enforced by: dependency-cruiser for loose files in a folder of subjects; the res
 
 ## R8. A catch handles the error its call documents and rethrows the rest
 
-Rules C48 to C53; boundary-discipline. From memory: Ousterhout, ch. 10. Fastify's `setErrorHandler`,
-not reread.
+Rules C48 to C53; boundary-discipline.
 
 For each `catch`:
 
@@ -187,8 +177,7 @@ error is the documented one, the reviewer.
 
 ## R9. A test asserts the promised behaviour through the public door
 
-Rules T5, T6, T7, T27; test-behavior-not-implementation. From memory: *Software Engineering at
-Google*, ch. 12.
+Rules T5, T6, T7, T27; test-behavior-not-implementation.
 
 - a. The test enters through the door.
 - b. It does not read a production source file to assert its text; a tool whose input is source, such
@@ -210,8 +199,7 @@ has a rule; e, the hand mutations of T27 and Stryker.
 
 ## R10. No block of logic exists twice in production code
 
-Rule C26. From memory: Fowler, *Refactoring*, 2nd ed., ch. 3; Hunt and Thomas, topic 9; the
-SonarQube default gate (3% of duplicated lines on new code). The thermo quality rubric asks the same.
+Rule C26.
 
 - a. `jscpd --min-tokens 70 --min-lines 8` over production code: no clone between modules, and under
   1% in all.
@@ -230,8 +218,7 @@ Enforced by: jscpd where it runs; c, the reviewer.
 
 ## R11. Nothing production does not use stays in the repository
 
-Rule C74; subtract-before-you-add, migrate-callers-then-delete-legacy-apis. From memory: *Software
-Engineering at Google*, ch. 15; Fowler, ch. 3.
+Rule C74; subtract-before-you-add, migrate-callers-then-delete-legacy-apis.
 
 - a. `pnpm run knip` has no finding.
 - b. No export whose only importer is a test. Where T5 makes a test need an export, because it must
@@ -251,8 +238,7 @@ Enforced by: knip for a; b, c and d, the reviewer.
 
 ## R12. What a schema, library or framework declares is not written again by hand
 
-Rules C28, C75; type-system-discipline, build-the-lever, encode-lessons-in-structure. From memory:
-Hunt and Thomas, topic 9.
+Rules C28, C75; type-system-discipline, build-the-lever, encode-lessons-in-structure.
 
 - a. For each handwritten type: does a Zod schema, a Drizzle table or a generated JSON Schema have
   the same shape? Then the type derives (`z.infer`, `$inferSelect`, a generator).

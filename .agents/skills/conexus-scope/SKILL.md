@@ -5,18 +5,22 @@ description: "Writes the cartão of a Conexus card in the card's own GitHub body
 
 # Scope
 
-The cartão lives in the GitHub card's body; each unit is a sub-issue. There is no cartão pull
-request. The agent that writes it never builds it. Only a full-risk card has one
+The cartão is the spec: one page for the founder on top, the technical part below. It lives in the
+GitHub card's body, below the `## Alinhamento` section, which stays; each unit is a sub-issue. There is no cartão pull request. The agent that
+writes it never builds it. Only a full-risk card has one
 ([delivery L30](../../references/delivery.md)).
 
 ## What it receives
 
-The card (objective in the founder's words, the screen test, the track and priority), the study if
-the card had one, [the vision](../../../VISION.md), [architecture](../../../docs/architecture.md),
+The card (objective in the founder's words, the screen test, the track and priority), the summary
+[conexus-align](../conexus-align/SKILL.md) left in it, the study if the card had one, [the vision](../../../VISION.md), [architecture](../../../docs/architecture.md),
 and the guide each unit needs, in the spec shape of [the brief](../../references/brief.md). Take
 its first step before step 1.
 
 ## Steps
+
+A change that [conexus-align](../conexus-align/SKILL.md) makes mandatory has its confirmed summary
+before the cartão. A founder's decision still open goes back there.
 
 1. **Check the study in code first.** Reopen parts 2 and 3 of the study (what `main` has, the
    native table) at today's `main` and the installed version. A row that no longer holds goes back
@@ -40,14 +44,14 @@ its first step before step 1.
 7. For a screen, [screens](references/screens.md) and
    [Impeccable's rules](../../../docs/reference/impeccable.md); list the `components/` pieces and the
    reference of each new one ([design V62](../../../docs/guides/design.md)).
-8. Write the founder's page in Portuguese: what he will do at the end, the vision's lines it
-   serves and only his real decisions.
+8. Write the founder's page in Portuguese, one page: the problem, what the person will do,
+   decisions, out, proof.
 
 ## Reviews, in order
 
-An independent review by a Sonnet that did not write it, with
-[the reader's questions](references/card.md#the-readers-questions) and the whole cartão read once.
-Then firstmate. Then the founder approves the page.
+One independent reader who did not write it reads the whole cartão once, with
+[the reader's questions](references/card.md#the-readers-questions). Then firstmate. Then the
+founder approves the page. A panel of reviewers runs only when he asks.
 
 ## Stop and ask
 

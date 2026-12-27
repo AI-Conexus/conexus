@@ -24,7 +24,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
 
 - **V3.** Every color is a token; only the brand folder holds a raw value, shadows and overlays
   included. Outbound e-mail HTML is an exception: e-mail clients require inline color values [0017].
-  Tokens let both themes change in one file. The Prévia's drawn phone frame is the color token
+  The Prévia's drawn phone frame is the color token
   `phone-frame` (`dark-phone-frame` in the dark theme, where the light value would vanish into the
   stage) rather than a raw value.
   A provider's logo sits on the color token `logo-plate`, a light plate in both themes like
@@ -206,7 +206,7 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
   [code C69](code.md); punctuation and symbol blacklists cannot prove clarity. [review]
 
 Failure wording, allowed actions and the not-found navigation exception have one owner:
-[code C48](code.md). This guide does not keep a second failure map.
+[code C48](code.md).
 
 ## The Build surface
 

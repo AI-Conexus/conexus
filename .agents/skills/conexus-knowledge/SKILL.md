@@ -20,7 +20,7 @@ the rules live in the guides and the decisions, and a page links to them by iden
 
 ## Find a rule, a decision or a guide
 
-From the repository root. Search in English, or in Portuguese for `.agents/references/metodo.md`.
+From the repository root, searching in English.
 
 - A rule by identifier: `grep -rn -A8 '\*\*C75\.\*\*' docs/guides .agents/references`.
 - A rule by subject: `grep -rn -i 'session' docs/guides .agents/references`, then read only the

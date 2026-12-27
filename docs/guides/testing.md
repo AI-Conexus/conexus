@@ -101,8 +101,7 @@ choice of test tools.
   `aws-sdk-client-mock` replaces only `send` (`@4.1.0` `dist/cjs/mockClient.js:9`) and `moto` skips
   unknown resources (`==5.2.5` `cloudformation/parsing.py:277-279`): neither stands in. [review]
 - **T28.** In a model double, the arguments of a tool call **must** use only what the model call
-  showed the model (names, texts), never an id or a value only the test knows. A double that knows
-  more than the model hid the Assistant's `propose_automation` asking for ids it never saw. [review]
+  showed the model (names, texts), never an id or a value only the test knows. [review]
 - **T26.** A test that feeds our code a shape a library emits (Mastra's controller events, stored
   messages, tool results; vibesdk's preview events) **must** load it with `nativeRecording(scenario)`
   (`test-recordings.ts`) from a recording made from the
@@ -136,7 +135,6 @@ choice of test tools.
   proves. [GritQL `scripts/test-waits.grit`, which refuses `waitForTimeout(` and a `setTimeout` of a
   literal 1000 ms or more; the comment is `// biome-ignore lint/plugin: <why>`; today's waits are a
   shrinking `!` list in `biome.json`; review]
-- **T21.** Test files **must** obey the same size limits as code. [Biome]
 - **T23.** Screen changes and their transitions **should** be looked at in a real browser, including
   narrow widths, both themes and a keyboard pass through focus stops. Captures are at 1366 and 390
   px; 320 px is the automated overflow check's. Look at captures and observe submit, redirect and
