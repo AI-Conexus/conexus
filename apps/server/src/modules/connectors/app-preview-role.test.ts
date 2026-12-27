@@ -5,16 +5,10 @@ import { test } from 'node:test'
 import { Manifest } from '@conexus/app-contract'
 import type { Role } from '@conexus/contracts'
 import { APP_SESSION_HEADER, CompanyId, PersonId, ProjectId, RunId } from '@conexus/contracts'
-import { createCompanyDatabase } from '../../hub/apps/postgres/test-company-postgres.ts'
-import {
-  browser,
-  frameHandoff,
-  handoff,
-  PEDIDOS_PREVIA,
-  sessionOf,
-} from '../../hub/apps/test-handoff.ts'
-import { folder } from '../../hub/apps/test-versions.ts'
 import { grantsOf } from '../access/test-grants.ts'
+import { createCompanyDatabase } from '../apps/postgres/test-company-postgres.ts'
+import { browser, frameHandoff, handoff, PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
+import { folder } from '../apps/test-versions.ts'
 import { appCalls, HOST, READS } from './test-app-calls.ts'
 
 /**

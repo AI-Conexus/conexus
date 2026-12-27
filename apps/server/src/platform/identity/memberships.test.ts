@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { answering } from '../../hub/apps/test-answering.ts'
+import { answering } from '../../modules/apps/test-answering.ts'
 import type { Hub, Person } from '../../testing/test-hub.ts'
 import { call, id } from '../../testing/test-hub.ts'
 import {

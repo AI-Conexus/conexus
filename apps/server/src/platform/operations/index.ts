@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
-import type { ProjectPorts } from '../../hub/projects/public.ts'
 import type { Database } from '../../infra/database/database.ts'
+import type { ProjectPorts } from '../../modules/projects/index.ts'
 import type { IdentityPorts } from '../identity/index.ts'
 import type {
   CompanyAppRemoval,

@@ -6,7 +6,7 @@ packages:
   - "@conexus/app-sdk"
   - "@conexus/agents"
 code:
-  - apps/server/src/hub/apps/
+  - apps/server/src/modules/apps/
   - packages/app-sdk/
   - packages/agents/src/builder/
 ---
@@ -28,7 +28,7 @@ can write it too, with the same [skills](../../docs/glossary.md#skill). One page
 ## Where it lives
 
 [`packages/app-sdk/`](../../packages/app-sdk/) is the SDK,
-[`apps/server/src/hub/apps/`](../../apps/server/src/hub/apps/) the Hub side and
+[`apps/server/src/modules/apps/`](../../apps/server/src/modules/apps/) the Hub side and
 [`packages/agents/src/builder/`](../../packages/agents/src/builder/) the Builder. Each page names
 the rest of its files.
 

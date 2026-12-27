@@ -9,9 +9,9 @@
     "apps/server/src/modules/access/isolation-access.test.ts",
     "apps/server/src/modules/access/principal.test.ts",
     "apps/server/src/modules/access/tables.test.ts",
-    "apps/server/src/hub/apps/app-access-journey.test.ts",
-    "apps/server/src/hub/apps/company-app-tables.test.ts",
-    "apps/server/src/hub/apps/read-notice.test.ts",
+    "apps/server/src/modules/apps/app-access-journey.test.ts",
+    "apps/server/src/modules/apps/company-app-tables.test.ts",
+    "apps/server/src/modules/apps/read-notice.test.ts",
     "apps/server/src/platform/audit/routes.test.ts",
     "apps/server/src/modules/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/modules/connectors/hubspot-door.test.ts",
@@ -38,10 +38,10 @@
     "apps/server/src/platform/identity/isolation-teams.test.ts",
     "apps/server/src/platform/identity/library-isolation.test.ts",
     "apps/server/src/platform/identity/write-declared.test.ts",
-    "apps/server/src/hub/projects/app-access-backfill.test.ts",
-    "apps/server/src/hub/projects/app-access-races.test.ts",
-    "apps/server/src/hub/projects/app-access-change.test.ts",
-    "apps/server/src/hub/projects/app-access.test.ts",
+    "apps/server/src/modules/projects/app-access-backfill.test.ts",
+    "apps/server/src/modules/projects/app-access-races.test.ts",
+    "apps/server/src/modules/projects/app-access-change.test.ts",
+    "apps/server/src/modules/projects/app-access.test.ts",
     "apps/server/src/modules/lakehouse/transformation/tables.test.ts",
     "apps/server/src/modules/lakehouse/transformation/treatment-access.test.ts",
     "apps/server/src/modules/lakehouse/transformation/versions-concurrent.test.ts",
@@ -187,75 +187,75 @@
       "name": "a entrada de outra empresa: a espera diz que venceu, sem chamar a OpenAI"
     },
     {
-      "file": "apps/server/src/hub/apps/app-access-journey.test.ts",
+      "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
       "name": "outra empresa não tira o acesso a um app da empresa"
     },
     {
-      "file": "apps/server/src/hub/apps/app-access-journey.test.ts",
+      "file": "apps/server/src/modules/apps/app-access-journey.test.ts",
       "name": "quem sai da empresa leva a linha que estava inerte"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "antes do primeiro Publicar"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "checagem: 200 com quem chama"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "checagem: o Projeto apagado e criado de novo"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "resgate: duas trocas juntas"
     },
     {
-      "file": "apps/server/src/hub/apps/app-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/app-handoff.test.ts",
       "name": "resgate: outro vínculo"
     },
     {
-      "file": "apps/server/src/hub/apps/frame-handoff.test.ts",
+      "file": "apps/server/src/modules/apps/frame-handoff.test.ts",
       "name": "passagem do iframe: outra empresa, host desconhecido ou Projeto apagado 404; sem sessão 401; de fora 403; nenhum passe"
     },
     {
-      "file": "apps/server/src/hub/apps/handoff-route.test.ts",
+      "file": "apps/server/src/modules/apps/handoff-route.test.ts",
       "name": "passagem: um fetch ou uma moldura de outro site 403, nenhum passe; HEAD e POST, nenhum passe"
     },
     {
-      "file": "apps/server/src/hub/apps/prune.test.ts",
+      "file": "apps/server/src/modules/apps/prune.test.ts",
       "name": "poda: a publicada fica"
     },
     {
-      "file": "apps/server/src/hub/apps/prune.test.ts",
+      "file": "apps/server/src/modules/apps/prune.test.ts",
       "name": "poda: o arquivo que outro Projeto nomeia no mesmo instante fica"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "publicar: as recusas, e o envio em curso não atrapalha"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "quem publica"
     },
     {
-      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "file": "apps/server/src/modules/apps/publish.test.ts",
       "name": "não há como passar o app publicado a outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/apps/send-data.test.ts",
+      "file": "apps/server/src/modules/apps/send-data.test.ts",
       "name": "o apelido que a Prévia lia de outra tabela"
     },
     {
-      "file": "apps/server/src/hub/apps/repair.test.ts",
+      "file": "apps/server/src/modules/apps/repair.test.ts",
       "name": "a reparação sobe a publicada também"
     },
     {
-      "file": "apps/server/src/hub/apps/send-migrations.test.ts",
+      "file": "apps/server/src/modules/apps/send-migrations.test.ts",
       "name": "a tabela de outro esquema com nome longo recusa com o motivo inteiro"
     },
     {
-      "file": "apps/server/src/hub/apps/send-migrations.test.ts",
+      "file": "apps/server/src/modules/apps/send-migrations.test.ts",
       "name": "o envio com GRANT não entra"
     },
     {
@@ -575,19 +575,19 @@
       "name": "empresa ativa"
     },
     {
-      "file": "apps/server/src/hub/projects/app-invitations.test.ts",
+      "file": "apps/server/src/modules/projects/app-invitations.test.ts",
       "name": "o link de outro e-mail não abre"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
       "name": "apagar com app"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
       "name": "apagar: dono e administrador"
     },
     {
-      "file": "apps/server/src/hub/projects/projects-delete.test.ts",
+      "file": "apps/server/src/modules/projects/projects-delete.test.ts",
       "name": "empresa marcada"
     },
     {
@@ -595,11 +595,11 @@
       "name": "a pessoa só alcança as conversas dela"
     },
     {
-      "file": "apps/server/src/hub/projects/projects.test.ts",
+      "file": "apps/server/src/modules/projects/projects.test.ts",
       "name": "criar: membro de outra empresa, quem não é membro e a Central recebem 404 nas quatro rotas"
     },
     {
-      "file": "apps/server/src/hub/projects/tables.test.ts",
+      "file": "apps/server/src/modules/projects/tables.test.ts",
       "name": "mesmo nome em outra caixa"
     },
     {
@@ -647,11 +647,11 @@
       "name": "quem a pediu desiste"
     },
     {
-      "file": "apps/server/src/hub/apps/postgres/company-postgres.test.ts",
+      "file": "apps/server/src/modules/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: logins por SQL"
     },
     {
-      "file": "apps/server/src/hub/apps/postgres/company-postgres.test.ts",
+      "file": "apps/server/src/modules/apps/postgres/company-postgres.test.ts",
       "name": "banco do app: os logins de um app não leem"
     },
     {

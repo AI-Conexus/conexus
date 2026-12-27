@@ -5,8 +5,6 @@ import type { TestContext } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { z } from 'zod'
-import { browser, handoff } from '../../hub/apps/test-handoff.ts'
-import { folder } from '../../hub/apps/test-versions.ts'
 import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import type { Person } from '../../testing/test-hub.ts'
 import {
@@ -18,6 +16,8 @@ import {
   personOn,
   post,
 } from '../../testing/test-hub.ts'
+import { browser, handoff } from '../apps/test-handoff.ts'
+import { folder } from '../apps/test-versions.ts'
 import { forward, linkSankhya, testOf } from './test-connections.ts'
 
 export { shaped } from './cut.ts'

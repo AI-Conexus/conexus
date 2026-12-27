@@ -73,18 +73,18 @@ change.
 | `drizzle-kit` | `apps/server` | `node_modules/drizzle-kit/skills/` | `drizzle` (in the package, CLI only) | — | 0037, data | — |
 | `pg` | `apps/server/src/infra`, `tests` | `node-postgres.com` | none | — | data | — |
 | `@types/pg` | `apps/server` | follows `pg` | none | — | — | — |
-| `better-auth` | `apps/server/src/hub`, `tests` | skill; `better-auth.com/docs/llms.txt` | `better-auth-best-practices`, `better-auth-security-best-practices`, `email-and-password-best-practices`, `organization-best-practices` | — | 0013, 0014, 0016, security | — |
-| `@better-auth/core` | `apps/server/src/hub` | as `better-auth` | as `better-auth` | — | 0014 | — |
-| `@better-auth/drizzle-adapter` | `apps/server/src/hub` | as `better-auth` | as `better-auth` | — | 0014 | — |
+| `better-auth` | `apps/server/src/platform`, `tests` | skill; `better-auth.com/docs/llms.txt` | `better-auth-best-practices`, `better-auth-security-best-practices`, `email-and-password-best-practices`, `organization-best-practices` | — | 0013, 0014, 0016, security | — |
+| `@better-auth/core` | `apps/server/src/platform` | as `better-auth` | as `better-auth` | — | 0014 | — |
+| `@better-auth/drizzle-adapter` | `apps/server/src/platform` | as `better-auth` | as `better-auth` | — | 0014 | — |
 | `@neon/sdk` | `apps/server/src/infra` | skill; `neon.com/llms.txt` | `neon:neon`, `neon-postgres-agent-platforms` | — | 0021, 0040, 0048 | — |
 | `@neondatabase/serverless` | `apps/server/src/infra`, `apps/app-dispatcher/src` | skill; `neon.com/llms.txt` | `neon:neon-postgres` | — | 0008, 0009, 0041 | — |
 | `libpg-query` | `apps/server/src/infra` | `node_modules/libpg-query/README.md` | none | squawk `4855ff5` (regex, misses `DO`, `GRANT`, `SECURITY DEFINER`); supabase-mcp `5ab9a98` `destructive-sql.ts:64` | data D6 | Load the WASM with `loadModule()` before the first `parseSync`: the Hub awaits it at start |
 | `wrangler` | `apps/app-dispatcher` | skill; `developers.cloudflare.com/workers/llms.txt` | `cloudflare:wrangler`, `cloudflare:workers-best-practices` | vibesdk `worker/index.ts:205` (dispatch), `worker/services/deployer/api/cloudflare-api.ts:131` (deploy), `space/src/space/durable-object.ts:752` (preview, Worker Loader) | 0018, 0042, 0047 | — |
 | `dt-sql-parser` | `apps/server/src/modules/lakehouse/transformation` | `node_modules/dt-sql-parser/README.md`; `node_modules/dt-sql-parser/dist/parser/common/basicSQL.d.ts` (`validate`, `splitSQLByStatement`, `parse`, `listen`, `getAllTokens`) | none | SQLMesh 0.236.4 `sqlmesh/core/dialect.py:1579-1597` (the tables of a query, without its CTEs) | code | Node's ESM cannot import it, so `pnpm run build` bundles `trino-entry.js`; it binds a CTE by its unquoted text, so a CTE named `"raw.x"` would pass the table `raw.x` off as itself; 4.6.1's `getAllEntities` parses again without its error strategy and prints to the console on a valid `join ... on true`, so `sql.ts` walks the tree `parse` builds with `TrinoEntityCollector`, imported from `dist/parser/trino/index.js` with the package's own types (`trino-parser.d.mts`); review this composition at the next `dt-sql-parser` version |
-| `react-email` | `apps/server/src/hub` | docs site | none | — | 0017 | — |
-| `@react-email/render` | `apps/server/src/hub` | docs site | none | — | 0017 | — |
+| `react-email` | `apps/server/src/platform` | docs site | none | — | 0017 | — |
+| `@react-email/render` | `apps/server/src/platform` | docs site | none | — | 0017 | — |
 | `esbuild` | `apps/server` (the invitation e-mail bundle; `@mastra/e2b` imports it at runtime) | README | none | — | 0017 | — |
-| `react` | `apps/web/src`, `apps/server/src/hub` | `react.dev/llms.txt` | none | — | web | — |
+| `react` | `apps/web/src`, `apps/server/src/platform` | `react.dev/llms.txt` | none | — | web | — |
 | `react-dom` | `apps/web/src`, `apps/server` | `react.dev/llms.txt` | none | — | web | — |
 | `@types/react` | `apps/web` | follows `react` | none | — | — | — |
 | `@types/react-dom` | `apps/web` | follows `react-dom` | none | — | — | — |

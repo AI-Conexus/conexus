@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { companyWithMember } from '../../hub/projects/test-company-with-member.ts'
+import { companyWithMember } from '../../modules/projects/test-company-with-member.ts'
 import { call, personOn, post, problem, refusal } from '../../testing/test-hub.ts'
 import { forgetfulHub } from './test-gate.ts'
 

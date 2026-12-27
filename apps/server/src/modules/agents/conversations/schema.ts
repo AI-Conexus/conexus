@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm'
 import { check, foreignKey, index, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
-import { project, projects } from '../../../hub/projects/public-tables.ts'
 import { SCOPE_ROLES, scoped } from '../../../infra/database/database.ts'
 import { policy } from '../../../platform/identity/index.ts'
 import { company, member } from '../../../platform/identity/public-schema.ts'
+import { project, projects } from '../../projects/public-schema.ts'
 
 // A person's conversation is theirs alone; a company scope with no person is the Hub's own work on
 // the company, such as releasing the conversations of a Projeto, a person or the company.

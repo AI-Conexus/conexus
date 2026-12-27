@@ -69,7 +69,7 @@ in the SQL is refused.
 ### From the lake to Neon
 
 When a copy round starts, the Hub plans a publication
-([`publications.ts`](../../apps/server/src/hub/apps/publications.ts)): each copied table of the
+([`publications.ts`](../../apps/server/src/modules/apps/publications.ts)): each copied table of the
 round that an app's preview or published version names in its manifest's `data`, with the declared
 columns, the table's key and, if set, a window of months. After `bronze` is updated without
 failure, the task writes each table into the schema `dados_<projectId>`, one at a time
@@ -77,7 +77,7 @@ failure, the task writes each table into the schema `dados_<projectId>`, one at 
 not stop the others; the round then closes with `COPY_PUBLISH_FAILED`, naming the first.
 
 An app's code runs as one login for whoever opens it. `reachesAppData`
-([`data-reach.ts`](../../apps/server/src/hub/apps/data-reach.ts)) passes who reads every table;
+([`data-reach.ts`](../../apps/server/src/modules/apps/data-reach.ts)) passes who reads every table;
 anyone else only if they may read each lake table the versions name and `dados_<projectId>` holds
 no table beyond the declared aliases. A send, a publish, the opening of the preview and every call of
 a preview or conference session ask it. The published app does not: whoever is admitted to it reads
@@ -117,7 +117,7 @@ their line before they return; without it they do not return. A live call that r
 connectors. The Builder's count-only check, a read stopped before the provider and some refusals
 leave none. The edge ([`db.ts`](../../apps/app-dispatcher/src/db.ts)) tells the Hub of an app's `db.query` after the app has
 its answer, once more if the first may not have landed; the Hub writes it
-([`read-notice.ts`](../../apps/server/src/hub/apps/read-notice.ts)); a conference's query leaves no
+([`read-notice.ts`](../../apps/server/src/modules/apps/read-notice.ts)); a conference's query leaves no
 line.
 
 Owners and administrators see it in Configurações, **Registro de dados**: 50 reads a page, filtered
@@ -142,7 +142,7 @@ Consultas keeps a query by name (`modules/saved-queries`); its owner may share i
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/infra/aws/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
-| App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
+| App data: reads, reach, publication plan | [`modules/apps`](../../apps/server/src/modules/apps/) |
 | Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-list.ts), [`lake-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-view.ts) |
 | A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-close.ts) |
 

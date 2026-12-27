@@ -223,7 +223,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'hub-does-not-reach-lake': [
-    'apps/server/src/hub/projects/x.ts',
+    'apps/server/src/modules/projects/x.ts',
     '../../modules/lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],

@@ -15,7 +15,7 @@ code:
   - apps/server/src/infra/database/database.ts
   - apps/server/src/infra/config/config.ts
   - apps/server/src/infra/neon/neon.ts
-  - apps/server/src/hub/apps/postgres/company-postgres.ts
+  - apps/server/src/modules/apps/postgres/company-postgres.ts
   - apps/server/src/infra/cloudflare/cloudflare.ts
   - apps/server/src/platform/notifications/routes.ts
   - apps/server/src/platform/identity/member-doors.ts
@@ -153,7 +153,7 @@ fails by the database error's SQLSTATE, as any query of it would.
 
 ## The Hub, Mastra and the Builder
 
-The subjects under `apps/server/src/hub/` never import the Builder.
+The subjects under `apps/server/src/platform/` and `apps/server/src/modules/` never import the Builder.
 [`main.ts`](../../apps/server/src/main.ts) wires the subjects,
 [`central-of.ts`](../../apps/server/src/central-of.ts) builds the lakes with the Central, and
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the conversations and the
@@ -175,13 +175,13 @@ Builder's machines and then calls `mastra.shutdown()`.
 | Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/app-dispatcher`](../../apps/app-dispatcher/), [`wrangler.jsonc`](../../apps/app-dispatcher/wrangler.jsonc) |
 | Generated apps | One Worker per version, in a Workers for Platforms namespace | [`infra/cloudflare/cloudflare.ts`](../../apps/server/src/infra/cloudflare/cloudflare.ts) |
 | Hub and Mastra databases | Postgres, each reached by its own URL and login | [`infra/database/database.ts`](../../apps/server/src/infra/database/database.ts), [`infra/config/config.ts`](../../apps/server/src/infra/config/config.ts) |
-| Each company's app data | One Neon project per company | [`infra/neon/neon.ts`](../../apps/server/src/infra/neon/neon.ts), [`hub/apps/postgres/company-postgres.ts`](../../apps/server/src/hub/apps/postgres/company-postgres.ts) |
+| Each company's app data | One Neon project per company | [`infra/neon/neon.ts`](../../apps/server/src/infra/neon/neon.ts), [`modules/apps/postgres/company-postgres.ts`](../../apps/server/src/modules/apps/postgres/company-postgres.ts) |
 | Build machines | E2B | [`packages/agents/src/e2b`](../../packages/agents/src/e2b/) |
 | Copy tasks and the lake | AWS | [`apps/extraction`](../../apps/extraction/), [`infra/aws`](../../infra/aws/) |
 
 ## What exists today
 
-Sixteen Hub subjects live under [`apps/server/src/hub`](../../apps/server/src/hub/). Fifteen
+Sixteen Hub subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and [`apps/server/src/modules`](../../apps/server/src/modules/). Fifteen
 expose a `public.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 

@@ -7,18 +7,6 @@ import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf } from './data-lake-of.ts'
 import { createEdgeHub } from './edge-hub.ts'
-import type { Apps, CompanyPostgres, Ungranted } from './hub/apps/public.ts'
-import {
-  appAccessOf,
-  appsPublishedBy,
-  createAppRemoval,
-  createApps,
-  createCompanyPostgres,
-  loadMigrationRule,
-  neonTransport,
-  versionNumbersOf,
-} from './hub/apps/public.ts'
-import { createProjects } from './hub/projects/public.ts'
 import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './infra/aws/aws.ts'
 import { createAws, subjectPortsOf } from './infra/aws/aws.ts'
 import type { CloudflareApps } from './infra/cloudflare/cloudflare.ts'
@@ -52,6 +40,17 @@ import type { BuilderDeps } from './modules/agents/mastra/index.ts'
 import { mountStudio } from './modules/agents/mastra/index.ts'
 import { createModelAccounts, signInFlows } from './modules/agents/model-accounts/index.ts'
 import { createNetwork } from './modules/agents/network/index.ts'
+import type { Apps, CompanyPostgres, Ungranted } from './modules/apps/index.ts'
+import {
+  appAccessOf,
+  appsPublishedBy,
+  createAppRemoval,
+  createApps,
+  createCompanyPostgres,
+  loadMigrationRule,
+  neonTransport,
+  versionNumbersOf,
+} from './modules/apps/index.ts'
 import type { Connectors, ConnectorTuning } from './modules/connectors/index.ts'
 import { createConnectors } from './modules/connectors/index.ts'
 import type { DataDeps } from './modules/data/index.ts'
@@ -68,6 +67,7 @@ import {
   createTreatment,
   lakeNamesOf,
 } from './modules/lakehouse/transformation/index.ts'
+import { createProjects } from './modules/projects/index.ts'
 import { savedQueriesOf } from './modules/saved-queries/index.ts'
 import { createAudit } from './platform/audit/index.ts'
 import type { Identity } from './platform/identity/index.ts'

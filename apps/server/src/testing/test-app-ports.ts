@@ -1,7 +1,4 @@
 import { appLogin, appLoginPassword, publishLogin } from '@conexus/contracts'
-import type { CompanyPostgres } from '../hub/apps/postgres/company-postgres.ts'
-import { createCompanyPostgres } from '../hub/apps/postgres/company-postgres.ts'
-import { pgTransport } from '../hub/apps/postgres/test-company-postgres.ts'
 import type { LakeReads } from '../infra/aws/aws.ts'
 import { createAws } from '../infra/aws/aws.ts'
 import { fakeAws } from '../infra/aws/test-aws.ts'
@@ -9,6 +6,9 @@ import { fakeCloudflare } from '../infra/cloudflare/test-cloudflare.ts'
 import type { Config } from '../infra/config/config.ts'
 import { DatabaseUrl } from '../infra/database/database.ts'
 import { fakeNeon } from '../infra/neon/test-neon.ts'
+import type { CompanyPostgres } from '../modules/apps/postgres/company-postgres.ts'
+import { createCompanyPostgres } from '../modules/apps/postgres/company-postgres.ts'
+import { pgTransport } from '../modules/apps/postgres/test-company-postgres.ts'
 import { silent } from './test-database.ts'
 
 async function asLogin(config: Config, owner: DatabaseUrl, login: string) {

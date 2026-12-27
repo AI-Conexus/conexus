@@ -10,7 +10,7 @@ import { Manifest, mediaTypeOf } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/contracts'
 import { CompanyId, getProjectByName, PersonId, RunId } from '@conexus/contracts'
 import type { BrowserContext } from 'playwright-core'
-import { createCompanyDatabase } from '../../apps/server/src/hub/apps/postgres/test-company-postgres.ts'
+import { createCompanyDatabase } from '../../apps/server/src/modules/apps/postgres/test-company-postgres.ts'
 import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import {
   cloudflareServer,

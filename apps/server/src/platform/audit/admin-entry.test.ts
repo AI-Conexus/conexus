@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { companyForVersions, folder, send } from '../../hub/apps/test-versions.ts'
-import { accessBody, appCompany } from '../../hub/projects/test-app-company.ts'
+import { companyForVersions, folder, send } from '../../modules/apps/test-versions.ts'
 import { appCalls } from '../../modules/connectors/test-app-calls.ts'
+import { accessBody, appCompany } from '../../modules/projects/test-app-company.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubOn, personOn, post } from '../../testing/test-hub.ts'
 import {
   acceptInvitation,

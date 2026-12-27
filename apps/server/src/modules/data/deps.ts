@@ -7,13 +7,13 @@ import type {
   LocalizedText,
   TableRef,
 } from '@conexus/contracts'
-import type { ProjectPorts } from '../../hub/projects/public.ts'
 import type { LakeId, LakeReads, Where } from '../../infra/aws/aws.ts'
 import type { Database, ReadTx } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import type { IdentityPorts, PersonSpeaker, Speaker } from '../../platform/identity/index.ts'
 import type { Access } from '../access/index.ts'
 import type { Connectors, TurnKey } from '../connectors/index.ts'
+import type { ProjectPorts } from '../projects/index.ts'
 
 /** A table of `bronze` the lake holds, as the copies keep it. */
 type CopiedTable = Readonly<{

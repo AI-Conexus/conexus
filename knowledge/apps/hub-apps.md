@@ -5,24 +5,24 @@ sidebar_position: 4
 packages:
   - "@conexus/server"
 code:
-  - apps/server/src/hub/apps/
-  - apps/server/src/hub/projects/
+  - apps/server/src/modules/apps/
+  - apps/server/src/modules/projects/
   - apps/server/src/infra/cloudflare/cloudflare.ts
-  - apps/server/src/hub/apps/postgres/migration-outcome.ts
-  - apps/server/src/hub/apps/postgres/migration-rule.ts
+  - apps/server/src/modules/apps/postgres/migration-outcome.ts
+  - apps/server/src/modules/apps/postgres/migration-rule.ts
 ---
 
 # The Hub side of an app
 
 A [version](../../docs/glossary.md#version) reaches the [Hub](../../docs/glossary.md#hub) through `hub.apps.sendFromBuilder`. From there the Hub owns the [app](../../docs/glossary.md#app): it
 stores the version, puts it on Cloudflare, migrates the app's database, moves the [Prévia](../../docs/glossary.md#preview) to it, and
-later publishes it. Code is under `apps/server/src/hub/` unless a path says otherwise.
+later publishes it. Code is under `apps/server/src/modules/` unless a path says otherwise.
 
 ## How it works
 
 ### A Project and its app
 
-A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`hub/projects/tables.ts`): a name unique in its
+A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`modules/projects/schema.ts`): a name unique in its
 [company](../../docs/glossary.md#company), a deletion mark and a `host_label`. The label is
 `<name part>--<company nickname>`, built once from the name and never rewritten
 (`hostLabelOf` in `packages/contracts/src/identity/address.ts`). The app's host is that label under the apps'
@@ -30,9 +30,9 @@ domain. A Project deleted and created again with the same name gets a new id and
 so the [dispatcher](../../docs/glossary.md#dispatcher) cuts old sessions with `PROJECT_REPLACED`.
 
 The first Project of a company also creates the company's Neon project (region São Paulo,
-PostgreSQL 18), named `<nickname>-<companyId>` (`hub/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
+PostgreSQL 18), named `<nickname>-<companyId>` (`modules/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
 
-The app itself has its own tables in schema `apps` (`hub/apps/tables.ts`). The `app` row appears
+The app itself has its own tables in schema `apps` (`modules/apps/schema.ts`). The `app` row appears
 on the first send. It holds two pointers, `live_version_id` (the Prévia) and
 `published_version_id`, plus the claim of a send in progress and `database_ready`. Each
 `app_version` keeps the [Builder](../../docs/glossary.md#builder)'s version number, a state (`sending`, `ready`, `failed` or
@@ -41,8 +41,8 @@ on the first send. It holds two pointers, `live_version_id` (the Prévia) and
 ### Sending a version to the Prévia
 
 The end of a Builder turn calls `apps.sendFromBuilder` as the turn's person, with the run id as the
-attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersion`
-(`hub/apps/send.ts`) runs in this order, following decision
+attempt key (`apps/server/src/main.ts`, `modules/apps/app-versions.ts`). `sendVersion`
+(`modules/apps/send.ts`) runs in this order, following decision
 [0046](../../docs/decisions/apps/0046-version-worker-first-migrations-in-one-transaction.md):
 
 1. One transaction stores the blobs, the version as `sending` and the files, and takes the app's
@@ -61,14 +61,14 @@ attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersio
 
 A send is refused unless its sender reaches every [lake](../../docs/glossary.md#lake) table the app's versions name, the new one
 included, and every table already in the app's published data (`reachesAppData` in
-`hub/apps/data-reach.ts`), because the app's code reads all of it as one login.
+`modules/apps/data-reach.ts`), because the app's code reads all of it as one login.
 
 Before each outside step the send checks that the Project is not being deleted and that the claim
 is still its own. A failure marks the version `failed` with its code, frees the claim and leaves
 the pointer where it was.
 
 Pruning keeps the new version, the published one and the three newest other `ready` versions,
-and removes the rest, Worker first (`hub/apps/prune.ts`).
+and removes the rest, Worker first (`modules/apps/prune.ts`).
 
 ### The Prévia and the published app, each on its host
 
@@ -78,13 +78,13 @@ says which version it runs ([the app contract and the dispatcher](app-contract-a
 A tab opened through `/apps/open` is on the published host and runs `published_version_id`. The
 Prévia's frame in the Hub (`apps/web/src/hub/apps/components/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`; it runs `live_version_id`, or the example app
-before the first version (`callTo` in `hub/apps/handoff.ts`). Only who is in the Project enters the
-Prévia (`projectAccess`, `hub/projects/hosts.ts`). A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
+before the first version (`callTo` in `modules/apps/handoff.ts`). Only who is in the Project enters the
+Prévia (`projectAccess`, `modules/projects/hosts.ts`). A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
 host: the Hub sends `previewAddress: null`.
 
 ### Publishing, and going back
 
-Publishing moves only `published_version_id` (`publishIn` in `hub/apps/live.ts`). It runs in one
+Publishing moves only `published_version_id` (`publishIn` in `modules/apps/live.ts`). It runs in one
 transaction: lock the app, find a kept `ready` version by number, check that the Project still
 grants every [connector](../../docs/glossary.md#connector) read the manifest declares (`ungranted`), check that who publishes reaches
 all of the app's data (`reachesAppData`'s rule, against the catalog read before the transaction),
@@ -101,14 +101,14 @@ Who is in the Project enters as `BUILDER` and holds every [role](../../docs/glos
 in every Project, a developer in the ones they created or were given
 (`projects.project_member`), and a member in none. This holds for the Prévia and for the published
 app. Anyone else needs a row in `projects.app_access` and enters only the published app, as `USER`
-with that row's role (`hub/projects/hosts.ts`). A member of the company is put on the list by
+with that row's role (`modules/projects/hosts.ts`). A member of the company is put on the list by
 choosing their name. Who is outside the company enters by an app invitation only. Whoever builds in
 the Project manages its list. Only an owner or an administrator reads the company's list and takes
 a person off every app.
 
 A row with `every_role` holds every role. Only the migration to the list writes it, so a member who
 already used an app keeps what they had. Choosing a role for that row turns it off. The role
-offered must be one the published manifest declares (`hub/projects/app-access.ts`). Revoking access
+offered must be one the published manifest declares (`modules/projects/app-access.ts`). Revoking access
 deletes the row and ends the person's app sessions. A role the published version stops declaring
 stays on the row: the person still opens the app, with no role.
 
@@ -125,10 +125,10 @@ logins (`appLogin` in `packages/contracts/src/apps/app-login.ts`):
 The Prévia and the published app use the same schema and the same run login. A version that
 reaches the Prévia migrates the tables the published app is reading. That is why each migration
 batch runs an outcome check inside its one transaction, around the migrations
-(`apps/server/src/hub/apps/postgres/migration-outcome.ts`). It copies every table first and rolls back if
+(`apps/server/src/modules/apps/postgres/migration-outcome.ts`). It copies every table first and rolls back if
 a column disappears, a type changes incompatibly, or a value or a row is lost, so the previous
 version keeps reading and writing. Before running, a parser allows only a fixed list of statement
-kinds (`apps/server/src/hub/apps/postgres/migration-rule.ts`). A migration already applied whose SHA-256
+kinds (`apps/server/src/modules/apps/postgres/migration-rule.ts`). A migration already applied whose SHA-256
 changed is refused.
 
 No password is stored. Each is an HMAC-SHA-256 of the login name under the installation's app
@@ -138,7 +138,7 @@ another company's project.
 
 ### What the Hub repairs at start
 
-After it starts listening, the Hub runs `apps.repair()` (`hub/apps/repair.ts`) without blocking
+After it starts listening, the Hub runs `apps.repair()` (`modules/apps/repair.ts`) without blocking
 start. For each company with an app, it fails sends whose claim expired, finishes marked
 deletions, uploads again any missing Worker of a Prévia or published version from the blobs it
 keeps, creates the schema and logins again, applies the Prévia's migrations, and prunes what is
@@ -149,14 +149,14 @@ marked. This covers a database restored or a Worker Cloudflare lost. Older kept 
 Deletion marks the Project first, so every read, admission and send treats it as gone. Then,
 with no transaction open, the Hub removes every version's Worker, drops the schema and the three
 logins, deletes the app's rows, releases the Builder's conversations and deletes the Project row
-(`hub/apps/removal.ts`, `hub/projects/marked.ts`). A step that does not confirm leaves the mark,
+(`modules/apps/removal.ts`, `modules/projects/marked.ts`). A step that does not confirm leaves the mark,
 and the next start resumes it. The company's Neon project stays until the company itself is
 deleted.
 
 ## Where it lives
 
-[`hub/apps/`](../../apps/server/src/hub/apps/) holds send, publish, prune and repair;
-[`hub/projects/`](../../apps/server/src/hub/projects/) the hosts and the access list.
+[`modules/apps/`](../../apps/server/src/modules/apps/) holds send, publish, prune and repair;
+[`modules/projects/`](../../apps/server/src/modules/projects/) the hosts and the access list.
 
 ## What exists today
 

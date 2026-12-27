@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import {
-  companyForVersions,
-  folder,
-  plantLakeTable,
-  send,
-} from '../../../hub/apps/test-versions.ts'
 import { codeOf, memberOn } from '../../../platform/identity/test-library.ts'
 import { ANA_OWNER, call, personOn } from '../../../testing/test-hub.ts'
 import { grantsOf, NO_LAKE, usesOn } from '../../access/test-grants.ts'
+import { companyForVersions, folder, plantLakeTable, send } from '../../apps/test-versions.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from './test-lake-list.ts'
 

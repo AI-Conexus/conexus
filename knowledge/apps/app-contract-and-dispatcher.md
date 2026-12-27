@@ -8,7 +8,7 @@ packages:
 code:
   - packages/app-contract/
   - apps/app-dispatcher/
-  - apps/server/src/hub/apps/
+  - apps/server/src/modules/apps/
   - apps/server/src/modules/connectors/
 ---
 
@@ -73,11 +73,11 @@ holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub
 3. With one, it asks the Hub `GET /api/app-sessions/current` over Workers VPC (`hubOf`,
    `apps/app-dispatcher/src/hub.ts`). A second Fastify listener serves the routes marked `edge: true` and
    nothing else (`apps/server/src/infra/http/edge-server.ts`).
-4. The Hub checks everything again, now (`admitCall` in `apps/server/src/hub/apps/handoff.ts`):
+4. The Hub checks everything again, now (`admitCall` in `apps/server/src/modules/apps/handoff.ts`):
    the session matches a row, the Hub session it hangs from is live, the host names the same
    Project, and the person is still admitted, as in [who uses the app](hub-apps.md). Outside the
    published app, the person must also reach all the app's data (`reachesAppData`,
-   `hub/apps/data-reach.ts`).
+   `modules/apps/data-reach.ts`).
 5. The host says the environment: `<label>--previa` is the [Prévia](../../docs/glossary.md#preview)'s, the label alone the
    published app's (`appOfHost` in `packages/contracts/src/identity/address.ts`). The Hub answers with that
    environment's version, the run login's address and the `caller` it built (`callTo`).
@@ -118,7 +118,7 @@ through Neon's serverless driver, and the stub aborts a request in flight at the
 After each `db.query`, the stub tells the Hub `POST /api/app-reads` the query (its first 4,000
 characters), the outcome, the row count and an id of its own, through `waitUntil`, so the app never
 waits. The Hub admits the session as in step 4 and writes one `APP` row in the Registro de dados
-(`apps/server/src/hub/apps/read-notice.ts`); an id it already holds writes nothing. A notice with
+(`apps/server/src/modules/apps/read-notice.ts`); an id it already holds writes nothing. A notice with
 an unknown outcome is sent once more under the same id; a row still unwritten leaves
 `EDGE_READ_UNRECORDED` in the dispatcher's log, without the query. `db.batch` sends no notice.
 
@@ -167,7 +167,7 @@ the content security policy allows only the app's own origin (`packages/app-cont
 
 The contract is in [`packages/app-contract/src/`](../../packages/app-contract/src/), the dispatcher
 and its stubs in [`apps/app-dispatcher/src/`](../../apps/app-dispatcher/src/), the Hub's side in
-[`handoff.ts`](../../apps/server/src/hub/apps/handoff.ts) and
+[`handoff.ts`](../../apps/server/src/modules/apps/handoff.ts) and
 [`app-calls.ts`](../../apps/server/src/modules/connectors/app-calls.ts).
 
 ## What exists today

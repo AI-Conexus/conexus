@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type * as api from '@conexus/contracts'
 import type { DataGrantTarget, Member, ModelAccount, Provider } from '@conexus/contracts'
-import { accessBody, appCompany } from '../../hub/projects/test-app-company.ts'
 import type { EditCase } from '../../infra/edit/test-edit.ts'
 import { editRaces } from '../../infra/edit/test-edit.ts'
 import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
@@ -15,6 +14,7 @@ import {
   lakeCopyOn,
   NOTAS,
 } from '../../modules/lakehouse/ingestion/test-lake-copy.ts'
+import { accessBody, appCompany } from '../../modules/projects/test-app-company.ts'
 import { ANA, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../../testing/test-hub.ts'
 import { memberOn, plantCompany } from './test-library.ts'
 import { world } from './test-members.ts'

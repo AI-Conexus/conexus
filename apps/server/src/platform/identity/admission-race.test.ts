@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { companyWithMember } from '../../hub/projects/test-company-with-member.ts'
+import { companyWithMember } from '../../modules/projects/test-company-with-member.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { CARLA, call, post } from '../../testing/test-hub.ts'
 import { memberOn } from './test-library.ts'

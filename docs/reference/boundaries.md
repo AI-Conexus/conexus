@@ -160,7 +160,7 @@ changes, reread the line it names.
   `createInvitation` refuses an address with any open invitation in the company
   (`findPendingInvitation`, `adapter.mjs:762-777`). `:329`: the acceptance always writes the
   member. The library knows no invitation that does not make a member.
-- **Hand-made piece.** `projects.app_invitation` (`projects/tables.ts`), written, read, accepted and
+- **Hand-made piece.** `projects.app_invitation` (`projects/schema.ts`), written, read, accepted and
   canceled by `projects/app-invitations.ts`; the library's `auth.invitation` row keeps only the
   company's invitation. A company invitation leaves the address's open app invitations open; putting
   a member on an app's list closes the one open to their address on that Projeto
@@ -326,7 +326,7 @@ changes, reread the line it names.
   `readOnly` (`index.d.ts:489-504`; `transaction()` at `:521-522` and `:892-893`); PostgreSQL 18 gives `limit` and `offset` as bound values and
   `left(("c")::text, n)` for the cut. Neither pages by a key's value: a table of an app may have no
   key, or a composite one of any type, and the page token is 64 characters.
-- **Hand-made piece.** `apps/server/src/hub/apps/app-rows.ts` with `pageOf` and `pageKey` of
+- **Hand-made piece.** `apps/server/src/modules/apps/app-rows.ts` with `pageOf` and `pageKey` of
   `infra/http/pages.ts`: the offset travels inside the token (`Offset`, a positive whole number of at
   most nine digits), 51 rows are read for a page of 50, ordered by the primary key in key order or,
   with none, by `ctid`. The table's name comes from the catalog (`app-tables.ts`), quoted, and the
@@ -350,7 +350,7 @@ changes, reread the line it names.
   plugin's `invitationLimit` (`identity/organization.ts`), which counts
   `findPendingInvitations` with no lock (`organization/routes/crud-invites.mjs:171-176`), and the
   router's pace (below).
-- **Hand-made piece.** `checkRoom` in `apps/server/src/hub/projects/app-invitation-invite.ts`.
+- **Hand-made piece.** `checkRoom` in `apps/server/src/modules/projects/app-invitation-invite.ts`.
   With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
   invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
   invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
@@ -571,7 +571,7 @@ changes, reread the line it names.
   and `createdAt` for each member, with no extra field, and adding someone to it asks
   `member: update` (`organization/routes/crud-team.mjs:633-639`).
 - **Hand-made piece.** The table `projects.project_member` in
-  `apps/server/src/hub/projects/tables.ts`: one row per person in a Projeto, with `creator`.
+  `apps/server/src/modules/projects/schema.ts`: one row per person in a Projeto, with `creator`.
 - **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
   another Projeto's id, the same answer as without one, and refuses a resource named
   `project:<id>` as unknown. The library has no permission per Projeto. A team could keep who
@@ -604,7 +604,7 @@ changes, reread the line it names.
 - **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
   `access`, until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
   the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
-  reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; those
+  reader, `apps/builder-data.ts:46` and `apps/index.ts:125`, turn `SILENT` into `NOT_FOUND`; those
   cards pass them through `reachFailureOf` when they wire them.
 - **Why.** The contract is the one the other track reads ([delivery L1](../../.agents/references/delivery.md)), so
   it stays until #1691, the first reader of company data by an agent.
@@ -981,7 +981,7 @@ changes, reread the line it names.
   (`node_modules/@neon/sdk/dist/neon/resources/projects.js`): two calls with one name make two
   projects. PostgreSQL's native waits are a row lock or an advisory lock held across the call, which
   [data D22 and D25](../guides/data.md) forbid.
-- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/hub/projects/company-database.ts`.
+- **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/modules/projects/company-database.ts`.
   The first transaction writes `creating` with `claimed_until`, the Neon call runs with no
   transaction open, and the second records `ready`. A claim past its time is taken over; the project
   a cut reply left is found by the exact `-<companyId>` ending of its name (`find`, decision 0048)

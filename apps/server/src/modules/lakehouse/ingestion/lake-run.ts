@@ -8,7 +8,6 @@ import type {
 } from '@conexus/contracts'
 import { LakeRunId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { PublicationsOf } from '../../../hub/apps/public.ts'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../../infra/aws/aws.ts'
 import {
   bucketName,
@@ -20,6 +19,7 @@ import type { Database, Writer } from '../../../infra/database/database.ts'
 import { databaseFailure } from '../../../infra/database/database.ts'
 import type { FailureLog } from '../../../infra/failure.ts'
 import { logFailure } from '../../../infra/failure.ts'
+import type { PublicationsOf } from '../../apps/index.ts'
 import type { CopySource } from '../../connectors/index.ts'
 import type { StartClock } from '../orchestration/index.ts'
 import { launch, MACHINE_CLOCK, tried } from '../orchestration/index.ts'

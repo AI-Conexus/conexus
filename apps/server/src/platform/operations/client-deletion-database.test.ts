@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { createCompanyDatabase } from '../../hub/apps/postgres/test-company-postgres.ts'
-import { opened } from '../../hub/apps/test-conference.ts'
-import { send } from '../../hub/apps/test-versions.ts'
+import { createCompanyDatabase } from '../../modules/apps/postgres/test-company-postgres.ts'
+import { opened } from '../../modules/apps/test-conference.ts'
+import { send } from '../../modules/apps/test-versions.ts'
 import type { Hub, Person } from '../../testing/test-hub.ts'
 import {
   ANA,
