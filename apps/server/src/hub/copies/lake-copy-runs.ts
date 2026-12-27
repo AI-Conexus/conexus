@@ -19,6 +19,7 @@ import {
   readerOf,
   runViewOf,
   sumsOf,
+  toldOfRound,
 } from './lake-run-view.ts'
 import { lakeRun } from './tables.ts'
 
@@ -40,7 +41,7 @@ function storedOf(deps: Deps, at: Asked) {
     return {
       reader,
       readable: reader.copied.filter((row) => readsTable(reader.read, LakeTableId.parse(row.id))),
-      runs,
+      runs: runs.filter(toldOfRound(reader, beside.carried)),
       ...beside,
     }
   })
@@ -66,8 +67,33 @@ function totalsOf({ sourceBefore, sourceAfter, sourceLake }: Stored['carried'][n
   return { before: sourceBefore, after: sourceAfter, lake: sourceLake }
 }
 
-function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs'][number]) {
+/**
+ * The tables the round carried that are no longer marked, named by what the round kept, for whoever
+ * reads the whole lake: an owner or an administrator (card #2475).
+ */
+function unmarkedIn(stored: Stored, declared: Declared, carried: Stored['carried']): Table[] {
+  if (stored.reader.read.kind !== 'ALL') return []
+  const marked = new Set(stored.reader.copied.map((table) => table.id))
+  return carried.flatMap((row) => {
+    const { tableId, tableName, sourceTable, tableLabel } = row
+    if (marked.has(tableId) || tableName === null || tableLabel === null) return []
+    const declaration = declared.find((each) => each.source === sourceTable)
+    return {
+      id: LakeTableId.parse(tableId),
+      name: LakeTableName.parse(tableName),
+      label: declaration?.label ?? { 'pt-BR': tableLabel, en: tableLabel },
+    }
+  })
+}
+
+function closedRun(
+  stored: Stored,
+  declared: Declared,
+  marked: readonly Table[],
+  run: Stored['runs'][number],
+) {
   const carried = stored.carried.filter((row) => row.runId === run.id)
+  const tables = [...marked, ...unmarkedIn(stored, declared, carried)]
   const timed = carried.some((row) => row.startedAt !== null)
   const rows = tables.flatMap((table) => {
     const own = carried.find((row) => row.tableId === table.id)
@@ -111,7 +137,7 @@ export async function lakeCopyRunsOf(
     }
   })
   const rounds = stored.runs.map(async (run) => {
-    if (run.endedAt !== null) return closedRun(stored, tables, run)
+    if (run.endedAt !== null) return closedRun(stored, declared, tables, run)
     const progress = await progressOf(deps, stored.where, run)
     return {
       run: runViewOf(run, { read: 0, written: 0, whole: run.whole }, stored.reader),

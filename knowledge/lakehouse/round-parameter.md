@@ -29,6 +29,10 @@ drop AWS did not answer, or one a round holds back, is finished by the next save
 the Hub's start. Meanwhile the table is not marked, and marking it again answers `COPY_MARK_AGAIN_RUN_OPEN` or
 drops it first, so it is read whole.
 
+The round's row outlives both the mark and the copy: it belongs to the connection and keeps each
+table's name. Only who reads the whole lake is told of an unmarked table. Disconnecting the
+connection, or removing the company's lake, erases its rounds.
+
 A copy leaves only when none of its rounds is still marked. Otherwise a disconnection or an unmark
 answers `COPY_AWS_UNAVAILABLE` and a repeat goes on from where it stopped. The lake stays deleting
 and its next read tries again. A drain skips a round whose start is still in this Hub's line,
