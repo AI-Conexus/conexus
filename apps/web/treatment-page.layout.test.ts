@@ -123,7 +123,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const fills = await page.locator('tbody tr').evaluateAll((rows) =>
       rows.map((row) => ({
         marked: row.getAttribute('aria-current') === 'true',
-        fill: getComputedStyle(row).backgroundColor,
+        fill: getComputedStyle(row.firstElementChild ?? row).backgroundColor,
       })),
     )
     const marked = fills.find((row) => row.marked)
