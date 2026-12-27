@@ -1,8 +1,10 @@
 import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import { FolderIcon, TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { folderOf, foldersIn } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { AccessData } from '../hooks/use-access-data.ts'
@@ -11,9 +13,14 @@ import { samePlace } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
 
 const ITEM =
-  'flex min-h-row w-full min-w-0 items-center rounded-control px-sm text-label text-text-2 transition-colors duration-row hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-text'
+  'flex min-h-row w-full min-w-0 items-center gap-sm rounded-control px-sm text-label text-text-2 transition-colors duration-row hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-text'
 
-function Item(props: { at: Place; current: Place | undefined; children: ReactNode }) {
+function Item(props: {
+  at: Place
+  current: Place | undefined
+  sign: ReactNode
+  children: ReactNode
+}) {
   const { at } = props
   return (
     <Link
@@ -26,6 +33,7 @@ function Item(props: { at: Place; current: Place | undefined; children: ReactNod
         ? { 'aria-current': 'page', 'data-status': 'active' }
         : {})}
     >
+      {props.sign}
       <span className="truncate">{props.children}</span>
     </Link>
   )
@@ -49,7 +57,11 @@ function Branch(props: { tree: Tree; layer: LakeLayer; at: LakeFolder | null }):
     <ul className="flex flex-col pl-md">
       {inside.map(({ path }) => (
         <li key={path}>
-          <Item at={{ kind: 'FOLDER', layer, folder: path }} current={place}>
+          <Item
+            at={{ kind: 'FOLDER', layer, folder: path }}
+            current={place}
+            sign={<FolderIcon aria-hidden="true" className="size-4 shrink-0" />}
+          >
             {data.folderName(layer, path)}
           </Item>
           <Branch tree={tree} layer={layer} at={path} />
@@ -57,7 +69,11 @@ function Branch(props: { tree: Tree; layer: LakeLayer; at: LakeFolder | null }):
       ))}
       {table !== null && (
         <li>
-          <Item at={table} current={place}>
+          <Item
+            at={table}
+            current={place}
+            sign={<TableIcon aria-hidden="true" className="size-4 shrink-0" />}
+          >
             {data.tableLabel(table)}
           </Item>
         </li>
@@ -84,7 +100,7 @@ export function PlaceTree(props: { data: AccessData; place: Place | undefined })
       <ul className="flex flex-col">
         {LAKE_LAYERS.map((layer) => (
           <li key={layer}>
-            <Item at={{ kind: 'LAYER', layer }} current={place}>
+            <Item at={{ kind: 'LAYER', layer }} current={place} sign={<LayerRing layer={layer} />}>
               {layerName(layer)}
             </Item>
             <Branch tree={tree} layer={layer} at={null} />

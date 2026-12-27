@@ -160,7 +160,7 @@ test('a linha aberta', async () => {
   })
   readsHub({ as: 'owner', reads: () => [mine, theirs, app, live] })
   const first = openReads(`?read=${mine.id}`)
-  const panel = await screen.findByRole('dialog')
+  const panel = await screen.findByRole('complementary')
   const open = within(panel)
   expect(open.getByRole('heading').textContent).toMatch(/^Leitura de hoje, \d\d:\d\d$/)
   const facts = Array.from(panel.querySelectorAll('dt')).map((dt) => dt.textContent)
@@ -179,15 +179,15 @@ test('a linha aberta', async () => {
   expect(open.getByText('40 ms')).toBeTruthy()
   first.unmount()
   const { unmount } = openReads(`?read=${theirs.id}`)
-  const other = within(await screen.findByRole('dialog'))
+  const other = within(await screen.findByRole('complementary'))
   expect(other.getByText('no Projeto Pedidos')).toBeTruthy()
   expect(other.queryByRole('button', { name: 'Copiar a consulta' })).toBeNull()
   fireEvent.click(other.getByRole('button', { name: 'Fechar' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
   unmount()
   async function factsOf(id: string) {
     const opened = openReads(`?read=${id}`)
-    const panel = await screen.findByRole('dialog')
+    const panel = await screen.findByRole('complementary')
     await within(panel).findByText('Tempo')
     const terms = Array.from(panel.querySelectorAll('dt')).map((dt) => dt.textContent)
     return { terms, panel: within(panel), unmount: opened.unmount }
@@ -223,7 +223,7 @@ test('no celular, a linha diz quando, quem e o agente, e o toque no quando a abr
 test('uma leitura que não está na página, pelo endereço: Leitura não encontrada.', async () => {
   readsHub({ as: 'owner', reads: () => [read()] })
   openReads('?read=12345678-1234-4234-8234-123456789012')
-  const open = within(await screen.findByRole('dialog'))
+  const open = within(await screen.findByRole('complementary'))
   expect(open.getByRole('heading', { name: 'Leitura não encontrada.' })).toBeTruthy()
 })
 

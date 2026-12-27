@@ -2,7 +2,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import { withoutMark } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CornerLeftUpIcon } from 'lucide-react'
+import { Building2Icon, CornerLeftUpIcon, ShieldCheckIcon, UserIcon, UsersIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'
@@ -17,6 +17,14 @@ import { originOf } from '../utils/reach.ts'
 import { searchOf } from '../utils/search.ts'
 
 const LINK = `${quietLink} inline-flex items-center gap-xs`
+
+const KIND_ICONS = { COMPANY: Building2Icon, TEAM: UsersIcon, PERSON: UserIcon } as const
+
+/** The sign of who reads: the role, the whole company, a group or a person. */
+function Who({ target }: { target: Target | undefined }) {
+  const Icon = target === undefined ? ShieldCheckIcon : KIND_ICONS[target.to.kind]
+  return <Icon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+}
 
 /** Who may receive a mark, in the order "Quem lê" lists them: the whole company, each group, each person who does not already read by the role. */
 export function receivers(data: AccessData): readonly Target[] {
@@ -97,7 +105,10 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
           {rows.map(({ key, label, origin, target }) => (
             <TableRow key={key}>
               <TableCell className="wrap-break-word whitespace-normal">
-                <span className="font-medium">{label}</span>
+                <span className="flex items-center gap-sm">
+                  <Who target={target} />
+                  <span className="min-w-0 font-medium">{label}</span>
+                </span>
               </TableCell>
               <TableCell>{origin.kind === 'NONE' ? t('readsNot') : t('reads')}</TableCell>
               <TableCell className="whitespace-normal">
@@ -107,6 +118,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="ml-auto"
                       aria-label={t('removeNamed', {
                         name: target.label,
                         place: data.placeName(place),

@@ -104,7 +104,7 @@ export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col gap-md border-t border-line pt-md', className)}
+      className={cn('flex flex-col gap-md pt-md', className)}
       {...props}
     />
   )
